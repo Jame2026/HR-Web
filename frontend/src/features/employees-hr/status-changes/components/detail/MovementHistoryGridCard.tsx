@@ -3,6 +3,8 @@ import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React from "react";
 import type { EmployeeMovement } from "../../types";
 import { MOVEMENT_TYPES } from "../../constants";
+import { calculateContractEndDate, getContractPeriodMonths } from "@/features/employees-hr/employees/utils/contractDateUtils";
+import { movementDisplayValues } from "@/features/employees-hr/employees/components/overview/movements/movementDisplayUtils";
 
 interface MovementHistoryGridCardProps {
   movement: EmployeeMovement;
@@ -50,20 +52,8 @@ const formatContractPeriod = (
   let endDateFormatted = rawEnd ? formatDate(rawEnd) : "";
 
   if (!endDateFormatted || endDateFormatted === "-" || endDateFormatted === "—") {
-    const yearMatch = typeStr.match(/(\d+)\s*[-_ ]?\s*year/i);
-    if (yearMatch && rawStart) {
-      try {
-        const s = new Date(rawStart);
-        if (!isNaN(s.getTime())) {
-          const yearsToAdd = parseInt(yearMatch[1], 10);
-          const end = new Date(s);
-          end.setFullYear(end.getFullYear() + yearsToAdd);
-          endDateFormatted = formatDate(end.toISOString());
-        }
-      } catch {
-        // fallback
-      }
-    }
+    const computedEnd = calculateContractEndDate(rawStart, getContractPeriodMonths(typeStr));
+    if (computedEnd) endDateFormatted = formatDate(computedEnd);
   }
 
   if (!endDateFormatted || endDateFormatted === "-" || endDateFormatted === "—") {
@@ -107,38 +97,43 @@ export const MovementHistoryGridCard: React.FC<MovementHistoryGridCardProps> = (
   const typeConfig = MOVEMENT_TYPES[m.movement_type];
   const typeLabel = m.title || typeConfig?.label || m.movement_type?.replace(/_/g, " ") || "Join";
   const effectiveDate = formatDate(m.effective_date);
+  // Tracked movements keep their saved snapshot; legacy records fall back to today's employee.
+  const values = movementDisplayValues(m, emp);
 
-  const division = m.new_values?.division || (emp as any)?.division || "-";
-  const rawDept = m.new_values?.department || emp?.department || "-";
+  const division = values.division || (emp as any)?.division || "-";
+  const rawDept = values.department || emp?.department || "-";
   const department = rawDept === "—" || !rawDept ? "-" : rawDept;
 
-  const rawPosition = m.new_values?.role || m.new_values?.position || (emp as any)?.position || emp?.role || "-";
-  const level = m.new_values?.employee_level || (emp as any)?.employee_level || (emp as any)?.level || "";
+  const rawPosition = values.role || values.position || (emp as any)?.position || emp?.role || "-";
+  const level = values.employee_level || (emp as any)?.employee_level || (emp as any)?.level || "";
   const position = formatPosition(rawPosition, level);
 
-  const bu = m.new_values?.bu || m.new_values?.bu_full_name || (emp as any)?.bu_full_name || emp?.branches?.name || (emp as any)?.company || "-";
+  const bu = values.bu || values.bu_full_name || (emp as any)?.bu_full_name || emp?.branches?.name || (emp as any)?.company || "-";
 
-  const rawContractType = m.new_values?.contract_type || (emp as any)?.contract_type || "2-Year FDC";
+  const rawContractType = values.contract_type || (emp as any)?.contract_type || "2-Year FDC";
   const rawContractStart = m.effective_date || (emp as any)?.contract_start_date || (emp as any)?.start_date;
-  const rawContractEnd = m.new_values?.contract_end_date || (emp as any)?.contract_end_date || (emp as any)?.fdc_end_date;
+  const rawContractEnd = values.contract_end_date || (emp as any)?.contract_end_date || (emp as any)?.fdc_end_date;
   const contractPeriod = formatContractPeriod(rawContractType, rawContractStart, rawContractEnd);
 
-  const site = m.new_values?.site || (emp as any)?.work_locations?.name || (emp as any)?.site || "-";
-  const empType = formatEmploymentType(m.new_values?.employment_type || (emp as any)?.employment_type || "Full-Time");
-  const supervisor = m.new_values?.supervisor || (emp as any)?.line_manager || (emp as any)?.supervisor || (emp as any)?.reports_to || "-";
+  const site = values.site || (emp as any)?.work_locations?.name || (emp as any)?.site || "-";
+  const empType = formatEmploymentType(values.employment_type || (emp as any)?.employment_type || "Full-Time");
+  const supervisor = values.supervisor || (emp as any)?.line_manager || (emp as any)?.supervisor || (emp as any)?.reports_to || "-";
 
   const baseSalary = resolveNum(
-    m.new_values?.salary,
-    m.new_values?.new_salary,
-    m.new_values?.rate,
+    values.salary,
+    values.new_salary,
+    values.rate,
+    values.contract_rate,
+    values.basic_salary,
     (emp as any)?.contract_rate,
     (emp as any)?.basic_salary,
     100
   );
 
   const afterSalary = resolveNum(
-    m.new_values?.salary_after_probation,
-    m.new_values?.salary_after_contract,
+    values.salary_after_probation,
+    values.salary_after_contract,
+    values.contract_rate_after,
     (emp as any)?.salary_after_probation,
     (emp as any)?.contract_rate_after,
     baseSalary > 0 ? (baseSalary === 100 ? 150 : baseSalary * 1.2) : 150
@@ -148,7 +143,7 @@ export const MovementHistoryGridCard: React.FC<MovementHistoryGridCardProps> = (
   const salaryAfterDisplay = afterSalary > 0 ? afterSalary.toLocaleString(getUiLocale("en-US"), { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "150.00";
 
   const remark = m.remarks || `${typeLabel} Status`;
-  const salaryType = m.new_values?.salary_type || m.new_values?.contract_rate_type || (emp as any)?.contract_rate_type || "Gross";
+  const salaryType = values.salary_type || values.payroll_structure || values.contract_rate_type || (emp as any)?.contract_rate_type || "Gross";
 
   return (
     <div className="space-y-2 font-sans">

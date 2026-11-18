@@ -50,6 +50,7 @@ export function exportMovementsPDF(movements: EmployeeMovement[], title = "Emplo
             const employeeLevel = m.new_values?.employee_level || (emp as any)?.employee_level || (emp as any)?.level || "—";
             const employeeType = m.new_values?.employment_type || (emp as any)?.employment_type || "Full Time";
             const supervisor = formatSupervisor(m.new_values?.supervisor || m.new_values?.target_reports_to || (emp as any)?.line_manager || (emp as any)?.reports_to);
+            const headOfDepartment = m.new_values?.head_of_department || (emp as any)?.head_of_department || "—";
 
             const salVal = m.new_values?.salary ?? m.new_values?.new_salary ?? (emp as any)?.contract_rate ?? (emp as any)?.basic_salary;
             const salary = salVal !== null && salVal !== undefined && !isNaN(Number(salVal)) ? `${Number(salVal).toFixed(2)}` : "—";
@@ -73,6 +74,7 @@ export function exportMovementsPDF(movements: EmployeeMovement[], title = "Emplo
               <td>${employeeLevel}</td>
               <td>${employeeType}</td>
               <td>${supervisor}</td>
+              <td>${headOfDepartment}</td>
               <td style="white-space:nowrap">${salary}</td>
               <td style="white-space:nowrap">${salaryAfterProbation}</td>
               <td style="font-size:9.5px">${m.remarks || "—"}</td>
@@ -80,7 +82,7 @@ export function exportMovementsPDF(movements: EmployeeMovement[], title = "Emplo
             </tr>`;
           })
           .join("")
-      : `<tr><td colspan="19" style="text-align:center;padding:24px;color:#64748b;">No records found.</td></tr>`;
+      : `<tr><td colspan="20" style="text-align:center;padding:24px;color:#64748b;">No records found.</td></tr>`;
 
   const html = `<!DOCTYPE html>
   <html>
@@ -128,6 +130,7 @@ export function exportMovementsPDF(movements: EmployeeMovement[], title = "Emplo
           <th>Employee Level</th>
           <th>Employee Type</th>
           <th>Supervisor</th>
+          <th>Head of Div. / Depart.</th>
           <th>Salary</th>
           <th>Salary After Probation</th>
           <th>Remark</th>

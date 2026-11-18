@@ -4,12 +4,12 @@ import { BU_DEFAULT_EMPLOYEE_LEVELS } from "@/features/employees-hr/employees/co
 export function buildBuOptions(buList: BranchOption[], employees: any[]): BranchOption[] {
   const map = new Map<string, BranchOption>();
   buList.forEach((b) => {
-    if (b.name) map.set(b.name.trim().toLowerCase(), { id: b.id, name: b.name.trim() });
+    if (b.name && b.id) map.set(b.id, { id: b.id, name: b.name.trim() });
   });
   employees.forEach((e) => {
     const name = e.branches?.name || e.bu_full_name || e.company;
-    if (name && !map.has(name.trim().toLowerCase())) {
-      map.set(name.trim().toLowerCase(), { id: e.branch_id || name, name: name.trim() });
+    if (name && e.branch_id && !map.has(e.branch_id)) {
+      map.set(e.branch_id, { id: e.branch_id, name: name.trim() });
     }
   });
   return Array.from(map.values()).sort((a, b) => a.name.localeCompare(b.name));
@@ -36,18 +36,18 @@ export function buildSiteOptions(
   buList: BranchOption[],
   bu: string,
   currentSite: string
-): string[] {
-  const selectedBranchObj = buList.find(
-    (b) => b.name.toLowerCase().trim() === bu.toLowerCase().trim() || b.id === bu
-  );
-  const branchSpecific = selectedBranchObj
+): Array<{ value: string; label: string }> {
+  const selectedBranchObj = buList.find((b) => b.id === bu);
+  const sourceSites = selectedBranchObj
     ? dbWorkLocations.filter((w) => w.branch_id === selectedBranchObj.id)
-    : [];
-  const sourceSites = branchSpecific.length > 0 ? branchSpecific : dbWorkLocations;
-  const set = new Set<string>();
-  sourceSites.forEach((w) => { if (w.name?.trim()) set.add(w.name.trim()); });
-  if (currentSite && currentSite.trim()) set.add(currentSite.trim());
-  return Array.from(set).sort((a, b) => a.localeCompare(b));
+    : dbWorkLocations;
+  const options = sourceSites.map((w) => ({ value: w.id, label: w.name }));
+  // Preserve an existing display-only value while references load; saves still require a valid ID.
+  if (currentSite && !options.some((option) => option.value === currentSite)) {
+    const current = dbWorkLocations.find((w) => w.id === currentSite);
+    options.push({ value: currentSite, label: current?.name || currentSite });
+  }
+  return options.sort((a, b) => a.label.localeCompare(b.label));
 }
 
 export function buildDepartmentOptions(

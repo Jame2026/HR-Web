@@ -56,3 +56,26 @@ test('change-status date filter omits day and week presets', async () => {
   assert.match(source, /id: "this_month"/);
   assert.match(source, /id: "custom"/);
 });
+
+test('leave requests page uses the shared global filter layout', async () => {
+  const [leaveFilters, leaveOrg] = await Promise.all([
+    read('../src/features/leave-holidays/leave/components/requests/LeaveFilterBar.tsx'),
+    read('../src/features/leave-holidays/leave/components/requests/LeaveOrgFilterDropdown.tsx'),
+  ]);
+  assert.match(leaveFilters, /<FilterToolbar/);
+  assert.match(leaveFilters, /className=\{filterSelectClassName\}/);
+  assert.match(leaveFilters, /advancedOpen=\{showFilters\}/);
+  assert.match(leaveFilters, /ri-filter-3-line size-4/);
+  assert.match(leaveFilters, /Clear Filters/);
+  assert.doesNotMatch(leaveFilters, /rounded-xl border border-border p-2/);
+});
+
+test('leave org filter exposes the employee global categories', async () => {
+  const leaveOrg = await read('../src/features/leave-holidays/leave/components/requests/LeaveOrgFilterDropdown.tsx');
+  assert.match(leaveOrg, /EmployeesFilterFlyoutPanel/);
+  for (const label of ['BU', 'Site', 'Division', 'Department', 'Position']) {
+    assert.match(leaveOrg, new RegExp(`label: "${label}"`));
+  }
+  assert.match(leaveOrg, /setBuFilter/);
+  assert.match(leaveOrg, /setSiteFilter/);
+});

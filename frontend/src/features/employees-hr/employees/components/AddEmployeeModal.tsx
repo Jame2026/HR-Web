@@ -1,5 +1,6 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo, useState, useCallback, useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
 import ScrollToTopButton from "@/components/ScrollToTopButton";
 import type { Branch, Employee, EmployeeFormState } from "../types";
 import { useBranchScope } from "@/context/BranchContext";
@@ -153,9 +154,9 @@ export const AddEmployeeModal = memo(function AddEmployeeModal({
 
   const leftOffset = isMobile ? 0 : (collapsed ? 64 : 260);
 
-  return (
+  const modalContent = (
     <div
-      className="fixed top-0 bottom-0 right-0 z-[60] flex flex-col bg-white overflow-hidden animate-fullscreen-cover transition-[left] duration-300 ease-in-out border-l border-border"
+      className="fixed top-[calc(5rem+env(safe-area-inset-top,0px))] bottom-0 right-0 z-30 flex flex-col bg-white overflow-hidden animate-fullscreen-cover transition-[left] duration-300 ease-in-out border-l border-border"
       style={{ left: leftOffset }}
     >
       {/* Top Header */}
@@ -251,4 +252,6 @@ export const AddEmployeeModal = memo(function AddEmployeeModal({
       <ScrollToTopButton scrollContainerRef={formScrollRef} position="absolute" />
     </div>
   );
+
+  return typeof document !== "undefined" ? createPortal(modalContent, document.body) : null;
 });

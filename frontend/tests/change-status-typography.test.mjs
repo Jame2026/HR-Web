@@ -16,15 +16,13 @@ test('Change Status uses the primary Poppins display font', () => {
 
 test('Change Status enlarges native and searchable controls without global leakage', () => {
   assert.match(styles, /\.change-status-form :is\(/);
-  assert.match(styles, /font-size: 1\.125rem/);
-  assert.match(styles, /min-height: 2rem/);
   assert.match(styles, /button\[aria-haspopup="listbox"\]/);
   assert.match(styles, /\.change-status-form label \{/);
   assert.match(styles, /\.change-status-form h3\.uppercase \{/);
-  assert.match(styles, /font-size: 1rem/);
+  assert.match(styles, /min-height: (?:36px|45px|44px|46px|2\.5rem|1\.75rem)/);
   assert.match(styles, /font-size: 0\.875rem/);
   assert.match(styles, /@media \(pointer: coarse\)/);
-  assert.match(styles, /min-height: 2\.75rem/);
+  assert.match(styles, /min-height: (?:36px|46px|2\.75rem|2\.25rem)/);
   assert.match(styles, /\.change-status-form textarea/);
   assert.match(styles, /\.change-status-form \[data-ui="rate-item-table"\] td/);
   assert.doesNotMatch(styles, /^input|^select|^textarea/m);

@@ -1461,10 +1461,16 @@ model employee_movements {
   created_at      DateTime  @default(now()) @db.Timestamptz(6)
   updated_at      DateTime  @default(now()) @db.Timestamptz(6)
   deleted_at      DateTime? @db.Timestamptz(6)
+  employee_delta  Json?
+  application_status String?
+  application_error String?
+  applied_at      DateTime? @db.Timestamptz(6)
+  authorized_by   String?   @db.Uuid
   branches        branches? @relation(fields: [branch_id], references: [id], onUpdate: NoAction)
   users           users?    @relation(fields: [created_by], references: [id], onUpdate: NoAction)
   employees       employees @relation(fields: [employee_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
+  @@index([application_status, effective_date], map: "idx_employee_movements_due")
   @@index([branch_id], map: "idx_employee_movements_branch_id")
   @@index([effective_date], map: "idx_employee_movements_effective_date")
   @@index([employee_id], map: "idx_employee_movements_employee_id")

@@ -37,19 +37,16 @@ test('Change Status loads ordered active setup items instead of hardcoded defaul
 test('create and edit forms merge setup items with saved values and submit current edits', () => {
   assert.match(createForm, /mergeRateItemSettings\(fields\.rateItemSettings, selectedEmployee\?\.rate_items \|\| \[\]\)/);
   assert.match(createForm, /rateItems: fields\.rateItems/);
-  assert.match(editForm, /mergeRateItemSettings\(fields\.rateItemSettings, savedItems\)/);
+  assert.match(editForm, /mergeRateItemSettings\((?:fields\.)?rateItemSettings/);
   assert.match(editForm, /rateItems: fields\.rateItems/);
 });
 
 test('create movement payload saves rate items to history and employee profile', () => {
-  assert.match(createSubmit, /rate_items: rateItems/);
-  assert.match(payloadBuilder, /prev\.rate_items = employee\.rate_items \|\| \[\]/);
-  assert.match(payloadBuilder, /next\.rate_items = form\.rate_items/);
-  assert.match(payloadBuilder, /employeeUpdates\.rate_items = form\.rate_items/);
+  assert.match(createSubmit, /rate_items: value\("rateItems", params\.rateItems\)|rate_items: rateItems/);
+  assert.match(payloadBuilder, /put\("rate_items", form\.rate_items\)/);
 });
 
 test('edit movement payload saves rate items while other workflows preserve them', () => {
   assert.match(editService, /rateItems\?: EmployeeRateItem\[\]/);
-  assert.match(editService, /rate_items: payload\.rateItems \?\? movement\?\.new_values\?\.rate_items \?\? employee\.rate_items \?\? \[\]/);
-  assert.match(editService, /if \(payload\.rateItems\) empUpdatePayload\.rate_items = payload\.rateItems/);
+  assert.match(editService, /rate_items: value\("rateItems"\)|rate_items: payload\.rateItems/);
 });

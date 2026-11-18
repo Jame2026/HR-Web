@@ -21,6 +21,25 @@ export const mergeRateItemSettings = (
     });
 };
 
+// Only UI setters are wrapped; asynchronous prefill uses the original setters. A value
+// changed and then restored is omitted, even if a background employee refresh arrives.
+export function trackMovementFields<T extends Record<string, any>>(fields: T, baseline: Map<string, unknown>): T {
+  const tracked = { ...fields };
+  for (const key of Object.keys(fields)) {
+    const setter = `set${key[0].toUpperCase()}${key.slice(1)}`;
+    if (typeof fields[setter] !== "function") continue;
+    (tracked as Record<string, any>)[setter] = (value: unknown) => {
+      if (!baseline.has(key)) baseline.set(key, fields[key]);
+      fields[setter](value);
+    };
+  }
+  return tracked;
+}
+
+export function changedMovementFields(fields: Record<string, unknown>, baseline: Map<string, unknown>): string[] {
+  return [...baseline].filter(([key, value]) => JSON.stringify(fields[key]) !== JSON.stringify(value)).map(([key]) => key);
+}
+
 export function useChangeStatusFields(isOpen: boolean) {
   const { rateItems: rateItemSettings, loading: rateItemsLoading } = useEmployeeRateItems(isOpen);
   const [statusType, setStatusType] = useState<string>("Promotion");

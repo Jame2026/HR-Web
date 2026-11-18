@@ -1,4 +1,6 @@
 import type { Request } from 'express';
+import type { Prisma } from '@prisma/client';
+import type { AuthenticatedUser } from '../../shared/middleware/auth.middleware.js';
 import { prisma } from '../../config/database.js';
 import { ForbiddenError, UnauthorizedError } from '../../utils/http-error.js';
 import { canAccessRecord, resolveModuleAccess, type ModuleAccess } from '../../services/module-access-policy.js';
@@ -7,19 +9,23 @@ export type { ModuleAccess };
 
 /** Resolve the caller's access to a module from their most recent role assignment. */
 export async function getModuleAccess(req: Request, module: string): Promise<ModuleAccess> {
-  if (!req.user?.id) throw new UnauthorizedError();
-  const assignment = await prisma.user_role_assignments.findFirst({
+  return getModuleAccessForUser(req.user, module);
+}
+
+export async function getModuleAccessForUser(user: AuthenticatedUser | undefined, module: string, db: Pick<Prisma.TransactionClient, 'user_role_assignments'> = prisma): Promise<ModuleAccess> {
+  if (!user?.id) throw new UnauthorizedError();
+  const assignment = await db.user_role_assignments.findFirst({
     where: {
       deleted_at: null,
       OR: [
-        { user_id: req.user.id },
-        ...(req.user.email ? [{ email: { equals: req.user.email, mode: 'insensitive' as const } }] : []),
+        { user_id: user.id },
+        ...(user.email ? [{ email: { equals: user.email, mode: 'insensitive' as const } }] : []),
       ],
     },
     select: { app_roles: { select: { branch_id: true, is_admin: true, allowed_modules: true } } },
     orderBy: { updated_at: 'desc' },
   });
-  return resolveModuleAccess(assignment?.app_roles, module, { employeeId: req.user.employeeId, branchId: req.user.branchId });
+  return resolveModuleAccess(assignment?.app_roles, module, { employeeId: user.employeeId, branchId: user.branchId });
 }
 
 export async function requireModuleAccess(req: Request, module: string): Promise<ModuleAccess> {

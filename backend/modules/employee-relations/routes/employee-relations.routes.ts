@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { authenticate } from '../../../shared/middleware/auth.middleware.js';
 import { employeeRelationsController } from '../controllers/employee-relations.controller.js';
+import { movementMutationController } from '../controllers/movement-mutation.controller.js';
 import { branchRecordRouter, recordRouter } from '../../../routes/record-router.js';
 import { meetingsTrainingRoutes } from '../../meetings-training/index.js';
 
@@ -16,10 +17,12 @@ router.put('/movements/change-status-types', employeeRelationsController.saveMov
 /** Legacy movement entries are read-only; audit logs are never deleted through the API. */
 router.get('/movements/legacy', employeeRelationsController.legacyMovements);
 
-router.use('/movements', recordRouter({
-  model: 'employee_movements', module: 'employees', ...employeeOwned,
-  softDelete: true, filters: ['employee_id', 'movement_type', 'branch_id'], orderBy: [{ effective_date: 'desc' }],
-}));
+router.get('/movements/correction-preview', movementMutationController.preview);
+router.get('/movements', movementMutationController.list);
+router.get('/movements/:id', movementMutationController.get);
+router.post('/movements', movementMutationController.create);
+router.put('/movements/:id', movementMutationController.update);
+router.delete('/movements/:id', movementMutationController.remove);
 router.use('/exits', recordRouter({
   model: 'employee_exits', module: 'exit', ...employeeOwned,
   filters: ['employee_id', 'status', 'exit_type'], orderBy: [{ created_at: 'desc' }],

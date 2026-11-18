@@ -1,12 +1,14 @@
 import { uiText as appUiText } from "@/i18n/ui-text";
-import { useState, useEffect, useMemo, useCallback } from "react";
+import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { api } from "@/shared/lib/apiClient";
 import type { Employee } from "../../../types";
 import type { EmployeeMovement } from "@/features/employees-hr/status-changes/types";
-import { saveMovementInfo } from "./editMovementService";
+import { movementEditBaseline, saveMovementInfo } from "./editMovementService";
+import { movementSaveMessage } from "@/features/employees-hr/status-changes/services/movementDbSync";
 import { toast } from "@/components/Toast";
 import { useChangeStatusMasterData } from "../../change-status/useChangeStatusMasterData";
-import { mergeRateItemSettings, useChangeStatusFields } from "../../change-status/useChangeStatusFields";
+import { changedMovementFields, trackMovementFields, mergeRateItemSettings, useChangeStatusFields } from "../../change-status/useChangeStatusFields";
+import { resolveMovementOption } from "../../change-status/changeStatusSubmit";
 
 interface UseEditMovementFormParams {
   open: boolean;
@@ -16,183 +18,128 @@ interface UseEditMovementFormParams {
   onClose: () => void;
 }
 
-export function useEditMovementForm({
-  open,
-  employee,
-  movement,
-  onSaved,
-  onClose,
-}: UseEditMovementFormParams) {
+export function useEditMovementForm(params: UseEditMovementFormParams) {
+  const { open, onSaved, onClose } = params;
   const fields = useChangeStatusFields(open);
-  const {
-    setAttachmentFile,
-    setStatusType,
-    setEffectiveDate,
-    setBu,
-    setSite,
-    setDivision,
-    setDepartment,
-    setPosition,
-    setEmployeeType,
-    setEmployeeLevel,
-    setSupervisor,
-    setHeadOfDepartment,
-    setHeadOfDepartmentId,
-    setSalaryType,
-    setSalary,
-    setContractType,
-    setContractStartDate,
-    setContractEndDate,
-    setSalaryAfterProbation,
-    setSalaryAfterCurrency,
-    setSalaryAfterFreq,
-    setRateItems,
-    setRemark,
-  } = fields;
-  const [saving, setSaving] = useState<boolean>(false);
+  const fieldsRef = useRef(fields);
+  fieldsRef.current = fields;
+  const dirtyBaseline = useRef(new Map<string, unknown>());
+  const supervisorId = useRef<string | null>(null);
+  const savingRef = useRef(false);
+  const context = useRef({ key: "", employee: params.employee, movement: params.movement });
+  const key = `${open}|${params.employee.id}|${params.movement?.id || "new"}`;
+  if (context.current.key !== key) {
+    context.current = { key, employee: params.employee, movement: params.movement };
+    dirtyBaseline.current.clear();
+  }
+  // Freeze both baselines until the dialog is reopened; refreshes must not rebase unsaved edits.
+  const { employee, movement } = context.current;
+  const initial = useMemo(() => movementEditBaseline(employee, movement), [employee, movement]);
+  const [saving, setSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [allEmployees, setAllEmployees] = useState<any[]>([]);
-
   const reloadEmployees = useCallback(() => {
-    api.get<any[]>("/employees/approval-options")
-      .then(setAllEmployees)
+    api.get<any[]>("/employees/approval-options").then(setAllEmployees)
       .catch((error) => console.error("Could not load employees for movement editor:", error));
   }, []);
-
   const masterData = useChangeStatusMasterData({
-    employees: allEmployees,
-    selectedEmployee: employee,
-    bu: fields.bu,
-    site: fields.site,
-    division: fields.division,
-    department: fields.department,
-    position: fields.position,
-    employeeLevel: fields.employeeLevel,
-    isOpen: open,
+    employees: allEmployees, selectedEmployee: employee, bu: fields.bu, site: fields.site,
+    division: fields.division, department: fields.department, position: fields.position,
+    employeeLevel: fields.employeeLevel, isOpen: open,
   });
-
-  useEffect(() => {
-    if (open) {
-      reloadEmployees();
-    }
-  }, [open, reloadEmployees]);
+  useEffect(() => { if (open) reloadEmployees(); }, [open, reloadEmployees]);
 
   useEffect(() => {
     if (!open) return;
+    const current = fieldsRef.current;
     setErrorMsg(null);
-    setAttachmentFile(null);
+    current.setAttachmentFile(null);
+    current.setStatusType(initial.title);
+    current.setEffectiveDate(initial.effectiveDate);
+    current.setBu(initial.branchId || initial.bu || "");
+    current.setSite(initial.workLocationId || initial.site);
+    current.setDivision(initial.division || "");
+    current.setDepartment(initial.department);
+    current.setPosition(initial.position || "");
+    current.setEmployeeType(initial.employeeType);
+    current.setEmployeeLevel(initial.employeeLevel || "");
+    current.setSupervisor(initial.supervisor);
+    supervisorId.current = initial.supervisorId || null;
+    current.setHeadOfDepartment(initial.headOfDepartment || "");
+    current.setHeadOfDepartmentId(initial.headOfDepartmentId || "");
+    current.setSalaryType(initial.salaryType || "");
+    current.setSalary(initial.salary == null ? "" : String(initial.salary));
+    current.setContractType(initial.contractType || "");
+    current.setContractStartDate(initial.contractStartDate || "");
+    current.setContractEndDate(initial.contractEndDate || "");
+    current.setSalaryAfterProbation(initial.salaryAfter == null ? "" : String(initial.salaryAfter));
+    current.setSalaryAfterCurrency(initial.salaryAfterCurrency || "USD");
+    current.setSalaryAfterFreq(initial.salaryAfterFreq || "Monthly");
+    current.setRemark(initial.remarks);
+  }, [open, initial]);
 
-    const newV = movement?.new_values || {};
-    const initTitle = movement?.title || (
-      movement?.movement_type === "promote" ? "Promotion" :
-      movement?.movement_type === "pass_probation" ? "Pass Probation Confirmation" :
-      movement?.movement_type === "salary_adjustment" ? "Salary Adjustment" :
-      movement?.movement_type === "change_contract" ? "Contract Renewal / Extension" :
-      movement?.movement_type === "demote" ? "Demotion" :
-      movement?.movement_type === "transfer" ? "Inter-Branch Transfer" : "Promotion"
-    );
-
-    setStatusType(initTitle);
-    setEffectiveDate(movement?.effective_date || employee.join_date || new Date().toISOString().split("T")[0]);
-
-    const initialBu =
-      newV.branch_name ||
-      newV.bu ||
-      employee.branches?.name ||
-      employee.bu_full_name ||
-      (employee as any).company ||
-      employee.code_bu ||
-      "";
-    setBu(initialBu);
-    setSite(newV.site || employee.work_locations?.name || employee.site || "");
-    setDivision(newV.division || employee.division || "");
-    setDepartment(newV.department || employee.department || "");
-    setPosition(newV.position || newV.role || newV.designation || employee.position || employee.role || "");
-    setEmployeeType(newV.employment_type || newV.employee_type || employee.employment_type || "FULL-TIME");
-    setEmployeeLevel(newV.employee_level || newV.level || (employee as any).employee_level || (employee as any).level || "");
-    setSupervisor(newV.supervisor || newV.line_manager || employee.line_manager || "");
-    setHeadOfDepartment(newV.head_of_department || employee.head_of_department || "");
-    setHeadOfDepartmentId(newV.head_of_department_id || employee.head_of_department_id || "");
-    setSalaryType(newV.salary_type || (employee as any).contract_rate_type || "Gross");
-
-    const rawSal =
-      newV.new_salary != null ? String(newV.new_salary) :
-      newV.basic_salary != null ? String(newV.basic_salary) :
-      employee.basic_salary != null ? String(employee.basic_salary) :
-      employee.contract_rate != null ? String(employee.contract_rate) : "";
-    setSalary(rawSal);
-    setContractType(newV.contract_type ?? employee.contract_type ?? "");
-    const initStart = newV.contract_start_date || movement?.effective_date || employee.contract_effective_date || employee.join_date || "";
-    setContractStartDate(initStart);
-    const initEnd = newV.contract_end_date || employee.contract_end_date || employee.fdc_end_date || "";
-    setContractEndDate(initEnd);
-    const salaryAfter = newV.salary_after_probation ?? newV.salary_after_contract ?? employee.contract_rate_after;
-    setSalaryAfterProbation(salaryAfter != null ? String(salaryAfter) : "");
-    setSalaryAfterCurrency(newV.contract_rate_after_currency || employee.contract_rate_after_currency || "USD");
-    setSalaryAfterFreq(newV.contract_rate_after_frequency || employee.contract_rate_after_frequency || "Monthly");
-    setRemark(movement?.remarks || employee.contract_remark || "");
-  }, [open, movement, employee, setAttachmentFile, setStatusType, setEffectiveDate, setBu, setSite, setDivision, setDepartment, setPosition, setEmployeeType, setEmployeeLevel, setSupervisor, setHeadOfDepartment, setHeadOfDepartmentId, setSalaryType, setSalary, setRemark, setContractType, setContractStartDate, setContractEndDate, setSalaryAfterProbation, setSalaryAfterCurrency, setSalaryAfterFreq]);
-
+  const rateItemSettings = fields.rateItemSettings;
+  const rateItemsLoading = fields.rateItemsLoading;
   useEffect(() => {
-    if (!open || fields.rateItemsLoading) return;
-    const savedItems = movement?.new_values?.rate_items?.length
-      ? movement.new_values.rate_items
-      : employee.rate_items || [];
-    setRateItems(mergeRateItemSettings(fields.rateItemSettings, savedItems));
-  }, [open, movement, employee.rate_items, fields.rateItemSettings, fields.rateItemsLoading, setRateItems]);
+    if (!open || rateItemsLoading || dirtyBaseline.current.has("rateItems")) return;
+    fieldsRef.current.setRateItems(mergeRateItemSettings(rateItemSettings, initial.rateItems || []));
+  }, [open, initial, rateItemSettings, rateItemsLoading]);
 
-  const supervisorOptions = useMemo(() => {
-    return allEmployees.filter((e) => e.id !== employee.id);
-  }, [allEmployees, employee.id]);
-
+  const supervisorOptions = useMemo(() => allEmployees.filter((e) => e.id !== employee.id), [allEmployees, employee.id]);
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (savingRef.current) return;
     if (!fields.statusType) return setErrorMsg("Please select a status type.");
+    savingRef.current = true;
     setSaving(true);
     setErrorMsg(null);
-
     try {
+      const dirty = changedMovementFields(fields, dirtyBaseline.current);
+      if (dirtyBaseline.current.has("supervisor") && supervisorId.current !== (initial.supervisorId || null)) dirty.push("supervisor");
+      const branch = dirty.includes("bu") ? resolveMovementOption(fields.bu, masterData.allBuOptions, "business unit") : undefined;
+      const branchId = branch === undefined ? initial.branchId : branch?.id ?? null;
+      const site = dirty.includes("site") ? resolveMovementOption(fields.site,
+        masterData.dbWorkLocations.filter((location) => !branchId || location.branch_id === branchId), "site") : undefined;
+      if (branch !== undefined && branchId !== initial.branchId && site === undefined && initial.workLocationId) {
+        throw new Error("Select or clear the site when changing business unit.");
+      }
+      const aliases: Record<string, string> = { statusType: "title", effectiveDate: "effectiveDate", salaryAfterProbation: "salaryAfter", remark: "remarks" };
       const updated = await saveMovementInfo(employee, movement, {
-        title: fields.statusType,
-        effectiveDate: fields.effectiveDate,
-        bu: fields.bu,
-        site: fields.site,
-        division: fields.division,
-        department: fields.department,
-        position: fields.position,
-        designation: fields.position,
-        employeeType: fields.employeeType,
-        employeeLevel: fields.employeeLevel,
-        supervisor: fields.supervisor,
-        headOfDepartment: fields.headOfDepartment,
-        headOfDepartmentId: fields.headOfDepartmentId,
-        salaryType: fields.salaryType,
-        salary: fields.salary ? Number(fields.salary) : null,
-        salaryFreq: "Monthly",
-        contractType: fields.contractType,
-        contractStartDate: fields.contractStartDate,
-        contractEndDate: fields.contractEndDate,
-        salaryAfter: fields.salaryAfterProbation !== "" ? Number(fields.salaryAfterProbation) : null,
-        salaryAfterFreq: fields.salaryAfterFreq || "Monthly",
-        rateItems: fields.rateItems,
-        remarks: fields.remark,
-        file: fields.attachmentFile,
+        dirtyFields: dirty.map((field) => aliases[field] || field),
+        title: fields.statusType, effectiveDate: fields.effectiveDate,
+        bu: branch === undefined ? initial.bu : branch?.name || "", branchId,
+        site: site === undefined ? initial.site : site?.name || "",
+        workLocationId: site === undefined ? initial.workLocationId : site?.id ?? null,
+        division: fields.division, department: fields.department, position: fields.position,
+        employeeType: fields.employeeType, employeeLevel: fields.employeeLevel,
+        supervisor: fields.supervisor, supervisorId: supervisorId.current,
+        headOfDepartment: fields.headOfDepartment, headOfDepartmentId: fields.headOfDepartmentId,
+        salaryType: fields.salaryType, salary: fields.salary === "" ? null : Number(fields.salary),
+        contractType: fields.contractType, contractStartDate: fields.contractStartDate, contractEndDate: fields.contractEndDate,
+        salaryAfter: fields.salaryAfterProbation === "" ? null : Number(fields.salaryAfterProbation),
+        salaryAfterCurrency: fields.salaryAfterCurrency, salaryAfterFreq: fields.salaryAfterFreq,
+        rateItems: fields.rateItems, remarks: fields.remark, file: fields.attachmentFile,
       });
-      toast(appUiText("Movement Updated"), appUiText("Movement and status change information saved successfully."), "success");
+      toast(appUiText("Movement Updated"), movementSaveMessage(updated), updated.application_status === "blocked" ? "error" : "success");
       onSaved(updated);
       onClose();
     } catch (err: any) {
-      setErrorMsg(err.message || "Failed to update movement info");
+      const message = err.message || "Failed to update movement info";
+      setErrorMsg(message);
+      toast(appUiText("Error"), message, "error");
     } finally {
+      savingRef.current = false;
       setSaving(false);
     }
   };
-
+  const tracked = trackMovementFields(fields, dirtyBaseline.current);
   return {
-    ...fields,
-    saving,
-    errorMsg,
-    supervisorOptions,
+    ...tracked,
+    setSupervisor: (name: string, id?: string) => {
+      tracked.setSupervisor(name);
+      supervisorId.current = id || null;
+    },
+    saving, errorMsg, supervisorOptions,
     allBuOptions: masterData.allBuOptions,
     allDivisionOptions: masterData.allDivisionOptions,
     allDepartmentOptions: masterData.allDepartmentOptions,

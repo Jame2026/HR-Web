@@ -26,6 +26,8 @@ test('selected employee summary includes avatar, employment status, and responsi
   assert.match(summary, /employee\.avatar_url/);
   assert.match(summary, /<DefaultAvatarSvg/);
   assert.match(summary, /getStatusMeta\(employee\.status \|\| "active"\)/);
-  assert.match(summary, /grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3/);
+  assert.match(summary, /grid-cols-1 gap-x-5 gap-y-2\.5 sm:grid-cols-2 lg:grid-cols-3/);
+  assert.match(summary, /<dd className="text-sm font-semibold/);
+  assert.match(summary, /<dt className="mt-1 text-xs/);
   assert.match(summary, /rounded-full/);
 });

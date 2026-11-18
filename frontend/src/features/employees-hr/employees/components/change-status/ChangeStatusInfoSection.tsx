@@ -30,7 +30,7 @@ interface Props {
   employeeLevel: string;
   setEmployeeLevel: (v: string) => void;
   supervisor: string;
-  setSupervisor: (v: string) => void;
+  setSupervisor: (v: string, employeeId?: string) => void;
   headOfDepartment: string;
   headOfDepartmentId: string;
   setHeadOfDepartment: (v: string) => void;
@@ -59,10 +59,12 @@ interface Props {
   setRateItems: (items: EmployeeRateItem[]) => void;
   rateItemsLoading: boolean;
   rawContractTypes?: ContractTypeRef[];
+  /** Contract fields are only editable for change-contract status types. */
+  contractEditable?: boolean;
   remark: string;
   setRemark: (v: string) => void;
   buOptions: BranchOption[];
-  siteOptions?: string[];
+  siteOptions?: Array<string | { value: string; label: string }>;
   divisions?: string[];
   departments?: string[];
   positions?: string[];
@@ -96,6 +98,7 @@ export const ChangeStatusInfoSection: React.FC<Props> = ({
   salaryAfterFreq = "Monthly", setSalaryAfterFreq,
   rateItems, setRateItems, rateItemsLoading,
   rawContractTypes = [],
+  contractEditable = true,
   remark, setRemark,
   buOptions = [],
   siteOptions = [],
@@ -109,11 +112,13 @@ export const ChangeStatusInfoSection: React.FC<Props> = ({
 }) => {
   const $ui = useAppUiText();
   return (
-    <div className="space-y-3">
-      <div>
-        <h3 className="text-[11px] font-bold text-[#0284c7] uppercase tracking-wider mb-2">{$ui("CHANGE STATUS INFO")}</h3>
+    <div className="space-y-6">
+      <div className="bg-white dark:bg-card rounded-2xl border border-slate-200/80 dark:border-border p-6 shadow-xs">
+        <h3 className="text-sm font-bold text-[#0284c7] uppercase tracking-wider mb-5">
+          {$ui("CHANGE STATUS INFO")}
+        </h3>
 
-        <div className="space-y-1.5">
+        <div className="space-y-[14px]">
           <ChangeStatusOrgFields
             statusType={statusType}
             setStatusType={setStatusType}
@@ -166,7 +171,7 @@ export const ChangeStatusInfoSection: React.FC<Props> = ({
         </div>
       </div>
 
-      <div className="border-t border-border pt-3">
+      <div className="bg-white dark:bg-card rounded-2xl border border-slate-200/80 dark:border-border p-6 shadow-xs">
         <ChangeStatusContractFields
           contractType={contractType}
           setContractType={setContractType}
@@ -182,18 +187,21 @@ export const ChangeStatusInfoSection: React.FC<Props> = ({
           salaryAfterFreq={salaryAfterFreq}
           setSalaryAfterFreq={setSalaryAfterFreq}
           rawContractTypes={rawContractTypes}
+          disabled={!contractEditable}
         />
       </div>
 
-      <CompRateItemsSection
-        rateItems={rateItems}
-        loading={rateItemsLoading}
-        onRateItemChange={(idx, field, value) => {
-          const updated = [...rateItems];
-          updated[idx] = { ...updated[idx], [field]: value };
-          setRateItems(updated);
-        }}
-      />
+      <div className="bg-white dark:bg-card rounded-2xl border border-slate-200/80 dark:border-border p-6 shadow-xs">
+        <CompRateItemsSection
+          rateItems={rateItems}
+          loading={rateItemsLoading}
+          onRateItemChange={(idx, field, value) => {
+            const updated = [...rateItems];
+            updated[idx] = { ...updated[idx], [field]: value };
+            setRateItems(updated);
+          }}
+        />
+      </div>
     </div>
   );
 };

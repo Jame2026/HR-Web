@@ -15,11 +15,13 @@ interface MobileAttendanceHeaderProps {
   onClockOut: () => void;
   onClockIn: () => void;
   onGoToCheckIn?: () => void;
+  hasReasonForm?: boolean;
 }
 
 export const MobileAttendanceHeader = memo(function MobileAttendanceHeader({
   isCheckedIn, isCheckedOut, clockInTime, clockOutTime, isOnTimeToCheckout,
   loading = false, processing = false, checkInStep = "idle", onClockOut, onClockIn,
+  hasReasonForm = false,
 }: MobileAttendanceHeaderProps) {
   const tx = useUiText();
   const busy = loading || processing || checkInStep === "locating";
@@ -47,10 +49,11 @@ export const MobileAttendanceHeader = memo(function MobileAttendanceHeader({
         </div>
       </dl>
       <Button
-        type="button"
+        type={hasReasonForm ? "submit" : "button"}
+        form={hasReasonForm ? "attendance-reason-form" : undefined}
         disabled={busy || isCheckedOut}
         aria-busy={busy}
-        onClick={isCheckedIn && !isCheckedOut ? onClockOut : onClockIn}
+        onClick={hasReasonForm ? undefined : isCheckedIn && !isCheckedOut ? onClockOut : onClockIn}
         variant={isCheckedOut ? "secondary" : "default"}
         className="h-auto min-h-12 w-full whitespace-normal py-3 text-sm"
       >

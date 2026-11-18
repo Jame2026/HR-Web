@@ -101,6 +101,11 @@ export default function MovementsPage() {
     }
   };
 
+  const editEmp = useMemo(() => {
+    if (!editingMovement) return scopedEmployees[0] || {};
+    return scopedEmployees.find((e) => e.id === editingMovement.employee_id) || (editingMovement.employees as any) || scopedEmployees[0] || {};
+  }, [editingMovement, scopedEmployees]);
+
   if (selectedMovement) {
     return (
       <ViewEmployeeChangeStatusDetail
@@ -109,8 +114,6 @@ export default function MovementsPage() {
       />
     );
   }
-
-  const editEmp = editingMovement?.employees ? (editingMovement.employees as any) : scopedEmployees[0] || {};
 
   return (
     <div className="min-h-screen bg-white p-4 sm:p-6 font-sans">

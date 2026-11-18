@@ -55,6 +55,8 @@ export function getContractPeriodMonths(
 
 /**
  * Calculates the contract end date based on a start date and period in months.
+ * The end date is the day before the same date `months` later (a 1-year contract
+ * starting 2026-11-18 ends 2027-11-17). Permanent/UDC contracts have no end date.
  * Returns ISO format string (YYYY-MM-DD).
  */
 export function calculateContractEndDate(
@@ -80,6 +82,9 @@ export function calculateContractEndDate(
   if (d.getMonth() !== ((expectedMonth + 12) % 12)) {
     d.setDate(0);
   }
+
+  // The contract ends the day before the period completes.
+  d.setDate(d.getDate() - 1);
 
   const yyyy = d.getFullYear();
   const mm = String(d.getMonth() + 1).padStart(2, "0");

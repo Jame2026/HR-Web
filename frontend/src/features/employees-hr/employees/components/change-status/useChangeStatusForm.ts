@@ -6,7 +6,9 @@ import type { BranchOption } from "./types";
 import { submitChangeStatus } from "./changeStatusSubmit";
 import { formatKhmerFullName } from "@/shared/lib/employeeName";
 import { useChangeStatusMasterData } from "./useChangeStatusMasterData";
-import { mergeRateItemSettings, useChangeStatusFields } from "./useChangeStatusFields";
+import { changedMovementFields, trackMovementFields, mergeRateItemSettings, useChangeStatusFields } from "./useChangeStatusFields";
+import { getStoredChangeStatusTypes } from "@/features/employees-hr/status-changes/settings/useChangeStatusTypes";
+import { movementSaveMessage, fetchLatestContractForEmployee, type LatestContractInfo } from "@/features/employees-hr/status-changes/services/movementService";
 
 interface UseChangeStatusFormParams {
   isOpen: boolean;
@@ -37,9 +39,21 @@ export function useChangeStatusForm({
   const [isEmpDropdownOpen, setIsEmpDropdownOpen] = useState<boolean>(false);
   const [submitting, setSubmitting] = useState<boolean>(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [latestContract, setLatestContract] = useState<LatestContractInfo | null>(null);
+  const [latestContractEmpId, setLatestContractEmpId] = useState<string>("");
 
   const empDropdownRef = useRef<HTMLDivElement>(null);
+  const contractContextRef = useRef<string>("");
   const fields = useChangeStatusFields(isOpen);
+  const dirtyBaseline = useRef(new Map<string, unknown>());
+  const supervisorId = useRef<string | null>(null);
+  const submittingRef = useRef(false);
+  const employeeBaseline = useRef<{ key: string; employee: any }>({ key: "", employee: null });
+  const employeeKey = `${isOpen}|${selectedEmpId}`;
+  if (employeeBaseline.current.key !== employeeKey) {
+    employeeBaseline.current = { key: employeeKey, employee: employees.find((e) => e.id === selectedEmpId) || null };
+    dirtyBaseline.current.clear();
+  }
   const {
     resetFields,
     setBu,
@@ -63,9 +77,13 @@ export function useChangeStatusForm({
     setRateItems,
   } = fields;
 
-  const selectedEmployee = useMemo(
-    () => employees.find((e) => e.id === selectedEmpId) || null,
-    [employees, selectedEmpId]
+  const selectedEmployee = employeeBaseline.current.employee;
+
+  const isChangeContractType = useMemo(
+    () => getStoredChangeStatusTypes().some(
+      (type) => type.name === fields.statusType && type.change_contract
+    ),
+    [fields.statusType]
   );
 
   const masterData = useChangeStatusMasterData({
@@ -97,6 +115,7 @@ export function useChangeStatusForm({
   useEffect(() => {
     if (isOpen) {
       const targetId = preselectedEmployeeId || "";
+      contractContextRef.current = "";
       setSelectedEmpId(targetId);
       setErrorMsg(null);
       if (!targetId) {
@@ -111,8 +130,9 @@ export function useChangeStatusForm({
       setEmpSearchQuery(formatKhmerFullName(selectedEmployee));
       const branchName = selectedEmployee.branches?.name || selectedEmployee.bu_full_name || selectedEmployee.company ||
         masterData.buList.find((b) => b.id === selectedEmployee.branch_id)?.name || "";
-      setBu(branchName);
-      setSite(selectedEmployee.work_locations?.name || selectedEmployee.site || "");
+      setBu(selectedEmployee.branch_id || branchName);
+      setSite(selectedEmployee.default_work_location_id || selectedEmployee.work_locations?.name || selectedEmployee.site || "");
+      supervisorId.current = selectedEmployee.reports_to || null;
       setDivision(selectedEmployee.division || "");
       setDepartment(selectedEmployee.department || "");
       setPosition(selectedEmployee.position || selectedEmployee.role || "");
@@ -121,23 +141,70 @@ export function useChangeStatusForm({
       setSupervisor(selectedEmployee.line_manager || "");
       setHeadOfDepartment(selectedEmployee.head_of_department || "");
       setHeadOfDepartmentId(selectedEmployee.head_of_department_id || "");
-      setSalaryType(selectedEmployee.contract_rate_type || "Gross");
+      setSalaryType(selectedEmployee.payroll_structure || "Gross");
       const curSal = selectedEmployee.basic_salary != null ? String(selectedEmployee.basic_salary) :
         selectedEmployee.contract_rate != null ? String(selectedEmployee.contract_rate) : "";
       setSalary(curSal);
-      setContractType(selectedEmployee.contract_type || "");
-      const cStart = selectedEmployee.contract_effective_date || selectedEmployee.contract_start_date || selectedEmployee.start_date || selectedEmployee.join_date || fields.effectiveDate;
-      setContractStartDate(cStart || "");
-      const cEnd = selectedEmployee.contract_end_date || selectedEmployee.fdc_end_date || "";
-      setContractEndDate(cEnd || "");
       setSalaryAfterProbation(selectedEmployee.contract_rate_after != null ? String(selectedEmployee.contract_rate_after) : "");
       setSalaryAfterCurrency(selectedEmployee.contract_rate_after_currency || "USD");
       setSalaryAfterFreq(selectedEmployee.contract_rate_after_frequency || "Monthly");
     }
-  }, [selectedEmployee, masterData.buList, setBu, setSite, setDivision, setDepartment, setPosition, setEmployeeType, setEmployeeLevel, setSupervisor, setHeadOfDepartment, setHeadOfDepartmentId, setSalaryType, setSalary, setContractType, setContractStartDate, setContractEndDate, setSalaryAfterProbation, setSalaryAfterCurrency, setSalaryAfterFreq, fields.effectiveDate]);
+  }, [selectedEmployee, masterData.buList, setBu, setSite, setDivision, setDepartment, setPosition, setEmployeeType, setEmployeeLevel, setSupervisor, setHeadOfDepartment, setHeadOfDepartmentId, setSalaryType, setSalary, setContractType, setContractStartDate, setContractEndDate, setSalaryAfterProbation, setSalaryAfterCurrency, setSalaryAfterFreq]);
+
+  // Load the current employee contract, never a future history entry.
+  useEffect(() => {
+    if (!selectedEmployee) {
+      setLatestContract(null);
+      setLatestContractEmpId("");
+      return;
+    }
+    let cancelled = false;
+    fetchLatestContractForEmployee(selectedEmployee.id).then((contract) => {
+      if (cancelled) return;
+      setLatestContract(contract);
+      setLatestContractEmpId(selectedEmployee.id);
+    }).catch((error) => {
+      if (!cancelled) toast(appUiText("Error"), error.message || "Could not load the current contract.", "error");
+    });
+    return () => { cancelled = true; };
+  }, [selectedEmployee]);
+
+  // Selecting an employee shows their latest contract. A "change contract" status type is the one
+  // case where that fetched contract must be cleared so the new contract can be entered.
+  useEffect(() => {
+    if (!selectedEmployee) return;
+
+    const fetched = latestContractEmpId === selectedEmployee.id ? latestContract : null;
+    const source = fetched ?? {
+      contractType: selectedEmployee.contract_type || "",
+      startDate: selectedEmployee.contract_effective_date || "",
+      endDate: selectedEmployee.contract_end_date || selectedEmployee.fdc_end_date || "",
+      movementId: null,
+    };
+
+    const contextKey = isChangeContractType
+      ? `${selectedEmployee.id}|${fields.statusType}|new-contract`
+      : `${selectedEmployee.id}|${fields.statusType}|${fetched ? "current" : "employee"}`;
+    if (contractContextRef.current === contextKey) return;
+    contractContextRef.current = contextKey;
+
+    if (isChangeContractType) {
+      setContractType("");
+      setContractStartDate(fields.effectiveDate || new Date().toISOString().split("T")[0]);
+      setContractEndDate("");
+      // Clear the employee's Rate After Probation so it is not carried into a contract change.
+      setSalaryAfterProbation("");
+      return;
+    }
+
+    setContractType(source.contractType);
+    setContractStartDate(source.startDate);
+    setContractEndDate(source.endDate);
+    setSalaryAfterProbation(selectedEmployee.contract_rate_after != null ? String(selectedEmployee.contract_rate_after) : "");
+  }, [selectedEmployee, fields.statusType, fields.effectiveDate, latestContract, latestContractEmpId, isChangeContractType, setContractType, setContractStartDate, setContractEndDate, setSalaryAfterProbation]);
 
   useEffect(() => {
-    if (!isOpen || fields.rateItemsLoading) return;
+    if (!isOpen || fields.rateItemsLoading || dirtyBaseline.current.has("rateItems")) return;
     setRateItems(mergeRateItemSettings(fields.rateItemSettings, selectedEmployee?.rate_items || []));
   }, [isOpen, selectedEmployee, fields.rateItemSettings, fields.rateItemsLoading, setRateItems]);
 
@@ -158,14 +225,20 @@ export function useChangeStatusForm({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submittingRef.current) return;
     if (!selectedEmployee) return setErrorMsg("Please select an employee first.");
     if (!fields.statusType) return setErrorMsg("Please select a status type.");
 
+    submittingRef.current = true;
     setSubmitting(true);
     setErrorMsg(null);
 
     try {
-      await submitChangeStatus({
+      const dirtyFields = changedMovementFields(fields, dirtyBaseline.current);
+      if (dirtyBaseline.current.has("supervisor") && supervisorId.current !== (selectedEmployee.reports_to || null)) dirtyFields.push("supervisor");
+      const saved = await submitChangeStatus({
+        dirtyFields,
+        supervisorId: supervisorId.current,
         selectedEmployee,
         statusType: fields.statusType,
         effectiveDate: fields.effectiveDate,
@@ -195,21 +268,30 @@ export function useChangeStatusForm({
         dbWorkLocations: masterData.dbWorkLocations,
         user,
       });
-      toast(appUiText("Success"), appUiText("Status change recorded for {{value0}}", { value0: (formatKhmerFullName(selectedEmployee)) }), "success");
+      toast(appUiText("Status Change"), movementSaveMessage(saved), saved.application_status === "blocked" ? "error" : "success");
       onSuccess?.();
       onClose();
     } catch (err: any) {
-      setErrorMsg(err?.message || "Failed to record status change. Please try again.");
+      const message = err?.message || "Failed to record status change. Please try again.";
+      setErrorMsg(message);
+      toast(appUiText("Error"), message, "error");
     } finally {
+      submittingRef.current = false;
       setSubmitting(false);
     }
   };
 
+  const tracked = trackMovementFields(fields, dirtyBaseline.current);
   return {
-    ...fields,
+    ...tracked,
+    setSupervisor: (name: string, id?: string) => {
+      tracked.setSupervisor(name);
+      supervisorId.current = id || null;
+    },
     designation: fields.position,
-    setDesignation: fields.setPosition,
+    setDesignation: tracked.setPosition,
     selectedEmpId, setSelectedEmpId,
+    isChangeContractType,
     empSearchQuery, setEmpSearchQuery,
     isEmpDropdownOpen, setIsEmpDropdownOpen,
     empDropdownRef,

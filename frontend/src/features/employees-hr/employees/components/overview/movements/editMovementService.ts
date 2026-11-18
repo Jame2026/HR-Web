@@ -1,8 +1,9 @@
 import { api } from "@/shared/lib/apiClient";
 import { uploadFileToS3 } from "@/lib/s3-storage";
 import type { Employee, EmployeeRateItem } from "../../../types";
-import type { EmployeeMovement, MovementType } from "@/features/employees-hr/status-changes/types";
-import { updateEmployee } from "@/features/employees-hr/employees/services/employeeService";
+import type { EmployeeMovement, MovementFormData, MovementType } from "@/features/employees-hr/status-changes/types";
+import { buildMovementChanges, canonicalMovementValues, sameMovementValue } from "@/features/employees-hr/status-changes/services/movementPayloadBuilder";
+import { notifyMovementSaved, persistMovementRecord } from "@/features/employees-hr/status-changes/services/movementDbSync";
 import { getStoredChangeStatusTypes } from "@/features/employees-hr/status-changes/settings/useChangeStatusTypes";
 import { STATUS_TYPES } from "../../change-status/types";
 
@@ -10,7 +11,9 @@ export interface MovementEditPayload {
   title: string;
   effectiveDate: string;
   bu?: string;
+  branchId?: string | null;
   site: string;
+  workLocationId?: string | null;
   division?: string;
   department: string;
   position?: string;
@@ -21,16 +24,20 @@ export interface MovementEditPayload {
   employeeType: string;
   employeeLevel?: string;
   supervisor: string;
+  supervisorId?: string | null;
   headOfDepartment?: string;
   headOfDepartmentId?: string;
   salaryType?: string;
   salary: number | null;
+  salaryCurrency?: string;
   salaryFreq?: string;
   salaryAfter?: number | null;
+  salaryAfterCurrency?: string;
   salaryAfterFreq?: string;
   rateItems?: EmployeeRateItem[];
   remarks: string;
   file?: File | null;
+  dirtyFields?: string[];
 }
 
 function inferMovementType(title: string): MovementType {
@@ -41,158 +48,101 @@ function inferMovementType(title: string): MovementType {
   if (t.includes("promot")) return "promote";
   if (t.includes("transfer") || t.includes("branch") || t.includes("site")) return "transfer";
   if (t.includes("salary") || t.includes("wage") || t.includes("compensation")) return "salary_adjustment";
-  if (t.includes("pass") || t.includes("probation")) return "pass_probation";
+  if (t.includes("pass")) return "pass_probation";
+  if (t.includes("probation")) return "probation";
   if (t.includes("contract") || t.includes("renew") || t.includes("extend")) return "change_contract";
   if (t.includes("demot")) return "demote";
   return "transfer";
 }
 
-export async function saveMovementInfo(
-  employee: Employee,
-  movement: EmployeeMovement | null,
-  payload: MovementEditPayload
-): Promise<EmployeeMovement> {
-  let docUrl = movement?.document_url || null;
-  let docName = movement?.document_name || null;
-
-  if (payload.file) {
-    try {
-      const s3Item = await uploadFileToS3(payload.file, `employees/${employee.id}/movements`);
-      docUrl = s3Item.url;
-      docName = payload.file.name;
-    } catch (err) {
-      console.warn("Could not upload file to AWS S3:", err);
-    }
-  }
-
-  const newPos = payload.position || payload.designation || "";
-  const newValues = {
-    ...(movement?.new_values || {}),
-    branch_name: payload.bu || movement?.new_values?.branch_name,
-    bu: payload.bu || movement?.new_values?.bu,
-    site: payload.site,
-    division: payload.division || movement?.new_values?.division,
-    department: payload.department,
-    position: newPos,
-    role: newPos,
-    contract_type: payload.contractType || movement?.new_values?.contract_type,
-    contract_start_date: payload.contractStartDate || movement?.new_values?.contract_start_date,
-    contract_end_date: payload.contractEndDate || movement?.new_values?.contract_end_date,
-    employment_type: payload.employeeType,
-    employee_type: payload.employeeType,
-    employee_level: payload.employeeLevel !== undefined ? payload.employeeLevel : movement?.new_values?.employee_level,
-    supervisor: payload.supervisor,
-    head_of_department: payload.headOfDepartment || movement?.new_values?.head_of_department,
-    head_of_department_id: payload.headOfDepartmentId || movement?.new_values?.head_of_department_id,
-    salary_type: payload.salaryType || movement?.new_values?.salary_type || "Gross",
-    new_salary: payload.salary,
-    basic_salary: payload.salary,
-    contract_rate_frequency: payload.salaryFreq || "Monthly",
-    salary_after_contract: payload.salaryAfter,
-    salary_after_probation: payload.salaryAfter,
-    contract_rate_after_frequency: payload.salaryAfterFreq || "Monthly",
-    rate_items: payload.rateItems ?? movement?.new_values?.rate_items ?? employee.rate_items ?? [],
+export function movementEditBaseline(employee: Employee, movement: EmployeeMovement | null): MovementEditPayload {
+  const values = { ...employee, ...canonicalMovementValues(movement?.new_values || {}) };
+  const text = (key: string) => String((values as Record<string, unknown>)[key] ?? "");
+  const number = (key: string) => (values as Record<string, unknown>)[key] == null ? null : Number((values as Record<string, unknown>)[key]);
+  return {
+    title: movement?.title || "Promotion",
+    effectiveDate: movement?.effective_date?.split("T")[0] || new Date().toISOString().split("T")[0],
+    bu: text("bu_full_name") || employee.branches?.name || "",
+    branchId: values.branch_id ?? null,
+    site: text("site"), workLocationId: values.default_work_location_id ?? null,
+    division: text("division"), department: text("department"),
+    position: text("position") || text("role"), designation: text("position") || text("role"),
+    employeeType: text("employment_type"), employeeLevel: text("employee_level"),
+    supervisor: text("line_manager"), supervisorId: values.reports_to ?? null,
+    headOfDepartment: text("head_of_department"), headOfDepartmentId: text("head_of_department_id"),
+    contractType: text("contract_type"),
+    contractStartDate: text("contract_effective_date").split("T")[0],
+    contractEndDate: text("contract_end_date").split("T")[0],
+    salaryType: text("payroll_structure"), salary: number("basic_salary") ?? number("contract_rate"),
+    salaryCurrency: text("contract_rate_currency"), salaryFreq: text("contract_rate_frequency"),
+    salaryAfter: number("contract_rate_after"), salaryAfterCurrency: text("contract_rate_after_currency"),
+    salaryAfterFreq: text("contract_rate_after_frequency"), rateItems: values.rate_items ?? [],
+    remarks: movement ? movement.remarks ?? "" : "",
   };
-
-  const isUuid = Boolean(movement?.id && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(movement.id));
-  const movementPayload = {
-    movement_type: movement?.title === payload.title ? movement.movement_type : inferMovementType(payload.title),
-    title: payload.title,
-    effective_date: payload.effectiveDate,
-    new_values: newValues,
-    remarks: payload.remarks,
-    document_url: docUrl,
-    document_name: docName,
-  };
-  const saved = isUuid && movement?.id
-    ? await api.put<EmployeeMovement>(`/hr/movements/${encodeURIComponent(movement.id)}`, movementPayload)
-    : await api.post<EmployeeMovement>("/hr/movements", {
-        ...movementPayload,
-        employee_id: employee.id,
-        previous_values: movement?.previous_values || {},
-      });
-
-  const movementRecord: EmployeeMovement = {
-    ...saved,
-    id: saved.id,
-    employee_id: employee.id,
-    document_url: docUrl,
-    document_name: docName,
-    created_at: saved.created_at || movement?.created_at || new Date().toISOString(),
-  };
-
-  const empUpdatePayload: any = {
-      site: payload.site || undefined,
-      department: payload.department || undefined,
-      role: newPos || undefined,
-      position: newPos || undefined,
-      employment_type: payload.employeeType || undefined,
-      employee_level: payload.employeeLevel !== undefined ? payload.employeeLevel : undefined,
-      line_manager: payload.supervisor || undefined,
-      contract_remark: payload.remarks || undefined,
-    };
-    if (payload.rateItems) empUpdatePayload.rate_items = payload.rateItems;
-    if (payload.contractType) empUpdatePayload.contract_type = payload.contractType;
-    if (payload.contractStartDate) empUpdatePayload.contract_effective_date = payload.contractStartDate;
-    if (payload.contractEndDate) empUpdatePayload.contract_end_date = payload.contractEndDate;
-    if (payload.headOfDepartment) empUpdatePayload.head_of_department = payload.headOfDepartment;
-    if (payload.headOfDepartmentId) empUpdatePayload.head_of_department_id = payload.headOfDepartmentId;
-    if (payload.salaryAfter != null) empUpdatePayload.contract_rate_after = payload.salaryAfter;
-    if (payload.division) empUpdatePayload.division = payload.division;
-    if (payload.bu) {
-      empUpdatePayload.bu_full_name = payload.bu;
-    }
-    if (payload.salary !== null && payload.salary !== undefined) {
-      empUpdatePayload.basic_salary = payload.salary;
-      empUpdatePayload.contract_rate = payload.salary;
-    }
-    if (payload.salaryType) {
-      empUpdatePayload.contract_rate_type = payload.salaryType;
-    }
-    if (payload.salaryFreq) empUpdatePayload.contract_rate_frequency = payload.salaryFreq;
-    if (payload.salaryAfterFreq) empUpdatePayload.contract_rate_after_frequency = payload.salaryAfterFreq;
-    const employeeUpdate = await updateEmployee(employee.id, empUpdatePayload);
-    if (employeeUpdate.error) {
-      throw new Error(`Movement saved, but employee profile could not be updated: ${employeeUpdate.error.message}`);
-    }
-
-  return movementRecord;
 }
 
-export async function applyNewMovement(
-  employee: Employee,
-  payload: MovementEditPayload
-): Promise<EmployeeMovement> {
-  const prevValues = {
-    site: employee.site || employee.code_bu || "",
-    department: employee.department || "",
-    role: employee.role || employee.position || "",
-    contract_type: employee.contract_type || "",
-    contract_start_date: employee.contract_effective_date || employee.join_date || "",
-    contract_end_date: employee.contract_end_date || "",
-    employment_type: employee.employment_type || "FULL-TIME",
-    employee_level: (employee as any).employee_level || (employee as any).level || "",
-    supervisor: employee.line_manager || "",
-    salary: employee.basic_salary || employee.contract_rate || null,
-    contract_rate_frequency: employee.contract_rate_frequency || "Monthly",
+export async function saveMovementInfo(employee: Employee, movement: EmployeeMovement | null, payload: MovementEditPayload): Promise<EmployeeMovement> {
+  if (movement && (!/^[0-9a-f-]{36}$/i.test(movement.id) || !movement.updated_at)) {
+    throw new Error("Reload this movement before editing. A saved movement version is required.");
+  }
+  const baseline = movementEditBaseline(employee, movement);
+  const changed = (key: keyof MovementEditPayload) => payload[key] !== undefined &&
+    (payload.dirtyFields ? payload.dirtyFields.includes(key) : !sameMovementValue(payload[key], baseline[key]));
+  const value = <K extends keyof MovementEditPayload>(key: K): MovementEditPayload[K] | undefined => changed(key) ? payload[key] : undefined;
+  const managed = !movement || movement.application_status != null;
+  const historyOnly = !managed || payload.title.trim().toLowerCase() === "join" || movement?.title.trim().toLowerCase() === "join";
+
+  // IDs come from selected reference options. Free-text labels must never guess an employee/site/BU.
+  if (!historyOnly) {
+    if (changed("bu") && payload.bu && !payload.branchId) throw new Error("Select a business unit from the available options.");
+    if (changed("site") && payload.site && !payload.workLocationId) throw new Error("Select a site from the available options.");
+    if (changed("supervisor") && payload.supervisor && !payload.supervisorId) throw new Error("Select the supervisor from the available employee options.");
+  }
+  const movementType = movement?.title === payload.title ? movement.movement_type : inferMovementType(payload.title);
+  const form: MovementFormData = {
+    employee_id: employee.id,
+    // Unchanged status types in an edit must not reapply their implicit status delta.
+    movement_type: !movement || changed("title") ? movementType : "transfer",
+    title: payload.title, effective_date: payload.effectiveDate, remarks: payload.remarks,
+    bu_full_name: value("bu"), target_branch_id: changed("bu") ? payload.bu ? payload.branchId : null : undefined,
+    site: value("site"), target_work_location_id: changed("site") ? payload.site ? payload.workLocationId : null : undefined,
+    division: value("division"), department: value("department"),
+    position: value("position") ?? value("designation"),
+    employee_type: value("employeeType"), employee_level: value("employeeLevel"),
+    supervisor: value("supervisor"), target_reports_to: changed("supervisor") ? payload.supervisor ? payload.supervisorId : null : undefined,
+    head_of_department: value("headOfDepartment"), head_of_department_id: value("headOfDepartmentId"),
+    contract_type: value("contractType"), contract_start_date: value("contractStartDate"), contract_end_date: value("contractEndDate"),
+    salary_type: value("salaryType"), salary: value("salary"), currency: value("salaryCurrency"), salary_freq: value("salaryFreq"),
+    salary_after: value("salaryAfter"), salary_after_currency: value("salaryAfterCurrency"), salary_after_freq: value("salaryAfterFreq"),
+    rate_items: value("rateItems"), contract_remark: value("remarks"),
   };
+  const before = { ...employee, ...canonicalMovementValues(movement?.new_values || {}) };
+  const changes = buildMovementChanges(form, before);
+  let documentUrl = movement?.document_url ?? null;
+  let documentName = movement?.document_name ?? null;
+  if (payload.file) {
+    const uploaded = await uploadFileToS3(payload.file, `employees/${employee.id}/movements`);
+    documentUrl = uploaded.url;
+    documentName = payload.file.name;
+  }
+  const request = {
+    movement_type: movementType, title: payload.title, effective_date: payload.effectiveDate,
+    previous_values: movement?.previous_values || changes.prev,
+    new_values: { ...movement?.new_values, ...changes.next },
+    remarks: payload.remarks, document_url: documentUrl, document_name: documentName,
+    branch_id: changed("bu") ? payload.branchId ?? null : movement?.branch_id ?? employee.branch_id,
+    ...(!historyOnly ? { employee_changes: changes.employeeUpdates } : {}),
+  };
+  if (movement) {
+    return notifyMovementSaved(await api.put<EmployeeMovement>(`/hr/movements/${encodeURIComponent(movement.id)}`, {
+      ...request, expected_updated_at: movement.updated_at,
+    }));
+  }
+  return persistMovementRecord({
+    ...request, employee_id: employee.id,
+  });
+}
 
-  const newMovement = await saveMovementInfo(
-    employee,
-    {
-      id: `mov-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
-      employee_id: employee.id,
-      movement_type: inferMovementType(payload.title),
-      title: payload.title,
-      effective_date: payload.effectiveDate,
-      previous_values: prevValues,
-      new_values: {},
-      remarks: payload.remarks,
-      created_at: new Date().toISOString(),
-    },
-    payload
-  );
-
-  window.dispatchEvent(new CustomEvent("employee-movement-created", { detail: newMovement }));
-  return newMovement;
+export async function applyNewMovement(employee: Employee, payload: MovementEditPayload): Promise<EmployeeMovement> {
+  return saveMovementInfo(employee, null, payload);
 }

@@ -17,7 +17,7 @@ test("Create Change Status uses the Add Employee full-page layout with internal 
   assert.match(modalSource, /role="dialog"/);
   assert.match(modalSource, /aria-modal="true"/);
   assert.match(modalSource, /<h1 id=\{titleId\} className="text-base sm:text-lg font-bold/);
-  assert.match(modalSource, /fixed top-0 bottom-0 right-0/);
+  assert.match(modalSource, /fixed top-\[calc\(5rem\+env\(safe-area-inset-top,0px\)\)\] bottom-0 right-0 z-30/);
   assert.match(modalSource, /style=\{\{ left: leftOffset \}\}/);
   assert.match(modalSource, /max-w-7xl/);
   assert.match(modalSource, /min-h-0 flex-1 overflow-y-auto overscroll-contain/);

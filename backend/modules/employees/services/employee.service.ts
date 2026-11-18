@@ -7,6 +7,7 @@ import { ConflictError, NotFoundError, ValidationError } from '../../../utils/ht
 import { PageRequest } from '../../../types/pagination.types.js';
 import { cacheService } from '../../../services/cache.service.js';
 import { prisma } from '../../../config/database.js';
+import { getCambodiaDateStr } from '../../../utils/time.js';
 import { assertRecordAccess, type ModuleAccess } from '../../../middleware/guards/module-access.middleware.js';
 
 export class EmployeeService {
@@ -130,8 +131,8 @@ export class EmployeeService {
         branches: { select: { id: true, name: true } },
         work_locations: { select: { id: true, name: true } },
         employee_movements: {
-          where: { deleted_at: null, effective_date: { lte: new Date() }, title: { not: 'Join' } },
-          orderBy: [{ effective_date: 'desc' }, { created_at: 'desc' }],
+          where: { deleted_at: null, application_status: 'applied', effective_date: { lte: new Date(`${getCambodiaDateStr()}T00:00:00Z`) }, title: { not: 'Join' } },
+          orderBy: [{ effective_date: 'desc' }, { created_at: 'desc' }, { id: 'desc' }],
           take: 1,
           select: { title: true },
         },

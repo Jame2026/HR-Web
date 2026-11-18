@@ -15,7 +15,7 @@ test("all scroll-to-top entry points use the shared control", async () => {
   assert.match(layout, /import ScrollToTopButton/);
   assert.equal((layout.match(/<ScrollToTopButton\s*\/>/g) || []).length, 1);
   assert.match(employeeEditor, /<ScrollToTopButton scrollContainerRef=\{formScrollRef\} position="absolute" \/>/);
-  assert.match(employeeEditor, /z-(?:60|\[60\])/);
+  assert.match(employeeEditor, /z-30/);
   assert.doesNotMatch(missionPage, /ViewMissionScrollTop|Scroll To Top Button/);
 });
 

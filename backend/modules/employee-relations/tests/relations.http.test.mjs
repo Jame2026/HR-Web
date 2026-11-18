@@ -10,7 +10,6 @@ jest.unstable_mockModule('../../../config/database.js', () => ({ prisma: store.p
 const app = await createTestApp();
 const { tokenService } = await import('../../auth/services/token.service.js');
 const { employeeRelationsService } = await import('../services/employee-relations.service.js');
-const { recordRouterService } = await import('../../../services/record-router.service.js');
 const { cacheService } = await import('../../../services/cache.service.js');
 const branch = randomUUID(), otherBranch = randomUUID(), staffId = randomUUID(), adminId = randomUUID(), complaintId = randomUUID();
 let staff, admin;
@@ -28,33 +27,65 @@ beforeEach(async () => {
 describe.each(['/api', '/api/v1'])('%s employee relations', prefix => {
   test('movement delete uses supported columns and excludes deleted rows from the list', async () => {
     const id = randomUUID();
-    const row = { id, employee_id: staffId, deleted_at: null, employees: { id: staffId, branch_id: branch } };
-    jest.spyOn(recordRouterService, 'findFirst').mockImplementation(async (_model, args) => row.deleted_at ? null : row);
-    const update = jest.spyOn(recordRouterService, 'update').mockImplementation(async (model, { data }) => {
-      expect(model).toBe('employee_movements');
-      expect(data).not.toHaveProperty('deleted_by');
-      expect(data.deleted_at).toBeInstanceOf(Date);
-      Object.assign(row, data);
-      return row;
+    store.tables.employee_movements.push({
+      id, employee_id: staffId, movement_type: 'promote', title: 'Promotion',
+      effective_date: new Date('2026-01-01'), created_at: new Date('2026-01-01'), updated_at: new Date('2026-01-01'),
+      deleted_at: null, branch_id: branch, previous_values: {}, new_values: {}, application_status: null, employee_delta: null,
     });
-    const list = jest.spyOn(recordRouterService, 'findMany').mockImplementation(async (_model, { where }) => {
-      expect(where.deleted_at).toBeNull();
-      return row.deleted_at ? [] : [row];
-    });
+    const update = store.prisma.employee_movements.update;
+    update.mockClear();
     await request(app).delete(`${prefix}/hr/movements/${id}`).auth(admin, { type: 'bearer' }).expect(200);
     expect(update).toHaveBeenCalledTimes(1);
+    expect(update.mock.calls[0][0].data).not.toHaveProperty('deleted_by');
+    expect(update.mock.calls[0][0].data.deleted_at).toBeInstanceOf(Date);
     const response = await request(app).get(`${prefix}/hr/movements`).auth(admin, { type: 'bearer' }).expect(200);
     expect(response.body.data).toEqual([]);
-    expect(list).toHaveBeenCalledTimes(1);
     await request(app).delete(`${prefix}/hr/movements/${id}`).auth(admin, { type: 'bearer' }).expect(404);
     expect(update).toHaveBeenCalledTimes(1);
   });
   test('staff cannot delete a movement without management permission', async () => {
     const id = randomUUID();
-    jest.spyOn(recordRouterService, 'findFirst').mockResolvedValue({ id, employees: { id: adminId, branch_id: branch } });
-    const update = jest.spyOn(recordRouterService, 'update');
+    store.tables.employee_movements.push({
+      id, employee_id: adminId, movement_type: 'promote', title: 'Promotion',
+      effective_date: new Date('2026-01-01'), created_at: new Date('2026-01-01'), updated_at: new Date('2026-01-01'),
+      deleted_at: null, branch_id: branch, previous_values: {}, new_values: {}, application_status: null, employee_delta: null,
+    });
+    const update = store.prisma.employee_movements.update;
+    update.mockClear();
     await request(app).delete(`${prefix}/hr/movements/${id}`).auth(staff, { type: 'bearer' }).expect(403);
     expect(update).not.toHaveBeenCalled();
+  });
+  test('applied Change Status updates current employee details without rewriting the joining date', async () => {
+    const target = store.tables.employees.find(row => row.id === staffId);
+    Object.assign(target, { department: 'Original', position: 'Assistant', join_date: new Date('2020-02-03') });
+    const created = await request(app).post(`${prefix}/hr/movements`).auth(admin, { type: 'bearer' }).send({
+      employee_id: staffId, movement_type: 'transfer', title: 'Department Transfer', effective_date: '2026-01-01',
+      previous_values: { department: 'Original', position: 'Assistant' },
+      new_values: { department: 'Operations', position: 'Director' },
+      employee_changes: { department: 'Operations', position: 'Director' },
+    }).expect(201);
+    expect(created.body.data.application_status).toBe('applied');
+    expect(store.tables.employee_movements).toHaveLength(1);
+    expect(target.department).toBe('Operations');
+    expect(target.position).toBe('Director');
+    expect(target.join_date).toEqual(new Date('2020-02-03'));
+
+    const detail = await request(app).get(`${prefix}/employees/${staffId}`).auth(admin, { type: 'bearer' }).expect(200);
+    expect(detail.body.data).toMatchObject({ department: 'Operations', position: 'Director', join_date: '2020-02-03' });
+  });
+  test('failed movement persistence rolls back the employee update', async () => {
+    const target = store.tables.employees.find(row => row.id === staffId);
+    Object.assign(target, { department: 'Original', position: 'Assistant', join_date: new Date('2020-02-03') });
+    store.failAudit();
+    await request(app).post(`${prefix}/hr/movements`).auth(admin, { type: 'bearer' }).send({
+      employee_id: staffId, movement_type: 'transfer', title: 'Department Transfer', effective_date: '2026-01-01',
+      previous_values: { department: 'Original' }, new_values: { department: 'Should rollback' },
+      employee_changes: { department: 'Should rollback' },
+    }).expect(500);
+    const restored = store.tables.employees.find(row => row.id === staffId);
+    expect(restored.department).toBe('Original');
+    expect(restored.position).toBe('Assistant');
+    expect(store.tables.employee_movements).toHaveLength(0);
   });
   test.each(['/complaints','/movements/change-status-types','/movements/legacy','/meeting-rooms/rooms'])('%s requires authentication', async path => {
     await request(app).get(`${prefix}/hr${path}`).expect(401);

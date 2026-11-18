@@ -55,6 +55,7 @@ function MobilePresenceAttendanceContent({
         checkInStep={d.checkInStep}
         onClockOut={handleMobileClockOut}
         onClockIn={d.handleRequestClockIn}
+        hasReasonForm={Boolean(d.reasonAction)}
       />
       {d.reasonAction && (
         <AttendanceReasonForm

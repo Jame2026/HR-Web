@@ -8,6 +8,8 @@ import { DetailContractAndRateItems } from "./detail/DetailContractAndRateItems"
 import { EmployeeMovementCard } from "@/features/employees-hr/employees/components/overview/movements/EmployeeMovementCard";
 import { fetchMovementsByEmployeeId } from "../services/movementService";
 import { DEFAULT_PAYROLL_RATE_ITEMS } from "@/features/employees-hr/employees/constants";
+import { calculateContractEndDate, getContractPeriodMonths } from "@/features/employees-hr/employees/utils/contractDateUtils";
+import { movementDisplayValues } from "@/features/employees-hr/employees/components/overview/movements/movementDisplayUtils";
 
 interface ViewEmployeeChangeStatusDetailProps {
   movement: EmployeeMovement;
@@ -72,41 +74,37 @@ export const ViewEmployeeChangeStatusDetail: React.FC<ViewEmployeeChangeStatusDe
   const activeMovement = allMovements.find((m) => m.id === selectedRecordId) || movement;
   const emp = activeMovement.employees || movement.employees;
   const fullName = formatKhmerFullName(emp);
+  // Tracked movements keep their saved snapshot; legacy records fall back to today's employee.
+  const values = movementDisplayValues(activeMovement, emp);
 
   const employeeCode = (emp as any)?.employee_code || (emp as any)?.candidate_code || (emp as any)?.id?.slice(0, 8) || movement.employee_id?.slice(0, 8) || "117";
-  const designation = activeMovement.new_values?.position || activeMovement.new_values?.role || (emp as any)?.position || emp?.role || "Staff";
-  const department = (activeMovement.new_values?.department || emp?.department || "—").toUpperCase();
-  const supervisorName = activeMovement.new_values?.supervisor || (emp as any)?.line_manager || (emp as any)?.supervisor || (emp as any)?.reports_to || "—";
-  const employmentType = (activeMovement.new_values?.employment_type || (emp as any)?.employment_type || "FULL-TIME").toUpperCase();
-  const contractType = activeMovement.new_values?.contract_type || (emp as any)?.contract_type || "2-YEAR FDC";
-  const siteName = activeMovement.new_values?.site || (emp as any)?.work_locations?.name || (emp as any)?.site || "—";
+  const designation = values.position || values.role || (emp as any)?.position || emp?.role || "Staff";
+  const department = (values.department || emp?.department || "—").toUpperCase();
+  const supervisorName = values.supervisor || (emp as any)?.line_manager || (emp as any)?.supervisor || (emp as any)?.reports_to || "—";
+  const employmentType = (values.employment_type || (emp as any)?.employment_type || "FULL-TIME").toUpperCase();
+  const contractType = values.contract_type || (emp as any)?.contract_type || "2-YEAR FDC";
+  const siteName = values.site || (emp as any)?.work_locations?.name || (emp as any)?.site || "—";
   const joiningDate = formatDate((emp as any)?.join_date || (emp as any)?.start_date || activeMovement.effective_date);
 
   const salary = resolveSalaryNum(
-    activeMovement.new_values?.salary,
-    activeMovement.new_values?.new_salary,
-    activeMovement.new_values?.rate,
+    values.salary,
+    values.new_salary,
+    values.rate,
+    values.contract_rate,
+    values.basic_salary,
     (emp as any)?.contract_rate,
     (emp as any)?.basic_salary
   );
 
-  const contractStart = formatDate((emp as any)?.contract_start_date || (emp as any)?.start_date || activeMovement.effective_date);
-  let contractEnd = (emp as any)?.contract_end_date ? formatDate((emp as any)?.contract_end_date) : "";
+  const contractStart = formatDate(values.contract_effective_date || (emp as any)?.contract_start_date || (emp as any)?.start_date || activeMovement.effective_date);
+  const contractEndValue = values.contract_end_date || (emp as any)?.contract_end_date;
+  let contractEnd = contractEndValue ? formatDate(contractEndValue) : "";
   if (!contractEnd || contractEnd === "—") {
-    if (contractType.toUpperCase().includes("2-YEAR") || contractType.toUpperCase().includes("2 YEAR")) {
-      try {
-        const s = new Date((emp as any)?.start_date || activeMovement.effective_date);
-        if (!isNaN(s.getTime())) {
-          const end = new Date(s);
-          end.setFullYear(end.getFullYear() + 2);
-          contractEnd = formatDate(end.toISOString());
-        }
-      } catch {
-        contractEnd = "Ongoing";
-      }
-    } else {
-      contractEnd = "Ongoing";
-    }
+    const computedEnd = calculateContractEndDate(
+      values.contract_effective_date || (emp as any)?.start_date || activeMovement.effective_date,
+      getContractPeriodMonths(contractType)
+    );
+    contractEnd = computedEnd ? formatDate(computedEnd) : "Ongoing";
   }
 
   const rateItems = (emp as any)?.rate_items && (emp as any).rate_items.length > 0

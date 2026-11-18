@@ -3,6 +3,7 @@ import React, { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import ScrollToTopButton from "@/components/ScrollToTopButton";
 import { useSidebar } from "@/components/layout/SidebarContext";
+import { Button } from "@/shared/components/ui/button";
 import type { CreateChangeStatusModalProps } from "./change-status/types";
 import { useChangeStatusForm } from "./change-status/useChangeStatusForm";
 import { ChangeStatusEmployeeSection } from "./change-status/ChangeStatusEmployeeSection";
@@ -80,7 +81,7 @@ export const CreateChangeStatusModal: React.FC<CreateChangeStatusModalProps> = (
       aria-modal="true"
       aria-labelledby={titleId}
       tabIndex={-1}
-      className="change-status-form fixed top-0 bottom-0 right-0 z-[60] flex flex-col overflow-hidden border-l border-border bg-white font-display text-xs outline-none animate-fullscreen-cover transition-[left] duration-300 ease-in-out"
+      className="change-status-form fixed top-[calc(5rem+env(safe-area-inset-top,0px))] bottom-0 right-0 z-30 flex flex-col overflow-hidden border-l border-border bg-white font-display text-xs outline-none animate-fullscreen-cover transition-[left] duration-300 ease-in-out"
       style={{ left: leftOffset }}
     >
       <div className="flex items-center justify-between px-6 sm:px-8 py-2.5 border-b border-border bg-white">
@@ -174,6 +175,7 @@ export const CreateChangeStatusModal: React.FC<CreateChangeStatusModalProps> = (
             setRateItems={form.setRateItems}
             rateItemsLoading={form.rateItemsLoading}
             rawContractTypes={form.rawContractTypes}
+            contractEditable={form.isChangeContractType}
             remark={form.remark}
             setRemark={form.setRemark}
             buOptions={form.allBuOptions}
@@ -195,34 +197,36 @@ export const CreateChangeStatusModal: React.FC<CreateChangeStatusModalProps> = (
           />
 
           {/* Footer Actions */}
-          <div className="pt-2.5 border-t border-border flex items-center gap-2">
-            <button
+          <div className="pt-3 border-t border-border flex flex-wrap items-center gap-3">
+            <Button
               type="submit"
+              size="lg"
               disabled={form.submitting || !form.selectedEmployee}
-              className="px-4 py-1.5 rounded bg-primary hover:bg-[#1E3066] text-primary-foreground text-xs font-medium flex items-center gap-1.5 shadow-sm transition-all cursor-pointer disabled:opacity-50"
+              className="min-w-[12.5rem] px-6 text-sm font-semibold shadow-sm"
             >
               {form.submitting ? (
                 <>
-                  <i className="ri-loader-4-line animate-spin text-xs" />
+                  <i className="ri-loader-4-line animate-spin text-base" />
                   <span>{$ui("Saving...")}</span>
                 </>
               ) : (
                 <>
-                  <i className="ri-save-line text-xs" />
+                  <i className="ri-save-line text-base" />
                   <span>{$ui("Save")}</span>
-                  <i className="ri-arrow-down-s-line text-[10px] text-slate-300" />
                 </>
               )}
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
+              variant="outline"
+              size="lg"
               onClick={onClose}
               disabled={form.submitting}
-              className="px-3.5 py-1.5 rounded bg-muted hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-foreground text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer border border-border"
+              className="min-w-[12.5rem] px-6 text-sm font-semibold shadow-sm bg-muted hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700"
             >
-              <i className="ri-close-line text-xs" />
+              <i className="ri-close-line text-base" />
               <span>{$ui("Discard")}</span>
-            </button>
+            </Button>
           </div>
         </div>
       </form>

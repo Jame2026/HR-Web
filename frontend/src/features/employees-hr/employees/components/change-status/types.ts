@@ -39,7 +39,7 @@ export interface ChangeStatusOrgFieldsProps {
   employeeLevel: string;
   setEmployeeLevel: (v: string) => void;
   buOptions: BranchOption[];
-  siteOptions?: string[];
+  siteOptions?: Array<string | { value: string; label: string }>;
   divisions?: string[];
   departments?: string[];
   positions?: string[];

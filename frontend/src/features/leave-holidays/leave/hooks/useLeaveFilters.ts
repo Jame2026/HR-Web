@@ -3,6 +3,23 @@ import { useSearchParams } from "react-router-dom";
 import type { LeaveRequest, Employee } from "../types";
 import { getLeaveEmployeeName } from "../utils/leaveDisplayUtils";
 
+function selectedFilterValues(value: string): string[] {
+  if (!value || value === "all") return [];
+  return value
+    .split(",")
+    .map((item) => item.trim().toLowerCase())
+    .filter(Boolean);
+}
+
+function uniqueSorted(values: (string | null | undefined)[]): string[] {
+  const set = new Set<string>();
+  values.forEach((value) => {
+    const normalized = String(value ?? "").trim();
+    if (normalized) set.add(normalized);
+  });
+  return Array.from(set).sort((left, right) => left.localeCompare(right));
+}
+
 export function useLeaveFilters(
   requests: LeaveRequest[],
   employees: Employee[],
@@ -21,6 +38,10 @@ export function useLeaveFilters(
   const [searchQuery, setSearchQuery] = useState("");
   const [departmentFilter, setDepartmentFilter] = useState("all");
   const [leaveTypeFilter, setLeaveTypeFilter] = useState("all");
+  const [buFilter, setBuFilter] = useState("");
+  const [siteFilter, setSiteFilter] = useState("all");
+  const [divisionFilter, setDivisionFilter] = useState("");
+  const [positionFilter, setPositionFilter] = useState("");
 
   // Pagination
   const [pageSize, setPageSize] = useState(10);
@@ -84,19 +105,43 @@ export function useLeaveFilters(
     // Only inspect requests already returned within the user's authorized scope.
   }, [highlightId, searchParams, requests, pageSize, onInspectRequest, setPage]);
 
-  const departments = useMemo(() => {
-    const set = new Set<string>();
-    employees.forEach((e) => {
-      if (e.department) set.add(e.department);
-    });
-    return Array.from(set).sort();
-  }, [employees]);
+  const departments = useMemo(() => uniqueSorted(employees.map((e) => e.department)), [employees]);
+  const buOptions = useMemo(() => uniqueSorted(employees.map((e) => e.bu_full_name)), [employees]);
+  const siteOptions = useMemo(() => uniqueSorted(employees.map((e) => e.site)), [employees]);
+  const divisions = useMemo(() => uniqueSorted(employees.map((e) => e.division)), [employees]);
+  const positions = useMemo(
+    () => uniqueSorted(employees.map((e) => e.position || e.role)),
+    [employees]
+  );
+  const employeeIndex = useMemo(
+    () => new Map(employees.map((employee) => [employee.id, employee])),
+    [employees]
+  );
 
   const filteredRequests = useMemo(() => {
+    const buSelected = selectedFilterValues(buFilter);
+    const siteSelected = selectedFilterValues(siteFilter);
+    const divisionSelected = selectedFilterValues(divisionFilter);
+    const positionSelected = selectedFilterValues(positionFilter);
     return requests.filter((r) => {
       if (statusFilter !== "all" && r.status !== statusFilter) return false;
       if (leaveTypeFilter !== "all" && r.leave_type !== leaveTypeFilter) return false;
-      if (departmentFilter !== "all" && r.employees?.department !== departmentFilter) return false;
+      const record = employeeIndex.get(r.employee_id);
+      const department = r.employees?.department || record?.department || "";
+      if (departmentFilter !== "all" && department !== departmentFilter) return false;
+      if (buSelected.length > 0 && !buSelected.includes((record?.bu_full_name || "").toLowerCase())) return false;
+      if (siteSelected.length > 0 && !siteSelected.includes((record?.site || "").toLowerCase())) return false;
+      if (divisionSelected.length > 0 && !divisionSelected.includes((record?.division || "").toLowerCase())) return false;
+      if (positionSelected.length > 0) {
+        const role = (r.employees?.role || record?.role || "").toLowerCase();
+        const position = (record?.position || "").toLowerCase();
+        const matchesPosition = positionSelected.some(
+          (selected) =>
+            (role !== "" && (role === selected || role.includes(selected))) ||
+            (position !== "" && (position === selected || position.includes(selected)))
+        );
+        if (!matchesPosition) return false;
+      }
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase();
         const empName = getLeaveEmployeeName(r.employees).toLowerCase();
@@ -120,7 +165,18 @@ export function useLeaveFilters(
       }
       return true;
     });
-  }, [requests, statusFilter, leaveTypeFilter, departmentFilter, searchQuery]);
+  }, [
+    requests,
+    statusFilter,
+    leaveTypeFilter,
+    departmentFilter,
+    searchQuery,
+    buFilter,
+    siteFilter,
+    divisionFilter,
+    positionFilter,
+    employeeIndex,
+  ]);
 
   const totalPages = Math.max(1, Math.ceil(filteredRequests.length / pageSize));
   const safePage = Math.min(page, totalPages);
@@ -143,6 +199,18 @@ export function useLeaveFilters(
     setDepartmentFilter,
     leaveTypeFilter,
     setLeaveTypeFilter,
+    buFilter,
+    setBuFilter,
+    siteFilter,
+    setSiteFilter,
+    divisionFilter,
+    setDivisionFilter,
+    positionFilter,
+    setPositionFilter,
+    buOptions,
+    siteOptions,
+    divisions,
+    positions,
     pageSize,
     setPageSize,
     page,

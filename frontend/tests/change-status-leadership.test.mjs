@@ -19,8 +19,8 @@ test('create and edit Change Status forms render the shared head selector after 
   }
   const supervisor = fields.indexOf('$ui("Supervisor Name")');
   const head = fields.indexOf('$ui("Head of Div. / Depart.")');
-  const contract = fields.indexOf('$ui("Contract Type")');
-  assert.ok(supervisor >= 0 && head > supervisor && contract > head);
+  const salary = fields.indexOf('$ui("Salary Type")');
+  assert.ok(supervisor >= 0 && head > supervisor && salary > head);
   assert.match(fields, /<HeadOfDivisionDepartmentSelect/);
 });
 
@@ -29,19 +29,18 @@ test('create and edit forms initialize and submit head name and ID', () => {
   assert.match(createForm, /setHeadOfDepartmentId\(selectedEmployee\.head_of_department_id/);
   assert.match(createForm, /headOfDepartment: fields\.headOfDepartment/);
   assert.match(createForm, /headOfDepartmentId: fields\.headOfDepartmentId/);
-  assert.match(editForm, /setHeadOfDepartment\(newV\.head_of_department/);
-  assert.match(editForm, /setHeadOfDepartmentId\(newV\.head_of_department_id/);
+  assert.match(editForm, /setHeadOfDepartment\((?:newV\.head_of_department|initial\.headOfDepartment)/);
+  assert.match(editForm, /setHeadOfDepartmentId\((?:newV\.head_of_department_id|initial\.headOfDepartmentId)/);
   assert.match(editForm, /headOfDepartment: fields\.headOfDepartment/);
   assert.match(editForm, /headOfDepartmentId: fields\.headOfDepartmentId/);
 });
 
 test('movement and employee update payloads include leadership values', () => {
-  assert.match(createSubmit, /head_of_department: headOfDepartment/);
-  assert.match(createSubmit, /head_of_department_id: headOfDepartmentId/);
-  assert.match(editSubmit, /head_of_department: payload\.headOfDepartment/);
-  assert.match(editSubmit, /head_of_department_id: payload\.headOfDepartmentId/);
-  assert.match(editSubmit, /empUpdatePayload\.head_of_department = payload\.headOfDepartment/);
-  assert.match(editSubmit, /empUpdatePayload\.head_of_department_id = payload\.headOfDepartmentId/);
-  assert.match(payload, /employeeUpdates\.head_of_department = form\.head_of_department/);
-  assert.match(payload, /employeeUpdates\.head_of_department_id = form\.head_of_department_id/);
+  assert.match(createSubmit, /head_of_department: (?:headOfDepartment|value\("headOfDepartment", params\.headOfDepartment\))/);
+  assert.match(createSubmit, /head_of_department_id: (?:headOfDepartmentId|value\("headOfDepartmentId", params\.headOfDepartmentId\))/);
+  assert.match(editSubmit, /head_of_department: (?:payload\.headOfDepartment|value\("headOfDepartment"\))/);
+  assert.match(editSubmit, /head_of_department_id: (?:payload\.headOfDepartmentId|value\("headOfDepartmentId"\))/);
+  assert.match(payload, /put\("head_of_department", form\.head_of_department\)/);
+  assert.match(payload, /put\("head_of_department_id", form\.head_of_department_id\)/);
+  assert.match(payload, /diffEmployeeChanges\(updates, baseline\)/);
 });

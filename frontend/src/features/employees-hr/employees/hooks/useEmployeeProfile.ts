@@ -1,5 +1,5 @@
 import { uiText as appUiText } from "@/i18n/ui-text";
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect, useRef, useCallback, type SetStateAction } from "react";
 import { api } from "@/shared/lib/apiClient";
 import { toast } from "@/components/Toast";
 import { uploadMediaToS3 } from "@/lib/s3-storage";
@@ -10,6 +10,20 @@ import { loadEmployeeRelations } from "./employeeProfileLoader";
 import type { Employee, ReportEntry } from "../types";
 import { updateEmployee } from "@/features/employees-hr/employees/services/employeeService";
 
+const sameValue = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+
+// Rebase untouched fields only; overlapping server edits require explicit review.
+export function rebaseEmployeeDraft(baseline: Employee, draft: Partial<Employee>, latest: Employee) {
+  const form: Partial<Employee> = { ...latest };
+  const conflicts: (keyof Employee)[] = [];
+  for (const key of Object.keys(draft) as (keyof Employee)[]) {
+    if (sameValue(draft[key], baseline[key])) continue;
+    Object.assign(form, { [key]: draft[key] });
+    if (!sameValue(baseline[key], latest[key]) && !sameValue(draft[key], latest[key])) conflicts.push(key);
+  }
+  return { form, conflicts };
+}
+
 export function useEmployeeProfile(id: string | undefined) {
   const { role, isAdmin, canEdit: permsCanEdit, isReadOnly, canViewSalary } = usePermissions();
   const { user } = useAuth();
@@ -17,7 +31,7 @@ export function useEmployeeProfile(id: string | undefined) {
 
   const [employee, setEmployee] = useState<Employee | null>(null);
   const [loading, setLoading] = useState(true);
-  const [editing, setEditing] = useState(false);
+  const [editing, setEditingState] = useState(false);
   const [saving, setSaving] = useState(false);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const [manager, setManager] = useState<ReportEntry | null>(null);
@@ -25,11 +39,29 @@ export function useEmployeeProfile(id: string | undefined) {
   const [interviews, setInterviews] = useState<any[]>([]);
   const [leaveRequests, setLeaveRequests] = useState<any[]>([]);
   const [payrollRecords, setPayrollRecords] = useState<any[]>([]);
-  const [form, setForm] = useState<Partial<Employee>>({});
+  const [form, setFormState] = useState<Partial<Employee>>({});
   const [allEmployees, setAllEmployees] = useState<any[]>([]);
   const [userManagementUsers, setUserManagementUsers] = useState<any[]>([]);
   const [managersList, setManagersList] = useState<ReportEntry[]>([]);
   const loadRequestId = useRef(0);
+  const inFlight = useRef<{ id: string; requestId: number; promise: Promise<void> } | null>(null);
+  const profile = useRef({ employee: null as Employee | null, form: {} as Partial<Employee>, editing: false, conflicts: new Set<keyof Employee>() });
+
+  const setForm = useCallback((value: SetStateAction<Partial<Employee>>) => {
+    const next = typeof value === "function" ? value(profile.current.form) : value;
+    profile.current.form = next;
+    setFormState(next);
+  }, []);
+
+  const setEditing = useCallback((value: SetStateAction<boolean>) => {
+    const next = typeof value === "function" ? value(profile.current.editing) : value;
+    if (next !== profile.current.editing) {
+      setForm(profile.current.employee || {});
+      profile.current.conflicts.clear();
+    }
+    profile.current.editing = next;
+    setEditingState(next);
+  }, [setForm]);
 
   const [branches, setBranches] = useState<{ id: string; name: string }[]>([]);
   const [workSites, setWorkSites] = useState<{ id: string; name: string; branch_id: string }[]>([]);
@@ -40,17 +72,22 @@ export function useEmployeeProfile(id: string | undefined) {
     api.get<{ id: string; name: string; branch_id: string }[]>("/reference/work-locations").then(setWorkSites).catch(() => setWorkSites([]));
   }, []);
 
-  const loadEmployee = useCallback(async (empId: string) => {
-    setLoading(true);
-    setEmployee(null);
-    setManager(null);
-    const requestId = ++loadRequestId.current;
+  const performLoad = useCallback(async (empId: string, requestId: number) => {
+    const initialLoad = profile.current.employee?.id !== empId;
+    if (initialLoad) {
+      setLoading(true);
+      setEmployee(null);
+      setManager(null);
+      profile.current.employee = null;
+      setEditing(false);
+      setForm({});
+    }
     let emp: any;
     try {
       emp = await api.get<any>(`/employees/${encodeURIComponent(empId)}`);
     } catch {
       if (requestId === loadRequestId.current) {
-        toast(appUiText("Not found"), appUiText("Employee could not be loaded"), "error");
+        if (initialLoad) toast(appUiText("Not found"), appUiText("Employee could not be loaded"), "error");
         setLoading(false);
       }
       return;
@@ -59,7 +96,7 @@ export function useEmployeeProfile(id: string | undefined) {
     if (requestId !== loadRequestId.current) return;
 
     if (!emp) {
-      toast(appUiText("Not found"), appUiText("Employee not found"), "error");
+      if (initialLoad) toast(appUiText("Not found"), appUiText("Employee not found"), "error");
       setLoading(false);
       return;
     }
@@ -86,12 +123,10 @@ export function useEmployeeProfile(id: string | undefined) {
     const workingShiftName = assignedShift
       ? assignedShift.name || "Working shift"
       : "";
-    const resolvedEmp = { ...emp, working_shift_name: workingShiftName, nssf_info: nssfInfo };
-    setEmployee(resolvedEmp as Employee);
-    setForm(resolvedEmp as Employee);
+    const resolvedEmp: Employee = { ...emp, working_shift_name: workingShiftName, nssf_info: nssfInfo };
 
     if (emp.branch_id) {
-      api
+      await api
         .get<any[]>("/reference/biometric-devices")
         .then((data) => {
           if (requestId !== loadRequestId.current) return;
@@ -113,32 +148,131 @@ export function useEmployeeProfile(id: string | undefined) {
       setHasBiometricDevice(false);
     }
 
+    if (requestId !== loadRequestId.current) return;
     const rels = await loadEmployeeRelations(empId, emp).catch(() => null);
     if (requestId !== loadRequestId.current) return;
-    setManager(rels && emp.reports_to && rels.manager?.id === emp.reports_to ? rels.manager : null);
-    setReports(rels?.reports || []);
-    setAllEmployees(rels?.allEmployees || []);
-    setUserManagementUsers(rels?.userManagementUsers || []);
-    setManagersList(rels?.managersList || []);
-    setInterviews(rels?.interviews || []);
-    setLeaveRequests(rels?.leaveRequests || []);
-    setPayrollRecords(rels?.payrollRecords || []);
+
+    const previous = profile.current.employee;
+    if (profile.current.editing && previous?.id === empId) {
+      const rebased = rebaseEmployeeDraft(previous, profile.current.form, resolvedEmp);
+      rebased.conflicts.forEach((key) => profile.current.conflicts.add(key));
+      setForm(rebased.form);
+    } else {
+      profile.current.conflicts.clear();
+      setForm(resolvedEmp);
+    }
+    profile.current.employee = resolvedEmp;
+    setEmployee(resolvedEmp);
+    setManager((previousManager) => {
+      const candidate = rels ? rels.manager : previousManager;
+      return emp.reports_to && candidate?.id === emp.reports_to ? candidate : null;
+    });
+    if (rels || initialLoad) {
+      setReports(rels?.reports || []);
+      setAllEmployees(rels?.allEmployees || []);
+      setUserManagementUsers(rels?.userManagementUsers || []);
+      setManagersList(rels?.managersList || []);
+      setInterviews(rels?.interviews || []);
+      setLeaveRequests(rels?.leaveRequests || []);
+      setPayrollRecords(rels?.payrollRecords || []);
+    }
 
     setLoading(false);
-  }, []);
+  }, [setEditing, setForm]);
+
+  const loadEmployee = useCallback((empId: string): Promise<void> => {
+    if (inFlight.current?.id === empId && inFlight.current.requestId === loadRequestId.current) {
+      return inFlight.current.promise;
+    }
+    const requestId = ++loadRequestId.current;
+    const promise = performLoad(empId, requestId).finally(() => {
+      if (inFlight.current?.requestId === requestId) inFlight.current = null;
+    });
+    inFlight.current = { id: empId, requestId, promise };
+    return promise;
+  }, [performLoad]);
 
   useEffect(() => {
     if (!id) return;
-    loadEmployee(id);
-    return () => { loadRequestId.current += 1; };
+    let disposed = false;
+    let refreshing = false;
+    let queued = false;
+    let debounce: ReturnType<typeof setTimeout> | undefined;
+    let interval: ReturnType<typeof setInterval> | undefined;
+
+    const refresh = async () => {
+      debounce = undefined;
+      if (disposed) return;
+      refreshing = true;
+      try {
+        // A mutation arriving during a load must be read after that load finishes.
+        const pending = inFlight.current;
+        if (pending?.id === id) await pending.promise;
+        if (!disposed) await loadEmployee(id);
+      } finally {
+        refreshing = false;
+        if (queued && !disposed) {
+          queued = false;
+          schedule();
+        }
+      }
+    };
+    const schedule = (mutation = false) => {
+      if (disposed) return;
+      if (refreshing) {
+        if (mutation) queued = true;
+        return;
+      }
+      clearTimeout(debounce);
+      debounce = setTimeout(() => { void refresh(); }, 150);
+    };
+    const onMovement = (event: Event) => {
+      if ((event as CustomEvent<{ employee_id?: string }>).detail?.employee_id === id) schedule(true);
+    };
+    const onFocus = () => {
+      if (document.visibilityState === "visible") schedule();
+    };
+    const onVisibility = () => {
+      clearInterval(interval);
+      interval = undefined;
+      if (document.visibilityState === "visible") {
+        onFocus();
+        interval = setInterval(onFocus, 60_000);
+      } else {
+        clearTimeout(debounce);
+      }
+    };
+
+    void loadEmployee(id);
+    if (document.visibilityState === "visible") interval = setInterval(onFocus, 60_000);
+    window.addEventListener("employee-movement-created", onMovement);
+    window.addEventListener("focus", onFocus);
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      disposed = true;
+      clearTimeout(debounce);
+      clearInterval(interval);
+      window.removeEventListener("employee-movement-created", onMovement);
+      window.removeEventListener("focus", onFocus);
+      document.removeEventListener("visibilitychange", onVisibility);
+      loadRequestId.current += 1;
+    };
   }, [id, loadEmployee]);
 
   const saveChanges = useCallback(async () => {
-    if (!id || !employee || !canEdit) return;
+    if (!id || !canEdit) return;
+    if (inFlight.current?.id === id) await inFlight.current.promise;
+    const current = profile.current;
+    if (!current.employee || current.employee.id !== id) return;
+    const hasConflict = [...current.conflicts].some((key) => !sameValue(current.form[key], current.employee?.[key]));
+    if (hasConflict) {
+      toast(appUiText("Profile changed"), appUiText("This employee changed while you were editing. Cancel editing and review the current details before saving."), "warning");
+      return;
+    }
     await executeSaveEmployeeProfile({
       id,
-      employee,
-      form,
+      employee: current.employee,
+      form: current.form,
       user,
       roleName: role?.name,
       toast,
@@ -146,7 +280,7 @@ export function useEmployeeProfile(id: string | undefined) {
       setSaving,
       setEditing,
     });
-  }, [id, employee, canEdit, form, user, role?.name, loadEmployee]);
+  }, [id, canEdit, user, role?.name, loadEmployee, setEditing]);
 
   const uploadAvatar = useCallback(
     async (file: File) => {

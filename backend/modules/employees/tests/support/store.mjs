@@ -21,28 +21,42 @@ export function createStore() {
     if ('not' in condition && scalar(value, condition.not)) return false;
     if ('in' in condition && !condition.in.map(norm).includes(norm(value))) return false;
     if ('notIn' in condition && condition.notIn.map(norm).includes(norm(value))) return false;
+    if ('lt' in condition && !(value < condition.lt)) return false;
+    if ('lte' in condition && !(value <= condition.lte)) return false;
+    if ('gt' in condition && !(value > condition.gt)) return false;
+    if ('gte' in condition && !(value >= condition.gte)) return false;
     if ('contains' in condition && !String(norm(value) ?? '').includes(norm(condition.contains))) return false;
     return true;
   };
   const matches = (row, where = {}) => Object.entries(where).every(([key, value]) => {
     if (key === 'OR') return value.some(part => matches(row, part));
     if (key === 'AND') return (Array.isArray(value) ? value : [value]).every(part => matches(row, part));
+    if (key === 'employees' && row.employee_id) return matches(tables.employees.find(employee => employee.id === row.employee_id) ?? {}, value);
     return scalar(row[key], value);
   });
   const result = (row, args) => {
     if (!row) return null;
     const copy = clone(row);
+    if (args.include?.employees && row.employee_id) copy.employees = clone(tables.employees.find(employee => employee.id === row.employee_id));
+    if (args.include?.employee_movements && row.id) {
+      const relation = args.include.employee_movements === true ? {} : args.include.employee_movements;
+      let movements = tables.employee_movements.filter(movement => movement.employee_id === row.id && matches(movement, relation.where));
+      const order = Array.isArray(relation.orderBy) ? relation.orderBy : relation.orderBy ? [relation.orderBy] : [];
+      movements.sort((a, b) => { for (const part of order) for (const [key, direction] of Object.entries(part)) { const comparison = String(a[key] ?? '').localeCompare(String(b[key] ?? '')); if (comparison) return direction === 'desc' ? -comparison : comparison; } return 0; });
+      if (relation.take !== undefined) movements = movements.slice(0, relation.take);
+      copy.employee_movements = movements.map(movement => result(movement, { select: relation.select }));
+    }
     if (args.select) return Object.fromEntries(Object.entries(args.select).filter(([, value]) => value).map(([key]) => [key, copy[key] ?? null]));
     return copy;
   };
   const prisma = {};
-  for (const name of ['employees', 'user_sessions', 'users', 'user_role_assignments', 'app_roles', 'system_settings', 'employee_settings', 'employee_field_settings', 'employee_rate_items', 'audit_logs', 'candidates', 'shift_assignments', 'attendance_records', 'interviews', 'leave_requests', 'payroll_records', 'it_assets', 'it_tickets', 'branches', 'meeting_rooms', 'room_bookings', 'training_courses', 'training_enrollments', 'notifications', 'fcm_tokens', 'announcements', 'announcement_acknowledgements', 'departments', 'tools', 'tool_assignments', 'tool_usages']) {
+  for (const name of ['employees', 'employee_movements', 'work_locations', 'user_sessions', 'users', 'user_role_assignments', 'app_roles', 'system_settings', 'employee_settings', 'employee_field_settings', 'employee_rate_items', 'audit_logs', 'candidates', 'shift_assignments', 'attendance_records', 'interviews', 'leave_requests', 'payroll_records', 'it_assets', 'it_tickets', 'branches', 'meeting_rooms', 'room_bookings', 'training_courses', 'training_enrollments', 'notifications', 'fcm_tokens', 'announcements', 'announcement_acknowledgements', 'departments', 'tools', 'tool_assignments', 'tool_usages']) {
     tables[name] = [];
     const rows = () => tables[name];
     const find = args => rows().find(row => matches(row, args.where));
     const create = ({ data }) => {
       if (name === 'audit_logs' && failAudit) throw new Error('Injected audit failure');
-      const row = { id: randomUUID(), deleted_at: null, revoked_at: null, created_at: new Date(), ...clone(data) };
+      const row = { id: randomUUID(), deleted_at: null, revoked_at: null, created_at: new Date(), ...(name === 'employee_movements' ? { updated_at: new Date(), application_status: null, employee_delta: null } : {}), ...clone(data) };
       rows().push(row);
       return clone(row);
     };
@@ -73,6 +87,7 @@ export function createStore() {
   });
   prisma.$executeRaw = jest.fn(async () => 1);
   prisma.$queryRaw = jest.fn(async (strings, suffix, excludeId) => {
+    if (Array.from(strings ?? []).join('').includes('FOR UPDATE')) return tables.employees.filter(row => row.id === suffix).map(({ id }) => ({ id }));
     if (String(strings?.[0] ?? '').includes('room_booking_idempotency')) return [];
     return tables.employees.filter(row => row.deleted_at === null && row.id !== excludeId && String(row.phone ?? '').replace(/\D/g, '').endsWith(suffix.slice(1))).slice(0, 20);
   });

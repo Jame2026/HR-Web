@@ -68,6 +68,7 @@ export const MovementsTableRow: React.FC<MovementsTableRowProps> = ({
   const employeeLevel = m.new_values?.employee_level || (emp as any)?.employee_level || (emp as any)?.level || "—";
   const employeeType = m.new_values?.employment_type || (emp as any)?.employment_type || "Full Time";
   const supervisor = formatSupervisor(m.new_values?.supervisor || m.new_values?.target_reports_to || (emp as any)?.line_manager || (emp as any)?.reports_to);
+  const headOfDepartment = m.new_values?.head_of_department || (emp as any)?.head_of_department || "—";
 
   const salVal = m.new_values?.salary ?? m.new_values?.new_salary ?? (emp as any)?.contract_rate ?? (emp as any)?.basic_salary;
   const salary = salVal != null && !isNaN(Number(salVal)) ? (showSalary ? `${Number(salVal).toFixed(2)}` : "*****") : "—";
@@ -127,6 +128,8 @@ export const MovementsTableRow: React.FC<MovementsTableRowProps> = ({
       <td className="py-3.5 px-4 text-foreground">{employeeType}</td>
 
       <td className="py-3.5 px-4 text-foreground">{supervisor}</td>
+
+      <td className="py-3.5 px-4 text-foreground">{headOfDepartment}</td>
 
       <td className="py-3.5 px-4 font-mono text-foreground">{salary}</td>
 

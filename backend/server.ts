@@ -7,6 +7,7 @@ import { startEmbeddedRedis, stopEmbeddedRedis } from './services/embedded-redis
 import { redisService } from './services/redis.service.js';
 import { cacheService } from './services/cache.service.js';
 import { telegramAttendanceReminderService } from './modules/attendance/services/telegram-attendance-reminder.service.js';
+import { startMovementApplicationWorker } from './modules/employee-relations/services/movement-application.worker.js';
 
 const PORT = env.PORT;
 const app = createApp();
@@ -15,6 +16,7 @@ let server: any = null;
 let watchdogInterval: NodeJS.Timeout | null = null;
 let telegramReminderInterval: NodeJS.Timeout | null = null;
 let telegramReminderRunning = false;
+let stopMovementWorker: (() => Promise<void>) | undefined;
 
 async function bootstrap() {
   // 1. Ensure Redis Server is active & connected (with zero-error fallback)
@@ -57,6 +59,7 @@ async function bootstrap() {
   };
   telegramReminderInterval = setInterval(() => { void runTelegramReminders(); }, 60 * 1000);
   setTimeout(() => { void runTelegramReminders(); }, 15 * 1000);
+  stopMovementWorker = startMovementApplicationWorker();
 
   // 3. Biometric Device Offline Watchdog (Runs every 5 minutes)
   const WATCHDOG_INTERVAL_MS = 5 * 60 * 1000;
@@ -79,6 +82,7 @@ async function shutdown(signal: string) {
   logger.info(`\nReceived ${signal}. Closing server gracefully...`);
   if (watchdogInterval) clearInterval(watchdogInterval);
   if (telegramReminderInterval) clearInterval(telegramReminderInterval);
+  await stopMovementWorker?.();
   if (server) {
     server.close(async () => {
       await redisService.disconnect();

@@ -1,120 +1,60 @@
 import type { EmployeeMovement } from "../types";
-import { recordTable } from "@/shared/api/recordTable";
-import { updateEmployee } from "@/features/employees-hr/employees/services/employeeService";
+import { api } from "@/shared/lib/apiClient";
+import { canonicalMovementValues, type MovementEmployeeInput } from "./movementPayloadBuilder";
 
-export async function updateEmployeeOnMovement(
-  employeeId: string,
-  employeeUpdates: Record<string, any>
-) {
-  if (Object.keys(employeeUpdates).length === 0) return;
-  try {
-    const { error: updateError } = await updateEmployee(employeeId, employeeUpdates);
-    if (updateError) throw new Error(updateError.message);
-  } catch (empErr) {
-    console.warn("Could not live-update employee table:", empErr);
-  }
+export type MovementCreateRequest = Pick<EmployeeMovement,
+  "employee_id" | "movement_type" | "title" | "effective_date" | "previous_values" | "new_values"
+  | "remarks" | "document_url" | "document_name" | "branch_id"> & {
+  employee_changes?: Record<string, unknown>;
+};
+
+export function notifyMovementSaved(saved: EmployeeMovement): EmployeeMovement {
+  if (!saved?.id) throw new Error("The server did not return the saved movement. Reload before retrying.");
+  window.dispatchEvent(new CustomEvent("employee-movement-created", { detail: saved }));
+  return saved;
 }
 
-export async function persistMovementRecord(
-  newMovement: EmployeeMovement
-): Promise<string | null> {
-  let createdDbId: string | null = null;
+export function movementSaveMessage(saved: EmployeeMovement): string {
+  if (saved.application_status === "pending") return "Movement scheduled. Employee details will change on the effective date.";
+  if (saved.application_status === "applied") return "Movement applied. Employee details updated.";
+  if (saved.application_status === "blocked") return `Movement blocked: ${saved.application_error || "Review the movement before applying it."}`;
+  return "Movement history saved only. No employee details were repaired or changed.";
+}
 
-  try {
-    const { data, error } = await recordTable("employee_movements")
-      .insert({
-        employee_id: newMovement.employee_id,
-        movement_type: newMovement.movement_type,
-        title: newMovement.title,
-        effective_date: newMovement.effective_date,
-        previous_values: newMovement.previous_values || {},
-        new_values: newMovement.new_values || {},
-        remarks: newMovement.remarks || null,
-        document_url: newMovement.document_url || null,
-        document_name: newMovement.document_name || null,
-        branch_id: newMovement.branch_id || null,
-        created_by: newMovement.created_by || null,
-        created_by_name: newMovement.created_by_name || null,
-      })
-      .select("id")
-      .single();
-
-    if (!error && data?.id) {
-      createdDbId = data.id;
-    }
-  } catch (err) {
-    console.warn("Could not insert to employee_movements table:", err);
-  }
-
-  // The server writes the audit entry when the movement is created.
-
-  return createdDbId;
+export async function persistMovementRecord(request: MovementCreateRequest): Promise<EmployeeMovement> {
+  // Explicit projection prevents actor identity and internal application metadata from reaching the server.
+  const saved = await api.post<EmployeeMovement>("/hr/movements", {
+    employee_id: request.employee_id,
+    movement_type: request.movement_type,
+    title: request.title,
+    effective_date: request.effective_date,
+    previous_values: request.previous_values,
+    new_values: request.new_values,
+    remarks: request.remarks ?? null,
+    document_url: request.document_url ?? null,
+    document_name: request.document_name ?? null,
+    branch_id: request.branch_id ?? null,
+    ...(request.title.trim().toLowerCase() !== "join" ? { employee_changes: request.employee_changes ?? {} } : {}),
+  });
+  return notifyMovementSaved(saved);
 }
 
 export async function recordInitialJoiningMovement(
-  employee: any,
-  actorName: string = "HR Admin"
+  employee: MovementEmployeeInput,
+  _actorName: string = "HR Admin"
 ): Promise<EmployeeMovement> {
-  const site =
-    employee.site ||
-    employee.code_bu ||
-    (Array.isArray(employee.branches) ? employee.branches[0]?.name : employee.branches?.name) ||
-    employee.work_locations?.name ||
-    "-";
-  const department = employee.department || employee.division || "-";
-  const division = employee.division || "-";
-  const role = employee.position || employee.role || employee.employee_level || "Staff";
-  const supervisor = employee.line_manager || employee.reports_to || "-";
-  const contractType = employee.contract_type || "PERMANENT (UDC)";
-  const employeeType = employee.employment_type || "Full Time";
-  const rawSalary = employee.basic_salary ?? employee.contract_rate ?? 0;
-  const rawSalaryAfter = employee.contract_rate_after ?? 0;
-  const remarks = employee.contract_remark || "Initial Employment Joining Record";
-  const joinDate = employee.join_date || employee.start_date || new Date().toISOString().split("T")[0];
-
-  const initialMovement: EmployeeMovement = {
-    id: `join-${employee.id}`,
+  const joinDate = employee.join_date || employee.start_date;
+  if (!joinDate) throw new Error("Cannot record Join history without a known joining date.");
+  // Snapshot only known values from the new employee. No guessed pay, contract, dates, or labels.
+  const values = canonicalMovementValues(employee);
+  return persistMovementRecord({
     employee_id: employee.id,
     movement_type: "change_contract",
     title: "Join",
     effective_date: joinDate,
+    branch_id: employee.branch_id,
     previous_values: {},
-    new_values: {
-      site,
-      division,
-      department,
-      head_of_department: employee.head_of_department || "-",
-      approval_condition: employee.leave_approval_condition || "-",
-      bu_full_name: employee.bu_full_name || employee.code_bu || "-",
-      role,
-      position: employee.position || employee.role || "-",
-      employee_level: employee.employee_level || "-",
-      contract_type: contractType,
-      contract_start_date: employee.contract_effective_date || joinDate,
-      contract_end_date: employee.contract_end_date || employee.fdc_end_date || "",
-      employment_type: employeeType,
-      working_shift: employee.working_hour || "-",
-      supervisor,
-      new_salary: rawSalary,
-      salary_after_contract: rawSalaryAfter,
-      basic_salary: rawSalary,
-    },
-    remarks,
-    created_by_name: actorName,
-    created_at: new Date().toISOString(),
-    employees: {
-      id: employee.id,
-      first_name: employee.first_name || "",
-      last_name: employee.last_name || "",
-      role: employee.role || employee.position || "Staff",
-      department: employee.department || "",
-      avatar_url: employee.avatar_url || null,
-      branch_id: employee.branch_id || null,
-      branches: employee.branches,
-      work_locations: employee.work_locations,
-    },
-  };
-
-  await persistMovementRecord(initialMovement);
-  return initialMovement;
+    new_values: values,
+    remarks: employee.contract_remark,
+  });
 }

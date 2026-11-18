@@ -155,8 +155,9 @@ export function ProfileBanner({
                 </div>
               ) : (onClockIn || onClockOut || onGoToCheckIn) && (
                 <Button
-                  type="button"
-                  onClick={handlePunchClick}
+                  type={reasonForm ? "submit" : "button"}
+                  form={reasonForm ? "attendance-reason-form" : undefined}
+                  onClick={reasonForm ? undefined : handlePunchClick}
                   disabled={loading || processing}
                   aria-busy={loading || processing}
                   aria-expanded={Boolean(reasonForm)}

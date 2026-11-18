@@ -1,6 +1,7 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React, { type RefObject } from "react";
 import { formatKhmerFullName } from "@/shared/lib/employeeName";
+import { FieldRow } from "./FieldRow";
 
 interface Props {
   empSearchQuery: string;
@@ -25,14 +26,12 @@ export const ChangeStatusEmployeeSection: React.FC<Props> = ({
 }) => {
   const $ui = useAppUiText();
   return (
-    <div>
-      <h3 className="text-[11px] font-bold text-[#0284c7] uppercase tracking-wider mb-2">{$ui("EMPLOYEE INFO")}</h3>
+    <div className="bg-white dark:bg-card rounded-2xl border border-slate-200/80 dark:border-border p-6 shadow-xs">
+      <h3 className="text-sm font-bold text-[#0284c7] uppercase tracking-wider mb-5">{$ui("EMPLOYEE INFO")}</h3>
 
-      <div className="grid grid-cols-1 md:grid-cols-12 gap-1.5 items-center">
-        <label className="md:col-span-3 text-xs font-medium text-foreground md:text-right pr-2">{$ui("Employee")}<span className="text-rose-500">*</span>
-        </label>
-        <div className="md:col-span-9 relative" ref={empDropdownRef}>
-          <div className="relative">
+      <FieldRow label={$ui("Employee")} required>
+        <div className="relative" ref={empDropdownRef}>
+          <div className="relative flex items-center">
             <input
               type="text"
               value={empSearchQuery}
@@ -42,15 +41,17 @@ export const ChangeStatusEmployeeSection: React.FC<Props> = ({
               }}
               onFocus={() => setIsEmpDropdownOpen(true)}
               placeholder={$ui("Search...")}
-              className="w-full px-3 py-1.5 border border-input rounded bg-white text-foreground text-xs focus:outline-none focus:border-[#0284c7] focus:ring-1 focus:ring-[#0284c7]"
+              className="w-full !pl-10 pr-10 h-[36px] border border-slate-200 dark:border-border rounded-[6px] bg-white dark:bg-background text-foreground text-sm focus:outline-none focus:border-[#0284c7] focus:ring-1 focus:ring-[#0284c7]"
             />
-            <i className="ri-arrow-down-s-line absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none text-xs" />
+            <i className="ri-search-line absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm pointer-events-none" />
+            <i className="ri-arrow-down-s-line absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none text-base" />
           </div>
 
           {isEmpDropdownOpen && (
-            <div className="absolute left-0 right-0 top-full mt-1 bg-white border border-border rounded-md shadow-xl max-h-60 overflow-y-auto z-30 py-1">
+            <div className="absolute left-0 right-0 top-full mt-1 bg-white dark:bg-popover border border-border rounded-xl shadow-xl max-h-60 overflow-y-auto z-30 py-1">
               {filteredEmployees.length === 0 ? (
-                <div className="px-3 py-3 text-center text-muted-foreground text-xs">{$ui("No employees found matching \"")}{empSearchQuery}"
+                <div className="px-3 py-3 text-center text-muted-foreground text-xs">
+                  {$ui("No employees found matching \"")}{empSearchQuery}"
                 </div>
               ) : (
                 filteredEmployees.map((emp) => {
@@ -60,16 +61,16 @@ export const ChangeStatusEmployeeSection: React.FC<Props> = ({
                       key={emp.id}
                       type="button"
                       onClick={() => onSelectEmployee(emp)}
-                      className={`w-full text-left px-3 py-2 flex items-center justify-between hover:bg-accent cursor-pointer ${
+                      className={`w-full text-left px-3.5 py-2.5 flex items-center justify-between hover:bg-accent cursor-pointer ${
                         isSelected ? "bg-sky-50 dark:bg-sky-950/40" : ""
                       }`}
                     >
                       <div className="flex items-center gap-2.5">
-                        <div className="w-6 h-6 rounded-full bg-slate-200 dark:bg-slate-700 flex items-center justify-center font-bold text-[10px] text-foreground uppercase">
+                        <div className="w-7 h-7 rounded-full bg-slate-200 dark:bg-slate-700 flex items-center justify-center font-bold text-[11px] text-foreground uppercase">
                           {emp.last_name?.[0] || emp.first_name?.[0] || "?"}
                         </div>
                         <div>
-                          <div className="font-medium text-foreground">
+                          <div className="font-medium text-foreground text-xs">
                             {$ui(formatKhmerFullName(emp))}
                           </div>
                           <div className="text-[10px] text-muted-foreground">
@@ -77,7 +78,7 @@ export const ChangeStatusEmployeeSection: React.FC<Props> = ({
                           </div>
                         </div>
                       </div>
-                      {isSelected && <i className="ri-check-line text-sky-600 text-sm" />}
+                      {isSelected && <i className="ri-check-line text-sky-600 text-base" />}
                     </button>
                   );
                 })
@@ -85,7 +86,7 @@ export const ChangeStatusEmployeeSection: React.FC<Props> = ({
             </div>
           )}
         </div>
-      </div>
+      </FieldRow>
     </div>
   );
 };

@@ -1,11 +1,14 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
-import React from "react";
+import React, { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import ScrollToTopButton from "@/components/ScrollToTopButton";
+import { useSidebar } from "@/components/layout/SidebarContext";
+import { Button } from "@/shared/components/ui/button";
 import type { Employee } from "../../../types";
 import type { EmployeeMovement } from "@/features/employees-hr/status-changes/types";
 import { ChangeStatusInfoSection } from "../../change-status/ChangeStatusInfoSection";
 import { ChangeStatusAttachmentSection } from "../../change-status/ChangeStatusAttachmentSection";
-import { EditMovementEmployeeBanner } from "./EditMovementEmployeeBanner";
+import { ChangeStatusEmployeeSummary } from "../../change-status/ChangeStatusEmployeeSummary";
 import { useEditMovementForm } from "./useEditMovementForm";
 
 interface Props {
@@ -24,6 +27,11 @@ export const EditMovementInfoModal: React.FC<Props> = ({
   onSaved,
 }) => {
   const $ui = useAppUiText();
+  const titleId = useId();
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const formScrollRef = useRef<HTMLFormElement>(null);
+  const { collapsed } = useSidebar();
+  const [isMobile, setIsMobile] = useState(window.innerWidth < 1024);
   const form = useEditMovementForm({
     open,
     employee,
@@ -32,35 +40,77 @@ export const EditMovementInfoModal: React.FC<Props> = ({
     onClose,
   });
 
+  useEffect(() => {
+    const handleResize = () => setIsMobile(window.innerWidth < 1024);
+    window.addEventListener("resize", handleResize);
+    return () => window.removeEventListener("resize", handleResize);
+  }, []);
+
+  useEffect(() => {
+    if (!open) return;
+
+    const body = document.body;
+    const previousOverflow = body.style.overflow;
+    const previousPaddingRight = body.style.paddingRight;
+    const scrollbarWidth = window.innerWidth - document.documentElement.clientWidth;
+
+    body.style.overflow = "hidden";
+    if (scrollbarWidth > 0) body.style.paddingRight = `${scrollbarWidth}px`;
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && !form.saving) onClose();
+    };
+    document.addEventListener("keydown", handleKeyDown);
+    requestAnimationFrame(() => dialogRef.current?.focus());
+
+    return () => {
+      document.removeEventListener("keydown", handleKeyDown);
+      body.style.overflow = previousOverflow;
+      body.style.paddingRight = previousPaddingRight;
+    };
+  }, [open, form.saving, onClose]);
+
   if (!open) return null;
 
-  const modalContent = (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/50 backdrop-blur-xs overflow-y-auto animate-in fade-in-50">
-      <div className="bg-white border border-border rounded-lg shadow-2xl w-full max-w-4xl max-h-[94vh] flex flex-col overflow-hidden my-auto text-xs">
-        {/* Header */}
-        <div className="px-6 py-3 border-b border-border flex items-center justify-between bg-white sticky top-0 z-10">
-          <h2 className="text-base font-normal text-foreground tracking-tight">{$ui("Edit Change Status")}</h2>
-          <button
-            type="button"
-            onClick={onClose}
-            className="px-3 py-1 rounded bg-muted hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-foreground text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer border border-border"
-          >
-            <i className="ri-arrow-left-line text-xs" />
-            <span>{$ui("Back")}</span>
-          </button>
-        </div>
+  const leftOffset = isMobile ? 0 : (collapsed ? 64 : 260);
 
-        {/* Form Body */}
-        <form onSubmit={form.handleSubmit} className="flex-1 overflow-y-auto px-6 py-5 space-y-6">
+  const modalContent = (
+    <div
+      ref={dialogRef}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby={titleId}
+      tabIndex={-1}
+      className="change-status-form fixed top-[calc(5rem+env(safe-area-inset-top,0px))] bottom-0 right-0 z-30 flex flex-col overflow-hidden border-l border-border bg-white font-display text-xs outline-none animate-fullscreen-cover transition-[left] duration-300 ease-in-out"
+      style={{ left: leftOffset }}
+    >
+      <div className="flex items-center justify-between px-6 sm:px-8 py-2.5 border-b border-border bg-white">
+        <h1 id={titleId} className="text-base sm:text-lg font-bold text-foreground tracking-tight">{$ui("Edit Change Status")}</h1>
+        <button
+          type="button"
+          onClick={onClose}
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded border border-input bg-muted hover:bg-slate-200 text-xs font-medium text-foreground transition-colors cursor-pointer"
+        >
+          <i className="ri-arrow-left-s-line text-sm" />
+          <span>{$ui("Back")}</span>
+        </button>
+      </div>
+
+      <form ref={formScrollRef} onSubmit={form.handleSubmit} className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-white px-6 py-4 sm:px-8 sm:py-5">
+        <div className="mx-auto w-full max-w-7xl space-y-4">
           {form.errorMsg && (
-            <div className="p-3 text-xs font-medium text-rose-700 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 rounded-md flex items-center gap-2">
+            <div role="alert" className="p-3 text-xs font-medium text-rose-700 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 rounded-md flex items-center gap-2">
               <i className="ri-error-warning-line text-base shrink-0" />
               <span>{form.errorMsg}</span>
             </div>
           )}
 
-          {/* Employee Info Banner */}
-          <EditMovementEmployeeBanner employee={employee} />
+          {movement && (movement.application_status == null || movement.title.trim().toLowerCase() === "join") && (
+            <p role="status" className="text-xs text-muted-foreground">
+              {$ui("History-only edit. Employee details will not be repaired or changed.")}
+            </p>
+          )}
+          <ChangeStatusEmployeeSummary employee={employee} />
 
           <div className="border-t border-border" />
 
@@ -157,37 +207,40 @@ export const EditMovementInfoModal: React.FC<Props> = ({
           </div>
 
           {/* Footer Actions */}
-          <div className="pt-3 border-t border-border flex items-center gap-2">
-            <button
+          <div className="pt-3 border-t border-border flex flex-wrap items-center gap-3">
+            <Button
               type="submit"
+              size="lg"
               disabled={form.saving}
-              className="px-4 py-1.5 rounded bg-primary hover:bg-[#1E3066] text-primary-foreground text-xs font-medium flex items-center gap-1.5 shadow-sm transition-all cursor-pointer disabled:opacity-50"
+              className="min-w-[12.5rem] px-6 text-sm font-semibold shadow-sm"
             >
               {form.saving ? (
                 <>
-                  <i className="ri-loader-4-line animate-spin text-xs" />
+                  <i className="ri-loader-4-line animate-spin text-base" />
                   <span>{$ui("Saving...")}</span>
                 </>
               ) : (
                 <>
-                  <i className="ri-save-line text-xs" />
+                  <i className="ri-save-line text-base" />
                   <span>{$ui("Save")}</span>
-                  <i className="ri-arrow-down-s-line text-[10px] text-slate-300" />
                 </>
               )}
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
+              variant="outline"
+              size="lg"
               onClick={onClose}
               disabled={form.saving}
-              className="px-3.5 py-1.5 rounded bg-muted hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-foreground text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer border border-border"
+              className="min-w-[12.5rem] px-6 text-sm font-semibold shadow-sm bg-muted hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700"
             >
-              <i className="ri-close-line text-xs" />
+              <i className="ri-close-line text-base" />
               <span>{$ui("Discard")}</span>
-            </button>
+            </Button>
           </div>
-        </form>
-      </div>
+        </div>
+      </form>
+      <ScrollToTopButton scrollContainerRef={formScrollRef} position="absolute" />
     </div>
   );
 

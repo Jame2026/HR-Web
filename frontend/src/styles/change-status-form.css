@@ -1,10 +1,38 @@
 .change-status-form :is(input:not([type="checkbox"]):not([type="radio"]):not(.sr-only), select, textarea, button[aria-haspopup="listbox"]) {
   font: inherit;
-  font-size: 1rem;
-  line-height: 1.25;
-  min-height: 1.75rem;
-  padding-top: 0;
-  padding-bottom: 0;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  min-height: 36px; /* Compact height: 26-36px */
+  padding-top: 0.25rem;
+  padding-bottom: 0.25rem;
+  padding-left: 14px; /* Recommended size: 12-14px */
+  padding-right: 14px; /* Recommended size: 12-14px */
+  border-radius: 6px; /* Recommended size: 6px */
+}
+
+/* Preserve icon clearance for all inputs with leading search or custom icons */
+.change-status-form input[class*="pl-"],
+.change-status-form input[placeholder*="Search"],
+.change-status-form input[placeholder*="search"],
+.change-status-form input[aria-label*="search"],
+.change-status-form input[aria-label*="Search"] {
+  padding-left: 2.25rem !important; /* 36px clearance for search icons */
+}
+
+.change-status-form input[class*="pr-8"],
+.change-status-form input[class*="pr-10"],
+.change-status-form input[class*="pr-14"] {
+  padding-right: 2.5rem !important; /* 40px clearance for calendar/clear buttons */
+}
+
+/* Dropdown menu popup search inputs: keep compact height and clear search icon spacing */
+.change-status-form div[class*="z-"] input[type="text"],
+.change-status-form .z-50 input[type="text"] {
+  min-height: 26px !important;
+  padding-top: 0.125rem !important;
+  padding-bottom: 0.125rem !important;
+  padding-left: 2.25rem !important; /* 36px */
+  font-size: 0.8125rem !important;
 }
 
 .change-status-form label {
@@ -18,14 +46,14 @@
 }
 
 .change-status-form textarea {
-  min-height: 4rem;
+  min-height: 5rem;
 }
 
 /* Compact the shared rate-items table only inside the Change Status form */
 .change-status-form table th,
 .change-status-form table td {
-  padding-top: 0.3rem;
-  padding-bottom: 0.3rem;
+  padding-top: 0.4rem;
+  padding-bottom: 0.4rem;
 }
 
 .change-status-form [data-ui="rate-item-table"] td {
@@ -34,6 +62,6 @@
 
 @media (pointer: coarse) {
   .change-status-form :is(input:not([type="checkbox"]):not([type="radio"]):not(.sr-only), select, textarea, button[aria-haspopup="listbox"]) {
-    min-height: 2.25rem;
+    min-height: 36px;
   }
 }
