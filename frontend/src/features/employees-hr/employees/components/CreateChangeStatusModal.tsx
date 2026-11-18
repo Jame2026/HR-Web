@@ -4,6 +4,7 @@ import { createPortal } from "react-dom";
 import type { CreateChangeStatusModalProps } from "./change-status/types";
 import { useChangeStatusForm } from "./change-status/useChangeStatusForm";
 import { ChangeStatusEmployeeSection } from "./change-status/ChangeStatusEmployeeSection";
+import { ChangeStatusEmployeeSummary } from "./change-status/ChangeStatusEmployeeSummary";
 import { ChangeStatusInfoSection } from "./change-status/ChangeStatusInfoSection";
 import { ChangeStatusAttachmentSection } from "./change-status/ChangeStatusAttachmentSection";
 import { formatKhmerFullName } from "@/shared/lib/employeeName";
@@ -106,6 +107,8 @@ export const CreateChangeStatusModal: React.FC<CreateChangeStatusModalProps> = (
               form.setIsEmpDropdownOpen(false);
             }}
           />
+
+          {form.selectedEmployee && <ChangeStatusEmployeeSummary employee={form.selectedEmployee} />}
 
           <div className="border-t border-border" />
 

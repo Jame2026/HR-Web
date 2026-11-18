@@ -5,7 +5,7 @@ import { BaseController } from '../../../controllers/base.controller.js';
 import { EmployeeService, employeeService } from '../services/employee.service.js';
 import { assertRecordAccess, getModuleAccess, requireModuleAccess, type ModuleAccess } from '../../../middleware/guards/module-access.middleware.js';
 import { canAccessRecord } from '../../../services/module-access-policy.js';
-import { projectEmployee } from '../mappers/employee-projection.js';
+import { projectDirectoryEmployee, projectEmployee } from '../mappers/employee-projection.js';
 import { ForbiddenError, NotFoundError, ValidationError } from '../../../utils/http-error.js';
 
 /** Full rows for employees the caller may manage ('employees' module + branch) or themselves; basic fields otherwise. */
@@ -91,7 +91,10 @@ export class EmployeeController extends BaseController {
         typeof req.query.employeeCode === 'string' ? req.query.employeeCode : undefined,
         includeDeleted && access.global,
       );
-      return this.ok(res, rows.map((row) => project(access, row)));
+      return this.ok(res, rows.map((row) => projectDirectoryEmployee(
+        row,
+        canAccessRecord(access, { employeeId: row.id, branchId: row.branch_id ?? null }),
+      )));
     }
     catch (err) { next(err); }
   };

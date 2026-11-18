@@ -49,6 +49,7 @@ export interface Employee {
   line_manager?: string | null;
   head_of_department?: string | null;
   head_of_department_id?: string | null;
+  current_change_status?: string | null;
   leave_approval_condition?: "OR" | "AND" | string | null;
   contract_type?: string | null;
   fdc_end_date?: string | null;

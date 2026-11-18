@@ -68,14 +68,21 @@ export const EmployeesGridView = memo(function EmployeesGridView({
                 </div>
               </div>
               {visibleColumns.status && (
-                <span
-                  className={`inline-flex items-center gap-1 text-xs font-medium px-2.5 py-1 rounded-full ${
-                    getStatusMeta(e.status).bg
-                  } ${getStatusMeta(e.status).text}`}
-                >
-                  <span className={`w-1.5 h-1.5 rounded-full ${getStatusMeta(e.status).dot}`} />
-                  {tx(getStatusMeta(e.status).label)}
-                </span>
+                <div className="flex max-w-[55%] flex-col items-end gap-1">
+                  {e.current_change_status && (
+                    <span className="max-w-full truncate rounded-full border border-sky-200 bg-sky-50 px-2.5 py-1 text-xs font-medium text-sky-700 dark:border-sky-800 dark:bg-sky-950 dark:text-sky-300" title={e.current_change_status}>
+                      {tx(e.current_change_status)}
+                    </span>
+                  )}
+                  <span
+                    className={`inline-flex items-center gap-1 text-xs font-medium px-2.5 py-1 rounded-full ${
+                      getStatusMeta(e.status).bg
+                    } ${getStatusMeta(e.status).text}`}
+                  >
+                    <span className={`w-1.5 h-1.5 rounded-full ${getStatusMeta(e.status).dot}`} />
+                    {tx(getStatusMeta(e.status).label)}
+                  </span>
+                </div>
               )}
             </div>
             <div className="flex items-center justify-between gap-2 mb-1">

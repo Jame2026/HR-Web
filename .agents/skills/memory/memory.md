@@ -816,6 +816,39 @@ This is only a snapshot and may already be stale. Do not attribute or revert unr
 - Updated `frontend/tests/global-filter-toolbar.test.mjs` and `frontend/tests/movements-header.test.mjs`. Verification passed: 9/9 focused global-filter/header tests, frontend type-check, focused ESLint, targeted `git diff --check`, and production Vite build (3,007 modules; existing PostCSS/chunk warnings remain).
 - Installed-Chrome Playwright checks with mocked APIs confirmed identical Employee/Change Status select styling, working export menus, direct Change Status create opening, and a separate settings-only three-dot menu. No exports or record writes were performed. Temporary QA artifacts were removed.
 
+### 2026-11-18: global header/filter pattern extended to Exit, Warning, and Complaint
+
+- `ExitHeader.tsx` now matches Employees/Change Status: direct primary **Exits** create action, separate permission-gated three-dot **Exit Setting** menu, bold page title, and shared Button/DropdownMenu components. `ExitFilterBar.tsx` uses shared `filterSelectClassName` for both selects and the shared export Button open state. Added `More Exit actions` translations.
+- `DisciplinaryHeader.tsx` now directly opens create from **Warnings** and places **Warning Setting** in a separate permission-gated three-dot menu. `warnings/page.tsx` uses `useWarningPermission` and passes the setting permission in normal and partner-blocked states.
+- `WarningFilterBar.tsx` and `ComplaintFilterBar.tsx` now use the global `FilterToolbar`, shared select styles, shared buttons, and clear-filter actions. Removed the duplicate Warning toolbar settings control and the dead Complaint Filter Settings button. Complaint export retains its XLSX callback with outside-click closing and accessible shared trigger.
+- `ComplaintHeader.tsx` directly opens create without an empty three-dot menu because Complaints has no settings route. `DisciplinaryDateFilter.tsx` and `ComplaintDateFilter.tsx` now use shared small outline/default Buttons instead of custom rounded pill triggers. Added `More Warning actions` translations.
+- Added `frontend/tests/exit-global-controls.test.mjs` and `frontend/tests/warning-complaint-global-controls.test.mjs`. Verification passed: 16/16 combined focused tests across Exit/Warning/Complaint/Employee/Change Status global controls, frontend type-check, focused ESLint, targeted diff checks, and production Vite build (3,007 modules; existing PostCSS/chunk warnings remain).
+- Installed-Chrome Playwright checks with mocked APIs passed for direct create actions, settings links/menus, shared 36px selects, and Complaint/Exit export menus. No real records or exports were written. Temporary QA artifacts were removed.
+
+### 2026-11-18: shared three-dot dropdown opening glitch removed
+
+- The user reported the same visual glitch when opening three-dot menus on all pages. All affected headers use `frontend/src/shared/components/ui/dropdown-menu.tsx`; its content was marked `data-motion="popover"`, causing the global GSAP `SystemMotion` observer to animate every menu from 98% scale with a fade.
+- Changed shared `DropdownMenuContent` to `data-motion="none"`, disabling that entrance scaling for every consumer while preserving Radix positioning, keyboard/focus behavior, menu content, and existing close lifecycle. This covers Employees, Change Status, Exit, Warning, employee row actions, and announcement row actions.
+- Extended `frontend/tests/employee-header-actions.test.mjs` with a shared-dropdown motion regression check. Verification passed: 14/14 focused tests, focused ESLint, frontend type-check, targeted diff check, and production Vite build (3,007 modules; existing PostCSS/chunk warnings remain).
+- Installed-Chrome Playwright exercised Employees, Change Status, Exit, and Warning menus with mocked APIs. Every menu had `transform: none`, `opacity: 1`, and an unchanged bounding box between immediate opening and 300ms afterward. No browser page errors occurred. Temporary QA artifacts were removed.
+
+### 2026-11-18: movement card shows organization head below supervisor
+
+- `frontend/src/features/employees-hr/employees/components/overview/movements/EmployeeMovementCard.tsx` now displays the saved `head_of_department` movement value (falling back to the employee value) directly below Supervisor. The label reads `Head of Department` when a distinct department exists, or `Head of Division` for division-only assignments; the latter handles legacy join records that copy the division into the department display field.
+- Focused ESLint, `git diff --check`, and `npm run type-check --workspace=frontend` passed.
+
+### 2026-11-18: latest Change Status appears in Employee directory
+
+- At the user's choice, the Employee list shows each employee's latest effective Change Status title while retaining the existing employment and lifecycle labels. `backend/modules/employees/services/employee.service.ts` selects the latest nondeleted, non-Join movement effective by the current date for each directory employee; `backend/modules/employees/mappers/employee-projection.ts` exposes only `current_change_status` and strips the movement relation before projection. The directory controller uses this mapper.
+- `frontend/src/features/employees-hr/employees/types.ts`, `components/EmployeesTableRow.tsx`, and `components/EmployeesGridView.tsx` display the title in table and grid views. Existing Change Status save callbacks already reload the directory or reload it on navigation, so the new value is fetched after updates.
+- Added a projection regression check in `backend/modules/employees/tests/employee-projection.test.ts` for the title and movement-record privacy. Compiled that focused test to a checked workspace temporary directory and ran it with Node: 5/5 passed; temporary output was removed. Frontend and backend TypeScript checks, focused frontend ESLint, and targeted `git diff --check` passed. Direct TS test execution hit sandbox `spawn EPERM`, so the compiled Node run was used. No live database or browser verification was performed.
+
+### 2026-11-18: edited Change Status records display the new status
+
+- `frontend/src/features/employees-hr/employees/components/overview/movements/editMovementService.ts` now recalculates `movement_type` when an edited record's title changes, using configured Change Status types and the built-in type mapping before keyword fallback. An unchanged title retains its existing movement type.
+- `frontend/src/features/employees-hr/status-changes/components/MovementsTableRow.tsx` now shows the saved title in the Status column instead of always displaying the generic movement-type label. The existing edit success callback reloads movement data; the Employee directory's `current_change_status` projection then reads the updated latest title.
+- Frontend type-check, focused ESLint, targeted `git diff --check`, and `change-status-table-selection.test.mjs` (3/3) passed. Direct Node execution of `change-status-leadership.test.mjs` had 2/3 passing; its failing assertion checks ordering in `CreateChangeStatusModal.tsx`, which already had unrelated worktree changes. The `node --test` runner itself hit sandbox `spawn EPERM`.
+
 ## Outstanding Issues and Blockers
 
 1. **SonarLint vs. Server Parity**: Resolve the mismatch between locally visible SonarLint findings and zero server API findings.

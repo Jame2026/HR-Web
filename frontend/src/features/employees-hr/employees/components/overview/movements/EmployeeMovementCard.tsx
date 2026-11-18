@@ -129,6 +129,9 @@ export const EmployeeMovementCard = memo(function EmployeeMovementCard({
   const site = m.new_values?.site || (employee as any)?.work_locations?.name || employee.site || "-";
   const empType = formatEmploymentType(m.new_values?.employment_type || employee.employment_type || "Full-Time");
   const supervisor = m.new_values?.supervisor || m.new_values?.target_reports_to || employee.line_manager || employee.reports_to || "-";
+  const head = m.new_values?.head_of_department || employee.head_of_department || "-";
+  const hasDepartment = department !== "-" && department !== division;
+  const headLabel = hasDepartment ? "Head of Department" : "Head of Division";
 
   const baseSalary = resolveNum(
     m.new_values?.salary,
@@ -257,6 +260,10 @@ export const EmployeeMovementCard = memo(function EmployeeMovementCard({
             {supervisor}
           </p>
           <p className="text-xs text-muted-foreground mt-0.5">{$ui("Supervisor")}</p>
+          <p className="font-normal text-foreground text-xs leading-snug break-words mt-3.5" title={head}>
+            {head}
+          </p>
+          <p className="text-xs text-muted-foreground mt-0.5">{$ui(headLabel)}</p>
         </div>
 
         {/* Row 2, Col 4: Salary */}

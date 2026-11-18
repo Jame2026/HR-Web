@@ -4,6 +4,7 @@ import test from 'node:test';
 
 const source = await readFile(new URL('../src/features/employees-hr/employees/components/EmployeesHeader.tsx', import.meta.url), 'utf8');
 const buttonSource = await readFile(new URL('../src/shared/components/ui/button.tsx', import.meta.url), 'utf8');
+const dropdownSource = await readFile(new URL('../src/shared/components/ui/dropdown-menu.tsx', import.meta.url), 'utf8');
 
 test('employee header menu contains only the settings action', () => {
   assert.doesNotMatch(source, /employees\.recruit/);
@@ -19,4 +20,9 @@ test('employee settings uses a routed link instead of dropdown selection navigat
 test('shared buttons keep a visible flush focus ring without an offset halo', () => {
   assert.match(buttonSource, /focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-0/);
   assert.doesNotMatch(buttonSource, /focus-visible:ring-offset-2/);
+});
+
+test('shared dropdown content opts out of popover scaling that causes visual jumps', () => {
+  assert.match(dropdownSource, /data-motion="none"/);
+  assert.doesNotMatch(dropdownSource, /data-motion="popover"/);
 });

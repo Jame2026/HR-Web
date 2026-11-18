@@ -3,6 +3,8 @@ import { uploadFileToS3 } from "@/lib/s3-storage";
 import type { Employee, EmployeeRateItem } from "../../../types";
 import type { EmployeeMovement, MovementType } from "@/features/employees-hr/status-changes/types";
 import { updateEmployee } from "@/features/employees-hr/employees/services/employeeService";
+import { getStoredChangeStatusTypes } from "@/features/employees-hr/status-changes/settings/useChangeStatusTypes";
+import { STATUS_TYPES } from "../../change-status/types";
 
 export interface MovementEditPayload {
   title: string;
@@ -32,6 +34,9 @@ export interface MovementEditPayload {
 }
 
 function inferMovementType(title: string): MovementType {
+  if (getStoredChangeStatusTypes().find((item) => item.name === title)?.change_contract) return "change_contract";
+  const configuredType = STATUS_TYPES.find((item) => item.label === title)?.type;
+  if (configuredType) return configuredType;
   const t = title.toLowerCase();
   if (t.includes("promot")) return "promote";
   if (t.includes("transfer") || t.includes("branch") || t.includes("site")) return "transfer";
@@ -91,7 +96,7 @@ export async function saveMovementInfo(
 
   const isUuid = Boolean(movement?.id && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(movement.id));
   const movementPayload = {
-    movement_type: movement?.movement_type || inferMovementType(payload.title),
+    movement_type: movement?.title === payload.title ? movement.movement_type : inferMovementType(payload.title),
     title: payload.title,
     effective_date: payload.effectiveDate,
     new_values: newValues,
@@ -133,7 +138,6 @@ export async function saveMovementInfo(
     if (payload.salaryAfter != null) empUpdatePayload.contract_rate_after = payload.salaryAfter;
     if (payload.division) empUpdatePayload.division = payload.division;
     if (payload.bu) {
-      empUpdatePayload.company = payload.bu;
       empUpdatePayload.bu_full_name = payload.bu;
     }
     if (payload.salary !== null && payload.salary !== undefined) {
@@ -145,7 +149,7 @@ export async function saveMovementInfo(
     }
     const employeeUpdate = await updateEmployee(employee.id, empUpdatePayload);
     if (employeeUpdate.error) {
-      console.error("Movement saved, but employee profile sync failed:", employeeUpdate.error.message);
+      throw new Error(`Movement saved, but employee profile could not be updated: ${employeeUpdate.error.message}`);
     }
 
   return movementRecord;

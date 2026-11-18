@@ -129,6 +129,12 @@ export class EmployeeService {
       include: {
         branches: { select: { id: true, name: true } },
         work_locations: { select: { id: true, name: true } },
+        employee_movements: {
+          where: { deleted_at: null, effective_date: { lte: new Date() }, title: { not: 'Join' } },
+          orderBy: [{ effective_date: 'desc' }, { created_at: 'desc' }],
+          take: 1,
+          select: { title: true },
+        },
       },
     });
   }

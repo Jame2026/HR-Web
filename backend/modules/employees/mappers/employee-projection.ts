@@ -25,3 +25,8 @@ export function projectEmployee<T extends Record<string, unknown>>(row: T, full:
     .map(([key, value]) => [key, DATE_ONLY.has(key) && value instanceof Date ? value.toISOString().slice(0, 10) : value]);
   return Object.fromEntries(entries) as Partial<T>;
 }
+
+export function projectDirectoryEmployee<T extends Record<string, unknown> & { employee_movements: { title: string }[] }>(row: T, full: boolean) {
+  const { employee_movements, ...employee } = row;
+  return { ...projectEmployee(employee, full), current_change_status: employee_movements[0]?.title ?? null };
+}

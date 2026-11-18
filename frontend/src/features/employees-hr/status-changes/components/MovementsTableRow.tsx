@@ -87,7 +87,7 @@ export const MovementsTableRow: React.FC<MovementsTableRowProps> = ({
 
       <td className="py-3.5 px-4">
         <span className="inline-block px-2.5 py-1 rounded text-xs font-semibold bg-sky-50 dark:bg-sky-950 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800">
-          {typeConfig?.label || m.movement_type?.replace(/_/g, " ") || $ui("Change Status")}
+          {$ui(m.title || typeConfig?.label || m.movement_type?.replace(/_/g, " ") || "Change Status")}
         </span>
       </td>
 
