@@ -6,6 +6,27 @@ import type { Branch } from "../types";
 
 const PRESET_TIMES = ["17:00", "17:30", "18:00", "18:30", "19:00", "20:00"];
 
+function formatDisplayTime(raw?: string | null): string {
+    if (!raw) return "05:00 PM";
+    const str = String(raw).trim();
+    let timeStr = str;
+    if (str.includes("T")) {
+        timeStr = str.split("T")[1]?.slice(0, 5) || "17:00";
+    } else if (str.includes(" ")) {
+        timeStr = str.split(" ")[1]?.slice(0, 5) || "17:00";
+    } else {
+        timeStr = str.slice(0, 5);
+    }
+    if (!timeStr.includes(":")) return "05:00 PM";
+    const [hStr = "17", mStr = "00"] = timeStr.split(":");
+    const h = Number(hStr);
+    const m = Number(mStr);
+    if (isNaN(h) || isNaN(m)) return "05:00 PM";
+    const hour12 = h % 12 || 12;
+    const ampm = h < 12 ? "AM" : "PM";
+    return `${String(hour12).padStart(2, "0")}:${String(m).padStart(2, "0")} ${ampm}`;
+}
+
 interface BranchSetting {
     enabled: boolean;
     time: string;
@@ -77,6 +98,33 @@ export function AutoCheckoutSection() {
     const handleGlobalToggle = () => {
         const nextEnabled = !globalEnabled;
         setGlobalEnabled(nextEnabled);
+        setBranchSettings((prev) => {
+            const updated: Record<string, BranchSetting> = {};
+            for (const b of branches) {
+                const current = prev[b.id];
+                updated[b.id] = {
+                    enabled: nextEnabled,
+                    time: current ? current.time : globalTime,
+                };
+            }
+            return updated;
+        });
+    };
+
+    const handleGlobalTimeChange = (newTime: string) => {
+        setGlobalTime(newTime);
+        // Automatically sync all branch cutoff times to follow the default
+        setBranchSettings((prev) => {
+            const updated: Record<string, BranchSetting> = {};
+            for (const b of branches) {
+                const current = prev[b.id];
+                updated[b.id] = {
+                    enabled: current ? current.enabled : globalEnabled,
+                    time: newTime,
+                };
+            }
+            return updated;
+        });
     };
 
     const handleBranchToggle = (branchId: string) => {
@@ -293,7 +341,7 @@ export function AutoCheckoutSection() {
                                 <input
                                     type="time"
                                     value={globalTime}
-                                    onChange={(e) => setGlobalTime(e.target.value)}
+                                    onChange={(e) => handleGlobalTimeChange(e.target.value)}
                                     className="px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-foreground font-mono text-xs font-semibold focus:ring-1 focus:ring-primary outline-hidden"
                                 />
                             </div>
@@ -301,11 +349,11 @@ export function AutoCheckoutSection() {
 
                         <div className="flex items-center gap-2 flex-wrap pt-1">
                             <span className="text-xs text-muted-foreground">{$ui("Quick Presets:")}</span>
-                            {PRESET_TIMES.map((t) => (
+                            {(PRESET_TIMES.includes(globalTime) ? PRESET_TIMES : [...PRESET_TIMES, globalTime]).map((t) => (
                                 <button
                                     key={t}
                                     type="button"
-                                    onClick={() => setGlobalTime(t)}
+                                    onClick={() => handleGlobalTimeChange(t)}
                                     className={`px-3 py-1 rounded-lg text-xs font-mono font-medium transition-colors cursor-pointer ${
                                         globalTime === t
                                             ? "bg-primary text-primary-foreground font-semibold shadow-xs"
@@ -368,7 +416,7 @@ export function AutoCheckoutSection() {
                                             </td>
 
                                             <td className="py-3.5 px-3 text-muted-foreground font-mono">
-                                                {b.work_end_time ? String(b.work_end_time).slice(0, 5) : "17:00"}
+                                                {formatDisplayTime(b.work_end_time)}
                                             </td>
 
                                             <td className="py-3.5 px-3">
@@ -405,21 +453,28 @@ export function AutoCheckoutSection() {
 
                                             <td className="py-3.5 px-3 text-right">
                                                 <div className="inline-flex items-center gap-1">
-                                                    {["17:00", "17:30", "18:00"].map((pt) => (
-                                                        <button
-                                                            key={pt}
-                                                            type="button"
-                                                            disabled={!bs.enabled}
-                                                            onClick={() => handleBranchTimeChange(b.id, pt)}
-                                                            className={`px-2 py-0.5 rounded text-[11px] font-mono transition-colors cursor-pointer ${
-                                                                bs.time === pt
-                                                                    ? "bg-primary text-primary-foreground font-semibold"
-                                                                    : "bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-600 dark:text-slate-300 disabled:opacity-30 disabled:cursor-not-allowed"
-                                                            }`}
-                                                        >
-                                                            {pt}
-                                                        </button>
-                                                    ))}
+                                                    {(() => {
+                                                        const cleanTime = (bs.time || "").slice(0, 5);
+                                                        const isValid = /^\d{2}:\d{2}$/.test(cleanTime);
+                                                        const endPreset = (isValid && cleanTime !== "17:00" && cleanTime !== "17:30") ? cleanTime : "18:00";
+                                                        const branchPresets = ["17:00", "17:30", endPreset];
+
+                                                        return branchPresets.map((pt, idx) => (
+                                                            <button
+                                                                key={`${pt}-${idx}`}
+                                                                type="button"
+                                                                disabled={!bs.enabled}
+                                                                onClick={() => handleBranchTimeChange(b.id, pt)}
+                                                                className={`px-2 py-0.5 rounded text-[11px] font-mono transition-colors cursor-pointer ${
+                                                                    cleanTime === pt
+                                                                        ? "bg-primary text-primary-foreground font-semibold shadow-xs"
+                                                                        : "bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-600 dark:text-slate-300 disabled:opacity-30 disabled:cursor-not-allowed"
+                                                                }`}
+                                                            >
+                                                                {pt}
+                                                            </button>
+                                                        ));
+                                                    })()}
                                                 </div>
                                             </td>
                                         </tr>
