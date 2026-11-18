@@ -808,6 +808,14 @@ This is only a snapshot and may already be stale. Do not attribute or revert unr
 - Added `frontend/tests/change-status-rate-items.test.mjs` and extended `frontend/tests/employee-header-actions.test.mjs`. Verification passed: 12/12 combined focused tests, frontend type-check, focused ESLint for all affected source files, targeted `git diff --check`, and production Vite build (3,007 modules; existing PostCSS `from` and large-chunk warnings remain).
 - Installed-Chrome Playwright checks passed for the Employee three-dot dropdown and the Change Status header/modal. They verified mouse click without a focus halo, keyboard focus without an offset ring, dynamic setup-only rows, inactive-item exclusion, saved employee overrides, and editable amount/remark values using mocked APIs. No real movement or employee save was performed. Temporary QA files and screenshots were removed.
 
+### 2026-11-18: Employee filter/button pattern shared with Change Status
+
+- Added shared `filterSelectClassName` to `frontend/src/shared/components/ui/filter-toolbar.tsx` for the Employee-style 36px rounded filter select, including a visible flush keyboard focus ring. Both `EmployeesFilterBar.tsx` and `MovementsFilterBar.tsx` now use it instead of duplicated class strings.
+- Converted Employee and Change Status export triggers to the shared `Button` with small outline/secondary variants and accessible expanded/menu state. Existing export callbacks and menu content remain unchanged.
+- At the user's clarification, redesigned `MovementsHeader.tsx` to match Employees: the primary **Change Status** button now directly calls `onOpenRecordModal`; a separate shared three-dot `DropdownMenu` contains only the routed **Change Status Setting** link. Removed the custom dropdown state/listeners and the create action from that menu. Added English/Khmer text for `More Change Status actions`.
+- Updated `frontend/tests/global-filter-toolbar.test.mjs` and `frontend/tests/movements-header.test.mjs`. Verification passed: 9/9 focused global-filter/header tests, frontend type-check, focused ESLint, targeted `git diff --check`, and production Vite build (3,007 modules; existing PostCSS/chunk warnings remain).
+- Installed-Chrome Playwright checks with mocked APIs confirmed identical Employee/Change Status select styling, working export menus, direct Change Status create opening, and a separate settings-only three-dot menu. No exports or record writes were performed. Temporary QA artifacts were removed.
+
 ## Outstanding Issues and Blockers
 
 1. **SonarLint vs. Server Parity**: Resolve the mismatch between locally visible SonarLint findings and zero server API findings.

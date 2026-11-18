@@ -1,4 +1,5 @@
 import { useUiText } from "@/hooks/useUiText";
+import { Button } from "@/shared/components/ui/button";
 import { memo, useState, useEffect, useRef, useCallback } from "react";
 import type { Employee, AccountStatus } from "../types";
 import { exportEmployeesPDF, exportEmployeesXLSX } from "../exportUtils";
@@ -52,15 +53,15 @@ export const EmployeesExportMenu = memo(function EmployeesExportMenu({
 
   return (
     <div className="relative inline-block" ref={menuRef}>
-      <button
+      <Button
         type="button"
+        variant={open ? "secondary" : "outline"}
+        size="sm"
+        aria-haspopup="menu"
+        aria-expanded={open}
         onClick={() => setOpen((prev) => !prev)}
         disabled={disabled || employees.length === 0}
-        className={`inline-flex items-center gap-1.5 h-9 px-3 rounded-md border text-xs font-medium transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
-          open
-            ? "border-primary dark:border-blue-400 text-primary dark:text-blue-300 bg-primary/5 dark:bg-slate-800"
-            : "border-input text-foreground bg-white hover:bg-accent"
-        }`}
+        className="gap-1.5"
       >
         {exporting ? (
           <span className="w-3 h-3 border-2 border-primary dark:border-blue-400 border-t-transparent rounded-full animate-spin" />
@@ -73,7 +74,7 @@ export const EmployeesExportMenu = memo(function EmployeesExportMenu({
             open ? "rotate-180" : ""
           }`}
         />
-      </button>
+      </Button>
 
       {open && employees.length > 0 && (
         <div

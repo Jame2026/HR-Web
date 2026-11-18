@@ -1,6 +1,7 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
-import { memo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { memo } from "react";
+import { Button } from "@/shared/components/ui/button";
+import { FilterToolbar, filterSelectClassName } from "@/shared/components/ui/filter-toolbar";
 import { DisciplinaryDateFilter } from "./DisciplinaryDateFilter";
 import { useWarningTypeOptions } from "../hooks/useWarningTypeOptions";
 
@@ -34,51 +35,36 @@ export const WarningFilterBar = memo(function WarningFilterBar({
   setEndDate,
 }: WarningFilterBarProps) {
   const $ui = useAppUiText();
-  const navigate = useNavigate();
   const { options: warningTypeOptions } = useWarningTypeOptions();
-  const [showExport, setShowExport] = useState(false);
+  const hasFilters = Boolean(searchQuery || filterType || filterStatus || filterDateOption !== "all");
+
+  const clearFilters = () => {
+    setSearchQuery("");
+    setFilterType("");
+    setFilterStatus("");
+    setFilterDateOption("all");
+    setStartDate("");
+    setEndDate("");
+  };
 
   return (
-    <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-2.5 mb-3">
-      {/* Left: Search input with Blue Search button in logo primary color #253C7D */}
-      <div className="flex items-center w-full md:w-72">
-        <div className="relative flex-1">
-          <input
-            type="text"
-            placeholder={$ui("Search...")}
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-3 pr-2 py-1.5 text-xs bg-white border border-r-0 border-input rounded-l focus:outline-none focus:border-primary text-foreground"
-          />
-        </div>
-        <button
-          type="button"
-          title={$ui("Search")}
-          className="px-3 py-1.5 bg-primary hover:bg-[#1E3066] text-primary-foreground border border-primary rounded-r flex items-center justify-center cursor-pointer transition-colors shadow-2xs"
-        >
-          <i className="ri-search-line text-xs" />
-        </button>
-      </div>
-
-      {/* Right: Pill Filters matching Warnings ERP Screenshot */}
-      <div className="flex items-center gap-1.5 flex-wrap justify-end">
-        {/* Export Dropdown Pill */}
-
-        {/* Warning Type Dropdown from Database */}
-        <select
-          value={filterType}
-          onChange={(e) => setFilterType(e.target.value)}
-          className="px-3 py-1 text-xs border border-input rounded-full bg-white text-foreground hover:bg-accent cursor-pointer focus:outline-none focus:border-primary shadow-2xs"
-        >
+    <FilterToolbar
+      searchValue={searchQuery}
+      onSearchChange={setSearchQuery}
+      searchAriaLabel={$ui("Search...")}
+      searchPlaceholder={$ui("Search...")}
+      actions={null}
+      quickFilters={<>
+        <select aria-label={$ui("Warning Type")} value={filterType} onChange={(event) => setFilterType(event.target.value)} className={filterSelectClassName}>
           <option value="">{$ui("Warning Type")}</option>
-          {warningTypeOptions.map((opt) => (
-            <option key={opt} value={opt}>
-              {opt}
-            </option>
-          ))}
+          {warningTypeOptions.map((option) => <option key={option} value={option}>{option}</option>)}
         </select>
-
-        {/* Date Filter Pill with Presets + Custom Date Range */}
+        <select aria-label={$ui("Status")} value={filterStatus} onChange={(event) => setFilterStatus(event.target.value)} className={filterSelectClassName}>
+          <option value="">{$ui("Status")}</option>
+          <option value="Recorded">{$ui("Recorded")}</option>
+          <option value="open">{$ui("Open")}</option>
+          <option value="resolved">{$ui("Resolved")}</option>
+        </select>
         <DisciplinaryDateFilter
           filterDateOption={filterDateOption}
           setFilterDateOption={setFilterDateOption}
@@ -87,29 +73,8 @@ export const WarningFilterBar = memo(function WarningFilterBar({
           endDate={endDate}
           setEndDate={setEndDate}
         />
-
-        {/* Status Dropdown Pill */}
-        <select
-          value={filterStatus}
-          onChange={(e) => setFilterStatus(e.target.value)}
-          className="px-3 py-1 text-xs border border-input rounded-full bg-white text-foreground hover:bg-accent cursor-pointer focus:outline-none focus:border-primary shadow-2xs"
-        >
-          <option value="">{$ui("Status")}</option>
-          <option value="Recorded">{$ui("Recorded")}</option>
-          <option value="open">{$ui("Open")}</option>
-          <option value="resolved">{$ui("Resolved")}</option>
-        </select>
-
-        {/* Settings Icon Button */}
-        <button
-          type="button"
-          title={$ui("Warning Settings")}
-          onClick={() => navigate("/disciplinary/settings")}
-          className="w-7 h-7 rounded-full border border-input bg-white text-foreground hover:bg-accent flex items-center justify-center cursor-pointer shadow-2xs transition-colors"
-        >
-          <i className="ri-settings-3-line text-xs" />
-        </button>
-      </div>
-    </div>
+        {hasFilters && <Button type="button" variant="ghost" size="sm" onClick={clearFilters} className="text-muted-foreground">{$ui("Clear Filters")}</Button>}
+      </>}
+    />
   );
 });

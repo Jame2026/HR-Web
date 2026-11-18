@@ -1,4 +1,5 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
+import { Button } from "@/shared/components/ui/button";
 import { memo, useState, useEffect, useRef, useCallback } from "react";
 import type { EmployeeMovement } from "../types";
 import { exportMovementsPDF, exportMovementsXLSX } from "../exports";
@@ -48,15 +49,15 @@ export const MovementsExportMenu = memo(function MovementsExportMenu({
 
   return (
     <div className="relative inline-block" ref={menuRef}>
-      <button
+      <Button
         type="button"
+        variant={open ? "secondary" : "outline"}
+        size="sm"
+        aria-haspopup="menu"
+        aria-expanded={open}
         onClick={() => setOpen((prev) => !prev)}
         disabled={disabled}
-        className={`inline-flex h-9 items-center gap-1.5 rounded-md border px-3 text-xs font-medium transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
-          open
-            ? "border-primary dark:border-blue-400 text-primary dark:text-blue-300 bg-primary/5 dark:bg-slate-800"
-            : "border-input text-foreground bg-white hover:bg-accent"
-        }`}
+        className="gap-1.5"
       >
         <i className="ri-download-2-line text-xs text-primary dark:text-blue-400" />
         <span>{exporting ? $ui("Exporting {{value0}}...", { value0: (exporting.toUpperCase()) }) : $ui("Export")}</span>
@@ -65,7 +66,7 @@ export const MovementsExportMenu = memo(function MovementsExportMenu({
             open ? "rotate-180" : ""
           }`}
         />
-      </button>
+      </Button>
 
       {open && (
         <div className="absolute right-0 top-full mt-1 w-44 bg-white border border-border rounded-lg shadow-lg z-50 py-1 text-xs animate-in fade-in zoom-in-95 duration-100">

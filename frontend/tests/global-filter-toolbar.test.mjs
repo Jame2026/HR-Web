@@ -3,10 +3,11 @@ import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 
 const read = path => readFile(new URL(path, import.meta.url), 'utf8');
-const [toolbar, employeeFilters, movementFilters, movementExport, movementDate] = await Promise.all([
+const [toolbar, employeeFilters, movementFilters, employeeExport, movementExport, movementDate] = await Promise.all([
   read('../src/shared/components/ui/filter-toolbar.tsx'),
   read('../src/features/employees-hr/employees/components/EmployeesFilterBar.tsx'),
   read('../src/features/employees-hr/status-changes/components/MovementsFilterBar.tsx'),
+  read('../src/features/employees-hr/employees/components/EmployeesExportMenu.tsx'),
   read('../src/features/employees-hr/status-changes/components/MovementsExportMenu.tsx'),
   read('../src/features/employees-hr/status-changes/components/filters/MovementsDateRangeFilter.tsx'),
 ]);
@@ -27,10 +28,24 @@ test('change-status quick and advanced filters follow the employee structure', (
   assert.match(movementFilters, /Clear Filters/);
 });
 
-test('change-status toolbar controls use the global 36px rounded-md shape', () => {
-  assert.match(movementExport, /h-9[^\n]*rounded-md/);
+test('employee and change-status selects use the same global focus and sizing style', () => {
+  assert.match(toolbar, /export const filterSelectClassName = "h-9 max-w-full cursor-pointer rounded-md/);
+  assert.match(toolbar, /focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-0/);
+  assert.match(employeeFilters, /className=\{filterSelectClassName\}/g);
+  assert.match(movementFilters, /className=\{filterSelectClassName\}/);
+});
+
+test('employee and change-status export triggers use the shared global button', () => {
+  for (const source of [employeeExport, movementExport]) {
+    assert.match(source, /import \{ Button \} from "@\/shared\/components\/ui\/button"/);
+    assert.match(source, /<Button[\s\S]*variant=\{open \? "secondary" : "outline"\}[\s\S]*size="sm"/);
+    assert.match(source, /aria-haspopup="menu"/);
+    assert.match(source, /aria-expanded=\{open\}/);
+  }
+});
+
+test('change-status date filter uses the global 36px rounded-md shape', () => {
   assert.match(movementDate, /h-9[^\n]*rounded-md/);
-  assert.doesNotMatch(movementExport, /rounded-full/);
   assert.doesNotMatch(movementDate, /px-3 py-1 rounded-full/);
 });
 

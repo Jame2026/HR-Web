@@ -2,7 +2,7 @@ import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo, useEffect, useRef, useState } from "react";
 import { AppIcon } from "@/shared/components/ui/app-icon";
 import { Button } from "@/shared/components/ui/button";
-import { FilterToolbar } from "@/shared/components/ui/filter-toolbar";
+import { FilterToolbar, filterSelectClassName } from "@/shared/components/ui/filter-toolbar";
 import { EXIT_TYPE_CONFIG, EXIT_TYPE_ORDER, REASON_TYPE_CONFIG, REASON_TYPE_ORDER } from "../constants";
 
 interface ExitFilterBarProps {
@@ -58,7 +58,7 @@ export const ExitFilterBar = memo(function ExitFilterBar({
       searchPlaceholder={$ui("Search exits...")}
       actions={onExportXLSX ? (
         <div className="relative" ref={exportRef}>
-          <Button type="button" variant="outline" size="sm" onClick={() => setShowExport((open) => !open)} aria-expanded={showExport} aria-controls="exit-export-menu">
+          <Button type="button" variant={showExport ? "secondary" : "outline"} size="sm" onClick={() => setShowExport((open) => !open)} aria-haspopup="menu" aria-expanded={showExport} aria-controls="exit-export-menu">
             <AppIcon className="ri-download-2-line size-4" />
             {$ui("Export")}
             <i className={`ri-arrow-down-s-line text-xs transition-transform ${showExport ? "rotate-180" : ""}`} aria-hidden="true" />
@@ -79,12 +79,12 @@ export const ExitFilterBar = memo(function ExitFilterBar({
       ) : null}
       quickFilters={<>
         {setFilterReasonType && (
-          <select aria-label={$ui("Reason Type")} value={filterReasonType} onChange={(event) => setFilterReasonType(event.target.value)} className="h-9 max-w-full rounded-md border border-input bg-card px-3 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+          <select aria-label={$ui("Reason Type")} value={filterReasonType} onChange={(event) => setFilterReasonType(event.target.value)} className={filterSelectClassName}>
             <option value="all">{$ui("Reason Type")}</option>
             {REASON_TYPE_ORDER.map((reason) => <option key={reason} value={reason}>{REASON_TYPE_CONFIG[reason]?.label || reason}</option>)}
           </select>
         )}
-        <select aria-label={$ui("Exit Type")} value={filterExitType} onChange={(event) => setFilterExitType(event.target.value)} className="h-9 max-w-full rounded-md border border-input bg-card px-3 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+        <select aria-label={$ui("Exit Type")} value={filterExitType} onChange={(event) => setFilterExitType(event.target.value)} className={filterSelectClassName}>
           <option value="all">{$ui("Exit Type")}</option>
           {exitTypeOptions.length > 0
             ? exitTypeOptions.map((type) => <option key={type.id || type.name} value={type.name}>{type.name}</option>)

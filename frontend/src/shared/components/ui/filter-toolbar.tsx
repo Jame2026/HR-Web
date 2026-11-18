@@ -2,6 +2,8 @@ import type { ReactNode } from "react";
 import { AppIcon } from "./app-icon";
 import { Input } from "./input";
 
+export const filterSelectClassName = "h-9 max-w-full cursor-pointer rounded-md border border-input bg-card px-3 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-0";
+
 interface FilterToolbarProps {
   searchValue: string;
   onSearchChange: (value: string) => void;

@@ -1,0 +1,50 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import test from 'node:test';
+
+const read = path => readFile(new URL(path, import.meta.url), 'utf8');
+const [warningHeader, warningFilters, warningDate, warningPage, complaintHeader, complaintFilters, complaintDate] = await Promise.all([
+  read('../src/features/employees-hr/warnings/components/DisciplinaryHeader.tsx'),
+  read('../src/features/employees-hr/warnings/components/WarningFilterBar.tsx'),
+  read('../src/features/employees-hr/warnings/components/DisciplinaryDateFilter.tsx'),
+  read('../src/features/employees-hr/warnings/page.tsx'),
+  read('../src/features/employees-hr/complaints/components/ComplaintHeader.tsx'),
+  read('../src/features/employees-hr/complaints/components/ComplaintFilterBar.tsx'),
+  read('../src/features/employees-hr/complaints/components/ComplaintDateFilter.tsx'),
+]);
+
+test('Warning uses direct create and a separate permission-gated settings menu', () => {
+  assert.match(warningHeader, /onClick=\{onOpenCreateModal\}/);
+  assert.match(warningHeader, /aria-label=\{\$ui\("More Warning actions"\)\}/);
+  assert.match(warningHeader, /<Link to="\/warnings\/settings">/);
+  assert.doesNotMatch(warningHeader, /Create New Employee Warning|showDropdown/);
+  assert.match(warningPage, /useWarningPermission\(\)/);
+  assert.equal((warningPage.match(/canManageSettings=\{canManageWarningSettings\}/g) || []).length, 2);
+});
+
+test('Complaint uses a direct primary create action without an empty dropdown', () => {
+  assert.match(complaintHeader, /<Button[\s\S]*onClick=\{onNew\}/);
+  assert.match(complaintHeader, /\{canManage && \(/);
+  assert.doesNotMatch(complaintHeader, /DropdownMenu|showDropdown|Create New Complaint/);
+});
+
+test('Warning and Complaint use the shared global filter toolbar and selects', () => {
+  for (const source of [warningFilters, complaintFilters]) {
+    assert.match(source, /<FilterToolbar/);
+    assert.match(source, /className=\{filterSelectClassName\}/);
+    assert.match(source, /Clear Filters/);
+  }
+  assert.doesNotMatch(warningFilters, /disciplinary\/settings|Warning Settings/);
+  assert.doesNotMatch(complaintFilters, /Filter Settings/);
+});
+
+test('Warning and Complaint date and export triggers use shared buttons', () => {
+  for (const source of [warningDate, complaintDate]) {
+    assert.match(source, /import \{ Button \} from "@\/shared\/components\/ui\/button"/);
+    assert.match(source, /variant=\{isActive \? "default" : "outline"\}/);
+    assert.match(source, /size="sm"/);
+    assert.doesNotMatch(source, /rounded-full/);
+  }
+  assert.match(complaintFilters, /variant=\{showExport \? "secondary" : "outline"\}/);
+  assert.match(complaintFilters, /aria-haspopup="menu"/);
+});

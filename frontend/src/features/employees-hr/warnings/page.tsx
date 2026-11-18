@@ -3,6 +3,7 @@ import { useEffect, useCallback } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { usePermissions } from "@/features/auth";
 import { useDisciplinary } from "./hooks/useDisciplinary";
+import { useWarningPermission } from "./hooks/useWarningPermission";
 import { DisciplinaryHeader } from "./components/DisciplinaryHeader";
 import { WarningFilterBar } from "./components/WarningFilterBar";
 import { DisciplinaryTableView } from "./components/DisciplinaryTableView";
@@ -16,6 +17,7 @@ export default function DisciplinaryPage() {
   const location = useLocation();
   const navigate = useNavigate();
   const { can } = usePermissions();
+  const { canManageWarningSettings } = useWarningPermission();
 
   const canViewEmployees = can("employees");
   const canViewChangeStatus = can("change-statuses") || can("movements") || can("employees");
@@ -92,6 +94,7 @@ export default function DisciplinaryPage() {
       <div className="min-h-screen bg-[#F8F9FB] dark:bg-slate-900 p-5 sm:p-7 lg:p-8 font-sans">
         <DisciplinaryHeader
           canManage={false}
+          canManageSettings={canManageWarningSettings}
           onOpenCreateModal={() => {}}
           canViewEmployees={canViewEmployees}
           canViewChangeStatus={canViewChangeStatus}
@@ -134,6 +137,7 @@ export default function DisciplinaryPage() {
     <div className="min-h-screen bg-[#F8F9FB] dark:bg-slate-900 p-5 sm:p-7 lg:p-8 font-sans">
       <DisciplinaryHeader
         canManage={canManage}
+        canManageSettings={canManageWarningSettings}
         onOpenCreateModal={openCreateModal}
         canViewEmployees={canViewEmployees}
         canViewChangeStatus={canViewChangeStatus}
