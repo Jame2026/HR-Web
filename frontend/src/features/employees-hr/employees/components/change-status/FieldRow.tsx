@@ -12,7 +12,7 @@ export const FieldRow: React.FC<FieldRowProps> = ({
   required,
   children,
 }) => { const $ui = useAppUiText(); return ((
-  <div className="grid grid-cols-1 md:grid-cols-12 gap-2 items-center">
+  <div className="grid grid-cols-1 md:grid-cols-12 gap-1.5 items-center">
     <label className="md:col-span-3 text-xs font-medium text-foreground md:text-right pr-2">
       {$ui(label)} {required && <span className="text-rose-500">*</span>}
     </label>

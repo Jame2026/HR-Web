@@ -26,9 +26,9 @@ export const ChangeStatusEmployeeSection: React.FC<Props> = ({
   const $ui = useAppUiText();
   return (
     <div>
-      <h3 className="text-[11px] font-bold text-[#0284c7] uppercase tracking-wider mb-3">{$ui("EMPLOYEE INFO")}</h3>
+      <h3 className="text-[11px] font-bold text-[#0284c7] uppercase tracking-wider mb-2">{$ui("EMPLOYEE INFO")}</h3>
 
-      <div className="grid grid-cols-1 md:grid-cols-12 gap-2 items-center">
+      <div className="grid grid-cols-1 md:grid-cols-12 gap-1.5 items-center">
         <label className="md:col-span-3 text-xs font-medium text-foreground md:text-right pr-2">{$ui("Employee")}<span className="text-rose-500">*</span>
         </label>
         <div className="md:col-span-9 relative" ref={empDropdownRef}>

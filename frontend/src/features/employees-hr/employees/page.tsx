@@ -53,7 +53,6 @@ export default function EmployeesPage() {
       <section aria-label={t('employees.directory')} className="rounded-xl border border-border bg-card shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-4 sm:px-5">
           <h2 className="text-sm font-semibold text-foreground">{t('employees.directory')}</h2>
-          <p aria-live="polite" className="text-xs text-muted-foreground tabular-nums">{emp.loading ? t('employees.loading') : t('employees.results', { count: emp.filtered.length })}</p>
         </div>
       <EmployeesFilterBar
         search={emp.search} setSearch={emp.setSearch}

@@ -19,7 +19,7 @@ export const CompRateItemsSection = memo(function CompRateItemsSection({
       <h3 className="text-xs font-bold text-primary uppercase tracking-wider">{$ui("RATE ITEM INFO")}</h3>
 
       <div className="border border-border rounded-md overflow-hidden bg-white">
-        <table className="w-full text-xs text-left">
+        <table data-ui="rate-item-table" className="w-full text-xs text-left">
           <thead className="bg-muted border-b border-border text-foreground font-bold text-xs">
             <tr>
               <th className="py-2.5 px-4 w-14 text-center font-bold text-foreground">{$ui("No.")}</th>

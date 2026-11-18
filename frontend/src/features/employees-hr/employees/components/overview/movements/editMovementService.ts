@@ -133,6 +133,8 @@ export async function saveMovementInfo(
     };
     if (payload.rateItems) empUpdatePayload.rate_items = payload.rateItems;
     if (payload.contractType) empUpdatePayload.contract_type = payload.contractType;
+    if (payload.contractStartDate) empUpdatePayload.contract_effective_date = payload.contractStartDate;
+    if (payload.contractEndDate) empUpdatePayload.contract_end_date = payload.contractEndDate;
     if (payload.headOfDepartment) empUpdatePayload.head_of_department = payload.headOfDepartment;
     if (payload.headOfDepartmentId) empUpdatePayload.head_of_department_id = payload.headOfDepartmentId;
     if (payload.salaryAfter != null) empUpdatePayload.contract_rate_after = payload.salaryAfter;
@@ -147,6 +149,8 @@ export async function saveMovementInfo(
     if (payload.salaryType) {
       empUpdatePayload.contract_rate_type = payload.salaryType;
     }
+    if (payload.salaryFreq) empUpdatePayload.contract_rate_frequency = payload.salaryFreq;
+    if (payload.salaryAfterFreq) empUpdatePayload.contract_rate_after_frequency = payload.salaryAfterFreq;
     const employeeUpdate = await updateEmployee(employee.id, empUpdatePayload);
     if (employeeUpdate.error) {
       throw new Error(`Movement saved, but employee profile could not be updated: ${employeeUpdate.error.message}`);

@@ -1,6 +1,8 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
-import React, { useEffect, useId, useRef } from "react";
+import React, { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import ScrollToTopButton from "@/components/ScrollToTopButton";
+import { useSidebar } from "@/components/layout/SidebarContext";
 import type { CreateChangeStatusModalProps } from "./change-status/types";
 import { useChangeStatusForm } from "./change-status/useChangeStatusForm";
 import { ChangeStatusEmployeeSection } from "./change-status/ChangeStatusEmployeeSection";
@@ -23,6 +25,9 @@ export const CreateChangeStatusModal: React.FC<CreateChangeStatusModalProps> = (
   const $ui = useAppUiText();
   const titleId = useId();
   const dialogRef = useRef<HTMLDivElement>(null);
+  const formScrollRef = useRef<HTMLFormElement>(null);
+  const { collapsed } = useSidebar();
+  const [isMobile, setIsMobile] = useState(window.innerWidth < 1024);
   const form = useChangeStatusForm({
     isOpen,
     employees,
@@ -34,6 +39,12 @@ export const CreateChangeStatusModal: React.FC<CreateChangeStatusModalProps> = (
     onSuccess,
     onClose,
   });
+
+  useEffect(() => {
+    const handleResize = () => setIsMobile(window.innerWidth < 1024);
+    window.addEventListener("resize", handleResize);
+    return () => window.removeEventListener("resize", handleResize);
+  }, []);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -61,31 +72,31 @@ export const CreateChangeStatusModal: React.FC<CreateChangeStatusModalProps> = (
 
   if (!isOpen) return null;
 
+  const leftOffset = isMobile ? 0 : (collapsed ? 64 : 260);
   const modalContent = (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center overflow-hidden bg-black/50 p-2 sm:p-4 animate-in fade-in duration-150">
-      <div
-        ref={dialogRef}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        tabIndex={-1}
-        className="bg-white border border-border rounded-lg shadow-2xl w-full max-w-4xl max-h-[calc(100dvh-1rem)] sm:max-h-[calc(100dvh-2rem)] flex flex-col overflow-hidden text-xs outline-none"
-      >
-        {/* Header */}
-        <div className="px-6 py-3 border-b border-border flex items-center justify-between bg-white sticky top-0 z-10">
-          <h2 id={titleId} className="text-base font-normal text-foreground tracking-tight">{$ui("Create Change Status")}</h2>
-          <button
-            type="button"
-            onClick={onClose}
-            className="px-3 py-1 rounded bg-muted hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-foreground text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer border border-border"
-          >
-            <i className="ri-arrow-left-line text-xs" />
-            <span>{$ui("Back")}</span>
-          </button>
-        </div>
+    <div
+      ref={dialogRef}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby={titleId}
+      tabIndex={-1}
+      className="change-status-form fixed top-0 bottom-0 right-0 z-[60] flex flex-col overflow-hidden border-l border-border bg-white font-display text-xs outline-none animate-fullscreen-cover transition-[left] duration-300 ease-in-out"
+      style={{ left: leftOffset }}
+    >
+      <div className="flex items-center justify-between px-6 sm:px-8 py-2.5 border-b border-border bg-white">
+        <h1 id={titleId} className="text-base sm:text-lg font-bold text-foreground tracking-tight">{$ui("Create Change Status")}</h1>
+        <button
+          type="button"
+          onClick={onClose}
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded border border-input bg-muted hover:bg-slate-200 text-xs font-medium text-foreground transition-colors cursor-pointer"
+        >
+          <i className="ri-arrow-left-s-line text-sm" />
+          <span>{$ui("Back")}</span>
+        </button>
+      </div>
 
-        {/* Form Body */}
-        <form onSubmit={form.handleSubmit} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 py-5 space-y-6">
+      <form ref={formScrollRef} onSubmit={form.handleSubmit} className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-white px-6 py-4 sm:px-8 sm:py-5">
+        <div className="mx-auto w-full max-w-7xl space-y-4">
           {form.errorMsg && (
             <div className="p-3 text-xs font-medium text-rose-700 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 rounded-md flex items-center gap-2">
               <i className="ri-error-warning-line text-base shrink-0" />
@@ -184,7 +195,7 @@ export const CreateChangeStatusModal: React.FC<CreateChangeStatusModalProps> = (
           />
 
           {/* Footer Actions */}
-          <div className="pt-3 border-t border-border flex items-center gap-2">
+          <div className="pt-2.5 border-t border-border flex items-center gap-2">
             <button
               type="submit"
               disabled={form.submitting || !form.selectedEmployee}
@@ -213,8 +224,9 @@ export const CreateChangeStatusModal: React.FC<CreateChangeStatusModalProps> = (
               <span>{$ui("Discard")}</span>
             </button>
           </div>
-        </form>
-      </div>
+        </div>
+      </form>
+      <ScrollToTopButton scrollContainerRef={formScrollRef} position="absolute" />
     </div>
   );
 

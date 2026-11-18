@@ -113,11 +113,11 @@ export const ChangeStatusContractFields: React.FC<Props> = ({
 
   return (
     <div>
-      <h3 className="text-[11px] font-bold text-[#0284c7] uppercase tracking-wider mb-3">
+      <h3 className="text-[11px] font-bold text-[#0284c7] uppercase tracking-wider mb-2">
         {$ui("CONTRACT INFO")}
       </h3>
 
-      <div className="space-y-2.5">
+      <div className="space-y-1.5">
         {/* 1. Contract Type * */}
         <FieldRow label={$ui("Contract Type")} required>
           <SearchableSelect

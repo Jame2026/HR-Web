@@ -109,11 +109,11 @@ export const ChangeStatusInfoSection: React.FC<Props> = ({
 }) => {
   const $ui = useAppUiText();
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <div>
-        <h3 className="text-[11px] font-bold text-[#0284c7] uppercase tracking-wider mb-3">{$ui("CHANGE STATUS INFO")}</h3>
+        <h3 className="text-[11px] font-bold text-[#0284c7] uppercase tracking-wider mb-2">{$ui("CHANGE STATUS INFO")}</h3>
 
-        <div className="space-y-2.5">
+        <div className="space-y-1.5">
           <ChangeStatusOrgFields
             statusType={statusType}
             setStatusType={setStatusType}
@@ -166,7 +166,7 @@ export const ChangeStatusInfoSection: React.FC<Props> = ({
         </div>
       </div>
 
-      <div className="border-t border-border pt-4">
+      <div className="border-t border-border pt-3">
         <ChangeStatusContractFields
           contractType={contractType}
           setContractType={setContractType}

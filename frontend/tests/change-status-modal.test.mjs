@@ -12,15 +12,22 @@ const headerSource = fs.readFileSync(
   "utf8",
 );
 
-test("Create Change Status locks background scrolling and keeps form scrolling inside the dialog", () => {
+test("Create Change Status uses the Add Employee full-page layout with internal scrolling", () => {
   assert.match(modalSource, /body\.style\.overflow = "hidden"/);
   assert.match(modalSource, /role="dialog"/);
   assert.match(modalSource, /aria-modal="true"/);
+  assert.match(modalSource, /<h1 id=\{titleId\} className="text-base sm:text-lg font-bold/);
+  assert.match(modalSource, /fixed top-0 bottom-0 right-0/);
+  assert.match(modalSource, /style=\{\{ left: leftOffset \}\}/);
+  assert.match(modalSource, /max-w-7xl/);
   assert.match(modalSource, /min-h-0 flex-1 overflow-y-auto overscroll-contain/);
+  assert.match(modalSource, /<ScrollToTopButton scrollContainerRef=\{formScrollRef\}/);
+  assert.doesNotMatch(modalSource, /max-w-4xl|bg-black\/50/);
 });
 
-test("Change Status trigger exposes stable menu accessibility state", () => {
-  assert.match(headerSource, /aria-label=\{\$ui\("Change Status"\)\}/);
-  assert.match(headerSource, /aria-expanded=\{showDropdown\}/);
-  assert.match(headerSource, /role="menu"/);
+test("Change Status uses direct create and a separate accessible settings menu", () => {
+  assert.match(headerSource, /onClick=\{onOpenRecordModal\}/);
+  assert.match(headerSource, /aria-label=\{\$ui\("More Change Status actions"\)\}/);
+  assert.match(headerSource, /<DropdownMenuTrigger asChild>/);
+  assert.doesNotMatch(headerSource, /showDropdown/);
 });

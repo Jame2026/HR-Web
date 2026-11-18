@@ -849,6 +849,26 @@ This is only a snapshot and may already be stale. Do not attribute or revert unr
 - `frontend/src/features/employees-hr/status-changes/components/MovementsTableRow.tsx` now shows the saved title in the Status column instead of always displaying the generic movement-type label. The existing edit success callback reloads movement data; the Employee directory's `current_change_status` projection then reads the updated latest title.
 - Frontend type-check, focused ESLint, targeted `git diff --check`, and `change-status-table-selection.test.mjs` (3/3) passed. Direct Node execution of `change-status-leadership.test.mjs` had 2/3 passing; its failing assertion checks ordering in `CreateChangeStatusModal.tsx`, which already had unrelated worktree changes. The `node --test` runner itself hit sandbox `spawn EPERM`.
 
+### 2026-11-18: Change Status edit sync and slow list refresh
+
+- The edit flow in `frontend/src/features/employees-hr/employees/components/overview/movements/editMovementService.ts` sent `company` in the employee update whenever a BU was selected. The employee model/update API does not accept that field, so the movement could save while the employee update failed silently. Removed `company`, retained valid `bu_full_name`, and now surfaces any employee update failure instead of showing a false success toast.
+- `frontend/src/features/employees-hr/status-changes/hooks/useMovementsData.ts` now loads reference lookups independently from the movement/employee list and keeps existing rows visible during refresh. The loading skeleton is used for the initial load only; edit success still refetches movements and directory employees.
+- Frontend type-check, focused ESLint, targeted `git diff --check`, and `change-status-rate-items.test.mjs` (5/5) passed. Live API/browser behavior was not verified.
+
+### 2026-11-18: Employee Directory helper text removed
+
+- Removed the `1 matching employees` result/loading paragraph from `frontend/src/features/employees-hr/employees/page.tsx`; filtering, employee rows, empty state, and pagination totals remain unchanged.
+- At the user's follow-up request, removed the `Your people, organized...` subtitle from `frontend/src/features/employees-hr/employees/components/EmployeesHeader.tsx`; the title and actions remain unchanged.
+- Extended `frontend/tests/employee-header-actions.test.mjs` for both removals. Final verification passed: 6/6 focused tests, frontend type-check, focused ESLint, targeted diff check, and production Vite build (3,008 modules; existing PostCSS/chunk warnings remain). A mocked-API Chrome check verified the matching count was absent while the employee row and pagination total remained.
+
+### 2026-11-18: Change Status full-page form, selected-employee summary, and larger Poppins controls
+
+- Added `change-status/ChangeStatusEmployeeSummary.tsx`, displayed after selection in `CreateChangeStatusModal.tsx`. It uses the selected record to show avatar, active status as Employed, employee code, position, division, department, business unit, supervisor, head of department, site, formatted joining date, and employee type with responsive columns.
+- Converted Create Change Status from a centered modal into an Add Employee-style full-page form: sidebar-aware left offset, fixed header with a bold Create Change Status title, `max-w-7xl` content, internal scrolling, and shared ScrollToTopButton. Existing field state, rate items, validation, and submission code remain unchanged. The bold-title change passed its focused regression test, ESLint, and production build.
+- Applied the primary Poppins `font-display` stack and scoped `frontend/src/styles/change-status-form.css`, imported by `index.css`. After iterative user feedback, controls use 18px text with a 32px desktop minimum height and 44px on coarse-pointer devices; desktop vertical padding is 2px and control line-height is 1.25. Labels are 16px, uppercase section headings are 14px, and textarea minimum height is 96px. Checkbox/radio/screen-reader-only inputs are excluded, and other modules are unaffected.
+- Added `frontend/tests/change-status-employee-summary.test.mjs` and `frontend/tests/change-status-typography.test.mjs`; updated `change-status-modal.test.mjs`. Focused tests and targeted diff checks pass. The final 32px adjustment also passed the production Vite build (3,008 modules; existing PostCSS/chunk warnings remain).
+- Installed-Chrome mocked-API verification exercised the full-page form at 1440px and 390px: selected-employee details rendered without horizontal overflow. The final browser check confirmed 32px inputs/selects, 16px labels, 14px section headings, and 18px input/select text. No record was saved. Temporary QA artifacts were removed.
+
 ## Outstanding Issues and Blockers
 
 1. **SonarLint vs. Server Parity**: Resolve the mismatch between locally visible SonarLint findings and zero server API findings.

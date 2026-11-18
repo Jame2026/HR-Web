@@ -51,7 +51,7 @@ export const ChangeStatusCompFields: React.FC<Props> = ({
   const fieldId = useId();
   return (
     <>
-      <div className="grid grid-cols-1 md:grid-cols-12 gap-2 items-center">
+      <div className="grid grid-cols-1 md:grid-cols-12 gap-1.5 items-center">
         <label className="md:col-span-3 text-xs font-medium text-foreground md:text-right pr-2">{$ui("Supervisor Name")}</label>
         <div className="md:col-span-9 relative" ref={supervisorDropdownRef}>
           <div className="relative flex items-center">
@@ -111,7 +111,7 @@ export const ChangeStatusCompFields: React.FC<Props> = ({
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-12 gap-2 items-center">
+      <div className="grid grid-cols-1 md:grid-cols-12 gap-1.5 items-center">
         <label className="md:col-span-3 text-xs font-medium text-foreground md:text-right pr-2">{$ui("Head of Div. / Depart.")}</label>
         <div className="md:col-span-9">
           <HeadOfDivisionDepartmentSelect
@@ -126,7 +126,7 @@ export const ChangeStatusCompFields: React.FC<Props> = ({
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-12 gap-2 items-center">
+      <div className="grid grid-cols-1 md:grid-cols-12 gap-1.5 items-center">
         <label className="md:col-span-3 text-xs font-medium text-foreground md:text-right pr-2">{$ui("Salary Type")}<span className="text-rose-500">*</span>
         </label>
         <div className="md:col-span-9 grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -148,7 +148,7 @@ export const ChangeStatusCompFields: React.FC<Props> = ({
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-12 gap-2 items-start">
+      <div className="grid grid-cols-1 md:grid-cols-12 gap-1.5 items-start">
         <label className="md:col-span-3 text-xs font-medium text-foreground md:text-right pr-2 pt-1.5">{$ui("Remark")}</label>
         <div className="md:col-span-9">
           <textarea

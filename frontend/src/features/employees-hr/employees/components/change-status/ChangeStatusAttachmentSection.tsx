@@ -26,16 +26,16 @@ export const ChangeStatusAttachmentSection: React.FC<Props> = ({
 
   return (
     <div>
-      <h3 className="text-[11px] font-bold text-[#0284c7] uppercase tracking-wider mb-3">{$ui("ATTACHMENT INFO")}</h3>
+      <h3 className="text-[11px] font-bold text-[#0284c7] uppercase tracking-wider mb-2">{$ui("ATTACHMENT INFO")}</h3>
 
-      <div className="grid grid-cols-1 md:grid-cols-12 gap-2 items-start">
+      <div className="grid grid-cols-1 md:grid-cols-12 gap-1.5 items-start">
         <label className="md:col-span-3 text-xs font-medium text-foreground md:text-right pr-2 pt-2">{$ui("Attachment")}</label>
         <div className="md:col-span-9">
           <div
             onDrop={handleDrop}
             onDragOver={handleDragOver}
             onClick={() => fileInputRef.current?.click()}
-            className="border border-dashed border-input rounded-md p-4 text-center hover:border-sky-500 dark:hover:border-sky-400 bg-muted transition-colors cursor-pointer"
+            className="border border-dashed border-input rounded-md p-3 text-center hover:border-sky-500 dark:hover:border-sky-400 bg-muted transition-colors cursor-pointer"
           >
             <input
               ref={fileInputRef}

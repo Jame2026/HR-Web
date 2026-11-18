@@ -27,10 +27,10 @@ export function ChangeStatusEmployeeSummary({ employee }: { employee: any }) {
   const workLocation = Array.isArray(employee.work_locations) ? employee.work_locations[0] : employee.work_locations;
 
   return (
-    <section aria-label={$ui("EMPLOYEE INFO")} className="rounded-lg border border-border bg-white p-4 sm:p-5">
-      <div className="flex flex-col gap-5 md:flex-row md:items-start">
-        <div className="flex items-center gap-4 md:w-64 shrink-0">
-          <div className="size-20 shrink-0 overflow-hidden rounded-full border border-border bg-muted shadow-sm">
+    <section aria-label={$ui("EMPLOYEE INFO")} className="rounded-lg border border-border bg-white p-3 sm:p-4">
+      <div className="flex flex-col gap-3 md:flex-row md:items-start">
+        <div className="flex items-center gap-3 md:w-64 shrink-0">
+          <div className="size-16 shrink-0 overflow-hidden rounded-full border border-border bg-muted shadow-sm">
             {employee.avatar_url ? (
               <img src={employee.avatar_url} alt={name} className="size-full object-cover" />
             ) : (
@@ -39,25 +39,25 @@ export function ChangeStatusEmployeeSummary({ employee }: { employee: any }) {
           </div>
           <div className="min-w-0">
             <h3 className="text-base font-bold text-foreground break-words">{name}</h3>
-            <span className={`mt-3 inline-flex items-center rounded px-2.5 py-1 text-[11px] font-semibold ${status.bg} ${status.text}`}>
+            <span className={`mt-2 inline-flex items-center rounded px-2.5 py-1 text-[11px] font-semibold ${status.bg} ${status.text}`}>
               {$ui(employee.status === "active" ? "Employed" : status.label)}
             </span>
           </div>
         </div>
 
-        <dl className="grid flex-1 grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          <div className="space-y-4">
+        <dl className="grid flex-1 grid-cols-1 gap-x-5 gap-y-2.5 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="space-y-2.5">
             <SummaryItem label={$ui("Employee Code")} value={employee.employee_code || employee.employee_id || employee.biometric_user_id} />
             <SummaryItem label={$ui("Position")} value={employee.position || employee.role} />
             <SummaryItem label={$ui("Division")} value={employee.division} />
           </div>
-          <div className="space-y-4">
+          <div className="space-y-2.5">
             <SummaryItem label={$ui("Department")} value={employee.department} />
             <SummaryItem label={$ui("Business Unit")} value={branch?.name || employee.bu_full_name || employee.company || employee.code_bu} />
             <SummaryItem label={$ui("Supervisor")} value={employee.line_manager || employee.reports_to} />
             <SummaryItem label={$ui("Head of Department")} value={employee.head_of_department} />
           </div>
-          <div className="space-y-4">
+          <div className="space-y-2.5">
             <SummaryItem label={$ui("Site")} value={workLocation?.name || employee.site} />
             <SummaryItem label={$ui("Joining Date")} value={formatDMY(employee.join_date || employee.start_date)} />
             <SummaryItem label={$ui("Employee Type")} value={employee.employment_type || employee.employee_type} />

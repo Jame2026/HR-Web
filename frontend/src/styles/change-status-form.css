@@ -1,0 +1,39 @@
+.change-status-form :is(input:not([type="checkbox"]):not([type="radio"]):not(.sr-only), select, textarea, button[aria-haspopup="listbox"]) {
+  font: inherit;
+  font-size: 1rem;
+  line-height: 1.25;
+  min-height: 1.75rem;
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+.change-status-form label {
+  font-size: 0.875rem;
+  line-height: 1.25;
+}
+
+.change-status-form h3.uppercase {
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
+.change-status-form textarea {
+  min-height: 4rem;
+}
+
+/* Compact the shared rate-items table only inside the Change Status form */
+.change-status-form table th,
+.change-status-form table td {
+  padding-top: 0.3rem;
+  padding-bottom: 0.3rem;
+}
+
+.change-status-form [data-ui="rate-item-table"] td {
+  font-size: 0.875rem;
+}
+
+@media (pointer: coarse) {
+  .change-status-form :is(input:not([type="checkbox"]):not([type="radio"]):not(.sr-only), select, textarea, button[aria-haspopup="listbox"]) {
+    min-height: 2.25rem;
+  }
+}
