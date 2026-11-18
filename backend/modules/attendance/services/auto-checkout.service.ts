@@ -40,6 +40,10 @@ export class AutoCheckoutService {
     } } : ctx;
     const times = dayTimes(dailyCtx);
     const shiftEnd = toMin(times.endTime);
+    // Require a confirmed schedule source: assignment, template, or site hours.
+    // Skip auto checkout when only the system-wide 08:00–17:00 default applied —
+    // it means no shift, template entry, or site hours could be confirmed for today.
+    if (times.scheduleSource === 'default') return empty();
     if (shiftEnd <= toMin(times.startTime) || clock.minutesOfDay < shiftEnd
       || overtime.some((ot) => clock.minutesOfDay < ot.time_out.getUTCHours() * 60 + ot.time_out.getUTCMinutes())) return empty();
     const settings = new Map(rows.map((row) => [row.key, row.value]));
