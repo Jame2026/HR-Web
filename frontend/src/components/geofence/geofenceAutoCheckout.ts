@@ -1,58 +1,28 @@
 import { api } from "@/shared/lib/apiClient";
-import { zonedTimeToInstant } from "@/lib/date";
-import { computeHoursWorked, type WorkScheduleSettings } from "@/lib/workSchedule";
-import type { BranchGeofence, GeofenceAlertState } from "./types";
+import { getCurrentPosition } from "@/lib/geo";
+import type { GeofenceAlertState } from "./types";
 import { formatMinToLabel } from "./geofenceScheduleUtils";
 
-export async function executeAutoCheckout({
-  todayRecord,
-  today,
-  autoCheckoutThresholdMin,
-  endMinutes,
-  scheduleSettings,
-  branch,
-}: {
-  todayRecord: { id: string; clock_in: string | null; notes: string | null };
-  today: string;
-  autoCheckoutThresholdMin: number;
-  endMinutes: number;
-  scheduleSettings: WorkScheduleSettings;
-  branch: BranchGeofence;
-}): Promise<GeofenceAlertState> {
-  const autoH = Math.floor(autoCheckoutThresholdMin / 60) % 24;
-  const autoM = autoCheckoutThresholdMin % 60;
-  const autoCheckoutTimeStr = `${String(autoH).padStart(2, "0")}:${String(autoM).padStart(2, "0")}:00`;
-
-  const shiftEndLabel = formatMinToLabel(endMinutes);
-  const autoCheckoutLabel = formatMinToLabel(autoCheckoutThresholdMin);
-  const siteBreakStart = branch.break_start_time?.slice(0, 5) || scheduleSettings.breakStartTime;
-  const siteBreakEnd = branch.break_end_time?.slice(0, 5) || scheduleSettings.breakEndTime;
-
-  const [ciH, ciM, ciS] = (todayRecord.clock_in || "08:00:00").split(":").map(Number);
-  const clockInInstant = zonedTimeToInstant(today, ciH, ciM, ciS, scheduleSettings.timezone);
-  const clockOutInstant = zonedTimeToInstant(today, autoH, autoM, 0, scheduleSettings.timezone);
-  const hoursWorked = computeHoursWorked(clockInInstant, clockOutInstant, siteBreakStart, siteBreakEnd);
-
-  const autoNote = todayRecord.notes
-    ? `${todayRecord.notes}\nAuto checkout at ${autoCheckoutLabel} (forgot to check out at ${shiftEndLabel})`
-    : `Auto checkout at ${autoCheckoutLabel} (forgot to check out at ${shiftEndLabel})`;
-
-  await api.post(`/attendance/records/${todayRecord.id}/auto-checkout`, {
-    clock_out: autoCheckoutTimeStr,
-    hours_worked: hoursWorked,
-    notes: autoNote,
-  });
-
-  if (typeof Notification !== "undefined" && Notification.permission === "granted") {
-    new Notification("Automatic Checkout Completed", {
-      body: `Your shift was automatically closed at ${autoCheckoutLabel}.`,
-      icon: "/favicon.png",
-    });
+/** The server checks the cutoff, overtime, site and position before saving its own time. */
+export async function executeAutoCheckout(recordId: string): Promise<GeofenceAlertState | null> {
+  let position: GeolocationPosition;
+  try {
+    position = await getCurrentPosition({ maximumAge: 0 });
+  } catch {
+    return null; // Unavailable or denied GPS must never close an attendance record.
   }
-
+  const result = await api.post<{ checkedOutCount: number; time?: string }>(`/attendance/records/${recordId}/auto-checkout`, {
+    latitude: position.coords.latitude,
+    longitude: position.coords.longitude,
+    accuracy: position.coords.accuracy,
+    timestamp: position.timestamp,
+  });
+  if (!result.checkedOutCount || !result.time) return null;
+  const [hour, minute] = result.time.split(":").map(Number);
+  const label = formatMinToLabel(hour * 60 + minute);
   return {
     mode: "auto_checkout",
     title: "Automatic Checkout Completed",
-    message: `You were automatically checked out at ${autoCheckoutLabel} because checkout at ${shiftEndLabel} was missed.`,
+    message: `You were automatically checked out at ${label} after leaving the company.`,
   };
 }

@@ -28,8 +28,24 @@ function distanceMeters(lat1: number, lon1: number, lat2: number, lon2: number):
     return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
 
+export interface AutoCheckoutPosition {
+    employeeId: string;
+    recordId: string;
+    latitude: number;
+    longitude: number;
+    accuracy: number;
+    timestamp: number;
+}
+
 export class AutoCheckoutService {
-    async run(now = new Date()): Promise<{ checkedOutCount: number; processedRecords: number; skippedInsideGeofence: number }> {
+    async run(now = new Date(), position?: AutoCheckoutPosition): Promise<{ checkedOutCount: number; processedRecords: number; skippedInsideGeofence: number; time?: string }> {
+        // Background jobs cannot infer current presence from the check-in GPS.
+        if (!position || !Number.isFinite(position.timestamp) || now.getTime() - position.timestamp > 60000 || position.timestamp > now.getTime() + 5000
+            || !Number.isFinite(position.latitude) || Math.abs(position.latitude) > 90
+            || !Number.isFinite(position.longitude) || Math.abs(position.longitude) > 180
+            || !Number.isFinite(position.accuracy) || position.accuracy < 0) {
+            return { checkedOutCount: 0, processedRecords: 0, skippedInsideGeofence: 0 };
+        }
         // 1. Resolve system timezone
         const tzSetting = await prisma.system_settings.findUnique({ where: { key: 'timezone' }, select: { value: true } });
         const timezone = tzSetting?.value || DEFAULT_TIMEZONE;
@@ -43,6 +59,8 @@ export class AutoCheckoutService {
         // 2. Find open attendance records for today (clock_in exists, clock_out is null)
         const openRecords = await prisma.attendance_records.findMany({
             where: {
+                id: position.recordId,
+                employee_id: position.employeeId,
                 date: { gte: todayStart, lte: todayEnd },
                 clock_in: { not: null },
                 clock_out: null,
@@ -52,8 +70,6 @@ export class AutoCheckoutService {
                 id: true,
                 employee_id: true,
                 clock_in: true,
-                clock_in_latitude: true,
-                clock_in_longitude: true,
                 notes: true,
                 clock_in_branch_id: true,
                 work_location_id: true,
@@ -206,41 +222,23 @@ export class AutoCheckoutService {
                 // Not yet at cutoff → skip
                 if (currentMinutes < cutoffMinutes) continue;
 
-                // Guard: clock-in must be before cutoff
+                // Guard: checkout must be later than clock-in
                 if (!record.clock_in) continue;
                 const ciH = record.clock_in.getUTCHours();
                 const ciM = record.clock_in.getUTCMinutes();
                 const ciS = record.clock_in.getUTCSeconds();
                 const clockInSec = ciH * 3600 + ciM * 60 + ciS;
-                const clockOutSec = coH * 3600 + coM * 60;
+                const clockOutSec = clock.hh * 3600 + clock.mm * 60 + clock.ss;
                 if (clockOutSec <= clockInSec) continue;
 
-                // ── Guard A (Geofence): Skip if employee is still inside the company ──
-                //
-                // We use clock_in_latitude/longitude as the last known GPS position.
-                // These are captured by the mobile app when the employee taps check-in.
-                // If the employee clocked in from inside the geofence, we treat them as
-                // still on-site and do NOT auto check them out — they can leave and
-                // check out manually, or the next GPS clock-in ping will update their position.
-                //
-                // If no GPS coordinates were captured (e.g. web clock-in), this guard is
-                // skipped and auto-checkout proceeds normally.
-                const empLat = record.clock_in_latitude;
-                const empLon = record.clock_in_longitude;
-
-                const geofenceLat = branch?.latitude != null ? Number(branch.latitude) : (location?.latitude ?? null);
-                const geofenceLon = branch?.longitude != null ? Number(branch.longitude) : (location?.longitude ?? null);
-                const geofenceRadius = branch?.geofence_radius_m ?? location?.geofence_radius_m ?? 100;
-
-                if (empLat != null && empLon != null && geofenceLat != null && geofenceLon != null) {
-                    const dist = distanceMeters(empLat, empLon, geofenceLat, geofenceLon);
-                    if (dist <= geofenceRadius) {
-                        logger.info(
-                            `[Auto-Checkout] Skipped ${empName} — GPS shows inside geofence (${Math.round(dist)} m ≤ ${geofenceRadius} m from ${branch?.name || location?.name || 'site'})`
-                        );
-                        skippedInsideGeofence++;
-                        continue;
-                    }
+                // Require a fresh, sufficiently accurate fix outside the assigned site.
+                const fence = location ?? branch;
+                if (fence?.latitude == null || fence.longitude == null) continue;
+                const geofenceRadius = fence.geofence_radius_m ?? 100;
+                const dist = distanceMeters(position.latitude, position.longitude, Number(fence.latitude), Number(fence.longitude));
+                if (position.accuracy > geofenceRadius || dist - position.accuracy <= geofenceRadius) {
+                    skippedInsideGeofence++;
+                    continue;
                 }
 
                 // ── Auto checkout ────────────────────────────────────────────────────
@@ -256,22 +254,25 @@ export class AutoCheckoutService {
                     '13:00';
 
                 const hours = hoursWorked(clockInSec, clockOutSec, breakStart, breakEnd);
-                const timeFormatted = `${pad2(coH)}:${pad2(coM)}:00`;
-                const time12 = formatTime12(cutoffTimeStr);
+                const timeFormatted = clock.time;
+                const time12 = formatTime12(clock.time);
 
                 const autoNote = record.notes
                     ? `${record.notes}\nAuto checkout at ${time12} (system)`
                     : `Auto checkout at ${time12} (system)`;
 
-                await prisma.attendance_records.update({
-                    where: { id: record.id },
+                const updated = await prisma.attendance_records.updateMany({
+                    where: { id: record.id, employee_id: position.employeeId, clock_out: null, deleted_at: null },
                     data: {
                         clock_out: new Date(`1970-01-01T${timeFormatted}Z`),
                         hours_worked: hours,
+                        clock_out_latitude: position.latitude,
+                        clock_out_longitude: position.longitude,
                         notes: autoNote,
                     },
                 });
 
+                if (!updated.count) continue;
                 checkedOutCount++;
                 logger.info(`[Auto-Checkout] Checked out ${empName} (Record ${record.id}) at ${time12} (${hours} hrs)`);
             } catch (recErr: unknown) {
@@ -279,7 +280,7 @@ export class AutoCheckoutService {
             }
         }
 
-        return { checkedOutCount, processedRecords: openRecords.length, skippedInsideGeofence };
+        return { checkedOutCount, processedRecords: openRecords.length, skippedInsideGeofence, time: clock.time };
     }
 }
 

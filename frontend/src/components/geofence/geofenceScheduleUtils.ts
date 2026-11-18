@@ -33,20 +33,21 @@ export function computeShiftEndMinutes(
 export function resolveAutoCheckoutThreshold(
   branchId: string | null | undefined,
   endMinutes: number,
-  scheduleRows: Array<{ key: string; value: string }>
+  scheduleRows: Array<{ key: string; value: string }>,
+  locationId?: string | null,
 ): { isAutoCheckoutEnabled: boolean; thresholdMin: number } {
   const settingsMap: Record<string, string> = {};
   (scheduleRows || []).forEach((r) => {
     if (r.key) settingsMap[r.key] = r.value;
   });
 
-  const autoCheckoutSetting = branchId ? settingsMap[`bu_auto_checkout_enabled_${branchId}`] : undefined;
-  const isAutoCheckoutEnabled = autoCheckoutSetting !== undefined ? autoCheckoutSetting === "true" : true;
-
-  const configuredTimeStr = branchId ? settingsMap[`bu_auto_checkout_time_${branchId}`] : null;
-  const thresholdMin = configuredTimeStr
-    ? toMinutes(configuredTimeStr) || (endMinutes + 60)
-    : (endMinutes + 60);
-
+  const autoCheckoutSetting = (branchId ? settingsMap[`bu_auto_checkout_enabled_${branchId}`] : undefined)
+    ?? (locationId ? settingsMap[`site_auto_checkout_enabled_${locationId}`] : undefined)
+    ?? settingsMap.auto_checkout_enabled;
+  const isAutoCheckoutEnabled = autoCheckoutSetting !== "false";
+  const configuredTimeStr = (branchId ? settingsMap[`bu_auto_checkout_time_${branchId}`] : undefined)
+    || (locationId ? settingsMap[`site_auto_checkout_time_${locationId}`] : undefined)
+    || settingsMap.auto_checkout_time;
+  const thresholdMin = configuredTimeStr ? toMinutes(configuredTimeStr) : endMinutes + 60;
   return { isAutoCheckoutEnabled, thresholdMin };
 }

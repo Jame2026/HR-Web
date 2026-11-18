@@ -1,4 +1,7 @@
 export default {
+  "ui.Fresh GPS Required": "ត្រូវការទីតាំង GPS ថ្មី",
+  "ui.After the cutoff, keep the app open with location enabled. Checkout records the current time only when fresh GPS confirms the employee is outside.": "បន្ទាប់ពីម៉ោងកំណត់ សូមបើកកម្មវិធី និងអនុញ្ញាតទីតាំង។ ប្រព័ន្ធកត់ត្រាម៉ោងចេញបច្ចុប្បន្ន នៅពេល GPS ថ្មីបញ្ជាក់ថាបុគ្គលិកនៅខាងក្រៅប៉ុណ្ណោះ។",
+  "ui.This is the earliest time automatic checkout can occur. Inside or unavailable GPS keeps the shift open.": "នេះជាម៉ោងដំបូងដែលអាចចេញដោយស្វ័យប្រវត្តិ។ បើនៅខាងក្នុង ឬគ្មាន GPS វេននៅតែបើក។",
   "ui.Language": "ភាសា",
   "ui.Search now": "ស្វែងរកឥឡូវនេះ",
   "ui.Choose your language and display mode for this browser.": "ជ្រើសរើសភាសា និងរបៀបបង្ហាញសម្រាប់កម្មវិធីរុករកនេះ។",

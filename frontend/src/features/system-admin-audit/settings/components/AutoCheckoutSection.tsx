@@ -36,7 +36,6 @@ export function AutoCheckoutSection() {
     const $ui = useAppUiText();
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
-    const [triggering, setTriggering] = useState(false);
     const [toast, setToast] = useState<{ type: "success" | "error"; message: string } | null>(null);
 
     const [globalTime, setGlobalTime] = useState("17:30");
@@ -185,34 +184,6 @@ export function AutoCheckoutSection() {
         }
     };
 
-    const handleManualTrigger = async () => {
-        try {
-            setTriggering(true);
-            const res = await api.post<{ checkedOutCount: number; processedRecords: number }>(
-                "/attendance/auto-checkout/trigger"
-            );
-            const count = res?.checkedOutCount ?? 0;
-            if (count > 0) {
-                setToast({
-                    type: "success",
-                    message: `Auto check-out complete: ${count} employee record(s) checked out!`,
-                });
-            } else {
-                setToast({
-                    type: "success",
-                    message: "Auto check-out ran: No open records currently eligible for checkout.",
-                });
-            }
-        } catch (err: any) {
-            setToast({
-                type: "error",
-                message: err?.message || "Failed to execute auto check-out trigger.",
-            });
-        } finally {
-            setTriggering(false);
-        }
-    };
-
     if (loading) {
         return (
             <div className="flex items-center justify-center py-24">
@@ -250,31 +221,17 @@ export function AutoCheckoutSection() {
                         </h2>
                         <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
                             <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                            {$ui("Server Worker Active")}
+                            {$ui("Fresh GPS Required")}
                         </span>
                     </div>
                     <p className="text-xs text-muted-foreground max-w-2xl leading-relaxed">
                         {$ui(
-                            "The backend server runs 24/7 to automatically clock out employees who left the office or closed their app without checking out. Shifts are closed at the configured cutoff time."
+                            "After the cutoff, keep the app open with location enabled. Checkout records the current time only when fresh GPS confirms the employee is outside."
                         )}
                     </p>
                 </div>
 
                 <div className="flex items-center gap-3 shrink-0">
-                    <button
-                        type="button"
-                        onClick={handleManualTrigger}
-                        disabled={triggering}
-                        className="flex items-center gap-2 px-4 py-2.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 rounded-xl text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50"
-                    >
-                        {triggering ? (
-                            <div className="w-3.5 h-3.5 border-2 border-slate-600 border-t-transparent rounded-full animate-spin" />
-                        ) : (
-                            <i className="ri-play-circle-line text-sm" />
-                        )}
-                        <span>{$ui("Run Check-Out Now")}</span>
-                    </button>
-
                     <button
                         type="button"
                         onClick={handleSave}
@@ -333,7 +290,7 @@ export function AutoCheckoutSection() {
                                     {$ui("Cutoff Time")}
                                 </label>
                                 <p className="text-[11px] text-muted-foreground">
-                                    {$ui("Employees with open shifts are automatically clocked out at this time.")}
+                                    {$ui("This is the earliest time automatic checkout can occur. Inside or unavailable GPS keeps the shift open.")}
                                 </p>
                             </div>
 
