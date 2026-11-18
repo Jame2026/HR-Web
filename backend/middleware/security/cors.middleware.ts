@@ -17,6 +17,7 @@ const STATIC_ALLOWED_ORIGINS: string[] = [
   'http://127.0.0.1:3002',
   'http://127.0.0.1:4000',
   'https://13.229.227.173',
+  'http://localhost:8081',
 ];
 
 /**
