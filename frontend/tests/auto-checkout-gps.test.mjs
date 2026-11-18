@@ -16,20 +16,6 @@ function load(name, imports) {
 
 const schedule = load('geofenceScheduleUtils', { '@/lib/date': {} });
 
-test('cutoff respects branch, site, company defaults and midnight', () => {
-  const rows = [
-    { key: 'auto_checkout_time', value: '17:30' },
-    { key: 'auto_checkout_enabled', value: 'false' },
-    { key: 'site_auto_checkout_time_site', value: '18:30' },
-    { key: 'site_auto_checkout_enabled_site', value: 'true' },
-    { key: 'bu_auto_checkout_time_branch', value: '00:00' },
-    { key: 'bu_auto_checkout_enabled_branch', value: 'false' },
-  ];
-  assert.deepEqual(schedule.resolveAutoCheckoutThreshold(null, 1020, rows), { thresholdMin: 1050, isAutoCheckoutEnabled: false });
-  assert.deepEqual(schedule.resolveAutoCheckoutThreshold(null, 1020, rows, 'site'), { thresholdMin: 1110, isAutoCheckoutEnabled: true });
-  assert.deepEqual(schedule.resolveAutoCheckoutThreshold('branch', 1020, rows, 'site'), { thresholdMin: 0, isAutoCheckoutEnabled: false });
-});
-
 test('unavailable GPS never submits checkout; fresh GPS sends no client-computed time', async () => {
   let missing = true;
   let result = { checkedOutCount: 0 };
@@ -51,9 +37,11 @@ test('unavailable GPS never submits checkout; fresh GPS sends no client-computed
   assert.deepEqual(posts[0], { url: '/attendance/records/record/auto-checkout', body: {
     latitude: 11.58, longitude: 104.92, accuracy: 10, timestamp: 12345,
   } });
+  result = { checkedOutCount: 0, alert: { mode: 'checkout', title: 'Checkout Reminder (50m)', message: 'First warning' } };
+  assert.equal((await executeAutoCheckout('record')).title, 'Checkout Reminder (50m)', 'display server warnings before checkout');
   result = { checkedOutCount: 1, time: '19:00:00' };
   const alert = await executeAutoCheckout('record');
   assert.equal(alert.mode, 'auto_checkout');
   assert.match(alert.message, /7:00 PM/);
-  assert.equal(posts.length, 2, 'a skipped location check must not prevent a later departure');
+  assert.equal(posts.length, 3, 'a skipped location check must not prevent a later departure');
 });

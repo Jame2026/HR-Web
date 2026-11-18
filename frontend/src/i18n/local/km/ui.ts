@@ -9424,4 +9424,12 @@ export default {
 
   "ui.Site overrides": "ការកំណត់ជំនួសតាមទីតាំង",
   "ui.Empty fields inherit branch or company defaults.": "ប្រអប់ទទេប្រើលំនាំដើមរបស់សាខា ឬក្រុមហ៊ុន។",
+
+  "ui.After each employee's shift ends, send distance warnings before automatic checkout outside the office radius.": "បន្ទាប់ពីវេនរបស់បុគ្គលិកនីមួយៗបញ្ចប់ ផ្ញើការព្រមានចម្ងាយមុនចេញដោយស្វ័យប្រវត្តិនៅក្រៅរង្វង់ការិយាល័យ។",
+  "ui.Enable automatic checkout by default": "បើកការចេញដោយស្វ័យប្រវត្តិជាលំនាំដើម",
+  "ui.Branch and site overrides take priority. Checkout timing follows the employee's daily shift, with office working hours as the fallback.": "ការកំណត់សាខា និងទីតាំងមានអាទិភាព។ ពេលចេញផ្អែកតាមវេនប្រចាំថ្ងៃរបស់បុគ្គលិក ឬម៉ោងការិយាល័យប្រសិនបើគ្មានវេន។",
+  "ui.Auto checkout": "ការចេញដោយស្វ័យប្រវត្តិ",
+  "ui.Use company default": "ប្រើលំនាំដើមរបស់ក្រុមហ៊ុន",
+  "ui.Use branch/company default": "ប្រើលំនាំដើមរបស់សាខា ឬក្រុមហ៊ុន",
+  "ui.Save attendance settings": "រក្សាទុកការកំណត់វត្តមាន",
 };

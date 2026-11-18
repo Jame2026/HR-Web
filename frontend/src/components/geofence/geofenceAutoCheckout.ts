@@ -3,7 +3,7 @@ import { getCurrentPosition } from "@/lib/geo";
 import type { GeofenceAlertState } from "./types";
 import { formatMinToLabel } from "./geofenceScheduleUtils";
 
-/** The server checks the cutoff, overtime, site and position before saving its own time. */
+/** The server resolves the daily shift end, settings, overtime and current position. */
 export async function executeAutoCheckout(recordId: string): Promise<GeofenceAlertState | null> {
   let position: GeolocationPosition;
   try {
@@ -11,12 +11,13 @@ export async function executeAutoCheckout(recordId: string): Promise<GeofenceAle
   } catch {
     return null; // Unavailable or denied GPS must never close an attendance record.
   }
-  const result = await api.post<{ checkedOutCount: number; time?: string }>(`/attendance/records/${recordId}/auto-checkout`, {
+  const result = await api.post<{ checkedOutCount: number; time?: string; alert?: GeofenceAlertState | null }>(`/attendance/records/${recordId}/auto-checkout`, {
     latitude: position.coords.latitude,
     longitude: position.coords.longitude,
     accuracy: position.coords.accuracy,
     timestamp: position.timestamp,
   });
+  if (result.alert) return result.alert;
   if (!result.checkedOutCount || !result.time) return null;
   const [hour, minute] = result.time.split(":").map(Number);
   const label = formatMinToLabel(hour * 60 + minute);

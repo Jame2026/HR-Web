@@ -1,4 +1,3 @@
-export const AUTO_CHECKOUT_START_MINUTE = 17 * 60;
 export const AUTO_CHECKOUT_RADIUS_M = 100;
 export const AUTO_CHECKOUT_ALERT_DISTANCES_KEY = 'auto_checkout_alert_distances';
 export interface AlertDistances { first_m: number; second_m: number }

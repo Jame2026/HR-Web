@@ -9424,4 +9424,12 @@ export default {
 
   "ui.Site overrides": "Site overrides",
   "ui.Empty fields inherit branch or company defaults.": "Empty fields inherit branch or company defaults.",
+
+  "ui.After each employee's shift ends, send distance warnings before automatic checkout outside the office radius.": "After each employee's shift ends, send distance warnings before automatic checkout outside the office radius.",
+  "ui.Enable automatic checkout by default": "Enable automatic checkout by default",
+  "ui.Branch and site overrides take priority. Checkout timing follows the employee's daily shift, with office working hours as the fallback.": "Branch and site overrides take priority. Checkout timing follows the employee's daily shift, with office working hours as the fallback.",
+  "ui.Auto checkout": "Auto checkout",
+  "ui.Use company default": "Use company default",
+  "ui.Use branch/company default": "Use branch/company default",
+  "ui.Save attendance settings": "Save attendance settings",
 };

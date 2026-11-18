@@ -1,6 +1,6 @@
 # Automatic checkout API
 
-Distance settings are available in **Settings → Notifications → Attendance Distance Alerts**, with company defaults and branch/site overrides. The Auto Check-Out and Working Hours tabs remain unchanged. Live geofence polling and alert presentation still require the UI integration described below.
+Enable/disable controls and distance settings are available in **Settings → Notifications → Attendance Distance Alerts**, with company defaults and branch/site overrides. The old Auto Check-Out settings tab and cutoff controls have been removed. Working Hours is maintained separately.
 
 ## Location updates
 
@@ -17,7 +17,7 @@ Send authenticated `POST /api/v1/attendance/geofence/ping` every 15–30 seconds
 
 Use the actual values from `GeolocationPosition.coords` and `GeolocationPosition.timestamp` (Unix milliseconds). The server derives the employee from authentication. Do not send employee IDs or calculated punch times.
 
-From **17:00 in the system timezone**, with the default 100m office radius:
+From **each employee's daily shift end in the system timezone**, with the default 100m office radius:
 
 | Distance from the employee's office/site coordinates | Behavior |
 | --- | --- |
@@ -26,7 +26,7 @@ From **17:00 in the system timezone**, with the default 100m office radius:
 | 80m through 100m | Second notification, once per departure |
 | Confirmed beyond 100m | Immediately auto checkout; save the server time when this exit is detected |
 
-No waiting period or dependency on seeing earlier thresholds. A GPS jump directly beyond the configured radius automatically checks out. The 17:00 start replaces the legacy configurable cutoff for this flow. Site coordinates and the existing site/branch `geofence_radius_m` determine the office zone; no duplicate checkout-radius setting is introduced.
+No waiting period or dependency on seeing earlier thresholds. A GPS jump directly beyond the configured radius automatically checks out after the shift ends. Timing uses all same-day assignments (the latest end), otherwise the employee's schedule template (last time window), otherwise office working hours. For example, a 07:00–16:00 shift starts these rules at 16:00, and a 09:00–19:00 shift starts them at 19:00. Legacy `auto_checkout_time` keys do not control this flow. Site coordinates and the existing site/branch `geofence_radius_m` determine the office zone; no duplicate checkout-radius setting is introduced.
 
 A fix must be no older than 60 seconds and no more than 5 seconds in the future. Accuracy must be between zero and the configured office radius. Automatic checkout additionally requires `distance - accuracy > radius` with a conservative 1cm numerical tolerance, so uncertain boundary fixes cannot close attendance. Notification thresholds use the measured distance.
 
@@ -58,6 +58,8 @@ Read stored values through `GET /settings/system?keys=...`; the allowlisted `GET
 
 Existing automatic-checkout enable settings remain respected (site override, then branch, then company). Overnight shifts, open outside-work assignments and active approved overtime remain excluded. Attendance must already have an open check-in for today. No check-ins or early-departure reasons are created by this feature.
 
+The Notifications panel saves `auto_checkout_enabled` as the company default. Branch/site controls support enabled, disabled, or inheritance using `bu_auto_checkout_enabled_<branch-id>` and `site_auto_checkout_enabled_<site-id>`. Null inherits the next level. An explicit site or branch enable can override a disabled company default. Disabling a scope stops its automatic checkout and distance alerts; manual checkout remains available.
+
 ## Response
 
 The normal API envelope wraps:
@@ -70,13 +72,13 @@ The normal API envelope wraps:
   "alert": {
     "mode": "checkout",
     "title": "Checkout Reminder (50m)",
-    "message": "You are at least 50m from the office after 5:00 PM. Going beyond 100m will automatically check you out."
+    "message": "You are at least 50m from the office after your shift ended at 17:00. Going beyond 100m will automatically check you out."
   }
 }
 ```
 
 `alert` is null when no new event occurs. At automatic checkout, `checkedOutCount` is 1, `time` is the saved `HH:mm:ss`, and alert mode is `auto_checkout`. Refresh attendance after a successful checkout. Each event is also saved as an in-app notification for the authenticated user. No server push delivery to closed apps is implemented; fresh GPS must reach this endpoint.
 
-The existing `POST /attendance/records/:id/auto-checkout` accepts the same position payload and delegates to these rules, scoped to that authenticated employee's record. To receive 50m/80m events promptly, the UI should call the new ping endpoint from 17:00, rather than waiting for its old cutoff timer.
+The existing `POST /attendance/records/:id/auto-checkout` accepts the same position payload and delegates to these rules, scoped to that authenticated employee's record. The web geofence hook now calls it every 30 seconds while an office attendance record is open and the tab is visible. The server resolves the shift and enabled settings on every request. The frontend displays returned distance alerts even when no checkout is saved; it no longer gates requests on legacy cutoff times. Integrations may also use the record-independent ping endpoint above.
 
 Apply `20261118100000_attendance_geofence_flow` before using the endpoint. It adds one table for notification deduplication, with RLS enabled and access through the backend only.

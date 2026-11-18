@@ -17,7 +17,7 @@ function load(name, imports, sourceUrl = new URL(`../services/${name}.ts`, impor
 const flow = load('geofence-flow', {});
 const siteRules = load('web-attendance-site', {});
 const rules = load('web-attendance-rules', { './web-attendance-site.js': siteRules });
-let stored, record, outsideTask, overnight, enabled, overtime, concurrentCheckout, extraSettings, siteId;
+let stored, record, outsideTask, overnight, enabled, overtime, concurrentCheckout, extraSettings, siteId, dailyAssignments;
 const updates = [];
 const notifications = [];
 const ctx = { employeeId: 'employee', date: '2026-11-18', settings: rules.settingsFromRows([]),
@@ -48,7 +48,7 @@ const prisma = {
   employees: { findUnique: async () => ({ branch_id: 'branch' }) },
   system_settings: { findMany: async () => [{ key: 'auto_checkout_enabled', value: String(enabled) }, ...extraSettings] },
   overtime_records: { findMany: async () => overtime },
-  shift_assignments: { findFirst: async () => ({ shifts: { is_overnight: overnight } }) },
+  shift_assignments: { findMany: async () => overnight ? [{ shifts: { is_overnight: true, start_time: '20:00', end_time: '05:00' } }] : dailyAssignments },
   $transaction: async (fn) => fn(tx),
 };
 const { AutoCheckoutService } = load('auto-checkout.service', {
@@ -72,6 +72,8 @@ beforeEach(() => {
   record = { id: 'record', clock_in: new Date('1970-01-01T08:00:00Z'), clock_out: null, notes: 'Original' };
   outsideTask = false; overnight = false; enabled = true; overtime = []; concurrentCheckout = false;
   extraSettings = []; siteId = null; ctx.site.geofence_radius_m = 100;
+  dailyAssignments = [];
+  ctx.assignedShift = null; ctx.templates = []; ctx.shifts = []; ctx.site.work_start_time = '08:00'; ctx.site.work_end_time = '17:00';
   updates.length = 0; notifications.length = 0; tx.$executeRaw.mock.resetCalls();
 });
 
@@ -187,4 +189,61 @@ test('settings API accepts ordered distances, rejects invalid values, and allows
       '{"first_m":50,"second_m":80,"extra":1}', 50, false]) assert.equal(valid(key, value), false);
   }
   assert.equal(valid('company_name', 'Example'), true, 'unrelated settings retain their current validation');
+});
+test('daily assigned shifts control 16:00, 18:00 and 19:00 checkout times', async () => {
+  for (const end of ['16:00', '18:00', '19:00']) {
+    stored = null; record.clock_out = null;
+    ctx.assignedShift = { start_time: '07:00', end_time: end };
+    const [hour] = end.split(':').map(Number);
+    assert.equal((await ping(150, `${String(hour - 1).padStart(2, '0')}:59`)).checkedOutCount, 0);
+    assert.equal((await ping(150, end)).checkedOutCount, 1);
+    assert.ok(record.notes.includes('Auto checkout at '+end));
+  }
+});
+test('templates use the final time window; an assigned shift overrides the template', async () => {
+  ctx.templates = [{ status: 'Active', assigned_employee_ids: ['employee'], days: { wed: 'split' } }];
+  ctx.shifts = [{ id: 'split', code: 'split', time_table: [{ time_in: '08:00', time_out: '12:00' }, { time_in: '13:00', time_out: '19:00' }] }];
+  assert.equal((await ping(150, '12:00')).checkedOutCount, 0);
+  assert.equal((await ping(150, '17:00')).checkedOutCount, 0);
+  ctx.assignedShift = { start_time: '08:00', end_time: '18:00' };
+  assert.equal((await ping(150, '18:00')).checkedOutCount, 1);
+});
+test('no assignment uses office hours; legacy cutoff settings cannot delay the shift end', async () => {
+  ctx.site.work_end_time = '16:00';
+  extraSettings = [{ key: 'auto_checkout_time', value: '22:00' }];
+  assert.equal((await ping(150, '15:59')).checkedOutCount, 0);
+  assert.equal((await ping(150, '16:00')).checkedOutCount, 1);
+});
+test('a morning-only shift can check out at noon and a crossing-midnight shift stays protected', async () => {
+  ctx.assignedShift = { start_time: '08:00', end_time: '12:00' };
+  assert.equal((await ping(150, '11:59')).checkedOutCount, 0);
+  assert.equal((await ping(150, '12:00')).checkedOutCount, 1);
+  record.clock_out = null; ctx.assignedShift = { start_time: '20:00', end_time: '05:00' };
+  assert.equal((await ping(150, '21:00')).checkedOutCount, 0);
+});
+test('site enable overrides branch and company; inherited disabled policy sends no alerts', async () => {
+  enabled = false;
+  assert.equal((await ping(50)).alert, null);
+  extraSettings = [{ key: 'bu_auto_checkout_enabled_branch', value: 'true' }];
+  assert.equal((await ping(50)).alert.title, 'Checkout Reminder (50m)');
+  siteId = 'site'; extraSettings.push({ key: 'site_auto_checkout_enabled_site', value: 'false' });
+  assert.equal((await ping(150)).checkedOutCount, 0);
+  extraSettings[1].value = 'true';
+  assert.equal((await ping(150)).checkedOutCount, 1);
+});
+test('all daily assignments contribute to the final end regardless of selection order', async () => {
+  const morning = { shifts: { start_time: '08:00', end_time: '12:00', is_overnight: false } };
+  const afternoon = { shifts: { start_time: '13:00', end_time: '19:00', is_overnight: false } };
+  ctx.assignedShift = { start_time: '08:00', end_time: '12:00' };
+  for (const assignments of [[morning, afternoon], [afternoon, morning]]) {
+    dailyAssignments = assignments;
+    assert.equal((await ping(150, '12:00')).checkedOutCount, 0);
+    assert.equal((await ping(150, '18:59')).checkedOutCount, 0);
+  }
+  assert.equal((await ping(150, '19:00')).checkedOutCount, 1);
+});
+test('an overnight assignment protects attendance even when a daytime assignment appears first', async () => {
+  dailyAssignments = [{ shifts: { start_time: '08:00', end_time: '12:00', is_overnight: false } },
+    { shifts: { start_time: '20:00', end_time: '05:00', is_overnight: true } }];
+  assert.equal((await ping(150, '21:00')).checkedOutCount, 0);
 });
