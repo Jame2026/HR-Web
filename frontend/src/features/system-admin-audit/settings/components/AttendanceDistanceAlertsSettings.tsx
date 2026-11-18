@@ -51,14 +51,34 @@ export function AttendanceDistanceAlertsSettings() {
 
   const companyEnabled = enabled.auto_checkout_enabled ?? true;
   const snapshot = JSON.stringify({ company, overrides, siteOverrides, enabled });
-  const enabledSelect = (key: string, label: string, inherited: boolean, isSite = false) => (
-    <select aria-label={`${label}: ${$ui("Auto checkout")}`} value={enabled[key] == null ? "inherit" : String(enabled[key])} disabled={saving}
-      onChange={(event) => setEnabled((current) => ({ ...current, [key]: event.target.value === "inherit" ? null : event.target.value === "true" }))}
-      className="max-w-[230px] rounded-lg border border-border bg-background p-2 text-xs text-foreground disabled:opacity-50">
-      <option value="inherit">{$ui(isSite ? "Use branch/company default" : "Use company default")} ({$ui(inherited ? "Enabled" : "Disabled")})</option>
-      <option value="true">{$ui("Enabled")}</option><option value="false">{$ui("Disabled")}</option>
-    </select>
-  );
+  const enabledSwitch = (key: string, label: string, inherited: boolean) => {
+    const value = enabled[key] ?? inherited;
+    return (
+      <div className="flex items-center gap-2.5">
+        <button
+          type="button"
+          role="switch"
+          id={`switch-${key}`}
+          aria-label={`${label}: ${$ui("Auto checkout")}`}
+          aria-checked={value}
+          disabled={saving}
+          onClick={() => setEnabled((current) => ({ ...current, [key]: !value }))}
+          className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none disabled:opacity-50 ${
+            value ? "bg-primary" : "bg-gray-300 dark:bg-slate-700"
+          }`}
+        >
+          <span
+            className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-md ring-0 transition duration-200 ease-in-out ${
+              value ? "translate-x-5" : "translate-x-0"
+            }`}
+          />
+        </button>
+        <span className={`text-xs font-medium select-none ${value ? "text-foreground" : "text-muted-foreground"}`}>
+          {$ui(value ? "Enabled" : "Disabled")}
+        </span>
+      </div>
+    );
+  };
   const save = async () => {
     setMessage(null);
     try {
@@ -115,8 +135,24 @@ export function AttendanceDistanceAlertsSettings() {
               <label htmlFor="auto-checkout-company-enabled" className="text-xs font-semibold text-foreground">{$ui("Enable automatic checkout by default")}</label>
               <p className="text-[11px] text-muted-foreground">{$ui("Branch and site overrides take priority. Checkout timing follows the employee's daily shift, with office working hours as the fallback.")}</p>
             </div>
-            <input id="auto-checkout-company-enabled" type="checkbox" role="switch" checked={companyEnabled} disabled={saving}
-              onChange={(event) => setEnabled((current) => ({ ...current, auto_checkout_enabled: event.target.checked }))} className="h-5 w-5 shrink-0 accent-primary" />
+            <button
+              type="button"
+              role="switch"
+              id="auto-checkout-company-enabled"
+              aria-label={$ui("Enable automatic checkout by default")}
+              aria-checked={companyEnabled}
+              disabled={saving}
+              onClick={() => setEnabled((current) => ({ ...current, auto_checkout_enabled: !companyEnabled }))}
+              className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none disabled:opacity-50 ${
+                companyEnabled ? "bg-primary" : "bg-gray-300 dark:bg-slate-700"
+              }`}
+            >
+              <span
+                className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-md ring-0 transition duration-200 ease-in-out ${
+                  companyEnabled ? "translate-x-5" : "translate-x-0"
+                }`}
+              />
+            </button>
           </div>
           <div className="flex flex-col gap-4 rounded-xl border border-border bg-muted/30 p-4 sm:flex-row sm:items-end sm:justify-between">
             <div className="max-w-xl space-y-1">
@@ -135,7 +171,7 @@ export function AttendanceDistanceAlertsSettings() {
                   {branches.map((branch) => (
                     <tr key={branch.id}>
                       <td className="p-3 font-semibold text-foreground">{branch.name}</td>
-                      <td className="p-3">{enabledSelect(`bu_auto_checkout_enabled_${branch.id}`, branch.name, companyEnabled)}</td>
+                      <td className="p-3">{enabledSwitch(`bu_auto_checkout_enabled_${branch.id}`, branch.name, companyEnabled)}</td>
                       <td className="whitespace-nowrap p-3 font-mono text-muted-foreground">{branch.geofence_radius_m ?? 100}{$ui("m")}</td>
                       <td className="p-3">
                         <AutoCheckoutDistanceFields value={overrides[branch.id] || emptyAlertDistances()}
@@ -161,7 +197,7 @@ export function AttendanceDistanceAlertsSettings() {
                     {sites.map((site) => (
                       <tr key={site.id}>
                         <td className="p-3 font-semibold text-foreground">{site.name}<span className="mt-1 block text-[10px] font-normal text-muted-foreground">{branches.find((branch) => branch.id === site.branch_id)?.name}</span></td>
-                        <td className="p-3">{enabledSelect(`site_auto_checkout_enabled_${site.id}`, `${$ui("Site")}: ${site.name}`, enabled[`bu_auto_checkout_enabled_${site.branch_id}`] ?? companyEnabled, true)}</td>
+                        <td className="p-3">{enabledSwitch(`site_auto_checkout_enabled_${site.id}`, `${$ui("Site")}: ${site.name}`, enabled[`bu_auto_checkout_enabled_${site.branch_id}`] ?? companyEnabled)}</td>
                         <td className="whitespace-nowrap p-3 font-mono text-muted-foreground">{site.geofence_radius_m ?? 100}{$ui("m")}</td>
                         <td className="p-3">
                           <AutoCheckoutDistanceFields value={siteOverrides[site.id] || emptyAlertDistances()}
