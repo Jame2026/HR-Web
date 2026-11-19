@@ -3,7 +3,6 @@ import React, { memo } from "react";
 import type { AssetCategoriesTabContentProps } from "./types";
 import { CreateAssetCategoryModal } from "./CreateAssetCategoryModal";
 import { AssetSettingView } from "./AssetSettingView";
-import { AssetNavDropdown } from "../navigation/AssetNavDropdown";
 import { AssetCategoryCardItem } from "./tab/AssetCategoryCardItem";
 import { AssetCategoryFilterBar } from "./tab/AssetCategoryFilterBar";
 import { AssetCategoryHeaderActions } from "./tab/AssetCategoryHeaderActions";
@@ -20,7 +19,6 @@ export const AssetCategoriesTabContent: React.FC<AssetCategoriesTabContentProps>
     canManage,
     onSelectCategory,
     onOpenAssetModalForCategory,
-    onSelectTab,
   }) {
   const $ui = useAppUiText();
     const {
@@ -82,12 +80,6 @@ export const AssetCategoriesTabContent: React.FC<AssetCategoriesTabContentProps>
                   onOpenAssetModalForCategory("");
                 }}
               />
-
-              {onSelectTab && (
-                <div className="flex items-center gap-4">
-                  <AssetNavDropdown currentTab="categories" onSelectTab={onSelectTab} />
-                </div>
-              )}
 
               <AssetCategoryFilterBar
                 searchQuery={searchQuery}

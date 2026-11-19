@@ -1,4 +1,4 @@
-import type { ITAsset, ITTabType } from "../../types";
+import type { ITAsset } from "../../types";
 
 export interface AssetCategoryFormData {
   name: string;
@@ -47,5 +47,4 @@ export interface AssetCategoriesTabContentProps {
   canManage: boolean;
   onSelectCategory: (categoryName: string) => void;
   onOpenAssetModalForCategory: (categoryName: string) => void;
-  onSelectTab?: (tab: ITTabType) => void;
 }

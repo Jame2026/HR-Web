@@ -63,8 +63,7 @@ test("Assets and Tools destinations render from the IT Assets & Tools feature", 
 
   await page.goto("/assets");
   await expect(page.getByRole("heading", { name: "Asset Category" })).toBeVisible({ timeout: 15_000 });
-  await page.getByRole("button", { name: /^Asset (?!Category|Setting)/ }).click();
-  await page.getByRole("button", { name: "Asset Inventory" }).click();
+  await page.getByRole("navigation", { name: "Asset", exact: true }).getByRole("button", { name: "Asset Inventory", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Asset Inventory" })).toBeVisible({ timeout: 15_000 });
 
   await page.goto("/tools");

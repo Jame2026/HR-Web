@@ -21,6 +21,7 @@ import { exportAssetsToExcel, exportToJSON } from "./exportUtils";
 import { toast } from "@/components/Toast";
 import type { ITTabType } from "./types";
 import "./asset-ui.css";
+import { AssetNavigation } from "./components/navigation/AssetNavigation";
 import { AssetOverview } from "./components/assets/AssetOverview";
 
 export default function ITManagement() {
@@ -132,6 +133,7 @@ export default function ITManagement() {
 
   return (
     <div data-asset-ui={isAssetModuleTab ? "" : undefined} className={`p-4 sm:p-5 lg:p-6 space-y-4 ${isAssetModuleTab ? "w-full" : "max-w-[1440px] mx-auto"}`}>
+      {isAssetModuleTab && <AssetNavigation currentTab={it.tab} onSelectTab={handleSelectTab} />}
       {!isAssetModuleTab && (
         <ITHeader
           canManage={it.canManage}
@@ -207,7 +209,7 @@ export default function ITManagement() {
               onImport={() => {
                 it.openCreateAsset();
               }}
-              onSelectTab={handleSelectTab}
+
             />
             <AssetsTabContent
               assets={it.filteredAssets.filter((a) =>
@@ -236,7 +238,7 @@ export default function ITManagement() {
             onSaveCategories={it.saveCategories}
             assets={it.assets}
             canManage={it.canManage}
-            onSelectTab={handleSelectTab}
+
             onSelectCategory={(categoryName) => {
               it.setAssetSearch(categoryName);
               handleSelectTab("assets");
@@ -254,7 +256,7 @@ export default function ITManagement() {
             assets={it.assets}
             history={it.history}
             canManage={it.canManage}
-            onSelectTab={handleSelectTab}
+
             onReturnAsset={it.handleReturnAsset}
           />
         )}
@@ -262,7 +264,7 @@ export default function ITManagement() {
         {it.tab === "history" && (
           <AssetHistoryTabContent
             history={it.history}
-            onSelectTab={handleSelectTab}
+
           />
         )}
 

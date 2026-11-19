@@ -1,7 +1,6 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo, useState, useEffect } from "react";
 import type { AssetsFilterBarProps } from "./assetsFilterBarTypes";
-import { AssetNavDropdown } from "../navigation/AssetNavDropdown";
 import { AssetBulkActionMenu } from "./AssetBulkActionMenu";
 import { AssetExportMenu } from "./AssetExportMenu";
 import { AssetDateRangeFilter } from "./AssetDateRangeFilter";
@@ -29,7 +28,6 @@ export const AssetsFilterBar = memo(function AssetsFilterBar({
   onBulkDelete,
   onExport,
   onImport,
-  onSelectTab,
 }: AssetsFilterBarProps) {
   const $ui = useAppUiText();
   const [searchInput, setSearchInput] = useState(assetSearch);
@@ -46,11 +44,6 @@ export const AssetsFilterBar = memo(function AssetsFilterBar({
 
   return (
     <div className="space-y-2 mb-4 select-none">
-      {onSelectTab && (
-        <div className="flex items-center gap-3">
-          <AssetNavDropdown currentTab="assets" onSelectTab={onSelectTab} />
-        </div>
-      )}
       <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
         {/* Search Bar matching Screenshot 1 */}
         <form

@@ -1,9 +1,8 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { uiText as appUiText } from "@/i18n/ui-text";
 import React, { useState, useMemo } from "react";
-import type { ITAsset, ITTabType, AssetHistoryEvent, Employee } from "../../types";
+import type { ITAsset, AssetHistoryEvent, Employee } from "../../types";
 import { AssetAssignmentModal } from "./AssetAssignmentModal";
-import { AssetNavDropdown } from "../navigation/AssetNavDropdown";
 
 interface AssetAssignmentsTabContentProps {
   assets: ITAsset[];
@@ -12,7 +11,6 @@ interface AssetAssignmentsTabContentProps {
   onCreateAsset: () => void;
   onAssignAsset: (asset: ITAsset, employeeId: string) => Promise<boolean>;
   canManage?: boolean;
-  onSelectTab: (tab: ITTabType) => void;
   onReturnAsset: (asset: ITAsset) => Promise<boolean>;
 }
 
@@ -23,7 +21,6 @@ export const AssetAssignmentsTabContent: React.FC<AssetAssignmentsTabContentProp
   onCreateAsset,
   onAssignAsset,
   canManage = true,
-  onSelectTab,
   onReturnAsset,
 }) => {
   const $ui = useAppUiText();
@@ -109,11 +106,6 @@ export const AssetAssignmentsTabContent: React.FC<AssetAssignmentsTabContentProp
             </button>
           </div>
         )}
-      </div>
-
-      {/* Asset Navigation Trigger on left */}
-      <div className="flex items-center gap-4">
-        <AssetNavDropdown currentTab="assignments" onSelectTab={onSelectTab} />
       </div>
 
       {/* Filter Toolbar */}

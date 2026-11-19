@@ -1,16 +1,13 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React, { useState, useMemo } from "react";
-import type { AssetHistoryEvent, ITTabType } from "../../types";
-import { AssetNavDropdown } from "../navigation/AssetNavDropdown";
+import type { AssetHistoryEvent } from "../../types";
 
 interface AssetHistoryTabContentProps {
   history: AssetHistoryEvent[];
-  onSelectTab: (tab: ITTabType) => void;
 }
 
 export const AssetHistoryTabContent: React.FC<AssetHistoryTabContentProps> = ({
   history,
-  onSelectTab,
 }) => {
   const $ui = useAppUiText();
   const [searchQuery, setSearchQuery] = useState("");
@@ -46,11 +43,6 @@ export const AssetHistoryTabContent: React.FC<AssetHistoryTabContentProps> = ({
       {/* Top Header */}
       <div className="flex items-center justify-between gap-4">
         <h1 className="text-base font-medium text-foreground tracking-tight">{$ui("History")}</h1>
-      </div>
-
-      {/* Asset Navigation Trigger on left */}
-      <div className="flex items-center gap-4">
-        <AssetNavDropdown currentTab="history" onSelectTab={onSelectTab} />
       </div>
 
       {/* Filter Toolbar */}
