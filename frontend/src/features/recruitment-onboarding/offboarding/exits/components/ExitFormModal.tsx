@@ -1,10 +1,16 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
-import { memo, useCallback, useEffect, useMemo } from "react";
+import { useLayoutEffect, memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useDeferredTransitions } from "@/hooks/useDeferredTransitions";
+import { createPortal } from "react-dom";
+import ScrollToTopButton from "@/components/ScrollToTopButton";
+import { SIDEBAR_BREAKPOINT, SIDEBAR_WIDTH, useSidebar } from "@/components/layout/SidebarContext";
+import { Button } from "@/shared/components/ui/button";
 import type { EmployeeExit, ExitFormState } from "../types";
 import { useExitEmployeeSearch } from "../hooks/useExitEmployeeSearch";
 import { useExitFormOptions } from "../hooks/useExitFormOptions";
 import { calculateExitNoticePeriod } from "../utils/noticePeriodUtils";
 import { formatKhmerFullName } from "@/shared/lib/employeeName";
+import { ChangeStatusEmployeeSummary } from "@/features/employees-hr/employees/components/change-status/ChangeStatusEmployeeSummary";
 import { ExitEmployeeSection } from "./modal/ExitEmployeeSection";
 import { ExitInfoSection } from "./modal/ExitInfoSection";
 import { ExitContractSection } from "./modal/ExitContractSection";
@@ -37,6 +43,11 @@ export const ExitFormModal = memo(function ExitFormModal({
   const $ui = useAppUiText();
   const { results, searching, search } = useExitEmployeeSearch();
   const { exitTypes, reasonTypes, refreshOptions } = useExitFormOptions();
+  const { collapsed } = useSidebar();
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const formScrollRef = useRef<HTMLFormElement>(null);
+  const [isMobile, setIsMobile] = useState(window.innerWidth < SIDEBAR_BREAKPOINT);
+  const transitionsOn = useDeferredTransitions();
 
   const handleChange = useCallback((field: keyof ExitFormState, value: any) => {
     setForm((prev) => ({ ...prev, [field]: value }));
@@ -47,11 +58,49 @@ export const ExitFormModal = memo(function ExitFormModal({
   }, [search]);
 
   useEffect(() => {
+    const handleResize = () => setIsMobile(window.innerWidth < SIDEBAR_BREAKPOINT);
+    window.addEventListener("resize", handleResize);
+    return () => window.removeEventListener("resize", handleResize);
+  }, []);
+
+
+  useEffect(() => {
     if (isOpen) {
       search("");
       refreshOptions();
     }
   }, [isOpen, search, refreshOptions]);
+
+  // The form state lives in the page, so each keystroke re-renders with a new onClose.
+  // Reading both through refs keeps the effect below from stealing input focus.
+  const savingRef = useRef(saving); savingRef.current = saving;
+  const onCloseRef = useRef(onClose); onCloseRef.current = onClose;
+
+  // A layout effect locks the page before the panel's first paint, so the page behind
+  // never gets a frame where it is still scrollable while the panel is already drawn.
+  useLayoutEffect(() => {
+    if (!isOpen) return;
+
+    const body = document.body;
+    const previousOverflow = body.style.overflow;
+    const previousPaddingRight = body.style.paddingRight;
+    const scrollbarWidth = window.innerWidth - document.documentElement.clientWidth;
+
+    body.style.overflow = "hidden";
+    if (scrollbarWidth > 0) body.style.paddingRight = `${scrollbarWidth}px`;
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && !savingRef.current) onCloseRef.current();
+    };
+    document.addEventListener("keydown", handleKeyDown);
+    requestAnimationFrame(() => dialogRef.current?.focus());
+
+    return () => {
+      document.removeEventListener("keydown", handleKeyDown);
+      body.style.overflow = previousOverflow;
+      body.style.paddingRight = previousPaddingRight;
+    };
+  }, [isOpen]);
 
   const selectedEmp = results.find((r) => r.id === form.employee_id);
   const empStartDate =
@@ -74,93 +123,115 @@ export const ExitFormModal = memo(function ExitFormModal({
 
   if (!isOpen) return null;
 
-  const currentEmpName = editing?.employees
-    ? formatKhmerFullName(editing.employees)
-    : undefined;
+  const currentEmpName = editing?.employees ? formatKhmerFullName(editing.employees) : undefined;
 
-  return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6"
-      style={{ background: "rgba(15,23,42,0.55)", backdropFilter: "blur(6px)" }}
-      onClick={() => !saving && onClose()}
-    >
+  // Directory rows carry the full employee record; the edit payload is the fallback
+  // when the employee is no longer listed in the directory.
+  const summaryEmployee = selectedEmp ?? editing?.employees ?? null;
+
+  const businessUnit = selectedEmp?.branches?.name || editing?.employees?.branches?.name;
+  const leftOffset = isMobile ? 0 : (collapsed ? SIDEBAR_WIDTH.collapsed : SIDEBAR_WIDTH.expanded);
+
+  const modalContent = (
+    <>
+      {/* Covers the whole page area below the global bar, so no page content can show through. */}
       <div
-        className="bg-white rounded-2xl w-full max-w-3xl shadow-2xl flex flex-col max-h-[92vh] animate-in zoom-in-95 duration-150 overflow-hidden"
-        onClick={(e) => e.stopPropagation()}
+        aria-hidden="true"
+        className="fixed top-[calc(5rem+env(safe-area-inset-top,0px))] left-0 right-0 bottom-0 z-20 bg-white"
+      />
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-label={editing ? $ui("Edit Exit Requirement Form") : $ui("Exit Requirement Form")}
+        tabIndex={-1}
+        className={`change-status-form fixed top-[calc(5rem+env(safe-area-inset-top,0px))] bottom-0 right-0 z-30 flex flex-col overflow-hidden border-l border-border bg-white font-display text-xs outline-none ${transitionsOn ? "transition-[left] duration-300 ease-in-out" : ""}`}
+        style={{ left: leftOffset }}
       >
-        {/* Header */}
-        <div className="px-6 py-4 bg-muted border-b border-border flex items-center justify-between flex-shrink-0">
-          <div>
-            <h3 className="text-base font-black text-foreground">
-              {editing ? $ui("Edit Exit Requirement Form") : $ui("Exit Requirement Form")}
-            </h3>
-            {(selectedEmp?.branches?.name || editing?.employees?.branches?.name) ? (
-              <p className="text-[11px] text-muted-foreground font-semibold mt-0.5">{$ui("Business Unit:")}<span className="text-primary font-bold">{selectedEmp?.branches?.name || editing?.employees?.branches?.name}</span>
-              </p>
-            ) : (
-              <p className="text-[11px] text-muted-foreground font-medium mt-0.5">{$ui("All Business Units")}</p>
-            )}
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="w-8 h-8 rounded-lg flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-slate-200 transition-colors cursor-pointer"
-          >
-            <i className="ri-close-line text-lg" />
-          </button>
+      <div className="flex items-center justify-between gap-4 px-6 sm:px-8 py-2.5 border-b border-border bg-white">
+        <div className="min-w-0">
+          <h1 className="text-base sm:text-lg font-bold text-foreground tracking-tight truncate">
+            {editing ? $ui("Edit Exit Requirement Form") : $ui("Exit Requirement Form")}
+          </h1>
+          <p className="text-[11px] text-muted-foreground font-medium mt-0.5">
+            {$ui("Business Unit:")} <span className="text-primary font-bold">{businessUnit || $ui("All Business Units")}</span>
+          </p>
         </div>
-
-        {/* Scrollable Form */}
-        <form onSubmit={onSubmit} className="flex flex-col overflow-hidden flex-1">
-          <div className="overflow-y-auto flex-1 px-6 py-5 space-y-6">
-            <ExitEmployeeSection
-              form={form}
-              onChange={handleChange}
-              results={results}
-              searching={searching}
-              onSearch={handleSearchEmployees}
-              editing={Boolean(editing)}
-              currentEmployeeName={currentEmpName}
-            />
-
-            <ExitInfoSection
-              form={form}
-              onChange={handleChange}
-              exitTypes={exitTypes}
-              reasonTypes={reasonTypes}
-              noticeValidation={noticeValidation}
-              onApplyMinDate={(d) => handleChange("last_working_day", d)}
-            />
-
-            <ExitContractSection form={form} onChange={handleChange} />
-            <ExitSeveranceSection form={form} onChange={handleChange} />
-            <ExitAttachmentSection form={form} onChange={handleChange} onUploadDocument={onUploadDocument} />
-          </div>
-
-          {/* Footer */}
-          <div className="px-6 py-3.5 bg-muted border-t border-border flex items-center justify-between flex-shrink-0">
-            <p className="text-[11px] text-muted-foreground">{$ui("Employee status will be set to")}<span className="font-bold text-rose-600">{$ui("Inactive")}</span>{$ui("upon saving")}</p>
-            <div className="flex items-center gap-2.5">
-              <button
-                type="button"
-                onClick={onClose}
-                disabled={saving}
-                className="px-4 py-2 text-xs font-bold text-foreground hover:bg-slate-200 rounded-lg transition-colors cursor-pointer"
-              >{$ui("Cancel")}</button>
-              <button
-                type="submit"
-                disabled={saving || !form.employee_id}
-                className="flex items-center gap-2 px-5 py-2 text-xs font-bold text-white rounded-lg shadow-sm transition-all cursor-pointer disabled:opacity-50"
-                style={{ background: "#253C7D" }}
-              >
-                {saving && <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />}
-                <i className="ri-check-line text-sm" />
-                {editing ? $ui("Save Changes") : $ui("Submit Exit Form")}
-              </button>
-            </div>
-          </div>
-        </form>
+        <button
+          type="button"
+          onClick={onClose}
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded border border-input bg-muted hover:bg-slate-200 text-xs font-medium text-foreground transition-colors cursor-pointer shrink-0"
+        >
+          <i className="ri-arrow-left-s-line text-sm" />
+          <span>{$ui("Back")}</span>
+        </button>
       </div>
-    </div>
+
+      <form
+        ref={formScrollRef}
+        onSubmit={onSubmit}
+        className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-white px-6 py-4 sm:px-8 sm:py-5"
+      >
+        <div className="w-full space-y-4">
+          <ExitEmployeeSection
+            form={form}
+            onChange={handleChange}
+            results={results}
+            searching={searching}
+            onSearch={handleSearchEmployees}
+            editing={Boolean(editing)}
+            currentEmployeeName={currentEmpName}
+          />
+
+          {summaryEmployee && <ChangeStatusEmployeeSummary employee={summaryEmployee} />}
+
+          <ExitInfoSection form={form} onChange={handleChange} exitTypes={exitTypes} reasonTypes={reasonTypes} noticeValidation={noticeValidation} onApplyMinDate={(d) => handleChange("last_working_day", d)} />
+
+          <ExitContractSection form={form} onChange={handleChange} />
+          <ExitSeveranceSection form={form} onChange={handleChange} />
+          <ExitAttachmentSection form={form} onChange={handleChange} onUploadDocument={onUploadDocument} />
+
+          {/* Footer Actions */}
+          <div className="pt-3 border-t border-border flex flex-wrap items-center gap-3">
+            <Button
+              type="submit"
+              size="lg"
+              disabled={saving || !form.employee_id}
+              className="min-w-[12.5rem] px-6 text-sm font-semibold shadow-sm"
+            >
+              {saving ? (
+                <>
+                  <i className="ri-loader-4-line animate-spin text-base" />
+                  <span>{$ui("Saving...")}</span>
+                </>
+              ) : (
+                <>
+                  <i className="ri-check-line text-base" />
+                  <span>{editing ? $ui("Save Changes") : $ui("Submit Exit Form")}</span>
+                </>
+              )}
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="lg"
+              onClick={onClose}
+              disabled={saving}
+              className="min-w-[12.5rem] px-6 text-sm font-semibold shadow-sm bg-muted hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700"
+            >
+              <i className="ri-close-line text-base" />
+              <span>{$ui("Cancel")}</span>
+            </Button>
+            <p className="text-[11px] text-muted-foreground sm:ml-auto">
+              {$ui("Employee status will be set to")} <span className="font-bold text-rose-600">{$ui("Inactive")}</span> {$ui("upon saving")}
+            </p>
+          </div>
+        </div>
+        </form>
+        <ScrollToTopButton scrollContainerRef={formScrollRef} position="absolute" />
+      </div>
+    </>
   );
+
+  return typeof document !== "undefined" ? createPortal(modalContent, document.body) : null;
 });

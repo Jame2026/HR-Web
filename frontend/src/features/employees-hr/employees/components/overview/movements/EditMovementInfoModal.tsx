@@ -1,8 +1,9 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
-import React, { useEffect, useId, useRef, useState } from "react";
+import React, { useLayoutEffect, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { useDeferredTransitions } from "@/hooks/useDeferredTransitions";
 import ScrollToTopButton from "@/components/ScrollToTopButton";
-import { useSidebar } from "@/components/layout/SidebarContext";
+import { SIDEBAR_BREAKPOINT, SIDEBAR_WIDTH, useSidebar } from "@/components/layout/SidebarContext";
 import { Button } from "@/shared/components/ui/button";
 import type { Employee } from "../../../types";
 import type { EmployeeMovement } from "@/features/employees-hr/status-changes/types";
@@ -31,7 +32,8 @@ export const EditMovementInfoModal: React.FC<Props> = ({
   const dialogRef = useRef<HTMLDivElement>(null);
   const formScrollRef = useRef<HTMLFormElement>(null);
   const { collapsed } = useSidebar();
-  const [isMobile, setIsMobile] = useState(window.innerWidth < 1024);
+  const [isMobile, setIsMobile] = useState(window.innerWidth < SIDEBAR_BREAKPOINT);
+  const transitionsOn = useDeferredTransitions();
   const form = useEditMovementForm({
     open,
     employee,
@@ -41,12 +43,14 @@ export const EditMovementInfoModal: React.FC<Props> = ({
   });
 
   useEffect(() => {
-    const handleResize = () => setIsMobile(window.innerWidth < 1024);
+    const handleResize = () => setIsMobile(window.innerWidth < SIDEBAR_BREAKPOINT);
     window.addEventListener("resize", handleResize);
     return () => window.removeEventListener("resize", handleResize);
   }, []);
 
-  useEffect(() => {
+
+  // A layout effect locks the page before the panel's first paint; see the Exit shell.
+  useLayoutEffect(() => {
     if (!open) return;
 
     const body = document.body;
@@ -72,16 +76,22 @@ export const EditMovementInfoModal: React.FC<Props> = ({
 
   if (!open) return null;
 
-  const leftOffset = isMobile ? 0 : (collapsed ? 64 : 260);
+  const leftOffset = isMobile ? 0 : (collapsed ? SIDEBAR_WIDTH.collapsed : SIDEBAR_WIDTH.expanded);
 
   const modalContent = (
-    <div
-      ref={dialogRef}
+    <>
+      {/* Covers the whole page area below the global bar, so no page content can show through. */}
+      <div
+        aria-hidden="true"
+        className="fixed top-[calc(5rem+env(safe-area-inset-top,0px))] left-0 right-0 bottom-0 z-20 bg-white"
+      />
+      <div
+        ref={dialogRef}
       role="dialog"
       aria-modal="true"
       aria-labelledby={titleId}
       tabIndex={-1}
-      className="change-status-form fixed top-[calc(5rem+env(safe-area-inset-top,0px))] bottom-0 right-0 z-30 flex flex-col overflow-hidden border-l border-border bg-white font-display text-xs outline-none animate-fullscreen-cover transition-[left] duration-300 ease-in-out"
+      className={`change-status-form fixed top-[calc(5rem+env(safe-area-inset-top,0px))] bottom-0 right-0 z-30 flex flex-col overflow-hidden border-l border-border bg-white font-display text-xs outline-none ${transitionsOn ? "transition-[left] duration-300 ease-in-out" : ""}`}
       style={{ left: leftOffset }}
     >
       <div className="flex items-center justify-between px-6 sm:px-8 py-2.5 border-b border-border bg-white">
@@ -97,7 +107,7 @@ export const EditMovementInfoModal: React.FC<Props> = ({
       </div>
 
       <form ref={formScrollRef} onSubmit={form.handleSubmit} className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-white px-6 py-4 sm:px-8 sm:py-5">
-        <div className="mx-auto w-full max-w-7xl space-y-4">
+        <div className="w-full space-y-4">
           {form.errorMsg && (
             <div role="alert" className="p-3 text-xs font-medium text-rose-700 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 rounded-md flex items-center gap-2">
               <i className="ri-error-warning-line text-base shrink-0" />
@@ -240,8 +250,9 @@ export const EditMovementInfoModal: React.FC<Props> = ({
           </div>
         </div>
       </form>
-      <ScrollToTopButton scrollContainerRef={formScrollRef} position="absolute" />
-    </div>
+        <ScrollToTopButton scrollContainerRef={formScrollRef} position="absolute" />
+      </div>
+    </>
   );
 
   return typeof document !== "undefined" ? createPortal(modalContent, document.body) : null;

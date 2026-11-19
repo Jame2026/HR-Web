@@ -1,3 +1,4 @@
+import extra5 from '@fluentui/svg-icons/icons/add_20_regular.svg?url';
 import extra4 from '@fluentui/svg-icons/icons/arrow_upload_20_regular.svg?url';
 import extra3 from '@fluentui/svg-icons/icons/more_horizontal_20_regular.svg?url';
 import extra2 from '@fluentui/svg-icons/icons/arrow_sort_20_regular.svg?url';
@@ -72,6 +73,7 @@ import type { HTMLAttributes } from 'react';
 import { cn } from '@/lib/utils';
 
 const artwork: Record<string, string> = {
+  'ri-add-line': extra5,
   'ri-upload-line': extra4,
   'ri-more-line': extra3,
   'ri-sort-line': extra2,

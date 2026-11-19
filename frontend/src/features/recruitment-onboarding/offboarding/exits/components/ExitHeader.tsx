@@ -36,12 +36,8 @@ export const ExitHeader = memo(function ExitHeader({
 
       <div className="flex shrink-0 items-center gap-2">
         {(canManage || canCreateExit) && (
-          <Button
-            type="button"
-            size="lg"
-            onClick={onRecord}
-            className="min-w-[12.5rem] px-6 text-sm font-semibold shadow-sm"
-          >
+          <Button type="button" onClick={onRecord}>
+            <AppIcon className="ri-add-line size-4" />
             {$ui("Exits")}
           </Button>
         )}

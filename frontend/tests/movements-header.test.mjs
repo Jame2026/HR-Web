@@ -4,8 +4,11 @@ import test from 'node:test';
 
 const source = await readFile(new URL('../src/features/employees-hr/status-changes/components/MovementsHeader.tsx', import.meta.url), 'utf8');
 
-test('Change Status is a large primary action that directly opens create', () => {
-  assert.match(source, /<Button[\s\S]*size="lg"[\s\S]*onClick=\{onOpenRecordModal\}[\s\S]*min-w-\[12\.5rem\][^\n]*text-sm font-semibold/);
+test('Change Status primary action matches the Add Employee button and directly opens create', () => {
+  assert.match(source, /<Button type="button" onClick=\{onOpenRecordModal\}>/);
+  assert.match(source, /<AppIcon className="ri-add-line size-4" \/>/);
+  assert.doesNotMatch(source, /size="lg"/);
+  assert.doesNotMatch(source, /min-w-\[12\.5rem\]|text-sm font-semibold shadow-sm/);
   assert.match(source, /\{\$ui\("Change Status"\)\}/);
   assert.doesNotMatch(source, /\{\$ui\("Change Statuses"\)\}/);
   assert.doesNotMatch(source, /Create New Change Status|showDropdown/);

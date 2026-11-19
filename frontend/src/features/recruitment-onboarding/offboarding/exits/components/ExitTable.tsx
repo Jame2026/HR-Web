@@ -80,23 +80,23 @@ export const ExitTable = memo(function ExitTable({
 
   return (
     <div className="w-full overflow-x-auto bg-white border-t border-border">
-      <table className="w-full text-left text-xs border-collapse">
-        <thead className="bg-white border-b border-border text-foreground font-semibold">
+      <table className="w-full min-w-[2000px] text-left text-sm border-collapse">
+        <thead className="bg-muted border-b border-border text-foreground font-semibold whitespace-nowrap text-sm">
           <tr>
-            <th className="py-2.5 px-2 w-12 text-center text-muted-foreground font-medium">{$ui("No.")}</th>
-            <th className="py-2.5 px-3 min-w-[120px] select-none">{$ui("Effective Date")}</th>
-            <th className="py-2.5 px-3 min-w-[120px] select-none">{$ui("Exit Type")}</th>
-            <th className="py-2.5 px-3 min-w-[180px] select-none">{$ui("Employee")}</th>
-            <th className="py-2.5 px-3 min-w-[140px] select-none">{$ui("Position")}</th>
-            <th className="py-2.5 px-3 min-w-[120px] select-none">{$ui("Division")}</th>
-            <th className="py-2.5 px-3 min-w-[150px] select-none">{$ui("Department")}</th>
-            <th className="py-2.5 px-3 min-w-[150px] select-none">{$ui("Contract Type")}</th>
-            <th className="py-2.5 px-3 min-w-[120px] select-none">{$ui("Rate")}</th>
-            <th className="py-2.5 px-3 min-w-[160px] select-none">{$ui("Reason")}</th>
-            <th className="py-2.5 px-3 min-w-[80px] select-none">{$ui("Pay Info")}</th>
-            <th className="py-2.5 px-3 min-w-[90px] select-none">{$ui("Status")}</th>
-            <th className="py-2.5 px-3 text-center w-14">
-              <i className="ri-settings-3-line text-muted-foreground text-sm" />
+            <th className="py-3.5 px-3 w-12 text-center text-muted-foreground font-medium">{$ui("No.")}</th>
+            <th className="py-3.5 px-4 min-w-[120px] select-none">{$ui("Effective Date")}</th>
+            <th className="py-3.5 px-4 min-w-[120px] select-none">{$ui("Exit Type")}</th>
+            <th className="py-3.5 px-4 min-w-[180px] select-none">{$ui("Employee")}</th>
+            <th className="py-3.5 px-4 min-w-[140px] select-none">{$ui("Position")}</th>
+            <th className="py-3.5 px-4 min-w-[120px] select-none">{$ui("Division")}</th>
+            <th className="py-3.5 px-4 min-w-[150px] select-none">{$ui("Department")}</th>
+            <th className="py-3.5 px-4 min-w-[150px] select-none">{$ui("Contract Type")}</th>
+            <th className="py-3.5 px-4 min-w-[120px] select-none">{$ui("Rate")}</th>
+            <th className="py-3.5 px-4 min-w-[160px] select-none">{$ui("Reason")}</th>
+            <th className="py-3.5 px-4 min-w-[80px] select-none">{$ui("Pay Info")}</th>
+            <th className="py-3.5 px-4 min-w-[90px] select-none">{$ui("Status")}</th>
+            <th className="py-3.5 px-4 text-center w-14">
+              <i className="ri-settings-3-line text-muted-foreground text-base" />
             </th>
           </tr>
         </thead>

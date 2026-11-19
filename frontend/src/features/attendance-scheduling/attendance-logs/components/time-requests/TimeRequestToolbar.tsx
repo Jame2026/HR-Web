@@ -1,11 +1,20 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { uiText as appUiText } from "@/i18n/ui-text";
-import { memo } from "react";
+import { memo, useState } from "react";
 import type { TimeRequest, WorkLocation } from "../../types";
 import { exportTimeRequestsXLSX } from "../../exports";
 import { toast } from "@/components/Toast";
+import { AppIcon } from "@/shared/components/ui/app-icon";
+import { Button } from "@/shared/components/ui/button";
+import { FilterToolbar } from "@/shared/components/ui/filter-toolbar";
+import { FilterFlyoutMenu } from "../filters/FilterFlyoutMenu";
 import { TimeRequestListFilters } from "./TimeRequestListFilters";
-import type { TimeRequestListFilterValue } from "./timeRequestFilters";
+import { useTimeRequestFilterOptions } from "./useTimeRequestFilterOptions";
+import {
+  INITIAL_TIME_REQUEST_FILTERS,
+  countActiveTimeRequestFilters,
+  type TimeRequestListFilterValue,
+} from "./timeRequestFilters";
 
 interface TimeRequestToolbarProps {
   searchQuery: string;
@@ -47,6 +56,25 @@ export const TimeRequestToolbar = memo(function TimeRequestToolbar({
   employeeLevels,
 }: TimeRequestToolbarProps) {
   const $ui = useAppUiText();
+  const [showFilters, setShowFilters] = useState(false);
+  const options = useTimeRequestFilterOptions(requests, {
+    branches,
+    workLocations,
+    divisions,
+    departments,
+    positions,
+    employeeTypes,
+    employeeLevels,
+  });
+
+  const activeFilterCount = countActiveTimeRequestFilters(listFilters);
+  const isFiltered = Boolean(searchQuery) || activeFilterCount > 0;
+
+  const clearFilters = () => {
+    onSearchChange("");
+    onFilterChange(INITIAL_TIME_REQUEST_FILTERS);
+  };
+
   const handleExport = async () => {
     if (sortedRequests.length === 0) {
       return toast(appUiText("No Data"), appUiText("There are no time requests to export."), "info");
@@ -60,61 +88,86 @@ export const TimeRequestToolbar = memo(function TimeRequestToolbar({
   };
 
   return (
-    <div className="bg-white border border-border rounded-2xl p-4 shadow-2xs flex flex-col xl:flex-row xl:items-center justify-between gap-3">
-      <div className="flex items-center gap-2">
-        <div className="flex items-center">
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => onSearchChange(e.target.value)}
-            placeholder={$ui("Search...")}
-            className="w-56 sm:w-64 px-3.5 py-2 bg-white border border-r-0 border-border rounded-l-xl text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary"
+    <section aria-label={$ui("Time Requests")} className="rounded-xl border border-border bg-card shadow-sm">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-4 sm:px-5">
+        <h2 className="text-sm font-semibold text-foreground">{$ui("Time Requests")}</h2>
+        <span className="text-xs font-medium text-muted-foreground tabular-nums">
+          {$ui(sortedRequests.length === 1 ? "{{value0}} request" : "{{value0}} requests", { value0: sortedRequests.length.toLocaleString() })}
+        </span>
+      </div>
+
+      <FilterToolbar
+        className="border-b-0"
+        searchValue={searchQuery}
+        onSearchChange={onSearchChange}
+        searchPlaceholder={$ui("Search employee or reason...")}
+        searchAriaLabel={$ui("Search employee or reason...")}
+        actions={<>
+          <Button
+            type="button"
+            variant={showFilters ? "secondary" : "outline"}
+            size="sm"
+            onClick={() => setShowFilters((open) => !open)}
+            aria-expanded={showFilters}
+            aria-controls="time-request-filters"
+          >
+            <AppIcon className="ri-filter-3-line size-4" />
+            {$ui("Filters")}
+            {activeFilterCount > 0 && <span className="rounded bg-primary/10 px-1.5 text-primary tabular-nums">{activeFilterCount}</span>}
+          </Button>
+          <Button type="button" variant="outline" size="sm" onClick={handleExport}>
+            <i className="ri-download-line text-sm" aria-hidden="true" />
+            {$ui("Export")}
+          </Button>
+          {selectedCount > 0 && canDelete && (
+            <Button type="button" variant="destructive" size="sm" onClick={onBulkDelete} disabled={isActioningBulkDelete}>
+              <AppIcon className="ri-delete-bin-6-line size-4" />
+              {isActioningBulkDelete
+                ? $ui("Deleting...")
+                : $ui("Delete ({{value0}})", { value0: selectedCount })}
+            </Button>
+          )}
+        </>}
+        quickFilters={<>
+          <TimeRequestListFilters
+            value={listFilters}
+            onChange={onFilterChange}
+            statusOptions={options.statusOptions}
           />
-          <button
-            type="button"
-            className="px-3.5 py-2 bg-primary hover:bg-[#1a2d61] text-primary-foreground rounded-r-xl text-xs flex items-center justify-center cursor-pointer transition-colors shadow-2xs"
-            title={$ui("Search")}
-          >
-            <i className="ri-search-line text-sm" />
-          </button>
-        </div>
-        <button
-          type="button"
-          onClick={handleExport}
-          className="w-10 h-10 inline-flex items-center justify-center rounded-md border border-blue-500 bg-white text-blue-600 hover:bg-blue-50 dark:bg-slate-800 dark:hover:bg-slate-700 transition-colors cursor-pointer"
-          title={$ui("Export filtered time requests to Excel (.xlsx)")}
-          aria-label={$ui("Export to Excel")}
-        >
-          <i className="ri-download-cloud-2-line text-lg" />
-        </button>
-      </div>
-
-      <div className="flex items-center gap-2 self-start xl:self-auto flex-wrap">
-        <TimeRequestListFilters
-          requests={requests}
-          value={listFilters}
-          onChange={onFilterChange}
-          branches={branches}
-          workLocations={workLocations}
-          divisions={divisions}
-          departments={departments}
-          positions={positions}
-          employeeTypes={employeeTypes}
-          employeeLevels={employeeLevels}
-        />
-
-        {selectedCount > 0 && canDelete && (
-          <button
-            type="button"
-            onClick={onBulkDelete}
-            disabled={isActioningBulkDelete}
-            className="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold disabled:opacity-50 cursor-pointer"
-          >
-            <i className="ri-delete-bin-line mr-1" />
-            {isActioningBulkDelete ? $ui("Deleting...") : $ui("Delete ({{value0}})", { value0: (selectedCount) })}
-          </button>
-        )}
-      </div>
-    </div>
+          {isFiltered && (
+            <Button type="button" variant="ghost" size="sm" onClick={clearFilters} className="text-muted-foreground">
+              {$ui("Clear Filters")}
+            </Button>
+          )}
+        </>}
+        advancedOpen={showFilters}
+        advancedId="time-request-filters"
+        advancedFilters={
+          <FilterFlyoutMenu
+            filterBranch={listFilters.employee?.branch || ""}
+            setFilterBranch={(branch) => onFilterChange({ ...listFilters, employee: { ...listFilters.employee, branch } })}
+            filterWorkLocation={listFilters.employee?.workLocation || "all"}
+            setFilterWorkLocation={(workLocation) => onFilterChange({ ...listFilters, employee: { ...listFilters.employee, workLocation } })}
+            filterDivision={listFilters.employee?.division || "all"}
+            setFilterDivision={(division) => onFilterChange({ ...listFilters, employee: { ...listFilters.employee, division } })}
+            filterDepartment={listFilters.employee?.department || "all"}
+            setFilterDepartment={(department) => onFilterChange({ ...listFilters, employee: { ...listFilters.employee, department } })}
+            filterRole={listFilters.employee?.role || "all"}
+            setFilterRole={(role) => onFilterChange({ ...listFilters, employee: { ...listFilters.employee, role } })}
+            filterEmploymentType={listFilters.employee?.employmentType || "all"}
+            setFilterEmploymentType={(employmentType) => onFilterChange({ ...listFilters, employee: { ...listFilters.employee, employmentType } })}
+            filterEmployeeLevel={listFilters.employee?.employeeLevel || ""}
+            setFilterEmployeeLevel={(employeeLevel) => onFilterChange({ ...listFilters, employee: { ...listFilters.employee, employeeLevel } })}
+            branches={options.branches}
+            workLocations={options.workLocations}
+            divisions={options.divisions}
+            depts={options.departments}
+            positions={options.positions}
+            employeeTypes={options.employeeTypes}
+            employeeLevels={options.employeeLevels}
+          />
+        }
+      />
+    </section>
   );
 });

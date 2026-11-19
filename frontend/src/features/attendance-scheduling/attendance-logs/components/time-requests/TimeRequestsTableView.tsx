@@ -161,7 +161,7 @@ export function TimeRequestsTableView(props: Readonly<TimeRequestsTableViewProps
         branches={props.branches} workLocations={props.workLocations}
         divisions={props.divisions} departments={props.departments} positions={props.positions} employeeTypes={props.employeeTypes} employeeLevels={props.employeeLevels}
       />
-      <div className="bg-white rounded-2xl border border-border shadow-2xs overflow-hidden">
+      <div className="overflow-hidden rounded-xl border border-border bg-card shadow-sm">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs border-collapse">
             <TimeRequestTableHeader sortField={sortField} sortOrder={sortOrder} onSort={handleSort} />

@@ -3,27 +3,30 @@ import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 
 const read = path => readFile(new URL(path, import.meta.url), 'utf8');
-const [modal, styles, index] = await Promise.all([
+const [modal, index] = await Promise.all([
   read('../src/features/employees-hr/employees/components/CreateChangeStatusModal.tsx'),
-  read('../src/styles/change-status-form.css'),
   read('../src/index.css'),
 ]);
 
 test('Change Status uses the primary Poppins display font', () => {
   assert.match(modal, /change-status-form[\s\S]*font-display/);
-  assert.match(index, /@import "\.\/styles\/change-status-form\.css"/);
 });
 
-test('Change Status enlarges native and searchable controls without global leakage', () => {
-  assert.match(styles, /\.change-status-form :is\(/);
-  assert.match(styles, /button\[aria-haspopup="listbox"\]/);
-  assert.match(styles, /\.change-status-form label \{/);
-  assert.match(styles, /\.change-status-form h3\.uppercase \{/);
-  assert.match(styles, /min-height: (?:36px|45px|44px|46px|2\.5rem|1\.75rem)/);
-  assert.match(styles, /font-size: 0\.875rem/);
-  assert.match(styles, /@media \(pointer: coarse\)/);
-  assert.match(styles, /min-height: (?:36px|46px|2\.75rem|2\.25rem)/);
-  assert.match(styles, /\.change-status-form textarea/);
-  assert.match(styles, /\.change-status-form \[data-ui="rate-item-table"\] td/);
-  assert.doesNotMatch(styles, /^input|^select|^textarea/m);
+test('Change Status control sizing is promoted to the global form baseline', () => {
+  assert.doesNotMatch(index, /@import "\.\/styles\/change-status-form\.css"/);
+  assert.match(index, /input:where\(:not\(/);
+  assert.match(index, /button:where\(\[aria-haspopup="listbox"\]\)/);
+  assert.match(index, /font-size: 0\.875rem/);
+  assert.match(index, /min-height: 36px/);
+  assert.match(index, /border-radius: 6px/);
+  assert.match(index, /padding-left: 14px/);
+  assert.match(index, /@media \(pointer: coarse\)/);
+  assert.match(index, /textarea \{[\s\S]*?min-height: 5rem/);
+  assert.match(index, /\[data-ui="rate-item-table"\] td/);
+  assert.match(index, /h3:where\(\.uppercase\)/);
+});
+
+test('Global form baseline stays overridable by field utilities', () => {
+  assert.doesNotMatch(index, /\.change-status-form :is\(/);
+  assert.match(index, /select:not\(\[class\*="h-"\]\):not\(\[class\*="py-"\]\)/);
 });

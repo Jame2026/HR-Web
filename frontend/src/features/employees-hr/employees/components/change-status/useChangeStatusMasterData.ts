@@ -121,15 +121,18 @@ export function useChangeStatusMasterData({
   }, []);
 
   useEffect(() => {
+    if (isOpen && branches.length > 0) setBuList(branches);
+  }, [isOpen, branches]);
+
+  useEffect(() => {
     if (!isOpen) return;
-    if (branches && branches.length > 0) setBuList(branches);
     reloadBranches();
     reloadDivisions();
     reloadDepartments();
     reloadPositions();
     reloadEmployeeLevels();
     reloadWorkLocations();
-  }, [isOpen, branches, reloadBranches, reloadDivisions, reloadDepartments, reloadPositions, reloadEmployeeLevels, reloadWorkLocations]);
+  }, [isOpen, reloadBranches, reloadDivisions, reloadDepartments, reloadPositions, reloadEmployeeLevels, reloadWorkLocations]);
 
   const allBuOptions = useMemo(() => buildBuOptions(buList, employees), [buList, employees]);
   const allDivisionOptions = useMemo(() => buildDivisionOptions(divisions, dbDivisions, employees, selectedEmployee, division), [divisions, dbDivisions, employees, selectedEmployee, division]);

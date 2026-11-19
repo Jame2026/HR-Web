@@ -1,6 +1,7 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import { Button } from "@/shared/components/ui/button";
+import { AppIcon } from "@/shared/components/ui/app-icon";
 
 interface ComplaintHeaderProps {
   onNew: () => void;
@@ -20,12 +21,8 @@ export const ComplaintHeader = memo(function ComplaintHeader({
       </h1>
 
       {canManage && (
-        <Button
-          type="button"
-          size="lg"
-          onClick={onNew}
-          className="min-w-[12.5rem] px-6 text-sm font-semibold shadow-sm"
-        >
+        <Button type="button" onClick={onNew}>
+          <AppIcon className="ri-add-line size-4" />
           {$ui("Complaints/Suggestions")}
         </Button>
       )}

@@ -14,6 +14,9 @@ test("all scroll-to-top entry points use the shared control", async () => {
 
   assert.match(layout, /import ScrollToTopButton/);
   assert.equal((layout.match(/<ScrollToTopButton\s*\/>/g) || []).length, 1);
+  // The floating control is not shown on the employee directory page.
+  assert.match(layout, /const showScrollToTop = location\.pathname !== "\/employees";/);
+  assert.match(layout, /\{showScrollToTop && <ScrollToTopButton \/>\}/);
   assert.match(employeeEditor, /<ScrollToTopButton scrollContainerRef=\{formScrollRef\} position="absolute" \/>/);
   assert.match(employeeEditor, /z-30/);
   assert.doesNotMatch(missionPage, /ViewMissionScrollTop|Scroll To Top Button/);

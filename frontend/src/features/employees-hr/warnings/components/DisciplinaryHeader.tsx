@@ -31,12 +31,8 @@ export const DisciplinaryHeader = memo(function DisciplinaryHeader({
 
       <div className="flex shrink-0 items-center gap-2">
         {canManage && (
-          <Button
-            type="button"
-            size="lg"
-            onClick={onOpenCreateModal}
-            className="min-w-[12.5rem] px-6 text-sm font-semibold shadow-sm"
-          >
+          <Button type="button" onClick={onOpenCreateModal}>
+            <AppIcon className="ri-add-line size-4" />
             {$ui("Warnings")}
           </Button>
         )}

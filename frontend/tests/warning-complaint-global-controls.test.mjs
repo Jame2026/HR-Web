@@ -14,6 +14,9 @@ const [warningHeader, warningFilters, warningDate, warningPage, complaintHeader,
 ]);
 
 test('Warning uses direct create and a separate permission-gated settings menu', () => {
+  assert.match(warningHeader, /<Button type="button" onClick=\{onOpenCreateModal\}>/);
+  assert.match(warningHeader, /<AppIcon className="ri-add-line size-4" \/>/);
+  assert.doesNotMatch(warningHeader, /size="lg"/);
   assert.match(warningHeader, /onClick=\{onOpenCreateModal\}/);
   assert.match(warningHeader, /aria-label=\{\$ui\("More Warning actions"\)\}/);
   assert.match(warningHeader, /<Link to="\/warnings\/settings">/);
@@ -23,6 +26,9 @@ test('Warning uses direct create and a separate permission-gated settings menu',
 });
 
 test('Complaint uses a direct primary create action without an empty dropdown', () => {
+  assert.match(complaintHeader, /<Button type="button" onClick=\{onNew\}>/);
+  assert.match(complaintHeader, /<AppIcon className="ri-add-line size-4" \/>/);
+  assert.doesNotMatch(complaintHeader, /size="lg"/);
   assert.match(complaintHeader, /<Button[\s\S]*onClick=\{onNew\}/);
   assert.match(complaintHeader, /\{canManage && \(/);
   assert.doesNotMatch(complaintHeader, /DropdownMenu|showDropdown|Create New Complaint/);

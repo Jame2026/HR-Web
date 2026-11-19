@@ -63,6 +63,21 @@ export function hasActiveEmployeeFilters(employee?: EmployeeFilters | null): boo
   );
 }
 
+export function countActiveTimeRequestFilters(value: TimeRequestListFilterValue): number {
+  const employee = value.employee || EMPTY_EMPLOYEE_FILTERS;
+  return [
+    value.datePreset !== "all" || Boolean(value.dateRange),
+    (value.statuses?.length ?? 0) > 0,
+    employee.branch && employee.branch !== "all",
+    employee.workLocation && employee.workLocation !== "all",
+    employee.division && employee.division !== "all",
+    employee.department && employee.department !== "all",
+    employee.role && employee.role !== "all",
+    employee.employmentType && employee.employmentType !== "all",
+    employee.employeeLevel && employee.employeeLevel !== "all",
+  ].filter(Boolean).length;
+}
+
 export function getTimeRequestDateRange(
   preset: TimeRequestDatePreset,
   today = todayYMD(),

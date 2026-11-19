@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { cn } from "@/lib/utils";
 import { AppIcon } from "./app-icon";
 import { Input } from "./input";
 
@@ -14,6 +15,7 @@ interface FilterToolbarProps {
   advancedFilters?: ReactNode;
   advancedOpen?: boolean;
   advancedId?: string;
+  className?: string;
 }
 
 export function FilterToolbar({
@@ -26,9 +28,10 @@ export function FilterToolbar({
   advancedFilters,
   advancedOpen = false,
   advancedId,
+  className,
 }: FilterToolbarProps) {
   return (
-    <div data-ui="filter-toolbar" className="space-y-4 border-b border-border p-4 sm:p-5">
+    <div data-ui="filter-toolbar" className={cn("space-y-4 border-b border-border p-4 sm:p-5", className)}>
       <div data-ui="filter-toolbar-primary" className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="relative w-full lg:max-w-sm">
           <AppIcon aria-hidden="true" className="ri-search-line pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />

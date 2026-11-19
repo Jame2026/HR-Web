@@ -4,6 +4,7 @@ import type { EmployeeFormState } from "../../types";
 import { exportEmployeeFormPdf, exportEmployeeFormWord } from "../../exports/exportEmployeeForm";
 import { toast } from "@/components/Toast";
 import { downloadEmployeeFormXlsx } from "../../exports/exportEmployeeFormXlsx";
+import { fetchAllMovements } from "@/features/employees-hr/status-changes/services/movementService";
 
 interface AddEmployeeExportMenuProps {
   form: EmployeeFormState;
@@ -35,10 +36,16 @@ export const AddEmployeeExportMenu: React.FC<AddEmployeeExportMenuProps> = memo(
       }
     };
 
-    const handleExcel = () => {
+    const handleExcel = async () => {
       setIsOpen(false);
       try {
-        downloadEmployeeFormXlsx([form], `Employee_Form_${(form.employee_code || form.full_name || "Employee").replace(/[^\p{L}\p{N}_-]/gu, "_")}.xlsx`);
+        const employeeId = (form as any).id;
+        const movements = employeeId || form.employee_code ? await fetchAllMovements().catch(() => []) : [];
+        const source = {
+          ...form,
+          employee_movements: movements.filter(movement => movement.employee_id === employeeId || (form.employee_code && (movement.employees as any)?.employee_code === form.employee_code)),
+        };
+        downloadEmployeeFormXlsx([source], `Employee_Form_${(form.employee_code || form.full_name || "Employee").replace(/[^\p{L}\p{N}_-]/gu, "_")}.xlsx`);
       } catch {
         toast($ui("Export Error"), $ui("Export Failed"), "error");
       }

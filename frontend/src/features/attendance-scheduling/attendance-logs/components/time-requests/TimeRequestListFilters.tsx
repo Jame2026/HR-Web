@@ -1,50 +1,30 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import type { TimeRequest, WorkLocation } from "../../types";
+import { AppIcon } from "@/shared/components/ui/app-icon";
+import { Button } from "@/shared/components/ui/button";
 import { formatYMDToDMY } from "../../hooks/attendanceDateRangeUtils";
-import { FilterFlyoutMenu } from "../filters/FilterFlyoutMenu";
 import {
-  INITIAL_TIME_REQUEST_FILTERS,
   TIME_REQUEST_DATE_PRESETS,
   getTimeRequestDateRange,
-  hasActiveEmployeeFilters,
   type TimeRequestDatePreset,
   type TimeRequestListFilterValue,
   type TimeRequestStatus,
 } from "./timeRequestFilters";
 
 interface Props {
-  requests: TimeRequest[];
   value: TimeRequestListFilterValue;
   onChange: (value: TimeRequestListFilterValue) => void;
-  branches?: { id: string; name: string }[];
-  workLocations?: WorkLocation[];
-  divisions?: string[];
-  departments?: string[];
-  positions?: string[];
-  employeeTypes?: string[];
-  employeeLevels?: string[];
+  statusOptions: { value: TimeRequestStatus; label: string }[];
 }
 
-const pillBaseClass = "px-3 py-1 rounded-full border text-xs font-medium flex items-center gap-1.5 transition-all cursor-pointer select-none";
-const pillActiveClass = "border-primary bg-primary text-primary-foreground shadow-xs";
-const pillInactiveClass = "border-primary/40 text-primary bg-white hover:bg-primary/5";
-const panelClass = "absolute right-0 top-full mt-1.5 z-50 overflow-y-auto rounded-xl border border-border bg-white shadow-xl text-xs text-foreground animate-in fade-in zoom-in-95 duration-100";
-const applyClass = "rounded-md bg-primary hover:bg-[#1a2d61] px-3 py-1.5 text-xs font-semibold text-primary-foreground cursor-pointer";
-const cancelClass = "rounded-md border border-border px-3 py-1.5 text-xs hover:bg-accent cursor-pointer";
+const chipClassName =
+  "flex h-9 items-center gap-1.5 rounded-md border px-3 text-xs font-medium shadow-sm transition-colors cursor-pointer";
+const chipActiveClassName = "border-primary bg-primary text-primary-foreground";
+const chipInactiveClassName = "border-input bg-card text-foreground hover:bg-accent hover:text-accent-foreground";
+const panelClass =
+  "absolute right-0 top-full z-50 mt-1.5 overflow-y-auto rounded-xl border border-border bg-card shadow-xl text-xs text-foreground animate-in fade-in zoom-in-95 duration-100";
 
-export function TimeRequestListFilters({
-  requests,
-  value,
-  onChange,
-  branches,
-  workLocations,
-  divisions,
-  departments,
-  positions,
-  employeeTypes,
-  employeeLevels,
-}: Readonly<Props>) {
+export function TimeRequestListFilters({ value, onChange, statusOptions }: Readonly<Props>) {
   const $ui = useAppUiText();
   const [open, setOpen] = useState<"date" | "status" | null>(null);
   const [draftPreset, setDraftPreset] = useState<TimeRequestDatePreset>("all");
@@ -55,100 +35,20 @@ export function TimeRequestListFilters({
   const containerRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDialogElement>(null);
 
-  const statusOptions = useMemo(() => {
-    const options: { value: TimeRequestStatus; label: string }[] = [
-      { value: "pending", label: "Pending" },
-      { value: "approved", label: "Approved" },
-      { value: "rejected", label: "Rejected" },
-    ];
-    if (requests.some((request) => request.status === "cancelled")) {
-      options.push({ value: "cancelled", label: "Cancelled" });
-    }
-    return options;
-  }, [requests]);
-
-  const effectiveBranches = useMemo(() => {
-    const map = new Map<string, string>();
-    if (branches && branches.length > 0) {
-      branches.forEach((b) => map.set(b.id, b.name));
-    }
-    requests.forEach((r) => {
-      if (r.branches?.id && r.branches?.name) map.set(r.branches.id, r.branches.name);
-      if (r.employees?.branches?.id && r.employees?.branches?.name) map.set(r.employees.branches.id, r.employees.branches.name);
-    });
-    return Array.from(map.entries()).map(([id, name]) => ({ id, name }));
-  }, [branches, requests]);
-
-  const effectiveWorkLocations = useMemo(() => {
-    const map = new Map<string, WorkLocation>();
-    if (workLocations && workLocations.length > 0) {
-      workLocations.forEach((w) => map.set(w.id, w));
-    }
-    requests.forEach((r) => {
-      if (r.work_locations?.id && r.work_locations?.name) {
-        map.set(r.work_locations.id, {
-          id: r.work_locations.id,
-          name: r.work_locations.name,
-          branch_id: r.branch_id || "",
-          is_default: false,
-        });
-      }
-    });
-    return Array.from(map.values());
-  }, [workLocations, requests]);
-
-  const effectiveDivisions = useMemo(() => {
-    const set = new Set<string>(divisions || []);
-    requests.forEach((r) => {
-      if (r.employees?.division) set.add(r.employees.division.trim());
-    });
-    return Array.from(set).filter(Boolean);
-  }, [divisions, requests]);
-
-  const effectiveDepts = useMemo(() => {
-    const set = new Set<string>(departments || []);
-    requests.forEach((r) => {
-      if (r.employees?.department) set.add(r.employees.department.trim());
-    });
-    return Array.from(set).filter(Boolean);
-  }, [departments, requests]);
-
-  const effectivePositions = useMemo(() => {
-    const set = new Set<string>(positions || []);
-    requests.forEach((r) => {
-      const pos = r.employees?.role || r.employees?.position;
-      if (pos) set.add(pos.trim());
-    });
-    return Array.from(set).filter(Boolean);
-  }, [positions, requests]);
-
-  const effectiveTypes = useMemo(() => {
-    const set = new Set<string>(employeeTypes || []);
-    requests.forEach((r) => {
-      const t = r.employees?.employment_type || r.employees?.contract_type;
-      if (t) set.add(t.trim());
-    });
-    return Array.from(set).filter(Boolean);
-  }, [employeeTypes, requests]);
-
-  const effectiveLevels = useMemo(() => {
-    return employeeLevels || [];
-  }, [employeeLevels]);
-
   const allStatusesSelected = statusOptions.every((option) => draftStatuses.includes(option.value));
 
   const dateLabel = useMemo(() => {
     if (value.dateRange) {
       return `${formatYMDToDMY(value.dateRange.start)} - ${formatYMDToDMY(value.dateRange.end)}`;
     }
-    const foundPreset = TIME_REQUEST_DATE_PRESETS.find((p) => p.id === value.datePreset);
+    const foundPreset = TIME_REQUEST_DATE_PRESETS.find((preset) => preset.id === value.datePreset);
     return foundPreset?.label || "All Date";
   }, [value.dateRange, value.datePreset]);
 
   const statusLabel = useMemo(() => {
     if (!value.statuses || value.statuses.length === 0) return "Status";
     if (value.statuses.length === 1) {
-      const single = statusOptions.find((o) => o.value === value.statuses![0]);
+      const single = statusOptions.find((option) => option.value === value.statuses![0]);
       return single?.label || "Status";
     }
     return `Status (${value.statuses.length})`;
@@ -156,8 +56,6 @@ export function TimeRequestListFilters({
 
   const isDateActive = value.datePreset !== "all" || value.dateRange !== null;
   const isStatusActive = value.statuses !== null && value.statuses.length > 0;
-  const isEmployeeActive = hasActiveEmployeeFilters(value.employee);
-  const isFiltered = isDateActive || isStatusActive || isEmployeeActive;
 
   useLayoutEffect(() => {
     if (!open) return;
@@ -214,13 +112,8 @@ export function TimeRequestListFilters({
     }
   };
 
-  const handleResetAll = () => {
-    onChange(INITIAL_TIME_REQUEST_FILTERS);
-  };
-
   return (
     <div className="flex flex-wrap items-center gap-2" ref={containerRef}>
-      {/* 1. Date Filter */}
       <div className="relative">
         <button
           type="button"
@@ -228,11 +121,11 @@ export function TimeRequestListFilters({
           aria-haspopup="dialog"
           aria-expanded={open === "date"}
           onClick={() => toggleMenu("date")}
-          className={`${pillBaseClass} ${open === "date" || isDateActive ? pillActiveClass : pillInactiveClass}`}
+          className={`${chipClassName} ${open === "date" || isDateActive ? chipActiveClassName : chipInactiveClassName}`}
         >
-          <i className="ri-calendar-line text-xs" />
-          <span>{$ui(dateLabel)}</span>
-          <i className={`ri-arrow-down-s-line text-xs transition-transform duration-150 ${open === "date" ? "rotate-180" : ""}`} />
+          <AppIcon className="ri-calendar-line size-4" />
+          <span className="tabular-nums text-[11px]">{$ui(dateLabel)}</span>
+          <AppIcon className={`ri-arrow-down-s-line size-4 transition-transform duration-150 ${open === "date" ? "rotate-180" : ""}`} />
         </button>
 
         {open === "date" && (
@@ -240,7 +133,7 @@ export function TimeRequestListFilters({
             open
             ref={panelRef}
             aria-label={$ui("Filter adjustment dates")}
-            className={`${panelClass} m-0 w-64 max-w-[calc(100vw-3rem)] p-2 space-y-1`}
+            className={`${panelClass} m-0 w-64 max-w-[calc(100vw-3rem)] space-y-1 p-2`}
           >
             {TIME_REQUEST_DATE_PRESETS.map((preset) => (
               <button
@@ -252,7 +145,7 @@ export function TimeRequestListFilters({
                   setDateError("");
                 }}
                 className={`block w-full rounded-md px-3 py-1.5 text-left cursor-pointer transition-colors ${
-                  draftPreset === preset.id ? "bg-primary text-primary-foreground font-medium" : "bg-muted hover:bg-accent"
+                  draftPreset === preset.id ? "bg-primary text-primary-foreground font-medium" : "hover:bg-accent"
                 }`}
               >
                 {$ui(preset.label)}
@@ -266,7 +159,7 @@ export function TimeRequestListFilters({
                     type="date"
                     value={draftStart}
                     onChange={(event) => setDraftStart(event.target.value)}
-                    className="mt-1 w-full rounded-md border border-border bg-white p-2"
+                    className="mt-1 w-full rounded-md border border-input bg-card p-2"
                   />
                 </label>
                 <label className="block">
@@ -276,31 +169,31 @@ export function TimeRequestListFilters({
                     value={draftEnd}
                     min={draftStart || undefined}
                     onChange={(event) => setDraftEnd(event.target.value)}
-                    className="mt-1 w-full rounded-md border border-border bg-white p-2"
+                    className="mt-1 w-full rounded-md border border-input bg-card p-2"
                   />
                 </label>
               </div>
             )}
-            {dateError && <p role="alert" className="p-1 text-rose-600 dark:text-rose-400">{dateError}</p>}
+            {dateError && <p role="alert" className="p-1 text-destructive">{$ui(dateError)}</p>}
             <div className="flex gap-2 border-t border-border pt-2">
-              <button type="button" onClick={applyDate} className={applyClass}>{$ui("Apply")}</button>
-              <button type="button" onClick={() => setOpen(null)} className={cancelClass}>{$ui("Cancel")}</button>
+              <Button type="button" size="sm" onClick={applyDate}>{$ui("Apply")}</Button>
+              <Button type="button" size="sm" variant="outline" onClick={() => setOpen(null)}>{$ui("Cancel")}</Button>
             </div>
           </dialog>
         )}
       </div>
 
-      {/* 2. Status Filter */}
       <div className="relative">
         <button
           type="button"
           aria-haspopup="dialog"
           aria-expanded={open === "status"}
           onClick={() => toggleMenu("status")}
-          className={`${pillBaseClass} ${open === "status" || isStatusActive ? pillActiveClass : pillInactiveClass}`}
+          className={`${chipClassName} ${open === "status" || isStatusActive ? chipActiveClassName : chipInactiveClassName}`}
         >
+          <AppIcon className="ri-filter-3-line size-4" />
           <span>{$ui(statusLabel)}</span>
-          <i className={`ri-arrow-down-s-line text-xs transition-transform duration-150 ${open === "status" ? "rotate-180" : ""}`} />
+          <AppIcon className={`ri-arrow-down-s-line size-4 transition-transform duration-150 ${open === "status" ? "rotate-180" : ""}`} />
         </button>
 
         {open === "status" && (
@@ -308,7 +201,7 @@ export function TimeRequestListFilters({
             open
             ref={panelRef}
             aria-label={$ui("Filter request statuses")}
-            className={`${panelClass} m-0 w-44 p-3 space-y-2`}
+            className={`${panelClass} m-0 w-44 space-y-2 p-3`}
           >
             <label className="flex items-center gap-2 cursor-pointer select-none">
               <input
@@ -317,7 +210,7 @@ export function TimeRequestListFilters({
                 onChange={() =>
                   setDraftStatuses(allStatusesSelected ? [] : statusOptions.map((option) => option.value))
                 }
-                className="w-3.5 h-3.5 rounded border-input text-primary focus:ring-primary cursor-pointer"
+                className="size-3.5 cursor-pointer rounded border-input text-primary focus:ring-primary"
               />
               <span className="font-semibold text-foreground">{$ui("All")}</span>
             </label>
@@ -333,63 +226,27 @@ export function TimeRequestListFilters({
                         : previous.filter((status) => status !== option.value)
                     )
                   }
-                  className="w-3.5 h-3.5 rounded border-input text-primary focus:ring-primary cursor-pointer"
+                  className="size-3.5 cursor-pointer rounded border-input text-primary focus:ring-primary"
                 />
                 <span className="text-foreground">{$ui(option.label)}</span>
               </label>
             ))}
             <div className="flex gap-2 border-t border-border pt-2">
-              <button
+              <Button
                 type="button"
-                className={applyClass}
+                size="sm"
                 onClick={() => {
                   onChange({ ...value, statuses: allStatusesSelected ? null : draftStatuses });
                   setOpen(null);
                 }}
-              >{$ui("Apply")}</button>
-              <button type="button" className={cancelClass} onClick={() => setOpen(null)}>{$ui("Cancel")}</button>
+              >
+                {$ui("Apply")}
+              </Button>
+              <Button type="button" size="sm" variant="outline" onClick={() => setOpen(null)}>{$ui("Cancel")}</Button>
             </div>
           </dialog>
         )}
       </div>
-
-      {/* 3. Full Multi-Category Filter Flyout Menu (BU, Site, Division, Department, Position, Type, Level) */}
-      <FilterFlyoutMenu
-        filterBranch={value.employee?.branch || ""}
-        setFilterBranch={(branch) => onChange({ ...value, employee: { ...value.employee, branch } })}
-        filterWorkLocation={value.employee?.workLocation || "all"}
-        setFilterWorkLocation={(workLocation) => onChange({ ...value, employee: { ...value.employee, workLocation } })}
-        filterDivision={value.employee?.division || "all"}
-        setFilterDivision={(division) => onChange({ ...value, employee: { ...value.employee, division } })}
-        filterDepartment={value.employee?.department || "all"}
-        setFilterDepartment={(department) => onChange({ ...value, employee: { ...value.employee, department } })}
-        filterRole={value.employee?.role || "all"}
-        setFilterRole={(role) => onChange({ ...value, employee: { ...value.employee, role } })}
-        filterEmploymentType={value.employee?.employmentType || "all"}
-        setFilterEmploymentType={(employmentType) => onChange({ ...value, employee: { ...value.employee, employmentType } })}
-        filterEmployeeLevel={value.employee?.employeeLevel || ""}
-        setFilterEmployeeLevel={(employeeLevel) => onChange({ ...value, employee: { ...value.employee, employeeLevel } })}
-        branches={effectiveBranches}
-        workLocations={effectiveWorkLocations}
-        divisions={effectiveDivisions}
-        depts={effectiveDepts}
-        positions={effectivePositions}
-        employeeTypes={effectiveTypes}
-        employeeLevels={effectiveLevels}
-      />
-
-      {/* 4. Reset All Button */}
-      {isFiltered && (
-        <button
-          type="button"
-          onClick={handleResetAll}
-          className="px-2.5 py-1 rounded-full border border-input bg-white hover:bg-accent text-muted-foreground hover:text-foreground dark:hover:text-slate-200 text-xs font-medium transition-colors cursor-pointer flex items-center gap-1 shadow-2xs"
-          title={$ui("Reset all filters")}
-        >
-          <i className="ri-refresh-line text-xs" />
-          <span>{$ui("Reset")}</span>
-        </button>
-      )}
     </div>
   );
 }

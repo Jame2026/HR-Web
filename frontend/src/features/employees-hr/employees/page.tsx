@@ -1,6 +1,5 @@
 import { useTranslation } from "react-i18next";
 import { AppIcon } from "@/shared/components/ui/app-icon";
-import { EmployeesStatsRow } from "./components/EmployeesStatsRow";
 import { EmployeesHeader } from "./components/EmployeesHeader";
 import { EmployeesFilterBar } from "./components/EmployeesFilterBar";
 import { EmployeesTableSkeleton, EmployeesTableView } from "./components/EmployeesTableView";
@@ -47,8 +46,6 @@ export default function EmployeesPage() {
         onOpenAddModal={pageState.handleOpenAddModal}
         canManageSettings={canManageEmployeeSettings}
       />
-
-      <EmployeesStatsRow stats={emp.stats} branchCount={emp.branchCount} loading={emp.loading} />
 
       <section aria-label={t('employees.directory')} className="rounded-xl border border-border bg-card shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-4 sm:px-5">

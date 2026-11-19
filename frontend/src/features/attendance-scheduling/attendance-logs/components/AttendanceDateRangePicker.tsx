@@ -1,6 +1,7 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo, useState } from "react";
 import type { DatePreset } from "../types";
+import { AppIcon } from "@/shared/components/ui/app-icon";
 import {
   computeDateRangeBounds,
   formatYMDToDMY,
@@ -49,6 +50,8 @@ export const AttendanceDateRangePicker = memo(function AttendanceDateRangePicker
         : `${formatYMDToDMY(currentBounds.start)} - ${formatYMDToDMY(currentBounds.end)}`)
     : formatYMDToDMY(todayYMD);
 
+  const isActive = Boolean(filterDatePreset && filterDatePreset !== "today");
+
   const handleShift = (direction: "prev" | "next") => {
     const shiftFromBounds = currentBounds || { start: todayYMD, end: todayYMD };
     const nextBounds = shiftDateBounds(shiftFromBounds, direction);
@@ -71,40 +74,48 @@ export const AttendanceDateRangePicker = memo(function AttendanceDateRangePicker
     }
   };
 
+  const groupClassName = isActive || isModalOpen
+    ? "border-primary"
+    : "border-input hover:border-ring/40";
+  const labelClassName = isActive || isModalOpen
+    ? "bg-primary text-primary-foreground"
+    : "bg-card text-foreground hover:bg-accent";
+  const arrowClassName = isActive || isModalOpen
+    ? "text-primary-foreground hover:bg-white/10"
+    : "text-muted-foreground hover:bg-accent hover:text-foreground";
+
   return (
     <div className="relative inline-flex items-center">
-      {/* Segmented Pill Navigator matching screenshot */}
-      <div className="flex items-center h-8 bg-white border border-sky-400 dark:border-sky-500 rounded-full shadow-2xs overflow-hidden">
-        {/* Left Arrow: Previous */}
+      <div className={`flex h-9 items-center overflow-hidden rounded-md border shadow-sm transition-colors ${groupClassName}`}>
         <button
           type="button"
           onClick={() => handleShift("prev")}
           title={$ui("Previous period")}
-          className="h-full px-2 flex items-center justify-center text-sky-600 hover:text-sky-800 dark:text-sky-300 dark:hover:text-white hover:bg-sky-50 dark:hover:bg-slate-800 border-r border-sky-300 dark:border-sky-600 transition-colors cursor-pointer"
+          aria-label={$ui("Previous period")}
+          className={`flex h-full w-8 items-center justify-center border-r transition-colors cursor-pointer ${arrowClassName}`}
         >
-          <i className="ri-arrow-left-s-line text-xs" />
+          <AppIcon className="ri-arrow-left-s-line size-4" />
         </button>
 
-        {/* Center: Calendar + Date Range Display */}
         <button
           type="button"
           onClick={() => setIsModalOpen((prev) => !prev)}
-          className="h-full px-3 flex items-center gap-1.5 text-sky-700 dark:text-sky-300 hover:bg-sky-50 dark:hover:bg-slate-800 transition-colors cursor-pointer text-xs font-semibold select-none"
+          aria-haspopup="dialog"
+          aria-expanded={isModalOpen}
+          className={`flex h-full items-center gap-1.5 px-3 transition-colors cursor-pointer select-none text-xs font-medium ${labelClassName}`}
         >
-          <i className="ri-calendar-line text-xs text-sky-600 dark:text-sky-400" />
-          <span className="tabular-nums font-medium text-[11px]">
-            {displayDateStr}
-          </span>
+          <AppIcon className="ri-calendar-line size-4" />
+          <span className="tabular-nums text-[11px]">{displayDateStr}</span>
         </button>
 
-        {/* Right Arrow: Next */}
         <button
           type="button"
           onClick={() => handleShift("next")}
           title={$ui("Next period")}
-          className="h-full px-2 flex items-center justify-center text-sky-600 hover:text-sky-800 dark:text-sky-300 dark:hover:text-white hover:bg-sky-50 dark:hover:bg-slate-800 border-l border-sky-300 dark:border-sky-600 transition-colors cursor-pointer"
+          aria-label={$ui("Next period")}
+          className={`flex h-full w-8 items-center justify-center border-l transition-colors cursor-pointer ${arrowClassName}`}
         >
-          <i className="ri-arrow-right-s-line text-xs" />
+          <AppIcon className="ri-arrow-right-s-line size-4" />
         </button>
       </div>
 

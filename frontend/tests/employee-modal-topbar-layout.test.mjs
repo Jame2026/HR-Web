@@ -17,7 +17,8 @@ test('employee header offset preserves the editor header, scrolling, and submiss
   assert.match(employeeModal, /import \{ createPortal \} from "react-dom"/);
   assert.match(employeeModal, /createPortal\(modalContent, document\.body\)/);
   assert.match(employeeModal, /<AddEmployeeHeader/);
-  assert.match(employeeModal, /const leftOffset = isMobile \? 0 : \(collapsed \? 64 : 260\)/);
+  assert.match(employeeModal, /const leftOffset = isMobile \? 0 : \(collapsed \? SIDEBAR_WIDTH\.collapsed : SIDEBAR_WIDTH\.expanded\)/);
+  assert.match(employeeModal, /window\.innerWidth < SIDEBAR_BREAKPOINT/);
   assert.match(employeeModal, /<form ref=\{formScrollRef\} onSubmit=\{onSubmit\}/);
   assert.match(employeeModal, /<ScrollToTopButton scrollContainerRef=\{formScrollRef\} position="absolute" \/>/);
 });

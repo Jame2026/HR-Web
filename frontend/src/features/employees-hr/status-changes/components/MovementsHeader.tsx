@@ -27,12 +27,8 @@ export const MovementsHeader: React.FC<MovementsHeaderProps> = ({
       </div>
 
       <div className="flex shrink-0 items-center gap-2">
-        <Button
-          type="button"
-          size="lg"
-          onClick={onOpenRecordModal}
-          className="min-w-[12.5rem] px-6 text-sm font-semibold shadow-sm"
-        >
+        <Button type="button" onClick={onOpenRecordModal}>
+          <AppIcon className="ri-add-line size-4" />
           {$ui("Change Status")}
         </Button>
         {canManageSettings && (

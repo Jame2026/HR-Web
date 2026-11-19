@@ -206,6 +206,7 @@ test("directory export includes full salary, DOB, NSSF and identity values even 
   const directory = loadModule(fileURLToPath(new URL("features/employees-hr/employees/exports/exportEmployeesXLSX.ts", root)), {
     "./employeeFullReportData": { buildEmployeeFullReportData: async () => [{ "Line Manager / Reports To": "Test Manager" }] },
     "./exportEmployeeFormXlsx": { downloadEmployeeFormXlsx: sources => { downloaded = exporter.buildEmployeeFormXlsx(sources); } },
+    "@/features/employees-hr/status-changes/services/movementService": { fetchAllMovements: async () => [] },
   });
   await directory.exportEmployeesXLSX([form], {}, { showSalary: false });
   const sheet = strFromU8(unzipSync(downloaded)["xl/worksheets/sheet1.xml"]);
@@ -235,7 +236,7 @@ test("Excel is connected to both the employee form menu and directory export", (
   const menu = readFileSync(new URL("features/employees-hr/employees/components/add-employee/AddEmployeeExportMenu.tsx", root), "utf8");
   const directory = readFileSync(new URL("features/employees-hr/employees/exports/exportEmployeesXLSX.ts", root), "utf8");
   assert.match(menu, /onClick=\{handleExcel\}/);
-  assert.match(menu, /downloadEmployeeFormXlsx\(\[form\]/);
+  assert.match(menu, /downloadEmployeeFormXlsx\(\[source\]/);
   assert.match(directory, /downloadEmployeeFormXlsx\(sources,/);
   assert.doesNotMatch(directory, /options.showSalary === true/);
 });
@@ -256,4 +257,87 @@ test("Khmer uses Battambang when available, otherwise Hanuman, while mixed Latin
     assert.equal(runs.map(run => run.text).join(""), input.current_address);
     assert.match(cell(sheet, "I3"), /t="n"><v>36527<\/v>/);
   }
+});
+
+
+test("Joining Info keeps the Join snapshot and Contract Info groups every movement in existing columns", () => {
+  const input = {
+    ...form,
+    id: "employee-movements-1",
+    division: "Current Division",
+    department: "Current Department",
+    contract_type: "CURRENT",
+    contract_effective_date: "2026-01-01",
+    contract_end_date: "2026-12-31",
+    employee_movements: [
+      {
+        id: "movement-2", employee_id: "employee-movements-1", title: "Second Contract", movement_type: "change_contract",
+        effective_date: "2022-03-01", created_at: "2022-03-01T00:00:00Z", new_values: {
+          contract_type: "FDC", contract_effective_date: "2022-03-01", contract_end_date: "2023-02-28",
+          contract_rate: 300, contract_rate_after: 350, contract_remark: "Second movement",
+        },
+      },
+      {
+        id: "join", employee_id: "employee-movements-1", title: "Join", movement_type: "change_contract",
+        effective_date: "2020-01-01", created_at: "2020-01-01T00:00:00Z", new_values: {
+          join_date: "2020-01-01", division: "Original Division", department: "Original Department",
+          bu_full_name: "Original BU", site: "Original Site", position: "Original Position",
+          employment_type: "Original Type", employee_level: "Original Level", line_manager: "Original Manager",
+          head_of_department: "Original Head", basic_salary: 100, payroll_structure: "Original Payroll",
+          contract_type: "Original Contract",
+        },
+      },
+      {
+        id: "movement-1", employee_id: "employee-movements-1", title: "First Contract", movement_type: "change_contract",
+        effective_date: "2021-02-01", created_at: "2021-02-01T00:00:00Z", new_values: {
+          contract_type: "UDC", contract_start_date: "2021-02-01", contract_end_date: null,
+          salary: 200, salary_after_contract: 250, contract_remark: "First movement",
+        },
+      },
+    ],
+  };
+  const original = structuredClone(input);
+  const [row] = data.getEmployeeFormXlsxRows(input);
+
+  assert.equal(row.length, 108);
+  assert.equal(row[76], "2020-01-01");
+  assert.equal(row[77], "Original Division");
+  assert.equal(row[78], "Original Department");
+  assert.equal(row[79], "Original BU");
+  assert.equal(row[80], "Original Site");
+  assert.equal(row[81], "Original Position");
+  assert.equal(row[82], "Original Type");
+  assert.equal(row[83], "Original Level");
+  assert.equal(row[84], "Original Manager");
+  assert.equal(row[85], "Original Head");
+  assert.equal(row[88], 100);
+  assert.equal(row[89], "Original Payroll");
+  assert.equal(row[90], "1. UDC\n2. FDC");
+  assert.equal(row[91], "1. 2021-02-01\n2. 2022-03-01");
+  assert.equal(row[92], "1. Ongoing\n2. 2023-02-28");
+  assert.equal(row[93], "1. 200\n2. 300");
+  assert.equal(row[94], "1. 250\n2. 350");
+  assert.equal(row[95], "1. First movement\n2. Second movement");
+  assert.ok(!row[90].includes("Original Contract"));
+  assert.deepEqual(input, original);
+});
+
+test("directory export attaches all movements before building the unchanged workbook", async () => {
+  let downloaded;
+  const movements = [
+    { id: "join", employee_id: form.id, title: "Join", effective_date: "2020-01-01", created_at: "2020-01-01", new_values: { division: "Original Division" } },
+    { id: "movement-1", employee_id: form.id, title: "First Contract", effective_date: "2021-02-01", created_at: "2021-02-01", new_values: { contract_type: "UDC", contract_end_date: null } },
+    { id: "movement-2", employee_id: form.id, title: "Second Contract", effective_date: "2022-03-01", created_at: "2022-03-01", new_values: { contract_type: "FDC", contract_end_date: "2023-02-28" } },
+  ];
+  const directory = loadModule(fileURLToPath(new URL("features/employees-hr/employees/exports/exportEmployeesXLSX.ts", root)), {
+    "./employeeFullReportData": { buildEmployeeFullReportData: async () => [{ "Line Manager / Reports To": "Test Manager" }] },
+    "./exportEmployeeFormXlsx": { downloadEmployeeFormXlsx: sources => { downloaded = sources; } },
+    "@/features/employees-hr/status-changes/services/movementService": { fetchAllMovements: async () => movements },
+  });
+  await directory.exportEmployeesXLSX([form]);
+  assert.equal(downloaded.length, 1);
+  assert.deepEqual(downloaded[0].employee_movements.map(movement => movement.id), ["join", "movement-1", "movement-2"]);
+  const sheet = strFromU8(unzipSync(exporter.buildEmployeeFormXlsx(downloaded))["xl/worksheets/sheet1.xml"]);
+  assert.ok(cell(sheet, "CM3").includes("1. UDC\n2. FDC"));
+  assert.ok(cell(sheet, "CO3").includes("1. Ongoing\n2. 2023-02-28"));
 });

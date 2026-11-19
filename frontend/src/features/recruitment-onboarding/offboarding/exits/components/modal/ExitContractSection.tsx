@@ -2,6 +2,7 @@ import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import type { ExitFormState } from "../../types";
 import { CONTRACT_TYPE_OPTIONS } from "../../constants";
+import { FieldRow } from "@/features/employees-hr/employees/components/change-status/FieldRow";
 
 interface ExitContractSectionProps {
   form: ExitFormState;
@@ -14,28 +15,28 @@ export const ExitContractSection = memo(function ExitContractSection({
 }: ExitContractSectionProps) {
   const $ui = useAppUiText();
   return (
-    <div className="space-y-4 pt-2">
-      <div className="text-xs font-black tracking-wider text-sky-600 uppercase border-b border-border pb-1.5">{$ui("Contract Info")}</div>
+    <div className="bg-white dark:bg-card rounded-2xl border border-slate-200/80 dark:border-border p-6 shadow-xs">
+      <h3 className="text-sm font-bold text-[#0284c7] uppercase tracking-wider mb-5">{$ui("CONTRACT INFO")}</h3>
 
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-2 md:gap-4 items-center">
-        <label className="text-xs font-bold text-foreground">{$ui("Contracts")}<span className="text-rose-500">*</span>
-        </label>
-        <div className="md:col-span-3 relative">
-          <select
-            required
-            value={form.contract_type}
-            onChange={(e) => onChange("contract_type", e.target.value)}
-            className="w-full px-3.5 py-2.5 rounded-lg bg-white border border-input text-xs font-medium text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary cursor-pointer appearance-none pr-8"
-          >
-            <option value="">{$ui("Contracts")}</option>
-            {CONTRACT_TYPE_OPTIONS.map((c) => (
-              <option key={c} value={c}>
-                {c}
-              </option>
-            ))}
-          </select>
-          <i className="ri-arrow-down-s-line absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm pointer-events-none" />
-        </div>
+      <div className="space-y-[14px]">
+        <FieldRow label={$ui("Contracts")} required>
+          <div className="relative">
+            <select
+              required
+              value={form.contract_type}
+              onChange={(e) => onChange("contract_type", e.target.value)}
+              className="w-full h-[36px] px-3.5 rounded-[6px] bg-white border border-slate-200 dark:border-border text-foreground text-sm focus:outline-none focus:border-[#0284c7] focus:ring-1 focus:ring-[#0284c7] cursor-pointer appearance-none pr-8"
+            >
+              <option value="">{$ui("Contracts")}</option>
+              {CONTRACT_TYPE_OPTIONS.map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+            </select>
+            <i className="ri-arrow-down-s-line absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm pointer-events-none" />
+          </div>
+        </FieldRow>
       </div>
     </div>
   );

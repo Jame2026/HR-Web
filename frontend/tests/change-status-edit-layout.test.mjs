@@ -8,12 +8,21 @@ const editModal = read('../src/features/employees-hr/employees/components/overvi
 const topBar = read('../src/components/layout/TopBar.tsx');
 
 test('create and edit Change Status use the same full-page form shell', () => {
-  const shell = 'className="change-status-form fixed top-[calc(5rem+env(safe-area-inset-top,0px))] bottom-0 right-0 z-30 flex flex-col overflow-hidden border-l border-border bg-white font-display text-xs outline-none animate-fullscreen-cover transition-[left] duration-300 ease-in-out"';
+  const shell = 'className={`change-status-form fixed top-[calc(5rem+env(safe-area-inset-top,0px))] bottom-0 right-0 z-30 flex flex-col overflow-hidden border-l border-border bg-white font-display text-xs outline-none ${transitionsOn ? "transition-[left] duration-300 ease-in-out" : ""}`}';
+  assert.doesNotMatch(createModal, /animate-fullscreen-cover/);
+  assert.doesNotMatch(editModal, /animate-fullscreen-cover/);
   for (const modal of [createModal, editModal]) {
     assert.ok(modal.includes(shell));
-    assert.match(modal, /const leftOffset = isMobile \? 0 : \(collapsed \? 64 : 260\)/);
+    // The left transition must stay off for the first frames of the panel.
+    assert.match(modal, /useDeferredTransitions/);
+    assert.match(modal, /\$\{transitionsOn \? "transition-\[left\] duration-300 ease-in-out" : ""\}/);
+    // Offsets come from the shared sidebar rail widths so overlays cannot drift from it.
+    assert.match(modal, /const leftOffset = isMobile \? 0 : \(collapsed \? SIDEBAR_WIDTH\.collapsed : SIDEBAR_WIDTH\.expanded\)/);
+    assert.match(modal, /SIDEBAR_BREAKPOINT/);
     assert.match(modal, /style=\{\{ left: leftOffset \}\}/);
-    assert.match(modal, /max-w-7xl space-y-4/);
+    assert.match(modal, /className="w-full space-y-4"/);
+    // A full-area backdrop keeps the page behind from showing through.
+    assert.match(modal, /left-0 right-0 bottom-0 z-20 bg-white/);
   }
   assert.doesNotMatch(editModal, /max-w-4xl max-h-\[94vh\]/);
 });

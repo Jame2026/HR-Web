@@ -1,10 +1,11 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo, useState, useCallback, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
+import { useDeferredTransitions } from "@/hooks/useDeferredTransitions";
 import ScrollToTopButton from "@/components/ScrollToTopButton";
 import type { Branch, Employee, EmployeeFormState } from "../types";
 import { useBranchScope } from "@/context/BranchContext";
-import { useSidebar } from "@/components/layout/SidebarContext";
+import { SIDEBAR_BREAKPOINT, SIDEBAR_WIDTH, useSidebar } from "@/components/layout/SidebarContext";
 import { ADD_EMPLOYEE_STEPS, type AddEmployeeStepId } from "./add-employee/types";
 import { useAddEmployeeModalData } from "./add-employee/useAddEmployeeModalData";
 import { useAddEmployeeAutoSave } from "./add-employee/useAddEmployeeAutoSave";
@@ -48,16 +49,18 @@ export const AddEmployeeModal = memo(function AddEmployeeModal({
   const $ui = useAppUiText();
   const { targetBranch, userBranchId } = useBranchScope();
   const { collapsed } = useSidebar();
-  const [isMobile, setIsMobile] = useState(window.innerWidth < 1024);
+  const [isMobile, setIsMobile] = useState(window.innerWidth < SIDEBAR_BREAKPOINT);
+  const transitionsOn = useDeferredTransitions();
   const [activeTab, setActiveTab] = useState<AddEmployeeStepId>("personal");
   const [slideDirection, setSlideDirection] = useState<"next" | "prev">("next");
   const formScrollRef = useRef<HTMLFormElement>(null);
 
   useEffect(() => {
-    const handleResize = () => setIsMobile(window.innerWidth < 1024);
+    const handleResize = () => setIsMobile(window.innerWidth < SIDEBAR_BREAKPOINT);
     window.addEventListener("resize", handleResize);
     return () => window.removeEventListener("resize", handleResize);
   }, []);
+
 
   const {
     autoSaveEnabled,
@@ -152,13 +155,19 @@ export const AddEmployeeModal = memo(function AddEmployeeModal({
 
   if (!isOpen) return null;
 
-  const leftOffset = isMobile ? 0 : (collapsed ? 64 : 260);
+  const leftOffset = isMobile ? 0 : (collapsed ? SIDEBAR_WIDTH.collapsed : SIDEBAR_WIDTH.expanded);
 
   const modalContent = (
-    <div
-      className="fixed top-[calc(5rem+env(safe-area-inset-top,0px))] bottom-0 right-0 z-30 flex flex-col bg-white overflow-hidden animate-fullscreen-cover transition-[left] duration-300 ease-in-out border-l border-border"
-      style={{ left: leftOffset }}
-    >
+    <>
+      {/* Covers the whole page area below the global bar, so no page content can show through. */}
+      <div
+        aria-hidden="true"
+        className="fixed top-[calc(5rem+env(safe-area-inset-top,0px))] left-0 right-0 bottom-0 z-20 bg-white"
+      />
+      <div
+        className={`fixed top-[calc(5rem+env(safe-area-inset-top,0px))] bottom-0 right-0 z-30 flex flex-col bg-white overflow-hidden border-l border-border ${transitionsOn ? "transition-[left] duration-300 ease-in-out" : ""}`}
+        style={{ left: leftOffset }}
+      >
       {/* Top Header */}
       <AddEmployeeHeader
         isEdit={isEdit}
@@ -172,7 +181,7 @@ export const AddEmployeeModal = memo(function AddEmployeeModal({
 
       {/* Main 2-Column Content Body */}
       <form ref={formScrollRef} onSubmit={onSubmit} className="flex-1 overflow-y-auto bg-white p-6 sm:p-8">
-        <div className="flex flex-col lg:flex-row gap-8 lg:gap-12 items-start max-w-7xl mx-auto w-full">
+        <div className="flex flex-col lg:flex-row gap-8 lg:gap-12 items-start w-full">
           {/* Left Column: Persistent Avatar & Image Actions */}
           <div className="w-full lg:w-72 shrink-0 flex flex-col items-center lg:sticky lg:top-4">
             <PersonalPhotoCard form={form} onChange={handleFieldChange} />
@@ -249,8 +258,9 @@ export const AddEmployeeModal = memo(function AddEmployeeModal({
           </div>
         </div>
       </form>
-      <ScrollToTopButton scrollContainerRef={formScrollRef} position="absolute" />
-    </div>
+        <ScrollToTopButton scrollContainerRef={formScrollRef} position="absolute" />
+      </div>
+    </>
   );
 
   return typeof document !== "undefined" ? createPortal(modalContent, document.body) : null;

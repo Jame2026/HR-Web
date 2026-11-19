@@ -256,3 +256,37 @@ test("personal and NSSF registration identifiers and dates retain their distinct
   assert.equal(payload.hiring_info.nssf_info.joining_date, "2024-01-02");
   assert.equal(row.joinDate, "2026-11-17");
 });
+
+
+test("grouped movement contracts re-import the latest contract while Joining Info stays original", async () => {
+  const moved = {
+    ...source,
+    id: "employee-movements-import",
+    employee_movements: [
+      {
+        id: "join", title: "Join", effective_date: "2020-01-01", created_at: "2020-01-01",
+        new_values: { join_date: "2020-01-01", division: "Original Division", basic_salary: 100 },
+      },
+      {
+        id: "movement-1", title: "First Contract", effective_date: "2021-02-01", created_at: "2021-02-01",
+        new_values: { contract_type: "UDC", contract_start_date: "2021-02-01", contract_end_date: null, salary: 200, salary_after_contract: 250, contract_remark: "First movement" },
+      },
+      {
+        id: "movement-2", title: "Second Contract", effective_date: "2022-03-01", created_at: "2022-03-01",
+        new_values: { contract_type: "FDC", contract_effective_date: "2022-03-01", contract_end_date: "2023-02-28", contract_rate: 300, contract_rate_after: 350, contract_remark: "Second movement" },
+      },
+    ],
+  };
+  const result = await parse(exporter.buildEmployeeFormXlsx([moved]));
+  const row = result.rows[0];
+  assert.equal(row.isValid, true, row.errors.join(", "));
+  assert.equal(row.joinDate, "2020-01-01");
+  assert.equal(row.division, "Original Division");
+  assert.equal(row.basicSalary, 100);
+  assert.equal(row.contractType, "FDC");
+  assert.equal(row.contractEndDate, "2023-02-28");
+  assert.equal(row.employeeData.contract_effective_date, "2022-03-01");
+  assert.equal(row.employeeData.contract_rate, 300);
+  assert.equal(row.employeeData.contract_rate_after, 350);
+  assert.equal(row.employeeData.contract_remark, "Second movement");
+});
