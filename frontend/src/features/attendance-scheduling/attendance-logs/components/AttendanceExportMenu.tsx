@@ -53,10 +53,10 @@ export const AttendanceExportMenu = memo(function AttendanceExportMenu({
         if (activeTab === "summary" || activeTab === "live") {
           if (fmt === "pdf") exportAttendanceSummaryPDF(summaries);
           else if (fmt === "xlsx") await exportAttendanceSummaryXLSX(summaries);
-        } else {
-          // Default: records / matrix
-          if (fmt === "pdf") exportAttendanceRecordsPDF(records, "Time & Attendance Records Report", isFourPunchMode, shifts);
-          else if (fmt === "xlsx") await exportAttendanceRecordsXLSX(records, isFourPunchMode, shifts);
+        } else if (fmt === "pdf") {
+          exportAttendanceRecordsPDF(records, "Time & Attendance Records Report", isFourPunchMode, shifts);
+        } else if (fmt === "xlsx") {
+          await exportAttendanceRecordsXLSX(records, isFourPunchMode, shifts);
         }
       } finally {
         setTimeout(() => setExporting(null), 700);
@@ -100,7 +100,7 @@ export const AttendanceExportMenu = memo(function AttendanceExportMenu({
     <div className="relative inline-block" ref={menuRef}>
       <Button
         type="button"
-        variant={open ? "secondary" : "outline"}
+        variant="outline"
         size="sm"
         onClick={() => setOpen((prev) => !prev)}
         disabled={disabled}

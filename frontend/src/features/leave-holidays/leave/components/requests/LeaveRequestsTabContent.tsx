@@ -168,7 +168,7 @@ export const LeaveRequestsTabContent = memo(function LeaveRequestsTabContent(pro
         onClear={handleClearSelection}
       />
 
-      <div className="bg-transparent lg:bg-white rounded-3xl lg:border lg:border-border lg:shadow-2xs">
+      <div className="bg-transparent lg:overflow-hidden lg:rounded-xl lg:border lg:border-border lg:bg-card lg:shadow-sm">
         {totalRows === 0 ? (
           <LeaveEmptyState activeScope={activeScope} onRequestLeave={onRequestLeave} />
         ) : (

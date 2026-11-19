@@ -2,6 +2,8 @@ import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React from "react";
 import type { LeaveFormData } from "../../types";
 import { AttachmentFileList } from "./AttachmentFileList";
+import { LeaveFormSection } from "./LeaveFormSection";
+import { FieldRow } from "@/features/employees-hr/employees/components/change-status/FieldRow";
 
 interface LeaveFormAttachmentSectionProps {
   formData: LeaveFormData;
@@ -36,17 +38,9 @@ export function LeaveFormAttachmentSection({
   const totalCount = attachedFiles.length + (hasLegacyUrl ? 1 : 0);
 
   return (
-    <div className="space-y-4 w-full my-4">
-      {/* ATTACHMENT INFO Blue Header */}
-      <div>
-        <h3 className="text-xs font-bold text-[#0284c7] uppercase tracking-wider">{$ui("ATTACHMENT INFO")}</h3>
-      </div>
-
-      {/* Row: Attachment Label Left, Dropzone Right */}
-      <div className="flex flex-col sm:flex-row sm:items-start gap-1.5 sm:gap-6">
-        <label className="sm:w-36 md:w-44 text-left sm:text-right text-xs font-medium text-foreground shrink-0 sm:pt-2">{$ui("Attachment")}</label>
-
-        <div className="w-full flex-1">
+    <LeaveFormSection title="ATTACHMENT INFO">
+      <FieldRow label={$ui("Attachment")} className="sm:items-start">
+        <div className="w-full">
           <input
             ref={fileInputRef}
             type="file"
@@ -75,10 +69,10 @@ export function LeaveFormAttachmentSection({
                 onDragLeave={() => setIsDragOver(false)}
                 onDrop={handleFileDrop}
                 onClick={() => fileInputRef.current?.click()}
-                className={`border border-dashed rounded py-2 px-3 text-center cursor-pointer transition-all flex items-center justify-center gap-2 ${
+                className={`flex cursor-pointer items-center justify-center gap-2 rounded-[6px] border border-dashed border-slate-300 px-3 py-2 text-center transition-all dark:border-border ${
                   isDragOver
                     ? "border-[#0284c7] bg-blue-50/50 dark:bg-blue-950/30"
-                    : "border-input hover:border-[#0284c7] bg-white/70"
+                    : "hover:border-[#0284c7] bg-slate-50 dark:bg-muted/40"
                 }`}
               >
                 <i className="ri-upload-cloud-line text-sm text-[#0284c7]" />
@@ -94,12 +88,12 @@ export function LeaveFormAttachmentSection({
               onDragLeave={() => setIsDragOver(false)}
               onDrop={handleFileDrop}
               onClick={() => fileInputRef.current?.click()}
-              className={`border border-dashed rounded py-3 px-4 text-center cursor-pointer transition-all flex items-center justify-center gap-2 ${
+              className={`flex cursor-pointer items-center justify-center gap-2 rounded-[6px] border border-dashed border-slate-300 px-4 py-3 text-center transition-all dark:border-border ${
                 isDragOver
                   ? "border-[#0284c7] bg-blue-50/50 dark:bg-blue-950/30"
                   : activeTypeCfg?.requiresUpload
                   ? "border-rose-300 dark:border-rose-800 bg-rose-50/20"
-                  : "border-input hover:border-[#0284c7] bg-white"
+                  : "hover:border-[#0284c7] bg-slate-50 dark:bg-muted/40"
               }`}
             >
               <i className="ri-upload-cloud-line text-muted-foreground text-base" />
@@ -108,7 +102,7 @@ export function LeaveFormAttachmentSection({
             </div>
           )}
         </div>
-      </div>
-    </div>
+      </FieldRow>
+    </LeaveFormSection>
   );
 }

@@ -9,7 +9,7 @@ import {
 } from "@/features/attendance-scheduling/attendance-logs/services/attendanceSettingsService";
 import { toast } from "@/components/Toast";
 import type { ScheduleTemplate } from "./types";
-import { setMemoryCachedScheduleTemplates } from "@/features/attendance-scheduling/attendance-logs/utils/scheduleDisplayUtils";
+import { setMemoryCachedScheduleTemplates } from "@/features/attendance-scheduling/attendance-logs/utils/scheduleCache";
 
 const STORAGE_KEY = "hrm_ops_schedule_templates_v1";
 

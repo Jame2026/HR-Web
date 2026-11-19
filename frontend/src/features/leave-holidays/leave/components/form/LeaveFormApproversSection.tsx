@@ -5,6 +5,7 @@ import { useApproverSteps } from "./useApproverSteps";
 import { ApproversTableView } from "./ApproversTableView";
 import { ApproversCardsView } from "./ApproversCardsView";
 import { ApproverBannerNotice } from "./ApproverBannerNotice";
+import { LeaveFormSection } from "./LeaveFormSection";
 
 interface LeaveFormApproversSectionProps {
   lineManager?: Employee | null;
@@ -53,11 +54,10 @@ export function LeaveFormApproversSection({
   });
 
   return (
-    <div className="my-2 space-y-2 w-full font-sans">
+    <LeaveFormSection title="APPROVERS INFO">
       {/* Header with Title, BU indicator, Condition Toggle, and View Mode Toggle */}
-      <div className="flex items-center justify-between gap-2 flex-wrap">
+      <div className="mb-4 flex items-center justify-between gap-2 flex-wrap">
         <div className="flex items-center gap-2 flex-wrap">
-          <h3 className="text-[11px] sm:text-xs font-bold text-foreground">{$ui("Approvers Info")}</h3>
 
           {buName && (
             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] sm:text-[10.5px] font-semibold bg-blue-50 dark:bg-blue-950/40 text-primary dark:text-blue-300 border border-blue-200/80 dark:border-blue-900/60 shadow-2xs">
@@ -157,13 +157,15 @@ export function LeaveFormApproversSection({
         />
       )}
 
-      <ApproverBannerNotice
-        hasBoth={hasBoth}
-        hasSupervisor={hasSupervisor}
-        activeCondition={activeCondition}
-        resolvedSupervisor={resolvedSupervisor}
-        resolvedHod={resolvedHod}
-      />
-    </div>
+      <div className="mt-3">
+        <ApproverBannerNotice
+          hasBoth={hasBoth}
+          hasSupervisor={hasSupervisor}
+          activeCondition={activeCondition}
+          resolvedSupervisor={resolvedSupervisor}
+          resolvedHod={resolvedHod}
+        />
+      </div>
+    </LeaveFormSection>
   );
 }

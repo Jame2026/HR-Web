@@ -44,6 +44,13 @@ test('Warning and Complaint use the shared global filter toolbar and selects', (
   assert.doesNotMatch(complaintFilters, /Filter Settings/);
 });
 
+test('Complaint export panel opens without fade or scale', () => {
+  const classes = complaintFilters.match(/id="complaint-export-menu" className="([^"]+)"/)?.[1];
+  assert.ok(classes, 'export panel remains linked to its trigger');
+  assert.match(classes, /\babsolute\b/);
+  assert.doesNotMatch(classes, /\b(?:animate-in|fade-in|zoom-in|scale-|duration-100)/);
+});
+
 test('Warning and Complaint date and export triggers use shared buttons', () => {
   for (const source of [warningDate, complaintDate]) {
     assert.match(source, /import \{ Button \} from "@\/shared\/components\/ui\/button"/);
@@ -51,6 +58,11 @@ test('Warning and Complaint date and export triggers use shared buttons', () => 
     assert.match(source, /size="sm"/);
     assert.doesNotMatch(source, /rounded-full/);
   }
-  assert.match(complaintFilters, /variant=\{showExport \? "secondary" : "outline"\}/);
-  assert.match(complaintFilters, /aria-haspopup="menu"/);
+  const trigger = (complaintFilters.match(/<Button\b[\s\S]*?<\/Button>/g) || [])
+    .find(button => button.includes('aria-expanded={showExport}'));
+  assert.ok(trigger, 'export trigger exposes showExport');
+  assert.match(trigger, /variant="outline"/);
+  assert.match(trigger, /aria-haspopup="menu"/);
+  assert.match(trigger, /aria-controls="complaint-export-menu"/);
+  assert.match(trigger, /onClick=\{\(\) => setShowExport\(\(open\) => !open\)\}/);
 });

@@ -55,7 +55,7 @@ export const EmployeesExportMenu = memo(function EmployeesExportMenu({
     <div className="relative inline-block" ref={menuRef}>
       <Button
         type="button"
-        variant={open ? "secondary" : "outline"}
+        variant="outline"
         size="sm"
         aria-haspopup="menu"
         aria-expanded={open}
@@ -79,7 +79,7 @@ export const EmployeesExportMenu = memo(function EmployeesExportMenu({
       {open && employees.length > 0 && (
         <div
           onClick={(e) => e.stopPropagation()}
-          className="absolute right-0 top-full mt-1.5 w-48 bg-white border border-border rounded-md shadow-lg py-1 z-50 animate-in fade-in zoom-in-95 duration-100 text-xs"
+          className="absolute right-0 top-full mt-1.5 w-48 bg-white border border-border rounded-md shadow-lg py-1 z-50 text-xs"
         >
           <div className="px-3 py-1.5 border-b border-border flex items-center justify-between text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
             <span>{tx("Export As")}</span>

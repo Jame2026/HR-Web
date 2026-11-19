@@ -106,7 +106,7 @@ export const MovementsFilterBar: React.FC<MovementsFilterBarProps> = (props) => 
       searchPlaceholder={$ui("Search...")}
       searchAriaLabel={$ui("Search...")}
       actions={<>
-          <Button type="button" variant={showFilters ? "secondary" : "outline"} size="sm" onClick={() => setShowFilters((open) => !open)} aria-expanded={showFilters} aria-controls="movement-filters">
+          <Button type="button" variant="outline" size="sm" onClick={() => setShowFilters((open) => !open)} aria-expanded={showFilters} aria-controls="movement-filters">
             <AppIcon className="ri-filter-3-line size-4" />
             {$ui("Filters")}
             {filterCount > 0 && <span className="rounded bg-primary/10 px-1.5 text-primary tabular-nums">{filterCount}</span>}

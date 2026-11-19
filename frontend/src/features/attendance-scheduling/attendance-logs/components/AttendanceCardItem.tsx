@@ -2,7 +2,8 @@ import { getUiLocale } from "@/i18n/locale";
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import type { AttendanceRecord } from "../types";
-import { STATUS_CONFIG, formatTime, calcHours } from "../constants";
+import { STATUS_CONFIG, calcHours } from "../constants";
+import { AttendanceCardPunches } from "./AttendanceCardPunches";
 import { formatBiometricId } from "@/lib/biometricUtils";
 import type { Holiday } from "@/features/leave-holidays";
 import { getAttendanceEmployeeName, getAttendanceEmployeeInitials } from "../utils/employeeNameUtils";
@@ -33,7 +34,6 @@ export const AttendanceCardItem = memo(function AttendanceCardItem({
   holiday,
   todayYMD,
   canManage,
-  isFourPunchMode = false,
   onSelectRecord,
   onEditRecord,
   onDeleteRecord,
@@ -71,7 +71,6 @@ export const AttendanceCardItem = memo(function AttendanceCardItem({
     cfg = STATUS_CONFIG.working;
     badgeLabel = STATUS_CONFIG.working.label;
   }
-  const isCardFourPunch = isFourPunchMode && Boolean(r.work_location?.is_four_punch_enabled ?? true);
   const isDeletableToday = canManage && isPersistedAttendanceRecordId(r.id) && isWithin24Hours(r.date);
 
   return (
@@ -125,52 +124,7 @@ export const AttendanceCardItem = memo(function AttendanceCardItem({
           </div>
         </div>
 
-        {(() => {
-          const isTR = Boolean(r.notes?.includes("[Time Request]"));
-          const isRej = isTR && Boolean(
-            r.notes?.toLowerCase().includes("reject") ||
-            (r.status === "absent" && r.notes?.toLowerCase().includes("reject"))
-          );
-          const isLate = isTR && (r.status === "late" || Boolean(r.late_minutes && r.late_minutes > 0));
-          const isLateOrRej = isLate || isRej;
-
-          return (
-            <div className={`grid grid-cols-2 gap-2 p-3 rounded-2xl mb-3 text-center transition-all ${
-              isTR
-                ? isRej
-                  ? "border border-red-500 bg-red-50/40 dark:bg-red-950/20 shadow-2xs"
-                  : isLate
-                    ? "border border-orange-500 bg-orange-50/40 dark:bg-orange-950/20 shadow-2xs"
-                    : "border border-emerald-500 bg-emerald-50/40 dark:bg-emerald-950/20 shadow-2xs"
-                : "border border-border bg-muted"
-            }`}>
-              {isTR && (
-                <div className="col-span-2 flex justify-center pb-0.5">
-                  <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[9px] font-bold text-white shadow-2xs ${
-                    isRej
-                      ? "bg-red-600 dark:bg-red-700"
-                      : isLate
-                        ? "bg-orange-500 dark:bg-orange-600"
-                        : "bg-emerald-600 dark:bg-emerald-700"
-                  }`}>
-                    <i className={`${isRej ? "ri-close-circle-line" : "ri-history-line"} text-[9px]`} />
-                    {isRej ? $ui("Rejected") : $ui("Time Request")}
-                  </span>
-                </div>
-              )}
-              <div>
-                <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider block">{$ui("Check In")}</span>
-                <p className="font-extrabold text-foreground text-xs mt-0.5">{formatTime(r.clock_in)}</p>
-              </div>
-              <div>
-                <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider block">{$ui("Check Out")}</span>
-                <p className="font-extrabold text-foreground text-xs mt-0.5">
-                  {isWorkingNow ? <span className="text-sky-600 dark:text-sky-400 font-bold flex items-center justify-center gap-1"><span className="w-1.5 h-1.5 rounded-full bg-sky-500 animate-pulse" />{$ui("Working")}</span> : formatTime(r.clock_out)}
-                </p>
-              </div>
-            </div>
-          );
-        })()}
+        <AttendanceCardPunches record={r} isWorkingNow={Boolean(isWorkingNow)} />
 
         <div className="mb-2.5 flex items-center justify-between gap-2 text-[11px]">
           <div className="flex items-center gap-1.5 min-w-0">

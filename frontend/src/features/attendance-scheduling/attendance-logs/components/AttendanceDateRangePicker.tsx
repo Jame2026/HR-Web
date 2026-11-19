@@ -44,11 +44,12 @@ export const AttendanceDateRangePicker = memo(function AttendanceDateRangePicker
     toDate
   );
 
-  const displayDateStr = currentBounds
-    ? (currentBounds.start === currentBounds.end
-        ? formatYMDToDMY(currentBounds.start)
-        : `${formatYMDToDMY(currentBounds.start)} - ${formatYMDToDMY(currentBounds.end)}`)
-    : formatYMDToDMY(todayYMD);
+  let displayDateStr = formatYMDToDMY(todayYMD);
+  if (currentBounds) {
+    displayDateStr = currentBounds.start === currentBounds.end
+      ? formatYMDToDMY(currentBounds.start)
+      : `${formatYMDToDMY(currentBounds.start)} - ${formatYMDToDMY(currentBounds.end)}`;
+  }
 
   const isActive = Boolean(filterDatePreset && filterDatePreset !== "today");
 

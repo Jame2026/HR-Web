@@ -1,7 +1,7 @@
 import { toYMD } from "@/lib/date";
 import type { AttendanceRecord, Employee } from "../types";
 import type { DateBounds } from "./attendanceDateRangeUtils";
-import { getCachedScheduleTemplates } from "../utils/scheduleDisplayUtils";
+import { getCachedScheduleTemplates } from "../utils/scheduleCache";
 import type { Holiday } from "@/features/leave-holidays";
 
 export function expandRecordsToCalendarDays(

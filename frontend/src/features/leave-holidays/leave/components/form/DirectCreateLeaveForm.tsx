@@ -1,11 +1,11 @@
 import React from "react";
 import type { Employee, LeaveFormData, LeaveTypeBalanceStats } from "../../types";
 import { type LeaveTypeSetting } from "../../services/leaveSettingsService";
-import { LeaveFormHeader } from "./LeaveFormHeader";
 import { LeaveFormEmployeeSection } from "./LeaveFormEmployeeSection";
 import { LeaveFormDatesSection } from "./LeaveFormDatesSection";
 import { LeaveFormAttachmentSection } from "./LeaveFormAttachmentSection";
 import { LeaveFormActions } from "./LeaveFormActions";
+import { LeaveFormShell } from "./LeaveFormShell";
 
 interface DirectCreateLeaveFormProps {
   onBack: () => void;
@@ -91,70 +91,64 @@ export function DirectCreateLeaveForm({
   handleExportSlip,
 }: DirectCreateLeaveFormProps) {
   return (
-    <div className={isEmbedded ? "w-full font-sans pb-6" : "min-h-screen bg-[#f8fafc] dark:bg-slate-950 p-2 sm:p-5 font-sans"}>
-      <div className="max-w-7xl mx-auto bg-white border border-border rounded-xl p-3 sm:p-6 shadow-xs">
-        <LeaveFormHeader
-          onBack={onBack}
-          isSuperAdmin={isSuperAdmin}
-          formMode={formMode}
-        />
+    <LeaveFormShell
+      onBack={onBack}
+      onSubmit={onSubmit}
+      isSuperAdmin={isSuperAdmin}
+      formMode={formMode}
+      isEmbedded={isEmbedded}
+    >
+      <LeaveFormEmployeeSection
+        selectedEmployee={selectedEmployee}
+        isEmployeeSelectorEditable={isEmployeeSelectorEditable}
+        isEmpDropdownOpen={isEmpDropdownOpen}
+        setIsEmpDropdownOpen={setIsEmpDropdownOpen}
+        empDropdownRef={empDropdownRef}
+        employeeSearch={employeeSearch}
+        setEmployeeSearch={setEmployeeSearch}
+        filteredEmployees={filteredEmployees}
+        activeEmpId={activeEmpId}
+        onSelectEmployee={onSelectEmployee}
+        supervisorName={supervisorName}
+        headOfDepartmentName={headOfDepartmentName}
+      />
 
-        <form onSubmit={onSubmit} className="space-y-4 pt-1">
-          <LeaveFormEmployeeSection
-            selectedEmployee={selectedEmployee}
-            isEmployeeSelectorEditable={isEmployeeSelectorEditable}
-            isEmpDropdownOpen={isEmpDropdownOpen}
-            setIsEmpDropdownOpen={setIsEmpDropdownOpen}
-            empDropdownRef={empDropdownRef}
-            employeeSearch={employeeSearch}
-            setEmployeeSearch={setEmployeeSearch}
-            filteredEmployees={filteredEmployees}
-            activeEmpId={activeEmpId}
-            onSelectEmployee={onSelectEmployee}
-            supervisorName={supervisorName}
-            headOfDepartmentName={headOfDepartmentName}
-          />
+      <LeaveFormDatesSection
+        formData={formData}
+        setFormData={setFormData}
+        requestedDays={requestedDays}
+        annualPreview={annualPreview}
+        showDeductionPeriod={showDeductionPeriod}
+        setShowDeductionPeriod={setShowDeductionPeriod}
+        currentStats={currentStats}
+        remainingAfterLeave={remainingAfterLeave}
+        isOverBalance={isOverBalance}
+        leaveTypes={activeLeaveTypes}
+        activeTypeCfg={activeTypeCfg}
+        selectedEmployee={selectedEmployee}
+        handleSelectSpecialCategory={handleSelectSpecialCategory}
+        handleSelectMaternityCategory={handleSelectMaternityCategory}
+        handleApply90DaysMaternity={handleApply90DaysMaternity}
+      />
 
-          <LeaveFormDatesSection
-            formData={formData}
-            setFormData={setFormData}
-            requestedDays={requestedDays}
-            annualPreview={annualPreview}
-            showDeductionPeriod={showDeductionPeriod}
-            setShowDeductionPeriod={setShowDeductionPeriod}
-            currentStats={currentStats}
-            remainingAfterLeave={remainingAfterLeave}
-            isOverBalance={isOverBalance}
-            leaveTypes={activeLeaveTypes}
-            activeTypeCfg={activeTypeCfg}
-            selectedEmployee={selectedEmployee}
-            handleSelectSpecialCategory={handleSelectSpecialCategory}
-            handleSelectMaternityCategory={handleSelectMaternityCategory}
-            handleApply90DaysMaternity={handleApply90DaysMaternity}
-          />
+      <LeaveFormAttachmentSection
+        formData={formData}
+        activeTypeCfg={activeTypeCfg}
+        fileInputRef={fileInputRef}
+        isDragOver={isDragOver}
+        setIsDragOver={setIsDragOver}
+        handleFileChange={handleFileChange}
+        handleFileDrop={handleFileDrop}
+        handleRemoveAttachment={handleRemoveAttachment}
+      />
 
-          <LeaveFormAttachmentSection
-            formData={formData}
-            activeTypeCfg={activeTypeCfg}
-            fileInputRef={fileInputRef}
-            isDragOver={isDragOver}
-            setIsDragOver={setIsDragOver}
-            handleFileChange={handleFileChange}
-            handleFileDrop={handleFileDrop}
-            handleRemoveAttachment={handleRemoveAttachment}
-          />
-
-          <div className="pt-2">
-            <LeaveFormActions
-              submitting={submitting}
-              isSuperAdmin={isSuperAdmin}
-              formMode={formMode}
-              onExportSlip={handleExportSlip}
-              onBack={onBack}
-            />
-          </div>
-        </form>
-      </div>
-    </div>
+      <LeaveFormActions
+        submitting={submitting}
+        isSuperAdmin={isSuperAdmin}
+        formMode={formMode}
+        onExportSlip={handleExportSlip}
+        onBack={onBack}
+      />
+    </LeaveFormShell>
   );
 }

@@ -39,7 +39,7 @@ export const EmployeesFilterBar = memo(function EmployeesFilterBar({
     searchAriaLabel={t('employees.search')}
     searchPlaceholder={t('employees.search')}
     actions={<>
-        <Button type="button" variant={showFilters ? 'secondary' : 'outline'} size="sm" onClick={() => setShowFilters(!showFilters)} aria-expanded={showFilters} aria-controls="employee-directory-filters">
+        <Button type="button" variant="outline" size="sm" onClick={() => setShowFilters(!showFilters)} aria-expanded={showFilters} aria-controls="employee-directory-filters">
           <AppIcon className="ri-filter-3-line size-4" />{t('employees.filters')}{filterCount > 0 && <span className="rounded bg-primary/10 px-1.5 text-primary tabular-nums">{filterCount}</span>}
         </Button>
         {onOpenImport && <Button type="button" variant="outline" size="sm" onClick={onOpenImport}><AppIcon className="ri-upload-line size-4" />{t('employees.import')}</Button>}

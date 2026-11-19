@@ -105,7 +105,7 @@ export const TimeRequestToolbar = memo(function TimeRequestToolbar({
         actions={<>
           <Button
             type="button"
-            variant={showFilters ? "secondary" : "outline"}
+            variant="outline"
             size="sm"
             onClick={() => setShowFilters((open) => !open)}
             aria-expanded={showFilters}

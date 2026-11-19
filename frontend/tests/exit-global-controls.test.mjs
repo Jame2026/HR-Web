@@ -32,9 +32,22 @@ test('Exit filters and export use the shared global styles', () => {
   assert.match(filters, /<FilterToolbar/);
   assert.match(filters, /filterSelectClassName/);
   assert.equal((filters.match(/className=\{filterSelectClassName\}/g) || []).length, 2);
-  assert.match(filters, /variant=\{showExport \? "secondary" : "outline"\}/);
-  assert.match(filters, /aria-haspopup="menu"/);
-  assert.match(filters, /aria-expanded=\{showExport\}/);
+  const trigger = (filters.match(/<Button\b[\s\S]*?<\/Button>/g) || [])
+    .find(button => button.includes('aria-expanded={showExport}'));
+  assert.ok(trigger, 'export trigger exposes showExport');
+  assert.match(trigger, /variant="outline"/);
+  assert.match(trigger, /aria-haspopup="menu"/);
+  assert.match(trigger, /aria-controls="exit-export-menu"/);
+  assert.match(trigger, /onClick=\{\(\) => setShowExport\(\(open\) => !open\)\}/);
+});
+
+test('Exit export and row action panels open without fade or scale', async () => {
+  const rowMenu = await read('../src/features/recruitment-onboarding/offboarding/exits/components/ExitTableRowMenu.tsx');
+  for (const [name, source] of [['export', filters], ['row action', rowMenu]]) {
+    const classes = source.match(/className="(absolute [^"]+)"/)?.[1];
+    assert.ok(classes, `${name} panel remains positioned`);
+    assert.doesNotMatch(classes, /\b(?:animate-in|fade-in|zoom-in|scale-|duration-100)/, name);
+  }
 });
 
 test('Exit records match the Change Status table sizing', () => {

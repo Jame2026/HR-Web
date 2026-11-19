@@ -23,9 +23,24 @@ test('shared buttons keep a visible flush focus ring without an offset halo', ()
   assert.doesNotMatch(buttonSource, /focus-visible:ring-offset-2/);
 });
 
-test('shared dropdown content opts out of popover scaling that causes visual jumps', () => {
+test('shared outline buttons keep the same surface while their menu is open', () => {
+  const outline = buttonSource.match(/outline:\s*"([^"]+)"/)?.[1];
+  assert.ok(outline, 'shared outline variant exists');
+  const classes = outline.split(/\s+/);
+  for (const token of [
+    'border', 'border-input', 'bg-card', 'hover:bg-accent', 'hover:text-accent-foreground',
+    // An open trigger must look exactly like a closed one: same surface, no hover tint.
+    'aria-expanded:bg-card', 'aria-expanded:text-foreground', 'aria-expanded:hover:bg-card',
+  ]) assert.ok(classes.includes(token), `outline retains ${token}`);
+  assert.doesNotMatch(outline, /aria-expanded:(?:hover:)?bg-(?:secondary|accent|muted)/);
+  assert.doesNotMatch(outline, /\b(?:border-(?:0|2|4|8)|ring-0|outline-none)\b/);
+  assert.match(buttonSource, /transition-\[background-color,color,box-shadow\]/);
+});
+
+test('shared dropdown content opts out of entrance and exit motion that causes visual jumps', () => {
   assert.match(dropdownSource, /data-motion="none"/);
   assert.doesNotMatch(dropdownSource, /data-motion="popover"/);
+  assert.doesNotMatch(dropdownSource, /\b(?:animate-(?:in|out)|fade-(?:in|out)|zoom-(?:in|out))/);
 });
 
 test('employee directory omits the matching-employees count without changing filtering', () => {

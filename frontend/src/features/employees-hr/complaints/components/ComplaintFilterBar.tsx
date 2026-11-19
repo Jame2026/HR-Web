@@ -63,13 +63,13 @@ export const ComplaintFilterBar = memo(function ComplaintFilterBar({
       searchPlaceholder={$ui("Search...")}
       actions={onExportXLSX ? (
         <div className="relative" ref={exportRef}>
-          <Button type="button" variant={showExport ? "secondary" : "outline"} size="sm" onClick={() => setShowExport((open) => !open)} aria-haspopup="menu" aria-expanded={showExport} aria-controls="complaint-export-menu">
+          <Button type="button" variant="outline" size="sm" onClick={() => setShowExport((open) => !open)} aria-haspopup="menu" aria-expanded={showExport} aria-controls="complaint-export-menu">
             <AppIcon className="ri-download-2-line size-4" />
             {$ui("Export")}
             <i className={`ri-arrow-down-s-line text-xs transition-transform ${showExport ? "rotate-180" : ""}`} aria-hidden="true" />
           </Button>
           {showExport && (
-            <div id="complaint-export-menu" className="absolute right-0 top-full z-50 mt-2 w-40 rounded-md border border-border bg-popover p-1 shadow-lg animate-in fade-in zoom-in-95 duration-100">
+            <div id="complaint-export-menu" className="absolute right-0 top-full z-50 mt-2 w-40 rounded-md border border-border bg-popover p-1 shadow-lg">
               <button
                 type="button"
                 onClick={() => { setShowExport(false); onExportXLSX(); }}

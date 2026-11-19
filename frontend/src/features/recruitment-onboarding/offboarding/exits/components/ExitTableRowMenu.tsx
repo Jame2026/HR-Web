@@ -57,7 +57,7 @@ export const ExitTableRowMenu: React.FC<ExitTableRowMenuProps> = ({
       {isOpen && (
         <div
           onClick={(e) => e.stopPropagation()}
-          className="absolute right-2 top-[34px] w-52 bg-white border border-border rounded-sm shadow-md py-1.5 z-50 text-[13px] animate-in fade-in zoom-in-95 duration-100 text-left"
+          className="absolute right-2 top-[34px] w-52 bg-white border border-border rounded-sm shadow-md py-1.5 z-50 text-[13px] text-left"
         >
           {ex.is_status_recovery ? (
             canManage && <div className="px-3 py-2">

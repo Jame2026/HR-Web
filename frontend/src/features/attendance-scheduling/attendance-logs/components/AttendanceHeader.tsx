@@ -1,4 +1,3 @@
-import { getUiLocale } from "@/i18n/locale";
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { uiText as appUiText } from "@/i18n/ui-text";
 import { memo, useState, useRef, useEffect, useCallback } from "react";
@@ -6,7 +5,6 @@ import type { AttendanceTabKey, AttendanceRecord, EmployeeSummaryItem, TimeReque
 import { exportAttendanceRecordsXLSX, exportTimeRequestsXLSX } from "../exportUtils"; import { toast } from "@/components/Toast";
 
 interface AttendanceHeaderProps {
-  currentTime: Date;
   activeTab?: AttendanceTabKey;
   dateRangeBounds: { start: string; end: string } | null;
   canViewAll: boolean;
@@ -31,7 +29,6 @@ interface AttendanceHeaderProps {
 }
 
 export const AttendanceHeader = memo(function AttendanceHeader({
-  currentTime,
   activeTab = "records",
   dateRangeBounds,
   canViewAll,
@@ -119,28 +116,9 @@ export const AttendanceHeader = memo(function AttendanceHeader({
               {activeSubView === "time-requests" ? $ui("Adjustment Requests") : $ui("Historical Logs")}
             </span>
           </h1>
-          {activeSubView !== "time-requests" && (
-            <p className="text-xs sm:text-sm text-muted-foreground mt-1">{$ui("Track daily employee check-ins, work hours, attendance history, and log manual entries.")}</p>
-          )}
         </div>
 
         <div className="flex flex-wrap items-center gap-2 sm:gap-3 shrink-0">
-          {activeSubView !== "time-requests" && (
-            <div className="bg-white border border-border rounded-2xl px-3.5 py-2 shadow-2xs flex items-center gap-3">
-              <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-primary to-[#17254E] text-white flex items-center justify-center text-sm shadow-xs">
-                <i className="ri-time-line" />
-              </div>
-              <div>
-                <p className="text-sm font-black text-foreground leading-tight">
-                  {$ui(currentTime.toLocaleTimeString(getUiLocale("en-US"), { hour: "2-digit", minute: "2-digit", second: "2-digit" }))}
-                </p>
-                <p className="text-[10px] font-bold text-muted-foreground">
-                  {$ui(currentTime.toLocaleDateString(getUiLocale("en-US"), { weekday: "short", month: "short", day: "numeric" }))}
-                </p>
-              </div>
-            </div>
-          )}
-
           {canManageTimeRequests && (
             <div className="relative inline-block" ref={timeRequestMenuRef}>
               <button

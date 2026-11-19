@@ -209,7 +209,7 @@ export const STATUS_CONFIG: Record<
 
 export const INITIAL_LEAVE_FORM: LeaveFormData = {
   employee_id: "",
-  leave_type: "annual",
+  leave_type: "",
   start_date: "",
   end_date: "",
   reason: "",

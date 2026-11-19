@@ -3,6 +3,7 @@ import React from "react";
 import type { Employee } from "../../types";
 import { LeaveEmployeeAutocomplete } from "./LeaveEmployeeAutocomplete";
 import { LeaveEmployeeDetailsCard } from "./LeaveEmployeeDetailsCard";
+import { LeaveFormSection } from "./LeaveFormSection";
 
 interface LeaveFormEmployeeSectionProps {
   selectedEmployee: Employee | null;
@@ -33,13 +34,8 @@ export function LeaveFormEmployeeSection({
   supervisorName,
   headOfDepartmentName,
 }: LeaveFormEmployeeSectionProps) {
-  const $ui = useAppUiText();
   return (
-    <div className="space-y-4 w-full">
-      <div>
-        <h3 className="text-xs font-bold text-[#0284c7] uppercase tracking-wider">{$ui("EMPLOYEE INFO")}</h3>
-      </div>
-
+    <LeaveFormSection title="EMPLOYEE INFO">
       <LeaveEmployeeAutocomplete
         selectedEmployee={selectedEmployee}
         isEmployeeSelectorEditable={isEmployeeSelectorEditable}
@@ -54,12 +50,14 @@ export function LeaveFormEmployeeSection({
       />
 
       {selectedEmployee && (
-        <LeaveEmployeeDetailsCard
-          selectedEmployee={selectedEmployee}
-          supervisorName={supervisorName}
-          headOfDepartmentName={headOfDepartmentName}
-        />
+        <div className="mt-4">
+          <LeaveEmployeeDetailsCard
+            selectedEmployee={selectedEmployee}
+            supervisorName={supervisorName}
+            headOfDepartmentName={headOfDepartmentName}
+          />
+        </div>
       )}
-    </div>
+    </LeaveFormSection>
   );
 }

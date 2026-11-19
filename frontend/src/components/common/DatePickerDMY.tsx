@@ -13,6 +13,8 @@ interface DatePickerDMYProps {
   max?: string;
   id?: string;
   name?: string;
+  /** When false, focusing an empty field does not template the current date. */
+  prefillTodayOnFocus?: boolean;
 }
 
 export const DatePickerDMY = memo(function DatePickerDMY({
@@ -26,6 +28,7 @@ export const DatePickerDMY = memo(function DatePickerDMY({
   max,
   id,
   name,
+  prefillTodayOnFocus = true,
 }: Readonly<DatePickerDMYProps>) {
   const $ui = useAppUiText();
   // Convert YYYY-MM-DD -> DD/MM/YYYY for display
@@ -78,7 +81,7 @@ export const DatePickerDMY = memo(function DatePickerDMY({
   };
 
   const handleTextFocus = (e: React.FocusEvent<HTMLInputElement>) => {
-    if (text) return;
+    if (text || !prefillTodayOnFocus) return;
 
     const input = e.currentTarget;
     const editableDate = /^\d{2}\/\d{2}\/\d{4}$/.test(placeholder)

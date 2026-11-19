@@ -88,9 +88,20 @@ export const LeaveFilterBar = memo(function LeaveFilterBar({
     setPage(1);
   };
 
+  const resultCount = filteredRequests?.length;
+
   return (
-    <div className="overflow-hidden rounded-xl border border-border bg-card shadow-sm">
+    <section aria-label={$ui("Leave Requests")} className="rounded-xl border border-border bg-card shadow-sm">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-4 sm:px-5">
+        <h2 className="text-sm font-semibold text-foreground">{$ui("Leave Requests")}</h2>
+        {resultCount !== undefined && (
+          <span className="text-xs font-medium text-muted-foreground tabular-nums">
+            {$ui(resultCount === 1 ? "{{value0}} request" : "{{value0}} requests", { value0: resultCount.toLocaleString() })}
+          </span>
+        )}
+      </div>
       <FilterToolbar
+        className="border-b-0"
         searchValue={searchQuery}
         onSearchChange={(value) => {
           setSearchQuery(value);
@@ -102,7 +113,7 @@ export const LeaveFilterBar = memo(function LeaveFilterBar({
           <>
             <Button
               type="button"
-              variant={showFilters ? "secondary" : "outline"}
+              variant="outline"
               size="sm"
               onClick={() => setShowFilters((open) => !open)}
               aria-expanded={showFilters}
@@ -119,7 +130,6 @@ export const LeaveFilterBar = memo(function LeaveFilterBar({
                 filteredRequests={filteredRequests}
                 selectedRequests={selectedRequests}
                 onToast={onToast}
-                size="compact"
               />
             )}
           </>
@@ -187,6 +197,6 @@ export const LeaveFilterBar = memo(function LeaveFilterBar({
           />
         }
       />
-    </div>
+    </section>
   );
 });

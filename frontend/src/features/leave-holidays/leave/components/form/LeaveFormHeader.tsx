@@ -5,9 +5,10 @@ interface LeaveFormHeaderProps {
   onBack: () => void;
   isSuperAdmin: boolean;
   formMode?: "self" | "for_employee" | "direct_create";
+  titleId?: string;
 }
 
-export function LeaveFormHeader({ onBack, formMode = "self" }: LeaveFormHeaderProps) {
+export function LeaveFormHeader({ onBack, formMode = "self", titleId }: LeaveFormHeaderProps) {
   const $ui = useAppUiText();
   const title =
     formMode === "direct_create"
@@ -17,17 +18,17 @@ export function LeaveFormHeader({ onBack, formMode = "self" }: LeaveFormHeaderPr
       : "Submit Leave Request";
 
   return (
-    <div className="flex items-center justify-between pb-3 mb-2 border-b border-border">
-      <h1 className="text-xl sm:text-2xl font-bold text-foreground tracking-tight">
-        {title}
+    <div className="flex items-center justify-between gap-4 border-b border-border bg-white px-6 py-2.5 sm:px-8">
+      <h1 id={titleId} className="min-w-0 text-base font-bold tracking-tight text-foreground sm:text-lg">
+        {$ui(title)}
       </h1>
 
       <button
         type="button"
         onClick={onBack}
-        className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-muted hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-foreground text-xs font-semibold rounded-lg transition-colors cursor-pointer shadow-2xs"
+        className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded border border-input bg-muted px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700"
       >
-        <i className="ri-arrow-left-line text-sm" />
+        <i className="ri-arrow-left-s-line text-sm" />
         <span>{$ui("Back")}</span>
       </button>
     </div>

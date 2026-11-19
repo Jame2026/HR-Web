@@ -53,7 +53,7 @@ export default function Leave() {
   if (l.isPartnerBranchBlocked) {
     return (
       <div className="min-h-screen bg-muted p-4 sm:p-6 lg:p-8 space-y-6">
-        <LeaveHeader onLeaveTodayCount={0} filteredRequests={[]} onRequestLeave={() => {}} />
+        <LeaveHeader onLeaveTodayCount={0} onRequestLeave={() => {}} />
         <PartnerBranchPrivacyShield moduleName="Leave Management" userBranchName={l.userBranchName} hasNoBranch={!l.userBranchId} />
       </div>
     );
@@ -201,7 +201,6 @@ export default function Leave() {
           l.setFormData({ ...INITIAL_LEAVE_FORM, employee_id: "" });
           l.setShowForm(true);
         }}
-        onRequestLeaveForEmp={handleOpenRequestModalForEmp}
         onOpenApprovalModal={handleOpenApprovalModal}
         onOpenCancelModal={handleOpenCancelModal}
         showHolidaysModal={showHolidaysModal}

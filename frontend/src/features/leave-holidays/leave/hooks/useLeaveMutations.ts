@@ -82,6 +82,7 @@ export function useLeaveMutations({
       const startDate = formData.start_date;
       const endDate = formData.end_date;
       if (!targetEmpId) return setToast({ type: "error", message: "Please select an employee" });
+      if (!leaveType) return setToast({ type: "error", message: "Please select a leave type" });
       if (!startDate || !endDate) return setToast({ type: "error", message: "Please select start and end dates" });
       if (new Date(endDate) < new Date(startDate)) return setToast({ type: "error", message: "End date cannot be before start date" });
       const cleanReason = (formData.reason || "").trim();

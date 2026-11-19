@@ -17,10 +17,28 @@ test('attendance records and time requests use the shared global filter layout',
   for (const source of [recordsBar, timeToolbar]) {
     assert.match(source, /<FilterToolbar/);
     assert.match(source, /rounded-xl border border-border bg-card shadow-sm/);
-    assert.match(source, /variant=\{showFilters \? "secondary" : "outline"\}/);
+    const trigger = (source.match(/<Button\b[\s\S]*?<\/Button>/g) || [])
+      .find(button => button.includes('aria-expanded={showFilters}'));
+    assert.ok(trigger, 'filter trigger exposes showFilters');
+    assert.match(trigger, /variant="outline"/);
+    assert.match(trigger, /onClick=\{\(\) => setShowFilters\(\(open\) => !open\)\}/);
     assert.match(source, /ri-filter-3-line size-4/);
     assert.match(source, /Clear Filters/);
   }
+});
+
+test('attendance export keeps its outline trigger and static panel', async () => {
+  const source = await read(`${base}/components/AttendanceExportMenu.tsx`);
+  const trigger = (source.match(/<Button\b[\s\S]*?<\/Button>/g) || [])
+    .find(button => button.includes('aria-expanded={open}'));
+  assert.ok(trigger, 'export trigger exposes open');
+  assert.match(trigger, /variant="outline"/);
+  assert.match(trigger, /size="sm"/);
+  assert.match(trigger, /aria-haspopup="menu"/);
+  assert.match(trigger, /onClick=\{\(\) => setOpen\(\(prev\) => !prev\)\}/);
+  const classes = source.match(/className="(absolute [^"]+)"/)?.[1];
+  assert.ok(classes, 'export panel remains positioned');
+  assert.doesNotMatch(classes, /\b(?:animate-in|fade-in|zoom-in|scale-|duration-100)/);
 });
 
 test('time request toolbar mirrors the employee filter structure', () => {

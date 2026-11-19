@@ -11,6 +11,8 @@ import { LeaveFormTypeBalances } from "./LeaveFormTypeBalances";
 import { LeaveLabourLawSelectors } from "./LeaveLabourLawSelectors";
 import { LeaveDateRangeFields } from "./LeaveDateRangeFields";
 import { LeaveDeductionPeriodSection } from "./LeaveDeductionPeriodSection";
+import { LeaveFormSection } from "./LeaveFormSection";
+import { FieldRow } from "@/features/employees-hr/employees/components/change-status/FieldRow";
 
 interface LeaveFormDatesSectionProps {
   formData: LeaveFormData;
@@ -78,19 +80,15 @@ export function LeaveFormDatesSection({
     });
   }, [propLeaveTypes, selectedEmployee]);
 
-  // If current leave_type is not allowed for this employee, fallback to annual leave
+  // Clear a previously selected leave type if it is no longer allowed for this employee.
+  // Never auto-select a type: the field stays on its placeholder until the user chooses one.
   useEffect(() => {
-    if (activeLeaveTypes.length > 0) {
-      const isValid = activeLeaveTypes.some(
-        (t) => getLeaveTypeSlug(t) === formData.leave_type
-      );
-      if (!isValid) {
-        setFormData((prev) => ({
-          ...prev,
-          leave_type: getLeaveTypeSlug(activeLeaveTypes[0]),
-          category_law: "",
-        }));
-      }
+    if (!formData.leave_type || activeLeaveTypes.length === 0) return;
+    const isValid = activeLeaveTypes.some(
+      (t) => getLeaveTypeSlug(t) === formData.leave_type
+    );
+    if (!isValid) {
+      setFormData((prev) => ({ ...prev, leave_type: "", category_law: "" }));
     }
   }, [activeLeaveTypes, formData.leave_type, setFormData]);
 
@@ -110,76 +108,67 @@ export function LeaveFormDatesSection({
   };
 
   return (
-    <div className="space-y-4 w-full my-4">
-      {/* LEAVE TYPE INFO Blue Header */}
-      <div>
-        <h3 className="text-xs font-bold text-[#0284c7] uppercase tracking-wider">{$ui("LEAVE TYPE INFO")}</h3>
-      </div>
-
-      {/* Row 1: Leave Type */}
-      <div className="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-6">
-        <label className="sm:w-36 md:w-44 text-left sm:text-right text-xs font-medium text-foreground shrink-0">{$ui("Leave Type")}<span className="text-rose-500">*</span>
-        </label>
-
-        <div className="w-full max-w-md relative">
-          <select
-            value={formData.leave_type}
-            onChange={handleTypeChange}
-            className="w-full py-1.5 px-3 bg-white border border-input rounded text-xs text-foreground focus:outline-none focus:border-[#0284c7] focus:ring-1 focus:ring-[#0284c7] cursor-pointer appearance-none pr-8"
-          >
-            {activeLeaveTypes.map((type) => {
-              const slug = getLeaveTypeSlug(type);
-              const display = getLeaveTypeDisplay(slug);
-              const label = type.name?.includes("(") ? type.name : display.fullName;
-              return (
-                <option key={type.id || type.code} value={slug}>
-                  {$ui(label)}
-                </option>
-              );
-            })}
-          </select>
-          <div className="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground">
-            <i className="ri-arrow-down-s-fill text-xs" />
+    <LeaveFormSection title="LEAVE TYPE INFO">
+      <div className="space-y-[14px]">
+        {/* Row 1: Leave Type */}
+        <FieldRow label={$ui("Leave Type")} required>
+          <div className="relative max-w-md">
+            <select
+              required
+              value={formData.leave_type}
+              onChange={handleTypeChange}
+              className={`h-[36px] w-full cursor-pointer appearance-none rounded-[6px] border border-slate-200 bg-white pr-8 text-sm focus:border-[#0284c7] focus:outline-none focus:ring-1 focus:ring-[#0284c7] dark:border-border dark:bg-background ${
+                formData.leave_type ? "text-foreground" : "text-muted-foreground"
+              }`}
+            >
+              <option value="" disabled>{$ui("Select Leave Type")}</option>
+              {activeLeaveTypes.map((type) => {
+                const slug = getLeaveTypeSlug(type);
+                const display = getLeaveTypeDisplay(slug);
+                const label = type.name?.includes("(") ? type.name : display.fullName;
+                return (
+                  <option key={type.id || type.code} value={slug}>
+                    {$ui(label)}
+                  </option>
+                );
+              })}
+            </select>
+            <div className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground">
+              <i className="ri-arrow-down-s-fill text-xs" />
+            </div>
           </div>
-        </div>
+        </FieldRow>
+
+        {/* Leave Type Balance Stats (Displaying Total Entitlement, Used, Available) */}
+        {selectedEmployee && formData.leave_type && <LeaveFormTypeBalances currentStats={currentStats} />}
+
+        {/* Special & Maternity Labour Law Selectors & Policy Restrictions */}
+        <LeaveLabourLawSelectors
+          formData={formData}
+          setFormData={setFormData}
+          activeTypeCfg={activeTypeCfg}
+          selectedEmployee={selectedEmployee}
+          handleSelectSpecialCategory={handleSelectSpecialCategory}
+          handleSelectMaternityCategory={handleSelectMaternityCategory}
+        />
+
+        {/* From Date, To Date, Reason, Remark */}
+        <LeaveDateRangeFields
+          formData={formData}
+          setFormData={setFormData}
+        />
+        {formData.leave_type === "annual" && annualPreview?.loading && <p className="text-xs text-muted-foreground">{$ui("Calculating scheduled leave…")}</p>}
+        {formData.leave_type === "annual" && annualPreview?.error && <p className="text-xs text-rose-600">{annualPreview.error}</p>}
+
+        {/* Show deduction period Button & Breakdown */}
+        <LeaveDeductionPeriodSection
+          showDeductionPeriod={showDeductionPeriod}
+          setShowDeductionPeriod={setShowDeductionPeriod}
+          requestedDays={requestedDays}
+          remainingAfterLeave={remainingAfterLeave}
+          isOverBalance={isOverBalance}
+        />
       </div>
-
-      {/* Leave Type Balance Stats (Displaying Total Entitlement, Used, Available) */}
-      {formData.leave_type && (
-        <div className="flex flex-col sm:flex-row items-start gap-1.5 sm:gap-6 my-1">
-          <div className="hidden sm:block sm:w-36 md:w-44 shrink-0" />
-          <div className="w-full max-w-2xl">
-            <LeaveFormTypeBalances currentStats={currentStats} />
-          </div>
-        </div>
-      )}
-
-      {/* Special & Maternity Labour Law Selectors & Policy Restrictions */}
-      <LeaveLabourLawSelectors
-        formData={formData}
-        setFormData={setFormData}
-        activeTypeCfg={activeTypeCfg}
-        selectedEmployee={selectedEmployee}
-        handleSelectSpecialCategory={handleSelectSpecialCategory}
-        handleSelectMaternityCategory={handleSelectMaternityCategory}
-      />
-
-      {/* From Date, To Date, Reason, Remark */}
-      <LeaveDateRangeFields
-        formData={formData}
-        setFormData={setFormData}
-      />
-      {formData.leave_type === "annual" && annualPreview?.loading && <p className="text-xs text-muted-foreground">{$ui("Calculating scheduled leave…")}</p>}
-      {formData.leave_type === "annual" && annualPreview?.error && <p className="text-xs text-rose-600">{annualPreview.error}</p>}
-
-      {/* Show deduction period Button & Breakdown */}
-      <LeaveDeductionPeriodSection
-        showDeductionPeriod={showDeductionPeriod}
-        setShowDeductionPeriod={setShowDeductionPeriod}
-        requestedDays={requestedDays}
-        remainingAfterLeave={remainingAfterLeave}
-        isOverBalance={isOverBalance}
-      />
-    </div>
+    </LeaveFormSection>
   );
 }

@@ -3,6 +3,14 @@ import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 
 const read = path => readFile(new URL(path, import.meta.url), 'utf8');
+const outlineTrigger = (source, state) => {
+  const triggers = (source.match(/<Button\b[\s\S]*?<\/Button>/g) || [])
+    .filter(button => button.includes(`aria-expanded={${state}}`));
+  assert.equal(triggers.length, 1, `one trigger bound to ${state}`);
+  assert.match(triggers[0], /variant=["']outline["']/);
+  assert.match(triggers[0], /size="sm"/);
+  return triggers[0];
+};
 const [toolbar, employeeFilters, movementFilters, employeeExport, movementExport, movementDate] = await Promise.all([
   read('../src/shared/components/ui/filter-toolbar.tsx'),
   read('../src/features/employees-hr/employees/components/EmployeesFilterBar.tsx'),
@@ -38,9 +46,39 @@ test('employee and change-status selects use the same global focus and sizing st
 test('employee and change-status export triggers use the shared global button', () => {
   for (const source of [employeeExport, movementExport]) {
     assert.match(source, /import \{ Button \} from "@\/shared\/components\/ui\/button"/);
-    assert.match(source, /<Button[\s\S]*variant=\{open \? "secondary" : "outline"\}[\s\S]*size="sm"/);
-    assert.match(source, /aria-haspopup="menu"/);
-    assert.match(source, /aria-expanded=\{open\}/);
+    const trigger = outlineTrigger(source, 'open');
+    assert.match(trigger, /aria-haspopup="menu"/);
+    assert.match(trigger, /onClick=\{\(\) => setOpen\(\(prev\) => !prev\)\}/);
+  }
+  assert.match(outlineTrigger(employeeExport, 'open'), /disabled=\{disabled \|\| employees\.length === 0\}/);
+  assert.match(outlineTrigger(movementExport, 'open'), /disabled=\{disabled\}/);
+});
+
+test('employee, change-status and leave filter toggles keep an outline in both states', async () => {
+  const leaveFilters = await read('../src/features/leave-holidays/leave/components/requests/LeaveFilterBar.tsx');
+  for (const [source, controls] of [
+    [employeeFilters, 'employee-directory-filters'],
+    [movementFilters, 'movement-filters'],
+    [leaveFilters, 'leave-request-filters'],
+  ]) {
+    const trigger = outlineTrigger(source, 'showFilters');
+    assert.ok(trigger.includes(`aria-controls="${controls}"`));
+    assert.match(trigger, /onClick=\{\(\) => setShowFilters\((?:!showFilters|\(open\) => !open)\)\}/);
+  }
+});
+
+test('employee, change-status and leave export and row panels open without fade or scale', async () => {
+  const panels = [
+    ['employee export', employeeExport],
+    ['movement export', movementExport],
+    ['leave export', await read('../src/features/leave-holidays/leave/components/LeaveExportMenu.tsx')],
+    ['movement row', await read('../src/features/employees-hr/status-changes/components/MovementsTableRowMenu.tsx')],
+    ['leave row', await read('../src/features/leave-holidays/leave/components/requests/LeaveRowActionsDropdown.tsx')],
+  ];
+  for (const [name, source] of panels) {
+    const classes = source.match(/className="(absolute [^"]+)"/)?.[1];
+    assert.ok(classes, `${name} panel remains positioned`);
+    assert.doesNotMatch(classes, /\b(?:animate-in|fade-in|zoom-in|scale-|duration-100)/, name);
   }
 });
 
@@ -70,6 +108,45 @@ test('leave requests page uses the shared global filter layout', async () => {
   assert.doesNotMatch(leaveFilters, /rounded-xl border border-border p-2/);
 });
 
+test('leave filter card mirrors the employee directory card shell', async () => {
+  const [leaveFilters, leaveContent] = await Promise.all([
+    read('../src/features/leave-holidays/leave/components/requests/LeaveFilterBar.tsx'),
+    read('../src/features/leave-holidays/leave/components/requests/LeaveRequestsTabContent.tsx'),
+  ]);
+  assert.match(leaveFilters, /<section aria-label=\{\$ui\("Leave Requests"\)\} className="rounded-xl border border-border bg-card shadow-sm">/);
+  assert.match(leaveFilters, /<h2 className="text-sm font-semibold text-foreground">/);
+  assert.match(leaveFilters, /className="border-b-0"/);
+  assert.doesNotMatch(leaveFilters, /overflow-hidden/);
+  assert.match(leaveContent, /lg:rounded-xl lg:border lg:border-border lg:bg-card lg:shadow-sm/);
+  assert.doesNotMatch(leaveContent, /rounded-3xl|lg:bg-white|lg:shadow-2xs/);
+});
+
+test('leave header actions use the employee global buttons', async () => {
+  const [leaveHeader, leaveExport, leaveHub] = await Promise.all([
+    read('../src/features/leave-holidays/leave/components/LeaveHeader.tsx'),
+    read('../src/features/leave-holidays/leave/components/LeaveExportMenu.tsx'),
+    read('../src/features/leave-holidays/leave/components/LeaveHubView.tsx'),
+  ]);
+  assert.match(leaveHeader, /import \{ Button \} from "@\/shared\/components\/ui\/button"/);
+  assert.match(leaveHeader, /import \{ DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem \}/);
+  assert.match(leaveHeader, /<header className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">/);
+  assert.match(leaveHeader, /className="mb-2 text-xs font-medium tracking-wide text-primary"/);
+  assert.match(leaveHeader, /text-2xl font-semibold tracking-tight text-foreground sm:text-3xl/);
+  assert.match(leaveHeader, /<DropdownMenuTrigger asChild>\s*<Button type="button">\s*<AppIcon className="ri-add-line size-4" \/>/);
+  assert.doesNotMatch(leaveHeader, /rounded-xl text-xs sm:text-sm font-semibold|hover:bg-\[#1d3066\]/);
+  assert.doesNotMatch(leaveHeader, /LeaveExportMenu/);
+  assert.doesNotMatch(leaveHeader, /Leave Deductions|onOpenLeaveDeductions/);
+  assert.doesNotMatch(leaveHub, /onOpenLeaveDeductions/);
+  assert.match(leaveHeader, /variant="outline" size="icon" aria-label=\{\$ui\("Leave settings"\)\}/);
+  assert.match(leaveHeader, /<AppIcon className="ri-more-line" \/>/);
+  const trigger = outlineTrigger(leaveExport, 'open');
+  assert.match(trigger, /disabled=\{disabled \|\| targets\.length === 0\}/);
+  assert.match(leaveExport, /const targets = \(selectedRequests && selectedRequests\.length > 0\) \? selectedRequests : filteredRequests/);
+  assert.match(trigger, /aria-haspopup="menu"/);
+  assert.match(trigger, /onClick=\{\(\) => setOpen\(\(prev\) => !prev\)\}/);
+  assert.doesNotMatch(leaveExport, /size\?: "default" \| "compact"/);
+});
+
 test('leave org filter exposes the employee global categories', async () => {
   const leaveOrg = await read('../src/features/leave-holidays/leave/components/requests/LeaveOrgFilterDropdown.tsx');
   assert.match(leaveOrg, /EmployeesFilterFlyoutPanel/);
@@ -78,4 +155,22 @@ test('leave org filter exposes the employee global categories', async () => {
   }
   assert.match(leaveOrg, /setBuFilter/);
   assert.match(leaveOrg, /setSiteFilter/);
+});
+
+test('leave hub omits the summary card strip while preserving navigation tabs', async () => {
+  const leaveHub = await read('../src/features/leave-holidays/leave/components/LeaveHubView.tsx');
+  assert.doesNotMatch(leaveHub, /LeaveStatsRow/);
+  assert.match(leaveHub, /<LeaveTabsBar/);
+});
+
+test('leave hub removes balances and entitlements from tabs, panel, and URL state', async () => {
+  const [tabs, hub, filters] = await Promise.all([
+    read('../src/features/leave-holidays/leave/components/LeaveTabsBar.tsx'),
+    read('../src/features/leave-holidays/leave/components/LeaveHubView.tsx'),
+    read('../src/features/leave-holidays/leave/hooks/useLeaveFilters.ts'),
+  ]);
+  assert.doesNotMatch(tabs, /Balances & Entitlements|key: "balances"/);
+  assert.doesNotMatch(hub, /LeaveBalancesTabContent|activeTab === "balances"/);
+  assert.doesNotMatch(filters, /"requests" \| "balances"|initialTab === "balances"|tabParam === "balances"/);
+  assert.match(filters, /else \{\s*setActiveTab\("requests"\);/);
 });

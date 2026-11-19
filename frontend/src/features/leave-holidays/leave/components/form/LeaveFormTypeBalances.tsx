@@ -24,7 +24,7 @@ export function LeaveFormTypeBalances({
   const availableDisplay = formatValue(stats.available);
 
   return (
-    <div className="rounded-xl border border-border bg-white shadow-2xs p-2.5 sm:p-3 my-1.5">
+    <div className="max-w-md rounded-lg border border-border bg-slate-50/70 p-3 dark:bg-muted/30">
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-4">
         {/* Total Leave Entitlement */}
         <div className="flex flex-col justify-between">

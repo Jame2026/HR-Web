@@ -27,10 +27,8 @@ export function useLeaveFilters(
 ) {
   const [searchParams] = useSearchParams();
   const initialTab = searchParams.get("tab");
-  const [activeTab, setActiveTab] = useState<"requests" | "balances" | "calendar">(
-    initialTab === "calendar" || initialTab === "balances" || initialTab === "requests"
-      ? initialTab
-      : "requests"
+  const [activeTab, setActiveTab] = useState<"requests" | "calendar">(
+    initialTab === "calendar" ? "calendar" : "requests"
   );
 
   // Filters
@@ -72,8 +70,10 @@ export function useLeaveFilters(
 
   const tabParam = searchParams.get("tab");
   useEffect(() => {
-    if (tabParam === "calendar" || tabParam === "balances" || tabParam === "requests") {
+    if (tabParam === "calendar" || tabParam === "requests") {
       setActiveTab(tabParam);
+    } else {
+      setActiveTab("requests");
     }
   }, [tabParam]);
 

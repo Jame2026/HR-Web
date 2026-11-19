@@ -38,17 +38,14 @@ export function useAttendanceData(
   const [employeeLevels, setEmployeeLevels] = useState<string[]>(() => attendanceCache.getCachedTableValues("employee_levels") || ["Intern", "Junior", "Mid-level", "Senior", "Lead", "Manager", "Director", "Executive"]);
   const [biometricDevices, setBiometricDevices] = useState<BiometricDevice[]>([]);
   const [loading, setLoading] = useState(!initialCached);
-  const [currentTime, setCurrentTime] = useState(new Date());
 
   const isMountedRef = useRef(true);
   const isFetchingRef = useRef(false);
 
   useEffect(() => {
     isMountedRef.current = true;
-    const timer = setInterval(() => setCurrentTime(new Date()), 1000);
     return () => {
       isMountedRef.current = false;
-      clearInterval(timer);
     };
   }, []);
 
@@ -158,7 +155,7 @@ export function useAttendanceData(
   return {
     records, setRecords, employees, setEmployees, recordEmployees, setRecordEmployees, myEmployee, setMyEmployee,
     workLocations, branches, divisions, depts, positions, employeeTypes, employeeLevels,
-    biometricDevices, loading, currentTime, targetBranch, isPartnerBranchBlocked,
+    biometricDevices, loading, targetBranch, isPartnerBranchBlocked,
     userBranchName, userBranchId, fetchData,
   };
 }

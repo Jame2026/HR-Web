@@ -1,0 +1,89 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import test from 'node:test';
+
+const read = (path) => readFile(new URL(path, import.meta.url), 'utf8');
+
+const base = '../src/features/leave-holidays/leave/components/form';
+const [section, createForm, directForm, shell, header, actions, datesSection, employeeSection, attachmentSection, approversSection, autocomplete, dateRange, constants, entitlementStats] =
+  await Promise.all([
+    read(`${base}/LeaveFormSection.tsx`),
+    read(`${base}/CreateLeaveForm.tsx`),
+    read(`${base}/DirectCreateLeaveForm.tsx`),
+    read(`${base}/LeaveFormShell.tsx`),
+    read(`${base}/LeaveFormHeader.tsx`),
+    read(`${base}/LeaveFormActions.tsx`),
+    read(`${base}/LeaveFormDatesSection.tsx`),
+    read(`${base}/LeaveFormEmployeeSection.tsx`),
+    read(`${base}/LeaveFormAttachmentSection.tsx`),
+    read(`${base}/LeaveFormApproversSection.tsx`),
+    read(`${base}/LeaveEmployeeAutocomplete.tsx`),
+    read(`${base}/LeaveDateRangeFields.tsx`),
+    read('../src/features/leave-holidays/leave/constants.ts'),
+    read(`${base}/useLeaveEntitlementStats.ts`),
+  ]);
+
+test('leave request forms use the change status full-page shell and header bar', () => {
+  for (const source of [createForm, directForm]) {
+    assert.match(source, /<LeaveFormShell/);
+    assert.doesNotMatch(source, /sm:max-w-6xl/);
+  }
+  assert.match(shell, /createPortal\(modalContent, document\.body\)/);
+  assert.match(shell, /left-0 right-0 bottom-0 z-20 bg-white/);
+  assert.match(shell, /change-status-form fixed top-\[calc\(5rem\+env\(safe-area-inset-top,0px\)\)\] bottom-0 right-0 z-30/);
+  assert.match(shell, /SIDEBAR_WIDTH\.collapsed : SIDEBAR_WIDTH\.expanded/);
+  assert.match(shell, /min-h-0 flex-1 overflow-y-auto overscroll-contain bg-white/);
+  assert.match(shell, /<ScrollToTopButton scrollContainerRef=\{scrollRef\} position="absolute"/);
+  assert.match(header, /border-b border-border bg-white px-6 py-2\.5 sm:px-8/);
+  assert.match(header, /text-base font-bold tracking-tight text-foreground sm:text-lg/);
+  assert.match(header, /rounded border border-input bg-muted px-3 py-1\.5 text-xs font-medium/);
+});
+
+test('leave form sections reuse the change status section card', () => {
+  assert.match(section, /rounded-2xl border border-slate-200\/80 bg-white p-6 shadow-xs/);
+  assert.match(section, /mb-5 flex flex-wrap items-center justify-between gap-2/);
+  assert.match(section, /text-sm font-bold uppercase tracking-wider text-\[#0284c7\]/);
+  for (const source of [employeeSection, datesSection, attachmentSection, approversSection]) {
+    assert.match(source, /<LeaveFormSection/);
+  }
+});
+
+test('leave form fields use the shared change status FieldRow and date picker', () => {
+  for (const source of [datesSection, autocomplete, dateRange, attachmentSection]) {
+    assert.match(source, /import \{ FieldRow \} from "@\/features\/employees-hr\/employees\/components\/change-status\/FieldRow"/);
+    assert.match(source, /<FieldRow/);
+  }
+  assert.doesNotMatch(dateRange, /sm:w-36|sm:text-right|type="date"/);
+  assert.match(dateRange, /import \{ DatePickerDMY \} from "@\/components\/common\/DatePickerDMY"/);
+  assert.equal((dateRange.match(/<DatePickerDMY/g) || []).length, 2);
+  assert.match(dateRange, /h-\[36px\] w-full cursor-pointer rounded-\[6px\]/);
+});
+
+test('leave form footer uses the shared change status buttons', () => {
+  assert.match(actions, /import \{ Button \} from "@\/shared\/components\/ui\/button"/);
+  assert.match(actions, /<Button\s+type="submit"\s+size="lg"[\s\S]*min-w-\[12\.5rem\] px-6 text-sm font-semibold shadow-sm/);
+  assert.match(actions, /variant="outline"\s+size="lg"[\s\S]*min-w-\[12\.5rem\]/);
+  assert.doesNotMatch(actions, /rounded-lg text-xs shadow-2xs/);
+});
+
+test('leave type starts with a required placeholder and balances require both selections', () => {
+  assert.match(constants, /leave_type: ""/);
+  assert.match(datesSection, /<select\s+required/);
+  assert.match(datesSection, /<option value="" disabled>\{\$ui\("Select Leave Type"\)\}<\/option>/);
+  assert.match(datesSection, /\{selectedEmployee && formData\.leave_type && <LeaveFormTypeBalances/);
+  assert.match(entitlementStats, /!activeEmpId \|\| !formData\.leave_type/);
+});
+
+test('leave fields show placeholders instead of auto-selected values', () => {
+  assert.doesNotMatch(datesSection, /getLeaveTypeSlug\(activeLeaveTypes\[0\]\)/);
+  assert.match(datesSection, /formData\.leave_type \? "text-foreground" : "text-muted-foreground"/);
+  assert.equal((dateRange.match(/prefillTodayOnFocus=\{false\}/g) || []).length, 2);
+  assert.equal((dateRange.match(/placeholder="DD\/MM\/YYYY"/g) || []).length, 2);
+});
+
+test('leave period starts on a placeholder option', async () => {
+  const periodFields = await read(`${base}/AnnualLeavePeriodFields.tsx`);
+  assert.match(periodFields, /formData\.annual_period \|\| ""/);
+  assert.match(periodFields, /<select required value=\{period\}/);
+  assert.match(periodFields, /<option value="" disabled>\{\$ui\("Select leave period"\)\}<\/option>/);
+});

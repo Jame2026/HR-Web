@@ -44,7 +44,7 @@ export const MovementsTableRowMenu: React.FC<MovementsTableRowMenuProps> = ({
       {isOpen && (
         <div
           onClick={(e) => e.stopPropagation()}
-          className="absolute right-2 top-[44px] w-56 bg-white border border-border rounded-sm shadow-md py-1.5 z-50 text-sm animate-in fade-in zoom-in-95 duration-100 text-left"
+          className="absolute right-2 top-[44px] w-56 bg-white border border-border rounded-sm shadow-md py-1.5 z-50 text-sm text-left"
         >
           <button
             type="button"

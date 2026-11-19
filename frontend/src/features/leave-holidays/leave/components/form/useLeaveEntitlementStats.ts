@@ -26,7 +26,7 @@ export function useLeaveEntitlementStats({
   activeTypeCfg,
 }: EntitlementStatsParams) {
   const currentStats: LeaveTypeBalanceStats = useMemo(() => {
-    if (!activeEmpId) return { balance: 0, used: 0, available: 0, pending: 0 };
+    if (!activeEmpId || !formData.leave_type) return { balance: 0, used: 0, available: 0, pending: 0 };
     return getLeaveTypeStats(activeEmpId, formData.leave_type);
   }, [activeEmpId, formData.leave_type, getLeaveTypeStats]);
 

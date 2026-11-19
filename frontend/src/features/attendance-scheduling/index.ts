@@ -1,6 +1,10 @@
 export { default as AttendancePage } from "./attendance-logs/page";
 export { default as ShiftsPage } from "./shifts/page";
 export * from "./attendance-logs/utils/scheduleDisplayUtils";
+export * from "./attendance-logs/utils/scheduleCache";
+export { time12To24, formatWindowTime, parseShiftCodeToSchedule } from "./attendance-logs/utils/shiftScheduleUtils";
+export { resolveEmployeeDailySchedule } from "./attendance-logs/utils/employeeDailySchedule";
+export type { ResolvedShiftSchedule, ResolvedDailySchedule } from "./attendance-logs/utils/scheduleTypes";
 export { calcNetHours } from "./attendance-logs/constants";
 export { CreateTimeLogForm } from "./attendance-logs/components/CreateTimeLogForm";
 export { useShiftsManager } from "./attendance-logs/components/shifts-manager/useShiftsManager";

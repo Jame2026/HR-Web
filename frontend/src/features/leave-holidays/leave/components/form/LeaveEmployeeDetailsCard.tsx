@@ -46,9 +46,9 @@ export function LeaveEmployeeDetailsCard({
   const employeeType = (selectedEmployee.employment_type || "FULL-TIME").toUpperCase();
 
   return (
-    <div className="border border-border rounded bg-white p-4 sm:p-6 shadow-2xs">
+    <section aria-label={$ui("EMPLOYEE INFO")} className="rounded-lg border border-border bg-slate-50/60 p-4 dark:bg-muted/20 sm:p-5">
       <div className="flex flex-col sm:flex-row items-center sm:items-start gap-4 sm:gap-8">
-        <div className="flex flex-col items-center shrink-0">
+        <div className="flex shrink-0 flex-col items-center gap-2 sm:w-48 sm:border-r sm:border-border sm:pr-4">
           <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-full overflow-hidden border border-border bg-muted flex items-center justify-center shadow-xs">
             {selectedEmployee.avatar_url ? (
               <img src={selectedEmployee.avatar_url} alt={empName} className="w-full h-full object-cover object-top" />
@@ -60,7 +60,7 @@ export function LeaveEmployeeDetailsCard({
         </div>
 
         <div className="flex-1 min-w-0 w-full text-left">
-          <h4 className="text-sm sm:text-base font-bold text-foreground mb-3">
+          <h4 className="mb-3 text-base font-bold text-foreground">
             {empName}
           </h4>
 
@@ -68,7 +68,7 @@ export function LeaveEmployeeDetailsCard({
             {/* Column 1: Code, Position, Division */}
             <div className="space-y-3">
               <div>
-                <div className="font-semibold text-foreground">{empCode}</div>
+                <div className="text-sm font-semibold text-foreground">{empCode}</div>
                 <div className="text-[11px] text-muted-foreground font-normal">{$ui("Employee Code")}</div>
               </div>
               <div>
@@ -119,6 +119,6 @@ export function LeaveEmployeeDetailsCard({
           </div>
         </div>
       </div>
-    </div>
+    </section>
   );
 }

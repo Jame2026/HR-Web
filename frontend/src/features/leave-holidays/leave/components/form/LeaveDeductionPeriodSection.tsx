@@ -1,5 +1,6 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React from "react";
+import { FieldRow } from "@/features/employees-hr/employees/components/change-status/FieldRow";
 
 interface LeaveDeductionPeriodSectionProps {
   showDeductionPeriod: boolean;
@@ -18,36 +19,34 @@ export function LeaveDeductionPeriodSection({
 }: LeaveDeductionPeriodSectionProps) {
   const $ui = useAppUiText();
   return (
-    <div className="flex flex-col sm:flex-row items-start gap-1.5 sm:gap-6 pt-1">
-      <div className="hidden sm:block sm:w-36 md:w-44 shrink-0" />
-
-      <div className="w-full max-w-md space-y-2">
+    <FieldRow label="">
+      <div className="max-w-md space-y-2">
         <button
           type="button"
           onClick={() => setShowDeductionPeriod((prev) => !prev)}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#0284c7] hover:bg-[#0369a1] active:scale-[0.99] text-white text-xs font-semibold rounded shadow-2xs transition-colors cursor-pointer"
+          className="inline-flex cursor-pointer items-center gap-1.5 rounded border border-slate-200 bg-muted px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-slate-200 dark:border-border dark:bg-slate-800 dark:hover:bg-slate-700"
         >
-          <i className="ri-information-line text-sm" />
+          <i className="ri-information-line text-sm text-[#0284c7]" />
           <span>{showDeductionPeriod ? $ui("Hide deduction period") : $ui("Show deduction period")}</span>
         </button>
 
         {showDeductionPeriod && (
-          <div className="p-3 bg-muted border border-border rounded text-xs space-y-1.5 animate-in fade-in-50 duration-100 shadow-2xs">
-            <div className="flex justify-between items-center text-foreground">
+          <div className="space-y-1.5 rounded-[6px] border border-border bg-muted p-3 text-xs shadow-xs animate-in fade-in-50 duration-100">
+            <div className="flex items-center justify-between text-foreground">
               <span className="font-medium">{$ui("Requested Period:")}</span>
               <span className="font-bold text-foreground">
                 {requestedDays} {requestedDays === 1 ? $ui("day") : $ui("days")}
               </span>
             </div>
-            <div className="flex justify-between items-center font-bold border-t border-border pt-1.5">
+            <div className="flex items-center justify-between border-t border-border pt-1.5 font-bold">
               <span className="text-foreground">{$ui("Balance After Leave:")}</span>
-              <span className={isOverBalance ? "text-rose-600 font-extrabold" : "text-emerald-600 font-extrabold"}>
+              <span className={isOverBalance ? "font-extrabold text-rose-600" : "font-extrabold text-emerald-600"}>
                 {typeof remainingAfterLeave === "number" ? $ui("{{value0}} days", { value0: (remainingAfterLeave) }) : remainingAfterLeave}
               </span>
             </div>
           </div>
         )}
       </div>
-    </div>
+    </FieldRow>
   );
 }

@@ -3,6 +3,7 @@ import React, { useState } from "react";
 import type { Employee } from "../../types";
 import { formatPaddedPin } from "@/lib/biometricUtils";
 import { getLeaveEmployeeName, getLeaveEmployeeInitials } from "../../utils/leaveDisplayUtils";
+import { FieldRow } from "@/features/employees-hr/employees/components/change-status/FieldRow";
 
 interface Props {
   selectedEmployee: Employee | null;
@@ -34,16 +35,13 @@ export function LeaveEmployeeAutocomplete({
   const empName = selectedEmployee ? getLeaveEmployeeName(selectedEmployee) : "Select Employee";
 
   return (
-    <div className="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-6">
-      <label className="sm:w-36 md:w-44 text-left sm:text-right text-xs font-medium text-foreground shrink-0">{$ui("Employee Name")}<span className="text-rose-500">*</span>
-      </label>
-
-      <div className="w-full max-w-md relative" ref={empDropdownRef}>
+    <FieldRow label={$ui("Employee Name")} required>
+      <div className="relative" ref={empDropdownRef}>
         <div
-          className={`w-full flex items-center bg-white border rounded transition-all shadow-2xs ${
+          className={`flex h-[36px] w-full items-center rounded-[6px] border bg-white transition-all dark:bg-background ${
             isFocused || isEmpDropdownOpen
               ? "border-[#0284c7] ring-1 ring-[#0284c7]"
-              : "border-input hover:border-slate-400"
+              : "border-slate-200 hover:border-slate-300 dark:border-border"
           }`}
         >
           <input
@@ -62,7 +60,7 @@ export function LeaveEmployeeAutocomplete({
               if (isEmployeeSelectorEditable) setIsEmpDropdownOpen(true);
             }}
             onBlur={() => setIsFocused(false)}
-            className={`w-full py-1.5 px-3 text-xs text-foreground placeholder:text-muted-foreground bg-transparent focus:outline-none ${
+            className={`h-full w-full bg-transparent px-3.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none ${
               isEmployeeSelectorEditable ? "cursor-text" : "cursor-default"
             }`}
           />
@@ -157,6 +155,6 @@ export function LeaveEmployeeAutocomplete({
           </div>
         )}
       </div>
-    </div>
+    </FieldRow>
   );
 }

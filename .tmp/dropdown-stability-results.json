@@ -1,0 +1,296 @@
+[
+  {
+    "mode": "desktop",
+    "label": "/employees export open",
+    "samples": 25,
+    "width": 99.53125,
+    "visiblePanelSamples": 23
+  },
+  {
+    "mode": "desktop",
+    "label": "/employees export close",
+    "samples": 26,
+    "width": 99.53125,
+    "visiblePanelSamples": 2
+  },
+  {
+    "mode": "desktop",
+    "label": "/employees export reopen",
+    "samples": 26,
+    "width": 99.53125,
+    "visiblePanelSamples": 23
+  },
+  {
+    "mode": "desktop",
+    "label": "/employees header 0 open",
+    "samples": 26,
+    "width": 40,
+    "visiblePanelSamples": 24
+  },
+  {
+    "mode": "desktop",
+    "label": "/employees header 0 close",
+    "samples": 26,
+    "width": 40,
+    "visiblePanelSamples": 0
+  },
+  {
+    "mode": "desktop",
+    "label": "/employees filters open",
+    "samples": 26,
+    "width": 85.421875,
+    "visiblePanelSamples": 0
+  },
+  {
+    "mode": "desktop",
+    "label": "/employees filters close",
+    "samples": 26,
+    "width": 85.421875,
+    "visiblePanelSamples": 0
+  },
+  {
+    "mode": "desktop",
+    "label": "/employees row open",
+    "samples": 26,
+    "width": 32,
+    "visiblePanelSamples": 24
+  },
+  {
+    "mode": "desktop",
+    "label": "/employees row close",
+    "samples": 26,
+    "width": 32,
+    "visiblePanelSamples": 0
+  },
+  {
+    "mode": "desktop",
+    "label": "/change-statuses export open",
+    "samples": 26,
+    "width": 99.53125,
+    "visiblePanelSamples": 23
+  },
+  {
+    "mode": "desktop",
+    "label": "/change-statuses export close",
+    "samples": 26,
+    "width": 99.53125,
+    "visiblePanelSamples": 3
+  },
+  {
+    "mode": "desktop",
+    "label": "/change-statuses export reopen",
+    "samples": 26,
+    "width": 99.53125,
+    "visiblePanelSamples": 24
+  },
+  {
+    "mode": "desktop",
+    "label": "/change-statuses filters open",
+    "samples": 26,
+    "width": 85.421875,
+    "visiblePanelSamples": 0
+  },
+  {
+    "mode": "desktop",
+    "label": "/change-statuses filters close",
+    "samples": 26,
+    "width": 85.421875,
+    "visiblePanelSamples": 0
+  },
+  {
+    "mode": "desktop",
+    "label": "/change-statuses row open",
+    "samples": 26,
+    "width": 48,
+    "visiblePanelSamples": 23
+  },
+  {
+    "mode": "desktop",
+    "label": "/change-statuses row close",
+    "samples": 26,
+    "width": 48,
+    "visiblePanelSamples": 2
+  },
+  {
+    "mode": "desktop",
+    "label": "/exit export open",
+    "samples": 26,
+    "width": 107.53125,
+    "visiblePanelSamples": 24
+  },
+  {
+    "mode": "desktop",
+    "label": "/exit export close",
+    "samples": 26,
+    "width": 107.53125,
+    "visiblePanelSamples": 2
+  },
+  {
+    "mode": "desktop",
+    "label": "/exit export reopen",
+    "samples": 26,
+    "width": 107.53125,
+    "visiblePanelSamples": 24
+  },
+  {
+    "mode": "desktop",
+    "label": "/exit row open",
+    "samples": 26,
+    "width": 44,
+    "visiblePanelSamples": 24
+  },
+  {
+    "mode": "desktop",
+    "label": "/exit row close",
+    "samples": 26,
+    "width": 44,
+    "visiblePanelSamples": 2
+  },
+  {
+    "mode": "desktop",
+    "label": "/leave export open",
+    "samples": 26,
+    "width": 99.53125,
+    "visiblePanelSamples": 24
+  },
+  {
+    "mode": "desktop",
+    "label": "/leave export close",
+    "samples": 26,
+    "width": 99.53125,
+    "visiblePanelSamples": 2
+  },
+  {
+    "mode": "desktop",
+    "label": "/leave export reopen",
+    "samples": 26,
+    "width": 99.53125,
+    "visiblePanelSamples": 24
+  },
+  {
+    "mode": "desktop",
+    "label": "/leave header 0 open",
+    "samples": 26,
+    "width": 127.5625,
+    "visiblePanelSamples": 24
+  },
+  {
+    "mode": "desktop",
+    "label": "/leave header 0 close",
+    "samples": 26,
+    "width": 127.5625,
+    "visiblePanelSamples": 0
+  },
+  {
+    "mode": "desktop",
+    "label": "/leave header 1 open",
+    "samples": 26,
+    "width": 40,
+    "visiblePanelSamples": 24
+  },
+  {
+    "mode": "desktop",
+    "label": "/leave header 1 close",
+    "samples": 26,
+    "width": 40,
+    "visiblePanelSamples": 0
+  },
+  {
+    "mode": "desktop",
+    "label": "/leave filters open",
+    "samples": 26,
+    "width": 85.421875,
+    "visiblePanelSamples": 0
+  },
+  {
+    "mode": "desktop",
+    "label": "/leave filters close",
+    "samples": 26,
+    "width": 85.421875,
+    "visiblePanelSamples": 0
+  },
+  {
+    "mode": "desktop",
+    "label": "/leave row open",
+    "samples": 26,
+    "width": 46,
+    "visiblePanelSamples": 24
+  },
+  {
+    "mode": "desktop",
+    "label": "/leave row close",
+    "samples": 26,
+    "width": 46,
+    "visiblePanelSamples": 2
+  },
+  {
+    "mode": "desktop",
+    "label": "/attendance export open",
+    "samples": 26,
+    "width": 99.53125,
+    "visiblePanelSamples": 24
+  },
+  {
+    "mode": "desktop",
+    "label": "/attendance export close",
+    "samples": 26,
+    "width": 99.53125,
+    "visiblePanelSamples": 2
+  },
+  {
+    "mode": "desktop",
+    "label": "/attendance export reopen",
+    "samples": 26,
+    "width": 99.53125,
+    "visiblePanelSamples": 24
+  },
+  {
+    "mode": "desktop",
+    "label": "/attendance filters open",
+    "samples": 26,
+    "width": 85.421875,
+    "visiblePanelSamples": 0
+  },
+  {
+    "mode": "desktop",
+    "label": "/attendance filters close",
+    "samples": 26,
+    "width": 85.421875,
+    "visiblePanelSamples": 0
+  },
+  {
+    "mode": "desktop",
+    "label": "time requests filters open",
+    "samples": 26,
+    "width": 85.421875,
+    "visiblePanelSamples": 0
+  },
+  {
+    "mode": "desktop",
+    "label": "time requests filters close",
+    "samples": 26,
+    "width": 85.421875,
+    "visiblePanelSamples": 0
+  },
+  {
+    "mode": "desktop",
+    "label": "/complaints export open",
+    "samples": 26,
+    "width": 107.53125,
+    "visiblePanelSamples": 24
+  },
+  {
+    "mode": "desktop",
+    "label": "/complaints export close",
+    "samples": 26,
+    "width": 107.53125,
+    "visiblePanelSamples": 2
+  },
+  {
+    "mode": "desktop",
+    "label": "/complaints export reopen",
+    "samples": 26,
+    "width": 107.53125,
+    "visiblePanelSamples": 24
+  }
+]

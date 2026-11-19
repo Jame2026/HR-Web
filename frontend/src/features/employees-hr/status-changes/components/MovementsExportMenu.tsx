@@ -51,7 +51,7 @@ export const MovementsExportMenu = memo(function MovementsExportMenu({
     <div className="relative inline-block" ref={menuRef}>
       <Button
         type="button"
-        variant={open ? "secondary" : "outline"}
+        variant="outline"
         size="sm"
         aria-haspopup="menu"
         aria-expanded={open}
@@ -69,7 +69,7 @@ export const MovementsExportMenu = memo(function MovementsExportMenu({
       </Button>
 
       {open && (
-        <div className="absolute right-0 top-full mt-1 w-44 bg-white border border-border rounded-lg shadow-lg z-50 py-1 text-xs animate-in fade-in zoom-in-95 duration-100">
+        <div className="absolute right-0 top-full mt-1 w-44 bg-white border border-border rounded-lg shadow-lg z-50 py-1 text-xs">
           <button
             type="button"
             onClick={() => handleExport("xlsx")}
