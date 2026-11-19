@@ -1345,6 +1345,7 @@ export default {
   "ui.Comfortable": "មានផាសុកភាព",
   "ui.Rows per page:": "ជួរដេកក្នុងមួយទំព័រ៖",
   "ui.Leave Summary": "ទុកសេចក្តីសង្ខេប",
+  "ui.{{value0}} Summary": "សង្ខេប {{value0}}",
   "ui.Attendance Summary": "សង្ខេបការចូលរួម",
   "ui.Payroll Report": "របាយការណ៍ប្រាក់ខែ",
   "ui.Headcount Report": "របាយការណ៍ចំនួនក្បាល",

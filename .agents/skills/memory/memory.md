@@ -814,6 +814,46 @@ Left untouched: the Leave date range, where `frontend/tests/leave-form-change-st
 
 **Note:** the Joining Info tab's heading and fields still say "Joining Info"/"Joining Date", but the values now describe the latest change status — the joining date itself still comes from the employee row and never changes.
 
+### 2026-11-19: Replaced square blue action button in MovementsTableRowMenu with plain icon-only button
+
+### 2026-11-19: Leave type summary restyled as a headed stats card
+
+**Request:** apply the card style shown in the screenshot (headed "Annual Leave Summary" with three stat tiles) to the leave-type balance summary in the leave request form.
+
+**Change** `frontend/src/features/leave-holidays/leave/components/form/LeaveFormTypeBalances.tsx` — rewritten from a compact inline block (value + label stacked, icon on the right, `bg-slate-50/70`, `max-w-md`) into a card matching the reference:
+- `<section>` with `rounded-xl border border-border bg-card p-4 shadow-2xs sm:p-5`
+- header row: `ri-calendar-event-line` in `text-[#0284c7]` + `text-sm font-semibold` heading, separated by `border-b border-border pb-3`
+- body grid `sm:grid-cols-3` of tiles; each tile is a `size-9 rounded-full` icon badge (blue calendar / amber clock / emerald check, each with its dark-mode variant) followed by a `text-xl font-semibold` value and a `text-xs text-muted-foreground` label underneath.
+- New optional `leaveTypeLabel` prop; the heading renders `tx("{{value0}} Summary", { value0 })`, so Annual Leave reads "Annual Leave Summary". Falls back to the existing "Leave Summary" key when no label is available. Values still go through the same `formatValue` guard (No limit/Unlimited → 0).
+
+**Call site** `LeaveFormDatesSection.tsx` now passes `leaveTypeLabel={activeTypeCfg?.label || getLeaveTypeDisplay(formData.leave_type).fullName}`; the render condition (`selectedEmployee && formData.leave_type`) is unchanged.
+
+**i18n:** added `ui.{{value0}} Summary` to both `en` and `km` catalogues ("{{value0}} Summary" / "សង្ខេប {{value0}}"). All three stat labels already existed.
+
+**Tests:** `leave-form-change-status-style.test.mjs` assertion loosened to the multi-line JSX form (`\{selectedEmployee && formData\.leave_type && \(\s*<LeaveFormTypeBalances`); 7/7 pass, plus localization 13/13. Full suite 344 tests (341 pass, 3 pre-existing unrelated); type-check, lint and build pass; `check:i18n` stays at 66 findings (the pre-existing `LEAVE TYPE INFO` attribute finding included).
+
+### 2026-11-19: Employee XLSX dates use numeric DD/MM/YYYY formatting
+
+- At the user's request, updated employee Excel exports so every full date displays in numeric `DD/MM/YYYY` form, for example `19/11/2026`, without changing the 108-column layout.
+- `frontend/src/features/employees-hr/employees/exports/exportEmployeeFormXlsx.ts`: added calendar-date validation/formatting around the existing UTC Excel-serial conversion. Single valid dates remain true numeric Excel cells (`t="n"`). Dates inside grouped multi-record family, education, training, employment, and movement-contract cells are converted from ISO to `DD/MM/YYYY` text because one spreadsheet cell cannot contain several numeric dates. Invalid dates remain unchanged rather than overflowing into another date.
+- `frontend/src/features/employees-hr/employees/exports/employeeFormXlsxStyles.ts`: replaced locale-dependent built-in date format ID 14 on body/wrapped-date styles with explicit custom number format ID 164, `formatCode="dd/mm/yyyy"`, and registered the custom `<numFmts>` definition. Header/body fills, fonts, borders, alignment, widths, merges, and other number formats remain unchanged.
+- `frontend/tests/employee-form-xlsx.test.mjs`: added coverage across every entry in `EMPLOYEE_XLSX_DATE_COLUMNS`, including DOB, identification expiration, family DOB, education/training/employment dates, NSSF/joining dates, and contract start/end dates. It checks numeric cell types, custom styles, grouped DMY text, and the exact Excel serial 46345 for 19/11/2026.
+- Verification passed: employee XLSX suite 15/15; employee full-form import suite 14/14 (round-trip compatibility); frontend `npm run type-check`; focused ESLint on both changed source files with `--max-warnings 0`; targeted `git diff --check`; frontend production `npm run build` (3,020 modules; existing PostCSS `from` and large-chunk warnings).
+- Verification used fictional in-memory records and actual XLSX ZIP/XML generation; no real HR data was read or written. Native Microsoft Excel visual rendering was not performed.
+
+### 2026-11-19: Leave balances moved under the selected employee
+
+**Request:** the leave-balance summary should render at the bottom of the **selected employee** card (EMPLOYEE INFO section), not under the Leave Type field.
+
+**Moved** (`frontend/src/features/leave-holidays/leave/components/form/`):
+- `LeaveFormEmployeeSection.tsx` now takes optional `currentStats` and `leaveTypeLabel` props and renders `<LeaveFormTypeBalances>` directly beneath `LeaveEmployeeDetailsCard` inside the `selectedEmployee` block (container changed to `mt-4 space-y-4`). Condition: `currentStats && leaveTypeLabel`.
+- `LeaveFormDatesSection.tsx` no longer renders the card, no longer accepts `currentStats`, and the now-unused `LeaveFormTypeBalances` import and `LeaveTypeBalanceStats` type import were removed.
+- Both callers (`CreateLeaveForm.tsx`, `DirectCreateLeaveForm.tsx`) pass `currentStats` and `leaveTypeLabel` to the employee section instead of the dates section; `leaveTypeLabel` = `activeTypeCfg?.label || getLeaveTypeDisplay(formData.leave_type).fullName`, and both now import `getLeaveTypeDisplay`.
+
+**Tests:** `leave-form-change-status-style.test.mjs` assertion now checks `employeeSection` matches `{currentStats && leaveTypeLabel && (<LeaveFormTypeBalances` and that `datesSection` no longer references `LeaveFormTypeBalances`. 7/7 pass. Full suite 344 tests (341 pass, 3 pre-existing unrelated); type-check, lint and build pass; `check:i18n` unchanged at 66.
+
+**Note:** the card still only appears once a leave type is chosen (the balances depend on it). On the mobile 2-step flow the employee step now shows the summary, and the leave-type step no longer does.
+
 ## SonarQube Connection and Unresolved Findings
 
 ### Connected configuration

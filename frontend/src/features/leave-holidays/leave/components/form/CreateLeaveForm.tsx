@@ -9,6 +9,7 @@ import { LeaveFormActions } from "./LeaveFormActions";
 import { DirectCreateLeaveForm } from "./DirectCreateLeaveForm";
 import { LeaveFormMobileActions } from "./LeaveFormMobileActions";
 import { LeaveFormShell } from "./LeaveFormShell";
+import { getLeaveTypeDisplay } from "../../utils/leaveDisplayUtils";
 
 export interface CreateLeaveFormProps {
   onBack: () => void;
@@ -110,6 +111,11 @@ export const CreateLeaveForm = memo(function CreateLeaveForm(props: CreateLeaveF
           onSelectEmployee={(empId) => setFormData((prev) => ({ ...prev, employee_id: empId }))}
           supervisorName={state.supervisorName}
           headOfDepartmentName={state.headOfDepartmentName}
+          currentStats={state.currentStats}
+          leaveTypeLabel={
+            state.activeTypeCfg?.label ||
+            (formData.leave_type ? getLeaveTypeDisplay(formData.leave_type).fullName : "")
+          }
         />
 
         <LeaveFormMobileActions
@@ -127,7 +133,6 @@ export const CreateLeaveForm = memo(function CreateLeaveForm(props: CreateLeaveF
           annualPreview={state.annualPreview}
           showDeductionPeriod={state.showDeductionPeriod}
           setShowDeductionPeriod={state.setShowDeductionPeriod}
-          currentStats={state.currentStats}
           remainingAfterLeave={state.remainingAfterLeave}
           isOverBalance={state.isOverBalance}
           leaveTypes={state.activeLeaveTypes}

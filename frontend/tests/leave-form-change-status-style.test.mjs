@@ -70,7 +70,9 @@ test('leave type starts with a required placeholder and balances require both se
   assert.match(constants, /leave_type: ""/);
   assert.match(datesSection, /<select\s+required/);
   assert.match(datesSection, /<option value="" disabled>\{\$ui\("Select Leave Type"\)\}<\/option>/);
-  assert.match(datesSection, /\{selectedEmployee && formData\.leave_type && <LeaveFormTypeBalances/);
+  // Balances sit under the selected employee, not in the leave-type section.
+  assert.match(employeeSection, /\{currentStats && leaveTypeLabel && \(\s*<LeaveFormTypeBalances/);
+  assert.doesNotMatch(datesSection, /LeaveFormTypeBalances/);
   assert.match(entitlementStats, /!activeEmpId \|\| !formData\.leave_type/);
 });
 

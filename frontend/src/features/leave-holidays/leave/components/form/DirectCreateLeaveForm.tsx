@@ -6,6 +6,7 @@ import { LeaveFormDatesSection } from "./LeaveFormDatesSection";
 import { LeaveFormAttachmentSection } from "./LeaveFormAttachmentSection";
 import { LeaveFormActions } from "./LeaveFormActions";
 import { LeaveFormShell } from "./LeaveFormShell";
+import { getLeaveTypeDisplay } from "../../utils/leaveDisplayUtils";
 
 interface DirectCreateLeaveFormProps {
   onBack: () => void;
@@ -111,6 +112,11 @@ export function DirectCreateLeaveForm({
         onSelectEmployee={onSelectEmployee}
         supervisorName={supervisorName}
         headOfDepartmentName={headOfDepartmentName}
+        currentStats={currentStats}
+        leaveTypeLabel={
+          activeTypeCfg?.label ||
+          (formData.leave_type ? getLeaveTypeDisplay(formData.leave_type).fullName : "")
+        }
       />
 
       <LeaveFormDatesSection
@@ -120,7 +126,6 @@ export function DirectCreateLeaveForm({
         annualPreview={annualPreview}
         showDeductionPeriod={showDeductionPeriod}
         setShowDeductionPeriod={setShowDeductionPeriod}
-        currentStats={currentStats}
         remainingAfterLeave={remainingAfterLeave}
         isOverBalance={isOverBalance}
         leaveTypes={activeLeaveTypes}

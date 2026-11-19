@@ -1345,6 +1345,7 @@ export default {
   "ui.Comfortable": "Comfortable",
   "ui.Rows per page:": "Rows per page:",
   "ui.Leave Summary": "Leave Summary",
+  "ui.{{value0}} Summary": "{{value0}} Summary",
   "ui.Attendance Summary": "Attendance Summary",
   "ui.Payroll Report": "Payroll Report",
   "ui.Headcount Report": "Headcount Report",

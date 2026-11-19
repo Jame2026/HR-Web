@@ -4,10 +4,13 @@ import type { LeaveTypeBalanceStats } from "../../types";
 
 interface LeaveFormTypeBalancesProps {
   currentStats: LeaveTypeBalanceStats;
+  /** Leave type name, used for the card heading (e.g. "Annual Leave Summary"). */
+  leaveTypeLabel?: string;
 }
 
 export function LeaveFormTypeBalances({
   currentStats,
+  leaveTypeLabel,
 }: LeaveFormTypeBalancesProps) {
   const $ui = useAppUiText();
   const stats = currentStats || { balance: 0, used: 0, available: 0 };
@@ -23,48 +26,60 @@ export function LeaveFormTypeBalances({
   const usedDisplay = formatValue(stats.used);
   const availableDisplay = formatValue(stats.available);
 
+  const rows = [
+    {
+      key: "entitlement",
+      value: balanceDisplay,
+      label: $ui("Total Leave Entitlement"),
+      icon: "ri-calendar-2-line",
+      iconClass: "bg-blue-50 text-[#0284c7] dark:bg-blue-950/60 dark:text-blue-300",
+      valueClass: "text-foreground",
+    },
+    {
+      key: "used",
+      value: usedDisplay,
+      label: $ui("Total Leave Used"),
+      icon: "ri-time-line",
+      iconClass: "bg-amber-50 text-amber-500 dark:bg-amber-950/60 dark:text-amber-400",
+      valueClass: "text-amber-500",
+    },
+    {
+      key: "available",
+      value: availableDisplay,
+      label: $ui("Total Leave Available"),
+      icon: "ri-checkbox-circle-line",
+      iconClass: "bg-emerald-50 text-emerald-500 dark:bg-emerald-950/60 dark:text-emerald-400",
+      valueClass: "text-emerald-600",
+    },
+  ];
+
   return (
-    <div className="max-w-md rounded-lg border border-border bg-slate-50/70 p-3 dark:bg-muted/30">
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-4">
-        {/* Total Leave Entitlement */}
-        <div className="flex flex-col justify-between">
-          <div className="flex items-center justify-between gap-1.5 mb-0.5">
-            <span className="text-sm sm:text-base font-bold text-foreground tracking-tight leading-tight">
-              {balanceDisplay}
-            </span>
-            <div className="w-6 h-6 rounded-full bg-blue-50 text-[#0284c7] dark:bg-blue-950/60 dark:text-blue-300 flex items-center justify-center text-xs shrink-0">
-              <i className="ri-calendar-line" />
-            </div>
-          </div>
-          <div className="text-[10px] sm:text-[10.5px] font-medium text-muted-foreground">{$ui("Total Leave Entitlement")}</div>
-        </div>
-
-        {/* Total Leave Used */}
-        <div className="flex flex-col justify-between">
-          <div className="flex items-center justify-between gap-1.5 mb-0.5">
-            <span className="text-sm sm:text-base font-bold text-amber-500 tracking-tight leading-tight">
-              {usedDisplay}
-            </span>
-            <div className="w-6 h-6 rounded-full bg-amber-50 text-amber-500 dark:bg-amber-950/60 dark:text-amber-400 flex items-center justify-center text-xs shrink-0">
-              <i className="ri-time-line" />
-            </div>
-          </div>
-          <div className="text-[10px] sm:text-[10.5px] font-medium text-muted-foreground">{$ui("Total Leave Used")}</div>
-        </div>
-
-        {/* Total Leave Available */}
-        <div className="flex flex-col justify-between">
-          <div className="flex items-center justify-between gap-1.5 mb-0.5">
-            <span className="text-sm sm:text-base font-bold text-emerald-600 tracking-tight leading-tight">
-              {availableDisplay}
-            </span>
-            <div className="w-6 h-6 rounded-full bg-emerald-50 text-emerald-500 dark:bg-emerald-950/60 dark:text-emerald-400 flex items-center justify-center text-xs shrink-0">
-              <i className="ri-checkbox-circle-line" />
-            </div>
-          </div>
-          <div className="text-[10px] sm:text-[10.5px] font-medium text-muted-foreground">{$ui("Total Leave Available")}</div>
-        </div>
+    <section
+      aria-label={$ui("Leave Summary")}
+      className="rounded-xl border border-border bg-card p-4 shadow-2xs sm:p-5"
+    >
+      <div className="flex items-center gap-2 border-b border-border pb-3">
+        <i className="ri-calendar-event-line text-base text-[#0284c7]" />
+        <h3 className="text-sm font-semibold text-foreground">
+          {leaveTypeLabel ? $ui("{{value0}} Summary", { value0: $ui(leaveTypeLabel) }) : $ui("Leave Summary")}
+        </h3>
       </div>
-    </div>
+
+      <div className="grid grid-cols-1 gap-4 pt-4 sm:grid-cols-3 sm:gap-6">
+        {rows.map((row) => (
+          <div key={row.key} className="flex items-start gap-3">
+            <div className={`flex size-9 shrink-0 items-center justify-center rounded-full ${row.iconClass}`}>
+              <i className={`${row.icon} text-base`} />
+            </div>
+            <div className="min-w-0">
+              <p className={`text-xl font-semibold leading-tight tracking-tight ${row.valueClass}`}>
+                {row.value}
+              </p>
+              <p className="mt-0.5 text-xs font-medium text-muted-foreground">{row.label}</p>
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
   );
 }

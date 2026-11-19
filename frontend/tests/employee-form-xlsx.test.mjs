@@ -144,7 +144,7 @@ test("polished headers use only F2F2F2 and DAE9F8 while all data cells have no f
   definitions.forEach((definition, index) => {
     if (index >= originals.length && index < originals.length * 2) assert.match(definition[0], /horizontal="center" vertical="center" wrapText="1" shrinkToFit="0"/);
     else assert.match(definition[0], /horizontal="center" vertical="center" wrapText="0" shrinkToFit="1"/);
-    if (index < originals.length) assert.equal(definition[0].match(/numFmtId="\d+"/)[0], originals[index][0].match(/numFmtId="\d+"/)[0]);
+    if (index < originals.length) assert.equal(definition[0].match(/numFmtId="\d+"/)[0], originals[index][0].match(/numFmtId="\d+"/)[0].replace('numFmtId="14"', 'numFmtId="164"'));
   });
   assert.match(sheet, /<row r="1" ht="32"/);
   assert.match(sheet, /<row r="2" ht="42"/);
@@ -171,7 +171,7 @@ test("polished headers use only F2F2F2 and DAE9F8 while all data cells have no f
     }
   }
   const dateStyle = Number(cell(sheet, "I3").match(/s="(\d+)"/)[1]);
-  assert.match(definitions[dateStyle][0], /numFmtId="14"/);
+  assert.match(definitions[dateStyle][0], /numFmtId="164"/);
   const repeatedStyle = Number(cell(sheet, "Q3").match(/s="(\d+)"/)[1]);
   assert.match(definitions[repeatedStyle][0], /wrapText="1"/);
 });
@@ -199,6 +199,46 @@ test("identifiers remain strings, amounts and dates are typed, and text cannot b
   assert.match(cell(sheet, "CR3"), /&lt;Edited &amp; value&gt;/);
   assert.match(cell(sheet, "AA3"), /t="inlineStr"/);
   assert.ok(!sheet.includes("<f>"));
+});
+
+test("every employee date column uses numeric DD/MM/YYYY dates or grouped DD/MM/YYYY text", () => {
+  const input = {
+    ...form,
+    join_date: "2026-11-19",
+    contract_effective_date: "2026-11-19",
+    family_members: [...form.family_members, { name: "Second Family", date_of_birth: "1991-01-01" }],
+    education_history: [...form.education_history, { institue: "Second School", start_date: "2020-02-01", end_date: "2021-02-01" }],
+    training_history: [
+      { institue: "Sample Training", start_date: "2022-02-01", end_date: "2022-02-02" },
+      { institue: "Second Training", start_date: "2022-03-01", end_date: "2022-03-02" },
+    ],
+    employment_history: [
+      { ...form.employment_history[0], end_date: "2022-01-01" },
+      { company_name: "Second Company", start_date: "2022-02-01", end_date: "2022-03-01" },
+    ],
+  };
+  const files = unzipSync(exporter.buildEmployeeFormXlsx([input]));
+  const sheet = strFromU8(files["xl/worksheets/sheet1.xml"]);
+  const styles = strFromU8(files["xl/styles.xml"]);
+  assert.match(styles, /<numFmts count="1"><numFmt numFmtId="164" formatCode="dd\/mm\/yyyy"\/><\/numFmts>/);
+  const definitions = [...styles.match(/<cellXfs\b[^>]*>([\s\S]*?)<\/cellXfs>/)[1].matchAll(/<xf\b[^>]*\/>|<xf\b[^>]*>[\s\S]*?<\/xf>/g)];
+  const columnName = index => index < 26 ? String.fromCharCode(65 + index) : columnName(Math.floor(index / 26) - 1) + String.fromCharCode(65 + index % 26);
+  const groupedColumns = new Set([33, 42, 43, 47, 48, 51, 52]);
+  for (const column of data.EMPLOYEE_XLSX_DATE_COLUMNS) {
+    const reference = `${columnName(column)}3`;
+    const xml = cell(sheet, reference);
+    assert.ok(xml, `Missing date cell ${reference}`);
+    if (groupedColumns.has(column)) {
+      assert.match(xml, /t="inlineStr"/);
+      assert.match(xml, /\d{2}\/\d{2}\/\d{4}/);
+      assert.doesNotMatch(xml, /\d{4}-\d{2}-\d{2}/);
+    } else {
+      assert.match(xml, /t="n"><v>\d+<\/v>/, `${reference} must be a numeric Excel date`);
+      const style = Number(xml.match(/s="(\d+)"/)[1]);
+      assert.match(definitions[style][0], /numFmtId="164"/, `${reference} must display as DD/MM/YYYY`);
+    }
+  }
+  assert.match(cell(sheet, "CN3"), /t="n"><v>46345<\/v>/, "19/11/2026 must use the correct Excel date number");
 });
 
 test("directory export includes full salary, DOB, NSSF and identity values even when screen salary visibility is off", async () => {
@@ -339,5 +379,5 @@ test("directory export attaches all movements before building the unchanged work
   assert.deepEqual(downloaded[0].employee_movements.map(movement => movement.id), ["join", "movement-1", "movement-2"]);
   const sheet = strFromU8(unzipSync(exporter.buildEmployeeFormXlsx(downloaded))["xl/worksheets/sheet1.xml"]);
   assert.ok(cell(sheet, "CM3").includes("1. UDC\n2. FDC"));
-  assert.ok(cell(sheet, "CO3").includes("1. Ongoing\n2. 2023-02-28"));
+  assert.ok(cell(sheet, "CO3").includes("1. Ongoing\n2. 28/02/2023"));
 });

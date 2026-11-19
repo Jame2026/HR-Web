@@ -13,7 +13,7 @@ export const employeeXlsxMergesXml = `<mergeCells count="${mergedSections.length
 const sectionTitles = new Map(template.groups.map((group, index) => [sectionStarts[index], group.title.replace(/Training History Info\s*Training History Info\s*/g, "Training History Info")]));
 const escapeTitle = (title: string) => title.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 
-/** Header variants follow the data styles, which retain formats with no fill. */
+/** Header variants follow the unfilled data styles; dates use explicit DD/MM/YYYY formatting. */
 export function employeeXlsxStyle(sourceStyle: string, column: number): string {
   return String(sourceXfs.length * 2 + Number(sourceStyle) * 2 + sectionColor(column));
 }
@@ -29,8 +29,8 @@ const center = (xf: string, wrap: boolean) => xf
   .replace(/\/>$/, "></xf>")
   .replace("</xf>", `<alignment horizontal="center" vertical="center" wrapText="${wrap ? 1 : 0}" shrinkToFit="${wrap ? 0 : 1}"/></xf>`)
   .replace("<xf ", '<xf applyAlignment="1" ');
-const bodyXfs = sourceXfs.map(xf => center(xf.replace(/fillId="\d+"/, 'fillId="0"'), false));
-const wrappedBodyXfs = sourceXfs.map(xf => center(xf.replace(/fillId="\d+"/, 'fillId="0"'), true));
+const bodyXfs = sourceXfs.map(xf => center(xf.replace(/fillId="\d+"/, 'fillId="0"').replace(/numFmtId="14"/g, 'numFmtId="164"'), false));
+const wrappedBodyXfs = sourceXfs.map(xf => center(xf.replace(/fillId="\d+"/, 'fillId="0"').replace(/numFmtId="14"/g, 'numFmtId="164"'), true));
 const headerBorderId = Number(template.stylesXml.match(/<borders\b[^>]*count="(\d+)"/)![1]);
 const headerBorderXml = `<border>${["left", "right", "top", "bottom"].map(side => `<${side} style="thin"><color rgb="FFB8B8B8"/></${side}>`).join("")}<diagonal/></border>`;
 const coloredXfs = sourceXfs.flatMap(xf => [2, 3].map(fill => center(xf
@@ -41,6 +41,7 @@ const coloredXfs = sourceXfs.flatMap(xf => [2, 3].map(fill => center(xf
   .replace("<xf ", '<xf applyFill="1" applyFont="1" applyBorder="1" '), false)));
 
 export const employeeXlsxStylesXml = template.stylesXml
+  .replace(/(<styleSheet\b[^>]*>)/, '$1<numFmts count="1"><numFmt numFmtId="164" formatCode="dd/mm/yyyy"/></numFmts>')
   .replace(/<borders\b([^>]*)>([\s\S]*?)<\/borders>/, (_, attributes: string, borders: string) => `<borders${attributes.replace(/count="\d+"/, `count="${headerBorderId + 1}"`)}>${borders}${headerBorderXml}</borders>`)
   .replace(/<fonts\b[^>]*>[\s\S]*?<\/fonts>/, fonts => fonts.replace(/<color\b[^>]*\/>/g, "").replace(/<name val="[^"]*"\s*\/>/g, '<name val="Poppins"/>'))
   .replace(/<fills\b[^>]*>[\s\S]*?<\/fills>/, '<fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF2F2F2"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFDAE9F8"/></patternFill></fill></fills>')

@@ -1,13 +1,12 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React, { useMemo, useEffect } from "react";
-import type { LeaveFormData, LeaveTypeBalanceStats, Employee } from "../../types";
+import type { LeaveFormData, Employee } from "../../types";
 import {
   type LeaveTypeSetting,
   getLeaveTypeSlug,
   getStoredLeaveTypes,
 } from "../../services/leaveSettingsService";
 import { getLeaveTypeDisplay } from "../../utils/leaveDisplayUtils";
-import { LeaveFormTypeBalances } from "./LeaveFormTypeBalances";
 import { LeaveLabourLawSelectors } from "./LeaveLabourLawSelectors";
 import { LeaveDateRangeFields } from "./LeaveDateRangeFields";
 import { LeaveDeductionPeriodSection } from "./LeaveDeductionPeriodSection";
@@ -21,7 +20,6 @@ interface LeaveFormDatesSectionProps {
   annualPreview?: { error?: string; loading: boolean };
   showDeductionPeriod: boolean;
   setShowDeductionPeriod: React.Dispatch<React.SetStateAction<boolean>>;
-  currentStats: LeaveTypeBalanceStats;
   remainingAfterLeave: number | string;
   isOverBalance: boolean;
   leaveTypes?: LeaveTypeSetting[];
@@ -47,7 +45,6 @@ export function LeaveFormDatesSection({
   annualPreview,
   showDeductionPeriod,
   setShowDeductionPeriod,
-  currentStats,
   remainingAfterLeave,
   isOverBalance,
   leaveTypes: propLeaveTypes,
@@ -139,8 +136,7 @@ export function LeaveFormDatesSection({
           </div>
         </FieldRow>
 
-        {/* Leave Type Balance Stats (Displaying Total Entitlement, Used, Available) */}
-        {selectedEmployee && formData.leave_type && <LeaveFormTypeBalances currentStats={currentStats} />}
+        {/* Leave balances are shown under the selected employee in the EMPLOYEE INFO section. */}
 
         {/* Special & Maternity Labour Law Selectors & Policy Restrictions */}
         <LeaveLabourLawSelectors
