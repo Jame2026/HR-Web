@@ -55,7 +55,7 @@ export const AssetsFilterBar = memo(function AssetsFilterBar({
         {/* Search Bar matching Screenshot 1 */}
         <form
           onSubmit={handleSearchSubmit}
-          className="flex items-center rounded-sm border border-input focus-within:border-primary bg-white overflow-hidden shadow-2xs max-w-xs w-full transition-colors h-8"
+          className="flex items-center rounded-sm border border-input focus-within:border-primary bg-white overflow-hidden shadow-none max-w-xs w-full transition-colors h-8"
         >
           <input
             type="text"
@@ -103,7 +103,7 @@ export const AssetsFilterBar = memo(function AssetsFilterBar({
             type="button"
             onClick={onImport}
             title={$ui("Import Assets (CSV / Excel)")}
-            className="w-7 h-7 rounded-sm border border-primary/30 bg-white hover:bg-primary/5 text-primary flex items-center justify-center transition-all shadow-2xs cursor-pointer"
+            className="w-7 h-7 rounded-sm border border-primary/30 bg-white hover:bg-primary/5 text-primary flex items-center justify-center transition-all shadow-none cursor-pointer"
           >
             <i className="ri-upload-cloud-2-line text-xs" />
           </button>

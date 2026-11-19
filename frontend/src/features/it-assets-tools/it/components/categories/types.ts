@@ -38,7 +38,11 @@ export const CATEGORY_TYPES = [
 
 export type SubTabType = "category" | "setting";
 
+import type { AssetCategoryCardConfig } from "../../constants";
+
 export interface AssetCategoriesTabContentProps {
+  categories: AssetCategoryCardConfig[];
+  onSaveCategories: (categories: AssetCategoryCardConfig[]) => Promise<boolean>;
   assets: ITAsset[];
   canManage: boolean;
   onSelectCategory: (categoryName: string) => void;

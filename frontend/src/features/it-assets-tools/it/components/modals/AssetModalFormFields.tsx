@@ -2,9 +2,10 @@ import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React from "react";
 import { getCurrentIsoDatePlaceholder } from "@/components/common/datePlaceholders";
 import type { AssetFormState, Branch } from "../../types";
-import { ASSET_CATEGORIES, ASSET_CONDITIONS } from "../../constants";
+import { ASSET_CONDITIONS, type AssetCategoryCardConfig } from "../../constants";
 
 interface AssetModalFormFieldsProps {
+  categories: AssetCategoryCardConfig[];
   assetForm: AssetFormState;
   setAssetForm: React.Dispatch<React.SetStateAction<AssetFormState>>;
   branches: Branch[];
@@ -15,6 +16,7 @@ interface AssetModalFormFieldsProps {
 }
 
 export const AssetModalFormFields: React.FC<AssetModalFormFieldsProps> = ({
+  categories,
   assetForm,
   setAssetForm,
   branches,
@@ -30,13 +32,13 @@ export const AssetModalFormFields: React.FC<AssetModalFormFieldsProps> = ({
   const availableSites = workSites.filter((s) => !s.branch_id || s.branch_id === selectedBranchId);
 
   return (
-    <div className="space-y-3.5">
+    <div className="asset-form-fields">
       {/* 1. Asset Category */}
-      <div className="grid grid-cols-1 sm:grid-cols-[160px_1fr] items-center gap-4">
-        <label className="text-xs font-medium text-foreground sm:text-right pr-1">{$ui("Asset Category")}<span className="text-red-500">*</span>
+      <div className="asset-form-row grid grid-cols-1 sm:grid-cols-[160px_1fr] items-center gap-4">
+        <label htmlFor="asset-category" className="text-xs font-medium text-foreground sm:text-right pr-1">{$ui("Asset Category")}<span aria-hidden="true" className="text-red-500">*</span>
         </label>
         <div>
-          <select
+          <select id="asset-category"
             required
             value={assetForm.category || assetForm.type || ""}
             onChange={(e) => {
@@ -47,10 +49,10 @@ export const AssetModalFormFields: React.FC<AssetModalFormFieldsProps> = ({
                 type: val,
               }));
             }}
-            className="w-full px-3 py-1.5 rounded border border-input text-xs text-foreground bg-white focus:outline-none focus:border-[#3498db] cursor-pointer transition-colors"
+            className="w-full px-3 py-1.5 rounded border border-input text-xs text-foreground bg-white focus:outline-none focus:border-primary cursor-pointer transition-colors"
           >
             <option value="">{$ui("Select")}</option>
-            {ASSET_CATEGORIES.map((cat) => (
+            {[...new Set([...categories.filter(category => category.status !== "Inactive").map(category => category.name), assetForm.category].filter(Boolean))].map((cat) => (
               <option key={cat} value={cat}>
                 {cat}
               </option>
@@ -60,61 +62,60 @@ export const AssetModalFormFields: React.FC<AssetModalFormFieldsProps> = ({
       </div>
 
       {/* 2. Name */}
-      <div className="grid grid-cols-1 sm:grid-cols-[160px_1fr] items-center gap-4">
-        <label className="text-xs font-medium text-foreground sm:text-right pr-1">{$ui("Name")}<span className="text-red-500">*</span>
+      <div className="asset-form-row grid grid-cols-1 sm:grid-cols-[160px_1fr] items-center gap-4">
+        <label htmlFor="asset-name" className="text-xs font-medium text-foreground sm:text-right pr-1">{$ui("Name")}<span aria-hidden="true" className="text-red-500">*</span>
         </label>
         <div>
-          <input
+          <input id="asset-name"
             type="text"
             required
             value={assetForm.name}
             onChange={(e) => setAssetForm((prev) => ({ ...prev, name: e.target.value }))}
             placeholder={$ui("Name")}
-            className="w-full px-3 py-1.5 rounded border border-input text-xs text-foreground placeholder-gray-400 focus:outline-none focus:border-[#3498db] bg-white transition-colors"
+            className="w-full px-3 py-1.5 rounded border border-input text-xs text-foreground placeholder-gray-400 focus:outline-none focus:border-primary bg-white transition-colors"
           />
         </div>
       </div>
 
       {/* 3. Purchase Date */}
-      <div className="grid grid-cols-1 sm:grid-cols-[160px_1fr] items-center gap-4">
-        <label className="text-xs font-medium text-foreground sm:text-right pr-1">{$ui("Purchase Date")}<span className="text-red-500">*</span>
+      <div className="asset-form-row grid grid-cols-1 sm:grid-cols-[160px_1fr] items-center gap-4">
+        <label htmlFor="asset-purchase-date" className="text-xs font-medium text-foreground sm:text-right pr-1">{$ui("Purchase Date")}
         </label>
         <div className="relative">
-          <input
+          <input id="asset-purchase-date"
             type="date"
-            required
             value={assetForm.purchase_date || ""}
             onChange={(e) => setAssetForm((prev) => ({ ...prev, purchase_date: e.target.value }))}
             placeholder={getCurrentIsoDatePlaceholder()}
-            className="w-full px-3 py-1.5 rounded border border-input text-xs text-foreground focus:outline-none focus:border-[#3498db] bg-white transition-colors"
+            className="w-full px-3 py-1.5 rounded border border-input text-xs text-foreground focus:outline-none focus:border-primary bg-white transition-colors"
           />
         </div>
       </div>
 
       {/* 4. Description */}
-      <div className="grid grid-cols-1 sm:grid-cols-[160px_1fr] items-start gap-4">
-        <label className="text-xs font-medium text-foreground sm:text-right pr-1 pt-1.5">{$ui("Description")}</label>
+      <div className="asset-form-row grid grid-cols-1 sm:grid-cols-[160px_1fr] items-start gap-4">
+        <label htmlFor="asset-description" className="text-xs font-medium text-foreground sm:text-right pr-1 pt-1.5">{$ui("Description")}</label>
         <div>
-          <textarea
+          <textarea id="asset-description"
             rows={3}
             value={assetForm.description || ""}
             onChange={(e) => setAssetForm((prev) => ({ ...prev, description: e.target.value }))}
             placeholder={$ui("Description")}
-            className="w-full px-3 py-1.5 rounded border border-input text-xs text-foreground placeholder-gray-400 focus:outline-none focus:border-[#3498db] bg-white resize-y transition-colors"
+            className="w-full px-3 py-1.5 rounded border border-input text-xs text-foreground placeholder-gray-400 focus:outline-none focus:border-primary bg-white resize-y transition-colors"
           />
         </div>
       </div>
 
       {/* 5. Condition */}
-      <div className="grid grid-cols-1 sm:grid-cols-[160px_1fr] items-center gap-4">
-        <label className="text-xs font-medium text-foreground sm:text-right pr-1">{$ui("Condition")}<span className="text-red-500">*</span>
+      <div className="asset-form-row grid grid-cols-1 sm:grid-cols-[160px_1fr] items-center gap-4">
+        <label htmlFor="asset-condition" className="text-xs font-medium text-foreground sm:text-right pr-1">{$ui("Condition")}<span aria-hidden="true" className="text-red-500">*</span>
         </label>
         <div>
-          <select
+          <select id="asset-condition"
             required
             value={assetForm.condition || ""}
             onChange={(e) => setAssetForm((prev) => ({ ...prev, condition: e.target.value }))}
-            className="w-full px-3 py-1.5 rounded border border-input text-xs text-foreground bg-white focus:outline-none focus:border-[#3498db] cursor-pointer transition-colors"
+            className="w-full px-3 py-1.5 rounded border border-input text-xs text-foreground bg-white focus:outline-none focus:border-primary cursor-pointer transition-colors"
           >
             <option value="">{$ui("Select")}</option>
             {ASSET_CONDITIONS.map((cond) => (
@@ -127,13 +128,13 @@ export const AssetModalFormFields: React.FC<AssetModalFormFieldsProps> = ({
       </div>
 
       {/* 6. Price */}
-      <div className="grid grid-cols-1 sm:grid-cols-[160px_1fr] items-center gap-4">
-        <label className="text-xs font-medium text-foreground sm:text-right pr-1">{$ui("Price")}</label>
+      <div className="asset-form-row grid grid-cols-1 sm:grid-cols-[160px_1fr] items-center gap-4">
+        <label htmlFor="asset-price" className="text-xs font-medium text-foreground sm:text-right pr-1">{$ui("Price")}</label>
         <div className="flex rounded border border-input bg-white overflow-hidden focus-within:border-[#3498db] transition-colors">
           <span className="px-3 py-1.5 bg-muted text-foreground font-medium text-xs uppercase border-r border-input select-none flex items-center">
             USD
           </span>
-          <input
+          <input id="asset-price"
             type="number"
             min="0"
             step="0.01"
@@ -147,23 +148,24 @@ export const AssetModalFormFields: React.FC<AssetModalFormFieldsProps> = ({
 
       {/* 7. Business Unit (BU) Selector */}
       {branches.length > 0 && (
-        <div className="grid grid-cols-1 sm:grid-cols-[160px_1fr] items-center gap-4">
-          <label className="text-xs font-medium text-foreground sm:text-right pr-1">{$ui("Business Unit")}<span className="text-red-500">*</span>
+        <div className="asset-form-row grid grid-cols-1 sm:grid-cols-[160px_1fr] items-center gap-4">
+          <label htmlFor="asset-branch" className="text-xs font-medium text-foreground sm:text-right pr-1">{$ui("Business Unit")}<span aria-hidden="true" className="text-red-500">*</span>
           </label>
           <div>
-            <select
+            <select id="asset-branch"
               required
               value={selectedBranchId}
               onChange={(e) => {
                 const bId = e.target.value;
-                const bObj = branches.find((b) => b.id === bId);
                 setAssetForm((prev) => ({
                   ...prev,
                   branch_id: bId,
-                  site: bObj?.name || prev.site,
+                  site: "",
+                  employee_id: "",
+                  status: prev.employee_id ? "inventory" : prev.status,
                 }));
               }}
-              className="w-full px-3 py-1.5 rounded border border-input text-xs text-foreground bg-white focus:outline-none focus:border-[#3498db] cursor-pointer transition-colors"
+              className="w-full px-3 py-1.5 rounded border border-input text-xs text-foreground bg-white focus:outline-none focus:border-primary cursor-pointer transition-colors"
             >
               {branches.map((b) => (
                 <option key={b.id} value={b.id}>
@@ -176,13 +178,13 @@ export const AssetModalFormFields: React.FC<AssetModalFormFieldsProps> = ({
       )}
 
       {/* 8. Site / Location inside the selected BU with Refresh Button */}
-      <div className="grid grid-cols-1 sm:grid-cols-[160px_1fr] items-center gap-4">
-        <label className="text-xs font-medium text-foreground sm:text-right pr-1">{$ui("Site")}<span className="text-red-500">*</span>
+      <div className="asset-form-row grid grid-cols-1 sm:grid-cols-[160px_1fr] items-center gap-4">
+        <label htmlFor="asset-site" className="text-xs font-medium text-foreground sm:text-right pr-1">{$ui("Site")}<span aria-hidden="true" className="text-red-500">*</span>
         </label>
         <div>
           <div className="flex items-center gap-2">
             <div className="relative flex-1">
-              <select
+              <select id="asset-site"
                 required
                 value={assetForm.site || ""}
                 onChange={(e) => {
@@ -192,7 +194,7 @@ export const AssetModalFormFields: React.FC<AssetModalFormFieldsProps> = ({
                     site: val,
                   }));
                 }}
-                className="w-full px-3 py-1.5 pr-8 rounded border border-input text-xs text-foreground bg-white focus:outline-none focus:border-[#3498db] cursor-pointer transition-colors"
+                className="w-full px-3 py-1.5 pr-8 rounded border border-input text-xs text-foreground bg-white focus:outline-none focus:border-primary cursor-pointer transition-colors"
               >
                 <option value="">{$ui("Select Site Location")}</option>
                 {availableSites.length > 0 ? (
@@ -213,9 +215,9 @@ export const AssetModalFormFields: React.FC<AssetModalFormFieldsProps> = ({
                 onClick={onRefreshSites}
                 disabled={refreshingSites}
                 title={$ui("Refresh Sites")}
-                className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-[#3498db] p-1 cursor-pointer transition-colors"
+                className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-primary p-1 cursor-pointer transition-colors"
               >
-                <i className={`ri-refresh-line text-xs ${refreshingSites ? "animate-spin text-[#3498db]" : ""}`} />
+                <i className={`ri-refresh-line text-xs ${refreshingSites ? "animate-spin text-primary" : ""}`} />
               </button>
             </div>
           </div>

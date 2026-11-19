@@ -154,3 +154,22 @@ export interface StationeryRequestFormState {
   urgency: "normal" | "urgent";
   branch_id: string;
 }
+
+export interface AssetHistoryEvent {
+  id: string;
+  entity_id: string;
+  action: string;
+  created_at: string;
+  actor_name: string | null;
+  description: string | null;
+  metadata: {
+    asset_name?: string;
+    asset_tag?: string | null;
+    employee_id?: string | null;
+    employee_name?: string | null;
+    department?: string | null;
+    condition?: string | null;
+    assignment_id?: string;
+    assigned_at?: string | null;
+  } | null;
+}

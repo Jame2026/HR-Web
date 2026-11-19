@@ -73,6 +73,7 @@ export function useITFilters(
         const name = (a.name || "").toLowerCase();
         const tag = (a.asset_tag || "").toLowerCase();
         const type = (a.type || "").toLowerCase();
+        const category = (a.category || "").toLowerCase();
         const serial = (a.serial_number || "").toLowerCase();
         const emp = `${a.employees?.last_name || ""} ${a.employees?.first_name || ""}`.toLowerCase();
         const branch = (a.branches?.name || "").toLowerCase();
@@ -80,6 +81,7 @@ export function useITFilters(
           !name.includes(q) &&
           !tag.includes(q) &&
           !type.includes(q) &&
+          !category.includes(q) &&
           !serial.includes(q) &&
           !emp.includes(q) &&
           !branch.includes(q)

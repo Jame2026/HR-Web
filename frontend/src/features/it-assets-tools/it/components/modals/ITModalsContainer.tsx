@@ -3,7 +3,10 @@ import { AssetModal } from "./AssetModal";
 import { TicketModal } from "./TicketModal";
 import type { ITAsset, AssetFormState, TicketFormState } from "../../types";
 
+import type { AssetCategoryCardConfig } from "../../constants";
+
 interface ITModalsContainerProps {
+  categories: AssetCategoryCardConfig[];
   assetModal: boolean;
   setAssetModal: (val: boolean) => void;
   editingAsset: ITAsset | null;
@@ -30,6 +33,7 @@ export const ITModalsContainer = memo(function ITModalsContainer(props: ITModals
   return (
     <>
       <AssetModal
+        categories={props.categories}
         isOpen={props.assetModal}
         onClose={() => {
           props.setAssetModal(false);

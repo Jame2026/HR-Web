@@ -8,7 +8,8 @@ export type { AssetSettingData };
 
 interface AssetSettingViewProps {
   categories: AssetCategoryCardConfig[];
-  onUpdateCategoryTags?: (tagsMap: Record<string, string>) => void;
+  canManage?: boolean;
+  onUpdateCategoryTags?: (tagsMap: Record<string, string>) => Promise<boolean>;
 }
 
 const STORAGE_KEY = "hr_asset_settings_config";
@@ -23,6 +24,7 @@ const DEFAULT_SETTINGS: AssetSettingData = {
 
 export const AssetSettingView = memo(function AssetSettingView({
   categories,
+  canManage = false,
   onUpdateCategoryTags,
 }: AssetSettingViewProps) {
   const [isEditing, setIsEditing] = useState(false);
@@ -42,9 +44,9 @@ export const AssetSettingView = memo(function AssetSettingView({
   const [formData, setFormData] = useState<AssetSettingData>(settings);
 
   const handleStartEdit = () => {
-    const initialTags: Record<string, string> = { ...settings.categoryTags };
+    const initialTags: Record<string, string> = {};
     categories.forEach((c) => {
-      if (!initialTags[c.id] && c.tag) {
+      if (c.tag) {
         initialTags[c.id] = c.tag;
       }
     });
@@ -56,15 +58,13 @@ export const AssetSettingView = memo(function AssetSettingView({
     setIsEditing(true);
   };
 
-  const handleSave = () => {
+  const handleSave = async () => {
+    if (!canManage || (onUpdateCategoryTags && !await onUpdateCategoryTags(formData.categoryTags))) return;
     setSettings(formData);
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(formData));
     } catch (e) {
       console.error("Failed to persist asset settings:", e);
-    }
-    if (onUpdateCategoryTags) {
-      onUpdateCategoryTags(formData.categoryTags);
     }
     setIsEditing(false);
   };
@@ -78,9 +78,10 @@ export const AssetSettingView = memo(function AssetSettingView({
     <div className="space-y-4">
       {!isEditing ? (
         <AssetSettingOverview
-          settings={settings}
+          settings={{ ...settings, categoryTags: Object.fromEntries(categories.map(category => [category.id, category.tag || ""])) }}
           categories={categories}
           onStartEdit={handleStartEdit}
+          canManage={canManage}
         />
       ) : (
         <AssetSettingEditForm

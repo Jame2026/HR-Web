@@ -1,6 +1,6 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { useState, memo, useEffect } from "react";
-import { createPortal } from "react-dom";
+import { Dialog, DialogContent, DialogTitle } from "@/shared/components/ui/dialog";
 import type { AssetCategoryCardConfig } from "../../constants";
 import { CATEGORY_TYPES, type AssetCategoryFormData } from "./types";
 import { CategoryFormBasicFields } from "./modal/CategoryFormBasicFields";
@@ -12,7 +12,7 @@ export type { AssetCategoryFormData };
 interface CreateAssetCategoryModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSave: (data: AssetCategoryFormData) => void;
+  onSave: (data: AssetCategoryFormData) => Promise<boolean>;
   initialData?: AssetCategoryCardConfig | null;
 }
 
@@ -40,6 +40,7 @@ export const CreateAssetCategoryModal = memo(function CreateAssetCategoryModal({
 }: CreateAssetCategoryModalProps) {
   const $ui = useAppUiText();
   const [formData, setFormData] = useState<AssetCategoryFormData>(DEFAULT_FORM_DATA);
+  const [saving, setSaving] = useState(false);
   const [customType, setCustomType] = useState("");
   const [uploadingImage, setUploadingImage] = useState(false);
   const [uploadingDocs, setUploadingDocs] = useState(false);
@@ -71,34 +72,25 @@ export const CreateAssetCategoryModal = memo(function CreateAssetCategoryModal({
 
   if (!isOpen) return null;
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!formData.name.trim()) return;
+    if (!formData.name.trim() || saving) return;
     const finalType = formData.type === "Other" ? (customType.trim() || "Other") : formData.type;
-    onSave({
-      ...formData,
-      type: finalType,
-    });
-    onClose();
+    setSaving(true);
+    try {
+      if (await onSave({ ...formData, type: finalType })) onClose();
+    } finally { setSaving(false); }
   };
 
   const modalContent = (
-    <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 backdrop-blur-xs p-4 animate-in fade-in duration-150">
-      <div className="bg-white rounded-md shadow-2xl border border-border w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden animate-cover-down">
-        {/* Header */}
-        <div className="px-6 py-4 border-b border-border bg-white flex items-center justify-between">
-          <h3 className="text-xs font-bold text-[#3498db] uppercase tracking-wider">
-            {initialData ? $ui("EDIT ASSET CATEGORY") : $ui("CREATE ASSET CATEGORY")}
-          </h3>
-          <button
-            type="button"
-            onClick={onClose}
-            className="w-7 h-7 rounded hover:bg-accent text-muted-foreground hover:text-foreground flex items-center justify-center transition-colors cursor-pointer text-lg leading-none"
-          >{$ui("&times;")}</button>
+    <Dialog open={isOpen} onOpenChange={open => { if (!open && !saving && !uploadingImage && !uploadingDocs) onClose(); }}>
+      <DialogContent data-asset-dialog="" aria-describedby={undefined}>
+        <div className="asset-dialog-header">
+          <DialogTitle className="asset-dialog-title">
+            {initialData ? $ui("Edit Category") : $ui("Create Category")}
+          </DialogTitle>
         </div>
-
-        {/* Form Body in Standard Uniform 2-Column ERP Grid */}
-        <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto p-6 space-y-4 bg-white">
+        <form id="asset-category-form" onSubmit={handleSubmit} className="asset-dialog-body space-y-3">
           <CategoryFormBasicFields
             formData={formData}
             customType={customType}
@@ -120,12 +112,12 @@ export const CreateAssetCategoryModal = memo(function CreateAssetCategoryModal({
         </form>
 
         {/* Footer buttons */}
-        <div className="px-6 py-3.5 border-t border-border flex items-center justify-end gap-2.5 bg-white">
+        <div className="asset-dialog-footer">
           <button
-            type="button"
-            onClick={handleSubmit}
-            disabled={!formData.name.trim() || uploadingImage || uploadingDocs}
-            className="px-4 py-1.5 rounded bg-[#3498db] hover:bg-[#2980b9] disabled:opacity-50 text-white text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer shadow-none"
+            type="submit"
+            form="asset-category-form"
+            disabled={saving || !formData.name.trim() || uploadingImage || uploadingDocs}
+            className="px-4 py-1.5 rounded bg-primary hover:bg-primary/90 disabled:opacity-50 text-white text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer shadow-none"
           >
             <i className="ri-checkbox-circle-fill text-xs" />
             <span>{$ui("Done")}</span>
@@ -139,9 +131,9 @@ export const CreateAssetCategoryModal = memo(function CreateAssetCategoryModal({
             <span>{$ui("Cancel")}</span>
           </button>
         </div>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 
-  return typeof document !== "undefined" ? createPortal(modalContent, document.body) : null;
+  return modalContent;
 });

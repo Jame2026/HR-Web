@@ -13,7 +13,7 @@ export class ItAssetController {
       const employeeBranchId = await itAssetService.getEmployeeBranchId(input.data.employee_id);
       const access = await getModuleAccess(req, 'it-management');
       if (!canAccessRecord(access, { branchId: employeeBranchId })) throw new ForbiddenError();
-      return res.json({ success: true, data: await itAssetService.assignByTags(input.data.employee_id, input.data.asset_tags, employeeBranchId) });
+      return res.json({ success: true, data: await itAssetService.assignByTags(input.data.employee_id, input.data.asset_tags, employeeBranchId, req.user?.email || req.user!.id) });
     } catch (error) { next(error); }
   }
   async create(req: Request, res: Response, next: NextFunction) {
@@ -25,7 +25,7 @@ export class ItAssetController {
         if (!canAccessRecord(access, { branchId: employeeBranchId })) throw new ForbiddenError();
         itAssetService.assertAssignmentBranch(req.body.branch_id ?? null, employeeBranchId);
       }
-      res.status(201).json({ success: true, data: await itAssetService.create(req.body) });
+      res.status(201).json({ success: true, data: await itAssetService.create(req.body, req.user?.email || req.user!.id) });
     } catch (error) { next(error); }
   }
   async update(req: Request, res: Response, next: NextFunction) {
@@ -40,7 +40,18 @@ export class ItAssetController {
         if (!canAccessRecord(access, { branchId: employeeBranchId })) throw new ForbiddenError();
         itAssetService.assertAssignmentBranch(nextBranchId ?? null, employeeBranchId);
       }
-      res.json({ success: true, data: await itAssetService.update((req.params.id as string), req.body) });
+      res.json({ success: true, data: await itAssetService.update((req.params.id as string), req.body, req.user?.email || req.user!.id, current.branchId) });
+    } catch (error) { next(error); }
+  }
+  async returnAsset(req: Request, res: Response, next: NextFunction) {
+    try {
+      const input = z.object({ expected_employee_id: z.uuid() }).strict().safeParse(req.body);
+      if (!input.success) return res.status(400).json({ success: false, message: 'Expected employee is required to return an asset' });
+      const id = req.params.id as string;
+      const current = await itAssetService.getScope(id);
+      const access = await getModuleAccess(req, 'it-management');
+      if (!canAccessRecord(access, { branchId: current.branchId })) throw new ForbiddenError();
+      res.json({ success: true, data: await itAssetService.returnAsset(id, req.user?.email || req.user!.id, current.branchId, input.data.expected_employee_id) });
     } catch (error) { next(error); }
   }
   async remove(req: Request, res: Response, next: NextFunction) {
@@ -48,7 +59,7 @@ export class ItAssetController {
       const current = await itAssetService.getScope((req.params.id as string));
       const access = await getModuleAccess(req, 'it-management');
       if (!canAccessRecord(access, { branchId: current.branchId })) throw new ForbiddenError();
-      res.json({ success: true, data: await itAssetService.remove((req.params.id as string), req.user?.email || req.user!.id) });
+      res.json({ success: true, data: await itAssetService.remove((req.params.id as string), req.user?.email || req.user!.id, current.branchId) });
     } catch (error) { next(error); }
   }
 }

@@ -34,7 +34,7 @@ export const AssetCategoryCardItem = memo(function AssetCategoryCardItem({
 }: AssetCategoryCardItemProps) {
   const $ui = useAppUiText();
   return (
-    <div className="bg-white rounded-md border border-border shadow-2xs hover:shadow-md hover:border-input transition-all flex flex-col justify-between p-4 group">
+    <div className="asset-card bg-white border border-border flex flex-col justify-between group">
       <div>
         {/* Card Top: Title, Optional Thumbnail & 3-dot Menu */}
         <div className="flex items-start justify-between gap-2">
@@ -46,13 +46,14 @@ export const AssetCategoryCardItem = memo(function AssetCategoryCardItem({
                 className="w-8 h-8 rounded-lg object-cover border border-border shrink-0 shadow-2xs"
               />
             )}
-            <h3
+            <button
+              type="button"
               onClick={() => onSelectCategory(card.name)}
-              className="text-xs font-bold text-foreground leading-snug cursor-pointer hover:text-primary transition-colors"
+              className="asset-card-title text-foreground cursor-pointer hover:text-primary transition-colors"
               title={card.name}
             >
               {card.name}
-            </h3>
+            </button>
           </div>
 
           <div className="relative shrink-0">
@@ -62,7 +63,9 @@ export const AssetCategoryCardItem = memo(function AssetCategoryCardItem({
                 e.stopPropagation();
                 setActiveMenuId(activeMenuId === card.id ? null : card.id);
               }}
-              className="w-5 h-5 rounded text-muted-foreground hover:text-foreground hover:bg-accent flex items-center justify-center transition-colors cursor-pointer"
+              aria-label={`${$ui("Category")}: ${card.name}`}
+              aria-expanded={activeMenuId === card.id}
+              className="w-7 h-7 rounded text-muted-foreground hover:text-foreground hover:bg-accent flex items-center justify-center transition-colors cursor-pointer"
             >
               <i className="ri-more-2-fill text-sm" />
             </button>
@@ -128,16 +131,16 @@ export const AssetCategoryCardItem = memo(function AssetCategoryCardItem({
         </div>
 
         {/* SubType */}
-        <p className="text-[11px] font-semibold text-primary mt-2">
+        <p className="text-[11px] font-normal text-muted-foreground mt-1">
           {card.subType}
         </p>
 
         {/* Tracking Badges */}
-        <div className="flex items-center gap-1.5 flex-wrap mt-2.5">
+        <div className="flex items-center gap-x-3 gap-y-0.5 flex-wrap mt-2">
           {card.trackingBadges?.map((badge) => (
             <span
               key={badge}
-              className="px-2 py-0.5 rounded border border-border bg-white text-[10px] text-foreground shadow-2xs whitespace-nowrap"
+              className="py-0.5 text-[10px] text-muted-foreground whitespace-nowrap"
             >
               {badge}
             </span>
@@ -173,7 +176,7 @@ export const AssetCategoryCardItem = memo(function AssetCategoryCardItem({
       </div>
 
       {/* 4-Column Stats Footer */}
-      <div className="border-t border-border pt-3 mt-4 grid grid-cols-4 text-center divide-x divide-border">
+      <div className="asset-card-metrics border-t border-border grid grid-cols-4 gap-2">
         <div className="px-1">
           <p className="text-sm font-bold text-foreground leading-none">
             {card.metrics.total}
@@ -196,10 +199,10 @@ export const AssetCategoryCardItem = memo(function AssetCategoryCardItem({
         </div>
 
         <div className="px-1">
-          <p className="text-sm font-bold text-[#00aa66] leading-none">
+          <p className="text-sm font-bold text-emerald-700 leading-none">
             {card.metrics.available}
           </p>
-          <p className="text-[10px] text-[#00aa66] font-medium mt-1">{$ui("Available")}</p>
+          <p className="text-[10px] text-emerald-700 font-medium mt-1">{$ui("Available")}</p>
         </div>
       </div>
     </div>

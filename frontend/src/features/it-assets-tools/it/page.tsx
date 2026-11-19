@@ -20,6 +20,8 @@ import PageLoadingSkeleton from "@/components/PageLoadingSkeleton";
 import { exportAssetsToExcel, exportToJSON } from "./exportUtils";
 import { toast } from "@/components/Toast";
 import type { ITTabType } from "./types";
+import "./asset-ui.css";
+import { AssetOverview } from "./components/assets/AssetOverview";
 
 export default function ITManagement() {
   const it = useITManagement();
@@ -84,14 +86,13 @@ export default function ITManagement() {
     if (selectedAssetIds.length === 0) return;
     if (!window.confirm(appUiText("Are you sure you want to delete {{value0}} selected asset(s)?", { value0: (selectedAssetIds.length) }))) return;
 
+    const failed: string[] = [];
     for (const id of selectedAssetIds) {
       const asset = it.assets.find((a) => a.id === id);
-      if (asset) {
-        await it.handleDeleteAsset(asset);
-      }
+      if (asset && !await it.handleDeleteAsset(asset, false)) failed.push(id);
     }
-    setSelectedAssetIds([]);
-    toast(appUiText("Bulk Delete Completed"), appUiText("Successfully removed selected assets."), "success");
+    setSelectedAssetIds(failed);
+    if (failed.length === 0) toast(appUiText("Bulk Delete Completed"), appUiText("Successfully removed selected assets."), "success");
   };
 
   const handleExportAssets = (format: "excel" | "json") => {
@@ -130,13 +131,12 @@ export default function ITManagement() {
   }
 
   return (
-    <div className="p-4 sm:p-6 lg:p-8 max-w-[1600px] mx-auto space-y-4">
+    <div data-asset-ui={isAssetModuleTab ? "" : undefined} className={`p-4 sm:p-5 lg:p-6 space-y-4 ${isAssetModuleTab ? "w-full" : "max-w-[1440px] mx-auto"}`}>
       {!isAssetModuleTab && (
         <ITHeader
           canManage={it.canManage}
           onOpenAssetModal={() => {
-            it.setEditingAsset(null);
-            it.setAssetModal(true);
+            it.openCreateAsset();
           }}
           onOpenSettings={() => handleSelectTab("settings")}
           tab={it.tab}
@@ -147,8 +147,7 @@ export default function ITManagement() {
         <ITHeader
           canManage={it.canManage}
           onOpenAssetModal={() => {
-            it.setEditingAsset(null);
-            it.setAssetModal(true);
+            it.openCreateAsset();
           }}
           onOpenSettings={() => handleSelectTab("settings")}
           tab={it.tab}
@@ -165,6 +164,8 @@ export default function ITManagement() {
           pendingRequestsCount={it.stationery.pendingRequestsCount}
         />
       )}
+
+      {(it.tab === "categories" || it.tab === "assets") && <AssetOverview assets={it.assets} />}
 
       {/* Slide Presentation Transition Container */}
       <div
@@ -204,8 +205,7 @@ export default function ITManagement() {
               onBulkDelete={handleBulkDeleteAssets}
               onExport={handleExportAssets}
               onImport={() => {
-                it.setEditingAsset(null);
-                it.setAssetModal(true);
+                it.openCreateAsset();
               }}
               onSelectTab={handleSelectTab}
             />
@@ -218,8 +218,7 @@ export default function ITManagement() {
               viewMode={it.assetViewMode}
               canManage={it.canManage}
               onOpenAssetModal={() => {
-                it.setEditingAsset(null);
-                it.setAssetModal(true);
+                it.openCreateAsset();
               }}
               onEditAsset={it.openEditAsset}
               onDeleteAsset={it.handleDeleteAsset}
@@ -232,41 +231,37 @@ export default function ITManagement() {
 
         {it.tab === "categories" && (
           <AssetCategoriesTabContent
+            key={it.targetBranch}
+            categories={it.categories}
+            onSaveCategories={it.saveCategories}
             assets={it.assets}
             canManage={it.canManage}
             onSelectTab={handleSelectTab}
             onSelectCategory={(categoryName) => {
-              it.setAssetSearch(categoryName.split(":")[0] || categoryName);
+              it.setAssetSearch(categoryName);
               handleSelectTab("assets");
             }}
-            onOpenAssetModalForCategory={(categoryName) => {
-              it.setEditingAsset(null);
-              it.setAssetForm((prev) => ({
-                ...prev,
-                category: categoryName,
-                type: categoryName.includes("Laptop") ? "Laptop" :
-                  categoryName.includes("Desktop") ? "Display" :
-                  categoryName.includes("Phone") || categoryName.includes("Contact") ? "Mobile" : "Other",
-              }));
-              it.setAssetModal(true);
-            }}
+            onOpenAssetModalForCategory={it.openCreateAsset}
           />
         )}
 
         {it.tab === "assignments" && (
           <AssetAssignmentsTabContent
+            key={it.targetBranch}
+            employees={it.employees}
+            onCreateAsset={() => it.openCreateAsset()}
+            onAssignAsset={it.handleAssignAsset}
             assets={it.assets}
+            history={it.history}
             canManage={it.canManage}
             onSelectTab={handleSelectTab}
-            onUpdateAsset={(updated) => {
-              it.setEditingAsset(updated);
-            }}
+            onReturnAsset={it.handleReturnAsset}
           />
         )}
 
         {it.tab === "history" && (
           <AssetHistoryTabContent
-            assets={it.assets}
+            history={it.history}
             onSelectTab={handleSelectTab}
           />
         )}
@@ -311,6 +306,7 @@ export default function ITManagement() {
       />
 
       <ITModalsContainer
+        categories={it.categories}
         assetModal={it.assetModal}
         setAssetModal={it.setAssetModal}
         editingAsset={it.editingAsset}

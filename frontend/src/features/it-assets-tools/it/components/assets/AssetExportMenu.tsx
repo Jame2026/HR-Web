@@ -28,14 +28,14 @@ export const AssetExportMenu = memo(function AssetExportMenu({
         type="button"
         onClick={() => setShowExportMenu((prev) => !prev)}
         title={$ui("Export Assets")}
-        className="w-7 h-7 rounded-sm border border-primary/30 bg-white hover:bg-primary/5 text-primary flex items-center justify-center transition-all shadow-2xs cursor-pointer"
+        className="w-7 h-7 rounded-sm border border-primary/30 bg-white hover:bg-primary/5 text-primary flex items-center justify-center transition-all shadow-none cursor-pointer"
       >
         <i className="ri-download-cloud-2-line text-xs" />
       </button>
 
       {showExportMenu && (
-        <div className="absolute right-0 mt-1.5 w-44 bg-white rounded-lg shadow-xl border border-border py-1.5 z-40 animate-in fade-in zoom-in-95 duration-100 text-xs">
-          <div className="px-3 py-1 font-bold text-muted-foreground text-[10px] uppercase tracking-wider">{$ui("Export Data")}</div>
+        <div className="absolute right-0 mt-1.5 w-44 bg-white rounded-lg shadow-md border border-border py-1.5 z-40 animate-in fade-in zoom-in-95 duration-100 text-xs">
+          <div className="px-3 py-1 font-medium text-muted-foreground text-[10px] uppercase tracking-wider">{$ui("Export Data")}</div>
           <button
             type="button"
             onClick={() => {

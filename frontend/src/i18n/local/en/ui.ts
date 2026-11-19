@@ -1,4 +1,10 @@
 export default {
+  "ui.Assign Asset": "Assign Asset",
+  "ui.Return Asset": "Return Asset",
+  "ui.Select Asset": "Select Asset",
+  "ui.No available assets": "No available assets",
+  "ui.No assigned assets": "No assigned assets",
+  "ui.Asset Assigned": "Asset Assigned",
   "ui.Fresh GPS Required": "Fresh GPS Required",
   "ui.After the cutoff, keep the app open with location enabled. Checkout records the current time only when fresh GPS confirms the employee is outside.": "After the cutoff, keep the app open with location enabled. Checkout records the current time only when fresh GPS confirms the employee is outside.",
   "ui.This is the earliest time automatic checkout can occur. Inside or unavailable GPS keeps the shift open.": "This is the earliest time automatic checkout can occur. Inside or unavailable GPS keeps the shift open.",

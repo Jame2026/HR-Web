@@ -37,6 +37,9 @@ describe.each(['/api', '/api/v1'])('%s IT management', prefix => {
     ['GET', '/it/management-data'],
     ['POST', '/it/assets'],
     ['POST', '/it/assets/assign-by-tags'],
+    ['POST', '/it/assets/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/return'],
+    ['GET', '/it/assets/categories'],
+    ['PUT', '/it/assets/categories'],
     ['PUT', '/it/assets/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'],
     ['DELETE', '/it/assets/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'],
   ])('%s %s remains mounted and requires authentication', async (method, path) => {
@@ -75,5 +78,108 @@ describe.each(['/api', '/api/v1'])('%s IT management', prefix => {
     expect(response.body.data.branches).toHaveLength(1);
     expect(response.body.data.assets).toHaveLength(1);
     expect(response.body.data.tickets).toHaveLength(1);
+  });
+});
+
+describe.each(['/api', '/api/v1'])('%s asset lifecycle', prefix => {
+  const asset = (overrides = {}) => {
+    const row = { id: randomUUID(), name: 'Laptop', asset_tag: randomUUID(), branch_id: branchId,
+      employee_id: null, status: 'inventory', deleted_at: null, condition: 'New', ...overrides };
+    store.tables.it_assets.push(row);
+    return row;
+  };
+  const send = (method, path, body = {}) => request(app)[method](`${prefix}/it/${path}`)
+    .auth(staffToken, { type: 'bearer' }).send(path.endsWith('/return') ? { expected_employee_id: employeeId, ...body } : body);
+
+  test('register, assign, return and delete persist real lifecycle history', async () => {
+    const created = await send('post', 'assets', { name: 'Laptop', branch_id: branchId }).expect(201);
+    const id = created.body.data.id;
+    await send('post', 'assets/assign-by-tags', { employee_id: employeeId, asset_tags: [created.body.data.asset_tag] }).expect(200);
+    expect(store.tables.it_assets[0]).toMatchObject({ status: 'active', employee_id: employeeId });
+    await send('post', `assets/${id}/return`).expect(200);
+    expect(store.tables.it_assets[0]).toMatchObject({ status: 'inventory', employee_id: null });
+    await send('delete', `assets/${id}`).expect(200);
+    const report = await request(app).get(`${prefix}/it/management-data?branchId=${branchId}`).auth(staffToken, { type: 'bearer' }).expect(200);
+    expect(report.body.data.assets).toEqual([]);
+    const history = report.body.data.history;
+    expect(history.map(event => event.action).sort()).toEqual(['Assigned', 'Created', 'Deleted', 'Returned']);
+    const assigned = history.find(event => event.action === 'Assigned');
+    const returned = history.find(event => event.action === 'Returned');
+    expect(assigned.actor_name).toBe('it-staff@example.invalid');
+    expect(returned.metadata.assignment_id).toBe(assigned.metadata.assignment_id);
+    expect(returned.metadata.assigned_at).toBe(assigned.metadata.assigned_at);
+    expect(returned.metadata.employee_id).toBe(employeeId);
+  });
+
+  test.each(['maintenance', 'retired', 'active'])('rejects assigning a %s asset and rolls back the whole batch', async status => {
+    const available = asset();
+    const unavailable = asset({ status, employee_id: status === 'active' ? randomUUID() : null });
+    await send('post', 'assets/assign-by-tags', { employee_id: employeeId, asset_tags: [available.asset_tag, unavailable.asset_tag] }).expect(409);
+    expect(store.tables.it_assets.find(row => row.id === available.id).employee_id).toBeNull();
+    expect(store.tables.audit_logs).toHaveLength(0);
+  });
+
+  test('rejects missing and ambiguous tags without partial assignments', async () => {
+    const available = asset();
+    await send('post', 'assets/assign-by-tags', { employee_id: employeeId, asset_tags: [available.asset_tag, 'missing'] }).expect(409);
+    asset({ asset_tag: available.asset_tag });
+    await send('post', 'assets/assign-by-tags', { employee_id: employeeId, asset_tags: [available.asset_tag] }).expect(409);
+    expect(store.tables.it_assets.every(row => row.employee_id === null)).toBe(true);
+  });
+
+  test('rejects direct reassignment, assigned asset transfers and deletion', async () => {
+    const current = asset({ employee_id: employeeId, status: 'active' });
+    const otherId = randomUUID();
+    store.tables.employees.push({ id: otherId, branch_id: branchId, deleted_at: null });
+    await send('put', `assets/${current.id}`, { employee_id: otherId }).expect(409);
+    await send('put', `assets/${current.id}`, { status: 'maintenance' }).expect(400);
+    await send('delete', `assets/${current.id}`).expect(409);
+    expect(store.tables.it_assets[0].employee_id).toBe(employeeId);
+  });
+
+  test('stale metadata edits cannot silently return a newly assigned asset', async () => {
+    const current = asset({ employee_id: employeeId, status: 'active' });
+    await send('post', `assets/${current.id}/return`, { expected_employee_id: randomUUID() }).expect(409);
+    await send('put', `assets/${current.id}`, { name: 'Renamed' }).expect(200);
+    expect(store.tables.it_assets[0]).toMatchObject({ employee_id: employeeId, status: 'active', name: 'Renamed' });
+    await send('put', `assets/${current.id}`, { name: 'Old form', employee_id: null, status: 'inventory' }).expect(400);
+    expect(store.tables.it_assets[0].employee_id).toBe(employeeId);
+  });
+
+  test('return rejects inventory and another branch, and legacy dates remain unknown', async () => {
+    const inventory = asset();
+    await send('post', `assets/${inventory.id}/return`).expect(409);
+    const foreign = asset({ branch_id: randomUUID(), employee_id: employeeId, status: 'active' });
+    await send('post', `assets/${foreign.id}/return`).expect(403);
+    const legacy = asset({ employee_id: employeeId, status: 'active' });
+    await send('post', `assets/${legacy.id}/return`).expect(200);
+    expect(store.tables.audit_logs[0].metadata.assigned_at).toBeNull();
+  });
+
+  test('failure to record history rolls back asset changes', async () => {
+    const current = asset();
+    store.failAudit();
+    await send('post', 'assets/assign-by-tags', { employee_id: employeeId, asset_tags: [current.asset_tag] }).expect(500);
+    expect(store.tables.it_assets[0].employee_id).toBeNull();
+  });
+
+  test('conditional update prevents overwriting an assignment that changed concurrently', async () => {
+    const current = asset();
+    store.prisma.it_assets.updateMany.mockResolvedValueOnce({ count: 0 });
+    await send('post', 'assets/assign-by-tags', { employee_id: employeeId, asset_tags: [current.asset_tag] }).expect(409);
+    expect(store.tables.audit_logs).toHaveLength(0);
+  });
+
+  test('categories persist across requests and reject stale updates and foreign branches', async () => {
+    await send('put', 'assets/categories', { branch_id: branchId, version: null, categories: [{ name: '' }] }).expect(400);
+    const categories = [{ id: 'custom', name: 'Custom laptop', subType: 'Hardware', trackingBadges: [], keywords: [] }];
+    const save = await send('put', 'assets/categories', { branch_id: branchId, version: null, categories }).expect(200);
+    const loaded = await request(app).get(`${prefix}/it/assets/categories?branchId=${branchId}`).auth(staffToken, { type: 'bearer' }).expect(200);
+    expect(loaded.body.data).toEqual(save.body.data);
+    await send('put', 'assets/categories', { branch_id: branchId, version: null, categories: [] }).expect(409);
+    await send('put', 'assets/categories', { branch_id: randomUUID(), version: null, categories }).expect(403);
+    const report = await request(app).get(`${prefix}/it/management-data?branchId=${branchId}`).auth(staffToken, { type: 'bearer' }).expect(200);
+    expect(report.body.data.categories).toEqual(categories);
+    await send('put', 'assets/categories', { branch_id: branchId, version: save.body.data.version, categories: [] }).expect(200);
   });
 });

@@ -341,6 +341,7 @@ export function useEmployeeFormSubmission({ form, targetBranch, actorName, roleN
             }
           } catch (assetErr) {
             console.warn("Failed to update it_assets status for new employee:", assetErr);
+            toast(appUiText("Asset assignment failed"), assetErr instanceof Error ? assetErr.message : appUiText("The employee was created, but the assets could not be assigned. Please review the asset inventory."), "error");
           }
         }
 

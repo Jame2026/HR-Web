@@ -77,10 +77,10 @@ export const AssetsTableView = memo(function AssetsTableView({
   const isSomeSelected = selectedAssetIds.length > 0 && selectedAssetIds.length < assets.length;
 
   return (
-    <div className="overflow-x-auto bg-white border border-border rounded-sm shadow-2xs">
+    <div className="asset-table-panel overflow-x-auto bg-white border border-border rounded-sm shadow-none">
       <table className="w-full text-left text-xs border-collapse">
         <thead>
-          <tr className="border-b border-border bg-white text-[11px] font-semibold text-foreground select-none">
+          <tr className="border-b border-border bg-white text-[11px] font-medium text-foreground select-none">
             {/* Checkbox Column */}
             <th className="w-10 px-4 py-3 text-center border-r border-transparent">
               <input
@@ -95,15 +95,15 @@ export const AssetsTableView = memo(function AssetsTableView({
             </th>
 
             {/* No. Column */}
-            <th className="px-3 py-3 w-12 text-foreground font-semibold">{$ui("No.")}</th>
+            <th className="px-3 py-3 w-12 text-foreground font-medium">{$ui("No.")}</th>
 
             {/* Category Column */}
             <th
               onClick={() => handleSort("category")}
-              className="px-4 py-3 cursor-pointer hover:bg-accent transition-colors font-semibold"
+              className="px-4 py-3 cursor-pointer hover:bg-accent transition-colors font-medium"
             >
               <div className="flex items-center gap-1.5">
-                <span className="text-foreground font-semibold">{$ui("Category")}</span>
+                <span className="text-foreground font-medium">{$ui("Category")}</span>
                 <i className="ri-arrow-up-down-line text-muted-foreground text-[11px]" />
               </div>
             </th>
@@ -111,10 +111,10 @@ export const AssetsTableView = memo(function AssetsTableView({
             {/* Name Column */}
             <th
               onClick={() => handleSort("name")}
-              className="px-4 py-3 cursor-pointer hover:bg-accent transition-colors font-semibold"
+              className="px-4 py-3 cursor-pointer hover:bg-accent transition-colors font-medium"
             >
               <div className="flex items-center gap-1.5">
-                <span className="text-foreground font-semibold">{$ui("Name")}</span>
+                <span className="text-foreground font-medium">{$ui("Name")}</span>
                 <i className="ri-arrow-up-down-line text-muted-foreground text-[11px]" />
               </div>
             </th>
@@ -122,10 +122,10 @@ export const AssetsTableView = memo(function AssetsTableView({
             {/* Purchase Date Column */}
             <th
               onClick={() => handleSort("purchase_date")}
-              className="px-4 py-3 cursor-pointer hover:bg-accent transition-colors font-semibold"
+              className="px-4 py-3 cursor-pointer hover:bg-accent transition-colors font-medium"
             >
               <div className="flex items-center gap-1.5">
-                <span className="text-foreground font-semibold">{$ui("Purchase Date")}</span>
+                <span className="text-foreground font-medium">{$ui("Purchase Date")}</span>
                 <i className="ri-arrow-up-down-line text-muted-foreground text-[11px]" />
               </div>
             </th>
@@ -133,10 +133,10 @@ export const AssetsTableView = memo(function AssetsTableView({
             {/* Description Column */}
             <th
               onClick={() => handleSort("description")}
-              className="px-4 py-3 cursor-pointer hover:bg-accent transition-colors font-semibold"
+              className="px-4 py-3 cursor-pointer hover:bg-accent transition-colors font-medium"
             >
               <div className="flex items-center gap-1.5">
-                <span className="text-foreground font-semibold">{$ui("Description")}</span>
+                <span className="text-foreground font-medium">{$ui("Description")}</span>
                 <i className="ri-arrow-up-down-line text-muted-foreground text-[11px]" />
               </div>
             </th>
@@ -144,10 +144,10 @@ export const AssetsTableView = memo(function AssetsTableView({
             {/* Condition Column */}
             <th
               onClick={() => handleSort("condition")}
-              className="px-4 py-3 cursor-pointer hover:bg-accent transition-colors font-semibold"
+              className="px-4 py-3 cursor-pointer hover:bg-accent transition-colors font-medium"
             >
               <div className="flex items-center gap-1.5">
-                <span className="text-foreground font-semibold">{$ui("Condition")}</span>
+                <span className="text-foreground font-medium">{$ui("Condition")}</span>
                 <i className="ri-arrow-up-down-line text-muted-foreground text-[11px]" />
               </div>
             </th>
@@ -155,10 +155,10 @@ export const AssetsTableView = memo(function AssetsTableView({
             {/* Status Column */}
             <th
               onClick={() => handleSort("status")}
-              className="px-4 py-3 cursor-pointer hover:bg-accent transition-colors font-semibold"
+              className="px-4 py-3 cursor-pointer hover:bg-accent transition-colors font-medium"
             >
               <div className="flex items-center gap-1.5">
-                <span className="text-foreground font-semibold">{$ui("Status")}</span>
+                <span className="text-foreground font-medium">{$ui("Status")}</span>
                 <i className="ri-arrow-up-down-line text-muted-foreground text-[11px]" />
               </div>
             </th>
@@ -171,7 +171,7 @@ export const AssetsTableView = memo(function AssetsTableView({
             <tr>
               <td
                 colSpan={8}
-                className="py-3 px-4 text-center bg-[#f4f6f9] border-t border-border text-xs font-bold text-foreground"
+                className="py-3 px-4 text-center bg-[#f4f6f9] border-t border-border text-xs font-medium text-foreground"
               >{$ui("No records found")}</td>
             </tr>
           ) : (
@@ -210,7 +210,7 @@ export const AssetsTableView = memo(function AssetsTableView({
                   </td>
 
                   {/* Name */}
-                  <td className="px-4 py-3 text-foreground font-semibold max-w-[200px] truncate">
+                  <td className="px-4 py-3 text-foreground font-medium max-w-[200px] truncate">
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-2 min-w-0 truncate">
                         {asset.photo_url && (
@@ -263,7 +263,7 @@ export const AssetsTableView = memo(function AssetsTableView({
                   {/* Status */}
                   <td className="px-4 py-3 whitespace-nowrap text-xs">
                     <span
-                      className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${statusCfg.bg} ${statusCfg.text} ${statusCfg.border}`}
+                      className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium border ${statusCfg.bg} ${statusCfg.text} ${statusCfg.border}`}
                     >
                       <span className={`w-1.5 h-1.5 rounded-full ${statusCfg.dot}`} />
                       {$ui(statusCfg.label)}

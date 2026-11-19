@@ -15,6 +15,8 @@ export type { AssetCategoriesTabContentProps };
 export const AssetCategoriesTabContent: React.FC<AssetCategoriesTabContentProps> = memo(
   function AssetCategoriesTabContent({
     assets,
+    categories,
+    onSaveCategories,
     canManage,
     onSelectCategory,
     onOpenAssetModalForCategory,
@@ -44,7 +46,7 @@ export const AssetCategoriesTabContent: React.FC<AssetCategoriesTabContentProps>
       editingCategory,
       setEditingCategory,
       filteredCards,
-    } = useAssetCategories({ assets });
+    } = useAssetCategories({ assets, categoriesList: categories, onSaveCategories, canManage });
 
     return (
       <div
@@ -67,6 +69,7 @@ export const AssetCategoriesTabContent: React.FC<AssetCategoriesTabContentProps>
           {subTab === "category" ? (
             <div className="space-y-4">
               <AssetCategoryHeaderActions
+                canManage={canManage}
                 showCategoryDropdown={showCategoryDropdown}
                 setShowCategoryDropdown={setShowCategoryDropdown}
                 onOpenCreateCategory={() => {
@@ -96,7 +99,7 @@ export const AssetCategoriesTabContent: React.FC<AssetCategoriesTabContentProps>
               />
 
               {/* Grid of Asset Category Cards */}
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 pt-2">
+              <div className="asset-category-grid pt-1">
                 {filteredCards.map((card) => (
                   <AssetCategoryCardItem
                     key={card.id}
@@ -117,13 +120,14 @@ export const AssetCategoriesTabContent: React.FC<AssetCategoriesTabContentProps>
             </div>
           ) : (
             <AssetSettingView
+              canManage={canManage}
               categories={categoriesList}
               onUpdateCategoryTags={(tagsMap) => {
                 const updated = categoriesList.map((c) => ({
                   ...c,
                   tag: tagsMap[c.id] !== undefined ? tagsMap[c.id] : c.tag,
                 }));
-                saveCategories(updated);
+                return saveCategories(updated);
               }}
             />
           )}

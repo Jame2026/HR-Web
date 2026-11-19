@@ -1,16 +1,19 @@
 import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useMemo } from "react";
 import type { ITAsset } from "../../../types";
-import { STANDARD_ASSET_CATEGORIES, type AssetCategoryCardConfig } from "../../../constants";
+import { type AssetCategoryCardConfig } from "../../../constants";
 import type { AssetCategoryFormData } from "../CreateAssetCategoryModal";
 import type { CategoryCardWithMetrics } from "./AssetCategoryCardItem";
 import type { SubTabType } from "../types";
 
 interface UseAssetCategoriesProps {
   assets: ITAsset[];
+  categoriesList: AssetCategoryCardConfig[];
+  onSaveCategories: (categories: AssetCategoryCardConfig[]) => Promise<boolean>;
+  canManage: boolean;
 }
 
-export function useAssetCategories({ assets }: UseAssetCategoriesProps) {
+export function useAssetCategories({ assets, categoriesList, onSaveCategories, canManage }: UseAssetCategoriesProps) {
   const [subTab, setSubTab] = useState<SubTabType>("category");
   const [subTabDirection, setSubTabDirection] = useState<"next" | "prev">("next");
 
@@ -18,18 +21,6 @@ export function useAssetCategories({ assets }: UseAssetCategoriesProps) {
     setSubTabDirection(newSubTab === "setting" ? "next" : "prev");
     setSubTab(newSubTab);
   };
-
-  const [categoriesList, setCategoriesList] = useState<AssetCategoryCardConfig[]>(() => {
-    const saved = localStorage.getItem("hr_asset_categories_custom");
-    if (saved) {
-      try {
-        return JSON.parse(saved);
-      } catch {
-        return STANDARD_ASSET_CATEGORIES;
-      }
-    }
-    return STANDARD_ASSET_CATEGORIES;
-  });
 
   const [searchQuery, setSearchQuery] = useState("");
   const [featureFilter, setFeatureFilter] = useState("All");
@@ -40,16 +31,12 @@ export function useAssetCategories({ assets }: UseAssetCategoriesProps) {
   const [showCategoryModal, setShowCategoryModal] = useState(false);
   const [editingCategory, setEditingCategory] = useState<AssetCategoryCardConfig | null>(null);
 
-  const saveCategories = (newList: AssetCategoryCardConfig[]) => {
-    setCategoriesList(newList);
-    try {
-      localStorage.setItem("hr_asset_categories_custom", JSON.stringify(newList));
-    } catch (e) {
-      console.error("Failed to save categories:", e);
-    }
+  const saveCategories = async (newList: AssetCategoryCardConfig[]) => {
+    if (!canManage) return false;
+    return onSaveCategories(newList);
   };
 
-  const handleCreateOrUpdateCategory = (data: AssetCategoryFormData) => {
+  const handleCreateOrUpdateCategory = async (data: AssetCategoryFormData) => {
     const badges: string[] = [];
     if (data.trackSerialNumber) badges.push("Track Serial Number");
     if (data.trackWarranty) badges.push("Track Warranty");
@@ -80,8 +67,9 @@ export function useAssetCategories({ assets }: UseAssetCategoriesProps) {
             }
           : c
       );
-      saveCategories(updated);
-      setEditingCategory(null);
+      const saved = await saveCategories(updated);
+      if (saved) setEditingCategory(null);
+      return saved;
     } else {
       const newCat: AssetCategoryCardConfig = {
         id: `cat_${Date.now()}`,
@@ -103,14 +91,14 @@ export function useAssetCategories({ assets }: UseAssetCategoriesProps) {
         keywords: [data.name.toLowerCase(), data.type.toLowerCase(), (data.sellerName || "").toLowerCase()],
         status: "Active",
       };
-      saveCategories([...categoriesList, newCat]);
+      return saveCategories([...categoriesList, newCat]);
     }
   };
 
-  const handleDeleteCategory = (id: string) => {
+  const handleDeleteCategory = async (id: string) => {
     if (window.confirm(appUiText("Are you sure you want to remove this asset category?"))) {
       const updated = categoriesList.filter((c) => c.id !== id);
-      saveCategories(updated);
+      await saveCategories(updated);
     }
   };
 

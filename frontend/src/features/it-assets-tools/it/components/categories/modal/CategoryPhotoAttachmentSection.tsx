@@ -97,12 +97,15 @@ export const CategoryPhotoAttachmentSection = memo(function CategoryPhotoAttachm
   return (
     <>
       {/* Photo Upload Field */}
-      <div className="grid grid-cols-1 sm:grid-cols-[160px_1fr] items-start gap-4">
+      <div className="asset-form-row grid grid-cols-1 sm:grid-cols-[160px_1fr] items-start gap-4">
         <label className="text-xs font-medium text-foreground sm:text-right pr-1 pt-1.5">{$ui("Photo")}</label>
         <div className="flex items-center gap-3">
-          <div
+          <button
+            type="button"
+            aria-label={$ui("Photo")}
+            disabled={uploadingImage}
             onClick={() => imageInputRef.current?.click()}
-            className="w-16 h-16 rounded border-2 border-dashed border-input hover:border-[#3498db] bg-muted hover:bg-[#3498db]/5 flex flex-col items-center justify-center overflow-hidden relative group cursor-pointer transition-all shrink-0"
+            className="w-12 h-12 rounded border border-dashed border-input hover:border-primary bg-muted hover:bg-primary/5 flex flex-col items-center justify-center overflow-hidden relative group cursor-pointer transition-all shrink-0"
           >
             {formData.imageUrl ? (
               <>
@@ -117,13 +120,13 @@ export const CategoryPhotoAttachmentSection = memo(function CategoryPhotoAttachm
               </>
             ) : (
               <div className="text-center p-1">
-                <i className={uploadingImage ? "ri-loader-4-line animate-spin text-[#3498db] text-base" : "ri-image-add-line text-muted-foreground text-base"} />
+                <i className={uploadingImage ? "ri-loader-4-line animate-spin text-primary text-base" : "ri-image-add-line text-muted-foreground text-base"} />
                 <span className="text-[10px] text-muted-foreground block font-medium mt-0.5">
                   {uploadingImage ? "..." : $ui("Upload")}
                 </span>
               </div>
             )}
-          </div>
+          </button>
 
           <input
             ref={imageInputRef}
@@ -144,7 +147,7 @@ export const CategoryPhotoAttachmentSection = memo(function CategoryPhotoAttachm
       </div>
 
       {/* Attachment Dropzone Field */}
-      <div className="grid grid-cols-1 sm:grid-cols-[160px_1fr] items-start gap-4">
+      <div className="asset-form-row grid grid-cols-1 sm:grid-cols-[160px_1fr] items-start gap-4">
         <label className="text-xs font-medium text-foreground sm:text-right pr-1 pt-1.5">{$ui("Attachment")}</label>
         <div className="w-full space-y-2">
           <div
@@ -160,8 +163,8 @@ export const CategoryPhotoAttachmentSection = memo(function CategoryPhotoAttachm
                 handleDocFiles(e.dataTransfer.files);
               }
             }}
-            className={`border-2 border-dashed rounded p-3 text-center transition-all bg-muted ${
-              isDocDragOver ? "border-[#3498db] bg-[#3498db]/10" : "border-input hover:border-[#3498db]"
+            className={`border border-dashed rounded p-2.5 text-center transition-all bg-muted ${
+              isDocDragOver ? "border-primary bg-primary/10" : "border-input hover:border-primary"
             }`}
           >
             <input
@@ -174,13 +177,13 @@ export const CategoryPhotoAttachmentSection = memo(function CategoryPhotoAttachm
             />
 
             <div className="flex items-center justify-center gap-1.5 text-xs text-foreground">
-              <i className={uploadingDocs ? "ri-loader-4-line animate-spin text-[#3498db] text-base" : "ri-upload-cloud-line text-muted-foreground text-base"} />
+              <i className={uploadingDocs ? "ri-loader-4-line animate-spin text-primary text-base" : "ri-upload-cloud-line text-muted-foreground text-base"} />
               <span>{$ui("Drop file here or")}</span>
               <button
                 type="button"
                 onClick={() => docInputRef.current?.click()}
                 disabled={uploadingDocs}
-                className="font-medium text-[#3498db] hover:underline cursor-pointer ml-0.5"
+                className="font-medium text-primary hover:underline cursor-pointer ml-0.5"
               >{$ui("Browse")}</button>
             </div>
           </div>
@@ -194,7 +197,7 @@ export const CategoryPhotoAttachmentSection = memo(function CategoryPhotoAttachm
                   className="flex items-center justify-between px-3 py-1.5 rounded bg-white border border-border text-xs shadow-none"
                 >
                   <div className="flex items-center gap-2 truncate">
-                    <i className="ri-file-text-line text-[#3498db] text-sm" />
+                    <i className="ri-file-text-line text-primary text-sm" />
                     <span className="truncate font-medium text-foreground">{att.name}</span>
                   </div>
                   <div className="flex items-center gap-2 shrink-0">

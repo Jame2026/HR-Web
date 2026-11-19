@@ -30,21 +30,21 @@ export const AssetSettingEditForm = memo(function AssetSettingEditForm({
   };
 
   return (
-    <div className="space-y-5">
+    <div className="asset-settings-form space-y-4">
       {/* Header Title */}
       <div className="pt-2">
         <h2 className="text-xl font-normal text-foreground tracking-tight">{$ui("Asset Setting")}</h2>
       </div>
 
-      <div className="bg-white rounded-lg border border-border shadow-2xs p-6 space-y-6">
+      <div className="bg-white rounded-md border border-border shadow-none p-4 space-y-4">
         {/* Section Blue Title */}
-        <h3 className="text-xs font-bold text-primary uppercase tracking-wider">{$ui("ASSET SETTING INFO")}</h3>
+        <h3 className="text-xs font-medium text-primary tracking-normal">{$ui("ASSET SETTING INFO")}</h3>
 
         {/* Form Fields */}
         <div className="space-y-4 max-w-3xl">
           {/* Property Of */}
           <div className="grid grid-cols-1 sm:grid-cols-[140px_1fr] items-center gap-4">
-            <label className="text-xs font-semibold text-foreground sm:text-right">{$ui("Property Of")}<span className="text-rose-500">*</span>
+            <label className="text-xs font-medium text-foreground sm:text-right">{$ui("Property Of")}<span className="text-rose-500">*</span>
             </label>
             <div>
               <input
@@ -53,14 +53,14 @@ export const AssetSettingEditForm = memo(function AssetSettingEditForm({
                 placeholder={$ui("Property Of")}
                 value={formData.propertyOf}
                 onChange={(e) => setFormData((p) => ({ ...p, propertyOf: e.target.value }))}
-                className="w-full max-w-md px-3 py-2 rounded-md border border-input text-xs text-foreground placeholder-slate-400 focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary bg-white shadow-2xs"
+                className="w-full max-w-md px-3 py-2 rounded-md border border-input text-xs text-foreground placeholder-slate-400 focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary bg-white shadow-none"
               />
             </div>
           </div>
 
           {/* Tagging Radio */}
           <div className="grid grid-cols-1 sm:grid-cols-[140px_1fr] items-center gap-4">
-            <label className="text-xs font-semibold text-foreground sm:text-right">{$ui("Tagging")}</label>
+            <label className="text-xs font-medium text-foreground sm:text-right">{$ui("Tagging")}</label>
             <div className="flex items-center gap-6 text-xs text-foreground">
               <label className="inline-flex items-center gap-2 cursor-pointer select-none">
                 <input
@@ -90,9 +90,9 @@ export const AssetSettingEditForm = memo(function AssetSettingEditForm({
 
           {/* Tagging Number Composite Input */}
           <div className="grid grid-cols-1 sm:grid-cols-[140px_1fr] items-start gap-4">
-            <label className="text-xs font-semibold text-foreground sm:text-right pt-2">{$ui("Tagging Number")}</label>
+            <label className="text-xs font-medium text-foreground sm:text-right pt-2">{$ui("Tagging Number")}</label>
             <div className="space-y-1.5 w-full max-w-md">
-              <div className="flex items-center border border-input rounded-md overflow-hidden bg-white shadow-2xs focus-within:border-primary focus-within:ring-1 focus-within:ring-primary">
+              <div className="flex items-center border border-input rounded-md overflow-hidden bg-white shadow-none focus-within:border-primary focus-within:ring-1 focus-within:ring-primary">
                 <div className="relative flex-1">
                   <input
                     type="text"
@@ -102,7 +102,7 @@ export const AssetSettingEditForm = memo(function AssetSettingEditForm({
                     className="w-full px-3 py-1.5 text-xs text-foreground placeholder-slate-400 focus:outline-none"
                   />
                 </div>
-                <span className="px-2 text-muted-foreground font-bold select-none">-</span>
+                <span className="px-2 text-muted-foreground font-medium select-none">-</span>
                 <div className="w-28 border-l border-border">
                   <input
                     type="text"
@@ -122,7 +122,7 @@ export const AssetSettingEditForm = memo(function AssetSettingEditForm({
           <div className="pt-3">
             <div className="border border-border rounded-md overflow-hidden bg-white">
               <table className="w-full text-xs text-left">
-                <thead className="bg-muted border-b border-border text-foreground font-bold">
+                <thead className="bg-muted border-b border-border text-foreground font-medium">
                   <tr>
                     <th className="py-2.5 px-3 w-12 text-center">{$ui("No.")}</th>
                     <th className="py-2.5 px-4">{$ui("Name")}</th>
@@ -160,7 +160,7 @@ export const AssetSettingEditForm = memo(function AssetSettingEditForm({
           <button
             type="button"
             onClick={onSave}
-            className="px-4 py-2 rounded-md bg-primary hover:bg-primary text-primary-foreground text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs"
+            className="px-4 py-2 rounded-md bg-primary hover:bg-primary text-primary-foreground text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer shadow-none"
           >
             <i className="ri-save-line" />
             <span>{$ui("Save")}</span>
@@ -169,7 +169,7 @@ export const AssetSettingEditForm = memo(function AssetSettingEditForm({
           <button
             type="button"
             onClick={onDiscard}
-            className="px-3.5 py-2 rounded-md border border-input hover:bg-accent text-foreground text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
+            className="px-3.5 py-2 rounded-md border border-input hover:bg-accent text-foreground text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer"
           >
             <i className="ri-close-line" />
             <span>{$ui("Discard")}</span>

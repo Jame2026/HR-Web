@@ -11,9 +11,9 @@ export class ItManagementDataService {
       select: { id: true, name: true },
       orderBy: { name: 'asc' },
     });
-    if (!branchId) return { branches, assets: [], tickets: [], employees: [] };
+    if (!branchId) return { branches, assets: [], tickets: [], employees: [], history: [], categories: null, categoryVersion: null };
 
-    const [assets, tickets, employees] = await Promise.all([
+    const [assets, tickets, employees, categorySetting, history] = await Promise.all([
       prisma.it_assets.findMany({
         where: { deleted_at: null, OR: [{ branch_id: branchId }, { branch_id: null }] },
         include: { employees: { select: employeeSummary }, branches: { select: { id: true, name: true } } },
@@ -29,13 +29,21 @@ export class ItManagementDataService {
         select: { ...employeeSummary, role: true, branch_id: true },
         orderBy: { first_name: 'asc' },
       }),
+      prisma.system_settings.findUnique({ where: { key: `it_asset_categories:${branchId}` } }),
+      prisma.audit_logs.findMany({
+        where: { module: 'it', entity_type: 'it_asset', action: { in: ['Created', 'Assigned', 'Returned', 'Updated', 'Maintenance', 'Status Change', 'Deleted'] }, OR: [{ branch_id: branchId }, { branch_id: null }] },
+        orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
+      }),
     ]);
 
+    const config = categorySetting?.value ? JSON.parse(categorySetting.value) : { categories: null, version: null };
     return {
+      categories: config.categories, categoryVersion: config.version,
       branches,
       assets: assets.map((asset) => ({ ...asset, price: asset.price == null ? null : Number(asset.price) })),
       tickets,
       employees,
+      history,
     };
   }
 }

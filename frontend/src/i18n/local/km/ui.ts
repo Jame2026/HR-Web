@@ -1,4 +1,10 @@
 export default {
+  "ui.Assign Asset": "ប្រគល់ទ្រព្យសម្បត្តិ",
+  "ui.Return Asset": "ប្រគល់ទ្រព្យសម្បត្តិត្រឡប់",
+  "ui.Select Asset": "ជ្រើសរើសទ្រព្យសម្បត្តិ",
+  "ui.No available assets": "គ្មានទ្រព្យសម្បត្តិដែលអាចប្រគល់បាន",
+  "ui.No assigned assets": "គ្មានទ្រព្យសម្បត្តិដែលបានប្រគល់",
+  "ui.Asset Assigned": "បានប្រគល់ទ្រព្យសម្បត្តិ",
   "ui.Fresh GPS Required": "ត្រូវការទីតាំង GPS ថ្មី",
   "ui.After the cutoff, keep the app open with location enabled. Checkout records the current time only when fresh GPS confirms the employee is outside.": "បន្ទាប់ពីម៉ោងកំណត់ សូមបើកកម្មវិធី និងអនុញ្ញាតទីតាំង។ ប្រព័ន្ធកត់ត្រាម៉ោងចេញបច្ចុប្បន្ន នៅពេល GPS ថ្មីបញ្ជាក់ថាបុគ្គលិកនៅខាងក្រៅប៉ុណ្ណោះ។",
   "ui.This is the earliest time automatic checkout can occur. Inside or unavailable GPS keeps the shift open.": "នេះជាម៉ោងដំបូងដែលអាចចេញដោយស្វ័យប្រវត្តិ។ បើនៅខាងក្នុង ឬគ្មាន GPS វេននៅតែបើក។",
