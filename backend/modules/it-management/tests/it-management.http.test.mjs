@@ -39,6 +39,7 @@ describe.each(['/api', '/api/v1'])('%s IT management', prefix => {
     ['POST', '/it/assets/assign-by-tags'],
     ['POST', '/it/assets/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/return'],
     ['GET', '/it/assets/categories'],
+    ['GET', '/it/assets/mine'],
     ['PUT', '/it/assets/categories'],
     ['PUT', '/it/assets/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'],
     ['DELETE', '/it/assets/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'],
@@ -181,5 +182,85 @@ describe.each(['/api', '/api/v1'])('%s asset lifecycle', prefix => {
     const report = await request(app).get(`${prefix}/it/management-data?branchId=${branchId}`).auth(staffToken, { type: 'bearer' }).expect(200);
     expect(report.body.data.categories).toEqual(categories);
     await send('put', 'assets/categories', { branch_id: branchId, version: save.body.data.version, categories: [] }).expect(200);
+  });
+});
+
+describe.each(['/api', '/api/v1'])('%s employee asset view', prefix => {
+  const personalId = randomUUID();
+  const otherEmployeeId = randomUUID();
+  const inventoryId = randomUUID();
+  beforeEach(() => {
+    Object.assign(store.tables.user_role_assignments[0].app_roles, { name: 'Employee', category: 'employee', is_admin: false, allowed_modules: ['self-service'] });
+    store.tables.employees.push({ id: otherEmployeeId, branch_id: branchId, first_name: 'Other', last_name: 'Staff', status: 'active', deleted_at: null });
+    store.tables.it_assets.push(
+      { id: personalId, name: 'My assigned laptop', asset_tag: 'OWN-1', employee_id: employeeId, branch_id: branchId, status: 'active', deleted_at: null, price: 999, attachments: [{ url: 'internal-invoice' }], deleted_by: null },
+      { id: randomUUID(), name: 'Another employee laptop', employee_id: otherEmployeeId, branch_id: branchId, status: 'active', deleted_at: null },
+      { id: inventoryId, name: 'Unassigned inventory', employee_id: null, branch_id: branchId, status: 'inventory', deleted_at: null },
+      { id: randomUUID(), name: 'Deleted personal laptop', employee_id: employeeId, branch_id: branchId, status: 'active', deleted_at: new Date() },
+      { id: randomUUID(), name: 'Other branch laptop', employee_id: otherEmployeeId, branch_id: randomUUID(), status: 'active', deleted_at: null },
+    );
+  });
+  const call = (method, path, body = {}) => request(app)[method](`${prefix}${path}`).auth(staffToken, { type: 'bearer' }).send(body);
+
+  test('personal reader returns only currently assigned, non-deleted assets without management fields', async () => {
+    const response = await call('get', '/it/assets/mine').expect(200);
+    expect(response.body.data.map(row => row.id)).toEqual([personalId]);
+    expect(response.body.data[0]).not.toHaveProperty('price');
+    expect(response.body.data[0]).not.toHaveProperty('attachments');
+    expect(response.body.data[0]).not.toHaveProperty('employee_id');
+    store.tables.it_assets.find(row => row.id === personalId).employee_id = null;
+    const afterReturn = await call('get', '/it/assets/mine').expect(200);
+    expect(afterReturn.body.data).toEqual([]);
+  });
+
+  test('client-supplied employee or branch filters cannot broaden the personal view', async () => {
+    await call('get', `/it/assets/mine?employeeId=${otherEmployeeId}`).expect(400);
+    await call('get', `/it/assets/mine?branchId=${branchId}`).expect(400);
+  });
+
+  test('an authenticated account without a linked employee receives no asset data', async () => {
+    store.tables.employees = store.tables.employees.filter(row => row.id !== employeeId);
+    const response = await call('get', '/it/assets/mine').expect(200);
+    expect(response.body.data).toEqual([]);
+  });
+
+  test.each([
+    ['post', '/it/assets', () => ({ name: 'Disallowed', branch_id: branchId })],
+    ['put', `/it/assets/${personalId}`, () => ({ name: 'Disallowed' })],
+    ['delete', `/it/assets/${personalId}`, () => ({})],
+    ['post', '/it/assets/assign-by-tags', () => ({ employee_id: employeeId, asset_tags: ['OWN-1'] })],
+    ['post', `/it/assets/${personalId}/return`, () => ({ expected_employee_id: employeeId })],
+    ['put', '/it/assets/categories', () => ({ branch_id: branchId, version: null, categories: [] })],
+    ['get', `/it/assets/categories?branchId=${branchId}`, () => ({})],
+    ['get', `/it/management-data?branchId=${branchId}`, () => ({})],
+  ])('employee cannot %s %s even with a legacy IT module grant', async (method, path, body) => {
+    store.tables.user_role_assignments[0].app_roles.allowed_modules = ['self-service', 'it-management'];
+    await call(method, path, body()).expect(403);
+    expect(store.tables.it_assets.find(row => row.id === personalId)).toMatchObject({ employee_id: employeeId, name: 'My assigned laptop', deleted_at: null });
+    expect(store.tables.audit_logs).toHaveLength(0);
+  });
+
+  test('configured employee category is respected for custom role names', async () => {
+    Object.assign(store.tables.user_role_assignments[0].app_roles, { name: 'Custom Asset Viewer', allowed_modules: ['it-management'] });
+    await call('put', `/it/assets/${personalId}`, { name: 'Disallowed' }).expect(403);
+    await call('get', '/it/assets/mine').expect(200);
+  });
+
+  test('legacy staff role without category is also view only', async () => {
+    Object.assign(store.tables.user_role_assignments[0].app_roles, { name: 'Staff', category: null, allowed_modules: ['it-management'] });
+    await call('put', `/it/assets/${personalId}`, { name: 'Disallowed' }).expect(403);
+  });
+
+  test('employee-profile asset readers cannot bypass personal scope with a legacy employee-module grant', async () => {
+    store.tables.user_role_assignments[0].app_roles.allowed_modules = ['employees', 'it-management'];
+    await call('get', `/employees/${otherEmployeeId}/assets`).expect(403);
+    await call('get', '/employees/assets/catalog').expect(403);
+    const own = await call('get', `/employees/${employeeId}/assets`).expect(200);
+    expect(own.body.data.map(row => row.id)).toEqual([personalId]);
+  });
+
+  test('authorized asset managers retain their existing write access', async () => {
+    Object.assign(store.tables.user_role_assignments[0].app_roles, { name: 'IT Manager', category: 'admin', allowed_modules: ['it-management'] });
+    await call('put', `/it/assets/${personalId}`, { name: 'Managed laptop' }).expect(200);
   });
 });

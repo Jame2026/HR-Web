@@ -8,6 +8,7 @@ import { assetCategories } from '../controllers/it-asset-categories.controller.j
 
 const router = Router();
 router.use(authenticate);
+router.get('/mine', (req, res, next) => itAssetController.mine(req, res, next));
 router.get('/categories', assetCategories);
 router.put('/categories', assetCategories);
 router.post('/', validateBody(itAssetSchema), (req, res, next) => itAssetController.create(req, res, next));

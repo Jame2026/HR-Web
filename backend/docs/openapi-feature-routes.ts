@@ -21,6 +21,7 @@ export const routes: Route[] = [
   { method: 'post', path: '/document-folders', tag: 'Documents', summary: 'Create a document folder', body: true },
   { method: 'put', path: '/document-folders/{id}', tag: 'Documents', summary: 'Update a document folder', body: true },
   { method: 'delete', path: '/document-folders/{id}', tag: 'Documents', summary: 'Delete a document folder' },
+  { method: 'get', path: '/it/assets/mine', tag: 'IT assets', summary: 'View only the authenticated employee’s currently assigned assets', description: 'Uses the employee linked to the authenticated session; does not accept employee or branch filters.' },
   { method: 'post', path: '/it/assets', tag: 'IT assets', summary: 'Register an IT asset', body: true },
   { method: 'get', path: '/it/assets/categories', tag: 'IT assets', summary: 'Get shared branch asset categories' },
   { method: 'put', path: '/it/assets/categories', tag: 'IT assets', summary: 'Save shared branch asset categories with optimistic version checking', body: true },

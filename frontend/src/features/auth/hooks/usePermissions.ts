@@ -211,6 +211,8 @@ export function usePermissions(): UsePermissionsReturn {
       // Super Admin: all function of system unrestricted
       if (cat === "super_admin") return true;
 
+      if (module === "assets" && cat === "employee") return true;
+
       // Device/terminal administration is not available to Line Managers,
       // even if a legacy role record still contains the old module key.
       if ((module === "terminal" || module.startsWith("terminal-")) && cat === "line_manager") return false;

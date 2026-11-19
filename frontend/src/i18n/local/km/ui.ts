@@ -1,4 +1,8 @@
 export default {
+  "ui.Assets assigned to you": "ទ្រព្យសម្បត្តិដែលបានប្រគល់ឱ្យអ្នក",
+  "ui.View only": "មើលតែប៉ុណ្ណោះ",
+  "ui.Unable to load your assets.": "មិនអាចផ្ទុកទ្រព្យសម្បត្តិរបស់អ្នកបានទេ។",
+  "ui.Search assets": "ស្វែងរកទ្រព្យសម្បត្តិ",
   "ui.Assign Asset": "ប្រគល់ទ្រព្យសម្បត្តិ",
   "ui.Return Asset": "ប្រគល់ទ្រព្យសម្បត្តិត្រឡប់",
   "ui.Select Asset": "ជ្រើសរើសទ្រព្យសម្បត្តិ",

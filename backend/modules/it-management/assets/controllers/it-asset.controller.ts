@@ -1,24 +1,30 @@
 import type { Request, Response, NextFunction } from 'express';
-import { getModuleAccess } from '../../../../middleware/guards/module-access.middleware.js';
+import { requireAssetManagement } from '../services/it-asset-access.js';
 import { canAccessRecord } from '../../../../services/module-access-policy.js';
 import { itAssetService } from '../services/it-asset.service.js';
 import { ForbiddenError } from '../../../../utils/http-error.js';
 import { z } from 'zod';
 
 export class ItAssetController {
+  async mine(req: Request, res: Response, next: NextFunction) {
+    try {
+      if (!z.object({}).strict().safeParse(req.query).success) return res.status(400).json({ success: false, message: 'Personal asset filters are not supported' });
+      res.json({ success: true, data: await itAssetService.listMine(req.user?.employeeId) });
+    } catch (error) { next(error); }
+  }
   async assignByTags(req: Request, res: Response, next: NextFunction) {
     try {
       const input = z.object({ employee_id: z.uuid(), asset_tags: z.array(z.string().trim().min(1).max(100)).min(1).max(100) }).strict().safeParse(req.body);
       if (!input.success) return res.status(400).json({ success: false, message: 'Invalid asset assignment request' });
+      const access = await requireAssetManagement(req);
       const employeeBranchId = await itAssetService.getEmployeeBranchId(input.data.employee_id);
-      const access = await getModuleAccess(req, 'it-management');
       if (!canAccessRecord(access, { branchId: employeeBranchId })) throw new ForbiddenError();
       return res.json({ success: true, data: await itAssetService.assignByTags(input.data.employee_id, input.data.asset_tags, employeeBranchId, req.user?.email || req.user!.id) });
     } catch (error) { next(error); }
   }
   async create(req: Request, res: Response, next: NextFunction) {
     try {
-      const access = await getModuleAccess(req, 'it-management');
+      const access = await requireAssetManagement(req);
       if (!canAccessRecord(access, { branchId: req.body.branch_id })) throw new ForbiddenError();
       if (req.body.employee_id) {
         const employeeBranchId = await itAssetService.getEmployeeBranchId(req.body.employee_id);
@@ -30,8 +36,8 @@ export class ItAssetController {
   }
   async update(req: Request, res: Response, next: NextFunction) {
     try {
+      const access = await requireAssetManagement(req);
       const current = await itAssetService.getScope((req.params.id as string));
-      const access = await getModuleAccess(req, 'it-management');
       const nextBranchId = Object.hasOwn(req.body, 'branch_id') ? req.body.branch_id : current.branchId;
       const nextEmployeeId = Object.hasOwn(req.body, 'employee_id') ? req.body.employee_id : current.employeeId;
       if (!canAccessRecord(access, { branchId: current.branchId }) || !canAccessRecord(access, { branchId: nextBranchId ?? null })) throw new ForbiddenError();
@@ -48,16 +54,16 @@ export class ItAssetController {
       const input = z.object({ expected_employee_id: z.uuid() }).strict().safeParse(req.body);
       if (!input.success) return res.status(400).json({ success: false, message: 'Expected employee is required to return an asset' });
       const id = req.params.id as string;
+      const access = await requireAssetManagement(req);
       const current = await itAssetService.getScope(id);
-      const access = await getModuleAccess(req, 'it-management');
       if (!canAccessRecord(access, { branchId: current.branchId })) throw new ForbiddenError();
       res.json({ success: true, data: await itAssetService.returnAsset(id, req.user?.email || req.user!.id, current.branchId, input.data.expected_employee_id) });
     } catch (error) { next(error); }
   }
   async remove(req: Request, res: Response, next: NextFunction) {
     try {
+      const access = await requireAssetManagement(req);
       const current = await itAssetService.getScope((req.params.id as string));
-      const access = await getModuleAccess(req, 'it-management');
       if (!canAccessRecord(access, { branchId: current.branchId })) throw new ForbiddenError();
       res.json({ success: true, data: await itAssetService.remove((req.params.id as string), req.user?.email || req.user!.id, current.branchId) });
     } catch (error) { next(error); }

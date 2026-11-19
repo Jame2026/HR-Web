@@ -1,3 +1,4 @@
+import { getAssetAccess } from '../../it-management/assets/services/it-asset-access.js';
 import { routeParam } from '../../../utils/route-param.js';
 import { Request, Response, NextFunction } from 'express';
 import { z } from 'zod';
@@ -123,6 +124,8 @@ export class EmployeeController extends BaseController {
     try {
       const query = z.object({ branchId: z.uuid().optional() }).strict().safeParse(req.query);
       if (!query.success) throw new ValidationError('Invalid asset catalog filters', z.flattenError(query.error));
+      const assetAccess = await getAssetAccess(req);
+      if (assetAccess.employeeOnly) throw new ForbiddenError('Employees can only view their assigned assets');
       const access = await getModuleAccess(req, 'employees');
       if (!access.global && !access.hasModule) throw new ForbiddenError('Employee management access is required');
       if (query.data.branchId) assertRecordAccess(access, { branchId: query.data.branchId }, { allowOwn: false });
@@ -135,6 +138,8 @@ export class EmployeeController extends BaseController {
     try {
       const id = z.uuid().safeParse(req.params.id);
       if (!id.success) throw new ValidationError('Invalid employee ID');
+      const assetAccess = await getAssetAccess(req);
+      if (assetAccess.employeeOnly && assetAccess.employeeId !== id.data) throw new ForbiddenError('Employees can only view their assigned assets');
       const employee = await this.service.getEmployeeById(id.data);
       const access = await getModuleAccess(req, 'employees');
       assertRecordAccess(access, { employeeId: id.data, branchId: employee.branch_id ?? null }, { allowOwn: true });

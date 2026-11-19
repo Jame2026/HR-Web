@@ -7,6 +7,18 @@ type Tx = Prisma.TransactionClient;
 type Input = Record<string, unknown>;
 
 export class ItAssetService {
+  listMine(employeeId?: string) {
+    if (!employeeId) return Promise.resolve([]);
+    return prisma.it_assets.findMany({
+      where: { employee_id: employeeId, deleted_at: null },
+      select: {
+        id: true, name: true, asset_tag: true, type: true, category: true,
+        serial_number: true, condition: true, status: true, site: true,
+        branches: { select: { name: true } },
+      },
+      orderBy: { name: 'asc' },
+    });
+  }
   async getEmployeeBranchId(employeeId: string) {
     const employee = await prisma.employees.findFirst({ where: { id: employeeId, deleted_at: null }, select: { branch_id: true } });
     if (!employee) throw new NotFoundError('Employee not found');

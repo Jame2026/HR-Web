@@ -3,7 +3,7 @@ import type { Request, Response, NextFunction } from 'express';
 import { z } from 'zod';
 import { Prisma } from '@prisma/client';
 import { prisma } from '../../../../config/database.js';
-import { getModuleAccess } from '../../../../middleware/guards/module-access.middleware.js';
+import { requireAssetManagement } from '../services/it-asset-access.js';
 import { canAccessRecord } from '../../../../services/module-access-policy.js';
 import { ConflictError, ForbiddenError, ValidationError } from '../../../../utils/http-error.js';
 
@@ -30,7 +30,7 @@ export async function assetCategories(req: Request, res: Response, next: NextFun
     if (!parsed.success) throw new ValidationError('Invalid asset categories request', parsed.error.flatten());
     const input = parsed.data;
     const branchId = 'branch_id' in input ? input.branch_id : input.branchId;
-    const access = await getModuleAccess(req, 'it-management');
+    const access = await requireAssetManagement(req);
     if (!canAccessRecord(access, { branchId }, { allowOwn: false })) throw new ForbiddenError();
     const key = `it_asset_categories:${branchId}`;
     const result = await prisma.$transaction(async tx => {

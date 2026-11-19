@@ -1,4 +1,8 @@
 export default {
+  "ui.Assets assigned to you": "Assets assigned to you",
+  "ui.View only": "View only",
+  "ui.Unable to load your assets.": "Unable to load your assets.",
+  "ui.Search assets": "Search assets",
   "ui.Assign Asset": "Assign Asset",
   "ui.Return Asset": "Return Asset",
   "ui.Select Asset": "Select Asset",
