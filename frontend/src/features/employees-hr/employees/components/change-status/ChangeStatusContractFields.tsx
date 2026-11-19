@@ -150,8 +150,8 @@ export const ChangeStatusContractFields: React.FC<Props> = ({
           />
         </FieldRow>
 
-        {/* 4. Rate After Contract */}
-        <FieldRow label={$ui("Rate After Contract")}>
+        {/* 4. Rate After Probation */}
+        <FieldRow label={$ui("Rate After Probation")}>
           <div className="flex rounded border border-input bg-white overflow-hidden focus-within:border-[#0284c7] focus-within:ring-1 focus-within:ring-[#0284c7]">
             <span className="px-2.5 py-1.5 bg-muted text-foreground text-xs border-r border-input select-none">
               {salaryAfterCurrency || "USD"}

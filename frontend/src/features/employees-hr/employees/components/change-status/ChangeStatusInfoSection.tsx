@@ -4,6 +4,8 @@ import { type BranchOption } from "./types";
 import { ChangeStatusOrgFields } from "./ChangeStatusOrgFields";
 import { ChangeStatusCompFields } from "./ChangeStatusCompFields";
 import { ChangeStatusContractFields } from "./ChangeStatusContractFields";
+import { CompRateItemsSection } from "../add-employee/comp-tab/CompRateItemsSection";
+import type { EmployeeRateItem } from "../../types";
 import type { ContractTypeRef } from "../../utils/contractDateUtils";
 
 interface Props {
@@ -53,6 +55,9 @@ interface Props {
   setSalaryAfterCurrency?: (v: string) => void;
   salaryAfterFreq?: string;
   setSalaryAfterFreq?: (v: string) => void;
+  rateItems: EmployeeRateItem[];
+  setRateItems: (items: EmployeeRateItem[]) => void;
+  rateItemsLoading: boolean;
   rawContractTypes?: ContractTypeRef[];
   remark: string;
   setRemark: (v: string) => void;
@@ -89,6 +94,7 @@ export const ChangeStatusInfoSection: React.FC<Props> = ({
   salaryAfterProbation, setSalaryAfterProbation,
   salaryAfterCurrency = "USD", setSalaryAfterCurrency,
   salaryAfterFreq = "Monthly", setSalaryAfterFreq,
+  rateItems, setRateItems, rateItemsLoading,
   rawContractTypes = [],
   remark, setRemark,
   buOptions = [],
@@ -178,6 +184,16 @@ export const ChangeStatusInfoSection: React.FC<Props> = ({
           rawContractTypes={rawContractTypes}
         />
       </div>
+
+      <CompRateItemsSection
+        rateItems={rateItems}
+        loading={rateItemsLoading}
+        onRateItemChange={(idx, field, value) => {
+          const updated = [...rateItems];
+          updated[idx] = { ...updated[idx], [field]: value };
+          setRateItems(updated);
+        }}
+      />
     </div>
   );
 };

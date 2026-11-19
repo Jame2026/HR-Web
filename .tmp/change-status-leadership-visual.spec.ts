@@ -34,7 +34,7 @@ test("Change Status displays division and department heads below Supervisor Name
   await page.route("**/*.supabase.co/**", (route) => route.abort());
 
   await page.goto("/change-statuses");
-  await page.getByRole("button", { name: "Change Status", exact: true }).click();
+  await page.getByRole("button", { name: /Change Status/ }).click();
   await page.getByRole("button", { name: "Create New Change Status" }).click();
   await expect(page.getByRole("heading", { name: "Create Change Status" })).toBeVisible();
   await page.getByPlaceholder("Search...").first().click();

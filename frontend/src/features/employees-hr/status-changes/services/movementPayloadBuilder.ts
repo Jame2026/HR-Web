@@ -1,4 +1,5 @@
 import type { MovementFormData } from "../types";
+import type { EmployeeRateItem } from "@/features/employees-hr/employees/types";
 import { calculateAnnualLeaveFromJoinDate } from "@/features/leave-holidays";
 
 export interface MovementEmployeeInput {
@@ -18,6 +19,7 @@ export interface MovementEmployeeInput {
   basic_salary?: number | string | null;
   contract_rate?: number | string | null;
   contract_rate_after?: number | string | null;
+  rate_items?: EmployeeRateItem[] | null;
   contract_type?: string | null;
   join_date?: string | null;
   start_date?: string | null;
@@ -166,6 +168,11 @@ export function buildMovementChanges(
   if (form.salary_after_freq) {
     next.contract_rate_after_frequency = form.salary_after_freq;
     employeeUpdates.contract_rate_after_frequency = form.salary_after_freq;
+  }
+  if (form.rate_items) {
+    prev.rate_items = employee.rate_items || [];
+    next.rate_items = form.rate_items;
+    employeeUpdates.rate_items = form.rate_items;
   }
   if (form.remarks) { employeeUpdates.contract_remark = form.remarks; }
 

@@ -1,5 +1,5 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
-import React from "react";
+import React, { useEffect, useId, useRef } from "react";
 import { createPortal } from "react-dom";
 import type { CreateChangeStatusModalProps } from "./change-status/types";
 import { useChangeStatusForm } from "./change-status/useChangeStatusForm";
@@ -20,6 +20,8 @@ export const CreateChangeStatusModal: React.FC<CreateChangeStatusModalProps> = (
   onSuccess,
 }) => {
   const $ui = useAppUiText();
+  const titleId = useId();
+  const dialogRef = useRef<HTMLDivElement>(null);
   const form = useChangeStatusForm({
     isOpen,
     employees,
@@ -32,14 +34,45 @@ export const CreateChangeStatusModal: React.FC<CreateChangeStatusModalProps> = (
     onClose,
   });
 
+  useEffect(() => {
+    if (!isOpen) return;
+
+    const body = document.body;
+    const previousOverflow = body.style.overflow;
+    const previousPaddingRight = body.style.paddingRight;
+    const scrollbarWidth = window.innerWidth - document.documentElement.clientWidth;
+
+    body.style.overflow = "hidden";
+    if (scrollbarWidth > 0) body.style.paddingRight = `${scrollbarWidth}px`;
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && !form.submitting) onClose();
+    };
+    document.addEventListener("keydown", handleKeyDown);
+    requestAnimationFrame(() => dialogRef.current?.focus());
+
+    return () => {
+      document.removeEventListener("keydown", handleKeyDown);
+      body.style.overflow = previousOverflow;
+      body.style.paddingRight = previousPaddingRight;
+    };
+  }, [isOpen, form.submitting, onClose]);
+
   if (!isOpen) return null;
 
   const modalContent = (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/50 backdrop-blur-xs overflow-y-auto animate-in fade-in-50">
-      <div className="bg-white border border-border rounded-lg shadow-2xl w-full max-w-4xl max-h-[94vh] flex flex-col overflow-hidden my-auto text-xs">
+    <div className="fixed inset-0 z-[100] flex items-center justify-center overflow-hidden bg-black/50 p-2 sm:p-4 animate-in fade-in duration-150">
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        tabIndex={-1}
+        className="bg-white border border-border rounded-lg shadow-2xl w-full max-w-4xl max-h-[calc(100dvh-1rem)] sm:max-h-[calc(100dvh-2rem)] flex flex-col overflow-hidden text-xs outline-none"
+      >
         {/* Header */}
         <div className="px-6 py-3 border-b border-border flex items-center justify-between bg-white sticky top-0 z-10">
-          <h2 className="text-base font-normal text-foreground tracking-tight">{$ui("Create Change Status")}</h2>
+          <h2 id={titleId} className="text-base font-normal text-foreground tracking-tight">{$ui("Create Change Status")}</h2>
           <button
             type="button"
             onClick={onClose}
@@ -51,7 +84,7 @@ export const CreateChangeStatusModal: React.FC<CreateChangeStatusModalProps> = (
         </div>
 
         {/* Form Body */}
-        <form onSubmit={form.handleSubmit} className="flex-1 overflow-y-auto px-6 py-5 space-y-6">
+        <form onSubmit={form.handleSubmit} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 py-5 space-y-6">
           {form.errorMsg && (
             <div className="p-3 text-xs font-medium text-rose-700 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 rounded-md flex items-center gap-2">
               <i className="ri-error-warning-line text-base shrink-0" />
@@ -123,6 +156,9 @@ export const CreateChangeStatusModal: React.FC<CreateChangeStatusModalProps> = (
             setSalaryAfterCurrency={form.setSalaryAfterCurrency}
             salaryAfterFreq={form.salaryAfterFreq}
             setSalaryAfterFreq={form.setSalaryAfterFreq}
+            rateItems={form.rateItems}
+            setRateItems={form.setRateItems}
+            rateItemsLoading={form.rateItemsLoading}
             rawContractTypes={form.rawContractTypes}
             remark={form.remark}
             setRemark={form.setRemark}

@@ -1,6 +1,6 @@
 import { api } from "@/shared/lib/apiClient";
 import { uploadFileToS3 } from "@/lib/s3-storage";
-import type { Employee } from "../../../types";
+import type { Employee, EmployeeRateItem } from "../../../types";
 import type { EmployeeMovement, MovementType } from "@/features/employees-hr/status-changes/types";
 import { updateEmployee } from "@/features/employees-hr/employees/services/employeeService";
 
@@ -26,6 +26,7 @@ export interface MovementEditPayload {
   salaryFreq?: string;
   salaryAfter?: number | null;
   salaryAfterFreq?: string;
+  rateItems?: EmployeeRateItem[];
   remarks: string;
   file?: File | null;
 }
@@ -85,6 +86,7 @@ export async function saveMovementInfo(
     salary_after_contract: payload.salaryAfter,
     salary_after_probation: payload.salaryAfter,
     contract_rate_after_frequency: payload.salaryAfterFreq || "Monthly",
+    rate_items: payload.rateItems ?? movement?.new_values?.rate_items ?? employee.rate_items ?? [],
   };
 
   const isUuid = Boolean(movement?.id && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(movement.id));
@@ -124,6 +126,7 @@ export async function saveMovementInfo(
       line_manager: payload.supervisor || undefined,
       contract_remark: payload.remarks || undefined,
     };
+    if (payload.rateItems) empUpdatePayload.rate_items = payload.rateItems;
     if (payload.contractType) empUpdatePayload.contract_type = payload.contractType;
     if (payload.headOfDepartment) empUpdatePayload.head_of_department = payload.headOfDepartment;
     if (payload.headOfDepartmentId) empUpdatePayload.head_of_department_id = payload.headOfDepartmentId;

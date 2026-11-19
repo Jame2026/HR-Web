@@ -4,13 +4,13 @@ import test from 'node:test';
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
 
-test('ChangeStatusContractFields renders CONTRACT INFO with Contract Type, Start Date, End Date, and Rate After Contract', () => {
+test('ChangeStatusContractFields renders CONTRACT INFO with Contract Type, Start Date, End Date, and Rate After Probation', () => {
   const contractFields = read('../src/features/employees-hr/employees/components/change-status/ChangeStatusContractFields.tsx');
   assert.match(contractFields, /\{\$ui\("CONTRACT INFO"\)\}/);
   assert.match(contractFields, /label=\{\$ui\("Contract Type"\)\}\s*required/);
   assert.match(contractFields, /label=\{\$ui\("Start Date"\)\}\s*required/);
   assert.match(contractFields, /label=\{\$ui\("End Date"\)\}\s*required/);
-  assert.match(contractFields, /label=\{\$ui\("Rate After Contract"\)\}/);
+  assert.match(contractFields, /label=\{\$ui\("Rate After Probation"\)\}/);
   assert.match(contractFields, /DatePickerDMY/);
   assert.match(contractFields, /SearchableSelect/);
 });

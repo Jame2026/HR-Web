@@ -2,6 +2,7 @@ import { recordEmployeeMovement } from "@/features/employees-hr/status-changes/s
 import type { MovementFormData, MovementType } from "@/features/employees-hr/status-changes/types";
 import { STATUS_TYPES, type BranchOption } from "./types";
 import { getStoredChangeStatusTypes } from "@/features/employees-hr/status-changes/settings/useChangeStatusTypes";
+import type { EmployeeRateItem } from "../../types";
 
 interface SubmitParams {
   selectedEmployee: any;
@@ -26,6 +27,7 @@ interface SubmitParams {
   salaryAfterProbation: string;
   salaryAfterCurrency?: string;
   salaryAfterFreq?: string;
+  rateItems: EmployeeRateItem[];
   remark: string;
   attachmentFile: File | null;
   allBuOptions: BranchOption[];
@@ -55,6 +57,7 @@ export async function submitChangeStatus({
   contractEndDate,
   salaryAfterProbation,
   salaryAfterFreq,
+  rateItems,
   remark,
   attachmentFile,
   allBuOptions,
@@ -102,6 +105,7 @@ export async function submitChangeStatus({
     contract_end_date: contractEndDate || undefined,
     salary_after: salaryAfterProbation !== "" ? Number(salaryAfterProbation) : undefined,
     salary_after_freq: salaryAfterFreq || "Monthly",
+    rate_items: rateItems,
     employee_type: employeeType,
     employee_level: employeeLevel || undefined,
     supervisor: supervisor || undefined,
