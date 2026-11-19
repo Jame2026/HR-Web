@@ -13,7 +13,7 @@ export default {
         xs: "480px",
       },
       fontFamily: {
-        sans: ['"Inter"', '"Hanuman"', '"Noto Sans Khmer"', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+        sans: ['"Poppins"', '"Hanuman"', '"Noto Sans Khmer"', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
         display: ['"Poppins"', '"Hanuman"', '"Noto Sans Khmer"', 'sans-serif'],
         serif: ['Poppins', 'sans-serif'],
       },

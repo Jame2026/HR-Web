@@ -52,7 +52,8 @@ export const movementMutationController = {
       }
       const access = await getModuleAccess(req, 'employees');
       const payroll = await getModuleAccess(req, 'payroll');
-      const rows = await prisma.employee_movements.findMany({ where: { ...where, employees: employeeScopeWhere(access) },
+      // A deleted employee's movements are never listed, even if a row predates the delete cascade.
+      const rows = await prisma.employee_movements.findMany({ where: { ...where, employees: { deleted_at: null, ...employeeScopeWhere(access) } },
         include: { employees: embedded ? true : { select: { id: true, branch_id: true } } },
         orderBy: [{ effective_date: 'desc' }, { created_at: 'desc' }, { id: 'desc' }], take: 2000,
       });
@@ -63,7 +64,10 @@ export const movementMutationController = {
     try {
       const id = parseId(req.params.id);
       const embedded = includeEmployee(req.query.include);
-      const row = await prisma.employee_movements.findFirst({ where: { id, deleted_at: null }, include: { employees: true } });
+      const row = await prisma.employee_movements.findFirst({
+        where: { id, deleted_at: null, employees: { deleted_at: null } },
+        include: { employees: true },
+      });
       if (!row) throw new NotFoundError('Movement not found');
       const access = await getModuleAccess(req, 'employees');
       const target = { employeeId: row.employee_id, branchId: row.employees.branch_id };

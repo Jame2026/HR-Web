@@ -43,6 +43,8 @@ export const ChangeStatusOrgFields: React.FC<ChangeStatusOrgFieldsProps> = ({
           value={effectiveDate}
           onChange={setEffectiveDate}
           required
+          // One click selects today; day/month/year stay individually editable.
+          commitPrefillOnFocus
           className="w-full px-3.5 h-[36px] border border-slate-200 dark:border-border rounded-[6px] bg-white dark:bg-background text-foreground text-sm focus:outline-none focus:border-[#0284c7] focus:ring-1 focus:ring-[#0284c7]"
         />
       </FieldRow>

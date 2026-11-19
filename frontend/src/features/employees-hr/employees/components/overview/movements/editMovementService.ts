@@ -90,7 +90,10 @@ export async function saveMovementInfo(employee: Employee, movement: EmployeeMov
     (payload.dirtyFields ? payload.dirtyFields.includes(key) : !sameMovementValue(payload[key], baseline[key]));
   const value = <K extends keyof MovementEditPayload>(key: K): MovementEditPayload[K] | undefined => changed(key) ? payload[key] : undefined;
   const managed = !movement || movement.application_status != null;
-  const historyOnly = !managed || payload.title.trim().toLowerCase() === "join" || movement?.title.trim().toLowerCase() === "join";
+  const isJoinEdit = payload.title.trim().toLowerCase() === "join" || movement?.title.trim().toLowerCase() === "join";
+  const historyOnly = !managed || isJoinEdit;
+  // Join corrections are always sent: the server applies them to the employee row only while the
+  // employee has no change status, and keeps them history-only afterwards.
 
   // IDs come from selected reference options. Free-text labels must never guess an employee/site/BU.
   if (!historyOnly) {
@@ -131,7 +134,7 @@ export async function saveMovementInfo(employee: Employee, movement: EmployeeMov
     new_values: { ...movement?.new_values, ...changes.next },
     remarks: payload.remarks, document_url: documentUrl, document_name: documentName,
     branch_id: changed("bu") ? payload.branchId ?? null : movement?.branch_id ?? employee.branch_id,
-    ...(!historyOnly ? { employee_changes: changes.employeeUpdates } : {}),
+    ...(!historyOnly || isJoinEdit ? { employee_changes: changes.employeeUpdates } : {}),
   };
   if (movement) {
     return notifyMovementSaved(await api.put<EmployeeMovement>(`/hr/movements/${encodeURIComponent(movement.id)}`, {

@@ -136,12 +136,12 @@ export function useChangeStatusForm({
       setDivision(selectedEmployee.division || "");
       setDepartment(selectedEmployee.department || "");
       setPosition(selectedEmployee.position || selectedEmployee.role || "");
-      setEmployeeType(selectedEmployee.employment_type || "FULL-TIME");
+      setEmployeeType(selectedEmployee.employment_type || selectedEmployee.employee_type || "");
       setEmployeeLevel(selectedEmployee.employee_level || selectedEmployee.level || "");
       setSupervisor(selectedEmployee.line_manager || "");
       setHeadOfDepartment(selectedEmployee.head_of_department || "");
       setHeadOfDepartmentId(selectedEmployee.head_of_department_id || "");
-      setSalaryType(selectedEmployee.payroll_structure || "Gross");
+      setSalaryType(selectedEmployee.payroll_structure || "");
       const curSal = selectedEmployee.basic_salary != null ? String(selectedEmployee.basic_salary) :
         selectedEmployee.contract_rate != null ? String(selectedEmployee.contract_rate) : "";
       setSalary(curSal);
@@ -228,6 +228,7 @@ export function useChangeStatusForm({
     if (submittingRef.current) return;
     if (!selectedEmployee) return setErrorMsg("Please select an employee first.");
     if (!fields.statusType) return setErrorMsg("Please select a status type.");
+    if (!fields.effectiveDate) return setErrorMsg("Please select an effective date.");
 
     submittingRef.current = true;
     setSubmitting(true);

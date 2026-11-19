@@ -532,6 +532,288 @@ Cleanup: stopped only session5177/5178 tasks; removed only explicit Attendance Q
 
 ### 2026-11-19: Removed Other option from Gender dropdowns
 
+### 2026-11-19: Removed Change Contract status badge from Employee directory records
+
+### 2026-11-19: Styled Back button and added Change Status action to ViewEmployeeChangeStatusDetail
+
+### 2026-11-19: Removed Change Status button from View Employee Change Status Detail
+
+### 2026-11-19: Join history backfill for all employees
+
+**Goal:** every employee's Movement tab must show their original joining details. Records created before joining history existed had no Join row at all, so the card rendered dashes.
+
+**Diagnosis (verified against the live database):** of 148 active employees only 8 had a Join row and there were **0** non-Join movement records — i.e. no change status had ever been applied, so employee rows were never rewritten. That makes the current employee row a faithful source for the joining snapshot.
+
+**Root causes fixed earlier in the same effort:**
+- `recordInitialJoiningMovement()` (`frontend/src/features/employees-hr/status-changes/services/movementDbSync.ts`) built its snapshot from `canonicalMovementValues()`, which only copies `MOVEMENT_FIELDS`; `join_date` is deliberately not one of them, so the payload was `new_values: {}`. Now sends `{ join_date: joinDate, ...values }`.
+- `movement-mutation.service.ts` create() used `input.new_values ?? { join_date }`; `??` does not fall back for an empty object, so the date was never injected. Now merges: `{ join_date: day(employee.join_date), ...(input.new_values ?? {}) }`.
+- `EmployeeMovementCard.tsx` now renders a single explanatory line instead of nine `-` rows when a Join genuinely has no snapshot (new i18n key `Joining details were not recorded for this employee. Joining date: {{value0}}`).
+
+**Backfill (new script `scripts/backfill-join-movements.mjs`):** dry-run by default, `--apply` to write. For each active employee without Join details it creates a history-only row — `movement_type: 'change_contract'`, `title: 'Join'`, `effective_date = join_date`, `previous_values: {}`, `new_values = { join_date, ...snapshot }`, `application_status: null`, `employee_delta: null`, `created_by_name: 'Join history backfill'`. Snapshot prefers the earliest existing movement's `previous_values` (real historical state) and otherwise uses the current employee row. Idempotent: reruns skip employees that already have details.
+
+**Result:** created 140 rows. Verified: 148/148 employees have a Join row, 0 empty snapshots, 0 rows with a non-null `application_status` (nothing applied or reversible), 141 rows carry a department (the remaining 7 employees have no department on their own row). A rerun reports `create 0, fill 0, skip 148`.
+
+**Caveat to remember:** if real change-status records are added later, the current employee row stops being a faithful join-time source. Any future backfill must prefer the earliest movement's `previous_values`, and re-running this script after change statuses exist would capture post-change values.
+
+### 2026-11-19: Join movement corrections propagate conditionally
+
+**Request:** mistyped employee movement (Join) details must be correctable. The correction must reach the employee's joining info, but only while the employee has no change status; once a change status owns those fields the employee row must keep the change-status values.
+
+**Backend** `backend/modules/employee-relations/services/movement-mutation.service.ts`, `update()`:
+- Previously threw `'Original Join history cannot be rewritten'`. Now a Join edit is handled by a dedicated branch before the delta logic.
+- Joining date is editable: `effective_date` becomes the new `join_date` in the snapshot; `employees.join_date` follows when the record's `start_date` matched the old join date.
+- Propagation gate: `changeStatusCount = count(employee_movements where employee_id = X and title <> 'Join')`. Only when it is **0** are corrections written to `employees`.
+- Corrections are filtered field-by-field through `parseMovementPatch`; `JOIN_REFERENCE_FIELDS` (`branch_id`, `default_work_location_id`, `reports_to`, `head_of_department_id`) are skipped so free-text join data never guesses a reference.
+- Title and movement type are preserved (`title: movement.title`, `movement_type: movement.movement_type`) so a correction never renames the Join record.
+- Audit description distinguishes: "Corrected original joining details and employee joining info" vs "Corrected original joining history only; employee details already owned by a change status".
+
+**Frontend** `.../overview/movements/editMovementService.ts`: `isJoinEdit` is computed separately; `historyOnly` still suppresses the reference-ID requirements, but `employee_changes` is now always sent for Join edits (`!historyOnly || isJoinEdit`) and the server decides whether to apply them.
+
+**UI** `EditMovementInfoModal.tsx`: the old blanket "History-only edit…" notice is now shown only for legacy non-Join movements; Join records get "Correcting this Join record also updates the employee's joining info, unless a change status already owns those details." Two i18n keys added to en + km (`ui.Correcting this Join record…`, `ui.History-only edit…`).
+
+**Tests:** backend relations 85/85 — new cases "correcting a Join record updates the employee joining info while no change status exists" (department/position/join_date all follow) and "correcting a Join record leaves employee details alone once a change status owns them" (employee keeps the change-status department; join_date untouched). Frontend movement-single-request 12/12 — new case asserts the Join PUT keeps title/movement_type, sends `employee_changes`, and carries the new effective date. Full frontend suite 338 tests (335 pass, 3 pre-existing unrelated); build passes; `check:i18n` 66 findings (was 67, two pre-existing misses resolved). A rolled-back DB transaction confirmed the write shape against real data without mutating it.
+
+### 2026-11-19: Employee-to-Join sync and incomplete Join snapshot repair
+
+**Reported:** "I updated the joining info but change status / employee movement doesn't change" and Join rows still showed blanks.
+
+**Two real defects found by querying the live database:**
+
+1. **9 Join snapshots were incomplete.** The first backfill only filled `new_values` when the object had *zero* keys; the 8 pre-existing Join rows had a few keys (from the old partial `canonicalMovementValues` output) but no `join_date` and no `position`, so they were skipped. `scripts/backfill-join-movements.mjs` now merges per key — stored values win (history preserved), only missing keys are added (`adds N missing field(s)` in the dry run). Applied: 9 rows completed. Verified 148/148 Join rows now have `join_date`, `position`, `contract_type`; 141 have `department` (7 employees have none); 0 have `application_status`.
+
+2. **Employee → Join sync did not exist.** Editing joining info on the employee (profile form) updated only the `employees` row, so the Join movement record kept the old values. Added `syncJoiningHistory()` in `backend/modules/employees/services/employee-mutation.service.ts`, called inside `updateEmployee()`'s transaction: when the patch touches a `MOVEMENT_FIELDS` key or `join_date`/`start_date`, it reloads the employee row into the Join record's `new_values` (dates as `YYYY-MM-DD`), sets the record's `effective_date` from `join_date`, and skips entirely when any non-Join movement exists (a change status owns the employee row).
+
+**Mock robustness:** replaced `NOT: { title: { equals, mode } }` in both the Join update branch (`movement-mutation.service.ts`) and `syncJoiningHistory` with `findMany` + JS filter, because the shared test store does not implement Prisma `NOT`.
+
+**Frontend staleness:** `JoiningInfoTab.tsx` only fetched the Join snapshot on `employee.id`, so it kept stale data after an edit. It now refetches on a joining-field signature and listens for the `employee-movement-created` event.
+
+**Unrelated fix:** `LeaveEntitlementRuleModal.tsx` had a duplicated trailing JSX block (from a concurrent edit) that broke `tsc`; removed the stray lines 244–248.
+
+**Verification:** backend `test:relations` 85/85; new `employee.http.test` case "editing joining info refreshes the Join record while no change status exists" passes; http suite 459 pass / 3 pre-existing failures (2 role-case `STAFF` vs `Staff`, 1 attendance device). Frontend type-check + lint pass, 338 tests (335 pass, 3 pre-existing), build pass, `check:i18n` 66 findings. Backend reloaded (health 200 on 4000 and via the 3000 proxy).
+
+### 2026-11-19: Leave Setting and Leave Type form UI modernized to Employee Form standard
+
+### 2026-11-19: Join records are undeletable but cascade with employee deletion
+
+**Rule requested by the user:** a Join (original joining) record must never be deleted from Change Status, but when a Super Admin deletes an employee that employee's Join and change-status records must disappear with them.
+
+**Part 1 — already the case, now pinned:** `movement-mutation.service.ts` `remove()` throws `ConflictError('Original Join history cannot be deleted')` when `isJoin(movement.title)`. Covered by the existing delete tests.
+
+**Part 2 — implemented:** `employee-bulk-delete.service.ts` `delete()` already soft-deletes `employees` (sets `deleted_at`/`deleted_by`, revokes role assignments, writes audit rows) but left `employee_movements` untouched, so Join/change-status rows kept pointing at a deleted employee. Added inside the same transaction:
+```ts
+await tx.employee_movements.updateMany({
+  where: { employee_id: { in: ids }, deleted_at: null },
+  data: { deleted_at: now },
+});
+```
+Soft delete, so the audit trail survives; `employee_movements` also has `onDelete: Cascade` on `employee_id`, so a hard delete would cascade at the database level too.
+
+**Read paths hardened** (`movement-mutation.controller.ts`): the list query now filters `employees: { deleted_at: null, ...employeeScopeWhere(access) }` and `get` requires `employees: { deleted_at: null }`, so any leftover row for a deleted employee can never be listed or opened.
+
+**Tests:** `employee.http.test.mjs` new case "deleting an employee also removes their Join and change status history" — creates one Join + one applied transfer for the deleted employee and one Join for a surviving employee; after `POST /employees/bulk-delete` both of the deleted employee's rows are soft-deleted and the survivor is untouched. http suite 461 pass / 3 pre-existing failures; relations 85/85; backend type-check and `tsc -p tsconfig.build.json` pass; server reloaded (health 200 direct and via the 3000 proxy).
+
+**Live data check:** 0 movements with `deleted_at is null` belong to a soft-deleted employee, so no cleanup backfill is needed for existing rows.
+
+### 2026-11-19: Join correction reference integrity and remaining import gap
+
+**Refinement of entry 125** (Join corrections propagate conditionally). While assessing feasibility, two defects in the first version were fixed and one gap identified.
+
+**Defect 1 — half-applied references.** The Join branch previously skipped `branch_id`, `default_work_location_id`, `reports_to`, `head_of_department_id` (a `JOIN_REFERENCE_FIELDS` set) while still propagating their text labels (`bu_full_name`, `site`, `line_manager`, `head_of_department`). Editing the BU on a Join record therefore wrote a new label but kept the old FK. Fixed: exported `resolveJoinReferences()` from `movement-access-policy.ts` (the four resolvers without `assertContractDates`) and call it on the corrected patch, so ids and labels always move together. `JOIN_REFERENCE_FIELDS` deleted.
+
+**Defect 2 — silent drops.** Invalid values were swallowed by a `try/catch` that skipped the field, so the user's correction was silently discarded from the employee row. Now only keys outside `MOVEMENT_FIELDS` (legacy aliases) are skipped; a known field with an invalid value throws `ValidationError` (400) naming the field.
+
+**Defect 3 — contract dates.** `resolveJoinReferences` deliberately omits `assertContractDates`, which would let a correction write `contract_end_date < contract_effective_date` onto the employee row. Now `assertContractDates` is exported and called in the Join branch **only when the patch itself touches a contract date**, so an unrelated fix is never blocked by a pre-existing bad pair.
+
+**Tests:** relations 87/87 (new: "a Join correction keeps picked references and their labels consistent" — branch change writes both `branch_id` and `bu_full_name`). http 463 pass / 3 pre-existing failures. Backend type-check + build pass, server reloaded.
+
+**Known gap (not fixed):** only the Add Employee modal calls `recordInitialJoiningMovement`. `employee.service.importEmployees` (and any bulk import) creates employees **without** a Join record, so imported employees fall back to the employee row in Joining Info and show "Joining details were not recorded" in the Movement tab. Fix would be to record the Join row in the import path, or run `scripts/backfill-join-movements.mjs` after batch imports. The script is idempotent and safe to re-run.
+
+### 2026-11-19: Configured Poppins (English) and Hanuman (Khmer) and increased tab text size
+
+### 2026-11-19: Rate item rename duplicates fixed in merge and employee data
+
+**Reported:** RATE ITEM INFO showed a duplicated row — "5th month salary" (from setup) followed by "13th month salary" (stale saved name).
+
+**Cause:** the setup item was renamed `13th month salary` → `5th month salary`, but 18 employee rows still stored the old name in `employees.rate_items`. `mergeRateItemSettings()` had been changed earlier to append saved items whose names no longer exist in setup ("never silently drop an amount"), so the stale entry rendered as a second row.
+
+**Code fix** (`frontend/src/features/employees-hr/employees/settings/rateItemSettings.ts`): the merge is now setup-only — active setup items in `display_order`, amounts/remarks matched by normalized name, and unmatched saved names are **not** appended. Rename duplicates are therefore impossible.
+
+**Data fix** (new `scripts/rename-rate-item-in-employees.mjs`): `--from "<old>" --to "<new>"`, dry-run by default, `--apply` to write. Renames the stored entry in `employees.rate_items`, keeping amount and remark, and skips an employee that already has the new name so it can never duplicate. Applied for `13th month salary` → `5th month salary`: 18 rows renamed. Verified afterwards: 0 rows still hold the old name, 18 hold the new name, 0 hold both; the two employees that had amount `1` (codes 117 and 168) kept their amount.
+
+**Tests:** new `frontend/tests/rate-item-merge.test.mjs` (3 cases) executes the real merge function: a renamed setup item renders once and falls back to the setup default instead of showing the stale row; inactive items are hidden and setup order wins; saved values override defaults and an empty setup renders nothing. `change-status-rate-items.test.mjs` assertions updated to forbid the old append. Full suite 342 tests (339 pass, 3 pre-existing), type-check/lint/build pass, `check:i18n` 66.
+
+**Caveat:** when renaming a setup rate item, run the rename script too, otherwise that item's recorded amount silently falls back to the setup default (names no longer bridge the two sides).
+
+### 2026-11-19: Change Status form no longer pre-fills fabricated defaults
+
+**Reported:** the Create Change Status form showed Status Type "Promotion", an Effective Date, Employee Type and Salary Type already filled before an employee was chosen or anything was typed.
+
+**Cause:** `useChangeStatusFields` (`frontend/src/features/employees-hr/employees/components/change-status/useChangeStatusFields.ts`) hard-coded fabricated defaults: `statusType = "Promotion"`, `effectiveDate = today`, `employeeType = "FULL-TIME"`, `salaryType = "Gross"`; `resetFields()` restored the same values. `useChangeStatusForm`'s prefill effect also invented fallbacks (`employment_type || "FULL-TIME"`, `payroll_structure || "Gross"`).
+
+**Fix:** all four start empty, and `resetFields()` clears them. Status Type, Employee Type and Salary Type now show the picker placeholder until a real choice or a selected employee provides a value. The prefill effect uses `employment_type || employee_type || ""` and `payroll_structure || ""` — no invented fallback. Added a client-side guard `if (!fields.effectiveDate) … "Please select an effective date."`, because an empty date is now possible.
+
+**Note on the date field:** the shared `DatePickerDMY` intentionally shows today's date as a MUTED placeholder (`getCurrentDmyDatePlaceholder()`), which is pinned by `frontend/tests/date-placeholder-format.test.mjs`. It therefore *looks* like a value but is a grey template; typing/focusing turns it into an editable template. Do not "fix" that by switching to `DD/MM/YYYY` — a test forbids it.
+
+**Verification:** change-status suites 24/24; full suite 342 tests (339 pass, 3 pre-existing unrelated); type-check + lint pass; build pass.
+
+### 2026-11-19: Effective Date no longer inserts today on focus
+
+**Reported:** in Create Change Status, merely touching the empty Effective Date put today's date into the field, which looked like the date had been selected.
+
+**Cause:** `DatePickerDMY` templates the current date into the input on focus (`prefillTodayOnFocus` defaults to `true`) so the user can edit day/month/year by segment. It never commits on blur (blur clears, `onChange` is not called), but the inserted text is indistinguishable from a chosen date.
+
+**Fix:** the Change Status Effective Date field now passes `prefillTodayOnFocus={false}` (`ChangeStatusOrgFields.tsx`), so focus alone inserts nothing. Typing still works: `handleTextChange` auto-inserts the slashes once digits are typed, and clicking a segment selects it as soon as the text exists. The calendar icon still opens the native picker for an explicit choice.
+
+Left untouched: the Leave date range, where `frontend/tests/leave-form-change-status-style.test.mjs` explicitly forbids `prefillTodayOnFocus={false}`, and the other date fields that keep segment-editing convenience.
+
+**Note:** the field's placeholder is still the muted current date (`getCurrentDmyDatePlaceholder()`), a global convention pinned by `date-placeholder-format.test.mjs`; it is placeholder text, not a value.
+
+**Verification:** new test in `change-status-rate-items.test.mjs` ("touching the Effective Date field does not insert the current date"); date-placeholder and leave-style suites 10/10; full suite 343 tests (340 pass, 3 pre-existing unrelated); type-check, lint and build pass.
+
+### 2026-11-19: Effective Date click selects today (supersedes 133)
+
+**Corrects entry 133.** The user clarified the intent: clicking the Change Status Effective Date should **select today** (so day/month/year can be clicked and edited instead of typing a full date). Entry 133 had disabled the prefill entirely, which removed that convenience.
+
+**Implementation:** `DatePickerDMY` gained an opt-in prop `commitPrefillOnFocus` (default `false`). In `handleTextFocus`, when it is `true` the templated `DD/MM/YYYY` is also committed via `onChange(dmyToIso(editableDate))` and `usingCurrentDateTemplateRef` is cleared, so the value is real and blur does not wipe it. When the prop is absent the picker keeps the previous non-committing template behaviour (blur clears it, `onChange` never fires) — this matters because Leave date ranges must keep that behaviour and `leave-form-change-status-style.test.mjs` pins it.
+
+`ChangeStatusOrgFields.tsx` now passes `commitPrefillOnFocus` (and no longer passes `prefillTodayOnFocus={false}`).
+
+**Behaviour now:** one click → today's date is selected with the day segment highlighted; clicking a segment selects it; typing replaces; the calendar icon still opens the native picker. A stray click leaves today's date committed, which the user asked for.
+
+**Tests:** `change-status-rate-items.test.mjs` updated to the new intent (asserts `commitPrefillOnFocus = false` default, the `if (commitPrefillOnFocus)` commit branch, and that the field opts in). Date-placeholder + leave-style + change-status suites 18/18; full suite 343 tests (340 pass, 3 pre-existing unrelated); type-check, lint and build pass.
+
+### 2026-11-19: Verified employee-record vs movement-history data flow
+
+**Requirement restated by the user (2026-11-19):** once an employee has a change status, the employee record shown on the Employees page must display the latest applied change status (the form's values replace the employee row), while the movement records and the joining date shown on the Change Status page must never change, because that page reads the movement history.
+
+**Verified this already holds — no code change required:**
+
+1. *Employee page shows the applied change status.* An applied movement writes its delta into `employees` (`movement-mutation.service.ts`), and the directory projects `current_change_status` from the latest movement filtered to `application_status: 'applied'`, `effective_date <= today`, excluding `Join`/`Change Contract` (`employee.service.ts:133-141`). A **pending/future** movement is deliberately not applied.
+2. *Change Status page reads history only.* `ViewEmployeeChangeStatusDetail` / `EmployeesFilterFlyoutPanel`-independent rendering goes through `movementDisplayValues()`, which returns only `movement.new_values`; it never reads the employee row.
+3. *Join record frozen.* `syncJoiningHistory()` returns early when any non-Join movement exists, so employee edits (and applied change statuses) cannot rewrite the Join snapshot or its `effective_date`.
+
+**Live data evidence:** employee `168` has an applied `Allowance Adjustment (+)` (dept/position in `new_values` equal the employee row) and a pending `Change Contract` for 2026-11-21 (employee row still shows the current position). Its Join record remains `2026-08-03` with the original snapshot.
+
+**Tests added** (`backend/modules/employee-relations/tests/relations.http.test.mjs`):
+- "an applied change status replaces the employee record while every history row stays frozen" — asserts the employee row takes the applied values, the change-status record keeps the submitted `new_values`, and the Join row keeps its `effective_date`, `new_values` and `updated_at`.
+- "a scheduled change status leaves the employee record and the Join record alone until it applies" — a 2999 effective date stays `pending`, the employee row and the Join record are unchanged.
+
+**Verification:** relations 91/91; http 467 pass / 3 pre-existing failures (role-case `STAFF`/`Staff`, attendance device); backend type-check passes.
+
+### 2026-11-19: Change statuses apply immediately, ignoring the effective date
+
+**User decision (2026-11-19):** a change status must be applied to the employee record **on create**, ignoring the effective date. They reported that employee 168 (Khoeurn Chem) still showed `Software Developer Intern / PROBATION` while a `Change Contract` record for `Full Stack Developer / 3-YEAR FDC` sat as `pending` until 2026-11-21.
+
+**Backend** `movement-mutation.service.ts`:
+- `create()`: `const due = true;` (was `input.effective_date <= getCambodiaDateStr(now)`), so new records are stored `application_status: 'applied'` and the employee delta is written immediately.
+- `update()`: same — `const due = true;` so an edited change status still drives the employee record.
+- `applyScheduled(id, now, { force })`: new optional `force` skips the effective-date gate, so records created under the old rule can be applied through the same validated path (expectations, revisions, overlap checks, audit; failures still mark the row `blocked`).
+- The effective date stays stored and displayed, but is no longer a gate. `assertNoLaterOverlap` still prevents contradictory later movements.
+
+**One-off flush** (new `scripts/apply-pending-movements.mjs`, dry-run by default, `--apply` to write, run with `npx tsx`): listed and applied the single queued record. Result for employee 168: `pending → applied`; employee row now `Full Stack Developer / 3-YEAR FDC / end 2029-11-18 / salary 300`; the Join record is still `2026-08-03 / Software Developer Intern`.
+
+**Tests:** `relations.http.test.mjs` test renamed to "a future-dated change status is applied at once, leaving the Join record untouched" and now asserts `application_status === 'applied'` plus the employee row taking the new department. relations 91/91; http 467 pass / 3 pre-existing failures; backend type-check and `tsc -p tsconfig.build.json` pass; server reloaded (health 200 direct and via the 3000 proxy).
+
+**Note:** the directory's `current_change_status` still excludes `change_contract` movements, so after this flush employee 168's badge shows `Allowance Adjustment (+)` rather than `Change Contract`. The record values (position, contract) are correct.
+
+### 2026-11-19: Change Status employee avatars enlarged to 40px
+
+- At the user's screenshot-based request, enlarged employee avatars in the Change Status records table from 32px (`w-8 h-8`) to 40px (`w-10 h-10`) in `frontend/src/features/employees-hr/status-changes/components/MovementsTableRow.tsx`. Circular cropping, the border, fallback avatar, employee name alignment, and `object-cover` behavior remain unchanged.
+- Updated the existing sizing assertion in `frontend/tests/change-status-table-selection.test.mjs`; unrelated pre-existing row-menu edits in that test file were preserved.
+- Verification passed: frontend `npm run type-check`; focused ESLint on `MovementsTableRow.tsx` with `--max-warnings 0`; frontend production `npm run build` (3,020 modules; existing PostCSS `from` and large-chunk warnings); targeted `git diff --check`.
+- Focused `change-status-table-selection.test.mjs` result: 3/5 tests passed. The two failures are unrelated stale assertions against the concurrently changed `MovementsTableRowMenu.tsx`: expected `data-[state=open]:bg-[#2990ea]` and `h-8 w-8 rounded-[3px]`, while current source uses shared `size="icon-sm"` and accent styling. The avatar assertion itself passed before the second unrelated assertion failed; these unrelated findings were not changed.
+- Installed-Chrome Playwright exercised the real `/change-statuses` route on the existing Vite server with fictional mocked API data. The circular avatar frame measured exactly 40x40px at 1440x900 and 390x844 (38x38px image content inside the 1px border); `object-fit: cover` remained active, mobile document overflow was false, and zero page errors occurred. Final screenshot inspected. Temporary QA scripts/screenshots were removed; no real HR records were read or written.
+
+### 2026-11-19: Every change status type shows in the employee directory badge
+
+**Reported:** the Employee directory "Employment status" column showed only `Allowance Adjustment (+)` for employee 168, never the newer `Change Contract` record — i.e. not all change status types were displayed.
+
+**Cause — the exclusion was in three places:**
+1. `backend/modules/employees/services/employee.service.ts` directory include filtered `title: { notIn: ['Join', 'Change Contract'] }` **and** `movement_type: { not: 'change_contract' }`, plus `effective_date <= today`.
+2. `backend/modules/employees/mappers/employee-projection.ts` `projectDirectoryEmployee()` nulled the badge when the title was `Join` or `Change Contract`.
+3. `frontend/src/features/employees-hr/employees/components/EmployeesTableRow.tsx` and `EmployeesGridView.tsx` both rendered the badge only when `current_change_status.toLowerCase() !== "change contract"`.
+
+**Fix:** all three now exclude **only the Join record**. Every change status type — contract changes included — becomes the current change status. The `effective_date <= today` gate was also removed from the directory query, matching the new apply-on-create rule (entry 136). The now-unused `getCambodiaDateStr` import was dropped from `employee.service.ts`.
+
+**Live effect:** employee 168's badge is now `Change Contract` (verified with the same lateral query the directory uses).
+
+**Tests:** `employee-projection.test.ts` updated — `Change Contract` now yields that title, `Join` (including `' join '`) still yields null. `change-status-table-selection.test.mjs` assertions updated because the row trigger moved to the shared `Button` (`variant="ghost"`, `size="icon-sm"`, `data-[state=open]:bg-accent`, `ri-settings-3-line`) — those two failures pre-dated this change.
+
+**Verification:** relations 91/91; employees suite 68 pass / 2 pre-existing failures (role-case `STAFF` vs `Staff`); frontend 343 tests (340 pass, 3 pre-existing); frontend type-check, lint and build pass; backend type-check and build pass; server reloaded.
+
+### 2026-11-19: Employee directory shows every change status as a badge
+
+**Supersedes the single-badge behaviour of entry 138.** The user wants the Employee directory "Employment status" column to list **every** change status the employee has, not only the most recent one.
+
+**Backend:**
+- `backend/modules/employees/services/employee.service.ts` — the directory include now takes up to 8 applied movements (`take: 8`, still excluding `Join`, still ordered newest-first).
+- `backend/modules/employees/mappers/employee-projection.ts` — `projectDirectoryEmployee()` now returns `change_statuses: string[]` (trimmed, Join excluded, de-duplicated, newest first) and keeps `current_change_status` = `change_statuses[0]` for any single-value consumer.
+- Verified through the live API with a locally minted token: employee `168` returns `["Change Contract","Allowance Adjustment (+)"]`.
+
+**Frontend:**
+- `frontend/src/features/employees-hr/employees/types.ts` — added `change_statuses?: string[] | null`.
+- `EmployeesTableRow.tsx` and `EmployeesGridView.tsx` render one badge per entry of `change_statuses ?? (current_change_status ? [current_change_status] : [])`, keyed by title.
+
+**Tests:** `employee-projection.test.ts` renamed to "directory exposes every change status title…" — asserts the deduped newest-first array, `current_change_status` = first, empty array when none, and that `Join` / `' join '` never appear.
+
+**Live data note:** only 2 non-Join movements exist in the database (both employee 168, both `applied`), so only that employee can show badges. Every other employee genuinely has no change status.
+
+**Verification:** employees suite 68 pass / 2 pre-existing role-case failures; frontend 343 tests (340 pass, 3 pre-existing); frontend type-check, lint, build pass; backend type-check and `tsc -p tsconfig.build.json` pass; server reloaded (health 200 on 4000 and via the 3000 proxy).
+
+### 2026-11-19: Employee directory keeps a single change status badge
+
+**Supersedes entry 139.** The user did NOT want a stack of change-status badges; they want exactly **one** badge in the Employee directory "Employment status" column. Reverted the multi-badge work.
+
+**Backend:**
+- `employee.service.ts` directory include back to `take: 1` (latest applied movement, `Join` excluded).
+- `employee-projection.ts` `projectDirectoryEmployee()` returns only `current_change_status` (first non-Join title, or null). The `change_statuses` array is gone.
+
+**Frontend:**
+- `types.ts`: removed `change_statuses`.
+- `EmployeesTableRow.tsx` and `EmployeesGridView.tsx` back to a single badge rendered from `current_change_status`.
+
+**Behaviour now:** the column shows ONE change-status badge (the newest applied record of any type, contract changes included) followed by the existing `Employed` and `Active` status badges. Verified through the live API: employee 168 → `current_change_status="Change Contract"`, and the payload no longer carries `change_statuses`.
+
+**Tests:** `employee-projection.test.ts` back to the single-value contract, plus an assertion that the newest of several movements wins and that `change_statuses` is absent.
+
+**Verification:** employees suite 68 pass / 2 pre-existing role-case failures; frontend 343 tests (340 pass, 3 pre-existing); frontend type-check, lint, build pass; backend type-check and build pass; server reloaded (health 200 direct and via proxy).
+
+### 2026-11-19: Employee directory hides the change-status pill entirely
+
+**Final decision (user, 2026-11-19):** hide the change-status pill **entirely** in the Employee directory. Supersedes entries 138, 139 and 140.
+
+**Backend:**
+- `employee.service.ts` `listDirectory()` no longer includes `employee_movements` at all — the directory query returns only `branches` and `work_locations` relations.
+- `employee-projection.ts` `projectDirectoryEmployee()` simply strips any `employee_movements` it is given and returns the plain projected employee. It no longer emits `current_change_status` (and `change_statuses` was already removed).
+
+**Frontend:**
+- `EmployeesTableRow.tsx` and `EmployeesGridView.tsx`: the change-status badge markup is gone; the Employment status cell shows only the job-status and account-status pills (`Employed`, `Active`, …).
+- `types.ts`: removed `current_change_status` (no other consumer existed — checked across `frontend/src`).
+
+**Verified via the live API:** `/employees/directory?search=chem` returns employee 168 with **no** `current_change_status` key, while the record values from the applied change status remain correct (`position = "Full Stack Developer"`, `contract_type = "3-YEAR FDC"`).
+
+**Tests:** `employee-projection.test.ts` rewritten as "directory rows never expose movement data or a change status" — asserts the projected payload equals the plain employee and that neither `current_change_status` nor `change_statuses` appears for empty, Join-only or multi-movement input.
+
+**Verification:** employees suite 68 pass / 2 pre-existing role-case failures; frontend 343 tests (340 pass, 3 pre-existing); frontend type-check, lint, build pass; backend type-check and build pass; server reloaded (health 200 direct and via the 3000 proxy).
+
+### 2026-11-19: Joining Info follows the latest applied change status
+
+**Corrects entry 135/141-era behaviour for the Joining Info tab.** The user's screenshots show Employee Movements containing an applied `Change Contract` (Full Stack Developer, 3-YEAR FDC) while Joining Info still displayed the join-era values (Software Developer Intern, PROBATION). Requirement: **Joining Info must follow the latest applied change status from Employee Movements**, while the Join record on the Change Status page must remain untouched when joining info is edited.
+
+**Frontend** `frontend/src/features/employees-hr/employees/components/profile/JoiningInfoTab.tsx`:
+- The snapshot loader no longer always picks the Join record. It filters `application_status === "applied"` non-Join movements, sorts by `effective_date` desc then `created_at` desc, and uses `applied[0]` as the display source, falling back to the Join record when the employee has no applied change status.
+- `JoiningMainInfoSection` already prefers the supplied snapshot over the employee row, so its field-by-field resolution needed no change.
+
+**Unaffected (verified):**
+- The Change Status page still renders each movement from its own `new_values` (`movementDisplayValues`), so the Join row keeps 03/08/2026 and the join-era values.
+- `syncJoiningHistory()` in `employee-mutation.service.ts` still returns early when any non-Join movement exists, so editing joining info cannot rewrite the Join record once a change status exists.
+
+**Live data check (employee 168):** latest applied movement `Change Contract` (effective 2026-11-21) carries position `Full Stack Developer`, contract `3-YEAR FDC`, effective `2026-11-19`, end `2029-11-18`, type `FULL-TIME`, rate `300`, level `Junior` — these are what Joining Info will now display.
+
+**Tests:** `employee-authoritative-detail.test.mjs` test renamed to "Joining Info follows the latest applied change status, falling back to the Join record" and now pins the applied-filter, the `applied[0] ?? records.find(isJoin)` source selection, and the `isJoin` helper. 12/12 pass. Full suite 343 (340 pass, 3 pre-existing); type-check, lint and build pass.
+
+**Note:** the Joining Info tab's heading and fields still say "Joining Info"/"Joining Date", but the values now describe the latest change status — the joining date itself still comes from the employee row and never changes.
+
 ## SonarQube Connection and Unresolved Findings
 
 ### Connected configuration

@@ -51,11 +51,11 @@ export const TimeLogEmployeeInfoSection = memo(function TimeLogEmployeeInfoSecti
         <div className="flex flex-col sm:flex-row items-start sm:items-center gap-6">
           {/* Avatar + Employed Badge */}
           <div className="flex flex-col items-center shrink-0">
-            <div className="w-20 h-20 rounded-full bg-muted border-2 border-border flex items-center justify-center overflow-hidden text-muted-foreground">
+            <div className="w-32 h-32 sm:w-40 sm:h-40 rounded-full bg-muted border-2 border-border flex items-center justify-center overflow-hidden text-muted-foreground">
               {emp?.avatar_url || empDetail?.avatar_url ? (
                 <img src={emp?.avatar_url || empDetail?.avatar_url} alt="" className="w-full h-full object-cover" />
               ) : (
-                <svg className="w-12 h-12 fill-current text-slate-300 dark:text-foreground" viewBox="0 0 24 24">
+                <svg className="w-20 h-20 fill-current text-slate-300 dark:text-foreground" viewBox="0 0 24 24">
                   <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z" />
                 </svg>
               )}

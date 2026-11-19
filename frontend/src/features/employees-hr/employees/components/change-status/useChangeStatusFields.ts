@@ -26,20 +26,22 @@ export function changedMovementFields(fields: Record<string, unknown>, baseline:
 
 export function useChangeStatusFields(isOpen: boolean) {
   const { rateItems: rateItemSettings, loading: rateItemsLoading } = useEmployeeRateItems(isOpen);
-  const [statusType, setStatusType] = useState<string>("Promotion");
-  const [effectiveDate, setEffectiveDate] = useState<string>(new Date().toISOString().split("T")[0]);
+  // Nothing is assumed before an employee is chosen: an empty value shows the picker placeholder
+  // instead of a fabricated status, date, employee type or salary type.
+  const [statusType, setStatusType] = useState<string>("");
+  const [effectiveDate, setEffectiveDate] = useState<string>("");
   const [bu, setBu] = useState<string>("");
   const [site, setSite] = useState<string>("");
   const [division, setDivision] = useState<string>("");
   const [department, setDepartment] = useState<string>("");
   const [position, setPosition] = useState<string>("");
-  const [employeeType, setEmployeeType] = useState<string>("FULL-TIME");
+  const [employeeType, setEmployeeType] = useState<string>("");
   const [employeeLevel, setEmployeeLevel] = useState<string>("");
   const [supervisor, setSupervisor] = useState<string>("");
   const [headOfDepartment, setHeadOfDepartment] = useState<string>("");
   const [headOfDepartmentId, setHeadOfDepartmentId] = useState<string>("");
   const [isSupervisorDropdownOpen, setIsSupervisorDropdownOpen] = useState<boolean>(false);
-  const [salaryType, setSalaryType] = useState<string>("Gross");
+  const [salaryType, setSalaryType] = useState<string>("");
   const [salary, setSalary] = useState<string>("");
   const [contractType, setContractType] = useState<string>("");
   const [contractStartDate, setContractStartDate] = useState<string>("");
@@ -64,19 +66,19 @@ export function useChangeStatusFields(isOpen: boolean) {
   }, []);
 
   const resetFields = useCallback(() => {
-    setStatusType("Promotion");
-    setEffectiveDate(new Date().toISOString().split("T")[0]);
+    setStatusType("");
+    setEffectiveDate("");
     setBu("");
     setSite("");
     setDivision("");
     setDepartment("");
     setPosition("");
-    setEmployeeType("FULL-TIME");
+    setEmployeeType("");
     setEmployeeLevel("");
     setSupervisor("");
     setHeadOfDepartment("");
     setHeadOfDepartmentId("");
-    setSalaryType("Gross");
+    setSalaryType("");
     setSalary("");
     setContractType("");
     setContractStartDate("");

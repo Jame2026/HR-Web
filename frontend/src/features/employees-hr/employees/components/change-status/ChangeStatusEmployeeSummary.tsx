@@ -29,8 +29,8 @@ export function ChangeStatusEmployeeSummary({ employee }: { employee: any }) {
   return (
     <section aria-label={$ui("EMPLOYEE INFO")} className="rounded-lg border border-border bg-white p-4 sm:p-5">
       <div className="flex flex-col gap-4 md:flex-row md:items-center">
-        <div className="flex flex-col items-center text-center gap-2 sm:w-48 md:w-56 shrink-0 md:pr-4 md:border-r md:border-border">
-          <div className="size-20 sm:size-24 shrink-0 overflow-hidden rounded-full border border-border bg-muted shadow-sm">
+        <div className="flex flex-col items-center text-center gap-2 sm:w-64 md:w-72 shrink-0 md:pr-4 md:border-r md:border-border">
+          <div className="size-32 sm:size-40 shrink-0 overflow-hidden rounded-full border border-border bg-muted shadow-sm">
             {employee.avatar_url ? (
               <img src={employee.avatar_url} alt={name} className="size-full object-cover" />
             ) : (
@@ -38,7 +38,7 @@ export function ChangeStatusEmployeeSummary({ employee }: { employee: any }) {
             )}
           </div>
           <div className="min-w-0 flex flex-col items-center text-center w-full">
-            <h3 className="text-base font-bold text-foreground break-words">{name}</h3>
+            <h3 className="text-lg font-bold text-foreground break-words">{name}</h3>
             <span className={`mt-1.5 inline-flex items-center rounded px-2.5 py-0.5 text-[11px] font-semibold ${status.bg} ${status.text}`}>
               {$ui(employee.status === "active" ? "Employed" : status.label)}
             </span>

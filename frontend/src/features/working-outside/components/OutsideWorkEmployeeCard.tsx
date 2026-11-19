@@ -89,11 +89,11 @@ export const OutsideWorkEmployeeCard = memo(function OutsideWorkEmployeeCard({
     <div className="border border-border rounded-lg bg-white p-4 sm:p-5 shadow-2xs">
       <div className="flex flex-col sm:flex-row items-center sm:items-start gap-4 sm:gap-6">
         <div className="flex flex-col items-center shrink-0">
-          <div className="w-20 h-20 sm:w-22 sm:h-22 rounded-full overflow-hidden border border-border bg-muted flex items-center justify-center shadow-xs">
+          <div className="w-32 h-32 sm:w-40 sm:h-40 rounded-full overflow-hidden border border-border bg-muted flex items-center justify-center shadow-xs">
             {emp?.avatar_url ? (
               <img src={emp.avatar_url} alt={empName} className="w-full h-full object-cover object-top" />
             ) : (
-              <span className="text-xl sm:text-2xl font-bold text-foreground">{empInitials}</span>
+              <span className="text-2xl sm:text-3xl font-bold text-foreground">{empInitials}</span>
             )}
           </div>
           <span className="mt-2.5 px-3 py-0.5 rounded bg-[#10b981] text-white text-[10px] font-bold tracking-wide shadow-2xs">{$ui("Employed")}</span>

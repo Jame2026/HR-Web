@@ -10,6 +10,8 @@ import { fetchMovementsByEmployeeId } from "../services/movementService";
 import { calculateContractEndDate, getContractPeriodMonths } from "@/features/employees-hr/employees/utils/contractDateUtils";
 import { displaySupervisorName, movementDisplayValues } from "@/features/employees-hr/employees/components/overview/movements/movementDisplayUtils";
 import { useMergedRateItems } from "@/features/employees-hr/employees/settings/useMergedRateItems";
+import { Button } from "@/shared/components/ui/button";
+import { AppIcon } from "@/shared/components/ui/app-icon";
 
 interface ViewEmployeeChangeStatusDetailProps {
   movement: EmployeeMovement;
@@ -110,38 +112,40 @@ export const ViewEmployeeChangeStatusDetail: React.FC<ViewEmployeeChangeStatusDe
 
   return (
     <div className="min-h-screen bg-white p-4 sm:p-6 font-sans space-y-6">
-      <div className="flex items-center justify-between pb-2 border-b border-border">
-        <h1 className="text-xl font-normal text-foreground tracking-tight">{$ui("View Employee Change Status Detail")}</h1>
-        <button
+      <div className="flex items-center justify-between pb-3 border-b border-border">
+        <h1 className="text-xl font-normal text-foreground tracking-tight sm:text-2xl">{$ui("View Employee Change Status Detail")}</h1>
+        <Button
           type="button"
+          variant="outline"
           onClick={onBack}
-          className="px-3.5 py-1 rounded-sm bg-[#e2e8f0] hover:bg-[#cbd5e1] text-foreground text-xs font-medium flex items-center gap-1.5 cursor-pointer transition-colors shadow-2xs"
         >
-          <i className="ri-arrow-left-line text-xs" />
+          <AppIcon className="ri-arrow-left-line size-4" />
           <span>{$ui("Back")}</span>
-        </button>
+        </Button>
       </div>
 
-      <div className="bg-white border border-border p-6 sm:p-8 space-y-8 rounded-none shadow-2xs">
-        <DetailEmployeeInfo
-          emp={emp}
-          fullName={fullName}
-          employeeCode={employeeCode}
-          designation={designation}
-          department={department}
-          supervisorName={supervisorName}
-          employmentType={employmentType}
-          contractType={contractType}
-          siteName={siteName}
-          joiningDate={joiningDate}
-          salary={salary}
-          showRate={showRate}
-          onToggleRate={() => setShowRate(!showRate)}
-        />
+      <div className="space-y-6">
+        <div className="bg-white dark:bg-card rounded-2xl border border-slate-200/80 dark:border-border p-6 shadow-xs">
+          <DetailEmployeeInfo
+            emp={emp}
+            fullName={fullName}
+            employeeCode={employeeCode}
+            designation={designation}
+            department={department}
+            supervisorName={supervisorName}
+            employmentType={employmentType}
+            contractType={contractType}
+            siteName={siteName}
+            joiningDate={joiningDate}
+            salary={salary}
+            showRate={showRate}
+            onToggleRate={() => setShowRate(!showRate)}
+          />
+        </div>
 
-        <div className="space-y-4">
+        <div className="bg-white dark:bg-card rounded-2xl border border-slate-200/80 dark:border-border p-6 shadow-xs space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-border pb-2">
-            <h2 className="text-xs font-bold text-primary uppercase tracking-wider">{$ui("CHANGE STATUS INFO")}{allMovements.length > 1 && $ui("({{value0}} Records)", { value0: (allMovements.length) })}
+            <h2 className="text-sm font-bold text-[#0284c7] uppercase tracking-wider">{$ui("CHANGE STATUS INFO")}{allMovements.length > 1 && $ui("({{value0}} Records)", { value0: (allMovements.length) })}
             </h2>
 
             {allMovements.length > 1 && (

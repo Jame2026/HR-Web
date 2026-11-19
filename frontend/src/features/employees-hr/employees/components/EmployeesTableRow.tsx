@@ -102,11 +102,6 @@ export const EmployeesTableRow = memo(function EmployeesTableRow({
       {/* Status */}
       <td className="border-b border-border/70 py-4 px-3">
         <div className="flex flex-col gap-0.5 items-start">
-          {e.current_change_status && (
-            <span className="inline-block max-w-40 truncate rounded-full border border-sky-200 bg-sky-50 px-2 py-0.5 text-[11px] font-medium leading-tight text-sky-700 dark:border-sky-800 dark:bg-sky-950 dark:text-sky-300" title={e.current_change_status}>
-              {tx(e.current_change_status)}
-            </span>
-          )}
           <span className={`inline-block text-[11px] font-medium px-2 py-0.5 rounded-full border border-border whitespace-nowrap leading-tight ${statusBadge.jobStatus === "Black List" ? "bg-destructive/10 text-destructive" : statusBadge.jobStatus === "Exited" ? "bg-muted text-muted-foreground" : "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300"}`}>
             {tx(statusBadge.jobStatus)}
           </span>

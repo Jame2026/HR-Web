@@ -115,7 +115,12 @@ export const EditMovementInfoModal: React.FC<Props> = ({
             </div>
           )}
 
-          {movement && (movement.application_status == null || movement.title.trim().toLowerCase() === "join") && (
+          {movement && movement.title.trim().toLowerCase() === "join" && (
+            <p role="status" className="text-xs text-muted-foreground">
+              {$ui("Correcting this Join record also updates the employee's joining info, unless a change status already owns those details.")}
+            </p>
+          )}
+          {movement && movement.application_status == null && movement.title.trim().toLowerCase() !== "join" && (
             <p role="status" className="text-xs text-muted-foreground">
               {$ui("History-only edit. Employee details will not be repaired or changed.")}
             </p>

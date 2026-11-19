@@ -93,6 +93,30 @@ describe.each(['/api', '/api/v1'])('%s Employees HTTP contract', prefix => {
     expect((await api('put', `/${ids.other}`, 'manager').send({ department: 'Engineering' })).status).toBe(403);
     expect((await api('put', `/${ids.peer}`, 'manager').send({ basic_salary: 20 })).status).toBe(403);
   });
+  test('editing joining info refreshes the Join record while no change status exists', async () => {
+    const joinId = randomUUID();
+    const joinRow = () => store.tables.employee_movements.find(row => row.id === joinId);
+    store.tables.employee_movements.push({
+      id: joinId, employee_id: ids.peer, movement_type: 'change_contract', title: 'Join',
+      effective_date: new Date('2025-01-02T00:00:00Z'), created_at: new Date('2025-01-02T00:00:00Z'),
+      updated_at: new Date('2025-01-02T00:00:00Z'), deleted_at: null, branch_id: branchA,
+      previous_values: {}, new_values: { join_date: '2025-01-02', department: 'Old dept' },
+      application_status: null, employee_delta: null,
+    });
+    await api('put', `/${ids.peer}`).send({ department: 'Corrected dept' }).expect(200);
+    expect(joinRow().new_values.department).toBe('Corrected dept');
+    expect(joinRow().new_values.join_date).toBe('2025-01-02'); // untouched joining date is preserved
+
+    // Once a change status exists the employee row belongs to it: joining history stays frozen.
+    store.tables.employee_movements.push({
+      id: randomUUID(), employee_id: ids.peer, movement_type: 'transfer', title: 'Department Transfer',
+      effective_date: new Date('2026-01-01T00:00:00Z'), created_at: new Date('2026-01-01T00:00:00Z'),
+      updated_at: new Date('2026-01-01T00:00:00Z'), deleted_at: null, branch_id: branchA,
+      previous_values: {}, new_values: { department: 'From change status' }, application_status: 'applied', employee_delta: null,
+    });
+    await api('put', `/${ids.peer}`).send({ department: 'Later profile edit' }).expect(200);
+    expect(joinRow().new_values.department).toBe('Corrected dept');
+  });
   test('protected fields, self-manager references and missing records are rejected', async () => {
     expect((await api('put', `/${ids.peer}`).send({ id: randomUUID() })).status).toBe(400);
     expect((await api('put', `/${ids.peer}`).send({ reports_to: ids.peer })).status).toBe(400);
@@ -111,6 +135,32 @@ describe.each(['/api', '/api/v1'])('%s Employees HTTP contract', prefix => {
     const res = await api('post', '/bulk-delete').send({ ids: [ids.peer, ids.peer] }).expect(200);
     expect(res.body.data.count).toBe(1); expect(store.tables.employees.find(row => row.id === ids.peer).deleted_at).toBeInstanceOf(Date);
     expect(store.tables.audit_logs.some(row => row.entity_id === ids.peer && row.action === 'deleted')).toBe(true);
+  });
+  test('deleting an employee also removes their Join and change status history', async () => {
+    const joinId = randomUUID(), changeId = randomUUID();
+    for (const [id, title, status] of [[joinId, 'Join', null], [changeId, 'Department Transfer', 'applied']]) {
+      store.tables.employee_movements.push({
+        id, employee_id: ids.peer, movement_type: 'change_contract', title,
+        effective_date: new Date('2025-01-02T00:00:00Z'), created_at: new Date('2025-01-02T00:00:00Z'),
+        updated_at: new Date('2025-01-02T00:00:00Z'), deleted_at: null, branch_id: branchA,
+        previous_values: {}, new_values: {}, application_status: status, employee_delta: null,
+      });
+    }
+    // Another employee's history must survive.
+    const otherId = randomUUID();
+    store.tables.employee_movements.push({
+      id: otherId, employee_id: ids.staff, movement_type: 'change_contract', title: 'Join',
+      effective_date: new Date('2025-01-02T00:00:00Z'), created_at: new Date('2025-01-02T00:00:00Z'),
+      updated_at: new Date('2025-01-02T00:00:00Z'), deleted_at: null, branch_id: branchA,
+      previous_values: {}, new_values: {}, application_status: null, employee_delta: null,
+    });
+
+    await api('post', '/bulk-delete').send({ ids: [ids.peer] }).expect(200);
+
+    const movement = (id) => store.tables.employee_movements.find(row => row.id === id);
+    expect(movement(joinId).deleted_at).toBeInstanceOf(Date);
+    expect(movement(changeId).deleted_at).toBeInstanceOf(Date);
+    expect(movement(otherId).deleted_at).toBeNull();
   });
   test('bulk delete denies mixed branch batches before any write', async () => {
     await api('post', '/bulk-delete', 'manager').send({ ids: [ids.peer, ids.other] }).expect(403);

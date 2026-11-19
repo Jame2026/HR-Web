@@ -28,3 +28,17 @@ test('selected division head preserves existing employee form mappings', () => {
   assert.match(shared, /onChange\(matched\?\.label \|\| value, matched\?\.id \|\| ""\)/);
   assert.match(shared, /headId/);
 });
+
+test('editing an employee prefills division and the saved employee type', () => {
+  const mapper = read('../src/features/employees-hr/employees/hooks/employeeEditFormMapper.ts');
+  // Division must be carried from the employee row into the edit form.
+  assert.match(mapper, /division: emp\.division \|\| ""/);
+
+  // Employee type must display the saved value even when the option list spells it differently.
+  assert.match(joining, /const currentType = form\.employment_type \|\| ""/);
+  assert.match(joining, /const matchedType = employeeTypes\.find/);
+  assert.match(joining, /const allEmployeeTypes = matchedType/);
+  assert.match(joining, /options=\{allEmployeeTypes\}/);
+  assert.match(joining, /value=\{matchedType \|\| currentType\}/);
+  assert.doesNotMatch(joining, /value=\{form\.employment_type \|\| "Full-Time"\}/);
+});

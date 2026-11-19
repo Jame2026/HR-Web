@@ -39,15 +39,15 @@ export const DetailEmployeeInfo: React.FC<DetailEmployeeInfoProps> = ({
       <h2 className="text-xs font-bold text-primary uppercase tracking-wider mb-4">{$ui("EMPLOYEE INFO")}</h2>
 
       <div className="flex flex-col md:flex-row items-start gap-6 pt-1">
-        <div className="flex flex-col items-center justify-center shrink-0 w-36 sm:w-44 text-center">
-          <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-full overflow-hidden border border-border shadow-xs flex items-center justify-center bg-muted">
+        <div className="flex flex-col items-center justify-center shrink-0 w-48 sm:w-60 text-center">
+          <div className="w-32 h-32 sm:w-40 sm:h-40 rounded-full overflow-hidden border border-border shadow-xs flex items-center justify-center bg-muted">
             {emp?.avatar_url ? (
               <img src={emp.avatar_url} alt={fullName} className="w-full h-full object-cover" />
             ) : (
               <DefaultAvatarSvg className="w-full h-full" />
             )}
           </div>
-          <p className="font-semibold text-foreground text-xs sm:text-sm mt-2 text-center break-words w-full">{fullName}</p>
+          <p className="font-semibold text-foreground text-sm sm:text-base mt-2 text-center break-words w-full">{fullName}</p>
           <span className="inline-block text-[10px] font-medium px-2.5 py-0.5 rounded-[2px] bg-[#2ecc71] text-white leading-tight whitespace-nowrap mt-1.5">{$ui("Employed")}</span>
         </div>
 

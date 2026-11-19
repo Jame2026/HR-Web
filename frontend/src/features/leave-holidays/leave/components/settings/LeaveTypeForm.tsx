@@ -4,6 +4,8 @@ import type { LeaveTypeSetting } from "../../services/leaveSettingsService";
 import { LeaveTypeInfoSection } from "./LeaveTypeInfoSection";
 import { LeaveTypeConditionSection } from "./LeaveTypeConditionSection";
 import { LeaveTypeContractRulesSection } from "./LeaveTypeContractRulesSection";
+import { Button } from "@/shared/components/ui/button";
+import { AppIcon } from "@/shared/components/ui/app-icon";
 
 interface LeaveTypeFormProps {
   initialData?: LeaveTypeSetting | null;
@@ -63,19 +65,21 @@ export const LeaveTypeForm: React.FC<LeaveTypeFormProps> = ({
 
   return (
     <div className="w-full space-y-6 font-sans">
-      <div className="flex items-center justify-between gap-4 pb-2 border-b border-border">
+      <div className="flex items-center justify-between pb-3 border-b border-border">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-foreground tracking-tight">
+          <h1 className="text-xl sm:text-2xl font-normal text-foreground tracking-tight">
             {initialData ? $ui("Edit Leave Type") : $ui("Create Leave Type")}
           </h1>
           <p className="text-xs text-muted-foreground mt-0.5">{$ui("Configure rules, eligible contracts, and entitlement balance policies.")}</p>
         </div>
-        <button
+        <Button
           type="button"
+          variant="outline"
           onClick={onBack}
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-white hover:bg-accent border border-border rounded-xl text-foreground text-xs font-bold shadow-2xs transition-all cursor-pointer"
         >
-          <i className="ri-arrow-left-line text-sm text-primary" />{$ui("Back")}</button>
+          <AppIcon className="ri-arrow-left-line size-4" />
+          <span>{$ui("Back")}</span>
+        </Button>
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-6">
@@ -108,21 +112,31 @@ export const LeaveTypeForm: React.FC<LeaveTypeFormProps> = ({
           setRequireAttachment={setRequireAttachment}
         />
 
-        <div className="flex items-center gap-3 pt-2">
-          <button
+        <div className="pt-4 border-t border-border flex flex-wrap items-center gap-3">
+          <Button
             type="submit"
             disabled={saving}
-            className="inline-flex items-center gap-2 px-5 py-2.5 bg-primary hover:bg-primary text-primary-foreground text-xs font-bold rounded-xl shadow-sm hover:shadow-md transition-all cursor-pointer disabled:opacity-50"
+            size="lg"
+            className="min-w-[10rem] px-6 text-xs font-semibold shadow-sm"
           >
-            {saving ? <i className="ri-loader-4-line animate-spin" /> : <i className="ri-save-3-line" />}
+            {saving ? (
+              <AppIcon className="ri-loader-4-line animate-spin size-4" />
+            ) : (
+              <AppIcon className="ri-save-3-line size-4" />
+            )}
             <span>{$ui("Save")}</span>
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
+            variant="outline"
+            size="lg"
             onClick={onBack}
-            className="px-4 py-2.5 bg-muted hover:bg-accent text-foreground text-xs font-bold rounded-xl transition-colors cursor-pointer"
+            disabled={saving}
+            className="min-w-[10rem] px-6 text-xs font-semibold shadow-sm"
           >
-            <i className="ri-close-line mr-1" />{$ui("Discard")}</button>
+            <AppIcon className="ri-close-line size-4" />
+            <span>{$ui("Discard")}</span>
+          </Button>
         </div>
       </form>
     </div>

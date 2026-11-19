@@ -30,12 +30,21 @@ export async function assertMovementAccess(tx: Prisma.TransactionClient, user: A
 }
 
 export async function resolveMovementReferences(tx: Prisma.TransactionClient, employee: employees, patch: Record<string, unknown>) {
+  await resolveJoinReferences(tx, employee, patch);
+  assertContractDates(employee, patch);
+  return patch;
+}
+
+/**
+ * Reference resolution without the contract-date rule: a join correction may legitimately touch
+ * historical contract dates, and it must not be blocked by today's date pair.
+ */
+export async function resolveJoinReferences(tx: Prisma.TransactionClient, employee: employees, patch: Record<string, unknown>) {
   const branchId = movementBranchId(employee, patch);
   await resolveBusinessUnit(tx, patch, branchId);
   await resolveSiteLocation(tx, employee, patch, branchId);
   await resolveWorkLocationSite(tx, employee, patch, branchId);
   await resolvePeopleReferences(tx, employee, patch);
-  assertContractDates(employee, patch);
   return patch;
 }
 
@@ -130,7 +139,7 @@ function personDisplayName(person: PersonRow | null): string | null {
   return `${person.last_name} ${person.first_name}`.trim();
 }
 
-function assertContractDates(employee: MovementEmployee, patch: MovementPatch): void {
+export function assertContractDates(employee: MovementEmployee, patch: MovementPatch): void {
   const start = contractDate(employee, patch, 'contract_effective_date');
   const end = contractDate(employee, patch, 'contract_end_date');
   if (start && end && end.getTime() < start.getTime()) throw new ValidationError('Contract end date cannot precede its start date');

@@ -399,6 +399,53 @@ test('Joining displays only saved pay/metadata, org, original join date and reso
   assert.ok(!text(rawId.value).includes(employee.reports_to));
 });
 
+test('Joining Info shows the original joining snapshot after a change status rewrote the employee row', () => {
+  // The employee row now holds the values pushed by the applied change status.
+  const promoted = {
+    ...employee,
+    department: 'New department', position: 'New position', division: 'New division',
+    basic_salary: 2500, contract_rate: 2500, contract_type: '2-YEAR FDC', employment_type: 'PART-TIME',
+    employee_level: 'Director', line_manager: 'New Manager',
+  };
+  // The Join record kept what the employee actually joined with.
+  const joiningSnapshot = {
+    department: 'Joined department', position: 'Joined position', division: 'Joined division',
+    site: 'Joined site', bu_full_name: 'Joined BU', employee_level: 'Junior',
+    employment_type: 'PROBATION', line_manager: 'Joined Manager', head_of_department: 'Joined Head',
+    contract_type: '1-YEAR FDC', contract_effective_date: '2020-02-03', contract_end_date: '2021-02-02',
+    basic_salary: 400, contract_rate: 400, contract_rate_currency: 'USD',
+    contract_rate_frequency: 'Monthly', payroll_structure: 'Gross', contract_rate_after: 500,
+  };
+  const h = component('components/profile/joining/JoiningMainInfoSection.tsx', 'JoiningMainInfoSection', {
+    employee: promoted,
+    joiningSnapshot,
+  });
+  for (const button of find(h.value, item => item.type === 'button')) button.props.onClick();
+  h.render();
+  const rendered = text(h.value);
+  for (const expected of [
+    'Joined department', 'Joined position', 'Joined division', 'Joined site', 'Joined BU',
+    'Junior', 'Joined Manager', 'Joined Head', '1-YEAR FDC', 'PROBATION', 'Gross',
+    'USD 400', '500', '02/02/2021',
+  ]) {
+    assert.ok(rendered.includes(expected), expected);
+  }
+  for (const stale of ['New department', 'New position', 'New division', 'New Manager', '2-YEAR FDC', 'PART-TIME', '2500']) {
+    assert.ok(!rendered.includes(stale), `joining info must not show current value: ${stale}`);
+  }
+});
+
+test('Joining Info follows the latest applied change status, falling back to the Join record', () => {
+  const source = readFileSync(new URL('../src/features/employees-hr/employees/components/profile/JoiningInfoTab.tsx', import.meta.url), 'utf8');
+  assert.match(source, /fetchMovementsByEmployeeId/);
+  // Applied movements are filtered and sorted newest-first; the newest one supplies the values.
+  assert.match(source, /application_status === "applied"/);
+  assert.match(source, /const source = applied\[0\] \?\? records\.find\(isJoin\)/);
+  assert.match(source, /joiningSnapshot=\{joiningSnapshot\}/);
+  // The Join record is still excluded from the "latest change" candidates.
+  assert.match(source, /const isJoin = \(record: \{ title\?: string \| null \}\)/);
+});
+
 test('movement timeline refetches scoped events and profile refreshes without enriching Join or selecting a future Current row', async () => {
   const h = reactHarness();
   const time = clock();

@@ -46,6 +46,8 @@ export async function recordInitialJoiningMovement(
   const joinDate = employee.join_date || employee.start_date;
   if (!joinDate) throw new Error("Cannot record Join history without a known joining date.");
   // Snapshot only known values from the new employee. No guessed pay, contract, dates, or labels.
+  // The joining date is not a movement-tracked column, so it must be added explicitly; otherwise
+  // the Join history would be stored with an empty snapshot.
   const values = canonicalMovementValues(employee);
   return persistMovementRecord({
     employee_id: employee.id,
@@ -54,7 +56,7 @@ export async function recordInitialJoiningMovement(
     effective_date: joinDate,
     branch_id: employee.branch_id,
     previous_values: {},
-    new_values: values,
+    new_values: { join_date: joinDate, ...values },
     remarks: employee.contract_remark,
   });
 }

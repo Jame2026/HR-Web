@@ -8,6 +8,8 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/shared/components/ui/dropdown-menu";
+import { Button } from "@/shared/components/ui/button";
+import { AppIcon } from "@/shared/components/ui/app-icon";
 import { formatKhmerFullName } from "@/shared/lib/employeeName";
 
 interface MovementsTableRowMenuProps {
@@ -25,20 +27,23 @@ export const MovementsTableRowMenu: React.FC<MovementsTableRowMenuProps> = ({
 }) => {
   const $ui = useAppUiText();
   const employeeName = formatKhmerFullName(m.employees);
+  // The Join record is the employee's starting point; it can be corrected but never deleted.
+  const isJoin = m.title?.trim().toLowerCase() === "join";
 
   return (
     <td className="py-3.5 px-4 text-center relative">
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <button
+          <Button
             type="button"
+            variant="ghost"
+            size="icon-sm"
             aria-label={$ui("Actions for {{name}}", { name: employeeName })}
             onClick={(e) => e.stopPropagation()}
-            className="h-8 w-12 rounded-[3px] inline-flex items-center justify-center gap-1 cursor-pointer transition-colors shadow-2xs bg-white text-[#2990ea] border border-[#2990ea] hover:bg-sky-50 data-[state=open]:bg-[#2990ea] data-[state=open]:text-white data-[state=open]:border-[#2990ea] data-[state=open]:hover:bg-[#2990ea]"
+            className="text-muted-foreground hover:text-foreground hover:bg-muted/60 data-[state=open]:bg-accent data-[state=open]:text-foreground"
           >
-            <i className="ri-settings-3-fill text-sm" />
-            <i className="ri-arrow-down-s-line text-xs" />
-          </button>
+            <AppIcon className="ri-settings-3-line size-4" />
+          </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-56 bg-white p-0 py-1.5 text-sm text-left">
           <DropdownMenuItem
@@ -59,7 +64,7 @@ export const MovementsTableRowMenu: React.FC<MovementsTableRowMenuProps> = ({
             </DropdownMenuItem>
           )}
 
-          {onDelete && (
+          {onDelete && !isJoin && (
             <DropdownMenuItem
               onSelect={() => {
                 if (window.confirm(appUiText("Are you sure you want to delete this change status record?"))) {

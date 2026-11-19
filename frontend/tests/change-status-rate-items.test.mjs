@@ -78,6 +78,21 @@ test('employee profile, add-employee form and setup merge share one rate item so
   assert.match(merged, /useEmployeeRateItems\(true, \{ silent: true \}\)/);
   assert.match(merged, /mergeRateItemSettings/);
   assert.match(hook, /silent/);
-  // Setup names, order and remarks drive the table; saved names that setup dropped are kept.
-  assert.match(rateItemSettings, /merged\.push\(\.\.\.savedByName\.values\(\)\)/);
+  // Setup names, order and remarks drive the table, and only setup items are rendered: a stale
+  // saved name (for example before a rename) must never appear as a second row.
+  assert.doesNotMatch(rateItemSettings, /merged\.push\(\.\.\.savedByName\.values\(\)\)/);
+  assert.doesNotMatch(rateItemSettings, /savedByName\.delete/);
+});
+
+test('clicking the Effective Date field selects today so it can be edited by segment', () => {
+  const orgFields = read('../src/features/employees-hr/employees/components/change-status/ChangeStatusOrgFields.tsx');
+  const picker = read('../src/components/common/DatePickerDMY.tsx');
+  // Opt-in only: the picker commits the templated date when the caller asks for it.
+  assert.match(picker, /commitPrefillOnFocus = false/);
+  assert.match(picker, /if \(commitPrefillOnFocus\) \{/);
+  assert.match(picker, /const iso = dmyToIso\(editableDate\);\s*\n\s*if \(iso\) onChange\(iso\);/);
+  // Other date fields keep the non-committing template behaviour.
+  assert.match(picker, /usingCurrentDateTemplateRef\.current = true;/);
+  assert.match(orgFields, /commitPrefillOnFocus$/m);
+  assert.doesNotMatch(orgFields, /prefillTodayOnFocus=\{false\}/);
 });

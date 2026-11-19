@@ -167,7 +167,13 @@ export const EmployeeMovementCard = memo(function EmployeeMovementCard({
         )}
       </div>
 
-      {/* 5-Column x 2-Row Data Grid */}
+      {isJoin && Object.keys(values).length === 0 ? (
+        // No joining snapshot was stored, so there is nothing to show beyond the joining date.
+        <div className="rounded border border-dashed border-border bg-muted/40 px-3 py-2.5 text-xs text-muted-foreground">
+          {$ui("Joining details were not recorded for this employee. Joining date: {{value0}}", { value0: dateStr })}
+        </div>
+      ) : (
+      /* 5-Column x 2-Row Data Grid */
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-y-3.5 gap-x-5 text-xs">
         {/* Row 1, Col 1: Division */}
         <div>
@@ -263,6 +269,7 @@ export const EmployeeMovementCard = memo(function EmployeeMovementCard({
           <p className="text-xs text-muted-foreground mt-0.5">{$ui("Salary After Probation")}</p>
         </div>
       </div>
+      )}
 
       {/* Remark Footer */}
       {hasRemark && (

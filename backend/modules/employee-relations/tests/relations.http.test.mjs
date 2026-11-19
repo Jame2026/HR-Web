@@ -73,6 +73,242 @@ describe.each(['/api', '/api/v1'])('%s employee relations', prefix => {
     const detail = await request(app).get(`${prefix}/employees/${staffId}`).auth(admin, { type: 'bearer' }).expect(200);
     expect(detail.body.data).toMatchObject({ department: 'Operations', position: 'Director', join_date: '2020-02-03' });
   });
+  test('an applied change status replaces the employee record while every history row stays frozen', async () => {
+    const target = store.tables.employees.find(row => row.id === staffId);
+    Object.assign(target, { department: 'Original', position: 'Assistant', join_date: new Date('2020-02-03') });
+    const joinId = randomUUID();
+    store.tables.employee_movements.push({
+      id: joinId, employee_id: staffId, movement_type: 'change_contract', title: 'Join',
+      effective_date: new Date('2020-02-03T00:00:00Z'), created_at: new Date('2020-02-03T00:00:00Z'),
+      updated_at: new Date('2020-02-03T00:00:00Z'), deleted_at: null, branch_id: branch,
+      previous_values: {}, new_values: { join_date: '2020-02-03', department: 'Original', position: 'Assistant' },
+      application_status: null, employee_delta: null,
+    });
+    const snapshotJoin = () => {
+      const row = store.tables.employee_movements.find(entry => entry.id === joinId);
+      return {
+        effective_date: new Date(row.effective_date).toISOString(),
+        updated_at: new Date(row.updated_at).toISOString(),
+        new_values: JSON.parse(JSON.stringify(row.new_values)),
+        application_status: row.application_status,
+      };
+    };
+    const joinBefore = snapshotJoin();
+
+    const created = await request(app).post(`${prefix}/hr/movements`).auth(admin, { type: 'bearer' }).send({
+      employee_id: staffId, movement_type: 'transfer', title: 'Department Transfer', effective_date: '2026-01-01',
+      previous_values: { department: 'Original', position: 'Assistant' },
+      new_values: { department: 'Operations', position: 'Director' },
+      employee_changes: { department: 'Operations', position: 'Director' },
+    }).expect(201);
+    expect(created.body.data.application_status).toBe('applied');
+
+    // 1. The employee record now shows the applied change status.
+    const employee = store.tables.employees.find(row => row.id === staffId);
+    expect(employee.department).toBe('Operations');
+    expect(employee.position).toBe('Director');
+
+    // 2. The change status record keeps what the form submitted.
+    const applied = store.tables.employee_movements.find(row => row.id === created.body.data.id);
+    expect(applied.new_values).toMatchObject({ department: 'Operations', position: 'Director' });
+
+    // 3. The Join record is untouched: same joining date, same snapshot, same revision.
+    expect(snapshotJoin()).toEqual(joinBefore);
+  });
+  test('a future-dated change status is applied at once, leaving the Join record untouched', async () => {
+    const target = store.tables.employees.find(row => row.id === staffId);
+    Object.assign(target, { department: 'Original', position: 'Assistant', join_date: new Date('2020-02-03') });
+    const joinId = randomUUID();
+    store.tables.employee_movements.push({
+      id: joinId, employee_id: staffId, movement_type: 'change_contract', title: 'Join',
+      effective_date: new Date('2020-02-03T00:00:00Z'), created_at: new Date('2020-02-03T00:00:00Z'),
+      updated_at: new Date('2020-02-03T00:00:00Z'), deleted_at: null, branch_id: branch,
+      previous_values: {}, new_values: { join_date: '2020-02-03', department: 'Original' },
+      application_status: null, employee_delta: null,
+    });
+    const joinBefore = JSON.stringify({ date: new Date(store.tables.employee_movements[0].effective_date).toISOString(), values: store.tables.employee_movements[0].new_values });
+
+    const created = await request(app).post(`${prefix}/hr/movements`).auth(admin, { type: 'bearer' }).send({
+      employee_id: staffId, movement_type: 'transfer', title: 'Future Transfer', effective_date: '2999-01-01',
+      previous_values: { department: 'Original' },
+      new_values: { department: 'Future department' },
+      employee_changes: { department: 'Future department' },
+    }).expect(201);
+    // The effective date is informational: a recorded change status drives the employee record now.
+    expect(created.body.data.application_status).toBe('applied');
+    expect(store.tables.employees.find(row => row.id === staffId).department).toBe('Future department');
+    // The record keeps exactly what the form submitted.
+    expect(store.tables.employee_movements.find(row => row.id === created.body.data.id).new_values)
+      .toMatchObject({ department: 'Future department' });
+    // The Join history is untouched either way.
+    const joinNow = store.tables.employee_movements.find(row => row.id === joinId);
+    expect(JSON.stringify({ date: new Date(joinNow.effective_date).toISOString(), values: joinNow.new_values })).toBe(joinBefore);
+  });
+  test('deleting an applied movement reverses only fields edited since it applied', async () => {
+    const target = store.tables.employees.find(row => row.id === staffId);
+    Object.assign(target, { department: 'Original', position: 'Assistant' });
+    const created = await request(app).post(`${prefix}/hr/movements`).auth(admin, { type: 'bearer' }).send({
+      employee_id: staffId, movement_type: 'transfer', title: 'Department Transfer', effective_date: '2026-01-01',
+      previous_values: { department: 'Original', position: 'Assistant' },
+      new_values: { department: 'Operations', position: 'Director' },
+      employee_changes: { department: 'Operations', position: 'Director' },
+    }).expect(201);
+    expect(target.department).toBe('Operations');
+
+    // A later employee profile edit is not recorded as a movement, so it must survive the delete.
+    target.position = 'Senior Director';
+    const revision = encodeURIComponent(new Date(created.body.data.updated_at).toISOString());
+    await request(app)
+      .delete(`${prefix}/hr/movements/${created.body.data.id}?expected_updated_at=${revision}`)
+      .auth(admin, { type: 'bearer' }).expect(200);
+
+    const current = store.tables.employees.find(row => row.id === staffId);
+    expect(current.department).toBe('Original');      // untouched field is reversed
+    expect(current.position).toBe('Senior Director'); // newer employee edit wins
+    expect(store.tables.employee_movements[0].deleted_at).toBeInstanceOf(Date);
+  });
+  test('correcting a Join record updates the employee joining info while no change status exists', async () => {
+    const target = store.tables.employees.find(row => row.id === staffId);
+    Object.assign(target, { join_date: new Date('2020-02-03'), start_date: new Date('2020-02-03'), department: 'Wrong dept', position: 'Wrong role' });
+    const join = await request(app).post(`${prefix}/hr/movements`).auth(admin, { type: 'bearer' }).send({
+      employee_id: staffId, movement_type: 'change_contract', title: 'Join', effective_date: '2020-02-03',
+      previous_values: {}, new_values: { join_date: '2020-02-03' },
+    }).expect(201);
+
+    const revision = encodeURIComponent(new Date(join.body.data.updated_at).toISOString());
+    const corrected = await request(app).put(`${prefix}/hr/movements/${join.body.data.id}?expected_updated_at=${revision}`)
+      .auth(admin, { type: 'bearer' }).send({
+        expected_updated_at: new Date(join.body.data.updated_at).toISOString(),
+        effective_date: '2020-02-04',
+        new_values: { department: 'Correct dept', position: 'Correct role' },
+        employee_changes: { department: 'Correct dept', position: 'Correct role' },
+      }).expect(200);
+
+    // History keeps the correction and the joining date.
+    expect(corrected.body.data.effective_date.slice(0, 10)).toBe('2020-02-04');
+    expect(corrected.body.data.new_values).toMatchObject({ join_date: '2020-02-04', department: 'Correct dept', position: 'Correct role' });
+    // No change status exists, so the employee row follows the correction.
+    const current = store.tables.employees.find(row => row.id === staffId);
+    expect(current.department).toBe('Correct dept');
+    expect(current.position).toBe('Correct role');
+    expect(current.join_date.toISOString().slice(0, 10)).toBe('2020-02-04');
+  });
+  test('a Join correction keeps picked references and their labels consistent', async () => {
+    const newBranch = randomUUID();
+    store.tables.branches.push({ id: newBranch, name: 'Head Office', deleted_at: null });
+    const target = store.tables.employees.find(row => row.id === staffId);
+    Object.assign(target, { join_date: new Date('2020-02-03'), branch_id: branch, bu_full_name: 'Old BU' });
+    const join = await request(app).post(`${prefix}/hr/movements`).auth(admin, { type: 'bearer' }).send({
+      employee_id: staffId, movement_type: 'change_contract', title: 'Join', effective_date: '2020-02-03',
+      previous_values: {}, new_values: { join_date: '2020-02-03' },
+    }).expect(201);
+
+    const revision = encodeURIComponent(new Date(join.body.data.updated_at).toISOString());
+    await request(app).put(`${prefix}/hr/movements/${join.body.data.id}?expected_updated_at=${revision}`)
+      .auth(admin, { type: 'bearer' }).send({
+        expected_updated_at: new Date(join.body.data.updated_at).toISOString(),
+        // The form sends the picked branch id together with its label.
+        employee_changes: { branch_id: newBranch, bu_full_name: 'Head Office' },
+        new_values: { bu_full_name: 'Head Office' },
+      }).expect(200);
+
+    // Both sides of the reference move together: never a label without its id.
+    const current = store.tables.employees.find(row => row.id === staffId);
+    expect(current.branch_id).toBe(newBranch);
+    expect(current.bu_full_name).toBe('Head Office');
+  });
+  test('correcting a Join record leaves employee details alone once a change status owns them', async () => {
+    const target = store.tables.employees.find(row => row.id === staffId);
+    Object.assign(target, { join_date: new Date('2020-02-03'), department: 'From change status', position: 'From change status' });
+    const join = await request(app).post(`${prefix}/hr/movements`).auth(admin, { type: 'bearer' }).send({
+      employee_id: staffId, movement_type: 'change_contract', title: 'Join', effective_date: '2020-02-03',
+      previous_values: {}, new_values: { join_date: '2020-02-03' },
+    }).expect(201);
+    await request(app).post(`${prefix}/hr/movements`).auth(admin, { type: 'bearer' }).send({
+      employee_id: staffId, movement_type: 'transfer', title: 'Department Transfer', effective_date: '2026-01-01',
+      previous_values: { department: 'From change status' }, new_values: { department: 'Operations' },
+      employee_changes: { department: 'Operations' },
+    }).expect(201);
+
+    const revision = encodeURIComponent(new Date(join.body.data.updated_at).toISOString());
+    const corrected = await request(app).put(`${prefix}/hr/movements/${join.body.data.id}?expected_updated_at=${revision}`)
+      .auth(admin, { type: 'bearer' }).send({
+        expected_updated_at: new Date(join.body.data.updated_at).toISOString(),
+        new_values: { department: 'Corrected join dept' },
+        employee_changes: { department: 'Corrected join dept' },
+      }).expect(200);
+
+    expect(corrected.body.data.new_values).toMatchObject({ department: 'Corrected join dept' });
+    const current = store.tables.employees.find(row => row.id === staffId);
+    expect(current.department).toBe('Operations'); // change status wins
+    expect(current.join_date.toISOString().slice(0, 10)).toBe('2020-02-03'); // untouched
+  });
+  test('legacy movement deltas with display aliases still delete instead of returning 400', async () => {
+    const target = store.tables.employees.find(row => row.id === staffId);
+    Object.assign(target, { department: 'Original', position: 'Assistant' });
+    const created = await request(app).post(`${prefix}/hr/movements`).auth(admin, { type: 'bearer' }).send({
+      employee_id: staffId, movement_type: 'transfer', title: 'Department Transfer', effective_date: '2026-01-01',
+      previous_values: { department: 'Original' },
+      new_values: { department: 'Operations' },
+      employee_changes: { department: 'Operations' },
+    }).expect(201);
+
+    // Older records stored display aliases (not writable columns) alongside real fields.
+    const stored = store.tables.employee_movements[0];
+    stored.employee_delta = {
+      ...stored.employee_delta,
+      salary: { before: 500, after: 900 },
+      designation: { before: 'Assistant', after: 'Director' },
+    };
+    const revision = encodeURIComponent(new Date(created.body.data.updated_at).toISOString());
+    await request(app)
+      .delete(`${prefix}/hr/movements/${created.body.data.id}?expected_updated_at=${revision}`)
+      .auth(admin, { type: 'bearer' }).expect(200);
+
+    expect(store.tables.employees.find(row => row.id === staffId).department).toBe('Original');
+    expect(store.tables.employee_movements[0].deleted_at).toBeInstanceOf(Date);
+  });
+  test('deleting an applied movement with stored contract dates restores them and succeeds', async () => {
+    const target = store.tables.employees.find(row => row.id === staffId);
+    Object.assign(target, { department: 'Original', contract_end_date: '2026-12-31' });
+    const created = await request(app).post(`${prefix}/hr/movements`).auth(admin, { type: 'bearer' }).send({
+      employee_id: staffId, movement_type: 'change_contract', title: 'Contract Renewal',
+      effective_date: '2026-01-01',
+      previous_values: { department: 'Original', contract_end_date: '2026-12-31' },
+      new_values: { department: 'Operations', contract_end_date: '2027-12-31' },
+      employee_changes: { department: 'Operations', contract_end_date: '2027-12-31' },
+    }).expect(201);
+
+    // Stored snapshots keep date-only strings; re-parsing a normalized timestamp must not 400.
+    const revision = encodeURIComponent(new Date(created.body.data.updated_at).toISOString());
+    await request(app)
+      .delete(`${prefix}/hr/movements/${created.body.data.id}?expected_updated_at=${revision}`)
+      .auth(admin, { type: 'bearer' }).expect(200);
+
+    const current = store.tables.employees.find(row => row.id === staffId);
+    expect(current.department).toBe('Original');
+    expect(new Date(current.contract_end_date).toISOString().slice(0, 10)).toBe('2026-12-31');
+    expect(store.tables.employee_movements[0].deleted_at).toBeInstanceOf(Date);
+  });
+  test('a Join record always keeps its joining date even when the snapshot is empty', async () => {
+    const target = store.tables.employees.find(row => row.id === staffId);
+    Object.assign(target, { join_date: new Date('2020-02-03') });
+    const created = await request(app).post(`${prefix}/hr/movements`).auth(admin, { type: 'bearer' }).send({
+      employee_id: staffId, movement_type: 'change_contract', title: 'Join', effective_date: '2020-02-03',
+      previous_values: {}, new_values: {},
+    }).expect(201);
+    expect(created.body.data.new_values).toMatchObject({ join_date: '2020-02-03' });
+  });
+  test('movement patch parsing is idempotent for contract dates', async () => {
+    const { parseMovementPatch } = await import('../policies/movement-patch-policy.js');
+    for (const value of ['2026-12-31', '2026-12-31T00:00:00.000Z']) {
+      const once = parseMovementPatch({ contract_end_date: value, contract_effective_date: '2026-01-01' });
+      const twice = parseMovementPatch(once);
+      expect(twice).toEqual(once);
+    }
+    expect(() => parseMovementPatch({ contract_end_date: '31/12/2026' })).toThrow(/valid date/);
+    expect(() => parseMovementPatch({ contract_end_date: '2026-02-30' })).toThrow(/valid date/);
+  });
   test('failed movement persistence rolls back the employee update', async () => {
     const target = store.tables.employees.find(row => row.id === staffId);
     Object.assign(target, { department: 'Original', position: 'Assistant', join_date: new Date('2020-02-03') });

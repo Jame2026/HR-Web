@@ -48,12 +48,12 @@ export function LeaveEmployeeDetailsCard({
   return (
     <section aria-label={$ui("EMPLOYEE INFO")} className="rounded-lg border border-border bg-slate-50/60 p-4 dark:bg-muted/20 sm:p-5">
       <div className="flex flex-col sm:flex-row items-center sm:items-start gap-4 sm:gap-8">
-        <div className="flex shrink-0 flex-col items-center gap-2 sm:w-48 sm:border-r sm:border-border sm:pr-4">
-          <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-full overflow-hidden border border-border bg-muted flex items-center justify-center shadow-xs">
+        <div className="flex shrink-0 flex-col items-center gap-2 sm:w-64 sm:border-r sm:border-border sm:pr-4">
+          <div className="w-32 h-32 sm:w-40 sm:h-40 rounded-full overflow-hidden border border-border bg-muted flex items-center justify-center shadow-xs">
             {selectedEmployee.avatar_url ? (
               <img src={selectedEmployee.avatar_url} alt={empName} className="w-full h-full object-cover object-top" />
             ) : (
-              <span className="text-xl sm:text-2xl font-bold text-foreground">{empInitials}</span>
+              <span className="text-3xl sm:text-4xl font-bold text-foreground">{empInitials}</span>
             )}
           </div>
           <span className="mt-2.5 px-3 py-0.5 rounded bg-[#10b981] text-white text-[10px] font-bold tracking-wide shadow-2xs">{$ui("Employed")}</span>

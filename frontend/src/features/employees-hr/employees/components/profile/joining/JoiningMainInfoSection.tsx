@@ -9,40 +9,60 @@ import { displaySupervisorName } from "../../overview/movements/movementDisplayU
 interface Props {
   employee: Employee;
   manager?: ReportEntry | null;
+  /** Original joining record snapshot; applied change statuses must not rewrite what the employee joined with. */
+  joiningSnapshot?: Record<string, any> | null;
 }
 
 export const JoiningMainInfoSection = memo(function JoiningMainInfoSection({
   employee,
   manager,
+  joiningSnapshot,
 }: Props) {
   const $ui = useAppUiText();
   const [showJoinRate, setShowJoinRate] = useState(false);
   const [showContractRate, setShowContractRate] = useState(false);
   const [showAfterRate, setShowAfterRate] = useState(false);
 
-  const site = employee.site || employee.work_locations?.name || employee.branches?.name || "-";
-  const department = cleanOrgUnitName(employee.department) || "-";
-  const division = cleanOrgUnitName(employee.division) || "-";
-  const designation = employee.position || employee.employee_level || employee.title || "-";
-  const businessUnit = employee.bu_full_name || employee.branches?.name || employee.code_bu || "-";
-  const employeeLevel = employee.employee_level || (employee as any).level || "-";
-  const supervisorName = employee.reports_to && manager?.id === employee.reports_to && manager.id !== employee.id
-    ? displaySupervisorName(formatKhmerFullName(manager))
-    : displaySupervisorName(employee.line_manager);
-  const headOfDepartment = employee.head_of_department || "-";
+  // Prefer the saved joining snapshot; fall back to the employee row for records without joining history.
+  const snapshot = joiningSnapshot || {};
+  const pick = (...candidates: any[]) => {
+    for (const value of candidates) {
+      if (value !== undefined && value !== null && String(value).trim() !== "" && String(value) !== "—") return value;
+    }
+    return undefined;
+  };
+  const snap = (key: string) => snapshot[key];
+
+  const site = pick(snap("site"), employee.site, employee.work_locations?.name, employee.branches?.name) || "-";
+  const department = cleanOrgUnitName(pick(snap("department"), employee.department) as string) || "-";
+  const division = cleanOrgUnitName(pick(snap("division"), employee.division) as string) || "-";
+  const designation = pick(snap("position"), snap("role"), employee.position, employee.employee_level, employee.title) || "-";
+  const businessUnit = pick(snap("bu_full_name"), employee.bu_full_name, employee.branches?.name, employee.code_bu) || "-";
+  const employeeLevel = pick(snap("employee_level"), employee.employee_level, (employee as any).level) || "-";
+  const snapshotSupervisor = pick(snap("line_manager"), snap("supervisor"));
+  const supervisorName = snapshotSupervisor
+    ? displaySupervisorName(String(snapshotSupervisor))
+    : employee.reports_to && manager?.id === employee.reports_to && manager.id !== employee.id
+      ? displaySupervisorName(formatKhmerFullName(manager))
+      : displaySupervisorName(employee.line_manager);
+  const headOfDepartment = pick(snap("head_of_department"), employee.head_of_department) || "-";
 
   const joinDate = formatDMY(employee.join_date || employee.start_date);
-  const effectiveDate = formatDMY(employee.contract_effective_date || employee.join_date || employee.start_date);
-  const endDate = employee.contract_end_date ? formatDMY(employee.contract_end_date) : "Never";
+  const effectiveDate = formatDMY(pick(snap("contract_effective_date"), employee.contract_effective_date, employee.join_date, employee.start_date) as string);
+  const endDate = (pick(snap("contract_end_date"), employee.contract_end_date) as string | undefined)
+    ? formatDMY(String(pick(snap("contract_end_date"), employee.contract_end_date)))
+    : "Never";
 
-  const joinRateVal = employee.basic_salary ?? employee.contract_rate ?? "-";
-  const contractRateVal = employee.contract_rate ?? employee.basic_salary ?? "-";
-  const afterRateVal = employee.contract_rate_after ?? "-";
-  const rateCurrency = employee.contract_rate_currency || "-";
-  const rateFrequency = employee.contract_rate_frequency || "-";
-  const afterCurrency = employee.contract_rate_after_currency || "-";
-  const afterFrequency = employee.contract_rate_after_frequency || "-";
-  const salaryType = employee.payroll_structure || "-";
+  const joinRateVal = pick(snap("basic_salary"), snap("contract_rate"), employee.basic_salary, employee.contract_rate) ?? "-";
+  const contractRateVal = pick(snap("contract_rate"), snap("basic_salary"), employee.contract_rate, employee.basic_salary) ?? "-";
+  const afterRateVal = pick(snap("contract_rate_after"), employee.contract_rate_after) ?? "-";
+  const rateCurrency = (pick(snap("contract_rate_currency"), employee.contract_rate_currency) as string) || "-";
+  const rateFrequency = (pick(snap("contract_rate_frequency"), employee.contract_rate_frequency) as string) || "-";
+  const afterCurrency = (pick(snap("contract_rate_after_currency"), employee.contract_rate_after_currency) as string) || "-";
+  const afterFrequency = (pick(snap("contract_rate_after_frequency"), employee.contract_rate_after_frequency) as string) || "-";
+  const salaryType = (pick(snap("payroll_structure"), employee.payroll_structure) as string) || "-";
+  const contractTypeValue = pick(snap("contract_type"), employee.contract_type) as string | undefined;
+  const employmentTypeValue = pick(snap("employment_type"), employee.employment_type) as string | undefined;
 
   return (
     <div className="space-y-6">
@@ -138,14 +158,14 @@ export const JoiningMainInfoSection = memo(function JoiningMainInfoSection({
           <div className="grid grid-cols-1 sm:grid-cols-12 gap-y-1">
             <span className="sm:col-span-3 text-foreground">{$ui("Contract Type")}</span>
             <span className="sm:col-span-9 text-foreground">
-              {employee.contract_type || $ui("PERMANENT (UDC)")}
+              {contractTypeValue || $ui("PERMANENT (UDC)")}
             </span>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-12 gap-y-1">
             <span className="sm:col-span-3 text-foreground">{$ui("Employee Type")}</span>
             <span className="sm:col-span-9 text-foreground">
-              {employee.employment_type || $ui("FULL-TIME")}
+              {employmentTypeValue || $ui("FULL-TIME")}
             </span>
           </div>
 

@@ -92,7 +92,7 @@ export const MovementsTableRow: React.FC<MovementsTableRowProps> = ({
 
       <td className="py-3.5 px-4">
         <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-full overflow-hidden bg-muted border border-border shrink-0 flex items-center justify-center font-bold text-xs">
+          <div className="w-10 h-10 rounded-full overflow-hidden bg-muted border border-border shrink-0 flex items-center justify-center font-bold text-xs">
             {emp?.avatar_url ? (
               <img src={emp.avatar_url} alt="" className="w-full h-full object-cover" />
             ) : (

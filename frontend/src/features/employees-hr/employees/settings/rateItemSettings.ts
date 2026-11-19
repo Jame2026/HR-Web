@@ -4,10 +4,11 @@ import type { EmployeeRateItemSetting } from "./types";
 const normalizeName = (value: unknown) => String(value ?? "").trim().toLowerCase();
 
 /**
- * The setup list (Employee → Settings → Rate Items) is the source of rate item names,
- * order and remarks. An employee's saved values only supply the amounts.
- * Items saved under a name that setup no longer defines are kept at the end so a
- * recorded amount is never silently dropped.
+ * The setup list (Employee → Settings → Rate Items) is the single source of rate item names,
+ * order and remarks; an employee's saved values only supply the amounts.
+ *
+ * Names saved under a definition that setup no longer has are NOT appended: after a rename that
+ * would render the same item twice (for example "13th month salary" next to "5th month salary").
  */
 export function mergeRateItemSettings(
   settings: EmployeeRateItemSetting[],
@@ -17,20 +18,15 @@ export function mergeRateItemSettings(
     (savedItems || []).map((item) => [normalizeName(item.name), item])
   );
 
-  const merged = (settings || [])
+  return (settings || [])
     .filter((item) => item.status === "active")
     .sort((a, b) => a.display_order - b.display_order)
     .map((item) => {
-      const key = normalizeName(item.name);
-      const saved = savedByName.get(key);
-      savedByName.delete(key);
+      const saved = savedByName.get(normalizeName(item.name));
       return {
         name: item.name,
         amount: saved?.amount ?? item.default_amount ?? 0,
         remark: saved?.remark ?? item.remark ?? "",
       };
     });
-
-  merged.push(...savedByName.values());
-  return merged;
 }

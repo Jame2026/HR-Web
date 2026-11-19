@@ -46,7 +46,11 @@ test("change-status row menu uses the shared dropdown primitives", async () => {
   assert.match(rowMenu, /<DropdownMenuContent align="end"/);
   assert.match(rowMenu, /<DropdownMenuItem/);
   assert.match(rowMenu, /aria-label=\{\$ui\("Actions for \{\{name\}\}"/);
-  assert.match(rowMenu, /data-\[state=open\]:bg-\[#2990ea\]/);
+  // The trigger is the shared Button; the open state uses the design-token accent, not a brand hex.
+  assert.match(rowMenu, /variant="ghost"/);
+  assert.match(rowMenu, /size="icon-sm"/);
+  assert.match(rowMenu, /data-\[state=open\]:bg-accent/);
+  assert.match(rowMenu, /ri-settings-3-line/);
   assert.doesNotMatch(rowMenu, /\bisOpen\b|\bactionRef\b|\bonToggle\b/);
 
   assert.doesNotMatch(table, /openDropdownId|actionRef|onToggleDropdown|mousedown/);
@@ -63,7 +67,17 @@ test("change-status table uses the larger readable layout", async () => {
   assert.match(table, /min-w-\[2000px\].*text-sm/);
   assert.match(table, /py-3\.5 px-4 select-none/);
   assert.match(row, /border-border text-sm text-foreground/);
-  assert.match(row, /w-8 h-8 rounded-full/);
+  assert.match(row, /w-10 h-10 rounded-full/);
   assert.match(row, /px-2\.5 py-1 rounded text-xs/);
-  assert.match(rowMenu, /h-8 w-12/);
+  // Icon-only action trigger: the shared compact Button with the gear, no chevron.
+  assert.match(rowMenu, /<Button[\s\S]*size="icon-sm"/);
+  assert.doesNotMatch(rowMenu, /ri-arrow-down-s-line/);
+});
+
+test("change-status row menu hides Delete for the Join record", async () => {
+  const rowMenu = await readFeatureFile("components/MovementsTableRowMenu.tsx");
+  assert.match(rowMenu, /const isJoin = m\.title\?\.trim\(\)\.toLowerCase\(\) === "join"/);
+  // View and Edit stay available; Delete is rendered only for non-Join records.
+  assert.match(rowMenu, /\{onEdit && \(/);
+  assert.match(rowMenu, /\{onDelete && !isJoin && \(/);
 });

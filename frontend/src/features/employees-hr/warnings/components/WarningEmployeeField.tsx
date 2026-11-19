@@ -3,6 +3,7 @@ import { memo, useMemo } from "react";
 import { compareBiometricIds } from "@/lib/biometricUtils";
 import type { Employee, NewRecord } from "../types";
 import { formatKhmerFullName } from "@/shared/lib/employeeName";
+import { ChangeStatusEmployeeSummary } from "@/features/employees-hr/employees/components/change-status/ChangeStatusEmployeeSummary";
 
 interface WarningEmployeeFieldProps {
   employees: Employee[];
@@ -17,6 +18,11 @@ export const WarningEmployeeField = memo(function WarningEmployeeField({
   handleFieldChange,
 }: WarningEmployeeFieldProps) {
   const $ui = useAppUiText();
+  const selectedEmployee = useMemo(
+    () => employees.find((x) => x.id === newRecord.employee_id) || null,
+    [employees, newRecord.employee_id]
+  );
+
   const sortedEmployees = useMemo(() => {
     const list = [...employees];
     list.sort((a, b) => {
@@ -65,6 +71,8 @@ export const WarningEmployeeField = memo(function WarningEmployeeField({
           <i className="ri-arrow-down-s-line absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground text-xs pointer-events-none" />
         </div>
       </div>
+
+      {selectedEmployee && <ChangeStatusEmployeeSummary employee={selectedEmployee} />}
     </div>
   );
 });

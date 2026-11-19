@@ -3,6 +3,7 @@ import type { Prisma, employees } from '@prisma/client';
 import { prisma } from '../../../config/database.js';
 import { canAccessRecord, type ModuleAccess } from '../../../services/module-access-policy.js';
 import { NotFoundError } from '../../../utils/http-error.js';
+import { MOVEMENT_FIELDS } from '../../employee-relations/policies/movement-patch-policy.js';
 
 const basicSelect = { id: true, first_name: true, last_name: true, display_name: true, full_name: true, email: true, phone: true, branch_id: true } as const;
 const digits = (value: string) => value.replace(/\D/g, '').replace(/^855/, '').replace(/^0+/, '');
@@ -43,6 +44,7 @@ export class EmployeeMutationService {
       const employee = await tx.employees.update({ where: { id }, data });
       if (NAME_FIELDS.some((key) => key in data)) await syncRoleDisplayName(tx, employee, resolveDisplayName(employee, data));
       if (candidateProfile) await syncCandidateProfile(tx, req, employee, branchId, candidateProfile);
+      await syncJoiningHistory(tx, employee, data);
       return employee;
     });
     await auditEmployeeUpdate(req, id, branchId, data);
@@ -51,6 +53,47 @@ export class EmployeeMutationService {
 }
 
 const NAME_FIELDS = ['display_name', 'first_name', 'last_name', 'full_name'];
+
+/**
+ * Keeps an employee's Join record in step with corrections to their joining info.
+ *
+ * The Join record describes the same facts as the employee row, so while the employee has no
+ * change status the two must agree. Once a change status exists the employee row belongs to
+ * that record and the joining history must stay as it was.
+ */
+async function syncJoiningHistory(tx: Prisma.TransactionClient, employee: employees, data: Record<string, unknown>) {
+  const changed = Object.keys(data).filter((key) => MOVEMENT_FIELDS.has(key));
+  const dateChanged = 'join_date' in data || 'start_date' in data;
+  if (!changed.length && !dateChanged) return;
+
+  const join = await tx.employee_movements.findFirst({
+    where: { employee_id: employee.id, deleted_at: null, title: { equals: 'Join', mode: 'insensitive' } },
+    select: { id: true, new_values: true },
+  });
+  if (!join) return;
+  const others = await tx.employee_movements.findMany({
+    where: { employee_id: employee.id, deleted_at: null },
+    select: { title: true },
+  });
+  const hasChangeStatus = others.some((row) => (row.title ?? '').trim().toLowerCase() !== 'join');
+  if (hasChangeStatus) return;
+
+  const snapshot: Record<string, unknown> = { ...((join.new_values ?? {}) as Record<string, unknown>) };
+  for (const key of changed) {
+    const value = (employee as Record<string, unknown>)[key];
+    if (value instanceof Date) snapshot[key] = value.toISOString().slice(0, 10);
+    else if (value === null || value === undefined) delete snapshot[key];
+    else snapshot[key] = value;
+  }
+  // The joining date lives in the Join record's snapshot and as its effective date.
+  const joinDate = employee.join_date ? new Date(employee.join_date).toISOString().slice(0, 10) : null;
+  if (joinDate) snapshot.join_date = joinDate;
+  await tx.employee_movements.update({ where: { id: join.id }, data: {
+    new_values: snapshot as Prisma.InputJsonObject,
+    ...(joinDate ? { effective_date: new Date(`${joinDate}T00:00:00Z`) } : {}),
+    updated_at: new Date(),
+  } });
+}
 
 type PersonNames = Pick<employees, 'display_name' | 'full_name' | 'first_name' | 'last_name'>;
 

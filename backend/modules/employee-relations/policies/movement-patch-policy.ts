@@ -46,15 +46,31 @@ export function parseMovementBody(body: unknown, mode: 'create' | 'update') {
   return result.data;
 }
 
+/**
+ * Date-only part of a date value. This parser returns dates as full ISO timestamps, and callers
+ * (employeeWrite, applyScheduled, movement delete) re-parse that output, so it must accept them.
+ */
+function dateOnlyPart(value: unknown): string | null {
+  if (value instanceof Date) return Number.isNaN(value.getTime()) ? null : value.toISOString().slice(0, 10);
+  if (typeof value !== 'string') return null;
+  const match = /^(\d{4}-\d{2}-\d{2})(?:T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z?)?$/.exec(value.trim());
+  return match ? match[1] : null;
+}
+
 export function parseMovementPatch(input: Record<string, unknown>): Record<string, unknown> {
+  const normalized: Record<string, unknown> = { ...input };
   for (const [key, value] of Object.entries(input)) {
     if (!MOVEMENT_FIELDS.has(key)) throw new ValidationError(`${key} cannot be changed by a movement`);
     if (UUID_FIELDS.has(key) && value !== null && value !== '' && !z.uuid().safeParse(value).success) throw new ValidationError(`${key} must be a UUID`);
-    if (DATE_FIELDS.has(key) && value !== null && value !== '' && !movementDate.safeParse(value).success) throw new ValidationError(`${key} must be a valid date`);
+    if (DATE_FIELDS.has(key) && value !== null && value !== '') {
+      const datePart = dateOnlyPart(value);
+      if (!datePart || !movementDate.safeParse(datePart).success) throw new ValidationError(`${key} must be a valid date`);
+      normalized[key] = datePart;
+    }
     if (key === 'rate_items' && value !== null && !Array.isArray(value)) throw new ValidationError('rate_items must be a list');
   }
-  if (!Object.keys(input).length) return {};
-  const { data, errors } = parseEmployeePatch(input);
+  if (!Object.keys(normalized).length) return {};
+  const { data, errors } = parseEmployeePatch(normalized);
   if (errors.length) throw new ValidationError('Invalid employee changes', { errors });
   return data;
 }

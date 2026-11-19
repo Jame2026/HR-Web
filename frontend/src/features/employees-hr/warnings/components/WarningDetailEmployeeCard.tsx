@@ -61,18 +61,16 @@ export const WarningDetailEmployeeCard = memo(function WarningDetailEmployeeCard
   return (
     <div className="bg-white border border-border rounded-lg p-5 flex flex-col sm:flex-row items-start gap-6">
       {/* Avatar & Status Badge */}
-      <div className="w-16 flex flex-col items-center shrink-0 pt-0.5">
+      <div className="w-32 sm:w-36 flex flex-col items-center shrink-0 pt-0.5">
         {avatarUrl ? (
           <img
             src={avatarUrl}
             alt=""
-            className="w-14 h-14 sm:w-16 sm:h-16 rounded-full object-cover shrink-0 border border-border"
-            style={{ width: 64, height: 64 }}
+            className="w-32 h-32 sm:w-36 sm:h-36 rounded-full object-cover shrink-0 border border-border"
           />
         ) : (
           <div
-            className="w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-primary text-primary-foreground font-bold text-sm flex items-center justify-center shrink-0"
-            style={{ width: 64, height: 64 }}
+            className="w-32 h-32 sm:w-36 sm:h-36 rounded-full bg-primary text-primary-foreground font-bold text-3xl flex items-center justify-center shrink-0"
           >
             {emp ? (emp.last_name?.[0] || emp.first_name?.[0] || "E") : $ui("EM")}
           </div>

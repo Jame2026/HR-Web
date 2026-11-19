@@ -171,9 +171,31 @@ test('legacy edits and Join snapshots are history-only, without employee changes
   const joining = { id: 'new', first_name: 'Known', last_name: 'Only', join_date: '2026-01-01' };
   await load(servicePath + 'movementDbSync.ts').recordInitialJoiningMovement(joining, 'Do not send');
   assert.ok(!('employee_changes' in requests[1].body));
-  assert.deepEqual(requests[1].body.new_values, {});
+  // The joining date is not a movement-tracked column, so it must be stored explicitly or the
+  // Join record loses every detail the employee movement view shows.
+  assert.deepEqual(requests[1].body.new_values, { join_date: '2026-01-01' });
   assert.equal(requests[1].body.title, 'Join');
   await assert.rejects(load(servicePath + 'movementDbSync.ts').recordInitialJoiningMovement({ id: 'missing' }), /known joining date/);
+});
+
+test('editing a Join record submits corrections so the server can update the employee joining info', async () => {
+  const join = { ...movement, title: 'Join', movement_type: 'change_contract', application_status: null, new_values: { join_date: '2026-01-01' } };
+  const { load, requests } = setup({ saved: join });
+  const edit = load(editPath + 'editMovementService.ts');
+  const baseline = edit.movementEditBaseline(employee, join);
+  await edit.saveMovementInfo(employee, join, {
+    ...baseline, department: 'Correct dept', position: 'Correct role', effectiveDate: '2026-01-02',
+    dirtyFields: ['department', 'position', 'effectiveDate'],
+  });
+  assert.equal(requests.length, 1);
+  assert.equal(requests[0].method, 'put');
+  // The Join record keeps its identity; the server decides whether the employee row follows.
+  assert.equal(requests[0].body.title, 'Join');
+  assert.equal(requests[0].body.movement_type, 'change_contract');
+  // Position and role stay in sync, the same way the employee form writes them.
+  assert.deepEqual(requests[0].body.employee_changes, { department: 'Correct dept', position: 'Correct role', role: 'Correct role' });
+  assert.equal(requests[0].body.effective_date, '2026-01-02');
+  assert.equal(requests[0].body.new_values.department, 'Correct dept');
 });
 
 test('ordinary title-only create sends an empty delta; pending/applied/blocked/history messages are distinct', async () => {

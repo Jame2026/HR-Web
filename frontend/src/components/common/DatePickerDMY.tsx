@@ -15,6 +15,11 @@ interface DatePickerDMYProps {
   name?: string;
   /** When false, focusing an empty field does not template the current date. */
   prefillTodayOnFocus?: boolean;
+  /**
+   * When true, the templated current date is also committed, so a single click selects today.
+   * The segments stay individually editable, which is faster than typing a whole date.
+   */
+  commitPrefillOnFocus?: boolean;
 }
 
 export const DatePickerDMY = memo(function DatePickerDMY({
@@ -29,6 +34,7 @@ export const DatePickerDMY = memo(function DatePickerDMY({
   id,
   name,
   prefillTodayOnFocus = true,
+  commitPrefillOnFocus = false,
 }: Readonly<DatePickerDMYProps>) {
   const $ui = useAppUiText();
   // Convert YYYY-MM-DD -> DD/MM/YYYY for display
@@ -87,8 +93,16 @@ export const DatePickerDMY = memo(function DatePickerDMY({
     const editableDate = /^\d{2}\/\d{2}\/\d{4}$/.test(placeholder)
       ? placeholder
       : getCurrentDmyDatePlaceholder();
-    usingCurrentDateTemplateRef.current = true;
     setText(editableDate);
+
+    if (commitPrefillOnFocus) {
+      // One click selects today as a real value; the user still edits it segment by segment.
+      usingCurrentDateTemplateRef.current = false;
+      const iso = dmyToIso(editableDate);
+      if (iso) onChange(iso);
+    } else {
+      usingCurrentDateTemplateRef.current = true;
+    }
 
     requestAnimationFrame(() => {
       if (document.activeElement === input) input.setSelectionRange(0, 2);
