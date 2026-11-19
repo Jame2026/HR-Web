@@ -700,6 +700,17 @@ model app_usage_logs {
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model attendance_geofence_days {
+  employee_id String @db.Uuid
+  date DateTime @db.Date
+  state Json @default("{}")
+  updated_at DateTime @updatedAt @db.Timestamptz(6)
+  employee employees @relation(fields: [employee_id], references: [id], onDelete: Cascade)
+
+  @@id([employee_id, date])
+  @@schema("public")
+}
+
 model attendance_records {
   id                                                        String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   employee_id                                               String               @db.Uuid
@@ -1522,6 +1533,7 @@ model employee_settings {
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
 model employees {
+  attendance_geofence_days attendance_geofence_days[]
   id                                                               String                          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   first_name                                                       String
   last_name                                                        String

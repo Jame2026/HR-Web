@@ -62,7 +62,7 @@ export async function loadDay(employeeId: string, now = new Date()) {
 }
 
 /** An outside-work task today that is not checked out blocks office check-in (same match as the browser). */
-async function openOutsideWork(employeeId: string, date: string) {
+export async function openOutsideWork(employeeId: string, date: string) {
   const tasks = await prisma.tasks.findMany({
     where: { assigned_to: employeeId, is_outside_work: true, deleted_at: null },
     select: { id: true, due_date: true, work_status: true, work_checked_in_at: true, created_at: true },

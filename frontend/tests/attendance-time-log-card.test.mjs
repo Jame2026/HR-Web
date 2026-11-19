@@ -19,6 +19,9 @@ function load(file, mocks = {}, timeout = setTimeout) {
 const { AttendanceCardPunches } = load('components/AttendanceCardPunches.tsx', {
   '@/hooks/useUiText': { useUiText: () => text => `translated:${text}` },
   '../constants': load('constants.ts'),
+  './AutoCheckoutChip': load('components/AutoCheckoutChip.tsx', {
+    '@/hooks/useUiText': { useUiText: () => text => `translated:${text}` },
+  }),
 });
 const record = { clock_in: '09:05:00', clock_out: '18:10:00', status: 'ontime', late_minutes: 0, notes: null };
 function assertBubbles(node) {
@@ -58,6 +61,16 @@ for (const [name, changes, color, label] of [
     }
   });
 }
+test('auto checkout badge appears only for an automatic checkout record', () => {
+  const ordinary = renderToStaticMarkup(AttendanceCardPunches({ record, isWorkingNow: false }));
+  assert.doesNotMatch(ordinary, /translated:Auto Checkout/);
+  const automatic = renderToStaticMarkup(AttendanceCardPunches({
+    record: { ...record, notes: 'Auto checkout at 18:10' },
+    isWorkingNow: false,
+  }));
+  assert.match(automatic, /translated:Auto Checkout/);
+  assert.match(automatic, /ri-time-line/);
+});
 test('working panel replaces checkout only, with translated label and pulse', () => {
   const html = renderToStaticMarkup(AttendanceCardPunches({ record, isWorkingNow: true }));
   assert.match(html, /9:05 AM/);

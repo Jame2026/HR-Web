@@ -77,6 +77,7 @@ Desktop.ini
 *.sln
 *.sw?
 .claude/
+.agents/
 
 # Playwright
 !playwright.config.ts

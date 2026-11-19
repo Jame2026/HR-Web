@@ -2,6 +2,7 @@ import type { NotificationsSettingsProps } from "@/features/notifications-announ
 import { EventNotificationsMatrix, notificationKeys } from "@/features/notifications-announcements";
 import { TelegramRoutingSettingsCard } from "@/features/notifications-announcements";
 import { AnnouncementAlertSoundCard } from "@/features/notifications-announcements";
+import { AttendanceDistanceAlertsSettings } from "./AttendanceDistanceAlertsSettings";
 
 export function NotificationsSettings({
   getVal,
@@ -40,6 +41,8 @@ export function NotificationsSettings({
         saving={saving}
         notifKeys={notifKeys}
       />
+
+      <AttendanceDistanceAlertsSettings />
 
       {/* Section 2: Telegram Channels & Bot Routing */}
       <TelegramRoutingSettingsCard

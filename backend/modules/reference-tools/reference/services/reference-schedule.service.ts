@@ -102,12 +102,15 @@ export async function getWorkScheduleSettings() {
       'working_days', 'work_start_time', 'work_end_time',
       'saturday_start_time', 'saturday_end_time', 'break_start_time', 'break_end_time',
       'late_grace_minutes', 'early_leave_grace_minutes', 'checkout_reminder_minutes', 'timezone',
+      'auto_checkout_alert_distances',
     ];
     const rows = await prisma.system_settings.findMany({
       where: { OR: [
         { key: { in: keys } },
         { key: { startsWith: 'bu_auto_checkout_enabled_' } },
         { key: { startsWith: 'bu_auto_checkout_time_' } },
+        { key: { startsWith: 'bu_auto_checkout_alert_distances_' } },
+        { key: { startsWith: 'site_auto_checkout_alert_distances_' } },
         { key: { startsWith: 'bu_four_punch_' } },
       ] },
       select: { key: true, value: true },

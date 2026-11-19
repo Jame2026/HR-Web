@@ -8,6 +8,7 @@ import { redisService } from './services/redis.service.js';
 import { cacheService } from './services/cache.service.js';
 import { telegramAttendanceReminderService } from './modules/attendance/services/telegram-attendance-reminder.service.js';
 import { startMovementApplicationWorker } from './modules/employee-relations/services/movement-application.worker.js';
+import { autoCheckoutService } from './modules/attendance/services/auto-checkout.service.js';
 
 const PORT = env.PORT;
 const app = createApp();
@@ -17,6 +18,8 @@ let watchdogInterval: NodeJS.Timeout | null = null;
 let telegramReminderInterval: NodeJS.Timeout | null = null;
 let telegramReminderRunning = false;
 let stopMovementWorker: (() => Promise<void>) | undefined;
+let autoCheckoutInterval: NodeJS.Timeout | null = null;
+let autoCheckoutRunning = false;
 
 async function bootstrap() {
   // 1. Ensure Redis Server is active & connected (with zero-error fallback)
@@ -75,6 +78,21 @@ async function bootstrap() {
       logger.error('[ZKTeco Watchdog] Error in initial run:', err);
     });
   }, 10000);
+
+  // 4. Automatic Attendance Check-Out Background Worker (Runs every 1 minute)
+  const runAutoCheckout = async () => {
+    if (autoCheckoutRunning) return;
+    autoCheckoutRunning = true;
+    try {
+      await autoCheckoutService.run();
+    } catch (err) {
+      logger.error('[Auto-Checkout Worker] Error in scheduled run:', err);
+    } finally {
+      autoCheckoutRunning = false;
+    }
+  };
+  autoCheckoutInterval = setInterval(() => { void runAutoCheckout(); }, 60 * 1000);
+  setTimeout(() => { void runAutoCheckout(); }, 20 * 1000);
 }
 
 // Graceful Shutdown
@@ -82,6 +100,7 @@ async function shutdown(signal: string) {
   logger.info(`\nReceived ${signal}. Closing server gracefully...`);
   if (watchdogInterval) clearInterval(watchdogInterval);
   if (telegramReminderInterval) clearInterval(telegramReminderInterval);
+  if (autoCheckoutInterval) clearInterval(autoCheckoutInterval);
   await stopMovementWorker?.();
   if (server) {
     server.close(async () => {

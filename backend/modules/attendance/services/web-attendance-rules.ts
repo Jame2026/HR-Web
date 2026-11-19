@@ -102,11 +102,16 @@ function shiftExtra(shift: ShiftRow): Extra {
   try { return JSON.parse(shift.notes) as Extra; } catch { return {}; }
 }
 
+/** How the daily schedule was resolved — used by callers that must distinguish a confirmed shift from the system default. */
+export type ScheduleSource = 'assignment' | 'template' | 'site' | 'default';
+
 interface Resolved {
   startTime: string; endTime: string; isOff: boolean;
   lateGraceMinutes?: number; earlyLeaveGraceMinutes?: number; lateCountMode?: string;
+  /** How this schedule was determined. 'default' means no shift, template, or site hours matched. */
+  source: ScheduleSource;
 }
-function fromShift(shift: ShiftRow): Resolved {
+function fromShift(shift: ShiftRow, source: ScheduleSource = 'template'): Resolved {
   const extra = shiftExtra(shift);
   const own = Array.isArray(shift.time_table) && shift.time_table.length ? shift.time_table : null;
   const rawWindows = (own || (Array.isArray(extra.time_table) && extra.time_table.length ? extra.time_table : null)) as Array<{ time_in?: string; time_out?: string }> | null;
@@ -119,6 +124,7 @@ function fromShift(shift: ShiftRow): Resolved {
     lateGraceMinutes: shift.late_grace_minutes ?? extra.late_grace_minutes ?? 15,
     earlyLeaveGraceMinutes: shift.early_leave_grace_minutes ?? extra.early_leave_grace_minutes ?? 0,
     lateCountMode: extra.late_count_mode ?? 'from_start',
+    source,
   };
 }
 function fromCode(code: string): Resolved | null {
@@ -129,11 +135,11 @@ function fromCode(code: string): Resolved | null {
   if (eH <= 12 && eH < sH) eH += 12;
   // Same 12-hour round trip as the browser (so "1224" ends at 12:00, not 24:00).
   const as12 = (h: number) => `${String(h % 12 === 0 ? 12 : h % 12).padStart(2, '0')}:00 ${h >= 12 ? 'PM' : 'AM'}`;
-  return { startTime: time12To24(as12(sH)) || '08:00', endTime: time12To24(as12(eH)) || '17:00', isOff: false, lateGraceMinutes: 15, earlyLeaveGraceMinutes: 0, lateCountMode: 'from_start' };
+  return { startTime: time12To24(as12(sH)) || '08:00', endTime: time12To24(as12(eH)) || '17:00', isOff: false, lateGraceMinutes: 15, earlyLeaveGraceMinutes: 0, lateCountMode: 'from_start', source: 'template' };
 }
 
 export interface TemplateRow { status?: string; assigned_employee_ids?: string[]; days?: Record<string, string | undefined> }
-const OFF: Resolved = { startTime: '', endTime: '', isOff: true, lateGraceMinutes: 0, earlyLeaveGraceMinutes: 0 };
+const OFF: Resolved = { startTime: '', endTime: '', isOff: true, lateGraceMinutes: 0, earlyLeaveGraceMinutes: 0, source: 'default' };
 const DAY_KEYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 
 /** resolveEmployeeDailySchedule: one-off shift → template → branch hours (weekdays) → defaults. */
@@ -143,13 +149,18 @@ export function resolveDailySchedule(input: {
   shifts: ShiftRow[]; templates: TemplateRow[];
 }): Resolved {
   const { assignedShift, site } = input;
+
+  // 1. Explicit one-off shift assignment — highest priority.
   if (assignedShift?.start_time && assignedShift?.end_time) {
     return {
       startTime: time12To24(assignedShift.start_time) || assignedShift.start_time.slice(0, 5),
       endTime: time12To24(assignedShift.end_time) || assignedShift.end_time.slice(0, 5), isOff: false,
       lateGraceMinutes: assignedShift.late_grace_minutes ?? 15, earlyLeaveGraceMinutes: assignedShift.early_leave_grace_minutes ?? 15,
+      source: 'assignment',
     };
   }
+
+  // 2. Active schedule template assigned to this employee.
   const template = input.templates.find((t) => t.status !== 'Disabled' && t.assigned_employee_ids?.includes(input.employeeId));
   const dow = dayOfWeek(input.date);
   const val = template?.days?.[DAY_KEYS[dow]]?.trim();
@@ -157,15 +168,24 @@ export function resolveDailySchedule(input: {
     if (val.toUpperCase() === 'OFF') return OFF;
     const lower = val.toLowerCase();
     const shift = input.shifts.find((s) => s.id === val || s.code?.toLowerCase() === lower || s.name?.toLowerCase() === lower || shiftExtra(s).code?.toLowerCase() === lower);
-    if (shift) return fromShift(shift);
-    return fromCode(val) ?? { startTime: '08:00', endTime: '17:00', isOff: false, lateGraceMinutes: 15, earlyLeaveGraceMinutes: 0, lateCountMode: 'from_start' };
+    if (shift) return fromShift(shift, 'template');
+    const coded = fromCode(val);
+    if (coded) return coded; // source already set to 'template' inside fromCode
+    // Template entry exists but the shift code is unresolvable — do not fall back to defaults.
+    return { ...OFF, source: 'template' };
   }
+
+  // 3. Site / branch working hours.
   if (dow === 0) return OFF;
-  if (dow === 6) return { startTime: '08:00', endTime: '12:00', isOff: false, lateGraceMinutes: site?.late_grace_minutes ?? 15, earlyLeaveGraceMinutes: site?.early_leave_grace_minutes ?? 0 };
-  if (site?.work_start_time && site?.work_end_time) {
-    return { startTime: site.work_start_time, endTime: site.work_end_time, isOff: false, lateGraceMinutes: site.late_grace_minutes ?? 15, earlyLeaveGraceMinutes: site.early_leave_grace_minutes ?? 0 };
+  if (dow === 6) {
+    return { startTime: '08:00', endTime: '12:00', isOff: false, lateGraceMinutes: site?.late_grace_minutes ?? 15, earlyLeaveGraceMinutes: site?.early_leave_grace_minutes ?? 0, source: 'site' };
   }
-  return { startTime: '08:00', endTime: '17:00', isOff: false, lateGraceMinutes: 15, earlyLeaveGraceMinutes: 0 };
+  if (site?.work_start_time && site?.work_end_time) {
+    return { startTime: site.work_start_time, endTime: site.work_end_time, isOff: false, lateGraceMinutes: site.late_grace_minutes ?? 15, earlyLeaveGraceMinutes: site.early_leave_grace_minutes ?? 0, source: 'site' };
+  }
+
+  // 4. System-wide defaults — no confirmed schedule for this employee today.
+  return { startTime: '08:00', endTime: '17:00', isOff: false, lateGraceMinutes: 15, earlyLeaveGraceMinutes: 0, source: 'default' };
 }
 
 export interface DayContext {
@@ -183,6 +203,8 @@ export function dayTimes(ctx: DayContext) {
   return {
     workingDay: Boolean(daySchedule),
     startTime, endTime,
+    /** How the schedule was resolved — 'default' means no shift/template/site hours matched. */
+    scheduleSource: dynamic.source,
     breakStart: ctx.site?.break_start_time || ctx.settings.breakStartTime,
     breakEnd: ctx.site?.break_end_time || ctx.settings.breakEndTime,
     lateGrace: ctx.site?.late_grace_minutes ?? ctx.settings.lateGraceMinutes ?? 15,
