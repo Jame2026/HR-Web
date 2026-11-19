@@ -1,9 +1,6 @@
 import { memo, useState, useEffect, useMemo, useCallback } from "react";
 import type { Branch } from "../types";
-import {
-  EmployeesFilterFlyoutPanel,
-  type FilterOptionItem,
-} from "./filter/EmployeesFilterFlyoutPanel";
+import type { FilterOptionItem } from "./filter/EmployeesFilterFlyoutPanel";
 import {
   HierarchicalFilterDropdown,
   type FilterCategoryItem,

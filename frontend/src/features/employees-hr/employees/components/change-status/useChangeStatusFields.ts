@@ -1,25 +1,9 @@
 import { useState, useRef, useEffect, useCallback } from "react";
 import { useEmployeeRateItems } from "../../settings/useEmployeeRateItems";
 import type { EmployeeRateItem } from "../../types";
-import type { EmployeeRateItemSetting } from "../../settings/types";
 
-export const mergeRateItemSettings = (
-  settings: EmployeeRateItemSetting[],
-  savedItems: EmployeeRateItem[] = []
-): EmployeeRateItem[] => {
-  const savedByName = new Map(savedItems.map((item) => [item.name.trim().toLowerCase(), item]));
-  return settings
-    .filter((item) => item.status === "active")
-    .sort((a, b) => a.display_order - b.display_order)
-    .map((item) => {
-      const saved = savedByName.get(item.name.trim().toLowerCase());
-      return {
-        name: item.name,
-        amount: saved?.amount ?? item.default_amount ?? 0,
-        remark: saved?.remark ?? item.remark ?? "",
-      };
-    });
-};
+// The setup list defines names/order/remarks; saved values supply amounts.
+export { mergeRateItemSettings } from "../../settings/rateItemSettings";
 
 // Only UI setters are wrapped; asynchronous prefill uses the original setters. A value
 // changed and then restored is omitted, even if a background employee refresh arrives.

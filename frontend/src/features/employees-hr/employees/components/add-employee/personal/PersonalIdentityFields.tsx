@@ -7,6 +7,15 @@ export const PersonalIdentityFields = memo(function PersonalIdentityFields({
   onChange,
 }: PersonalSectionProps) {
   const $ui = useAppUiText();
+  const handleTitleChange = (title: string) => {
+    onChange("title", title);
+    if (title === "Mr") {
+      onChange("gender", "Male");
+    } else if (title === "Mrs" || title === "Ms") {
+      onChange("gender", "Female");
+    }
+  };
+
   const handleNameChange = (first: string, last: string) => {
     onChange("first_name", first);
     onChange("last_name", last);
@@ -30,14 +39,12 @@ export const PersonalIdentityFields = memo(function PersonalIdentityFields({
         <div className="sm:col-span-2">
           <select
             value={form.title || "Mr"}
-            onChange={(e) => onChange("title", e.target.value)}
+            onChange={(e) => handleTitleChange(e.target.value)}
             className="w-full px-3 py-1.5 bg-white border border-input rounded text-xs text-foreground focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary cursor-pointer"
           >
             <option value="Mr">{$ui("Mr")}</option>
             <option value="Mrs">{$ui("Mrs")}</option>
             <option value="Ms">{$ui("Ms")}</option>
-            <option value="Dr">{$ui("Dr")}</option>
-            <option value="Prof">{$ui("Prof")}</option>
           </select>
         </div>
       </div>

@@ -7,9 +7,9 @@ import { DetailEmployeeInfo } from "./detail/DetailEmployeeInfo";
 import { DetailContractAndRateItems } from "./detail/DetailContractAndRateItems";
 import { EmployeeMovementCard } from "@/features/employees-hr/employees/components/overview/movements/EmployeeMovementCard";
 import { fetchMovementsByEmployeeId } from "../services/movementService";
-import { DEFAULT_PAYROLL_RATE_ITEMS } from "@/features/employees-hr/employees/constants";
 import { calculateContractEndDate, getContractPeriodMonths } from "@/features/employees-hr/employees/utils/contractDateUtils";
-import { movementDisplayValues } from "@/features/employees-hr/employees/components/overview/movements/movementDisplayUtils";
+import { displaySupervisorName, movementDisplayValues } from "@/features/employees-hr/employees/components/overview/movements/movementDisplayUtils";
+import { useMergedRateItems } from "@/features/employees-hr/employees/settings/useMergedRateItems";
 
 interface ViewEmployeeChangeStatusDetailProps {
   movement: EmployeeMovement;
@@ -39,7 +39,7 @@ const resolveSalaryNum = (...candidates: any[]): string => {
       }
     }
   }
-  return "100.00";
+  return "-";
 };
 
 export const ViewEmployeeChangeStatusDetail: React.FC<ViewEmployeeChangeStatusDetailProps> = ({
@@ -74,16 +74,16 @@ export const ViewEmployeeChangeStatusDetail: React.FC<ViewEmployeeChangeStatusDe
   const activeMovement = allMovements.find((m) => m.id === selectedRecordId) || movement;
   const emp = activeMovement.employees || movement.employees;
   const fullName = formatKhmerFullName(emp);
-  // Tracked movements keep their saved snapshot; legacy records fall back to today's employee.
+  // Every change record renders its own saved snapshot, never today's employee row.
   const values = movementDisplayValues(activeMovement, emp);
 
-  const employeeCode = (emp as any)?.employee_code || (emp as any)?.candidate_code || (emp as any)?.id?.slice(0, 8) || movement.employee_id?.slice(0, 8) || "117";
-  const designation = values.position || values.role || (emp as any)?.position || emp?.role || "Staff";
-  const department = (values.department || emp?.department || "—").toUpperCase();
-  const supervisorName = values.supervisor || (emp as any)?.line_manager || (emp as any)?.supervisor || (emp as any)?.reports_to || "—";
-  const employmentType = (values.employment_type || (emp as any)?.employment_type || "FULL-TIME").toUpperCase();
-  const contractType = values.contract_type || (emp as any)?.contract_type || "2-YEAR FDC";
-  const siteName = values.site || (emp as any)?.work_locations?.name || (emp as any)?.site || "—";
+  const employeeCode = (emp as any)?.employee_code || (emp as any)?.candidate_code || (emp as any)?.id?.slice(0, 8) || movement.employee_id?.slice(0, 8) || "-";
+  const designation = values.position || values.role || "-";
+  const department = (values.department || "-").toUpperCase();
+  const supervisorName = displaySupervisorName(values.supervisor || values.line_manager || values.target_reports_to);
+  const employmentType = (values.employment_type || "-").toUpperCase();
+  const contractType = values.contract_type || "-";
+  const siteName = values.site || "-";
   const joiningDate = formatDate((emp as any)?.join_date || (emp as any)?.start_date || activeMovement.effective_date);
 
   const salary = resolveSalaryNum(
@@ -91,13 +91,11 @@ export const ViewEmployeeChangeStatusDetail: React.FC<ViewEmployeeChangeStatusDe
     values.new_salary,
     values.rate,
     values.contract_rate,
-    values.basic_salary,
-    (emp as any)?.contract_rate,
-    (emp as any)?.basic_salary
+    values.basic_salary
   );
 
   const contractStart = formatDate(values.contract_effective_date || (emp as any)?.contract_start_date || (emp as any)?.start_date || activeMovement.effective_date);
-  const contractEndValue = values.contract_end_date || (emp as any)?.contract_end_date;
+  const contractEndValue = values.contract_end_date;
   let contractEnd = contractEndValue ? formatDate(contractEndValue) : "";
   if (!contractEnd || contractEnd === "—") {
     const computedEnd = calculateContractEndDate(
@@ -107,9 +105,8 @@ export const ViewEmployeeChangeStatusDetail: React.FC<ViewEmployeeChangeStatusDe
     contractEnd = computedEnd ? formatDate(computedEnd) : "Ongoing";
   }
 
-  const rateItems = (emp as any)?.rate_items && (emp as any).rate_items.length > 0
-    ? (emp as any).rate_items
-    : DEFAULT_PAYROLL_RATE_ITEMS;
+  // Amounts come from the record's own snapshot; names/order/remarks from the setup page.
+  const rateItems = useMergedRateItems(Array.isArray(values.rate_items) ? values.rate_items : []);
 
   return (
     <div className="min-h-screen bg-white p-4 sm:p-6 font-sans space-y-6">

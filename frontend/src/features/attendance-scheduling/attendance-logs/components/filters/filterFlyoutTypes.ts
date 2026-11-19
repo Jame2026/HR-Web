@@ -1,5 +1,12 @@
 import type { WorkLocation } from "../../types";
 
+export interface FilterOptionItem {
+  id: string;
+  label: string;
+  fullLabel?: string;
+  isSubItem?: boolean;
+}
+
 export interface FilterFlyoutMenuProps {
   filterBranch?: string;
   setFilterBranch?: (branch: string) => void;

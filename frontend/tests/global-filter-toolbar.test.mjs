@@ -107,10 +107,7 @@ test('change-status date filter omits day and week presets', async () => {
 });
 
 test('leave requests page uses the shared global filter layout', async () => {
-  const [leaveFilters, leaveOrg] = await Promise.all([
-    read('../src/features/leave-holidays/leave/components/requests/LeaveFilterBar.tsx'),
-    read('../src/features/leave-holidays/leave/components/requests/LeaveOrgFilterDropdown.tsx'),
-  ]);
+  const leaveFilters = await read('../src/features/leave-holidays/leave/components/requests/LeaveFilterBar.tsx');
   assert.match(leaveFilters, /<FilterToolbar/);
   assert.match(leaveFilters, /className=\{filterSelectClassName\}/);
   assert.match(leaveFilters, /advancedOpen=\{showFilters\}/);
@@ -160,14 +157,11 @@ test('leave header actions use the employee global buttons', async () => {
   assert.doesNotMatch(leaveExport, /size\?: "default" \| "compact"/);
 });
 
-test('leave org filter exposes the employee global categories', async () => {
-  const leaveOrg = await read('../src/features/leave-holidays/leave/components/requests/LeaveOrgFilterDropdown.tsx');
-  assert.match(leaveOrg, /EmployeesFilterFlyoutPanel/);
-  for (const label of ['BU', 'Site', 'Division', 'Department', 'Position']) {
-    assert.match(leaveOrg, new RegExp(`label: "${label}"`));
-  }
-  assert.match(leaveOrg, /setBuFilter/);
-  assert.match(leaveOrg, /setSiteFilter/);
+test('leave requests page hides the org filter and keeps the department select', async () => {
+  const leaveFilters = await read('../src/features/leave-holidays/leave/components/requests/LeaveFilterBar.tsx');
+  assert.doesNotMatch(leaveFilters, /LeaveOrgFilterDropdown/);
+  assert.match(leaveFilters, /aria-label=\{\$ui\("Department"\)\}/);
+  assert.match(leaveFilters, /advancedOpen=\{showFilters\}/);
 });
 
 test('leave hub omits the summary card strip while preserving navigation tabs', async () => {

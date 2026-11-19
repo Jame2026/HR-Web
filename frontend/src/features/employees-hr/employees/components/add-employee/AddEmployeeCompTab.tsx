@@ -1,6 +1,6 @@
 import { memo, useCallback } from "react";
 import type { EmployeeFormState, EmployeeRateItem, EmployeePayrollAttachment } from "../../types";
-import { DEFAULT_PAYROLL_RATE_ITEMS } from "../../constants";
+import { useMergedRateItems } from "../../settings/useMergedRateItems";
 import { CompPayrollInfoSection } from "./comp-tab/CompPayrollInfoSection";
 import { CompTaxInfoSection } from "./comp-tab/CompTaxInfoSection";
 import { CompRateItemsSection } from "./comp-tab/CompRateItemsSection";
@@ -15,10 +15,8 @@ export const AddEmployeeCompTab = memo(function AddEmployeeCompTab({
   form,
   onChange,
 }: AddEmployeeCompTabProps) {
-  const rateItems: EmployeeRateItem[] =
-    form.rate_items && form.rate_items.length > 0
-      ? form.rate_items
-      : DEFAULT_PAYROLL_RATE_ITEMS;
+  // Names, order and remarks come from the Rate Item setup page; values from the form.
+  const rateItems = useMergedRateItems(form.rate_items as EmployeeRateItem[] | null | undefined);
 
   const handleRateItemChange = useCallback(
     (idx: number, field: keyof EmployeeRateItem, value: any) => {

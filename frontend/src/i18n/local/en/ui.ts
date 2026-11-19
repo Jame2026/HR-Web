@@ -2258,6 +2258,7 @@ export default {
   "ui.Role": "Role",
   "ui.Loading...": "Loading...",
   "ui.No active rate items": "No active rate items",
+  "ui.No rate items recorded": "No rate items recorded",
   "ui.Standard User": "Standard User",
   "ui.Only a Super Admin can change your role, from the Admin Portal.": "Only a Super Admin can change your role, from the Admin Portal.",
   "ui.Account Activity": "Account Activity",

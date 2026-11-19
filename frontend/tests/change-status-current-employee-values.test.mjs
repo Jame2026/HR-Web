@@ -63,23 +63,17 @@ const joinMovement = {
   new_values: { division: 'HR & ADMIN', department: 'HR', position: 'Junior Officer', employment_type: 'PROBATION' },
 };
 
-test('legacy records (including Join) display the current employee record, not the join-era snapshot', () => {
+test('every record displays its own saved snapshot, never the current employee record', () => {
   const { movementDisplayValues } = loadUtils();
   const values = movementDisplayValues(joinMovement, employee);
-
-  assert.equal(values.department, 'CREATIVE');
-  assert.equal(values.division, 'FINANCE');
-  assert.equal(values.position, 'Admin / Accountant');
-  assert.equal(values.role, 'Admin / Accountant');
-  assert.equal(values.employment_type, 'Full-Time');
-  assert.equal(values.contract_type, '1-YEAR FDC');
-  assert.equal(values.contract_rate, 900);
-  assert.equal(values.contract_rate_after, 1100);
-  assert.equal(values.bu_full_name, 'Head Office');
-  assert.equal(values.site, 'Phnom Penh');
-  assert.equal(values.supervisor, 'Current Manager');
-  assert.deepEqual(values.rate_items, [{ name: 'Travel', amount: 20 }]);
-  assert.notEqual(values.department, joinMovement.new_values.department);
+  assert.equal(values.division, 'HR & ADMIN');
+  assert.equal(values.department, 'HR');
+  assert.equal(values.position, 'Junior Officer');
+  assert.equal(values.employment_type, 'PROBATION');
+  assert.notEqual(values.department, employee.department);
+  assert.notEqual(values.division, employee.division);
+  assert.deepEqual(movementDisplayValues({ ...joinMovement, new_values: null }, employee), {});
+  assert.deepEqual(movementDisplayValues({ ...joinMovement, new_values: {} }, employee), {});
 });
 
 test('applied movements keep their own saved snapshot as history', () => {
@@ -98,9 +92,9 @@ test('pending and blocked movements keep their planned snapshot', () => {
   }
 });
 
-test('a legacy record without an available employee still renders no invented values', () => {
+test('a record without a stored snapshot still renders no invented values', () => {
   const { movementDisplayValues } = loadUtils();
-  assert.deepEqual(movementDisplayValues(joinMovement, null), {});
+  assert.deepEqual(movementDisplayValues({ ...joinMovement, new_values: null }, null), {});
   assert.deepEqual(movementDisplayValues({ ...joinMovement, new_values: undefined }, undefined), {});
 });
 

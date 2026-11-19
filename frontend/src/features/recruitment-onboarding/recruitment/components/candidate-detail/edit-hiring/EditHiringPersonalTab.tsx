@@ -79,7 +79,6 @@ export const EditHiringPersonalTab = memo(function EditHiringPersonalTab({
             <option value="">{$ui("-- Select Gender --")}</option>
             <option value="Male">{$ui("Male")}</option>
             <option value="Female">{$ui("Female")}</option>
-            <option value="Other">{$ui("Other")}</option>
           </select>
         </div>
 

@@ -9,6 +9,12 @@ export const ProfileIdentityFields = memo(function ProfileIdentityFields({
   editing,
 }: BasicInfoSectionProps) {
   const $ui = useAppUiText();
+
+  const handleTitleChange = (title: string) => {
+    const gender = title === "Mr" ? "Male" : title === "Mrs" || title === "Ms" ? "Female" : form.gender;
+    setForm({ ...form, title, gender });
+  };
+
   return (
     <>
       <div>
@@ -16,13 +22,12 @@ export const ProfileIdentityFields = memo(function ProfileIdentityFields({
         {editing ? (
           <select
             value={form.title || "Mr"}
-            onChange={(e) => setForm({ ...form, title: e.target.value })}
+            onChange={(e) => handleTitleChange(e.target.value)}
             className="w-full px-3 py-2 rounded-xl border border-input text-xs font-bold focus:outline-none focus:border-primary"
           >
             <option value="Mr">{$ui("Mr")}</option>
             <option value="Mrs">{$ui("Mrs")}</option>
             <option value="Ms">{$ui("Ms")}</option>
-            <option value="Dr">{$ui("Dr")}</option>
           </select>
         ) : (
           <p className="text-xs text-foreground font-bold">{employee.title || $ui("Mr")}</p>

@@ -23,7 +23,6 @@ export const ProfileDemographicFields = memo(function ProfileDemographicFields({
           >
             <option value="Male">{$ui("Male")}</option>
             <option value="Female">{$ui("Female")}</option>
-            <option value="Other">{$ui("Other")}</option>
           </select>
         ) : (
           <p className="text-xs text-foreground font-bold">{employee.gender || "—"}</p>

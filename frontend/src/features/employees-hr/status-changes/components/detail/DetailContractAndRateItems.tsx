@@ -44,16 +44,24 @@ export const DetailContractAndRateItems: React.FC<DetailContractAndRateItemsProp
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
-              {rateItems.map((item: any, idx: number) => (
-                <tr key={item.name || idx} className="hover:bg-accent text-xs text-foreground">
-                  <td className="py-2 px-3 text-center text-muted-foreground font-medium">{idx + 1}</td>
-                  <td className="py-2 px-3 font-normal text-foreground">{item.name}</td>
-                  <td className="py-2 px-3 font-normal text-foreground">
-                    {typeof item.amount === "number" ? item.amount.toFixed(2) : item.amount || "0.00"}
+              {rateItems.length === 0 ? (
+                <tr>
+                  <td colSpan={4} className="py-6 px-3 text-center text-xs text-muted-foreground">
+                    {$ui("No rate items recorded")}
                   </td>
-                  <td className="py-2 px-3 text-muted-foreground font-normal">{item.remark || ""}</td>
                 </tr>
-              ))}
+              ) : (
+                rateItems.map((item: any, idx: number) => (
+                  <tr key={item.name || idx} className="hover:bg-accent text-xs text-foreground">
+                    <td className="py-2 px-3 text-center text-muted-foreground font-medium">{idx + 1}</td>
+                    <td className="py-2 px-3 font-normal text-foreground">{item.name}</td>
+                    <td className="py-2 px-3 font-normal text-foreground">
+                      {typeof item.amount === "number" ? item.amount.toFixed(2) : item.amount || "0.00"}
+                    </td>
+                    <td className="py-2 px-3 text-muted-foreground font-normal">{item.remark || ""}</td>
+                  </tr>
+                ))
+              )}
             </tbody>
           </table>
         </div>

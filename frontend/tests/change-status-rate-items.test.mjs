@@ -12,6 +12,7 @@ const createSubmit = read('../src/features/employees-hr/employees/components/cha
 const editService = read('../src/features/employees-hr/employees/components/overview/movements/editMovementService.ts');
 const payloadBuilder = read('../src/features/employees-hr/status-changes/services/movementPayloadBuilder.ts');
 const rateItemsSection = read('../src/features/employees-hr/employees/components/add-employee/comp-tab/CompRateItemsSection.tsx');
+const rateItemSettings = read('../src/features/employees-hr/employees/settings/rateItemSettings.ts');
 
 test('Rate Item Info renders immediately after Contract Info with editable state', () => {
   const contractIndex = infoSection.indexOf('<ChangeStatusContractFields');
@@ -26,10 +27,10 @@ test('Rate Item Info renders immediately after Contract Info with editable state
 test('Change Status loads ordered active setup items instead of hardcoded defaults', () => {
   assert.match(fields, /useEmployeeRateItems\(isOpen\)/);
   assert.doesNotMatch(fields, /DEFAULT_PAYROLL_RATE_ITEMS|defaultRateItems/);
-  assert.match(fields, /item\.status === "active"/);
-  assert.match(fields, /a\.display_order - b\.display_order/);
-  assert.match(fields, /saved\?\.amount \?\? item\.default_amount \?\? 0/);
-  assert.match(fields, /saved\?\.remark \?\? item\.remark \?\? ""/);
+  assert.match(rateItemSettings, /item\.status === "active"/);
+  assert.match(rateItemSettings, /a\.display_order - b\.display_order/);
+  assert.match(rateItemSettings, /saved\?\.amount \?\? item\.default_amount \?\? 0/);
+  assert.match(rateItemSettings, /saved\?\.remark \?\? item\.remark \?\? ""/);
   assert.match(rateItemsSection, /\$ui\("Loading\.\.\."\)/);
   assert.match(rateItemsSection, /\$ui\("No active rate items"\)/);
 });
@@ -49,4 +50,34 @@ test('create movement payload saves rate items to history and employee profile',
 test('edit movement payload saves rate items while other workflows preserve them', () => {
   assert.match(editService, /rateItems\?: EmployeeRateItem\[\]/);
   assert.match(editService, /rate_items: value\("rateItems"\)|rate_items: payload\.rateItems/);
+});
+
+test('change status detail takes amounts from the record snapshot and names from setup', () => {
+  const detail = read('../src/features/employees-hr/status-changes/components/ViewEmployeeChangeStatusDetail.tsx');
+  const table = read('../src/features/employees-hr/status-changes/components/detail/DetailContractAndRateItems.tsx');
+  assert.match(detail, /useMergedRateItems\(Array\.isArray\(values\.rate_items\) \? values\.rate_items : \[\]\)/);
+  assert.doesNotMatch(detail, /DEFAULT_PAYROLL_RATE_ITEMS/);
+  assert.doesNotMatch(detail, /\(emp as any\)\?\.rate_items/);
+  assert.doesNotMatch(detail, /emp\?\.rate_items/);
+  assert.match(detail, /rateItems=\{rateItems\}/);
+  assert.match(table, /\$ui\("No rate items recorded"\)/);
+  assert.match(table, /colSpan=\{4\}/);
+});
+
+test('employee profile, add-employee form and setup merge share one rate item source', () => {
+  const profile = read('../src/features/employees-hr/employees/components/profile/payroll/PayrollRateItemSection.tsx');
+  const addTab = read('../src/features/employees-hr/employees/components/add-employee/AddEmployeeCompTab.tsx');
+  const merged = read('../src/features/employees-hr/employees/settings/useMergedRateItems.ts');
+  const hook = read('../src/features/employees-hr/employees/settings/useEmployeeRateItems.ts');
+
+  for (const source of [profile, addTab]) {
+    assert.match(source, /useMergedRateItems\(/);
+    assert.doesNotMatch(source, /DEFAULT_RATE_ITEMS|DEFAULT_PAYROLL_RATE_ITEMS/);
+  }
+  assert.match(profile, /No rate items recorded/);
+  assert.match(merged, /useEmployeeRateItems\(true, \{ silent: true \}\)/);
+  assert.match(merged, /mergeRateItemSettings/);
+  assert.match(hook, /silent/);
+  // Setup names, order and remarks drive the table; saved names that setup dropped are kept.
+  assert.match(rateItemSettings, /merged\.push\(\.\.\.savedByName\.values\(\)\)/);
 });

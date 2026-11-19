@@ -78,7 +78,6 @@ export const PersonalFamilyMemberRow = memo(function PersonalFamilyMemberRow({
         >
           <option value="Male">{$ui("Male")}</option>
           <option value="Female">{$ui("Female")}</option>
-          <option value="Other">{$ui("Other")}</option>
         </select>
       </HistoryField>
       <HistoryField label={$ui("Nationality")}>

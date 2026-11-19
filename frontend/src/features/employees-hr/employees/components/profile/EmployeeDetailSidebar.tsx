@@ -24,7 +24,7 @@ export const EmployeeDetailSidebar = memo(function EmployeeDetailSidebar({
   const fullName = formatKhmerFullName(employee);
 
   const honorific =
-    employee.title && ["Mr", "Ms", "Mrs", "Miss", "Dr"].includes(employee.title)
+    employee.title && ["Mr", "Ms", "Mrs", "Miss"].includes(employee.title)
       ? employee.title
       : employee.gender?.toLowerCase() === "female"
       ? "Ms"

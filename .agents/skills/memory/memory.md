@@ -504,6 +504,34 @@ Chrome used fictional fixtures intercepted at **/api/v1/**, Vite5177 then valida
 Preserved known quirks: cold reload can clamp page2 to1 before data arrives; approval calls attendance fetchData but fresh cache may prevent HTTP; existing Save & New menu pointer clipping required keyboard Enter. Privacy overlay order source-verified, not exercised with private data. No exhaustive request-loop proof claimed.
 Cleanup: stopped only session5177/5178 tasks; removed only explicit Attendance QA scripts/results/logs/screenshots in .tmp; retained permanent tests. Earlier ExportMenu/DateRangePicker fixes, concurrent Attendance clock removal and Leave/i18n/tests preserved. No commits/pushes/config changes or real HR data access. Outstanding: scanner404 and separately scoped suite/line failures. Consider /run-skill-generator to capture reusable browser QA setup.
 
+### 2026-11-19: Hierarchical Filter Dropdown parent-child positioning and responsive drill-down
+
+- At the user's request, fixed the Filter dropdown parent-child positioning and interaction hierarchy in the shared filter component.
+- Root causes: The previous filter dropdown rendered both the category list and flyout panel at the same time in an inverted, rigid two-column layout with the flyout on the left and category buttons on the right, pointing left (`ri-arrow-left-s-fill`). It lacked true parent-child anchoring, dynamic collision detection, and mobile drill-down navigation.
+- Created canonical shared component `frontend/src/shared/components/ui/hierarchical-filter-dropdown.tsx`:
+  - Main Filter dropdown opens directly below the parent button (`absolute left-0 top-full mt-1.5 z-50`), aligned with the left edge of the Filter button with consistent spacing.
+  - Parent categories (BU, Site, Division, Department, Position, Employee Type, Employee Level) are parent menu items with right arrow indicators (`ri-arrow-right-s-line`) and count badges.
+  - Hovering or clicking a parent category visibly highlights it (`bg-primary/10 text-primary font-semibold`) and displays the child submenu immediately beside that parent item.
+  - Position is anchored relative to the selected parent category item (`top: topOffset`), rather than arbitrarily relative to the whole container.
+  - Dynamic positioning: opens right by default (`left-full ml-1.5`), detects viewport boundaries, opens toward the left (`right-full mr-1.5`) when right space is constrained, and clamps/shifts upward (`topOffset`) when vertical space below is insufficient to eliminate clipping.
+  - Seamless hover bridges (`pl-2 -ml-2` / `pr-2 -mr-2`) and hover grace timeout eliminate flickering when moving the pointer across gaps.
+  - Responsive mobile drill-down navigation (< 640px): switches from horizontal submenus to a drill-down pattern with a `[ ← Back ]` button at the top to navigate between category selection and child filters without overflow.
+  - Preserved all search, multi-selection checkboxes, Select All / Select All Matches, Load More, Apply, and Reset logic, and the standard blue-and-white theme.
+- Updated `frontend/src/features/employees-hr/employees/components/filter/EmployeesFilterFlyoutPanel.tsx` to support optional `className` and remove hardcoded border-r, enabling seamless embedding as a floating desktop card or borderless mobile drill-down view.
+- Migrated `frontend/src/features/employees-hr/employees/components/EmployeesFilterDropdown.tsx` (used in Employees Directory and Movements / Change Status) and `frontend/src/features/attendance-scheduling/attendance-logs/components/filters/FilterFlyoutMenu.tsx` (used in Attendance records, Time Requests, and Schedule Matrix) to delegate to `HierarchicalFilterDropdown`, keeping all external props 100% backward-compatible.
+- Updated `useFilterFlyoutOptions.ts` to export `useAllFilterFlyoutOptions` and aliased `AttendanceFilterFlyoutPanel` to `EmployeesFilterFlyoutPanel`.
+- Verification:
+  - Created `frontend/tests/hierarchical-filter-dropdown.test.mjs` (8/8 tests passing).
+  - Verified `frontend/tests/global-filter-toolbar.test.mjs` and `frontend/tests/attendance-global-filter-toolbar.test.mjs` (20/20 passing).
+  - Full Node test suite: 328/332 passing with the same 4 pre-existing unrelated failures.
+  - Frontend TypeScript type-check (`npm run type-check`) passed with 0 errors.
+  - Frontend production build (`npm run build`) succeeded (3,018 modules, 30.1s).
+  - Full ESLint (`npm run lint`) passed with 0 errors and 0 warnings across all source files.
+
+### 2026-11-19: Removed Dr and Prof from Title dropdown
+
+### 2026-11-19: Removed Other option from Gender dropdowns
+
 ## SonarQube Connection and Unresolved Findings
 
 ### Connected configuration
@@ -1220,13 +1248,6 @@ This is only a snapshot and may already be stale. Do not attribute or revert unr
 - Added `frontend/tests/leave-form-change-status-style.test.mjs` (4 tests) asserting the shell, section card, FieldRow reuse and shared footer buttons.
 - Also repaired two concurrent-edit breaks that blocked compilation: a duplicated `handleOpenCancelModal` declaration in `leave/page.tsx` and a dangling `LeaveBalancesTabContent` / `activeTab === "balances"` block in `LeaveHubView.tsx` (the import and tab type had already been removed), plus dropped the now-unused `isSuperAdmin` prop passed to `LeaveHeader`.
 - Verification: frontend `npm run type-check`, ESLint on the whole leave feature, and production build passed; new style suite 4/4; full `npm test` 304/308 with the same 4 pre-existing unrelated failures. Installed-Chrome Playwright against `vite preview` opened all three flows and measured the section card (16px radius, 24px padding, 14px/700 uppercase `rgb(2,132,199)` heading), the Change Status header bar/Back button (4px radius, 12px/500) and the 44px `min-w-[12.5rem]` footer buttons; a 420px run confirmed the two-step mobile flow with no horizontal overflow. Temporary specs/config/screenshots and the preview server were removed.
-
-### 2026-11-19: Leave form From Date and To Date numeric placeholders and focus prefill restored
-
-- At the user's request, removed the instructional `placeholder="DD/MM/YYYY"` and `prefillTodayOnFocus={false}` overrides from `frontend/src/features/leave-holidays/leave/components/form/LeaveDateRangeFields.tsx`.
-- The fields now adhere to the application-wide date pattern (`getCurrentDmyDatePlaceholder()` numeric date placeholder, e.g. `19/11/2026`). On click/focus, `DatePickerDMY` templates the current local date into the input and highlights the day segment for direct editing.
-- Updated `frontend/tests/leave-form-change-status-style.test.mjs` and added `LeaveDateRangeFields.tsx` to `frontend/tests/date-placeholder-format.test.mjs`.
-- Verification passed: 10/10 tests in `leave-form-change-status-style.test.mjs` and `date-placeholder-format.test.mjs`; `npm --prefix frontend run type-check` (tsc exited 0); and focused ESLint on `LeaveDateRangeFields.tsx` passed with 0 errors/warnings.
 
 ## Outstanding Issues and Blockers
 

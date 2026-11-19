@@ -250,26 +250,25 @@ export const HierarchicalFilterDropdown = memo(function HierarchicalFilterDropdo
       {isOpen && (
         <div
           onClick={(e) => e.stopPropagation()}
-          className="absolute left-0 top-full mt-1.5 z-50 bg-card border border-border rounded-lg shadow-xl text-xs py-1"
-          style={{
-            minWidth: isMobile ? "calc(100vw - 2rem)" : "12.5rem",
-            maxWidth: isMobile ? "calc(100vw - 2rem)" : "14rem",
-          }}
+          className={cn(
+            "absolute left-0 top-full z-50 mt-2 rounded-md border border-border bg-card py-1 shadow-lg",
+            isMobile ? "w-[calc(100vw-2rem)]" : "w-60"
+          )}
         >
           {/* Mobile Drill-Down: Submenu view */}
           {isMobile && mobileView === "submenu" && activeCategoryDef ? (
-            <div className="p-2.5 flex flex-col w-full">
-              <div className="flex items-center gap-2 pb-2 mb-2 border-b border-border">
+            <div className="flex w-full flex-col p-3">
+              <div className="mb-2 flex items-center gap-2 border-b border-border pb-2">
                 <button
                   type="button"
                   onClick={() => setMobileView("categories")}
-                  className="flex items-center gap-1 text-xs font-semibold text-primary hover:text-primary/80 transition-colors cursor-pointer py-1 px-1.5 -ml-1 rounded hover:bg-accent"
+                  className="flex cursor-pointer items-center gap-1 rounded-md px-1.5 py-1 text-sm font-medium text-primary transition-colors hover:bg-accent"
                 >
-                  <i className="ri-arrow-left-s-line text-sm" />
+                  <i className="ri-arrow-left-s-line text-base" />
                   <span>{$ui("Back")}</span>
                 </button>
-                <span className="text-muted-foreground text-xs">/</span>
-                <span className="text-xs font-bold text-foreground truncate">
+                <span className="text-sm text-muted-foreground">/</span>
+                <span className="truncate text-sm font-medium text-foreground">
                   {$ui(activeCategoryDef.label)}
                 </span>
               </div>
@@ -281,7 +280,7 @@ export const HierarchicalFilterDropdown = memo(function HierarchicalFilterDropdo
                 onApply={handleApplyAndClose}
                 onReset={activeCategoryDef.onReset}
                 categoryLabel={activeCategoryDef.label}
-                className="w-full border-0 shadow-none p-0 bg-transparent"
+                className="w-full max-w-none rounded-none border-0 bg-transparent p-0 shadow-none"
               />
             </div>
           ) : (
@@ -305,25 +304,27 @@ export const HierarchicalFilterDropdown = memo(function HierarchicalFilterDropdo
                         type="button"
                         onClick={() => handleCategoryClick(cat.id)}
                         className={cn(
-                          "w-full px-3 py-2 text-left flex items-center justify-between text-xs transition-colors cursor-pointer select-none",
+                          "flex min-h-10 w-full items-center justify-between gap-2 px-3 py-2 text-left text-sm leading-5 transition-colors cursor-pointer select-none",
                           isActive
-                            ? "bg-primary/10 text-primary font-semibold"
-                            : "text-foreground hover:bg-accent"
+                            ? "bg-primary/10 text-primary font-medium"
+                            : isCatSelected
+                              ? "bg-primary/5 font-medium text-foreground"
+                              : "text-foreground hover:bg-accent"
                         )}
                         aria-expanded={isActive}
                       >
-                        <div className="flex items-center gap-1.5 min-w-0">
+                        <div className="flex min-w-0 items-center gap-2">
                           <span className="truncate">{$ui(cat.label)}</span>
                           {cat.count !== undefined && cat.count > 0 && (
-                            <span className="px-1.5 py-0.2 bg-primary text-primary-foreground text-[10px] font-bold rounded-full leading-none shrink-0">
+                            <span className="inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-primary px-1.5 text-[11px] font-semibold leading-none text-primary-foreground">
                               {cat.count}
                             </span>
                           )}
                         </div>
                         <i
                           className={cn(
-                            "ri-arrow-right-s-line text-xs transition-colors shrink-0 ml-1.5",
-                            isActive ? "text-primary font-bold" : "text-muted-foreground"
+                            "ri-arrow-right-s-line shrink-0 text-base transition-colors",
+                            isActive ? "text-primary" : "text-muted-foreground"
                           )}
                         />
                       </button>
@@ -335,10 +336,10 @@ export const HierarchicalFilterDropdown = memo(function HierarchicalFilterDropdo
                           onMouseEnter={handleSubmenuMouseEnter}
                           onMouseLeave={handleSubmenuMouseLeave}
                           className={cn(
-                            "absolute z-50 text-xs",
+                            "absolute z-50",
                             openSide === "left"
-                              ? "right-full mr-1.5 pr-2 -mr-2"
-                              : "left-full ml-1.5 pl-2 -ml-2"
+                              ? "right-full mr-1 before:absolute before:inset-y-0 before:-right-1 before:w-1 before:content-['']"
+                              : "left-full ml-1 before:absolute before:inset-y-0 before:-left-1 before:w-1 before:content-['']"
                           )}
                           style={{
                             top: topOffset,
@@ -352,7 +353,6 @@ export const HierarchicalFilterDropdown = memo(function HierarchicalFilterDropdo
                             onApply={handleApplyAndClose}
                             onReset={cat.onReset}
                             categoryLabel={cat.label}
-                            className="w-64 bg-card border border-border rounded-lg shadow-xl"
                           />
                         </div>
                       )}
@@ -363,13 +363,13 @@ export const HierarchicalFilterDropdown = memo(function HierarchicalFilterDropdo
 
               {/* Mobile Quick Apply Footer when categories list has pending selections */}
               {isMobile && (hasAnyDraft || hasActiveFilter) && (
-                <div className="mt-1 pt-2 px-2.5 pb-1.5 border-t border-border flex items-center gap-2">
+                <div className="mt-1 flex items-center gap-2 border-t border-border px-3 pb-2 pt-2">
                   <button
                     type="button"
                     onClick={handleApplyAndClose}
-                    className="flex-1 px-3 py-1.5 bg-primary hover:bg-[#1E3066] text-primary-foreground text-xs font-semibold rounded flex items-center justify-center gap-1.5 shadow-2xs transition-colors cursor-pointer"
+                    className="flex h-9 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground shadow-xs transition-colors hover:bg-[#1E3066]"
                   >
-                    <i className="ri-filter-3-fill text-xs" />
+                    <i className="ri-filter-3-fill text-base" />
                     <span>{$ui("Apply")}</span>
                   </button>
                 </div>

@@ -18,7 +18,7 @@ const MONTHS = [
   { value: "12", label: "December" },
 ];
 
-const GENDER_OPTIONS = ["Male", "Female", "Other"];
+const GENDER_OPTIONS = ["Male", "Female"];
 const MARITAL_STATUS_OPTIONS = ["Single", "Married", "Divorced", "Widowed"];
 const NATIONALITY_OPTIONS = [
   "Khmer",

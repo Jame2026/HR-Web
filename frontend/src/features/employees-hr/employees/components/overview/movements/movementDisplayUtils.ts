@@ -96,16 +96,17 @@ export function employeeSnapshotValues(employee?: Partial<Employee> | null): Rec
 
 /**
  * Values to render for an employee on a movement card.
- * Applied/pending/blocked movements keep their own saved snapshot because the system
- * tracks them. Legacy records (application_status null, including Join) never changed
- * the employee row, so the current employee record is shown instead.
+ * A movement is always a historical snapshot: render its own saved new_values and never
+ * borrow today's employee row. Records with no stored snapshot render nothing.
  */
 export function movementDisplayValues(
-  movement: Pick<EmployeeMovement, "new_values" | "application_status">,
-  employee?: Partial<Employee> | null,
+  movement: Pick<EmployeeMovement, "new_values">,
+  _employee?: Partial<Employee> | null,
 ): Record<string, any> {
-  if (movement.application_status) return (movement.new_values || {}) as Record<string, any>;
-  return employeeSnapshotValues(employee);
+  const snapshot = movement.new_values;
+  return snapshot && typeof snapshot === "object" && !Array.isArray(snapshot)
+    ? (snapshot as Record<string, any>)
+    : {};
 }
 
 // Historical fields must come only from the saved snapshot, never today's employee.

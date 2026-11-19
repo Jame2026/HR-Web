@@ -3,7 +3,6 @@ import { memo, useState } from "react";
 import type { LeaveRequest } from "../../types";
 import { LEAVE_TYPE_CONFIG, STATUS_CONFIG } from "../../constants";
 import { LeaveExportMenu } from "../LeaveExportMenu";
-import { LeaveOrgFilterDropdown } from "./LeaveOrgFilterDropdown";
 import { AppIcon } from "@/shared/components/ui/app-icon";
 import { Button } from "@/shared/components/ui/button";
 import { FilterToolbar, filterSelectClassName } from "@/shared/components/ui/filter-toolbar";
@@ -54,10 +53,6 @@ export const LeaveFilterBar = memo(function LeaveFilterBar({
   setDivisionFilter,
   positionFilter,
   setPositionFilter,
-  buOptions,
-  siteOptions,
-  divisions,
-  positions,
   setPage,
   filteredRequests,
   selectedRequests,
@@ -178,23 +173,22 @@ export const LeaveFilterBar = memo(function LeaveFilterBar({
         advancedOpen={showFilters}
         advancedId="leave-request-filters"
         advancedFilters={
-          <LeaveOrgFilterDropdown
-            buFilter={buFilter}
-            setBuFilter={setBuFilter}
-            siteFilter={siteFilter}
-            setSiteFilter={setSiteFilter}
-            divisionFilter={divisionFilter}
-            setDivisionFilter={setDivisionFilter}
-            departmentFilter={departmentFilter}
-            setDepartmentFilter={setDepartmentFilter}
-            positionFilter={positionFilter}
-            setPositionFilter={setPositionFilter}
-            buOptions={buOptions}
-            siteOptions={siteOptions}
-            divisions={divisions}
-            departments={departments}
-            positions={positions}
-          />
+          <select
+            aria-label={$ui("Department")}
+            value={departmentFilter}
+            onChange={(event) => {
+              setDepartmentFilter(event.target.value);
+              setPage(1);
+            }}
+            className={filterSelectClassName}
+          >
+            <option value="all">{$ui("All Departments")}</option>
+            {departments.map((department) => (
+              <option key={department} value={department}>
+                {department}
+              </option>
+            ))}
+          </select>
         }
       />
     </section>

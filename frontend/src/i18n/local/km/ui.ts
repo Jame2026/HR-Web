@@ -2258,6 +2258,7 @@ export default {
   "ui.Role": "តួនាទី",
   "ui.Loading...": "កំពុង​ផ្ទុក...",
   "ui.No active rate items": "មិនមានធាតុអត្រាសកម្មទេ",
+  "ui.No rate items recorded": "មិនមានធាតុអត្រាដែលបានកត់ត្រាទេ",
   "ui.Standard User": "អ្នកប្រើប្រាស់ស្តង់ដារ",
   "ui.Only a Super Admin can change your role, from the Admin Portal.": "មានតែអ្នកគ្រប់គ្រងជាន់ខ្ពស់ប៉ុណ្ណោះដែលអាចផ្លាស់ប្តូរតួនាទីរបស់អ្នកពីវិបផតថលអ្នកគ្រប់គ្រង។",
   "ui.Account Activity": "សកម្មភាពគណនី",
