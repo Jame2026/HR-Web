@@ -209,7 +209,6 @@ export default function ITManagement() {
               onImport={() => {
                 it.openCreateAsset();
               }}
-
             />
             <AssetsTabContent
               assets={it.filteredAssets.filter((a) =>
@@ -238,7 +237,6 @@ export default function ITManagement() {
             onSaveCategories={it.saveCategories}
             assets={it.assets}
             canManage={it.canManage}
-
             onSelectCategory={(categoryName) => {
               it.setAssetSearch(categoryName);
               handleSelectTab("assets");
@@ -256,7 +254,6 @@ export default function ITManagement() {
             assets={it.assets}
             history={it.history}
             canManage={it.canManage}
-
             onReturnAsset={it.handleReturnAsset}
           />
         )}
@@ -264,7 +261,6 @@ export default function ITManagement() {
         {it.tab === "history" && (
           <AssetHistoryTabContent
             history={it.history}
-
           />
         )}
 
