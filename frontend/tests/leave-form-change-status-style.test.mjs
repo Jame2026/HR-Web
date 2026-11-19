@@ -77,8 +77,8 @@ test('leave type starts with a required placeholder and balances require both se
 test('leave fields show placeholders instead of auto-selected values', () => {
   assert.doesNotMatch(datesSection, /getLeaveTypeSlug\(activeLeaveTypes\[0\]\)/);
   assert.match(datesSection, /formData\.leave_type \? "text-foreground" : "text-muted-foreground"/);
-  assert.equal((dateRange.match(/prefillTodayOnFocus=\{false\}/g) || []).length, 2);
-  assert.equal((dateRange.match(/placeholder="DD\/MM\/YYYY"/g) || []).length, 2);
+  assert.doesNotMatch(dateRange, /placeholder="DD\/MM\/YYYY"/);
+  assert.doesNotMatch(dateRange, /prefillTodayOnFocus=\{false\}/);
 });
 
 test('leave period starts on a placeholder option', async () => {

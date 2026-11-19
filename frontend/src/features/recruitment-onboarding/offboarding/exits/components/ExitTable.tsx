@@ -1,5 +1,5 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
-import { memo, useState, useRef, useEffect } from "react";
+import { memo } from "react";
 import type { EmployeeExit } from "../types";
 import { ExitTableRow } from "./ExitTableRow";
 import type { ExitStatusTypeSetting } from "../settings/types";
@@ -34,20 +34,6 @@ export const ExitTable = memo(function ExitTable({
   statusTypes,
 }: ExitTableProps) {
   const $ui = useAppUiText();
-  const [openDropdownId, setOpenDropdownId] = useState<string | null>(null);
-  const actionRef = useRef<HTMLTableCellElement | null>(null);
-
-  useEffect(() => {
-    const handleClickOutside = (e: MouseEvent) => {
-      if (actionRef.current && !actionRef.current.contains(e.target as Node)) {
-        setOpenDropdownId(null);
-      }
-    };
-    if (openDropdownId) {
-      document.addEventListener("mousedown", handleClickOutside);
-    }
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, [openDropdownId]);
 
   if (loading) {
     return (
@@ -108,9 +94,6 @@ export const ExitTable = memo(function ExitTable({
               index={index}
               showSalary={showSalary}
               canManage={canManage}
-              openDropdownId={openDropdownId}
-              actionRef={actionRef}
-              onToggleDropdown={(id) => setOpenDropdownId(openDropdownId === id ? null : id)}
               onView={onView}
               onEdit={onEdit}
               onDelete={onDelete}

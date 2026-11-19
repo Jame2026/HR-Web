@@ -2,6 +2,7 @@ import { uiText as appUiText } from "@/i18n/ui-text";
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { useUiText } from "@/hooks/useUiText";
 import { memo, useState, useMemo, useEffect, useCallback } from "react";
+import { cn } from "@/lib/utils";
 
 export interface FilterOptionItem {
   id: string;
@@ -18,6 +19,7 @@ interface EmployeesFilterFlyoutPanelProps {
   onApply: () => void;
   onReset: () => void;
   categoryLabel?: string;
+  className?: string;
 }
 
 export const EmployeesFilterFlyoutPanel = memo(function EmployeesFilterFlyoutPanel({
@@ -28,6 +30,7 @@ export const EmployeesFilterFlyoutPanel = memo(function EmployeesFilterFlyoutPan
   onApply,
   onReset,
   categoryLabel,
+  className,
 }: EmployeesFilterFlyoutPanelProps) {
   const $ui = useAppUiText();
   const tx = useUiText();
@@ -75,7 +78,7 @@ export const EmployeesFilterFlyoutPanel = memo(function EmployeesFilterFlyoutPan
   }, [isFiltering, onToggleAll, filteredItems, selectedSet, onToggleItem]);
 
   return (
-    <div className="w-64 py-2 px-2.5 flex flex-col bg-white border-r border-border">
+    <div className={cn("w-64 py-2 px-2.5 flex flex-col bg-card", className)}>
       {/* Quick Search inside filter category */}
       <div className="relative mb-2">
         <i className="ri-search-line absolute left-2 top-1/2 -translate-y-1/2 text-muted-foreground text-xs pointer-events-none" />

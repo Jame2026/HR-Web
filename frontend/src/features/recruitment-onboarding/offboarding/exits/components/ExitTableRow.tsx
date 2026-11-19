@@ -12,9 +12,6 @@ interface ExitTableRowProps {
   index: number;
   showSalary?: boolean;
   canManage?: boolean;
-  openDropdownId: string | null;
-  actionRef: React.RefObject<HTMLTableCellElement | null>;
-  onToggleDropdown: (id: string) => void;
   onView: (exit: EmployeeExit) => void;
   onEdit: (exit: EmployeeExit) => void;
   onDelete: (id: string) => void;
@@ -39,9 +36,6 @@ export const ExitTableRow: React.FC<ExitTableRowProps> = ({
   index,
   showSalary = false,
   canManage = false,
-  openDropdownId,
-  actionRef,
-  onToggleDropdown,
   onView,
   onEdit,
   onDelete,
@@ -135,10 +129,7 @@ export const ExitTableRow: React.FC<ExitTableRowProps> = ({
       <td className="py-3.5 px-4"><span className={`inline-block text-xs font-medium px-2.5 py-1 rounded-[2px] ${statusSetting ? "" : statusStyle} leading-tight`} style={statusSetting ? { color: statusSetting.color, backgroundColor: `${statusSetting.color}20` } : undefined}>{$ui(statusLabel)}</span></td>
       <ExitTableRowMenu
         exitItem={ex}
-        isOpen={openDropdownId === ex.id}
-        actionRef={actionRef}
         canManage={canManage}
-        onToggle={onToggleDropdown}
         onView={onView}
         onEdit={onEdit}
         onDelete={onDelete}

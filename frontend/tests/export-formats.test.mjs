@@ -38,6 +38,19 @@ function menu(file) {
     useCallback: fn => fn,
     useMemo: fn => fn(),
   };
+  const renderChildren = ({ children }) => React.createElement(React.Fragment, null, children);
+  const dropdownStub = {
+    DropdownMenu: renderChildren,
+    DropdownMenuTrigger: renderChildren,
+    DropdownMenuContent: renderChildren,
+    DropdownMenuItem: renderChildren,
+    DropdownMenuLabel: renderChildren,
+    DropdownMenuSeparator: renderChildren,
+    DropdownMenuGroup: renderChildren,
+    DropdownMenuPortal: renderChildren,
+    DropdownMenuRadioGroup: renderChildren,
+    DropdownMenuRadioItem: renderChildren,
+  };
   function load(filename) {
     if (cache.has(filename)) return cache.get(filename);
     const exports = {};
@@ -47,6 +60,7 @@ function menu(file) {
     }).outputText;
     const resolve = specifier => {
       if (specifier === 'react') return react;
+      if (specifier === '@/shared/components/ui/dropdown-menu') return dropdownStub;
       if (specifier === '@/hooks/useUiText') return { useUiText: () => text => text };
       if (specifier === '@/i18n/ui-text') return { uiText: text => text };
       if (specifier === '@/i18n/locale') return { getUiLocale: () => 'en-US' };

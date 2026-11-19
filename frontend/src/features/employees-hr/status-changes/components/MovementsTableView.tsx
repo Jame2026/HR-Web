@@ -1,5 +1,5 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
-import React, { useState, useRef, useEffect } from "react";
+import React from "react";
 import type { EmployeeMovement } from "../types";
 import { MovementsTableRow } from "./MovementsTableRow";
 
@@ -66,20 +66,6 @@ export const MovementsTableView: React.FC<MovementsTableViewProps> = ({
   onDeleteMovement,
 }) => {
   const $ui = useAppUiText();
-  const [openDropdownId, setOpenDropdownId] = useState<string | null>(null);
-  const actionRef = useRef<HTMLTableCellElement | null>(null);
-
-  useEffect(() => {
-    const handleClickOutside = (e: MouseEvent) => {
-      if (actionRef.current && !actionRef.current.contains(e.target as Node)) {
-        setOpenDropdownId(null);
-      }
-    };
-    if (openDropdownId) {
-      document.addEventListener("mousedown", handleClickOutside);
-    }
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, [openDropdownId]);
 
   if (movements.length === 0) {
     return (
@@ -130,9 +116,6 @@ export const MovementsTableView: React.FC<MovementsTableViewProps> = ({
               movement={m}
               index={index}
               showSalary={showSalary}
-              openDropdownId={openDropdownId}
-              actionRef={actionRef}
-              onToggleDropdown={(id) => setOpenDropdownId(openDropdownId === id ? null : id)}
               onSelectMovement={onSelectMovement}
               onEditMovement={onEditMovement}
               onDeleteMovement={onDeleteMovement}

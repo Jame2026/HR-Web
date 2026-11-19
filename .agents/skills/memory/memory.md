@@ -1221,6 +1221,13 @@ This is only a snapshot and may already be stale. Do not attribute or revert unr
 - Also repaired two concurrent-edit breaks that blocked compilation: a duplicated `handleOpenCancelModal` declaration in `leave/page.tsx` and a dangling `LeaveBalancesTabContent` / `activeTab === "balances"` block in `LeaveHubView.tsx` (the import and tab type had already been removed), plus dropped the now-unused `isSuperAdmin` prop passed to `LeaveHeader`.
 - Verification: frontend `npm run type-check`, ESLint on the whole leave feature, and production build passed; new style suite 4/4; full `npm test` 304/308 with the same 4 pre-existing unrelated failures. Installed-Chrome Playwright against `vite preview` opened all three flows and measured the section card (16px radius, 24px padding, 14px/700 uppercase `rgb(2,132,199)` heading), the Change Status header bar/Back button (4px radius, 12px/500) and the 44px `min-w-[12.5rem]` footer buttons; a 420px run confirmed the two-step mobile flow with no horizontal overflow. Temporary specs/config/screenshots and the preview server were removed.
 
+### 2026-11-19: Leave form From Date and To Date numeric placeholders and focus prefill restored
+
+- At the user's request, removed the instructional `placeholder="DD/MM/YYYY"` and `prefillTodayOnFocus={false}` overrides from `frontend/src/features/leave-holidays/leave/components/form/LeaveDateRangeFields.tsx`.
+- The fields now adhere to the application-wide date pattern (`getCurrentDmyDatePlaceholder()` numeric date placeholder, e.g. `19/11/2026`). On click/focus, `DatePickerDMY` templates the current local date into the input and highlights the day segment for direct editing.
+- Updated `frontend/tests/leave-form-change-status-style.test.mjs` and added `LeaveDateRangeFields.tsx` to `frontend/tests/date-placeholder-format.test.mjs`.
+- Verification passed: 10/10 tests in `leave-form-change-status-style.test.mjs` and `date-placeholder-format.test.mjs`; `npm --prefix frontend run type-check` (tsc exited 0); and focused ESLint on `LeaveDateRangeFields.tsx` passed with 0 errors/warnings.
+
 ## Outstanding Issues and Blockers
 
 0. **Prisma migration history is unusable**: the remote DB records only 3 applied migrations against 108 tables and carries a stale failed `20260714164352_initial_schema` row, so `prisma migrate deploy` aborts with `P3009`. New migrations must currently be applied via `prisma db execute` + `prisma migrate resolve --applied`. Fix by baselining `_prisma_migrations` before relying on deploy in CI.

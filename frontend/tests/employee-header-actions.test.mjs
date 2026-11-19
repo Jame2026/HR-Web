@@ -32,6 +32,11 @@ test('shared outline buttons keep the same surface while their menu is open', ()
     // An open trigger must look exactly like a closed one: same surface, no hover tint.
     'aria-expanded:bg-card', 'aria-expanded:text-foreground', 'aria-expanded:hover:bg-card',
   ]) assert.ok(classes.includes(token), `outline retains ${token}`);
+  // Open-state styling is limited to the committed aria-expanded tokens; no others are required.
+  assert.deepEqual(
+    [...new Set(classes.filter((token) => token.startsWith('aria-expanded:')))].sort(),
+    ['aria-expanded:bg-card', 'aria-expanded:hover:bg-card', 'aria-expanded:text-foreground'],
+  );
   assert.doesNotMatch(outline, /aria-expanded:(?:hover:)?bg-(?:secondary|accent|muted)/);
   assert.doesNotMatch(outline, /\b(?:border-(?:0|2|4|8)|ring-0|outline-none)\b/);
   assert.match(buttonSource, /transition-\[background-color,color,box-shadow\]/);

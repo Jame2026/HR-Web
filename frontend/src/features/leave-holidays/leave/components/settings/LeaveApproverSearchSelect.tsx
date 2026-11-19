@@ -1,5 +1,6 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
-import { useState, useRef, useEffect, useMemo } from "react";
+import { useState, useRef, useMemo } from "react";
+import { Popover, PopoverAnchor, PopoverContent } from "@/shared/components/ui/popover";
 import type { Employee } from "../../types";
 import { getLeaveEmployeeName, getLeaveEmployeeInitials } from "../../utils/leaveDisplayUtils";
 
@@ -16,17 +17,8 @@ export function LeaveApproverSearchSelect({
   const [isOpen, setIsOpen] = useState(false);
   const [search, setSearch] = useState("");
   const containerRef = useRef<HTMLDivElement>(null);
+  const searchBarRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    const handleClickOutside = (e: MouseEvent) => {
-      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
-        setIsOpen(false);
-      }
-    };
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, []);
 
   // Filter out super admin accounts from selection
   const cleanEmployees = useMemo(() => {
@@ -67,8 +59,10 @@ export function LeaveApproverSearchSelect({
 
   return (
     <div className="relative z-30 pt-1" ref={containerRef}>
-      {/* Search Input Bar */}
-      <div className="relative flex items-center">
+      <Popover open={isOpen} onOpenChange={setIsOpen} modal={false}>
+        {/* Search Input Bar */}
+        <PopoverAnchor asChild>
+          <div className="relative flex items-center" ref={searchBarRef}>
         <div className="absolute left-3.5 top-1/2 -translate-y-1/2 flex items-center pointer-events-none text-muted-foreground">
           <i className="ri-search-line text-sm" />
         </div>
@@ -117,11 +111,24 @@ export function LeaveApproverSearchSelect({
             />
           </button>
         </div>
-      </div>
+        </div>
+        </PopoverAnchor>
 
-      {/* Floating Dropdown Popover */}
-      {isOpen && (
-        <div className="absolute left-0 right-0 top-full mt-2 bg-white border border-border rounded-2xl shadow-xl z-50 overflow-hidden animate-in fade-in-50 zoom-in-95 duration-100">
+        {/* Anchored Dropdown Popover */}
+        <PopoverContent
+          align="start"
+          sideOffset={8}
+          collisionPadding={8}
+          avoidCollisions
+          data-motion="none"
+          onOpenAutoFocus={(event) => event.preventDefault()}
+          onPointerDownOutside={(event) => {
+            if (searchBarRef.current?.contains(event.detail.originalEvent.target as Node)) {
+              event.preventDefault();
+            }
+          }}
+          className="w-[var(--radix-popper-anchor-width)] bg-white border border-border rounded-2xl shadow-xl z-50 p-0 overflow-hidden"
+        >
           {/* Header pill */}
           <div className="px-3.5 py-2 bg-muted border-b border-border flex items-center justify-between text-[11px] text-muted-foreground font-semibold">
             <span>
@@ -196,8 +203,8 @@ export function LeaveApproverSearchSelect({
               })
             )}
           </div>
-        </div>
-      )}
+        </PopoverContent>
+      </Popover>
     </div>
   );
 }

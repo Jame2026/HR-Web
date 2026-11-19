@@ -17,6 +17,7 @@ const dateFieldSources = [
   'features/employees-hr/employees/components/add-employee/org/OrgContractInfoSection.tsx',
   'features/employees-hr/employees/components/profile/basic-info/ProfileHiringTermsFields.tsx',
   'features/it-assets-tools/it/components/modals/AssetModalFormFields.tsx',
+  'features/leave-holidays/leave/components/form/LeaveDateRangeFields.tsx',
   'features/recruitment-onboarding/recruitment/components/candidate-detail/EvaluationCandidateOfferDetails.tsx',
   'features/employees-hr/employees/components/add-employee/personal/PersonalAchievementRow.tsx',
 ].map(readSource).join('\n');

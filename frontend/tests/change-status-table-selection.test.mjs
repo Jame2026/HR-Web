@@ -33,6 +33,26 @@ test("change-status page does not expose bulk selection actions", async () => {
   assert.match(page, /onDeleteMovement=\{handleDelete\}/);
 });
 
+test("change-status row menu uses the shared dropdown primitives", async () => {
+  const [table, row, rowMenu] = await Promise.all([
+    readFeatureFile("components/MovementsTableView.tsx"),
+    readFeatureFile("components/MovementsTableRow.tsx"),
+    readFeatureFile("components/MovementsTableRowMenu.tsx"),
+  ]);
+
+  assert.match(rowMenu, /from "@\/shared\/components\/ui\/dropdown-menu"/);
+  assert.match(rowMenu, /<DropdownMenu>/);
+  assert.match(rowMenu, /<DropdownMenuTrigger asChild>/);
+  assert.match(rowMenu, /<DropdownMenuContent align="end"/);
+  assert.match(rowMenu, /<DropdownMenuItem/);
+  assert.match(rowMenu, /aria-label=\{\$ui\("Actions for \{\{name\}\}"/);
+  assert.match(rowMenu, /data-\[state=open\]:bg-\[#2990ea\]/);
+  assert.doesNotMatch(rowMenu, /\bisOpen\b|\bactionRef\b|\bonToggle\b/);
+
+  assert.doesNotMatch(table, /openDropdownId|actionRef|onToggleDropdown|mousedown/);
+  assert.doesNotMatch(row, /openDropdownId|actionRef|onToggleDropdown|mousedown/);
+});
+
 test("change-status table uses the larger readable layout", async () => {
   const [table, row, rowMenu] = await Promise.all([
     readFeatureFile("components/MovementsTableView.tsx"),

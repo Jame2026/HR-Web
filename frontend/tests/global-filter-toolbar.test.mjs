@@ -11,6 +11,13 @@ const outlineTrigger = (source, state) => {
   assert.match(triggers[0], /size="sm"/);
   return triggers[0];
 };
+const dropdownTrigger = source => {
+  const trigger = source.match(/<DropdownMenuTrigger asChild>\s*<Button\b[\s\S]*?<\/Button>/)?.[0];
+  assert.ok(trigger, 'DropdownMenuTrigger asChild wraps the shared Button');
+  assert.match(trigger, /variant=["']outline["']/);
+  assert.match(trigger, /size="sm"/);
+  return trigger;
+};
 const [toolbar, employeeFilters, movementFilters, employeeExport, movementExport, movementDate] = await Promise.all([
   read('../src/shared/components/ui/filter-toolbar.tsx'),
   read('../src/features/employees-hr/employees/components/EmployeesFilterBar.tsx'),
@@ -43,15 +50,19 @@ test('employee and change-status selects use the same global focus and sizing st
   assert.match(movementFilters, /className=\{filterSelectClassName\}/);
 });
 
-test('employee and change-status export triggers use the shared global button', () => {
+test('employee and change-status export triggers use the shared global dropdown', () => {
   for (const source of [employeeExport, movementExport]) {
     assert.match(source, /import \{ Button \} from "@\/shared\/components\/ui\/button"/);
-    const trigger = outlineTrigger(source, 'open');
+    assert.match(source, /import \{[^}]*DropdownMenu[^}]*\} from "@\/shared\/components\/ui\/dropdown-menu"/);
+    const trigger = dropdownTrigger(source);
     assert.match(trigger, /aria-haspopup="menu"/);
-    assert.match(trigger, /onClick=\{\(\) => setOpen\(\(prev\) => !prev\)\}/);
+    assert.match(trigger, /group/);
+    assert.match(trigger, /group-data-\[state=open\]:rotate-180/);
+    assert.match(source, /<DropdownMenuContent\b[^>]*align="end"/);
+    assert.doesNotMatch(source, /setOpen|menuRef|document\.addEventListener/);
   }
-  assert.match(outlineTrigger(employeeExport, 'open'), /disabled=\{disabled \|\| employees\.length === 0\}/);
-  assert.match(outlineTrigger(movementExport, 'open'), /disabled=\{disabled\}/);
+  assert.match(dropdownTrigger(employeeExport), /disabled=\{disabled \|\| employees\.length === 0\}/);
+  assert.match(dropdownTrigger(movementExport), /disabled=\{disabled\}/);
 });
 
 test('employee, change-status and leave filter toggles keep an outline in both states', async () => {
@@ -67,18 +78,18 @@ test('employee, change-status and leave filter toggles keep an outline in both s
   }
 });
 
-test('employee, change-status and leave export and row panels open without fade or scale', async () => {
+test('employee, change-status and leave export panels use shared dropdown content without fade or scale', async () => {
   const panels = [
     ['employee export', employeeExport],
     ['movement export', movementExport],
     ['leave export', await read('../src/features/leave-holidays/leave/components/LeaveExportMenu.tsx')],
-    ['movement row', await read('../src/features/employees-hr/status-changes/components/MovementsTableRowMenu.tsx')],
-    ['leave row', await read('../src/features/leave-holidays/leave/components/requests/LeaveRowActionsDropdown.tsx')],
   ];
   for (const [name, source] of panels) {
-    const classes = source.match(/className="(absolute [^"]+)"/)?.[1];
-    assert.ok(classes, `${name} panel remains positioned`);
+    assert.match(source, /<DropdownMenuContent\b/, `${name} uses the shared content`);
+    const classes = source.match(/<DropdownMenuContent\b[^>]*className="([^"]+)"/)?.[1];
+    assert.ok(classes, `${name} content carries visual classes`);
     assert.doesNotMatch(classes, /\b(?:animate-in|fade-in|zoom-in|scale-|duration-100)/, name);
+    assert.doesNotMatch(source, /document\.addEventListener/, `${name} drops the custom listener`);
   }
 });
 
@@ -139,11 +150,13 @@ test('leave header actions use the employee global buttons', async () => {
   assert.doesNotMatch(leaveHub, /onOpenLeaveDeductions/);
   assert.match(leaveHeader, /variant="outline" size="icon" aria-label=\{\$ui\("Leave settings"\)\}/);
   assert.match(leaveHeader, /<AppIcon className="ri-more-line" \/>/);
-  const trigger = outlineTrigger(leaveExport, 'open');
+  const trigger = dropdownTrigger(leaveExport);
   assert.match(trigger, /disabled=\{disabled \|\| targets\.length === 0\}/);
   assert.match(leaveExport, /const targets = \(selectedRequests && selectedRequests\.length > 0\) \? selectedRequests : filteredRequests/);
   assert.match(trigger, /aria-haspopup="menu"/);
-  assert.match(trigger, /onClick=\{\(\) => setOpen\(\(prev\) => !prev\)\}/);
+  assert.match(trigger, /group-data-\[state=open\]:rotate-180/);
+  assert.match(leaveExport, /<DropdownMenuContent\b[^>]*align="end"/);
+  assert.doesNotMatch(leaveExport, /setOpen|menuRef|document\.addEventListener/);
   assert.doesNotMatch(leaveExport, /size\?: "default" \| "compact"/);
 });
 

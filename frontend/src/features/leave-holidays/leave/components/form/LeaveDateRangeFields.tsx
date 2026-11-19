@@ -40,8 +40,6 @@ export function LeaveDateRangeFields({
             required
             value={formData.start_date}
             onChange={handleStartDateChange}
-            placeholder="DD/MM/YYYY"
-            prefillTodayOnFocus={false}
             className={inputClassName}
           />
         </div>
@@ -53,8 +51,6 @@ export function LeaveDateRangeFields({
             required
             value={formData.end_date}
             onChange={(iso) => setFormData((prev) => ({ ...prev, end_date: iso }))}
-            placeholder="DD/MM/YYYY"
-            prefillTodayOnFocus={false}
             className={inputClassName}
           />
         </div>

@@ -10,9 +10,6 @@ interface MovementsTableRowProps {
   movement: EmployeeMovement;
   index: number;
   showSalary?: boolean;
-  openDropdownId: string | null;
-  actionRef: React.RefObject<HTMLTableCellElement | null>;
-  onToggleDropdown: (id: string) => void;
   onSelectMovement: (m: EmployeeMovement) => void;
   onEditMovement?: (m: EmployeeMovement) => void;
   onDeleteMovement?: (m: EmployeeMovement) => void;
@@ -42,9 +39,6 @@ export const MovementsTableRow: React.FC<MovementsTableRowProps> = ({
   movement: m,
   index,
   showSalary = false,
-  openDropdownId,
-  actionRef,
-  onToggleDropdown,
   onSelectMovement,
   onEditMovement,
   onDeleteMovement,
@@ -145,9 +139,6 @@ export const MovementsTableRow: React.FC<MovementsTableRowProps> = ({
 
       <MovementsTableRowMenu
         movement={m}
-        isOpen={openDropdownId === m.id}
-        actionRef={actionRef}
-        onToggle={onToggleDropdown}
         onSelect={onSelectMovement}
         onEdit={onEditMovement}
         onDelete={onDeleteMovement}

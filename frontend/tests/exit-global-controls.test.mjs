@@ -32,22 +32,21 @@ test('Exit filters and export use the shared global styles', () => {
   assert.match(filters, /<FilterToolbar/);
   assert.match(filters, /filterSelectClassName/);
   assert.equal((filters.match(/className=\{filterSelectClassName\}/g) || []).length, 2);
-  const trigger = (filters.match(/<Button\b[\s\S]*?<\/Button>/g) || [])
-    .find(button => button.includes('aria-expanded={showExport}'));
-  assert.ok(trigger, 'export trigger exposes showExport');
+  assert.match(filters, /import \{[^}]*DropdownMenu[^}]*\} from "@\/shared\/components\/ui\/dropdown-menu"/);
+  const trigger = filters.match(/<DropdownMenuTrigger asChild>\s*<Button\b[\s\S]*?<\/Button>/)?.[0];
+  assert.ok(trigger, 'export trigger is wrapped by DropdownMenuTrigger');
   assert.match(trigger, /variant="outline"/);
   assert.match(trigger, /aria-haspopup="menu"/);
-  assert.match(trigger, /aria-controls="exit-export-menu"/);
-  assert.match(trigger, /onClick=\{\(\) => setShowExport\(\(open\) => !open\)\}/);
+  assert.match(trigger, /group-data-\[state=open\]:rotate-180/);
+  assert.match(filters, /<DropdownMenuContent align="end" sideOffset=\{8\}/);
+  assert.doesNotMatch(filters, /aria-expanded=\{showExport\}|aria-controls="exit-export-menu"|setShowExport|exportRef/);
 });
 
-test('Exit export and row action panels open without fade or scale', async () => {
-  const rowMenu = await read('../src/features/recruitment-onboarding/offboarding/exits/components/ExitTableRowMenu.tsx');
-  for (const [name, source] of [['export', filters], ['row action', rowMenu]]) {
-    const classes = source.match(/className="(absolute [^"]+)"/)?.[1];
-    assert.ok(classes, `${name} panel remains positioned`);
-    assert.doesNotMatch(classes, /\b(?:animate-in|fade-in|zoom-in|scale-|duration-100)/, name);
-  }
+test('Exit export panel uses the shared dropdown without fade or scale', () => {
+  const classes = filters.match(/<DropdownMenuContent\b[^>]*className="([^"]+)"/)?.[1];
+  assert.ok(classes, 'export panel remains styled');
+  assert.doesNotMatch(classes, /\b(?:animate-in|fade-in|zoom-in|scale-|duration-100)/);
+  assert.doesNotMatch(filters, /document\.addEventListener/);
 });
 
 test('Exit records match the Change Status table sizing', () => {
