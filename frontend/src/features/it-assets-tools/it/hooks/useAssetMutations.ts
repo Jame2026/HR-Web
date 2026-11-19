@@ -40,11 +40,7 @@ export function useAssetMutations({
     if (!canManage || mutationPending.current) return false;
     mutationPending.current = true;
     try {
-      if (asset.asset_tag) {
-        await api.post("/it/assets/assign-by-tags", { employee_id: employeeId, asset_tags: [asset.asset_tag] });
-      } else {
-        await api.put(`/it/assets/${encodeURIComponent(asset.id)}`, { employee_id: employeeId, status: "active" });
-      }
+      await api.put(`/it/assets/${encodeURIComponent(asset.id)}`, { employee_id: employeeId, status: "active" });
       toast(appUiText("Asset Assigned"), asset.name, "success");
       await loadData();
       return true;

@@ -55,7 +55,7 @@ export const AssetsFilterBar = memo(function AssetsFilterBar({
         {/* Search Bar matching Screenshot 1 */}
         <form
           onSubmit={handleSearchSubmit}
-          className="flex items-center rounded-sm border border-input focus-within:border-primary bg-white overflow-hidden shadow-none max-w-xs w-full transition-colors h-8"
+          className="flex items-center rounded-sm border border-input focus-within:border-primary bg-white overflow-hidden shadow-none max-w-xs w-full transition-colors asset-search h-10"
         >
           <input
             type="text"

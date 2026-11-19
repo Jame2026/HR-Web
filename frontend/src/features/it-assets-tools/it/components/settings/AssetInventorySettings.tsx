@@ -89,7 +89,7 @@ export const AssetInventorySettings: React.FC<AssetInventorySettingsProps> = mem
         {/* Filter Toolbar */}
         <div className="flex items-center justify-between gap-3">
           {/* Search */}
-          <div className="flex items-center rounded-sm border border-input focus-within:border-primary bg-white overflow-hidden shadow-none max-w-xs w-full transition-colors h-8">
+          <div className="flex items-center rounded-sm border border-input focus-within:border-primary bg-white overflow-hidden shadow-none max-w-xs w-full transition-colors asset-search h-10">
             <input
               type="text"
               value={searchQuery}

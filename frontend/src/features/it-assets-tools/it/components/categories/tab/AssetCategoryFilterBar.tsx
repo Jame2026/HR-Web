@@ -22,7 +22,7 @@ export const AssetCategoryFilterBar = memo(function AssetCategoryFilterBar({
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">
       {/* Search Box with blue search button attached on right */}
-      <div className="flex rounded-sm overflow-hidden border border-input bg-white max-w-sm w-full shadow-none focus-within:border-primary h-8">
+      <div className="flex rounded-sm overflow-hidden border border-input bg-white max-w-sm w-full shadow-none focus-within:border-primary asset-search h-10">
         <input
           type="text"
           value={searchQuery}
