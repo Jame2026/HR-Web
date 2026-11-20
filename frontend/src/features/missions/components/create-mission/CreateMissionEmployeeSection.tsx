@@ -4,6 +4,7 @@ import { LeaveEmployeeDetailsCard } from "@/features/leave-holidays";
 import type { FullEmployee } from "@/features/attendance-scheduling";
 
 interface CreateMissionEmployeeSectionProps {
+  isWorkingOutside?: boolean;
   isSelfMode: boolean;
   selectedEmpId: string;
   setSelectedEmpId: (id: string) => void;
@@ -25,6 +26,7 @@ interface CreateMissionEmployeeSectionProps {
 }
 
 export const CreateMissionEmployeeSection: React.FC<CreateMissionEmployeeSectionProps> = ({
+  isWorkingOutside = false,
   isSelfMode,
   selectedEmpId,
   setSelectedEmpId,
@@ -46,8 +48,8 @@ export const CreateMissionEmployeeSection: React.FC<CreateMissionEmployeeSection
 }) => {
   const $ui = useAppUiText();
   return (
-    <div className="space-y-4">
-      <h2 className="text-xs font-bold text-[#0284c7] uppercase tracking-wider">{$ui("EMPLOYEE INFO")}</h2>
+    <div className={isWorkingOutside ? "space-y-4 rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xs" : "space-y-4"}>
+      <h2 className={isWorkingOutside ? "mb-5 text-sm font-bold uppercase tracking-wider text-[#0284c7]" : "text-xs font-bold text-[#0284c7] uppercase tracking-wider"}>{$ui("EMPLOYEE INFO")}</h2>
 
       {!isSelfMode && (
         <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">

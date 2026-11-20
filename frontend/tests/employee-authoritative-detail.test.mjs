@@ -435,14 +435,12 @@ test('Joining Info shows the original joining snapshot after a change status rew
   }
 });
 
-test('Joining Info follows the latest applied change status, falling back to the Join record', () => {
+test('Joining Info uses only the current-date-eligible applied status, falling back to Join', () => {
   const source = readFileSync(new URL('../src/features/employees-hr/employees/components/profile/JoiningInfoTab.tsx', import.meta.url), 'utf8');
   assert.match(source, /fetchMovementsByEmployeeId/);
-  // Applied movements are filtered and sorted newest-first; the newest one supplies the values.
-  assert.match(source, /application_status === "applied"/);
-  assert.match(source, /const source = applied\[0\] \?\? records\.find\(isJoin\)/);
+  assert.match(source, /currentMovementId\(records\.filter\(\(record\) => !isJoin\(record\)\)\)/);
+  assert.match(source, /const source = records\.find\(\(record\) => record\.id === currentId\) \?\? records\.find\(isJoin\)/);
   assert.match(source, /joiningSnapshot=\{joiningSnapshot\}/);
-  // The Join record is still excluded from the "latest change" candidates.
   assert.match(source, /const isJoin = \(record: \{ title\?: string \| null \}\)/);
 });
 

@@ -1,3 +1,4 @@
+import { confirmAction } from '@/shared/components/ui/confirmation';
 import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useCallback, useEffect } from "react";
 import { api } from "@/shared/lib/apiClient";
@@ -50,7 +51,7 @@ export function useRoomsManagement({
 
   const deleteRoom = useCallback(
     async (roomId: string, roomName: string) => {
-      if (!confirm(appUiText("Are you sure you want to remove room \"{{value0}}\"?", { value0: (roomName) }))) return false;
+      if (!await confirmAction(appUiText("Are you sure you want to remove room \"{{value0}}\"?", { value0: (roomName) }))) return false;
       try {
         await api.delete(`/hr/meeting-rooms/rooms/${encodeURIComponent(roomId)}`);
         await loadRooms();

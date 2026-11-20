@@ -1,3 +1,4 @@
+import { confirmAction } from '@/shared/components/ui/confirmation';
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { uiText as appUiText } from "@/i18n/ui-text";
 import { memo, useState, useMemo, useCallback, useRef, useEffect } from "react";
@@ -61,8 +62,8 @@ export const RateItemsTab = memo(function RateItemsTab({
     setModalOpen(true);
   }, []);
 
-  const handleDelete = useCallback((id: string, name: string) => {
-    if (window.confirm(appUiText("Delete rate item \"{{value0}}\"?", { value0: (name) }))) {
+  const handleDelete = useCallback(async (id: string, name: string) => {
+    if (await confirmAction(appUiText("Delete rate item \"{{value0}}\"?", { value0: (name) }))) {
       onDelete(id);
     }
   }, [onDelete]);

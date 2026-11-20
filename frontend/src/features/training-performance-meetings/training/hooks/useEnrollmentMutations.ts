@@ -1,3 +1,4 @@
+import { confirmAction } from '@/shared/components/ui/confirmation';
 import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useCallback } from "react";
 import { toast } from "@/components/Toast";
@@ -140,7 +141,7 @@ export function useEnrollmentMutations({
   const deleteEnrollment = useCallback(
     async (enrollment: Enrollment) => {
       if (!canManage) return;
-      if (!confirm(appUiText("Remove this enrollment? It will be moved to the Recycle Bin."))) return;
+      if (!await confirmAction(appUiText("Remove this enrollment? It will be moved to the Recycle Bin."))) return;
       const { error } = await recordTable("training_enrollments")
         .update({ deleted_at: new Date().toISOString() })
         .eq("id", enrollment.id);

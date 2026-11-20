@@ -34,7 +34,12 @@ export const ImportChangeStatusPreview: React.FC<ImportChangeStatusPreviewProps>
       </div>
 
       <div className="border border-border rounded overflow-hidden">
-        <div className="overflow-x-auto max-h-64">
+        <div
+          className="overflow-x-auto max-h-64 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          role="region"
+          aria-label={$ui("Preview & Verify")}
+          tabIndex={0}
+        >
           <table className="w-full text-left border-collapse text-[11px] whitespace-nowrap">
             <thead className="bg-muted sticky top-0 z-10 text-foreground font-semibold border-b border-border">
               <tr>
@@ -54,6 +59,7 @@ export const ImportChangeStatusPreview: React.FC<ImportChangeStatusPreviewProps>
                 <th className="p-2">{$ui("Employee Level")}</th>
                 <th className="p-2">{$ui("Employee Type")}</th>
                 <th className="p-2">{$ui("Supervisor")}</th>
+                <th className="p-2">{$ui("Head of Div. / Depart.")}</th>
                 <th className="p-2">{$ui("Salary")}</th>
                 <th className="p-2">{$ui("Salary After Probation")}</th>
                 <th className="p-2">{$ui("Remark")}</th>
@@ -95,6 +101,7 @@ export const ImportChangeStatusPreview: React.FC<ImportChangeStatusPreviewProps>
                   <td className="p-2">{r.employeeLevel}</td>
                   <td className="p-2">{r.employeeType}</td>
                   <td className="p-2">{r.supervisor}</td>
+                  <td className="p-2">{r.headOfDepartment}</td>
                   <td className="p-2 font-mono">{r.salary}</td>
                   <td className="p-2 font-mono">{r.salaryAfterProbation}</td>
                   <td className="p-2 max-w-[150px] truncate" title={r.remarks}>{r.remarks || "—"}</td>

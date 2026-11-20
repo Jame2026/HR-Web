@@ -1,3 +1,4 @@
+import { confirmAction } from '@/shared/components/ui/confirmation';
 import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useCallback } from "react";
 import { toast } from "@/components/Toast";
@@ -115,7 +116,7 @@ export function useStationeryItemMutations({
   }, [itemForm, editingItem, targetBranch, actorName, actorRole, setItems]);
 
   const handleDeleteItem = useCallback(async (item: StationeryItem) => {
-    if (!window.confirm(appUiText("Are you sure you want to delete {{value0}}?", { value0: (item.name) }))) return;
+    if (!await confirmAction(appUiText("Are you sure you want to delete {{value0}}?", { value0: (item.name) }))) return;
     setItems((prev) => prev.filter((i) => i.id !== item.id));
     toast(appUiText("Item Deleted"), appUiText("{{value0}} has been removed.", { value0: (item.name) }), "info");
     logActivity({

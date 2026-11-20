@@ -1,3 +1,4 @@
+import { confirmAction } from '@/shared/components/ui/confirmation';
 import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useCallback } from "react";
 import { api } from "@/shared/lib/apiClient";
@@ -138,7 +139,7 @@ export function useAttendanceMutations({
       }
     }
 
-    if (!confirm(appUiText("Delete this attendance record? The employee will be able to check in and out again for this working day."))) return;
+    if (!await confirmAction(appUiText("Delete this attendance record? The employee will be able to check in and out again for this working day."))) return;
 
     try {
       await api.delete(`/attendance/records/${id}`);
@@ -161,7 +162,7 @@ export function useAttendanceMutations({
    */
   const handleRebuildBiometric = useCallback(async (employeeId: string, month: string) => {
     if (!employeeId || !month) return;
-    if (!confirm(appUiText("Rebuild attendance from biometric logs for {{value0}}? This will clear machine-derived punch fields for all days in this month that have stored raw logs, then re-replay the punches using the corrected enroll ID. Manually entered records will not be affected.", { value0: (month) }))) return;
+    if (!await confirmAction({ message: appUiText("Rebuild attendance from biometric logs for {{value0}}? This will clear machine-derived punch fields for all days in this month that have stored raw logs, then re-replay the punches using the corrected enroll ID. Manually entered records will not be affected.", { value0: (month) }), style: 'detailed', tone: 'warning', confirmLabel: 'Rebuild' })) return;
 
     try {
       const { daysRebuilt, punchesReplayed } = await api.post<{ daysRebuilt: number; punchesReplayed: number }>(

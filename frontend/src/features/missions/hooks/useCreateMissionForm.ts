@@ -314,11 +314,11 @@ export function useCreateMissionForm() {
       toast(appUiText("Validation"), appUiText("Please select an employee"), "error");
       return;
     }
-    if (!subject.trim()) {
+    if (!isWorkingOutside && !subject.trim()) {
       toast(appUiText("Validation"), appUiText("Please enter Mission Subject"), "error");
       return;
     }
-    if (!detail.trim()) {
+    if (!isWorkingOutside && !detail.trim()) {
       toast(appUiText("Validation"), appUiText("Please enter Mission Detail"), "error");
       return;
     }
@@ -333,19 +333,22 @@ export function useCreateMissionForm() {
 
     setSubmitting(true);
     try {
+      const outsideDate = isWorkingOutside ? formatDateToInput(new Date()) : fromDate;
+      const outsideSubject = isWorkingOutside ? `Working Outside - ${selectedEmpName || finalEmpId}` : subject.trim();
+      const outsideDetail = isWorkingOutside ? `Work site: ${workLocation.address || `${workLocation.latitude}, ${workLocation.longitude}`}` : detail.trim();
       await submitMissionTask({
         userEmail: user?.email,
         selectedEmpId: finalEmpId,
         primaryEmployee: selectedEmployee,
-        selectedOthers,
-        missionType,
-        missionFor,
-        subject: subject.trim(),
-        detail: detail.trim(),
-        remark: remark.trim(),
-        fromDate,
-        toDate,
-        totalDays,
+        selectedOthers: isWorkingOutside ? [] : selectedOthers,
+        missionType: isWorkingOutside ? "Working Outside" : missionType,
+        missionFor: isWorkingOutside ? "daily" : missionFor,
+        subject: outsideSubject,
+        detail: outsideDetail,
+        remark: isWorkingOutside ? "" : remark.trim(),
+        fromDate: outsideDate,
+        toDate: isWorkingOutside ? outsideDate : toDate,
+        totalDays: isWorkingOutside ? 1 : totalDays,
         attachmentFile,
         fromTime,
         toTime,

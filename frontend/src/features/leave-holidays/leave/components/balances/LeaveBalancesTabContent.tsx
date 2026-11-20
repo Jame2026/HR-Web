@@ -4,6 +4,7 @@ import { memo, useState } from "react";
 import type { Employee, LeaveTypePolicy } from "../../types";
 import { LEAVE_TYPE_CONFIG } from "../../constants";
 import { getLeaveEmployeeName, getLeaveEmployeeInitials } from "../../utils/leaveDisplayUtils";
+import { formatEmployeePosition } from "@/shared/lib/employeeName";
 
 interface LeaveBalancesTabContentProps {
   employees: Employee[];
@@ -123,7 +124,7 @@ export const LeaveBalancesTabContent = memo(function LeaveBalancesTabContent({
                         )}
                       </h4>
                       <p className="text-[11px] text-muted-foreground font-medium truncate">
-                        {emp.role || $ui("Staff")}{" "}{$ui("&middot;")}{" "}{emp.department}
+                        {formatEmployeePosition(emp.position || emp.role, emp.employee_level) || $ui("Staff")}{" "}{$ui("&middot;")}{" "}{emp.department}
                       </p>
                     </div>
                   </div>

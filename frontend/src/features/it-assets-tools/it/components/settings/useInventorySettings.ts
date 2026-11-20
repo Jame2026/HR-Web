@@ -1,3 +1,4 @@
+import { confirmAction } from '@/shared/components/ui/confirmation';
 import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useMemo } from "react";
 import type { AssetLocation, AssetConditionItem } from "../../types";
@@ -62,8 +63,8 @@ export function useInventorySettings() {
     setIsModalOpen(true);
   };
 
-  const handleDelete = (id: string) => {
-    if (!window.confirm(appUiText("Are you sure you want to remove this entry?"))) return;
+  const handleDelete = async (id: string) => {
+    if (!await confirmAction(appUiText("Are you sure you want to remove this entry?"))) return;
     if (activeTab === "locations") {
       setLocations((prev) => prev.filter((l) => l.id !== id));
       toast(appUiText("Location Removed"), appUiText("Location deleted successfully."), "success");

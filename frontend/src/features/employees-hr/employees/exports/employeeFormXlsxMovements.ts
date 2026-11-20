@@ -1,4 +1,5 @@
 import type { EmployeeMovement } from "@/features/employees-hr/status-changes/types";
+import { isMovementCurrentEligible } from "../components/overview/movements/movementDisplayUtils";
 
 type MovementCellValue = string | number | boolean | null | undefined;
 
@@ -15,6 +16,20 @@ function orderedMovements(movements: EmployeeMovement[] | null | undefined): Emp
 
 export function findJoinMovement(movements: EmployeeMovement[] | null | undefined): EmployeeMovement | undefined {
   return orderedMovements(movements).find(movement => movement.title?.trim().toLowerCase() === "join");
+}
+
+/**
+ * Snapshot of the current applied change status: effective by today, never Join, pending, blocked,
+ * legacy, or future. This mirrors the profile's Joining Info and its Join-record fallback.
+ */
+export function latestAppliedMovementValues(movements: EmployeeMovement[] | null | undefined): Record<string, MovementCellValue> | undefined {
+  const latest = [...(movements || [])]
+    .filter(movement => movement.title?.trim().toLowerCase() !== "join" && isMovementCurrentEligible(movement))
+    .sort((left, right) =>
+      new Date(right.effective_date || 0).getTime() - new Date(left.effective_date || 0).getTime() ||
+      new Date(right.created_at || 0).getTime() - new Date(left.created_at || 0).getTime()
+    )[0];
+  return latest?.new_values as Record<string, MovementCellValue> | undefined;
 }
 
 export function contractMovementRecords(movements: EmployeeMovement[] | null | undefined): Array<Record<string, MovementCellValue>> {

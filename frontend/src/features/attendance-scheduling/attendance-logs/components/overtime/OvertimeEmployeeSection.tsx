@@ -1,8 +1,8 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import type { Employee } from "../../types";
-import { formatBiometricId } from "@/lib/biometricUtils";
 import { getAttendanceEmployeeName, getAttendanceEmployeeInitials } from "../../utils/employeeNameUtils";
+import { formatEmployeePosition } from "@/shared/lib/employeeName";
 
 interface OvertimeEmployeeSectionProps {
   isEmployeeFixed: boolean;
@@ -52,15 +52,6 @@ export const OvertimeEmployeeSection = memo(function OvertimeEmployeeSection({
                   <p className="font-bold text-foreground">
                     {$ui(getAttendanceEmployeeName(selectedEmployee))}
                   </p>
-                  {selectedEmployee.biometric_user_id && (
-                    <span
-                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-mono font-bold bg-primary/10 text-primary dark:bg-sky-950 dark:text-sky-300 border border-primary/20 shrink-0"
-                      title={$ui("BU Biometric ID: {{value0}}", { value0: (selectedEmployee.biometric_user_id) })}
-                    >
-                      <i className="ri-fingerprint-line text-[10px]" />
-                      {$ui(formatBiometricId(selectedEmployee.biometric_user_id, selectedEmployee.branches?.name))}
-                    </span>
-                  )}
                 </div>
                 <p className="text-[11px] font-normal text-muted-foreground mt-0.5">
                   {selectedEmployee.department || $ui("Staff")} {selectedEmployee.branches?.name ? $ui("• {{value0}}", { value0: (selectedEmployee.branches.name) }) : ""}
@@ -81,18 +72,10 @@ export const OvertimeEmployeeSection = memo(function OvertimeEmployeeSection({
               <div className="flex items-center gap-2 min-w-0 flex-1 mr-2">
                 <span className={selectedEmployee ? "font-bold text-foreground truncate" : "text-muted-foreground"}>
                   {selectedEmployee
-                    ? $ui("{{value0}} — {{value1}}", { value0: (getAttendanceEmployeeName(selectedEmployee)), value1: (selectedEmployee.role || selectedEmployee.department || "Staff") })
+                    ? $ui("{{value0}} — {{value1}}", { value0: (getAttendanceEmployeeName(selectedEmployee)), value1: (formatEmployeePosition(selectedEmployee.position || selectedEmployee.role, selectedEmployee.employee_level) || selectedEmployee.department || "Staff") })
                     : $ui("Search & Select Employee...")}
                 </span>
-                {selectedEmployee?.biometric_user_id ? (
-                  <span
-                    className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-mono font-bold bg-primary/10 text-primary dark:bg-sky-950 dark:text-sky-300 border border-primary/20 shrink-0"
-                  >
-                    <i className="ri-fingerprint-line text-[10px]" />
-                    {$ui(formatBiometricId(selectedEmployee.biometric_user_id, selectedEmployee.branches?.name))}
-                  </span>
-                ) : null}
-                {!selectedEmployee?.biometric_user_id && selectedEmployee?.branches?.name && (
+                {selectedEmployee?.branches?.name && (
                   <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-primary/10 text-primary dark:bg-sky-950 dark:text-sky-300 hidden sm:inline">
                     {selectedEmployee.branches.name}
                   </span>
@@ -133,32 +116,19 @@ export const OvertimeEmployeeSection = memo(function OvertimeEmployeeSection({
                             <p className="font-bold text-foreground">
                               {$ui(getAttendanceEmployeeName(emp))}
                             </p>
-                            {emp.biometric_user_id && (
-                              <span
-                                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-mono font-bold bg-primary/10 text-primary dark:bg-sky-950 dark:text-sky-300 border border-primary/20 shrink-0"
-                                title={$ui("BU Biometric ID: {{value0}}", { value0: (emp.biometric_user_id) })}
-                              >
-                                <i className="ri-fingerprint-line text-[10px]" />
-                                {$ui(formatBiometricId(emp.biometric_user_id, emp.branches?.name))}
-                              </span>
-                            )}
                           </div>
                           <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
                             <span className="text-[10px] text-muted-foreground">
-                              {emp.department || $ui("No Department")} • {emp.role || $ui("Staff")}
+                              {emp.department || $ui("No Department")} • {formatEmployeePosition(emp.position || emp.role, emp.employee_level) || $ui("Staff")}
                             </span>
-                            {emp.branches?.name && !emp.biometric_user_id && (
+                            {emp.branches?.name && (
                               <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-primary/10 text-primary dark:bg-sky-950/70 dark:text-sky-400">
                                 {emp.branches.name}
                               </span>
                             )}
                           </div>
                         </div>
-                        {!emp.biometric_user_id && (
-                          <span className="text-[10px] font-mono font-bold text-muted-foreground shrink-0 ml-2">
-                            {emp.employee_code || emp.id.slice(0, 6)}
-                          </span>
-                        )}
+                        {emp.id === selectedEmployee?.id && <i className="ri-check-line text-primary text-sm shrink-0" />}
                       </button>
                     ))
                   )}

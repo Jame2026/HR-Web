@@ -18,6 +18,7 @@ export interface ParsedMovementRow {
   employeeLevel: string;
   employeeType: string;
   supervisor: string;
+  headOfDepartment: string;
   salary: string;
   salaryNum?: number;
   salaryAfterProbation: string;
@@ -159,10 +160,11 @@ export function parseMovementRows(
     const employeeLevelRaw = getVal(12, "employeelevel", "employee_level", "level");
     const employeeTypeRaw = getVal(13, "employeetype", "employee_type", "employmenttype");
     const supervisorRaw = getVal(14, "supervisor", "linemanager", "manager", "reports_to");
-    const salaryRaw = getVal(15, "salary", "rate", "basicsalary", "amount");
-    const salaryAfterProbRaw = getVal(16, "salaryafterprobation", "salary_after_probation", "afterprobationsalary");
-    const remarkRaw = getVal(17, "remark", "remarks", "reason");
-    const statusRaw = getVal(18, "status") || "Recorded";
+    const headOfDepartmentRaw = getVal(15, "headofdivdepart", "headofdivdepartment", "headofdivisiondepartment", "headofdepartment", "head_of_department", "departmenthead", "divisionhead");
+    const salaryRaw = getVal(16, "salary", "rate", "basicsalary", "amount");
+    const salaryAfterProbRaw = getVal(17, "salaryafterprobation", "salary_after_probation", "afterprobationsalary");
+    const remarkRaw = getVal(18, "remark", "remarks", "reason");
+    const statusRaw = getVal(19, "status") || "Recorded";
 
     const errors: string[] = [];
 
@@ -185,16 +187,29 @@ export function parseMovementRows(
     if (!effectiveDate || effectiveDate === "—") errors.push("Invalid Effective Date");
 
     const movType = mapStatusType(statusTypeRaw);
-    const dedupeKey = `${matched?.id || employeeCodeRaw || employeeNameRaw}_${effectiveDate}_${movType}`.toLowerCase();
+    const isJoin = statusTypeRaw.trim().toLowerCase() === "join";
+    const employeeHistory = matched ? existingMovements.filter(
+      (em) => em.employee_id === matched.id || em.employees?.id === matched.id
+    ) : [];
+    const hasJoin = employeeHistory.some((em) => em.title?.trim().toLowerCase() === "join");
+    const employeeKey = matched?.id || employeeCodeRaw || employeeNameRaw;
+    const dedupeKey = (isJoin
+      ? `${employeeKey}_join`
+      : `${employeeKey}_${effectiveDate}_${movType}`
+    ).toLowerCase();
 
-    const isAlreadyInDb = matched && existingMovements.some(
-      (em) => (em.employee_id === matched.id || em.employees?.id === matched.id) &&
-              em.effective_date === effectiveDate &&
-              (em.movement_type === movType || em.title?.toLowerCase() === statusTypeRaw.toLowerCase())
-    );
+    const isAlreadyInDb = Boolean(matched && (isJoin
+      ? hasJoin
+      : employeeHistory.some(
+        (em) => normalizeDate(em.effective_date) === effectiveDate &&
+                (em.movement_type === movType || em.title?.toLowerCase() === statusTypeRaw.toLowerCase())
+      )
+    ));
 
     if (isAlreadyInDb) {
       errors.push("Already exists in system");
+    } else if (isJoin && employeeHistory.length > 0) {
+      errors.push("Join history cannot be recreated after other change statuses");
     } else if (seenInBatch.has(dedupeKey)) {
       errors.push("Duplicate entry in file");
     } else {
@@ -226,7 +241,8 @@ export function parseMovementRows(
       contractDate: cleanField(contractDateRaw, "Ongoing"),
       employeeLevel: cleanField(employeeLevelRaw, matched?.employee_level || "—"),
       employeeType: cleanField(employeeTypeRaw, matched?.employment_type || "Full Time"),
-      supervisor: cleanField(supervisorRaw, matched?.supervisor || matched?.line_manager || "Pin Pisey"),
+      supervisor: cleanField(supervisorRaw, matched?.supervisor || matched?.line_manager || "—"),
+      headOfDepartment: cleanField(headOfDepartmentRaw, matched?.head_of_department || "—"),
       salary: salaryNum != null ? `$${salaryNum.toFixed(2)}` : cleanField(salaryRaw, "—"),
       salaryNum,
       salaryAfterProbation: salaryAfterProbNum != null ? `$${salaryAfterProbNum.toFixed(2)}` : cleanField(salaryAfterProbRaw, "—"),

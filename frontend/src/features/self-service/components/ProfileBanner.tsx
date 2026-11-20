@@ -53,9 +53,9 @@ export function ProfileBanner({
   };
 
   return (
-    <div className="self-service-profile rounded-xl border border-border bg-card p-4 text-card-foreground shadow-sm sm:p-5">
+    <div className="self-service-profile text-card-foreground">
       <div className="self-service-profile-layout">
-        <div className="min-w-0">
+        <div className="min-w-0 rounded-xl border border-border bg-card p-5 shadow-sm">
           <div className="flex items-center gap-3">
             <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border bg-muted shadow-xs">
               {avatarSrc && !imgError ? (
@@ -78,7 +78,7 @@ export function ProfileBanner({
           </div>
 
           {(employee.email || employee.phone) && (
-            <div className="mt-4 space-y-2">
+            <div className="mt-4 space-y-2 border-t border-border pt-4">
               {employee.email && (
                 <p className="ui-text-secondary flex items-start gap-2.5">
                   <i aria-hidden="true" className="ri-mail-fill shrink-0" />
@@ -124,30 +124,19 @@ export function ProfileBanner({
           </div>
         </div>
 
-        <div className="self-service-profile-attendance">
-          <div className="space-y-4 rounded-xl bg-accent/40 p-3">
+        <div className="self-service-profile-attendance rounded-xl border border-border bg-card p-5 shadow-sm">
+          <div className="flex h-full flex-col">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
-                <i aria-hidden="true" className="ri-time-line text-sm text-muted-foreground" />
-                {$ui("Attendance")}
-              </p>
+              <div>
+                <p className="flex items-center gap-2 text-sm font-semibold text-foreground"><i aria-hidden="true" className="ri-time-line text-base" />{$ui("Today's Attendance")}</p>
+                <p className="mt-1 text-xs text-muted-foreground">{$ui("Normal attendance overview")}</p>
+              </div>
               <span aria-live="polite" className={`text-[11px] font-medium ${isDayDone && !loading ? "text-emerald-600 dark:text-emerald-400" : "text-muted-foreground"}`}>
                 {isDayDone && !loading && <i aria-hidden="true" className="ri-checkbox-circle-line mr-1" />}
                 {loading ? $ui("Loading...") : isDayDone ? $ui("Shift Completed") : isClockedIn ? $ui("Checked In") : $ui("Not checked in")}
               </span>
             </div>
-            <dl className="grid grid-cols-2 gap-3">
-              <div>
-                <dt className="ui-text-caption">{$ui("Check In")}</dt>
-                <dd className="mt-1 text-xl font-semibold tabular-nums text-foreground">{todayAttendance?.clock_in?.slice(0, 5) || "\u2014"}</dd>
-              </div>
-              <div>
-                <dt className="ui-text-caption">{$ui("Check Out")}</dt>
-                <dd className="mt-1 text-xl font-semibold tabular-nums text-foreground">{todayAttendance?.clock_out?.slice(0, 5) || "\u2014"}</dd>
-              </div>
-            </dl>
-            <div>
-              <hr className="mb-3 border-0 border-t border-border/60" />
+            <div className="pt-5">
               {isDayDone && !loading ? (
                 <div role="status" className="flex min-h-11 items-center justify-center gap-2 rounded-lg bg-emerald-50 px-3 py-3 text-sm font-medium text-emerald-600 dark:bg-emerald-950/50 dark:text-emerald-400">
                   <i aria-hidden="true" className="ri-checkbox-circle-fill text-lg" />
@@ -168,7 +157,17 @@ export function ProfileBanner({
                 </Button>
               )}
             </div>
-            {reasonForm}
+            {reasonForm && <div className="mt-4">{reasonForm}</div>}
+            <dl className="mt-5 grid grid-cols-2 gap-3">
+              <div className="min-w-0 rounded-lg border border-border p-3">
+                <dt className="ui-text-caption">{$ui("Check In")}</dt>
+                <dd className="mt-1 text-xl font-semibold tabular-nums text-foreground">{todayAttendance?.clock_in?.slice(0, 5) || "\u2014"}</dd>
+              </div>
+              <div className="min-w-0 rounded-lg border border-border p-3">
+                <dt className="ui-text-caption">{$ui("Check Out")}</dt>
+                <dd className="mt-1 text-xl font-semibold tabular-nums text-foreground">{todayAttendance?.clock_out?.slice(0, 5) || "\u2014"}</dd>
+              </div>
+            </dl>
           </div>
         </div>
       </div>

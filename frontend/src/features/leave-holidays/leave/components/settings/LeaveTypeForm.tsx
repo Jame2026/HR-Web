@@ -4,6 +4,7 @@ import type { LeaveTypeSetting } from "../../services/leaveSettingsService";
 import { LeaveTypeInfoSection } from "./LeaveTypeInfoSection";
 import { LeaveTypeConditionSection } from "./LeaveTypeConditionSection";
 import { LeaveTypeContractRulesSection } from "./LeaveTypeContractRulesSection";
+import { LeaveFormShell } from "../form/LeaveFormShell";
 import { Button } from "@/shared/components/ui/button";
 import { AppIcon } from "@/shared/components/ui/app-icon";
 
@@ -64,81 +65,67 @@ export const LeaveTypeForm: React.FC<LeaveTypeFormProps> = ({
   };
 
   return (
-    <div className="w-full space-y-6 font-sans">
-      <div className="flex items-center justify-between pb-3 border-b border-border">
-        <div>
-          <h1 className="text-xl sm:text-2xl font-normal text-foreground tracking-tight">
-            {initialData ? $ui("Edit Leave Type") : $ui("Create Leave Type")}
-          </h1>
-          <p className="text-xs text-muted-foreground mt-0.5">{$ui("Configure rules, eligible contracts, and entitlement balance policies.")}</p>
-        </div>
+    <LeaveFormShell
+      title={initialData ? "Edit Leave Type" : "Create Leave Type"}
+      onBack={onBack}
+      onSubmit={handleSubmit}
+      isSuperAdmin={false}
+    >
+      <LeaveTypeInfoSection
+        periodType={periodType}
+        setPeriodType={setPeriodType}
+        code={code}
+        setCode={setCode}
+        name={name}
+        setName={setName}
+        rate={rate}
+        setRate={setRate}
+        allowCompensatory={allowCompensatory}
+        setAllowCompensatory={setAllowCompensatory}
+        isUnpaid={isUnpaid}
+        setIsUnpaid={setIsUnpaid}
+      />
+
+      <LeaveTypeConditionSection
+        eligibleFor={eligibleFor}
+        setEligibleFor={setEligibleFor}
+      />
+
+      <LeaveTypeContractRulesSection
+        excludedContractTypes={excludedContractTypes}
+        setExcludedContractTypes={setExcludedContractTypes}
+        requestInAdvance={requestInAdvance}
+        setRequestInAdvance={setRequestInAdvance}
+        requireAttachment={requireAttachment}
+        setRequireAttachment={setRequireAttachment}
+      />
+
+      <div className="flex flex-wrap items-center gap-3 border-t border-border pt-3">
+        <Button
+          type="submit"
+          disabled={saving}
+          size="lg"
+          className="min-w-[12.5rem] px-6 text-sm font-semibold shadow-sm"
+        >
+          {saving ? (
+            <AppIcon className="ri-loader-4-line animate-spin size-4" />
+          ) : (
+            <AppIcon className="ri-save-3-line size-4" />
+          )}
+          <span>{$ui(saving ? "Saving..." : "Save")}</span>
+        </Button>
         <Button
           type="button"
           variant="outline"
+          size="lg"
           onClick={onBack}
+          disabled={saving}
+          className="min-w-[12.5rem] bg-muted px-6 text-sm font-semibold shadow-sm hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700"
         >
-          <AppIcon className="ri-arrow-left-line size-4" />
-          <span>{$ui("Back")}</span>
+          <AppIcon className="ri-close-line size-4" />
+          <span>{$ui("Discard")}</span>
         </Button>
       </div>
-
-      <form onSubmit={handleSubmit} className="space-y-6">
-        <LeaveTypeInfoSection
-          periodType={periodType}
-          setPeriodType={setPeriodType}
-          code={code}
-          setCode={setCode}
-          name={name}
-          setName={setName}
-          rate={rate}
-          setRate={setRate}
-          allowCompensatory={allowCompensatory}
-          setAllowCompensatory={setAllowCompensatory}
-          isUnpaid={isUnpaid}
-          setIsUnpaid={setIsUnpaid}
-        />
-
-        <LeaveTypeConditionSection
-          eligibleFor={eligibleFor}
-          setEligibleFor={setEligibleFor}
-        />
-
-        <LeaveTypeContractRulesSection
-          excludedContractTypes={excludedContractTypes}
-          setExcludedContractTypes={setExcludedContractTypes}
-          requestInAdvance={requestInAdvance}
-          setRequestInAdvance={setRequestInAdvance}
-          requireAttachment={requireAttachment}
-          setRequireAttachment={setRequireAttachment}
-        />
-
-        <div className="pt-4 border-t border-border flex flex-wrap items-center gap-3">
-          <Button
-            type="submit"
-            disabled={saving}
-            size="lg"
-            className="min-w-[10rem] px-6 text-xs font-semibold shadow-sm"
-          >
-            {saving ? (
-              <AppIcon className="ri-loader-4-line animate-spin size-4" />
-            ) : (
-              <AppIcon className="ri-save-3-line size-4" />
-            )}
-            <span>{$ui("Save")}</span>
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            size="lg"
-            onClick={onBack}
-            disabled={saving}
-            className="min-w-[10rem] px-6 text-xs font-semibold shadow-sm"
-          >
-            <AppIcon className="ri-close-line size-4" />
-            <span>{$ui("Discard")}</span>
-          </Button>
-        </div>
-      </form>
-    </div>
+    </LeaveFormShell>
   );
 };

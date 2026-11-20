@@ -1,3 +1,4 @@
+import { confirmAction } from '@/shared/components/ui/confirmation';
 import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState } from "react";
 import { ITHeader } from "./components/ITHeader";
@@ -82,7 +83,7 @@ export default function ITManagement() {
 
   const handleBulkDeleteAssets = async () => {
     if (selectedAssetIds.length === 0) return;
-    if (!window.confirm(appUiText("Are you sure you want to delete {{value0}} selected asset(s)?", { value0: (selectedAssetIds.length) }))) return;
+    if (!await confirmAction(appUiText("Are you sure you want to delete {{value0}} selected asset(s)?", { value0: (selectedAssetIds.length) }))) return;
 
     for (const id of selectedAssetIds) {
       const asset = it.assets.find((a) => a.id === id);

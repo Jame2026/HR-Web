@@ -117,6 +117,15 @@ test('create uses one movement POST, server row and scoped full-row notification
   assert.equal(events[0].detail, saved);
 });
 
+test('history-only import preserves its snapshot without changing current employee fields', async () => {
+  const { load, requests } = setup();
+  await load(servicePath + 'movementService.ts').recordEmployeeMovement({
+    employee, form: form({ department: 'Historical' }), applyToEmployee: false,
+  });
+  assert.deepEqual(requests[0].body.employee_changes, {});
+  assert.equal(requests[0].body.new_values.department, 'Historical');
+});
+
 test('POST/PUT and upload errors propagate without fabricated IDs, notifications or secondary writes', async () => {
   for (const mode of ['create', 'edit']) {
     for (const upload of [false, true]) {

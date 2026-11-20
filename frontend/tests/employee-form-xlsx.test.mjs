@@ -362,6 +362,98 @@ test("Joining Info keeps the Join snapshot and Contract Info groups every moveme
   assert.deepEqual(input, original);
 });
 
+test("Joining Info follows the latest applied change status while the joining date stays original", () => {
+  const input = {
+    ...form,
+    id: "employee-applied-1",
+    division: "Current Division",
+    department: "Current Department",
+    position: "Current Position",
+    join_date: "2020-01-01",
+    employee_movements: [
+      {
+        id: "join", employee_id: "employee-applied-1", title: "Join", movement_type: "change_contract",
+        effective_date: "2020-01-01", created_at: "2020-01-01T00:00:00Z", new_values: {
+          join_date: "2020-01-01", division: "Joined Division", department: "Joined Department",
+          bu_full_name: "Joined BU", site: "Joined Site", position: "Joined Position",
+          employment_type: "Joined Type", employee_level: "Joined Level", line_manager: "Joined Manager",
+          head_of_department: "Joined Head", basic_salary: 100, payroll_structure: "Joined Payroll",
+        },
+      },
+      {
+        id: "older", employee_id: "employee-applied-1", title: "Promotion", movement_type: "promote",
+        effective_date: "2023-01-01", created_at: "2023-01-01T00:00:00Z", application_status: "applied",
+        new_values: { department: "Older Department", position: "Older Position" },
+      },
+      {
+        id: "newest", employee_id: "employee-applied-1", title: "Transfer", movement_type: "transfer",
+        effective_date: "2024-06-01", created_at: "2024-06-01T00:00:00Z", application_status: "applied",
+        new_values: {
+          division: "Newest Division", department: "Newest Department", bu_full_name: "Newest BU",
+          site: "Newest Site", position: "Newest Position", employment_type: "Newest Type",
+          employee_level: "Newest Level", line_manager: "Newest Manager", head_of_department: "Newest Head",
+          basic_salary: 750, payroll_structure: "Newest Payroll",
+        },
+      },
+      {
+        id: "future", employee_id: "employee-applied-1", title: "Transfer", movement_type: "transfer",
+        effective_date: "2999-01-01", created_at: "2026-01-01T00:00:00Z", application_status: "applied",
+        new_values: { position: "Future Position", department: "Future Department" },
+      },
+      {
+        id: "pending", employee_id: "employee-applied-1", title: "Salary Adjustment", movement_type: "salary_adjustment",
+        effective_date: "2025-01-01", created_at: "2025-01-01T00:00:00Z", application_status: "pending",
+        new_values: { position: "Pending Position", basic_salary: 9999 },
+      },
+      {
+        id: "blocked", employee_id: "employee-applied-1", title: "Demote", movement_type: "demote",
+        effective_date: "2025-02-01", created_at: "2025-02-01T00:00:00Z", application_status: "blocked",
+        new_values: { position: "Blocked Position" },
+      },
+    ],
+  };
+  const original = structuredClone(input);
+  const [row] = data.getEmployeeFormXlsxRows(input);
+
+  assert.equal(row[76], "2020-01-01", "joining date never moves to a change status");
+  assert.equal(row[77], "Newest Division");
+  assert.equal(row[78], "Newest Department");
+  assert.equal(row[79], "Newest BU");
+  assert.equal(row[80], "Newest Site");
+  assert.equal(row[81], "Newest Position");
+  assert.equal(row[82], "Newest Type");
+  assert.equal(row[83], "Newest Level");
+  assert.equal(row[84], "Newest Manager");
+  assert.equal(row[85], "Newest Head");
+  assert.equal(row[88], 750);
+  assert.equal(row[89], "Newest Payroll");
+  for (const stale of ["Joined Division", "Joined Department", "Joined BU", "Joined Site", "Joined Position", "Future Position", "Future Department", "Pending Position", "Blocked Position", "Older Department", "Current Department"]) {
+    assert.ok(!row.includes(stale), `Joining Info must not show ${stale}`);
+  }
+  assert.deepEqual(input, original);
+});
+
+test("joining date falls back to the latest applied movement only when the Join record has none", () => {
+  const base = { ...form, id: "employee-fallback-1", join_date: undefined, start_date: undefined };
+  const [withJoinDate] = data.getEmployeeFormXlsxRows({
+    ...base,
+    employee_movements: [
+      { id: "join", employee_id: "employee-fallback-1", title: "Join", effective_date: "2020-01-01", created_at: "2020-01-01T00:00:00Z", new_values: {} },
+      { id: "applied", employee_id: "employee-fallback-1", title: "Transfer", effective_date: "2024-06-01", created_at: "2024-06-01T00:00:00Z", application_status: "applied", new_values: { department: "Applied Department" } },
+    ],
+  });
+  assert.equal(withJoinDate[76], "2020-01-01", "the Join record keeps precedence for the joining date");
+
+  const [withoutJoinDate] = data.getEmployeeFormXlsxRows({
+    ...base,
+    employee_movements: [
+      { id: "applied", employee_id: "employee-fallback-1", title: "Transfer", effective_date: "2024-06-01", created_at: "2024-06-01T00:00:00Z", application_status: "applied", new_values: { join_date: "2024-06-01", department: "Applied Department" } },
+    ],
+  });
+  assert.equal(withoutJoinDate[76], "2024-06-01");
+  assert.equal(withoutJoinDate[78], "Applied Department");
+});
+
 test("directory export attaches all movements before building the unchanged workbook", async () => {
   let downloaded;
   const movements = [

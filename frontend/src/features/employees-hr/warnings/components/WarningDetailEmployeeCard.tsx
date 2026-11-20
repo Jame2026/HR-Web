@@ -5,6 +5,7 @@ import { formatDateDMY } from "../utils/formatters";
 import { formatKhmerFullName } from "@/shared/lib/employeeName";
 import { asResult } from "@/shared/api/recordLookups";
 import { fetchEmployeeById } from "@/features/employees-hr/employees/services/employeeLookup";
+import { formatEmployeePosition } from "@/shared/lib/employeeName";
 
 interface WarningDetailEmployeeCardProps {
   record: DisciplinaryRecord;
@@ -34,7 +35,7 @@ export const WarningDetailEmployeeCard = memo(function WarningDetailEmployeeCard
   const avatarUrl = profile?.avatar_url || record.employees?.avatar_url;
   const empCode = profile?.employee_code || profile?.biometric_user_id || record.employees?.employee_id || "3783";
 
-  const rawRole = profile?.position || profile?.role || record.employees?.role || "Staff";
+  const rawRole = formatEmployeePosition(profile?.position || profile?.role, profile?.employee_level) || record.employees?.role || "Staff";
   const designation = rawRole.toLowerCase().startsWith("staff") ? rawRole : `Staff, ${rawRole}`;
 
   const department = profile?.department || profile?.division || record.employees?.department || "General";

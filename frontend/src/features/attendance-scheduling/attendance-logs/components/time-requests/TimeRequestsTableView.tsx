@@ -1,3 +1,4 @@
+import { confirmAction } from '@/shared/components/ui/confirmation';
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useMemo, useEffect } from "react";
@@ -125,7 +126,7 @@ export function TimeRequestsTableView(props: Readonly<TimeRequestsTableViewProps
 
   const handleBulkDelete = async () => {
     const ids = Array.from(selectedIds);
-    if (!onDelete || ids.length === 0 || !confirm(appUiText("Delete {{value0}} selected time request{{value1}}?", { value0: (ids.length), value1: (ids.length === 1 ? "" : "s") }))) return;
+    if (!onDelete || ids.length === 0 || !await confirmAction(appUiText("Delete {{value0}} selected time request{{value1}}?", { value0: (ids.length), value1: (ids.length === 1 ? "" : "s") }))) return;
     setActioningId("bulk-delete");
     try {
       await Promise.all(ids.map((id) => onDelete(id)));

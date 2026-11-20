@@ -13,6 +13,7 @@ interface LeaveFormShellProps {
   formMode?: "self" | "for_employee" | "direct_create";
   isEmbedded?: boolean;
   formScrollRef?: RefObject<HTMLFormElement | null>;
+  title?: string;
 }
 
 export function LeaveFormShell({
@@ -23,6 +24,7 @@ export function LeaveFormShell({
   formMode = "self",
   isEmbedded = false,
   formScrollRef,
+  title,
 }: LeaveFormShellProps) {
   const titleId = useId();
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -68,7 +70,7 @@ export function LeaveFormShell({
     return (
       <div className="w-full pb-6 font-sans">
         <div className="mx-auto w-full overflow-hidden border border-border bg-white shadow-xs sm:my-5 sm:max-w-6xl sm:rounded-2xl">
-          <LeaveFormHeader titleId={titleId} onBack={onBack} isSuperAdmin={isSuperAdmin} formMode={formMode} />
+          <LeaveFormHeader title={title} titleId={titleId} onBack={onBack} isSuperAdmin={isSuperAdmin} formMode={formMode} />
           <form aria-labelledby={titleId} onSubmit={onSubmit} className="w-full space-y-4 px-6 py-4 sm:px-8 sm:py-5">
             {children}
           </form>
@@ -90,7 +92,7 @@ export function LeaveFormShell({
         className={`change-status-form fixed top-[calc(5rem+env(safe-area-inset-top,0px))] bottom-0 right-0 z-30 flex flex-col overflow-hidden border-l border-border bg-white font-display text-xs outline-none ${transitionsOn ? "transition-[left] duration-300 ease-in-out" : ""}`}
         style={{ left: leftOffset }}
       >
-        <LeaveFormHeader titleId={titleId} onBack={onBack} isSuperAdmin={isSuperAdmin} formMode={formMode} />
+        <LeaveFormHeader title={title} titleId={titleId} onBack={onBack} isSuperAdmin={isSuperAdmin} formMode={formMode} />
         <form
           ref={scrollRef}
           aria-labelledby={titleId}

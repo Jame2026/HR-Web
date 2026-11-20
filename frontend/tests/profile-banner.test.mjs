@@ -58,17 +58,25 @@ test('loading and processing disable actions while inline reason content stays b
     assert.equal(buttons[0]['aria-busy'], true);
   }
   const html = render({ reasonForm: React.createElement('form', null, 'Late check-in reason') });
-  assert.ok(html.indexOf('Check In Now') < html.indexOf('Late check-in reason'));
+  const titleIdx = html.indexOf("Today&#x27;s Attendance") !== -1 ? html.indexOf("Today&#x27;s Attendance") : html.indexOf("Today's Attendance");
+  const buttonIdx = html.indexOf('Check In Now');
+  const reasonIdx = html.indexOf('Late check-in reason');
+  const punchGridIdx = html.indexOf('Check In</dt>');
+
+  assert.ok(titleIdx !== -1 && titleIdx < buttonIdx, 'Button must be beneath Today attendance header');
+  assert.ok(buttonIdx < reasonIdx, 'Reason form must be beneath check-in button');
+  assert.ok(reasonIdx < punchGridIdx, 'Punch times must be beneath reason form');
+  assert.doesNotMatch(html, /<hr/i, 'No <hr> should be rendered in profile banner');
   assert.equal(buttons[0]['aria-expanded'], true);
 });
 
 test('the profile layout fills its current container and responds to container width', () => {
   assert.match(profileCss, /\.self-service-profile\s*\{[^}]*container-type:\s*inline-size;[^}]*inline-size:\s*100%;/s);
   assert.match(profileCss, /@container\s*\(min-width:\s*30rem\)/);
-  assert.match(profileCss, /grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\);/);
+  assert.match(profileCss, /grid-template-columns:\s*minmax\(0,\s*1fr\)\s*minmax\(0,\s*1\.6fr\);/);
   assert.doesNotMatch(profileCss, /inline-size:\s*fit-content/);
   assert.doesNotMatch(profileCss, /self-service-profile-attendance::before/);
-  assert.doesNotMatch(source, /<hr className="my-4/);
+  assert.doesNotMatch(source, /<hr/);
   assert.doesNotMatch(source, /rounded-\[12px\]/);
 });
 

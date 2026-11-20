@@ -1,3 +1,4 @@
+import { confirmAction } from '@/shared/components/ui/confirmation';
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { uiText as appUiText } from "@/i18n/ui-text";
 import { memo, useRef, useState } from "react";
@@ -124,7 +125,7 @@ export const DocumentSlotItem = memo(function DocumentSlotItem({
                 <i className="ri-refresh-line text-xs text-blue-600" />
                 <span>{status === "rejected" ? $ui("Re-upload") : $ui("Replace")}</span>
               </button>
-              <button type="button" onClick={() => confirm(appUiText("Remove \"{{value0}}\"?", { value0: (slot.title) })) && onDelete(doc.url, slot.key)} className="w-6 h-6 text-muted-foreground hover:text-rose-600 rounded-sm flex items-center justify-center transition-colors cursor-pointer" title={$ui("Delete document")}>
+              <button type="button" onClick={async () => await confirmAction({ message: appUiText("Remove \"{{value0}}\"?", { value0: (slot.title) }), style: 'popover', tone: 'danger', confirmLabel: 'Remove' }) && onDelete(doc.url, slot.key)} className="w-6 h-6 text-muted-foreground hover:text-rose-600 rounded-sm flex items-center justify-center transition-colors cursor-pointer" title={$ui("Delete document")}>
                 <i className="ri-delete-bin-line text-xs" />
               </button>
             </div>

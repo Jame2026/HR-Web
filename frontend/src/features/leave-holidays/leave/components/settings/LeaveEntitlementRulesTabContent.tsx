@@ -1,3 +1,4 @@
+import { confirmAction } from '@/shared/components/ui/confirmation';
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { uiText as appUiText } from "@/i18n/ui-text";
 import React, { useState, useMemo, useEffect, useCallback, useRef } from "react";
@@ -216,7 +217,7 @@ export const LeaveEntitlementRulesTabContent: React.FC<LeaveEntitlementRulesTabC
   };
 
   const handleDeleteRule = async (id: string, name: string) => {
-    if (confirm(appUiText("Are you sure you want to delete the \"{{value0}}\" rule?", { value0: (name) }))) {
+    if (await confirmAction(appUiText("Are you sure you want to delete the \"{{value0}}\" rule?", { value0: (name) }))) {
       await deleteLeaveEntitlementRule(id);
       await loadRules();
     }

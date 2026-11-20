@@ -63,6 +63,7 @@ export interface EmployeeExit {
     start_date?: string | null;
     join_date?: string | null;
     contract_effective_date?: string | null;
+  employee_level?: string | null;
     branches?: { id?: string; name: string } | null;
   } | null;
 }

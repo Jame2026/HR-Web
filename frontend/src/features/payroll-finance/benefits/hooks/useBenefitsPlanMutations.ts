@@ -1,3 +1,4 @@
+import { confirmAction } from '@/shared/components/ui/confirmation';
 import { uiText as appUiText } from "@/i18n/ui-text";
 import { useCallback } from "react";
 import { toast } from "@/components/Toast";
@@ -114,7 +115,7 @@ export function useBenefitsPlanMutations({
 
   const handleDeletePlan = useCallback(async (p: BenefitPlan) => {
     if (!canManage) return;
-    if (!confirm(appUiText("Delete benefit plan \"{{value0}}\"? Active enrollments will be affected.", { value0: (p.name) }))) return;
+    if (!await confirmAction(appUiText("Delete benefit plan \"{{value0}}\"? Active enrollments will be affected.", { value0: (p.name) }))) return;
 
     const { error } = await recordTable("benefit_plans").delete().eq("id", p.id);
     if (error) {

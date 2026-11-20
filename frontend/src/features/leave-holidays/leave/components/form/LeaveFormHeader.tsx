@@ -6,16 +6,18 @@ interface LeaveFormHeaderProps {
   isSuperAdmin: boolean;
   formMode?: "self" | "for_employee" | "direct_create";
   titleId?: string;
+  title?: string;
 }
 
-export function LeaveFormHeader({ onBack, formMode = "self", titleId }: LeaveFormHeaderProps) {
+export function LeaveFormHeader({ onBack, formMode = "self", titleId, title: titleProp }: LeaveFormHeaderProps) {
   const $ui = useAppUiText();
-  const title =
+  const title = titleProp ?? (
     formMode === "direct_create"
       ? "Create Leave"
       : formMode === "for_employee"
       ? "Submit Leave Request for Member"
-      : "Submit Leave Request";
+      : "Submit Leave Request"
+  );
 
   return (
     <div className="flex items-center justify-between gap-4 border-b border-border bg-white px-6 py-2.5 sm:px-8">

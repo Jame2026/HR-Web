@@ -1,5 +1,6 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React from "react";
+import { formatEmployeePosition } from "@/shared/lib/employeeName";
 
 interface Props {
   employee: any;
@@ -36,7 +37,7 @@ export const SelectedEmployeeSnapshot: React.FC<Props> = ({ employee, branchName
             <span>{employee.last_name} {employee.first_name}</span>
           </div>
           <div className="text-[11px] text-muted-foreground mt-0.5">
-            {employee.role || $ui("Staff")}{" "}{$ui("&bull;")}{" "}{employee.department || $ui("General")}
+            {formatEmployeePosition(employee.position || employee.role, employee.employee_level) || $ui("Staff")}{" "}{$ui("&bull;")}{" "}{employee.department || $ui("General")}
           </div>
           {/* Dynamic BU pill */}
           <div className="flex items-center gap-1.5 mt-1">

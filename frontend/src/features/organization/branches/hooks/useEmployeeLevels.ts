@@ -1,3 +1,4 @@
+import { confirmAction } from '@/shared/components/ui/confirmation';
 import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useEffect, useCallback } from "react";
 import { api } from "@/shared/lib/apiClient";
@@ -64,7 +65,7 @@ export function useEmployeeLevels(branchId?: string) {
   };
 
   const handleDeleteEmployeeLevel = async (pos: EmployeeLevel) => {
-    if (!confirm(appUiText("Delete employee level \"{{value0}}\"?", { value0: (pos.name) }))) return;
+    if (!await confirmAction(appUiText("Delete employee level \"{{value0}}\"?", { value0: (pos.name) }))) return;
     try {
       await api.delete(`/organization/employee-levels/${pos.id}`);
       toast(appUiText("Employee level \"{{value0}}\" deleted", { value0: (pos.name) }), "success");

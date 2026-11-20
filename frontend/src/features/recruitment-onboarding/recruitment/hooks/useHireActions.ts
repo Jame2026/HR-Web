@@ -1,3 +1,4 @@
+import { confirmAction } from '@/shared/components/ui/confirmation';
 import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useCallback } from "react";
 import { api } from "@/shared/lib/apiClient";
@@ -83,7 +84,7 @@ export function useHireActions({
       const id = typeof jobOrId === "string" ? jobOrId : jobOrId?.id;
       const title = typeof jobOrId === "string" ? (maybeTitle || "this job posting") : (jobOrId?.title || "this job posting");
       if (!id) return;
-      if (!confirm(appUiText("Are you sure you want to delete \"{{value0}}\"?", { value0: (title) }))) return;
+      if (!await confirmAction(appUiText("Are you sure you want to delete \"{{value0}}\"?", { value0: (title) }))) return;
       try {
         await api.delete(`/recruitment/jobs/${id}`);
         toast(appUiText("Job Deleted"), appUiText("\"{{value0}}\" moved to trash.", { value0: (title) }), "success");
@@ -133,7 +134,7 @@ export function useHireActions({
     const id = typeof cOrId === "string" ? cOrId : cOrId?.id;
     const name = typeof cOrId === "string" ? (maybeName || "Candidate") : cOrId?.full_name;
     if (!id) return;
-    if (!confirm(appUiText("Are you sure you want to delete \"{{value0}}\"?", { value0: (name) }))) return;
+    if (!await confirmAction(appUiText("Are you sure you want to delete \"{{value0}}\"?", { value0: (name) }))) return;
     try {
       await api.delete(`/recruitment/candidates/${id}`);
       toast(appUiText("Candidate Deleted"), appUiText("\"{{value0}}\" moved to trash.", { value0: (name) }), "success");
@@ -144,7 +145,7 @@ export function useHireActions({
   }, [loadData]);
 
   const deleteInterview = useCallback(async (iv: Interview) => {
-    if (!confirm(appUiText("Are you sure you want to cancel and delete this interview?"))) return;
+    if (!await confirmAction(appUiText("Are you sure you want to cancel and delete this interview?"))) return;
     try {
       await api.delete(`/recruitment/interviews/${encodeURIComponent(iv.id)}`);
       toast(appUiText("Interview Cancelled"), appUiText("Interview removed."), "success");

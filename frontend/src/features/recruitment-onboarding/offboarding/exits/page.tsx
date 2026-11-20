@@ -1,3 +1,4 @@
+import { confirmAction } from '@/shared/components/ui/confirmation';
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { uiText as appUiText } from "@/i18n/ui-text";
 import React, { useState, useCallback } from "react";
@@ -74,7 +75,7 @@ export default function ExitPage() {
 
   const handleDelete = useCallback(
     async (id: string) => {
-      if (window.confirm(appUiText("Are you sure you want to delete this exit record?"))) {
+      if (await confirmAction(appUiText("Are you sure you want to delete this exit record?"))) {
         await deleteExit(id);
       }
     },

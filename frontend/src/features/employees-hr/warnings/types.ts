@@ -13,6 +13,7 @@ export interface Employee {
   department: string;
   role: string;
   position?: string | null;
+  employee_level?: string | null;
   avatar_url: string | null;
   branch_id?: string | null;
   employee_id?: string | null;

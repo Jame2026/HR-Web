@@ -1,3 +1,4 @@
+import { confirmAction } from '@/shared/components/ui/confirmation';
 import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useCallback } from "react";
 import { toast } from "@/components/Toast";
@@ -63,7 +64,7 @@ export function useChecklistBatchActions({
         return;
       }
 
-      if (!confirm(appUiText("Mark all {{value0}} pending task(s) as completed?", { value0: (targetTasks.length) }))) return;
+      if (!await confirmAction(appUiText("Mark all {{value0}} pending task(s) as completed?", { value0: (targetTasks.length) }))) return;
       const ids = targetTasks.map((t) => t.id);
       const now = new Date().toISOString();
 

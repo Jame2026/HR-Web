@@ -1,3 +1,4 @@
+import { confirmAction } from '@/shared/components/ui/confirmation';
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { uiText as appUiText } from "@/i18n/ui-text";
 import { memo, useState, useRef, useEffect } from "react";
@@ -122,9 +123,9 @@ export const WarningSettingsTable = memo(function WarningSettingsTable({
                           </button>
                           <button
                             type="button"
-                            onClick={() => {
+                            onClick={async () => {
                               setOpenMenuId(null);
-                              if (window.confirm(appUiText("Delete warning type \"{{value0}}\"?", { value0: (item.name) }))) {
+                              if (await confirmAction(appUiText("Delete warning type \"{{value0}}\"?", { value0: (item.name) }))) {
                                 onDelete(item.id, item.name);
                               }
                             }}

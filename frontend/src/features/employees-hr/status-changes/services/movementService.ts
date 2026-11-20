@@ -148,10 +148,11 @@ interface CreateMovementParams {
   form: MovementFormData;
   employee: MovementEmployeeInput;
   currentUser?: { id?: string; email?: string; displayName?: string } | null;
+  applyToEmployee?: boolean;
 }
 
 export async function recordEmployeeMovement({
-  form, employee,
+  form, employee, applyToEmployee = true,
 }: CreateMovementParams): Promise<EmployeeMovement> {
   let documentUrl: string | null = null;
   let documentName: string | null = null;
@@ -174,7 +175,7 @@ export async function recordEmployeeMovement({
     document_url: documentUrl,
     document_name: documentName,
     branch_id: form.target_branch_id !== undefined ? form.target_branch_id : employee.branch_id,
-    employee_changes: employeeUpdates,
+    employee_changes: applyToEmployee ? employeeUpdates : {},
   });
 }
 

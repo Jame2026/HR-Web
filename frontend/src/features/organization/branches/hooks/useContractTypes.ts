@@ -1,3 +1,4 @@
+import { confirmAction } from '@/shared/components/ui/confirmation';
 import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useEffect, useCallback } from "react";
 import { api } from "@/shared/lib/apiClient";
@@ -68,7 +69,7 @@ export function useContractTypes(branchId?: string) {
   };
 
   const handleDeleteContractType = async (pos: ContractType) => {
-    if (!confirm(appUiText("Delete contract type \"{{value0}}\"?", { value0: (pos.name) }))) return;
+    if (!await confirmAction(appUiText("Delete contract type \"{{value0}}\"?", { value0: (pos.name) }))) return;
     try {
       await api.delete(`/organization/contract-types/${pos.id}`);
       toast(appUiText("Contract type \"{{value0}}\" deleted", { value0: (pos.name) }), "success");

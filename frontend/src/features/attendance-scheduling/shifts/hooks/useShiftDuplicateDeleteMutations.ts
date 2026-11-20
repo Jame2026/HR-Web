@@ -1,3 +1,4 @@
+import { confirmAction } from '@/shared/components/ui/confirmation';
 import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useCallback } from "react";
 import { api } from "@/shared/lib/apiClient";
@@ -80,7 +81,7 @@ export function useShiftDuplicateDeleteMutations({
 
   const handleBulkDelete = useCallback(async () => {
     if (selectedShiftIds.length === 0) return;
-    if (!window.confirm(appUiText("Are you sure you want to delete {{value0}} selected shift(s)?", { value0: (selectedShiftIds.length) }))) return;
+    if (!await confirmAction(appUiText("Are you sure you want to delete {{value0}} selected shift(s)?", { value0: (selectedShiftIds.length) }))) return;
 
     setSubmitting(true);
     await api.post("/reference/managed-shifts/bulk-delete", { ids: selectedShiftIds });

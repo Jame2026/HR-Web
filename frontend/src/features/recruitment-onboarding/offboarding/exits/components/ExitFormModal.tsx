@@ -9,7 +9,7 @@ import type { EmployeeExit, ExitFormState } from "../types";
 import { useExitEmployeeSearch } from "../hooks/useExitEmployeeSearch";
 import { useExitFormOptions } from "../hooks/useExitFormOptions";
 import { calculateExitNoticePeriod } from "../utils/noticePeriodUtils";
-import { formatKhmerFullName } from "@/shared/lib/employeeName";
+import { getLeaveEmployeeName } from "@/features/leave-holidays/leave/utils/leaveDisplayUtils";
 import { ChangeStatusEmployeeSummary } from "@/features/employees-hr/employees/components/change-status/ChangeStatusEmployeeSummary";
 import { ExitEmployeeSection } from "./modal/ExitEmployeeSection";
 import { ExitInfoSection } from "./modal/ExitInfoSection";
@@ -123,7 +123,8 @@ export const ExitFormModal = memo(function ExitFormModal({
 
   if (!isOpen) return null;
 
-  const currentEmpName = editing?.employees ? formatKhmerFullName(editing.employees) : undefined;
+  // Same name formatting as the Leave picker, so the collapsed field matches across modules.
+  const currentEmpName = editing?.employees ? getLeaveEmployeeName(editing.employees) : undefined;
 
   // Directory rows carry the full employee record; the edit payload is the fallback
   // when the employee is no longer listed in the directory.

@@ -20,8 +20,8 @@ export const CreateMissionAttachmentSection: React.FC<CreateMissionAttachmentSec
 }) => {
   const $ui = useAppUiText();
   return (
-    <div className="space-y-4 pt-6 border-t border-border">
-      <h2 className="text-xs font-bold text-[#0284c7] uppercase tracking-wider">{$ui("ATTACHMENT INFO")}{required && <span className="text-rose-500">*</span>}
+    <div className={required ? "space-y-4 rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xs" : "space-y-4 pt-6 border-t border-border"}>
+      <h2 className={required ? "mb-5 text-sm font-bold uppercase tracking-wider text-[#0284c7]" : "text-xs font-bold text-[#0284c7] uppercase tracking-wider"}>{$ui("ATTACHMENT INFO")}{required && <span className="text-rose-500">*</span>}
       </h2>
 
       <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-start">

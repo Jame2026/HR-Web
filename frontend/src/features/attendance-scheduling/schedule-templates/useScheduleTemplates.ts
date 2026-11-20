@@ -1,3 +1,4 @@
+import { confirmAction } from '@/shared/components/ui/confirmation';
 import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useEffect, useCallback, useRef } from "react";
 import {
@@ -126,7 +127,7 @@ export function useScheduleTemplates(enabled: boolean = true) {
   }, []);
 
   const handleDeleteTemplate = useCallback(async (id: string) => {
-    if (!confirm(appUiText("Are you sure you want to delete this schedule template?"))) return;
+    if (!await confirmAction(appUiText("Are you sure you want to delete this schedule template?"))) return;
     const prev = templatesRef.current;
     const updated = prev.filter((t) => t.id !== id);
     setTemplates(updated);

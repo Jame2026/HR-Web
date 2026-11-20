@@ -2,6 +2,7 @@ import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo, useState, useEffect } from "react";
 import type { MissionRecord } from "../types";
 import { api } from "@/shared/lib/apiClient";
+import { formatEmployeePosition } from "@/shared/lib/employeeName";
 
 interface OutsideWorkEmployeeCardProps {
   record: MissionRecord;
@@ -77,7 +78,7 @@ export const OutsideWorkEmployeeCard = memo(function OutsideWorkEmployeeCard({
   const empCode = emp?.employee_code || emp?.biometric_user_id || "—";
   const department = emp?.department || "—";
   const site = emp?.site || emp?.branches?.name || emp?.branches?.location || "—";
-  const position = emp?.position || emp?.role || "—";
+  const position = formatEmployeePosition((emp as any)?.position || emp?.role, (emp as any)?.employee_level) || "—";
   const businessUnit = emp?.bu_full_name || emp?.branches?.name || "OPS SOLUTIONS CO., LTD";
   const joiningDate = formatDMY(emp?.join_date || emp?.start_date);
   const division = emp?.division || "—";

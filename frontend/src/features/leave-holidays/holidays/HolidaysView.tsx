@@ -1,3 +1,4 @@
+import { confirmAction } from '@/shared/components/ui/confirmation';
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { uiText as appUiText } from "@/i18n/ui-text";
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
@@ -119,7 +120,7 @@ export function HolidaysView({ onBackToLeave }: HolidaysViewProps) {
   };
 
   const remove = async (item: Holiday) => {
-    if (!confirm(appUiText("Remove {{value0}}?", { value0: (item.name) }))) return;
+    if (!await confirmAction(appUiText("Remove {{value0}}?", { value0: (item.name) }))) return;
     const result = await removeHoliday(item.id ?? item.date, year);
     if (!result.success) toast(appUiText("Error"), result.error ?? appUiText("Unable to remove holiday"), "error");
   };
@@ -376,7 +377,7 @@ export function HolidaysView({ onBackToLeave }: HolidaysViewProps) {
             type="button"
             onClick={async () => {
               setPolicyMenuOpen(false);
-              if (!confirm(appUiText("Are you sure you want to delete/clear holidays for year {{value0}}?", { value0: (year) }))) return;
+              if (!await confirmAction(appUiText("Are you sure you want to delete/clear holidays for year {{value0}}?", { value0: (year) }))) return;
               try {
                 await api.delete(`/holidays/year/${year}`);
                 invalidateHolidaysCache();

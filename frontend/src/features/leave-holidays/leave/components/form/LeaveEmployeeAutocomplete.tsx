@@ -1,8 +1,8 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React, { useState } from "react";
 import type { Employee } from "../../types";
-import { formatPaddedPin } from "@/lib/biometricUtils";
 import { getLeaveEmployeeName, getLeaveEmployeeInitials } from "../../utils/leaveDisplayUtils";
+import { formatEmployeePosition } from "@/shared/lib/employeeName";
 import { FieldRow } from "@/features/employees-hr/employees/components/change-status/FieldRow";
 
 interface Props {
@@ -105,7 +105,6 @@ export function LeaveEmployeeAutocomplete({
             ) : (
               <div className="divide-y divide-border">
                 {filteredEmployees.map((emp) => {
-                  const paddedPin = formatPaddedPin(emp.biometric_user_id);
                   const isSelected = emp.id === activeEmpId;
                   return (
                     <div
@@ -134,12 +133,13 @@ export function LeaveEmployeeAutocomplete({
                           <span className="font-semibold text-xs text-foreground truncate mr-2">
                             {getLeaveEmployeeName(emp)}
                           </span>
-                          <span className="text-[10px] text-muted-foreground">{emp.role || emp.department || $ui("Staff")}</span>
+                          <span className="text-[10px] text-muted-foreground">
+                            {formatEmployeePosition(emp.position || emp.role, emp.employee_level) || emp.department || $ui("Staff")}
+                          </span>
                         </div>
                       </div>
 
                       <div className="flex items-center gap-1.5 shrink-0 ml-2">
-                        {paddedPin && <span className="text-[10px] font-mono text-muted-foreground">{$ui("PIN:")}{paddedPin}</span>}
                         {isSelected && <i className="ri-check-line text-[#0284c7] font-bold" />}
                       </div>
                     </div>

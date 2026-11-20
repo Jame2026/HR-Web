@@ -277,7 +277,7 @@ export const LeaveSettingsView: React.FC<LeaveSettingsViewProps> = ({
         <button
           type="button"
           onClick={() => handleSelectTab("approval_flow")}
-          className={`pb-2.5 pt-0.5 whitespace-nowrap transition-colors cursor-pointer ${
+          className={`pb-2.5 pt-0.5 whitespace-nowrap transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 rounded-sm ${
             activeTab === "approval_flow"
               ? "text-foreground font-bold border-b-2 border-primary -mb-px"
               : "text-muted-foreground hover:text-foreground font-medium"

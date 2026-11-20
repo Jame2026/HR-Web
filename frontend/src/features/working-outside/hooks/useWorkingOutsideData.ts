@@ -1,3 +1,4 @@
+import { confirmAction } from '@/shared/components/ui/confirmation';
 import { uiText as appUiText } from "@/i18n/ui-text";
 import { filterOutsideRecords } from "./filterOutsideRecords";
 import { useState, useEffect, useCallback, useMemo } from "react";
@@ -194,7 +195,7 @@ export function useWorkingOutsideData() {
   }, [filteredRecords]);
 
   const handleDelete = async (m: MissionRecord) => {
-    if (!window.confirm(appUiText("Are you sure you want to delete \"{{value0}}\"?", { value0: (m.title) }))) return;
+    if (!await confirmAction(appUiText("Are you sure you want to delete \"{{value0}}\"?", { value0: (m.title) }))) return;
     try {
       await deleteOutsideWork(m.id);
       toast.success(appUiText("Record deleted successfully."));

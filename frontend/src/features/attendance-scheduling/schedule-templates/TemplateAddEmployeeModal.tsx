@@ -3,6 +3,7 @@ import { useState, useMemo, useCallback, memo } from "react";
 import type { Employee } from "../attendance-logs/types";
 import { useBranchScope } from "@/context/BranchContext";
 import { formatKhmerFullName } from "@/shared/lib/employeeName";
+import { formatEmployeePosition } from "@/shared/lib/employeeName";
 
 interface Props {
   isOpen: boolean;
@@ -142,7 +143,7 @@ export const TemplateAddEmployeeModal = memo(function TemplateAddEmployeeModal({
                       {emp.employee_code && <span className="ml-1.5 text-[10px] font-mono text-muted-foreground">({emp.employee_code})</span>}
                     </div>
                     <div className="text-[10px] text-muted-foreground">
-                      {emp.role || $ui("Staff")}{" "}{$ui("&middot;")}{" "}{emp.department || $ui("General")}
+                      {formatEmployeePosition(emp.position || emp.role, emp.employee_level) || $ui("Staff")}{" "}{$ui("&middot;")}{" "}{emp.department || $ui("General")}
                     </div>
                   </div>
                 </div>

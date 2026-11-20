@@ -1,3 +1,4 @@
+import { confirmAction } from '@/shared/components/ui/confirmation';
 import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useEffect, useCallback, useMemo } from "react";
 import {
@@ -73,7 +74,7 @@ export function useLeaveSettings() {
 
   const handleDelete = useCallback(
     async (id: string, name: string) => {
-      if (!confirm(appUiText("Are you sure you want to delete leave type \"{{value0}}\"?", { value0: (name) }))) return;
+      if (!await confirmAction(appUiText("Are you sure you want to delete leave type \"{{value0}}\"?", { value0: (name) }))) return;
       await deleteLeaveSetting(id);
       setLeaveTypes((prev) => prev.filter((x) => x.id !== id));
       showToast("success", `Leave type "${name}" removed.`);

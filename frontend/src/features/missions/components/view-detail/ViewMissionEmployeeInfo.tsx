@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import type { Employee } from "../../types";
 import { formatKhmerFullName } from "@/shared/lib/employeeName";
 import { formatDMY } from "../../utils/missionDateUtils";
+import { formatEmployeePosition } from "@/shared/lib/employeeName";
 
 interface ViewMissionEmployeeInfoProps {
   employee: Employee | null | undefined;
@@ -20,7 +21,7 @@ export const ViewMissionEmployeeInfo: React.FC<ViewMissionEmployeeInfoProps> = (
 
   const fullName = emp ? formatKhmerFullName(emp) : "—";
   const employeeCode = emp?.employee_code || emp?.biometric_user_id || "—";
-  const designation = emp?.position || emp?.role || "—";
+  const designation = formatEmployeePosition((emp as any)?.position || emp?.role, (emp as any)?.employee_level) || "—";
   const department = emp?.department || "—";
 
   const resolvedSupervisor =
@@ -91,7 +92,7 @@ export const ViewMissionEmployeeInfo: React.FC<ViewMissionEmployeeInfoProps> = (
                 <p className="font-semibold text-foreground text-xs">
                   {designation}
                 </p>
-                <p className="text-[11px] text-muted-foreground mt-0.5 font-normal">{$ui("Designation")}</p>
+                <p className="text-[11px] text-muted-foreground mt-0.5 font-normal">{$ui("Position")}</p>
               </div>
               <div>
                 <p className="font-semibold text-foreground text-xs uppercase leading-relaxed">

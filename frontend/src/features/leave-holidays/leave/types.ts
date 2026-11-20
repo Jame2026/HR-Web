@@ -58,6 +58,7 @@ export interface Employee {
   employee_code?: string | null;
   biometric_user_id?: string | null;
   position?: string | null;
+  employee_level?: string | null;
   division?: string | null;
   site?: string | null;
   bu_full_name?: string | null;

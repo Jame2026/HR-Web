@@ -17,9 +17,9 @@ export const CreateMissionOtherEmployeesSection: React.FC<CreateMissionOtherEmpl
 }) => {
   const $ui = useAppUiText();
   return (
-    <div className="space-y-3 pt-6 border-t border-border">
+    <div className={isWorkingOutside ? "space-y-3 rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xs" : "space-y-3 pt-6 border-t border-border"}>
       <div className="flex items-center justify-between">
-        <h3 className="text-xs font-bold text-[#0284c7] uppercase tracking-wider">
+        <h3 className={isWorkingOutside ? "text-sm font-bold uppercase tracking-wider text-[#0284c7]" : "text-xs font-bold text-[#0284c7] uppercase tracking-wider"}>
           {isWorkingOutside ? $ui("EMPLOYEES WORKING OUTSIDE") : $ui("EMPLOYEE ON MISSION")}
         </h3>
         <button
@@ -40,7 +40,7 @@ export const CreateMissionOtherEmployeesSection: React.FC<CreateMissionOtherEmpl
               <th className="py-2.5 px-4">{$ui("Employee Code")}</th>
               <th className="py-2.5 px-4">{$ui("Employee Name")}</th>
               <th className="py-2.5 px-4">{$ui("Department")}</th>
-              <th className="py-2.5 px-4">{$ui("Designation")}</th>
+              <th className="py-2.5 px-4">{$ui("Position")}</th>
               <th className="py-2.5 px-4 w-12 text-center"></th>
             </tr>
           </thead>

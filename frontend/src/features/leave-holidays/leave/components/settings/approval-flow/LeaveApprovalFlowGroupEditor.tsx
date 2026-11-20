@@ -8,6 +8,10 @@ import type {
 } from "../../../services/leaveApprovalGroupService";
 import { LeaveApprovalFlowStepModal } from "./LeaveApprovalFlowStepModal";
 import { OrgMultiSelectDropdown, type DropdownOption } from "./OrgMultiSelectDropdown";
+import { LeaveFormShell } from "../../form/LeaveFormShell";
+import { LeaveFormSection } from "../../form/LeaveFormSection";
+import { Button } from "@/shared/components/ui/button";
+import { FieldRow } from "@/features/employees-hr/employees/components/change-status/FieldRow";
 
 interface LeaveApprovalFlowGroupEditorProps {
   initialGroup?: LeaveApprovalFlowGroup | null;
@@ -20,7 +24,6 @@ interface LeaveApprovalFlowGroupEditorProps {
   employeeTypes?: string[];
   employees?: any[];
 }
-
 
 export const LeaveApprovalFlowGroupEditor: React.FC<LeaveApprovalFlowGroupEditorProps> = ({
   initialGroup,
@@ -44,7 +47,6 @@ export const LeaveApprovalFlowGroupEditor: React.FC<LeaveApprovalFlowGroupEditor
   );
   const [selectedEmpTypes, setSelectedEmpTypes] = useState<string[]>(initialGroup?.employeeType || []);
 
-  // Steps table (Exact UI from Screenshot 3)
   const [steps, setSteps] = useState<LeaveApprovalFlowStep[]>(() => {
     if (initialGroup?.steps && initialGroup.steps.length > 0) {
       return initialGroup.steps;
@@ -52,7 +54,6 @@ export const LeaveApprovalFlowGroupEditor: React.FC<LeaveApprovalFlowGroupEditor
     return [];
   });
 
-  // Modal state (Exact modal from Screenshot 4)
   const [isStepModalOpen, setIsStepModalOpen] = useState(false);
   const [editingStepIndex, setEditingStepIndex] = useState<number | null>(null);
 
@@ -190,7 +191,6 @@ export const LeaveApprovalFlowGroupEditor: React.FC<LeaveApprovalFlowGroupEditor
     return [];
   }, [dbEmployees, propEmployees]);
 
-  // Step modal open/close/save
   const handleOpenAddStep = () => {
     setEditingStepIndex(null);
     setIsStepModalOpen(true);
@@ -214,7 +214,7 @@ export const LeaveApprovalFlowGroupEditor: React.FC<LeaveApprovalFlowGroupEditor
     });
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     onSave({
       id: initialGroup?.id || `group-${Date.now()}`,
@@ -230,66 +230,46 @@ export const LeaveApprovalFlowGroupEditor: React.FC<LeaveApprovalFlowGroupEditor
   };
 
   return (
-    <div className="w-full space-y-6 font-sans">
-      {/* Header bar (Matching Screenshot 1) */}
-      <div className="flex items-center justify-between pb-3 border-b border-border">
-        <h1 className="text-xl sm:text-2xl font-normal text-foreground tracking-tight">
-          {initialGroup ? $ui("Edit Leave Approval Flow Group") : $ui("Create Leave Approval Flow Group")}
-        </h1>
-        <button
-          type="button"
-          onClick={onBack}
-          className="px-3.5 py-1 rounded bg-[#e2e8f0] hover:bg-[#cbd5e1] text-foreground text-xs font-medium flex items-center gap-1.5 cursor-pointer transition-colors shadow-2xs"
-        >
-          <i className="ri-arrow-left-line text-xs" />
-          <span>{$ui("Back")}</span>
-        </button>
-      </div>
-
-      <form onSubmit={handleSubmit} className="space-y-8 bg-white border border-border p-6 sm:p-8 rounded-2xl shadow-2xs">
-        {/* SECTION 1: LEAVE APPROVAL FLOW GROUP INFO (Matching Screenshot 1) */}
-        <div className="space-y-4">
-          <h2 className="text-xs font-bold text-primary uppercase tracking-wider">{$ui("LEAVE APPROVAL FLOW GROUP INFO")}</h2>
-
-          <div className="space-y-3 max-w-2xl text-xs">
-            <div className="grid grid-cols-1 sm:grid-cols-[160px_1fr] items-center gap-2">
-              <label className="text-foreground font-normal sm:text-right pr-4">{$ui("Flow Name")}<span className="text-rose-500">*</span>
-              </label>
+    <>
+      <LeaveFormShell
+        title={initialGroup ? "Edit Leave Approval Flow Group" : "Create Leave Approval Flow Group"}
+        onBack={onBack}
+        onSubmit={handleSubmit}
+        isSuperAdmin={false}
+      >
+        {/* SECTION 1: Group identity */}
+        <LeaveFormSection title="LEAVE APPROVAL FLOW GROUP INFO">
+          <div className="space-y-3">
+            <FieldRow label={$ui("Flow Name")} required>
               <input
                 type="text"
                 required
                 value={flowName}
                 onChange={(e) => setFlowName(e.target.value)}
                 placeholder={$ui("e.g. UNI Holding Approval Flow")}
-                className="w-full px-3 py-1.5 border border-input rounded bg-white text-foreground text-xs focus:outline-none focus:border-primary"
+                className="w-full px-3.5 h-[36px] border border-slate-200 dark:border-border rounded-[6px] bg-white dark:bg-background text-foreground text-sm focus:outline-none focus:border-[#0284c7] focus:ring-1 focus:ring-[#0284c7]"
               />
-            </div>
+            </FieldRow>
 
-            <div className="grid grid-cols-1 sm:grid-cols-[160px_1fr] items-center gap-2">
-              <label className="text-foreground font-normal sm:text-right pr-4">{$ui("Sort Order")}<span className="text-rose-500">*</span>
-              </label>
+            <FieldRow label={$ui("Sort Order")} required>
               <input
                 type="number"
                 required
                 value={sortOrder}
                 onChange={(e) => setSortOrder(Number(e.target.value))}
                 placeholder="15"
-                className="w-full px-3 py-1.5 border border-input rounded bg-white text-foreground text-xs focus:outline-none focus:border-primary"
+                className="w-full px-3.5 h-[36px] border border-slate-200 dark:border-border rounded-[6px] bg-white dark:bg-background text-foreground text-sm focus:outline-none focus:border-[#0284c7] focus:ring-1 focus:ring-[#0284c7]"
               />
-            </div>
+            </FieldRow>
           </div>
-        </div>
+        </LeaveFormSection>
 
-        {/* SECTION 2: APPROVAL FLOW INFO (Matching Screenshot 1) */}
-        <div className="space-y-4">
-          <h2 className="text-xs font-bold text-primary uppercase tracking-wider">{$ui("APPROVAL FLOW INFO")}</h2>
-
-          <div className="space-y-3 max-w-2xl text-xs">
-            {/* Business Unit / Company (Specific to their BU) */}
-            <div className="grid grid-cols-1 sm:grid-cols-[160px_1fr] items-center gap-2">
-              <label className="text-foreground font-normal sm:text-right pr-4">{$ui("Business Unit")}</label>
+        {/* SECTION 2: Scope */}
+        <LeaveFormSection title="APPROVAL FLOW INFO">
+          <div className="space-y-3">
+            <FieldRow label={$ui("Business Unit")}>
               <div className="flex items-center gap-2">
-                <div className="flex-1">
+                <div className="flex-1 min-w-0">
                   <OrgMultiSelectDropdown
                     value={selectedBUs}
                     options={orgBusinessUnits}
@@ -301,21 +281,17 @@ export const LeaveApprovalFlowGroupEditor: React.FC<LeaveApprovalFlowGroupEditor
                   type="button"
                   onClick={() => loadOrgBUs()}
                   disabled={loadingBUs}
-                  className={`w-[34px] h-[34px] shrink-0 flex items-center justify-center rounded border border-input bg-white text-muted-foreground hover:text-primary hover:border-primary transition-colors cursor-pointer shadow-2xs ${
-                    loadingBUs ? "animate-spin text-primary" : ""
-                  }`}
                   title={$ui("Refresh Business Units from Org")}
+                  className={`w-[36px] h-[36px] shrink-0 flex items-center justify-center rounded-[6px] border border-slate-200 dark:border-border bg-white dark:bg-background text-muted-foreground hover:text-[#0284c7] hover:border-[#0284c7] transition-colors cursor-pointer ${loadingBUs ? "animate-spin text-[#0284c7]" : ""}`}
                 >
                   <i className="ri-refresh-line text-sm" />
                 </button>
               </div>
-            </div>
+            </FieldRow>
 
-            {/* Site (Select from Org) */}
-            <div className="grid grid-cols-1 sm:grid-cols-[160px_1fr] items-center gap-2">
-              <label className="text-foreground font-normal sm:text-right pr-4">{$ui("Site")}</label>
+            <FieldRow label={$ui("Site")}>
               <div className="flex items-center gap-2">
-                <div className="flex-1">
+                <div className="flex-1 min-w-0">
                   <OrgMultiSelectDropdown
                     value={selectedSites}
                     options={orgSites}
@@ -327,73 +303,67 @@ export const LeaveApprovalFlowGroupEditor: React.FC<LeaveApprovalFlowGroupEditor
                   type="button"
                   onClick={() => loadOrgSites()}
                   disabled={loadingSites}
-                  className={`w-[34px] h-[34px] shrink-0 flex items-center justify-center rounded border border-input bg-white text-muted-foreground hover:text-primary hover:border-primary transition-colors cursor-pointer shadow-2xs ${
-                    loadingSites ? "animate-spin text-primary" : ""
-                  }`}
                   title={$ui("Refresh sites from Org")}
+                  className={`w-[36px] h-[36px] shrink-0 flex items-center justify-center rounded-[6px] border border-slate-200 dark:border-border bg-white dark:bg-background text-muted-foreground hover:text-[#0284c7] hover:border-[#0284c7] transition-colors cursor-pointer ${loadingSites ? "animate-spin text-[#0284c7]" : ""}`}
                 >
                   <i className="ri-refresh-line text-sm" />
                 </button>
               </div>
-            </div>
+            </FieldRow>
 
-            {/* Department */}
-            <div className="grid grid-cols-1 sm:grid-cols-[160px_1fr] items-center gap-2">
-              <label className="text-foreground font-normal sm:text-right pr-4">{$ui("Department")}</label>
+            <FieldRow label={$ui("Department")}>
               <OrgMultiSelectDropdown
                 value={selectedDepts}
                 options={orgDepartments}
                 onChange={setSelectedDepts}
                 placeholder={$ui("Select")}
               />
-            </div>
+            </FieldRow>
 
-            {/* Position (Replaces Designation) */}
-            <div className="grid grid-cols-1 sm:grid-cols-[160px_1fr] items-center gap-2">
-              <label className="text-foreground font-normal sm:text-right pr-4">{$ui("Position")}</label>
+            <FieldRow label={$ui("Position")}>
               <OrgMultiSelectDropdown
                 value={selectedPositions}
                 options={orgPositions}
                 onChange={setSelectedPositions}
                 placeholder={$ui("Select")}
               />
-            </div>
+            </FieldRow>
 
-            {/* Employee Type */}
-            <div className="grid grid-cols-1 sm:grid-cols-[160px_1fr] items-center gap-2">
-              <label className="text-foreground font-normal sm:text-right pr-4">{$ui("Employee Type")}</label>
+            <FieldRow label={$ui("Employee Type")}>
               <OrgMultiSelectDropdown
                 value={selectedEmpTypes}
                 options={employeeTypes}
                 onChange={setSelectedEmpTypes}
                 placeholder={$ui("Select")}
               />
-            </div>
+            </FieldRow>
           </div>
+        </LeaveFormSection>
 
-          {/* SECTION 3: STEPS TABLE (Exact UI from Screenshot 3) */}
-          <div className="pt-4 space-y-0">
-            <div className="w-full overflow-x-auto border border-border rounded-t">
+        {/* SECTION 3: Steps + Apply To */}
+        <LeaveFormSection title="APPROVAL STEPS">
+          <div className="space-y-3">
+            <div className="overflow-x-auto rounded-xl border border-border">
               <table className="w-full text-left text-xs border-collapse">
-                <thead className="bg-white border-b border-border text-foreground font-semibold">
+                <thead className="bg-muted text-foreground font-bold border-b border-border">
                   <tr>
-                    <th className="py-2.5 px-3 w-12 text-center">{$ui("No.")}</th>
-                    <th className="py-2.5 px-3">{$ui("Approval condition")}</th>
-                    <th className="py-2.5 px-3">{$ui("Flow title")}</th>
-                    <th className="py-2.5 px-3">{$ui("Flow Type")}</th>
-                    <th className="py-2.5 px-3">{$ui("Description")}</th>
-                    <th className="py-2.5 px-3">{$ui("Condition")}</th>
-                    <th className="py-2.5 px-3">{$ui("Step")}</th>
-                    <th className="py-2.5 px-3">{$ui("Expired hours")}</th>
-                    <th className="py-2.5 px-3 text-center w-28">{$ui("Display in print")}</th>
-                    <th className="py-2.5 px-3 w-16 text-center">
+                    <th className="whitespace-nowrap py-3 px-4 w-12 text-center">{$ui("No.")}</th>
+                    <th className="whitespace-nowrap py-3 px-4 w-40">{$ui("Approval condition")}</th>
+                    <th className="whitespace-nowrap py-3 px-4 w-32">{$ui("Flow title")}</th>
+                    <th className="whitespace-nowrap py-3 px-4 w-[10rem]">{$ui("Flow Type")}</th>
+                    <th className="whitespace-nowrap py-3 px-4">{$ui("Description")}</th>
+                    <th className="whitespace-nowrap py-3 px-4 w-24">{$ui("Condition")}</th>
+                    <th className="whitespace-nowrap py-3 px-4 w-16 text-center">{$ui("Step")}</th>
+                    <th className="whitespace-nowrap py-3 px-4 w-[7.75rem]">{$ui("Expired hours")}</th>
+                    <th className="whitespace-nowrap py-3 px-4 w-[7.75rem] text-center">{$ui("Display in print")}</th>
+                    <th className="whitespace-nowrap py-3 px-4 w-20 text-center">
                       <button
                         type="button"
                         onClick={handleOpenAddStep}
-                        className="text-primary hover:text-sky-600 transition-transform hover:scale-110 cursor-pointer text-base"
+                        className="text-primary hover:text-primary/70 transition-colors p-0.5 cursor-pointer"
                         title={$ui("Add flow step")}
                       >
-                        <i className="ri-add-circle-line" />
+                        <i className="ri-add-circle-line text-base font-bold" />
                       </button>
                     </th>
                   </tr>
@@ -401,49 +371,44 @@ export const LeaveApprovalFlowGroupEditor: React.FC<LeaveApprovalFlowGroupEditor
                 <tbody className="divide-y divide-border bg-white">
                   {steps.length === 0 ? (
                     <tr>
-                      <td colSpan={10} className="py-8 text-center text-muted-foreground font-medium text-xs">{$ui("No records found")}</td>
+                      <td colSpan={10} className="py-6 text-center text-muted-foreground text-xs italic">{$ui("No records found")}</td>
                     </tr>
                   ) : (
                     steps.map((st, idx) => (
-                      <tr
-                        key={st.id || idx}
-                        className="hover:bg-accent text-foreground transition-colors"
-                      >
-                        <td className="py-2.5 px-3 text-center text-muted-foreground">{idx + 1}</td>
-                        <td className="py-2.5 px-3 font-bold text-foreground">
+                      <tr key={st.id || idx} className="hover:bg-accent text-foreground transition-colors">
+                        <td className="py-3 px-4 text-center text-muted-foreground font-medium">{idx + 1}</td>
+                        <td className="py-3 px-4 text-foreground font-bold text-xs">
                           {idx === 0 ? "" : (st.flowType?.toLowerCase().includes("hr") || st.description?.toLowerCase().includes("hr") || st.approvalCondition === "CC" || st.conditionPrefix === "CC" ? $ui("CC") : (st.conditionPrefix || st.approvalCondition || $ui("OR")))}
                         </td>
-                        <td className="py-2.5 px-3">{st.flowTitle || $ui("Notified to")}</td>
-                        <td className="py-2.5 px-3">{st.flowType || $ui("Employee")}</td>
-                        <td className="py-2.5 px-3">
-                          <span className="px-2.5 py-0.5 rounded bg-muted text-foreground text-xs font-normal border border-border">
+                        <td className="py-3 px-4 text-foreground">{st.flowTitle || $ui("Notified to")}</td>
+                        <td className="py-3 px-4 text-foreground">{st.flowType || $ui("Employee")}</td>
+                        <td className="py-3 px-4">
+                          <span className="inline-block px-2.5 py-0.5 rounded bg-muted text-foreground text-xs font-normal border border-border">
                             {st.description}
                           </span>
                         </td>
-                        <td className="py-2.5 px-3 text-foreground">{st.condition || ">=0"}</td>
-                        <td className="py-2.5 px-3 text-foreground">{st.step || 1}</td>
-                        <td className="py-2.5 px-3 text-muted-foreground">{st.expiredHours || ""}</td>
-                        <td className="py-2.5 px-3 text-center">
+                        <td className="py-3 px-4 text-foreground font-medium">{st.condition || ">=0"}</td>
+                        <td className="py-3 px-4 text-center text-foreground font-medium">{st.step || 1}</td>
+                        <td className="py-3 px-4 text-muted-foreground">{st.expiredHours || ""}</td>
+                        <td className="py-3 px-4 text-center">
                           {st.displayInPrint ? (
                             <i className="ri-check-line text-muted-foreground font-bold text-sm" />
-                          ) : (
-                            <span className="text-slate-300">—</span>
-                          )}
+                          ) : null}
                         </td>
-                        <td className="py-2.5 px-3 text-center">
-                          <div className="flex items-center justify-center gap-1.5">
+                        <td className="py-3 px-4 text-right">
+                          <div className="flex items-center justify-end gap-1.5">
                             <button
                               type="button"
                               onClick={() => handleOpenEditStep(idx)}
-                              className="text-muted-foreground hover:text-sky-600 cursor-pointer p-0.5"
+                              className="text-muted-foreground hover:text-primary p-1 transition-colors cursor-pointer"
                               title={$ui("Edit step")}
                             >
-                              <i className="ri-edit-line text-xs" />
+                              <i className="ri-pencil-line text-xs" />
                             </button>
                             <button
                               type="button"
                               onClick={() => handleDeleteStep(idx)}
-                              className="text-muted-foreground hover:text-rose-600 cursor-pointer p-0.5"
+                              className="text-muted-foreground hover:text-rose-600 p-1 transition-colors cursor-pointer"
                               title={$ui("Delete step")}
                             >
                               <i className="ri-delete-bin-line text-xs" />
@@ -457,17 +422,17 @@ export const LeaveApprovalFlowGroupEditor: React.FC<LeaveApprovalFlowGroupEditor
               </table>
             </div>
 
-            {/* Apply To Bar (Matching Screenshot 3) */}
-            <div className="p-3 bg-muted border border-t-0 border-border rounded-b flex flex-wrap items-center gap-x-5 gap-y-2 text-xs">
+            {/* Apply To footer */}
+            <div className="px-4 py-3 bg-muted/40 border border-border rounded-xl flex flex-wrap items-center gap-x-5 gap-y-2 text-xs">
               <span className="font-bold text-foreground">{$ui("Apply To:")}</span>
 
               <div className="flex items-center gap-1.5 flex-wrap">
-                <span className="font-bold text-foreground">{$ui("Site")}</span>
+                <span className="text-foreground font-bold">{$ui("Site")}</span>
                 {selectedSites.length === 0 ? (
-                  <span className="px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-700 text-foreground text-[10.5px]">{$ui("All")}</span>
+                  <span className="rounded-md border border-border bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground">{$ui("All")}</span>
                 ) : (
                   selectedSites.map((s) => (
-                    <span key={s} className="px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-700 text-foreground text-[10.5px] font-normal">
+                    <span key={s} className="rounded-md border border-border bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground">
                       {s}
                     </span>
                   ))
@@ -475,12 +440,12 @@ export const LeaveApprovalFlowGroupEditor: React.FC<LeaveApprovalFlowGroupEditor
               </div>
 
               <div className="flex items-center gap-1.5 flex-wrap">
-                <span className="font-bold text-foreground">{$ui("Department")}</span>
+                <span className="text-foreground font-bold">{$ui("Department")}</span>
                 {selectedDepts.length === 0 ? (
-                  <span className="px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-700 text-foreground text-[10.5px]">{$ui("All")}</span>
+                  <span className="rounded-md border border-border bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground">{$ui("All")}</span>
                 ) : (
                   selectedDepts.map((d) => (
-                    <span key={d} className="px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-700 text-foreground text-[10.5px] font-normal">
+                    <span key={d} className="rounded-md border border-border bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground">
                       {d}
                     </span>
                   ))
@@ -488,12 +453,12 @@ export const LeaveApprovalFlowGroupEditor: React.FC<LeaveApprovalFlowGroupEditor
               </div>
 
               <div className="flex items-center gap-1.5 flex-wrap">
-                <span className="font-bold text-foreground">{$ui("Position")}</span>
+                <span className="text-foreground font-bold">{$ui("Position")}</span>
                 {selectedPositions.length === 0 ? (
-                  <span className="px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-700 text-foreground text-[10.5px]">{$ui("All")}</span>
+                  <span className="rounded-md border border-border bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground">{$ui("All")}</span>
                 ) : (
                   selectedPositions.map((p) => (
-                    <span key={p} className="px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-700 text-foreground text-[10.5px] font-normal">
+                    <span key={p} className="rounded-md border border-border bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground">
                       {p}
                     </span>
                   ))
@@ -501,12 +466,12 @@ export const LeaveApprovalFlowGroupEditor: React.FC<LeaveApprovalFlowGroupEditor
               </div>
 
               <div className="flex items-center gap-1.5 flex-wrap">
-                <span className="font-bold text-foreground">{$ui("Employee Type")}</span>
+                <span className="text-foreground font-bold">{$ui("Employee Type")}</span>
                 {selectedEmpTypes.length === 0 ? (
-                  <span className="px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-700 text-foreground text-[10.5px]">{$ui("All")}</span>
+                  <span className="rounded-md border border-border bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground">{$ui("All")}</span>
                 ) : (
                   selectedEmpTypes.map((et) => (
-                    <span key={et} className="px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-700 text-foreground text-[10.5px] font-normal">
+                    <span key={et} className="rounded-md border border-border bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground">
                       {et}
                     </span>
                   ))
@@ -514,29 +479,28 @@ export const LeaveApprovalFlowGroupEditor: React.FC<LeaveApprovalFlowGroupEditor
               </div>
             </div>
           </div>
-        </div>
+        </LeaveFormSection>
 
-        {/* Footer Actions (Matching Screenshot 1) */}
-        <div className="pt-4 border-t border-border flex items-center gap-2">
-          <button
-            type="submit"
-            className="px-4 py-1.5 rounded bg-primary hover:bg-sky-600 text-primary-foreground text-xs font-medium flex items-center gap-1.5 shadow-2xs transition-colors cursor-pointer"
-          >
-            <i className="ri-save-line text-xs" />
+        {/* Footer Actions — matches Change Status Save / Discard */}
+        <div className="pt-3 border-t border-border flex flex-wrap items-center gap-3">
+          <Button type="submit" size="lg" className="min-w-[12.5rem] px-6 text-sm font-semibold shadow-sm">
+            <i className="ri-save-line text-base" />
             <span>{$ui("Save")}</span>
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
+            variant="outline"
+            size="lg"
             onClick={onBack}
-            className="px-3.5 py-1.5 rounded bg-[#e2e8f0] hover:bg-[#cbd5e1] text-foreground text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer shadow-2xs"
+            className="min-w-[12.5rem] px-6 text-sm font-semibold shadow-sm bg-muted hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700"
           >
-            <i className="ri-close-line text-xs" />
+            <i className="ri-close-line text-base" />
             <span>{$ui("Discard")}</span>
-          </button>
+          </Button>
         </div>
-      </form>
+      </LeaveFormShell>
 
-      {/* Step Modal (Exact Modal from Screenshot 4) */}
+      {/* The step dialog renders its own portal, so it lives outside the shell's <form>. */}
       {isStepModalOpen && (
         <LeaveApprovalFlowStepModal
           isOpen={isStepModalOpen}
@@ -547,6 +511,6 @@ export const LeaveApprovalFlowGroupEditor: React.FC<LeaveApprovalFlowGroupEditor
           employees={allStaff}
         />
       )}
-    </div>
+    </>
   );
 };

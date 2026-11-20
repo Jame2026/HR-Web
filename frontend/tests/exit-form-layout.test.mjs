@@ -47,7 +47,9 @@ test('Exit sections render as Change Status-style cards with sky headings', () =
 test('Exit controls follow the global 36px / 6px / 14px form baseline', () => {
   assert.match(info, /h-\[36px\] px-3\.5 rounded-\[6px\]/);
   assert.match(contract, /h-\[36px\] px-3\.5 rounded-\[6px\]/);
-  assert.match(employee, /h-\[36px\] pl-3\.5/);
+  // The employee picker keeps the 36px baseline on the field wrapper, like the Leave picker.
+  assert.match(employee, /flex h-\[36px\] w-full items-center rounded-\[6px\] border/);
+  assert.match(employee, /h-full min-w-0 flex-1 bg-transparent px-3\.5 text-sm/);
   assert.match(severance, /h-\[36px\] px-3\.5 rounded-\[6px\]/);
   assert.doesNotMatch(info, /py-2\.5 rounded-lg bg-white border border-input text-xs/);
   assert.doesNotMatch(contract, /py-2\.5 rounded-lg bg-white border border-input text-xs/);

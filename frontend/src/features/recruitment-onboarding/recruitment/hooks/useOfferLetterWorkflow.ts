@@ -1,3 +1,4 @@
+import { confirmAction } from '@/shared/components/ui/confirmation';
 import { uiText as appUiText } from "@/i18n/ui-text";
 import { useCallback } from "react";
 import type { OfferLetter } from "../types";
@@ -164,7 +165,7 @@ export function useOfferLetterWorkflow({
   }, [closeWorkflowModal, onCandidateStageUpdated, setOffers]);
 
   const handleDeleteOffer = useCallback(async (offer: OfferLetter) => {
-    const confirmed = window.confirm(
+    const confirmed = await confirmAction(
       appUiText("Are you sure you want to delete offer {{value0}} for {{value1}}? It will be moved to the Recycle Bin and can be restored anytime.", { value0: (offer.offer_number), value1: (offer.candidate_name) })
     );
     if (!confirmed) return;

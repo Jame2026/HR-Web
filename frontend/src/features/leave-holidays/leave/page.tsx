@@ -123,21 +123,19 @@ export default function Leave() {
     }
 
     return (
-      <div className="min-h-screen bg-background p-4 sm:p-6 lg:p-8 space-y-6 max-w-5xl mx-auto font-sans">
-        <LeaveTypeForm
-          initialData={settings.editingType}
-          onSave={async (data) => {
-            const success = await settings.handleSave(data);
-            if (success) setViewMode("settings");
-            return success;
-          }}
-          onBack={() => {
-            settings.setEditingType(null);
-            setViewMode("settings");
-          }}
-          saving={settings.saving}
-        />
-      </div>
+      <LeaveTypeForm
+        initialData={settings.editingType}
+        onSave={async (data) => {
+          const success = await settings.handleSave(data);
+          if (success) setViewMode("settings");
+          return success;
+        }}
+        onBack={() => {
+          settings.setEditingType(null);
+          setViewMode("settings");
+        }}
+        saving={settings.saving}
+      />
     );
   }
 

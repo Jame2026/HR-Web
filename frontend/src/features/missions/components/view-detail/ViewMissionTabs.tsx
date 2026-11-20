@@ -70,7 +70,7 @@ export const ViewMissionTabs: React.FC<ViewMissionTabsProps> = ({
                   <th className="py-2.5 px-4 font-normal">{$ui("Employee Code")}</th>
                   <th className="py-2.5 px-4 font-normal">{$ui("Employee Name")}</th>
                   <th className="py-2.5 px-4 font-normal">{$ui("Department")}</th>
-                  <th className="py-2.5 px-4 font-normal">{$ui("Designation")}</th>
+                  <th className="py-2.5 px-4 font-normal">{$ui("Position")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">

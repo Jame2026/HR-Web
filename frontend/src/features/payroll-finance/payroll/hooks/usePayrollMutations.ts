@@ -1,3 +1,4 @@
+import { confirmAction } from '@/shared/components/ui/confirmation';
 import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useCallback } from "react";
 import { toast } from "@/components/Toast";
@@ -147,7 +148,7 @@ export function usePayrollMutations({
 
   const handleDeleteRecord = useCallback(
     async (id: string, empName: string) => {
-      if (!confirm(appUiText("Delete payroll entry for \"{{value0}}\"?", { value0: (empName) }))) return;
+      if (!await confirmAction(appUiText("Delete payroll entry for \"{{value0}}\"?", { value0: (empName) }))) return;
       const { error } = await recordTable("payroll_records").delete().eq("id", id);
       if (error) {
         toast(appUiText("Error"), "Failed to delete record: " + error.message, "error");

@@ -1,3 +1,4 @@
+import { confirmAction } from '@/shared/components/ui/confirmation';
 import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useCallback } from "react";
 import { toast } from "@/components/Toast";
@@ -120,7 +121,7 @@ export function useOnboardingJourneyMutations({
   const handleDeleteRequest = useCallback(
     async (req: OnboardingRequest) => {
       const empName = formatKhmerFullName(req.employees);
-      if (!confirm(appUiText("Are you sure you want to remove the onboarding journey for {{value0}}? This will delete this onboarding request and its documents.", { value0: (empName) }))) return;
+      if (!await confirmAction(appUiText("Are you sure you want to remove the onboarding journey for {{value0}}? This will delete this onboarding request and its documents.", { value0: (empName) }))) return;
 
       try {
         const now = new Date().toISOString();

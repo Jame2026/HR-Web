@@ -1,3 +1,4 @@
+import { confirmAction } from '@/shared/components/ui/confirmation';
 import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useCallback } from "react";
 import { api } from "@/shared/lib/apiClient";
@@ -187,7 +188,7 @@ export function useAssetMutations({
     async (asset: ITAsset) => {
       if (!canManage) return;
       if (
-        !confirm(
+        !await confirmAction(
           appUiText("Remove \"{{value0}}\" ({{value1}}) from the active hardware register? It will be moved to the Recycle Bin.", { value0: (asset.name), value1: (asset.asset_tag) })
         )
       )

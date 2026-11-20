@@ -1,3 +1,4 @@
+import { confirmAction } from '@/shared/components/ui/confirmation';
 import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useCallback } from "react";
 import { api } from "@/shared/lib/apiClient";
@@ -135,7 +136,7 @@ export function useTicketMutations({
 
   const handleDeleteTicket = useCallback(
     async (ticket: ITTicket) => {
-      if (!confirm(appUiText("Move ticket \"{{value0}}\" to the Recycle Bin?", { value0: (ticket.title) }))) return;
+      if (!await confirmAction(appUiText("Move ticket \"{{value0}}\" to the Recycle Bin?", { value0: (ticket.title) }))) return;
 
       try {
         await api.delete(`/it/tickets/${ticket.id}`);

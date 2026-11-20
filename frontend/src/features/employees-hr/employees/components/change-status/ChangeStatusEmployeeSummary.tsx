@@ -1,6 +1,6 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { DefaultAvatarSvg } from "@/components/DefaultAvatarSvg";
-import { formatKhmerFullName } from "@/shared/lib/employeeName";
+import { formatKhmerFullName, formatEmployeePosition } from "@/shared/lib/employeeName";
 import { getStatusMeta } from "../../constants";
 import { formatDMY } from "../../dateUtils";
 
@@ -48,7 +48,7 @@ export function ChangeStatusEmployeeSummary({ employee }: { employee: any }) {
         <dl className="grid flex-1 grid-cols-1 gap-x-5 gap-y-2.5 sm:grid-cols-2 lg:grid-cols-3">
           <div className="space-y-2.5">
             <SummaryItem label={$ui("Employee Code")} value={employee.employee_code || employee.employee_id || employee.biometric_user_id} />
-            <SummaryItem label={$ui("Position")} value={employee.position || employee.role} />
+            <SummaryItem label={$ui("Position")} value={formatEmployeePosition(employee.position || employee.role, employee.employee_level)} />
             <SummaryItem label={$ui("Division")} value={employee.division} />
           </div>
           <div className="space-y-2.5">

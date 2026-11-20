@@ -9,6 +9,7 @@ import { isPhoneSyntheticEmail, syntheticEmailToPhone } from "@/lib/phoneUtils";
 import { formatBiometricId } from "@/lib/biometricUtils";
 import { DefaultAvatarSvg } from "@/components/DefaultAvatarSvg";
 import { formatKhmerFullName } from "@/shared/lib/employeeName";
+import { employeeDirectoryDisplay } from "../employeeDirectoryDisplay";
 
 interface EmployeesGridViewProps {
   employees: Employee[];
@@ -109,10 +110,10 @@ export const EmployeesGridView = memo(function EmployeesGridView({
               )}
             </p>
             <div className="space-y-2">
-              {visibleColumns.role && e.role && (
+              {visibleColumns.role && (e.role || e.position) && (
                 <div className="ui-text-body flex items-center gap-2">
                   <i className="ri-briefcase-line text-muted-foreground" />
-                  {e.role}
+                  {employeeDirectoryDisplay(e).position}
                 </div>
               )}
               {visibleColumns.department && e.department && (

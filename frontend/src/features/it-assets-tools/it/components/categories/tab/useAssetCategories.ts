@@ -1,3 +1,4 @@
+import { confirmAction } from '@/shared/components/ui/confirmation';
 import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useMemo } from "react";
 import type { ITAsset } from "../../../types";
@@ -107,8 +108,8 @@ export function useAssetCategories({ assets }: UseAssetCategoriesProps) {
     }
   };
 
-  const handleDeleteCategory = (id: string) => {
-    if (window.confirm(appUiText("Are you sure you want to remove this asset category?"))) {
+  const handleDeleteCategory = async (id: string) => {
+    if (await confirmAction(appUiText("Are you sure you want to remove this asset category?"))) {
       const updated = categoriesList.filter((c) => c.id !== id);
       saveCategories(updated);
     }

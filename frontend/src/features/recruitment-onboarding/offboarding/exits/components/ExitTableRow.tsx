@@ -4,7 +4,7 @@ import type { EmployeeExit } from "../types";
 import { DefaultAvatarSvg } from "@/components/DefaultAvatarSvg";
 import { getBranchCode } from "@/features/employees-hr";
 import { ExitTableRowMenu } from "./ExitTableRowMenu";
-import { formatKhmerFullName } from "@/shared/lib/employeeName";
+import { formatKhmerFullName, formatEmployeePosition } from "@/shared/lib/employeeName";
 import type { ExitStatusTypeSetting } from "../settings/types";
 
 interface ExitTableRowProps {
@@ -53,7 +53,7 @@ export const ExitTableRow: React.FC<ExitTableRowProps> = ({
   const division = emp?.division || "N/A";
   const department = (emp?.department || "—").toUpperCase();
   const siteName = emp?.work_locations?.name || emp?.site || buCode || "";
-  const position = emp?.role || emp?.position || "Staff";
+  const position = formatEmployeePosition(emp?.position || emp?.role, emp?.employee_level) || "Staff";
   const empType = emp?.employment_type || "FULL-TIME";
   const contractType = (emp?.contract_type || "PERMANENT (UDC)").toUpperCase();
   const contractStart = formatDate(emp?.contract_start_date || emp?.join_date || emp?.start_date);

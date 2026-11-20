@@ -1,3 +1,4 @@
+import { confirmAction } from '@/shared/components/ui/confirmation';
 import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useCallback } from "react";
 import { toast } from "@/components/Toast";
@@ -138,7 +139,7 @@ export function useChecklistTaskMutations({
 
   const handleDeleteTask = useCallback(
     async (taskId: string) => {
-      if (!confirm(appUiText("Are you sure you want to remove this checklist item?"))) return;
+      if (!await confirmAction(appUiText("Are you sure you want to remove this checklist item?"))) return;
       const { error } = await recordTable("onboarding_checklist_tasks")
         .update({ deleted_at: new Date().toISOString(), deleted_by: completerName })
         .eq("id", taskId);

@@ -1,3 +1,4 @@
+import { confirmAction } from '@/shared/components/ui/confirmation';
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { uiText as appUiText } from "@/i18n/ui-text";
 import React from "react";
@@ -66,8 +67,14 @@ export const MovementsTableRowMenu: React.FC<MovementsTableRowMenuProps> = ({
 
           {onDelete && !isJoin && (
             <DropdownMenuItem
-              onSelect={() => {
-                if (window.confirm(appUiText("Are you sure you want to delete this change status record?"))) {
+              onSelect={async () => {
+                if (await confirmAction({
+                  title: $ui("Delete this record?"),
+                  message: appUiText("Are you sure you want to delete this change status record?"),
+                  confirmLabel: $ui("Delete"),
+                  tone: 'danger',
+                  placement: 'right',
+                })) {
                   onDelete(m);
                 }
               }}

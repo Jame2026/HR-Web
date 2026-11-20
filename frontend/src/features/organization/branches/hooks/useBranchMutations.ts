@@ -1,3 +1,4 @@
+import { confirmAction } from '@/shared/components/ui/confirmation';
 import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useCallback } from "react";
 import { api } from "@/shared/lib/apiClient";
@@ -209,7 +210,7 @@ export function useBranchMutations({
 
   const handleDeleteBranch = useCallback(
     async (branch: Branch) => {
-      if (!confirm(appUiText("Are you sure you want to move BU \"{{value0}}\" to Recycle Bin?", { value0: (branch.name) }))) return;
+      if (!await confirmAction(appUiText("Are you sure you want to move BU \"{{value0}}\" to Recycle Bin?", { value0: (branch.name) }))) return;
       try { await api.delete(`/reference/branches/${encodeURIComponent(branch.id)}`); }
       catch (error) {
         toast(appUiText("Error"), error instanceof Error ? error.message : appUiText("Failed to delete BU"), "error");

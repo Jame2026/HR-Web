@@ -1,7 +1,7 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React, { type RefObject } from "react";
-import { formatPaddedPin } from "@/lib/biometricUtils";
 import { FieldRow } from "./FieldRow";
+import { formatEmployeePosition } from "@/shared/lib/employeeName";
 
 /** Trimmed copy of the Leave module helpers so Change Status matches its picker exactly. */
 function employeeName(emp?: {
@@ -100,7 +100,6 @@ export const ChangeStatusEmployeeSection: React.FC<Props> = ({
               ) : (
                 <div className="divide-y divide-border">
                   {filteredEmployees.map((emp) => {
-                    const paddedPin = formatPaddedPin(emp.biometric_user_id);
                     const isSelected = emp.id === selectedEmpId;
                     return (
                       <div
@@ -131,15 +130,12 @@ export const ChangeStatusEmployeeSection: React.FC<Props> = ({
                               {employeeName(emp)}
                             </span>
                             <span className="text-[10px] text-muted-foreground">
-                              {emp.role || emp.department || $ui("Staff")}
+                              {formatEmployeePosition(emp.position || emp.role, emp.employee_level) || emp.department || $ui("Staff")}
                             </span>
                           </div>
                         </div>
 
                         <div className="ml-2 flex shrink-0 items-center gap-1.5">
-                          {paddedPin && (
-                            <span className="font-mono text-[10px] text-muted-foreground">{$ui("PIN:")}{paddedPin}</span>
-                          )}
                           {isSelected && <i className="ri-check-line font-bold text-[#0284c7]" />}
                         </div>
                       </div>

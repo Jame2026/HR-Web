@@ -1,3 +1,4 @@
+import { confirmAction } from '@/shared/components/ui/confirmation';
 import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useCallback, useMemo, useEffect } from "react";
 import { toast } from "@/components/Toast";
@@ -147,7 +148,7 @@ export function useChangeStatusTypes() {
 
   const deleteItem = useCallback(
     async (id: string, name: string) => {
-      if (!window.confirm(appUiText("Delete \"{{value0}}\"?", { value0: (name) }))) return;
+      if (!await confirmAction(appUiText("Delete \"{{value0}}\"?", { value0: (name) }))) return;
       const next = items.filter((i) => i.id !== id);
       if (await persist(next)) toast(appUiText("Deleted"), appUiText("Change status type removed"), "success");
     },

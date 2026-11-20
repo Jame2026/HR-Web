@@ -13,6 +13,8 @@ import { OutsideWorkDetailModal } from "./components/OutsideWorkDetailModal";
 import CheckInOutModal from "@/features/working-outside/shared/CheckInOutModal";
 import { OutsideWorkActiveBanner, MediaLightboxModal } from "@/features/self-service";
 import { RecordsTableSkeleton } from "@/features/missions";
+import { WorkingOutsideCheckInActions } from "./components/WorkingOutsideCheckInActions";
+import { formatKhmerFullName } from "@/shared/lib/employeeName";
 
 export default function WorkingOutsidePage() {
   const $ui = useAppUiText();
@@ -64,6 +66,19 @@ export default function WorkingOutsidePage() {
   return (
     <div className="min-h-screen bg-white p-4 sm:p-6 font-sans space-y-4 max-w-[1600px] mx-auto">
       {activeOutsideRecord && <OutsideWorkActiveBanner activeRecord={activeOutsideRecord} />}
+
+      {/* Working Outside check-in / out is independent of normal attendance. */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-xs font-semibold text-muted-foreground">
+          {$ui("Check in and out for Working Outside. Normal Attendance is not affected.")}
+        </p>
+        <WorkingOutsideCheckInActions
+          activeRecord={activeOutsideRecord}
+          employeeName={myEmployee ? formatKhmerFullName(myEmployee) : ""}
+          employeeCode={myEmployee?.employee_code ?? null}
+          onRefresh={loadData}
+        />
+      </div>
 
       <MissionsHeader
         title={$ui("Working Outside")}

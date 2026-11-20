@@ -89,3 +89,46 @@ test('leave period starts on a placeholder option', async () => {
   assert.match(periodFields, /<select required value=\{period\}/);
   assert.match(periodFields, /<option value="" disabled>\{\$ui\("Select leave period"\)\}<\/option>/);
 });
+
+const leaveTypeBase = '../src/features/leave-holidays/leave/components/settings';
+const [leaveTypeForm, leaveTypeInfo, leaveTypeCondition, leaveTypeContracts, fieldRow] = await Promise.all([
+  read(`${leaveTypeBase}/LeaveTypeForm.tsx`),
+  read(`${leaveTypeBase}/LeaveTypeInfoSection.tsx`),
+  read(`${leaveTypeBase}/LeaveTypeConditionSection.tsx`),
+  read(`${leaveTypeBase}/LeaveTypeContractRulesSection.tsx`),
+  read('../src/features/employees-hr/employees/components/change-status/FieldRow.tsx'),
+]);
+
+test('leave type editor uses the change status full-page shell and footer buttons', () => {
+  assert.match(leaveTypeForm, /<LeaveFormShell[\s\S]*title=\{initialData \? "Edit Leave Type" : "Create Leave Type"\}/);
+  assert.match(shell, /<LeaveFormHeader title=\{title\} titleId=\{titleId\}/);
+  assert.match(header, /const title = titleProp \?\?/);
+  assert.match(leaveTypeForm, /type="submit"[\s\S]*min-w-\[12\.5rem\] px-6 text-sm font-semibold shadow-sm/);
+  assert.match(leaveTypeForm, /variant="outline"[\s\S]*min-w-\[12\.5rem\] bg-muted/);
+});
+
+test('leave type sections reuse change status cards, field rows, and control sizing', () => {
+  for (const source of [leaveTypeInfo, leaveTypeCondition, leaveTypeContracts]) {
+    assert.match(source, /<LeaveFormSection/);
+    assert.match(source, /<FieldRow/);
+    assert.match(source, /h-\[36px\]/);
+    assert.doesNotMatch(source, /sm:text-right/);
+  }
+  assert.match(leaveTypeInfo, /space-y-\[14px\]/);
+  assert.match(leaveTypeContracts, /headerExtra=\{\(/);
+  assert.match(leaveTypeContracts, /flex min-w-0 flex-col gap-2 sm:flex-row/);
+});
+
+test('leave type inputs have programmatic labels and preserve their submitted fields', () => {
+  assert.match(fieldRow, /htmlFor\?: string/);
+  assert.match(fieldRow, /<label htmlFor=\{htmlFor\}/);
+  for (const id of ['leave-type-code', 'leave-type-name', 'leave-type-rate']) {
+    assert.match(leaveTypeInfo, new RegExp(`htmlFor="${id}"`));
+    assert.match(leaveTypeInfo, new RegExp(`id="${id}"`));
+  }
+  for (const field of ['period_type: periodType', 'allow_compensatory: allowCompensatory', 'is_unpaid: isUnpaid', 'eligible_for: eligibleFor', 'excluded_contract_types: excludedContractTypes', 'request_in_advance: requestInAdvance', 'require_attachment: requireAttachment']) {
+    assert.match(leaveTypeForm, new RegExp(field.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
+  }
+  assert.match(leaveTypeContracts, /setExcludedContractTypes\(\(prev\) => \[\.\.\.prev, selectedContract\]\)/);
+  assert.match(leaveTypeContracts, /prev\.filter\(\(c\) => c !== name\)/);
+});

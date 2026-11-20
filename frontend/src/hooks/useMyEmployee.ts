@@ -8,6 +8,7 @@ export interface MyEmployee {
   display_name?: string | null;
   full_name?: string | null;
   email?: string | null;
+  employee_code?: string | null;
   role: string | null;
   department: string | null;
   avatar_url: string | null;
@@ -82,6 +83,7 @@ export function useMyEmployee(): UseMyEmployeeReturn {
         display_name: sync.display_name,
         full_name: sync.full_name,
         email: sync.email,
+        employee_code: sync.employee_code,
         role: sync.role,
         department: sync.department,
         avatar_url: sync.avatar_url,

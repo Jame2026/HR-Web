@@ -39,6 +39,8 @@ export const ImportChangeStatusModal = memo(function ImportChangeStatusModal({
   const { isImporting, commitImport } = useImportChangeStatus({
     branches,
     workLocations,
+    employees,
+    movements,
     onSuccess,
     onClose,
   });
@@ -47,33 +49,40 @@ export const ImportChangeStatusModal = memo(function ImportChangeStatusModal({
 
   const handleDownloadTemplate = async () => {
     const emp0 = employees[0];
+    const currentSalary = emp0?.contract_rate ?? emp0?.basic_salary;
+    const formatSalary = (value: unknown, frequency?: string) => {
+      if (value === null || value === undefined || value === "") return "—";
+      const amount = Number(value);
+      return Number.isFinite(amount) ? `$${amount.toFixed(2)} (${frequency || "Monthly"})` : "—";
+    };
     const sampleRows = [
       {
         "No": 1,
         "Effective date": "19/02/2025",
-        "Status Type": "Join",
+        "Status Type": "Promotion",
         "Employee Code": emp0?.employee_code || "EMP001",
         "Employee Name": emp0 ? `${emp0.last_name || ""} ${emp0.first_name || ""}`.trim() || emp0.display_name : "Chea Tiengchanvathna",
-        "Division": emp0?.division || "HR & ADMIN",
-        "Department": emp0?.department || "HR & ADMIN",
-        "Position": emp0?.role || "HR & Admin Officer",
-        "Business Unit": branches[0]?.name || "Main BU",
-        "Site": workLocations[0]?.name || "Main Office",
-        "Contract Type": emp0?.contract_type || "FDC",
+        "Division": emp0?.division || "—",
+        "Department": emp0?.department || "—",
+        "Position": emp0?.position || emp0?.role || "—",
+        "Business Unit": emp0?.branches?.name || emp0?.bu_full_name || branches[0]?.name || "—",
+        "Site": emp0?.work_locations?.name || emp0?.site || workLocations[0]?.name || "—",
+        "Contract Type": emp0?.contract_type || "—",
         "Contract Date": "19/02/2025 - 19/02/2027",
-        "Employee Level": emp0?.employee_level || "Officer",
-        "Employee Type": emp0?.employment_type || "Full Time",
-        "Supervisor": "Pin Pisey",
-        "Salary": "$500.00 (Monthly)",
-        "Salary After Probation": "$600.00 (Monthly)",
-        "Remark": "Join Status",
+        "Employee Level": emp0?.employee_level || "—",
+        "Employee Type": emp0?.employment_type || "—",
+        "Supervisor": emp0?.line_manager || emp0?.supervisor || "—",
+        "Head of Div. / Depart.": emp0?.head_of_department || "—",
+        "Salary": formatSalary(currentSalary, emp0?.contract_rate_frequency),
+        "Salary After Probation": formatSalary(emp0?.contract_rate_after, emp0?.contract_rate_after_frequency),
+        "Remark": "Promotion",
         "Status": "Recorded",
       },
     ];
 
     const ws = xlsxUtils.json_to_sheet(sampleRows);
     const wb = xlsxUtils.book_new();
-    xlsxUtils.book_append_sheet(wb, "Change Status Template");
+    xlsxUtils.book_append_sheet(wb, ws, "Change Status Template");
     xlsxWriteFile(wb, "employee_change_status_import_template.xlsx");
     toast(appUiText("Template Downloaded"), appUiText("Sample import template downloaded."), "success");
   };

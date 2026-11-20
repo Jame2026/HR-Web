@@ -86,10 +86,10 @@ export const OrgMultiSelectDropdown: React.FC<OrgMultiSelectDropdownProps> = ({
             setIsOpen((prev) => !prev);
           }
         }}
-        className={`w-full min-h-[34px] px-3 py-1 border rounded bg-white flex items-center justify-between cursor-pointer transition-colors text-xs select-none ${
+        className={`w-full min-h-[36px] px-3.5 py-1 border rounded-[6px] bg-white dark:bg-background flex items-center justify-between cursor-pointer transition-colors text-sm select-none ${
           isOpen
-            ? "border-primary ring-1 ring-primary/30"
-            : "border-input hover:border-slate-400"
+            ? "border-[#0284c7] ring-1 ring-[#0284c7]"
+            : "border-slate-200 hover:border-slate-300 dark:border-border"
         }`}
       >
         {value.length === 0 ? (

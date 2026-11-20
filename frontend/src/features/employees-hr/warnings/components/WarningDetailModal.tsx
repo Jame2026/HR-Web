@@ -1,3 +1,4 @@
+import { confirmAction } from '@/shared/components/ui/confirmation';
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { uiText as appUiText } from "@/i18n/ui-text";
 import { memo, useState, useEffect } from "react";
@@ -96,8 +97,8 @@ export const WarningDetailModal = memo(function WarningDetailModal({
             {onDelete && (
               <button
                 type="button"
-                onClick={() => {
-                  if (window.confirm(appUiText("Are you sure you want to delete this warning record?"))) {
+                onClick={async () => {
+                  if (await confirmAction(appUiText("Are you sure you want to delete this warning record?"))) {
                     onDelete(record);
                     onClose();
                   }

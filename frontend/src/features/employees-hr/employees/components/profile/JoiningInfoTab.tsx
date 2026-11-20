@@ -4,6 +4,7 @@ import { JoiningMainInfoSection } from "./joining/JoiningMainInfoSection";
 import { JoiningAssetAndAccountSection } from "./joining/JoiningAssetAndAccountSection";
 import { EmployeeMovementAttachmentSection } from "../overview/movements/EmployeeMovementAttachmentSection";
 import { fetchMovementsByEmployeeId } from "@/features/employees-hr/status-changes/services/movementService";
+import { currentMovementId } from "../overview/movements/movementDisplayUtils";
 
 interface JoiningInfoTabProps {
   employee: Employee;
@@ -14,9 +15,8 @@ export const JoiningInfoTab = memo(function JoiningInfoTab({
   employee,
   manager,
 }: JoiningInfoTabProps) {
-  // Joining Info follows the employee's latest applied change status, so it always matches the
-  // most recent movement. Reading the movement records is display-only: the Join record itself
-  // stays frozen on the Change Status page.
+  // Joining Info follows only the latest applied change status effective by the Cambodia business
+  // date. Future and older history stay on Change Status; the original Join record stays frozen.
   const [joiningSnapshot, setJoiningSnapshot] = useState<Record<string, any> | null>(null);
 
   // Joining fields in the signature refresh the snapshot after the employee row or the Join
@@ -34,16 +34,10 @@ export const JoiningInfoTab = memo(function JoiningInfoTab({
         .then((records) => {
           if (!active) return;
           const isJoin = (record: { title?: string | null }) => (record.title ?? "").trim().toLowerCase() === "join";
-          const applied = records
-            .filter((record) => !isJoin(record) && record.application_status === "applied")
-            .sort((a, b) => {
-              const byDate = new Date(b.effective_date || 0).getTime() - new Date(a.effective_date || 0).getTime();
-              if (byDate !== 0) return byDate;
-              return new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime();
-            });
-          // Latest applied change status wins; with none, the original Join record still describes
+          const currentId = currentMovementId(records.filter((record) => !isJoin(record)));
+          // With no current-date-eligible change status, the original Join record still describes
           // the employee. The employee row itself is the last resort.
-          const source = applied[0] ?? records.find(isJoin);
+          const source = records.find((record) => record.id === currentId) ?? records.find(isJoin);
           const values = source?.new_values;
           setJoiningSnapshot(values && typeof values === "object" ? values : null);
         })

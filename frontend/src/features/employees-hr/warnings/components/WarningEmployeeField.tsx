@@ -2,7 +2,7 @@ import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo, useMemo } from "react";
 import { compareBiometricIds } from "@/lib/biometricUtils";
 import type { Employee, NewRecord } from "../types";
-import { formatKhmerFullName } from "@/shared/lib/employeeName";
+import { formatKhmerFullName, formatEmployeePosition } from "@/shared/lib/employeeName";
 import { ChangeStatusEmployeeSummary } from "@/features/employees-hr/employees/components/change-status/ChangeStatusEmployeeSummary";
 
 interface WarningEmployeeFieldProps {
@@ -60,7 +60,7 @@ export const WarningEmployeeField = memo(function WarningEmployeeField({
             {sortedEmployees.map((emp) => {
               const fullName = formatKhmerFullName(emp);
               const bio = emp.employee_id ? `(${emp.employee_id})` : "";
-              const roleOrDept = emp.role || emp.department || "Staff";
+              const roleOrDept = formatEmployeePosition(emp.position || emp.role, emp.employee_level) || emp.department || "Staff";
               return (
                 <option key={emp.id} value={emp.id}>
                   {fullName} {bio} - {roleOrDept}

@@ -3,6 +3,7 @@ import { useState, useRef, useMemo } from "react";
 import { Popover, PopoverAnchor, PopoverContent } from "@/shared/components/ui/popover";
 import type { Employee } from "../../types";
 import { getLeaveEmployeeName, getLeaveEmployeeInitials } from "../../utils/leaveDisplayUtils";
+import { formatEmployeePosition } from "@/shared/lib/employeeName";
 
 interface LeaveApproverSearchSelectProps {
   availableEmployees: Employee[];
@@ -187,7 +188,7 @@ export function LeaveApproverSearchSelect({
                           )}
                         </div>
                         <div className="text-[11px] text-muted-foreground font-medium truncate mt-0.5">
-                          {e.position || e.role || $ui("Staff Member")}
+                          {formatEmployeePosition(e.position || e.role, (e as any).employee_level) || $ui("Staff Member")}
                         </div>
                       </div>
                     </div>

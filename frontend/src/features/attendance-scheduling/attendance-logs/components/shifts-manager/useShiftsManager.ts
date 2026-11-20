@@ -1,3 +1,4 @@
+import { confirmAction } from '@/shared/components/ui/confirmation';
 import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useEffect, useCallback } from "react";
 import { api } from "@/shared/lib/apiClient";
@@ -194,7 +195,7 @@ export function useShiftsManager(enabled: boolean = true) {
 
   const handleDeleteShift = useCallback(
     async (id: string) => {
-      if (!confirm(appUiText("Are you sure you want to delete this shift?"))) return;
+      if (!await confirmAction(appUiText("Are you sure you want to delete this shift?"))) return;
       try {
         await api.delete(`/reference/managed-shifts/${id}`);
         toast.success(appUiText("Shift deleted from database"));

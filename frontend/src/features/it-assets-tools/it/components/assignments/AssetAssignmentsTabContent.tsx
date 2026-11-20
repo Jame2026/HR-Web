@@ -1,3 +1,4 @@
+import { confirmAction } from '@/shared/components/ui/confirmation';
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { uiText as appUiText } from "@/i18n/ui-text";
 import React, { useState, useMemo } from "react";
@@ -60,9 +61,9 @@ export const AssetAssignmentsTabContent: React.FC<AssetAssignmentsTabContentProp
     });
   }, [assignmentsList, searchQuery, statusFilter]);
 
-  const handleReturnAsset = (item: (typeof assignmentsList)[0]) => {
+  const handleReturnAsset = async (item: (typeof assignmentsList)[0]) => {
     if (!canManage) return;
-    if (window.confirm(appUiText("Mark {{value0}} as returned to inventory?", { value0: (item.assetName) }))) {
+    if (await confirmAction(appUiText("Mark {{value0}} as returned to inventory?", { value0: (item.assetName) }))) {
       if (onUpdateAsset) {
         onUpdateAsset({
           ...item.rawAsset,

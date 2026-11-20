@@ -1,3 +1,4 @@
+import { confirmAction } from '@/shared/components/ui/confirmation';
 import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useCallback } from "react";
 import { api } from "@/shared/lib/apiClient";
@@ -14,7 +15,7 @@ export function useInterviewMutations({ loadData }: UseInterviewMutationsProps) 
 
   const deleteInterview = useCallback(
     async (id: string) => {
-      if (!confirm(appUiText("Move this interview to Recycle Bin?"))) return;
+      if (!await confirmAction(appUiText("Move this interview to Recycle Bin?"))) return;
       try {
         await api.delete(`/recruitment/interviews/${encodeURIComponent(id)}`);
       } catch {

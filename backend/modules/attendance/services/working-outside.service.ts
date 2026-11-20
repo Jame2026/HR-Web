@@ -41,7 +41,11 @@ export function serializeWorkingOutside(row: any) {
   };
 }
 
-async function loadOutsideRecord(dto: { record_id?: string; employee_code?: string }, access: ModuleAccess, forStatus?: 'checked_in') {
+async function loadOutsideRecord(
+  dto: { record_id?: string; employee_code?: string; reason?: string | null },
+  access: ModuleAccess,
+  forStatus?: 'checked_in',
+) {
   if (dto.record_id) {
     if (!uuidSchema.safeParse(dto.record_id).success) throw new ValidationError('Invalid record ID');
     const record = await prisma.working_outside.findFirst({
@@ -73,10 +77,13 @@ async function loadOutsideRecord(dto: { record_id?: string; employee_code?: stri
   if (forStatus === 'checked_in') {
     throw new NotFoundError(`No checked-in outside work record found for '${dto.employee_code}'. Please check in first.`);
   }
+  // A guided check-in supplies its reason; it becomes the session title so the record and
+  // its details show why the employee was outside. Without one, keep the legacy title.
+  const reason = dto.reason?.trim() || null;
   const created = await prisma.working_outside.create({
     data: {
-      employee_id: emp.id, assigned_by: emp.id, title: 'Working Outside',
-      work_type: 'Outside Work', work_status: null, status: 'in_progress',
+      employee_id: emp.id, assigned_by: emp.id, title: reason ?? 'Working Outside',
+      description: reason, work_type: 'Outside Work', work_status: null, status: 'in_progress',
       created_at: new Date(), updated_at: new Date(),
     },
   });
@@ -169,10 +176,13 @@ export class WorkingOutsideService {
     const { record, owner } = await loadOutsideRecord(dto, access);
     if (record.work_status && record.work_status !== 'pending') throw new ValidationError('This outside-work record can no longer be checked in');
     assertRecordAccess(access, owner);
+    // A guided check-in reason overrides the placeholder auto-created title.
+    const reason = dto.reason?.trim() || null;
     const result = await prisma.working_outside.updateMany({
       where: { id: record.id, deleted_at: null, OR: [{ work_status: null }, { work_status: 'pending' }] },
       data: {
         work_status: 'checked_in', work_checked_in_at: new Date(),
+        ...(reason ? { title: reason, description: reason } : {}),
         work_lat: dto.latitude, work_lng: dto.longitude,
         work_accuracy_m: dto.accuracy_m ?? null, work_address: dto.address ?? null,
         work_image_url: dto.image_url ?? null,
