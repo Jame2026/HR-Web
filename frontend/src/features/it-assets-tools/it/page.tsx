@@ -186,6 +186,7 @@ export default function ITManagement() {
         {it.tab === "assets" && (
           <>
             <AssetsFilterBar
+              assets={it.assets}
               assetSearch={it.assetSearch}
               setAssetSearch={it.setAssetSearch}
               assetTypeFilter={it.assetTypeFilter}

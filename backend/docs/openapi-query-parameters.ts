@@ -119,6 +119,8 @@ export const queryParameters: Record<string, Array<Record<string, unknown>>> = {
     { name: 'branchId', in: 'query', description: 'Optional branch UUID; non-global users are restricted to their assigned branch.', schema: uuid },
   ],
   'get /it/assets/categories': [{ name: 'branchId', in: 'query', required: true, schema: uuid }],
+  'get /it/assets/conditions': [{ name: 'branchId', in: 'query', required: true, schema: uuid }],
+  'get /it/assets/category-types': [{ name: 'branchId', in: 'query', required: true, schema: uuid }],
   'get /it/management-data': [
     { name: 'branchId', in: 'query', description: 'Optional branch UUID. Non-global users may only select their assigned branch.', schema: uuid },
   ],

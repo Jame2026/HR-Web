@@ -1,9 +1,9 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { uiText as appUiText } from "@/i18n/ui-text";
-import React, { useState, useEffect, useCallback, memo } from "react";
+import React, { useState, useEffect, memo } from "react";
 import { Dialog, DialogContent, DialogTitle } from "@/shared/components/ui/dialog";
 import type { ITAsset, AssetFormState, Employee, Branch } from "../../types";
-import { api } from "@/shared/lib/apiClient";
+import { useAssetFormOptions } from "../../hooks/useAssetFormOptions";
 import { uploadFileToS3 } from "@/lib/s3-storage";
 import { toast } from "@/components/Toast";
 import { AssetModalFormFields } from "./AssetModalFormFields";
@@ -24,7 +24,6 @@ interface AssetModalProps {
   activeBranchId?: string | null;
   activeBranchName?: string | null;
   onSubmit: (e: React.FormEvent) => void | Promise<void>;
-  onRefreshSites?: () => void;
 }
 
 export const AssetModal = memo(function AssetModal({
@@ -40,51 +39,18 @@ export const AssetModal = memo(function AssetModal({
   activeBranchId,
   activeBranchName,
   onSubmit,
-  onRefreshSites,
 }: AssetModalProps) {
   const $ui = useAppUiText();
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
-  const [refreshingSites, setRefreshingSites] = useState(false);
-  const [workSites, setWorkSites] = useState<Array<{ id: string; name: string; branch_id: string | null }>>([]);
+  const selectedBranchId = assetForm.branch_id || activeBranchId ||
+    (activeBranchName ? branches.find(branch => branch.name === activeBranchName)?.id : branches[0]?.id) || "";
+  const { conditions, workSites, loading: loadingOptions, error: optionsError, refresh } = useAssetFormOptions(isOpen, selectedBranchId);
 
-  const fetchWorkSites = useCallback(async (branchId?: string | null) => {
-    setRefreshingSites(true);
-    try {
-      const params = new URLSearchParams();
-      if (branchId && branchId !== "all") params.set("branchId", branchId);
-      const query = params.toString();
-      const data = await api.get<Array<{ id: string; name: string; branch_id: string | null }>>(
-        `/reference/work-locations${query ? `?${query}` : ""}`
-      );
-      setWorkSites(data);
-    } catch (err) {
-      console.error("Failed to load work sites:", err);
-    } finally {
-      setRefreshingSites(false);
-    }
-  }, []);
-
-  // Initialize branch and fetch work sites when opening modal
   useEffect(() => {
-    if (isOpen) {
-      const initialBranchId =
-        assetForm.branch_id ||
-        activeBranchId ||
-        (activeBranchName ? branches.find((b) => b.name === activeBranchName)?.id : branches[0]?.id) ||
-        "";
-
-      if (!assetForm.branch_id && initialBranchId) {
-        const branchObj = branches.find((b) => b.id === initialBranchId);
-        setAssetForm((prev) => ({
-          ...prev,
-          branch_id: initialBranchId,
-          site: prev.site || branchObj?.name || "Main Office",
-        }));
-      }
-
-      fetchWorkSites(initialBranchId);
+    if (isOpen && !assetForm.branch_id && selectedBranchId) {
+      setAssetForm(previous => ({ ...previous, branch_id: selectedBranchId }));
     }
-  }, [isOpen, activeBranchId, activeBranchName, branches, assetForm.branch_id, fetchWorkSites, setAssetForm]);
+  }, [isOpen, assetForm.branch_id, selectedBranchId, setAssetForm]);
 
   // Handle Photo Upload directly to AWS S3
   const handlePhotoSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -126,18 +92,6 @@ export const AssetModal = memo(function AssetModal({
     }));
   };
 
-  const handleRefreshSites = async () => {
-    if (onRefreshSites) {
-      setRefreshingSites(true);
-      try {
-        await onRefreshSites();
-        toast(appUiText("Sites Refreshed"), appUiText("Work site list synchronized."), "info");
-      } finally {
-        setTimeout(() => setRefreshingSites(false), 500);
-      }
-    }
-  };
-
   if (!isOpen) return null;
 
   const modalContent = (
@@ -150,15 +104,25 @@ export const AssetModal = memo(function AssetModal({
         </div>
         <form onSubmit={onSubmit} className="asset-dialog-form">
           <div className="asset-dialog-body">
+            {optionsError && (
+              <p role="alert" className="mb-3 text-xs text-destructive">
+                {$ui("Failed to load asset options. Refresh to try again.")}
+                {" "}
+                <button type="button" onClick={() => void refresh()} className="underline">{$ui("Retry")}</button>
+              </p>
+            )}
             <AssetModalFormFields
               categories={categories}
               assetForm={assetForm}
               setAssetForm={setAssetForm}
               branches={branches}
+              conditions={conditions}
+              existingCondition={editingAsset?.branch_id === selectedBranchId ? editingAsset.condition : undefined}
+              existingSite={editingAsset?.branch_id === selectedBranchId ? editingAsset.site ?? undefined : undefined}
               workSites={workSites}
               activeBranchName={activeBranchName}
-              onRefreshSites={() => fetchWorkSites(assetForm.branch_id)}
-              refreshingSites={refreshingSites}
+              onRefreshSites={() => void refresh()}
+              refreshingSites={loadingOptions}
             />
 
             <div className="asset-form-row grid grid-cols-1 sm:grid-cols-[160px_1fr] items-center gap-4">
@@ -207,7 +171,7 @@ export const AssetModal = memo(function AssetModal({
           <div className="asset-dialog-footer">
             <button
               type="submit"
-              disabled={saving}
+              disabled={saving || uploadingPhoto || loadingOptions || !!optionsError || !selectedBranchId}
               className="px-4 py-1.5 rounded bg-primary hover:bg-primary/90 text-white text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer transition-colors shadow-none disabled:opacity-50"
             >
               {saving ? (

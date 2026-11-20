@@ -22,6 +22,7 @@ export const AssetsFilterBar = memo(function AssetsFilterBar({
   dateRangeLabel = "01/01/2026 - 31/12/2026",
   setDateRangeLabel,
   branches,
+  assets = [],
   selectedAssetIds = [],
   onSelectAll,
   onClearSelection,
@@ -118,6 +119,7 @@ export const AssetsFilterBar = memo(function AssetsFilterBar({
             assetBranchFilter={assetBranchFilter}
             setAssetBranchFilter={setAssetBranchFilter}
             branches={branches}
+            conditions={[...new Set(assets.flatMap(asset => asset.condition ? [asset.condition] : []))].sort()}
           />
         </div>
       </div>

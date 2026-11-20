@@ -25,16 +25,12 @@ export interface AssetSettingData {
   categoryTags: Record<string, string>;
 }
 
-export const CATEGORY_TYPES = [
-  "Electronic Hardware",
-  "Office Supply",
-  "Furniture",
-  "Vehicle & Fleet",
-  "Network & Infrastructure",
-  "Tools & Machinery",
-  "Stationery",
-  "Other",
-];
+export interface AssetCategoryType {
+  id: string;
+  name: string;
+  remark?: string;
+  status: "Active" | "Inactive";
+}
 
 export type SubTabType = "category" | "setting";
 

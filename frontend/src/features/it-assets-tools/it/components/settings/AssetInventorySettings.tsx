@@ -30,7 +30,8 @@ export const AssetInventorySettings: React.FC<AssetInventorySettingsProps> = mem
       handleDelete,
       handleSave,
       currentItems,
-    } = useInventorySettings();
+      loading, saving, loadError, reload, ready, canManageLocations,
+    } = useInventorySettings(canManage);
 
     return (
       <div className="space-y-4 select-none">
@@ -74,10 +75,11 @@ export const AssetInventorySettings: React.FC<AssetInventorySettingsProps> = mem
           <h2 className="text-xs font-medium text-primary tracking-normal">
             {activeTab === "locations" ? $ui("LOCATION INFO") : $ui("CONDITION INFO")}
           </h2>
-          {canManage && (
+          {canManage && (activeTab !== "locations" || canManageLocations) && (
             <button
               type="button"
               onClick={handleOpenAdd}
+              disabled={!ready || saving}
               className="inline-flex items-center gap-1.5 px-3 py-1 rounded border border-primary/30 bg-white hover:bg-primary/5 text-primary text-xs font-medium transition-all shadow-none cursor-pointer"
             >
               <i className="ri-add-circle-line text-xs" />
@@ -145,11 +147,21 @@ export const AssetInventorySettings: React.FC<AssetInventorySettingsProps> = mem
           </div>
         </div>
 
+        {loading && <p role="status" className="text-xs text-muted-foreground">{$ui("Loading...")}</p>}
+        {canManage && activeTab === "locations" && !canManageLocations && (
+          <p className="text-xs text-muted-foreground">{$ui("Site changes require business unit management access.")}</p>
+        )}
+        {loadError && (
+          <div role="alert" className="flex items-center gap-2 text-xs text-destructive">
+            {$ui("Failed to load asset settings.")}
+            <button type="button" onClick={() => void reload()} className="underline">{$ui("Retry")}</button>
+          </div>
+        )}
         {/* Table */}
         <InventorySettingsTable
           items={currentItems}
           activeTab={activeTab}
-          canManage={canManage}
+          canManage={canManage && (activeTab !== "locations" || canManageLocations) && ready && !saving}
           onEdit={handleOpenEdit}
           onDelete={handleDelete}
         />
@@ -163,6 +175,7 @@ export const AssetInventorySettings: React.FC<AssetInventorySettingsProps> = mem
           formRemark={formRemark}
           setFormRemark={setFormRemark}
           onSave={handleSave}
+          saving={saving}
           onClose={() => setIsModalOpen(false)}
         />
       </div>

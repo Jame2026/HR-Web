@@ -63,14 +63,6 @@ export const ASSET_CATEGORIES = [
   "Other",
 ];
 
-export const ASSET_CONDITIONS = [
-  "New",
-  "Good",
-  "Fair",
-  "Poor",
-  "Damaged",
-];
-
 export const INITIAL_ASSET_FORM: AssetFormState = {
   name: "",
   asset_tag: "",
@@ -78,7 +70,7 @@ export const INITIAL_ASSET_FORM: AssetFormState = {
   category: "",
   purchase_date: new Date().toISOString().split("T")[0],
   description: "",
-  condition: "New",
+  condition: "",
   price: 0,
   price_currency: "USD",
   site: "",

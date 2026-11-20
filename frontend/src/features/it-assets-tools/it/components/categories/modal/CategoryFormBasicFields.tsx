@@ -1,21 +1,24 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
-import { CATEGORY_TYPES, type AssetCategoryFormData } from "../types";
+import { type AssetCategoryType, type AssetCategoryFormData } from "../types";
 
 interface CategoryFormBasicFieldsProps {
   formData: AssetCategoryFormData;
-  customType: string;
-  setCustomType: (val: string) => void;
+  categoryTypes: AssetCategoryType[];
+  existingType?: string;
+  loading: boolean;
   onChange: (updater: (p: AssetCategoryFormData) => AssetCategoryFormData) => void;
 }
 
 export const CategoryFormBasicFields = memo(function CategoryFormBasicFields({
   formData,
-  customType,
-  setCustomType,
+  categoryTypes,
+  existingType,
+  loading,
   onChange,
 }: CategoryFormBasicFieldsProps) {
   const $ui = useAppUiText();
+  const activeTypes = categoryTypes.filter(type => type.status === "Active");
   return (
     <>
       {/* 1. Name Field */}
@@ -34,34 +37,23 @@ export const CategoryFormBasicFields = memo(function CategoryFormBasicFields({
         </div>
       </div>
 
-      {/* 2. Type Field with customizable 'Other' input */}
+      {/* 2. Saved Category Type */}
       <div className="asset-form-row grid grid-cols-1 sm:grid-cols-[160px_1fr] items-start gap-4">
         <label htmlFor="asset-category-type" className="text-xs font-medium text-foreground sm:text-right pr-1 pt-1.5">{$ui("Type")}<span aria-hidden="true" className="text-red-500">*</span>
         </label>
         <div className="w-full space-y-2">
           <select id="asset-category-type"
+            required
+            disabled={loading}
             value={formData.type}
             onChange={(e) => onChange((p) => ({ ...p, type: e.target.value }))}
             className="w-full px-3 py-1.5 rounded border border-input text-xs text-foreground bg-white focus:outline-none focus:border-primary cursor-pointer transition-colors"
           >
-            {CATEGORY_TYPES.map((t) => (
-              <option key={t} value={t}>
-                {t}
-              </option>
-            ))}
+            <option value="">{$ui("Select")}</option>
+            {existingType && !activeTypes.some(type => type.name === existingType) && <option value={existingType} disabled>{existingType}</option>}
+            {activeTypes.map(type => <option key={type.id} value={type.name}>{type.name}</option>)}
           </select>
-
-          {formData.type === "Other" && (
-            <input
-              type="text"
-              required
-              placeholder={$ui("Type custom asset type...")}
-              value={customType}
-              onChange={(e) => setCustomType(e.target.value)}
-              className="w-full px-3 py-1.5 rounded border border-input text-xs text-foreground placeholder-gray-400 focus:outline-none focus:border-primary bg-white transition-colors animate-in fade-in duration-100"
-              autoFocus
-            />
-          )}
+          {!loading && activeTypes.length === 0 && <p className="text-xs text-muted-foreground">{$ui("No active category types. Add one under Category → Setting.")}</p>}
         </div>
       </div>
 

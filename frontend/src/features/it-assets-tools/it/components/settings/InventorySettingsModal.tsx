@@ -12,6 +12,7 @@ interface InventorySettingsModalProps {
   setFormRemark: (val: string) => void;
   onSave: (e: React.FormEvent) => void;
   onClose: () => void;
+  saving?: boolean;
 }
 
 export const InventorySettingsModal = memo(function InventorySettingsModal({
@@ -23,6 +24,7 @@ export const InventorySettingsModal = memo(function InventorySettingsModal({
   setFormRemark,
   onSave,
   onClose,
+  saving = false,
 }: InventorySettingsModalProps) {
   const $ui = useAppUiText();
   if (!isOpen || typeof document === "undefined") return null;
@@ -31,7 +33,7 @@ export const InventorySettingsModal = memo(function InventorySettingsModal({
   const nameLabel = activeTab === "locations" ? "Location Name" : "Condition Name";
 
   return (
-    <Dialog open={isOpen} onOpenChange={open => { if (!open) onClose(); }}>
+    <Dialog open={isOpen} onOpenChange={open => { if (!open && !saving) onClose(); }}>
       <DialogContent data-asset-dialog="" aria-describedby={undefined}>
         <div className="asset-dialog-header">
           <DialogTitle className="asset-dialog-title">{$ui(title)}</DialogTitle>
@@ -75,6 +77,7 @@ export const InventorySettingsModal = memo(function InventorySettingsModal({
           <div className="asset-dialog-footer">
             <button
               type="submit"
+              disabled={saving}
               className="px-4 py-1.5 rounded bg-primary hover:bg-primary/90 text-white text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer transition-colors shadow-none"
             >
               <i className="ri-checkbox-circle-fill text-xs" />
@@ -83,6 +86,7 @@ export const InventorySettingsModal = memo(function InventorySettingsModal({
 
             <button
               type="button"
+              disabled={saving}
               onClick={onClose}
               className="px-4 py-1.5 rounded border border-input bg-white hover:bg-accent text-foreground text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer transition-colors shadow-none"
             >

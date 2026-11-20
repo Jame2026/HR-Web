@@ -39,8 +39,12 @@ describe.each(['/api', '/api/v1'])('%s IT management', prefix => {
     ['POST', '/it/assets/assign-by-tags'],
     ['POST', '/it/assets/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/return'],
     ['GET', '/it/assets/categories'],
+    ['GET', '/it/assets/conditions'],
+    ['GET', '/it/assets/category-types'],
     ['GET', '/it/assets/mine'],
     ['PUT', '/it/assets/categories'],
+    ['PUT', '/it/assets/conditions'],
+    ['PUT', '/it/assets/category-types'],
     ['PUT', '/it/assets/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'],
     ['DELETE', '/it/assets/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'],
   ])('%s %s remains mounted and requires authentication', async (method, path) => {
@@ -171,6 +175,42 @@ describe.each(['/api', '/api/v1'])('%s asset lifecycle', prefix => {
     expect(store.tables.audit_logs).toHaveLength(0);
   });
 
+  test('conditions use saved branch data, persist edits and deletions, and reject stale or foreign writes', async () => {
+    const read = id => request(app).get(`${prefix}/it/assets/conditions?branchId=${id}`).auth(staffToken, { type: 'bearer' });
+    expect((await read(branchId).expect(200)).body.data).toEqual({ version: null, conditions: [] });
+    const conditions = [{ id: 'refurbished', name: 'Refurbished', remark: 'Inspected', status: 'Active' }];
+    const saved = await send('put', 'assets/conditions', { branch_id: branchId, version: null, conditions }).expect(200);
+    expect((await read(branchId).expect(200)).body.data).toEqual(saved.body.data);
+    await send('put', 'assets/conditions', { branch_id: branchId, version: null, conditions: [] }).expect(409);
+    const foreign = randomUUID();
+    await read(foreign).expect(403);
+    await send('put', 'assets/conditions', { branch_id: foreign, version: null, conditions }).expect(403);
+    await send('put', 'assets/conditions', { branch_id: branchId, version: saved.body.data.version, conditions: [conditions[0], { ...conditions[0], id: 'duplicate', name: 'refurbished' }] }).expect(400);
+    await send('put', 'assets/conditions', { branch_id: branchId, version: saved.body.data.version, conditions: [{ ...conditions[0], name: '' }] }).expect(400);
+    const edited = await send('put', 'assets/conditions', { branch_id: branchId, version: saved.body.data.version, conditions: [{ ...conditions[0], name: 'Certified' }] }).expect(200);
+    expect((await read(branchId).expect(200)).body.data.conditions[0].name).toBe('Certified');
+    await send('put', 'assets/conditions', { branch_id: branchId, version: edited.body.data.version, conditions: [] }).expect(200);
+    expect((await read(branchId).expect(200)).body.data.conditions).toEqual([]);
+  });
+
+  test('category types use saved branch data, persist edits and deletions, and reject stale or foreign writes', async () => {
+    const read = id => request(app).get(`${prefix}/it/assets/category-types?branchId=${id}`).auth(staffToken, { type: 'bearer' });
+    expect((await read(branchId).expect(200)).body.data).toEqual({ version: null, types: [] });
+    const types = [{ id: 'refurbished', name: 'Refurbished', remark: 'Inspected', status: 'Active' }];
+    const saved = await send('put', 'assets/category-types', { branch_id: branchId, version: null, types }).expect(200);
+    expect((await read(branchId).expect(200)).body.data).toEqual(saved.body.data);
+    await send('put', 'assets/category-types', { branch_id: branchId, version: null, types: [] }).expect(409);
+    const foreign = randomUUID();
+    await read(foreign).expect(403);
+    await send('put', 'assets/category-types', { branch_id: foreign, version: null, types }).expect(403);
+    await send('put', 'assets/category-types', { branch_id: branchId, version: saved.body.data.version, types: [types[0], { ...types[0], id: 'duplicate', name: 'refurbished' }] }).expect(400);
+    await send('put', 'assets/category-types', { branch_id: branchId, version: saved.body.data.version, types: [{ ...types[0], name: '' }] }).expect(400);
+    const edited = await send('put', 'assets/category-types', { branch_id: branchId, version: saved.body.data.version, types: [{ ...types[0], name: 'Certified' }] }).expect(200);
+    expect((await read(branchId).expect(200)).body.data.types[0].name).toBe('Certified');
+    await send('put', 'assets/category-types', { branch_id: branchId, version: edited.body.data.version, types: [] }).expect(200);
+    expect((await read(branchId).expect(200)).body.data.types).toEqual([]);
+  });
+
   test('categories persist across requests and reject stale updates and foreign branches', async () => {
     await send('put', 'assets/categories', { branch_id: branchId, version: null, categories: [{ name: '' }] }).expect(400);
     const categories = [{ id: 'custom', name: 'Custom laptop', subType: 'Hardware', trackingBadges: [], keywords: [] }];
@@ -232,6 +272,10 @@ describe.each(['/api', '/api/v1'])('%s employee asset view', prefix => {
     ['post', `/it/assets/${personalId}/return`, () => ({ expected_employee_id: employeeId })],
     ['put', '/it/assets/categories', () => ({ branch_id: branchId, version: null, categories: [] })],
     ['get', `/it/assets/categories?branchId=${branchId}`, () => ({})],
+    ['put', '/it/assets/conditions', () => ({ branch_id: branchId, version: null, conditions: [] })],
+    ['get', `/it/assets/conditions?branchId=${branchId}`, () => ({})],
+    ['put', '/it/assets/category-types', () => ({ branch_id: branchId, version: null, types: [] })],
+    ['get', `/it/assets/category-types?branchId=${branchId}`, () => ({})],
     ['get', `/it/management-data?branchId=${branchId}`, () => ({})],
   ])('employee cannot %s %s even with a legacy IT module grant', async (method, path, body) => {
     store.tables.user_role_assignments[0].app_roles.allowed_modules = ['self-service', 'it-management'];

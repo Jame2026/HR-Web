@@ -1,7 +1,7 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo, useState, useRef, useEffect } from "react";
 import type { Branch } from "../../types";
-import { ASSET_CATEGORIES, ASSET_CONDITIONS } from "../../constants";
+import { ASSET_CATEGORIES } from "../../constants";
 
 interface AssetFilterDropdownProps {
   assetTypeFilter: string;
@@ -13,6 +13,7 @@ interface AssetFilterDropdownProps {
   assetBranchFilter: string;
   setAssetBranchFilter: (branch: string) => void;
   branches: Branch[];
+  conditions: string[];
 }
 
 export const AssetFilterDropdown = memo(function AssetFilterDropdown({
@@ -25,6 +26,7 @@ export const AssetFilterDropdown = memo(function AssetFilterDropdown({
   assetBranchFilter,
   setAssetBranchFilter,
   branches,
+  conditions,
 }: AssetFilterDropdownProps) {
   const $ui = useAppUiText();
   const [showFilterMenu, setShowFilterMenu] = useState(false);
@@ -123,7 +125,7 @@ export const AssetFilterDropdown = memo(function AssetFilterDropdown({
                 className="w-full px-2.5 py-1.5 rounded-md border border-border bg-muted text-xs font-medium text-foreground focus:bg-white focus:outline-none focus:border-primary"
               >
                 <option value="all">{$ui("All Conditions")}</option>
-                {ASSET_CONDITIONS.map((cond) => (
+                {conditions.map((cond) => (
                   <option key={cond} value={cond}>
                     {cond}
                   </option>

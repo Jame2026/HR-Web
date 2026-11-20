@@ -1,14 +1,17 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React from "react";
 import { getCurrentIsoDatePlaceholder } from "@/components/common/datePlaceholders";
-import type { AssetFormState, Branch } from "../../types";
-import { ASSET_CONDITIONS, type AssetCategoryCardConfig } from "../../constants";
+import type { AssetConditionItem, AssetFormState, Branch } from "../../types";
+import type { AssetCategoryCardConfig } from "../../constants";
 
 interface AssetModalFormFieldsProps {
   categories: AssetCategoryCardConfig[];
   assetForm: AssetFormState;
   setAssetForm: React.Dispatch<React.SetStateAction<AssetFormState>>;
   branches: Branch[];
+  conditions: AssetConditionItem[];
+  existingCondition?: string;
+  existingSite?: string;
   workSites?: Array<{ id: string; name: string; branch_id: string | null }>;
   activeBranchName?: string | null;
   onRefreshSites?: () => void;
@@ -20,6 +23,9 @@ export const AssetModalFormFields: React.FC<AssetModalFormFieldsProps> = ({
   assetForm,
   setAssetForm,
   branches,
+  conditions,
+  existingCondition,
+  existingSite,
   workSites = [],
   activeBranchName,
   onRefreshSites,
@@ -27,9 +33,7 @@ export const AssetModalFormFields: React.FC<AssetModalFormFieldsProps> = ({
 }) => {
   const $ui = useAppUiText();
   const selectedBranchId = assetForm.branch_id || (activeBranchName ? branches.find((b) => b.name === activeBranchName)?.id : branches[0]?.id) || "";
-  const currentBranch = branches.find((b) => b.id === selectedBranchId);
-
-  const availableSites = workSites.filter((s) => !s.branch_id || s.branch_id === selectedBranchId);
+  const availableSites = workSites.filter((s) => s.branch_id === selectedBranchId);
 
   return (
     <div className="asset-form-fields">
@@ -113,17 +117,24 @@ export const AssetModalFormFields: React.FC<AssetModalFormFieldsProps> = ({
         <div>
           <select id="asset-condition"
             required
+            disabled={refreshingSites}
             value={assetForm.condition || ""}
             onChange={(e) => setAssetForm((prev) => ({ ...prev, condition: e.target.value }))}
             className="w-full px-3 py-1.5 rounded border border-input text-xs text-foreground bg-white focus:outline-none focus:border-primary cursor-pointer transition-colors"
           >
             <option value="">{$ui("Select")}</option>
-            {ASSET_CONDITIONS.map((cond) => (
-              <option key={cond} value={cond}>
-                {cond}
+            {existingCondition && !conditions.some(item => item.name === existingCondition) && (
+              <option value={existingCondition} disabled>{existingCondition}</option>
+            )}
+            {conditions.map((cond) => (
+              <option key={cond.id} value={cond.name}>
+                {cond.name}
               </option>
             ))}
           </select>
+          {!refreshingSites && conditions.length === 0 && (
+            <p className="mt-1 text-xs text-muted-foreground">{$ui("No active conditions. Add a condition in Asset Inventory settings.")}</p>
+          )}
         </div>
       </div>
 
@@ -161,6 +172,7 @@ export const AssetModalFormFields: React.FC<AssetModalFormFieldsProps> = ({
                   ...prev,
                   branch_id: bId,
                   site: "",
+                  condition: "",
                   employee_id: "",
                   status: prev.employee_id ? "inventory" : prev.status,
                 }));
@@ -186,6 +198,7 @@ export const AssetModalFormFields: React.FC<AssetModalFormFieldsProps> = ({
             <div className="relative flex-1">
               <select id="asset-site"
                 required
+                disabled={refreshingSites}
                 value={assetForm.site || ""}
                 onChange={(e) => {
                   const val = e.target.value;
@@ -197,17 +210,14 @@ export const AssetModalFormFields: React.FC<AssetModalFormFieldsProps> = ({
                 className="w-full px-3 py-1.5 pr-8 rounded border border-input text-xs text-foreground bg-white focus:outline-none focus:border-primary cursor-pointer transition-colors"
               >
                 <option value="">{$ui("Select Site Location")}</option>
-                {availableSites.length > 0 ? (
-                  availableSites.map((s) => (
+                {existingSite && !availableSites.some(site => site.name === existingSite) && (
+                  <option value={existingSite} disabled>{existingSite}</option>
+                )}
+                {availableSites.map((s) => (
                     <option key={s.id} value={s.name}>
                       {s.name}
                     </option>
-                  ))
-                ) : (
-                  <option value={currentBranch?.name || "Main Office"}>
-                    {currentBranch ? $ui("{{value0}} (Main Office)", { value0: (currentBranch.name) }) : $ui("Main Office")}
-                  </option>
-                )}
+                ))}
               </select>
 
               <button
@@ -215,12 +225,16 @@ export const AssetModalFormFields: React.FC<AssetModalFormFieldsProps> = ({
                 onClick={onRefreshSites}
                 disabled={refreshingSites}
                 title={$ui("Refresh Sites")}
+                aria-label={$ui("Refresh Sites")}
                 className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-primary p-1 cursor-pointer transition-colors"
               >
                 <i className={`ri-refresh-line text-xs ${refreshingSites ? "animate-spin text-primary" : ""}`} />
               </button>
             </div>
           </div>
+          {!refreshingSites && availableSites.length === 0 && (
+            <p className="mt-1 text-xs text-muted-foreground">{$ui("No sites configured for this business unit.")}</p>
+          )}
         </div>
       </div>
     </div>

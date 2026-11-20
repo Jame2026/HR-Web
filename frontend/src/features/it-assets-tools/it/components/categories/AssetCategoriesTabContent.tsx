@@ -1,5 +1,5 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
-import React, { memo } from "react";
+import React, { memo, useState } from "react";
 import type { AssetCategoriesTabContentProps } from "./types";
 import { CreateAssetCategoryModal } from "./CreateAssetCategoryModal";
 import { AssetSettingView } from "./AssetSettingView";
@@ -8,6 +8,8 @@ import { AssetCategoryFilterBar } from "./tab/AssetCategoryFilterBar";
 import { AssetCategoryHeaderActions } from "./tab/AssetCategoryHeaderActions";
 import { AssetCategorySubTabs } from "./tab/AssetCategorySubTabs";
 import { useAssetCategories } from "./tab/useAssetCategories";
+import { useAssetCategoryTypes } from "./settings/useAssetCategoryTypes";
+import { CategoryTypesSettings } from "./settings/CategoryTypesSettings";
 
 export type { AssetCategoriesTabContentProps };
 
@@ -21,6 +23,8 @@ export const AssetCategoriesTabContent: React.FC<AssetCategoriesTabContentProps>
     onOpenAssetModalForCategory,
   }) {
   const $ui = useAppUiText();
+    const [showTypeSettings, setShowTypeSettings] = useState(false);
+    const typeOptions = useAssetCategoryTypes(canManage);
     const {
       subTab,
       subTabDirection,
@@ -45,6 +49,21 @@ export const AssetCategoriesTabContent: React.FC<AssetCategoriesTabContentProps>
       setEditingCategory,
       filteredCards,
     } = useAssetCategories({ assets, categoriesList: categories, onSaveCategories, canManage });
+
+    if (showTypeSettings) return (
+      <CategoryTypesSettings
+        key={typeOptions.branchId}
+        types={typeOptions.types}
+        canManage={canManage}
+        loading={typeOptions.loading}
+        saving={typeOptions.saving}
+        error={typeOptions.error}
+        ready={typeOptions.ready}
+        onReload={typeOptions.reload}
+        onSave={typeOptions.save}
+        onBack={() => setShowTypeSettings(false)}
+      />
+    );
 
     return (
       <div
@@ -72,12 +91,18 @@ export const AssetCategoriesTabContent: React.FC<AssetCategoriesTabContentProps>
                 setShowCategoryDropdown={setShowCategoryDropdown}
                 onOpenCreateCategory={() => {
                   setShowCategoryDropdown(false);
+                  void typeOptions.reload();
                   setEditingCategory(null);
                   setShowCategoryModal(true);
                 }}
                 onOpenRegisterAsset={() => {
                   setShowCategoryDropdown(false);
                   onOpenAssetModalForCategory("");
+                }}
+                onOpenTypeSettings={() => {
+                  setShowCategoryDropdown(false);
+                  void typeOptions.reload();
+                  setShowTypeSettings(true);
                 }}
               />
 
@@ -102,6 +127,7 @@ export const AssetCategoriesTabContent: React.FC<AssetCategoriesTabContentProps>
                     onSelectCategory={onSelectCategory}
                     onOpenAssetModalForCategory={onOpenAssetModalForCategory}
                     onEditCategory={(c) => {
+                      void typeOptions.reload();
                       setEditingCategory(c);
                       setShowCategoryModal(true);
                     }}
@@ -127,6 +153,10 @@ export const AssetCategoriesTabContent: React.FC<AssetCategoriesTabContentProps>
 
         {/* Modal for Creating / Editing Asset Category */}
         <CreateAssetCategoryModal
+          categoryTypes={typeOptions.types}
+          loadingTypes={!typeOptions.ready && !typeOptions.error}
+          typesError={typeOptions.error}
+          onReloadTypes={typeOptions.reload}
           isOpen={showCategoryModal}
           onClose={() => {
             setShowCategoryModal(false);

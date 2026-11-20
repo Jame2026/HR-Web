@@ -5,12 +5,18 @@ import { itAssetController } from '../controllers/it-asset.controller.js';
 import { itAssetSchema } from '../../validators/it-asset.validator.js';
 
 import { assetCategories } from '../controllers/it-asset-categories.controller.js';
+import { assetConditions } from '../controllers/it-asset-conditions.controller.js';
+import { assetCategoryTypes } from '../controllers/it-asset-category-types.controller.js';
 
 const router = Router();
 router.use(authenticate);
 router.get('/mine', (req, res, next) => itAssetController.mine(req, res, next));
 router.get('/categories', assetCategories);
 router.put('/categories', assetCategories);
+router.get('/conditions', assetConditions);
+router.put('/conditions', assetConditions);
+router.get('/category-types', assetCategoryTypes);
+router.put('/category-types', assetCategoryTypes);
 router.post('/', validateBody(itAssetSchema), (req, res, next) => itAssetController.create(req, res, next));
 router.post('/assign-by-tags', (req, res, next) => itAssetController.assignByTags(req, res, next));
 router.post('/:id/return', (req, res, next) => itAssetController.returnAsset(req, res, next));
