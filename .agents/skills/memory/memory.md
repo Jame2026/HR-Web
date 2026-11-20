@@ -2,6 +2,9 @@
 
 ## Purpose and User Preferences
 
+- **UI scope correction (2026-11-20):** User clarified the compact card reference and reduced font sizes were intended for mobile, not the HR system. Reverted only the uncommitted HR asset typography/card changes to the existing HEAD styling, including AssetCard, AssetsFilterBar, AssetsTabContent, AssetCategoryCardItem, asset-ui.css and picker scope marker; removed the newly added AssetThumbnail. Preserve implemented assignment/return flow and applied audit constraint fix. No separate mobile project was identified or modified.
+
+
 - Maintain detailed, durable project knowledge so a different agent can continue work without reading the conversation.
 - Record project goals, decisions, exact file changes, commands, verification evidence, failures, blockers, and next actions as work happens.
 - Work in the `hrmsystem` project only unless the user explicitly changes scope.
