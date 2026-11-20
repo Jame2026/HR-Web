@@ -6,6 +6,19 @@ import { ForbiddenError } from '../../../../utils/http-error.js';
 import { z } from 'zod';
 
 export class ItAssetController {
+  async assignAsset(req: Request, res: Response, next: NextFunction) {
+    try {
+      const input = z.object({ asset_id: z.uuid(), employee_id: z.uuid(), date: z.iso.date().optional(), remark: z.string().trim().max(2000).optional() }).strict().safeParse(req.body);
+      if (!input.success) return res.status(400).json({ success: false, message: 'Invalid asset assignment request' });
+      const access = await requireAssetManagement(req);
+      const { asset_id, employee_id, ...record } = input.data;
+      const current = await itAssetService.getScope(asset_id);
+      const employeeBranchId = await itAssetService.getEmployeeBranchId(employee_id);
+      if (!canAccessRecord(access, { branchId: current.branchId }) || !canAccessRecord(access, { branchId: employeeBranchId })) throw new ForbiddenError();
+      itAssetService.assertAssignmentBranch(current.branchId, employeeBranchId);
+      res.json({ success: true, data: await itAssetService.update(asset_id, { employee_id, status: 'active' }, req.user?.email || req.user!.id, current.branchId, false, undefined, record) });
+    } catch (error) { next(error); }
+  }
   async mine(req: Request, res: Response, next: NextFunction) {
     try {
       if (!z.object({}).strict().safeParse(req.query).success) return res.status(400).json({ success: false, message: 'Personal asset filters are not supported' });
@@ -51,13 +64,14 @@ export class ItAssetController {
   }
   async returnAsset(req: Request, res: Response, next: NextFunction) {
     try {
-      const input = z.object({ expected_employee_id: z.uuid() }).strict().safeParse(req.body);
+      const input = z.object({ expected_employee_id: z.uuid(), expected_assignment_id: z.uuid().optional(), date: z.iso.date().optional(), remark: z.string().trim().max(2000).optional() }).strict().safeParse(req.body);
       if (!input.success) return res.status(400).json({ success: false, message: 'Expected employee is required to return an asset' });
       const id = req.params.id as string;
       const access = await requireAssetManagement(req);
       const current = await itAssetService.getScope(id);
       if (!canAccessRecord(access, { branchId: current.branchId })) throw new ForbiddenError();
-      res.json({ success: true, data: await itAssetService.returnAsset(id, req.user?.email || req.user!.id, current.branchId, input.data.expected_employee_id) });
+      const { expected_employee_id, ...record } = input.data;
+      res.json({ success: true, data: await itAssetService.returnAsset(id, req.user?.email || req.user!.id, current.branchId, expected_employee_id, record) });
     } catch (error) { next(error); }
   }
   async remove(req: Request, res: Response, next: NextFunction) {

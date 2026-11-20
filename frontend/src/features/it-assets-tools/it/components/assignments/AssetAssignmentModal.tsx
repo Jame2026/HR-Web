@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { useUiText } from "@/hooks/useUiText";
 import { Dialog, DialogContent, DialogTitle } from "@/shared/components/ui/dialog";
-import type { Employee, ITAsset } from "../../types";
+import type { AssetRecordInfo, Employee, ITAsset } from "../../types";
 
 type Mode = "assign" | "return";
 interface Props {
@@ -9,15 +9,18 @@ interface Props {
   assets: ITAsset[];
   employees: Employee[];
   onClose: () => void;
-  onAssign: (asset: ITAsset, employeeId: string) => Promise<boolean>;
-  onReturn: (asset: ITAsset) => Promise<boolean>;
+  initialAssetId?: string;
+  onAssign: (asset: ITAsset, employeeId: string, record?: AssetRecordInfo) => Promise<boolean>;
+  onReturn: (asset: ITAsset, record?: AssetRecordInfo) => Promise<boolean>;
 }
 
-export function AssetAssignmentModal({ mode, assets, employees, onClose, onAssign, onReturn }: Props) {
+export function AssetAssignmentModal({ mode, assets, employees, initialAssetId = "", onClose, onAssign, onReturn }: Props) {
   const $ui = useUiText();
-  const [assetId, setAssetId] = useState("");
+  const [assetId, setAssetId] = useState(initialAssetId);
   const [employeeId, setEmployeeId] = useState("");
   const [saving, setSaving] = useState(false);
+  const [date, setDate] = useState(() => new Date().toLocaleDateString("en-CA"));
+  const [remark, setRemark] = useState("");
   const pending = useRef(false);
   const choices = assets.filter(asset => mode === "assign" ? !asset.employee_id && asset.status === "inventory" : !!asset.employee_id);
   const selected = choices.find(asset => asset.id === assetId);
@@ -29,7 +32,7 @@ export function AssetAssignmentModal({ mode, assets, employees, onClose, onAssig
     pending.current = true;
     setSaving(true);
     try {
-      const saved = mode === "assign" ? await onAssign(selected, employeeId) : await onReturn(selected);
+      const saved = mode === "assign" ? await onAssign(selected, employeeId, { date, remark }) : await onReturn(selected, { date, remark });
       if (saved) onClose();
     } finally {
       pending.current = false;
@@ -45,6 +48,10 @@ export function AssetAssignmentModal({ mode, assets, employees, onClose, onAssig
         </div>
         <form onSubmit={submit} className="asset-dialog-form" aria-busy={saving}>
           <div className="asset-dialog-body">
+            <div className="asset-form-row items-center">
+              <label htmlFor="assignment-date">{$ui(mode === "assign" ? "Assign Date" : "Return Date")}</label>
+              <input id="assignment-date" type="date" required value={date} disabled={saving} onChange={event => setDate(event.target.value)} className="w-full border bg-white" />
+            </div>
             <div className="asset-form-row items-center">
               <label htmlFor="assignment-asset">{$ui("Asset")}</label>
               <select id="assignment-asset" required value={assetId} disabled={saving} onChange={event => setAssetId(event.target.value)} className="w-full border bg-white">
@@ -67,6 +74,10 @@ export function AssetAssignmentModal({ mode, assets, employees, onClose, onAssig
                 <span className="text-xs">{selected.employees ? `${selected.employees.last_name} ${selected.employees.first_name}` : $ui("Assigned User")}</span>
               </div>
             )}
+            <div className="asset-form-row">
+              <label htmlFor="assignment-remark">{$ui("Remark")}</label>
+              <textarea id="assignment-remark" rows={3} maxLength={2000} value={remark} disabled={saving} onChange={event => setRemark(event.target.value)} className="w-full rounded border border-input bg-white px-3 py-2" />
+            </div>
           </div>
           <div className="asset-dialog-footer">
             <button type="button" onClick={onClose} disabled={saving} className="border border-input bg-white text-foreground disabled:opacity-50">{$ui("Cancel")}</button>

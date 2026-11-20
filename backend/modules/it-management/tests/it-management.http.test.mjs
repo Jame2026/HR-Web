@@ -37,6 +37,9 @@ describe.each(['/api', '/api/v1'])('%s IT management', prefix => {
     ['GET', '/it/management-data'],
     ['POST', '/it/assets'],
     ['POST', '/it/assets/assign-by-tags'],
+    ['POST', '/it/assets/assign'],
+    ['PUT', '/it/assets/records/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'],
+    ['DELETE', '/it/assets/records/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'],
     ['POST', '/it/assets/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/return'],
     ['GET', '/it/assets/categories'],
     ['GET', '/it/assets/conditions'],
@@ -95,6 +98,64 @@ describe.each(['/api', '/api/v1'])('%s asset lifecycle', prefix => {
   };
   const send = (method, path, body = {}) => request(app)[method](`${prefix}/it/${path}`)
     .auth(staffToken, { type: 'bearer' }).send(path.endsWith('/return') ? { expected_employee_id: employeeId, ...body } : body);
+
+  test('assignment and return dates/remarks persist; record corrections and deletion preserve original audit evidence', async () => {
+    const item = asset({ category: 'Electronics', serial_number: 'SN-001' });
+    store.tables.system_settings.push({ key: `it_asset_categories:${branchId}`, value: JSON.stringify({ categories: [{ name: 'Electronics', subType: 'Hardware' }] }) });
+    Object.assign(store.tables.employees[0], { employee_code: 'EMP-001', position: 'Engineer', basic_salary: 99999 });
+    await send('post', 'assets/assign', { asset_id: item.id, employee_id: employeeId, date: '2026-01-01', remark: 'Handover note' }).expect(200);
+    const assigned = store.tables.audit_logs.find(event => event.action === 'Assigned');
+    expect(assigned.metadata).toMatchObject({ effective_date: '2026-01-01', remark: 'Handover note', employee_code: 'EMP-001', position: 'Engineer', serial_number: 'SN-001', asset_category: 'Electronics', asset_category_type: 'Hardware' });
+    expect(assigned.metadata).not.toHaveProperty('basic_salary');
+    await send('delete', `assets/records/${assigned.id}`, { expected_revision: assigned.id }).expect(409);
+    const update = await send('put', `assets/records/${assigned.id}`, { expected_revision: assigned.id, date: '2026-01-02', remark: 'Corrected handover' }).expect(200);
+    expect(update.body.data.metadata).toMatchObject({ record_id: assigned.id, previous_revision: assigned.id, effective_date: '2026-01-02' });
+    expect(store.tables.audit_logs.find(event => event.id === assigned.id).metadata.remark).toBe('Handover note');
+    await send('put', `assets/records/${assigned.id}`, { expected_revision: assigned.id, date: '2026-01-02', remark: 'Stale edit' }).expect(409);
+    await send('post', `assets/${item.id}/return`, { date: '2026-01-01', expected_assignment_id: assigned.metadata.assignment_id }).expect(400);
+    expect(store.tables.it_assets[0].employee_id).toBe(employeeId);
+    await send('post', `assets/${item.id}/return`, { date: '2026-01-03', remark: 'Received in good order', expected_assignment_id: assigned.metadata.assignment_id }).expect(200);
+    const returned = store.tables.audit_logs.find(event => event.action === 'Returned');
+    expect(returned.metadata).toMatchObject({ effective_date: '2026-01-03', remark: 'Received in good order', assigned_at: '2026-01-02T00:00:00.000Z' });
+    await send('put', `assets/records/${returned.id}`, { expected_revision: returned.id, date: '2026-01-01', remark: 'Invalid date' }).expect(400);
+    await send('put', `assets/records/${assigned.id}`, { expected_revision: update.body.data.id, date: '2026-01-04', remark: 'Invalid date' }).expect(400);
+    const revised = await send('put', `assets/records/${returned.id}`, { expected_revision: returned.id, date: '2026-01-04', remark: 'Checked receipt' }).expect(200);
+    // Revisions remain correct even when the database timestamps tie.
+    store.tables.audit_logs.forEach(event => { event.created_at = new Date('2026-11-20T01:00:00Z'); });
+    await send('delete', `assets/records/${returned.id}`, { expected_revision: returned.id }).expect(409);
+    await send('delete', `assets/records/${returned.id}`, { expected_revision: revised.body.data.id }).expect(200);
+    await send('delete', `assets/records/${assigned.id}`, { expected_revision: update.body.data.id }).expect(200);
+    expect(store.tables.audit_logs.some(event => event.id === assigned.id)).toBe(true);
+    expect(store.tables.audit_logs.some(event => event.id === returned.id)).toBe(true);
+    expect(store.tables.it_assets[0]).toMatchObject({ status: 'inventory', employee_id: null, deleted_at: null });
+    const report = await request(app).get(`${prefix}/it/management-data?branchId=${branchId}`).auth(staffToken, { type: 'bearer' }).expect(200);
+    expect(report.body.data.history.filter(event => event.action === 'Record Deleted')).toHaveLength(2);
+  });
+
+  test('record writes reject foreign branches and stale return cycles for the same employee', async () => {
+    const item = asset();
+    await send('post', 'assets/assign', { asset_id: item.id, employee_id: employeeId }).expect(200);
+    const first = store.tables.audit_logs.find(event => event.action === 'Assigned');
+    await send('post', `assets/${item.id}/return`, { expected_assignment_id: first.metadata.assignment_id }).expect(200);
+    await send('post', 'assets/assign', { asset_id: item.id, employee_id: employeeId }).expect(200);
+    await send('post', `assets/${item.id}/return`, { expected_assignment_id: first.metadata.assignment_id }).expect(409);
+    expect(store.tables.it_assets[0].employee_id).toBe(employeeId);
+    const current = store.tables.audit_logs.filter(event => event.action === 'Assigned').at(-1);
+    await send('post', `assets/${item.id}/return`, { expected_assignment_id: current.metadata.assignment_id }).expect(200);
+    const foreignId = randomUUID();
+    store.tables.audit_logs.push({ ...first, id: foreignId, branch_id: randomUUID() });
+    await send('put', `assets/records/${foreignId}`, { expected_revision: foreignId, date: '2026-01-01', remark: '' }).expect(403);
+    await send('delete', `assets/records/${foreignId}`, { expected_revision: foreignId }).expect(403);
+    await send('post', 'assets/assign', { asset_id: item.id, employee_id: randomUUID() }).expect(404);
+  });
+
+  test('default return dates cannot precede a future effective assignment', async () => {
+    const item = asset();
+    await send('post', 'assets/assign', { asset_id: item.id, employee_id: employeeId, date: '2999-01-01' }).expect(200);
+    await send('post', `assets/${item.id}/return`).expect(400);
+    expect(store.tables.it_assets[0].employee_id).toBe(employeeId);
+    expect(store.tables.audit_logs.filter(event => event.action === 'Returned')).toHaveLength(0);
+  });
 
   test('register, assign, return and delete persist real lifecycle history', async () => {
     const created = await send('post', 'assets', { name: 'Laptop', branch_id: branchId }).expect(201);
@@ -269,6 +330,9 @@ describe.each(['/api', '/api/v1'])('%s employee asset view', prefix => {
     ['put', `/it/assets/${personalId}`, () => ({ name: 'Disallowed' })],
     ['delete', `/it/assets/${personalId}`, () => ({})],
     ['post', '/it/assets/assign-by-tags', () => ({ employee_id: employeeId, asset_tags: ['OWN-1'] })],
+    ['post', '/it/assets/assign', () => ({ asset_id: personalId, employee_id: employeeId })],
+    ['put', `/it/assets/records/${personalId}`, () => ({ expected_revision: personalId, date: '2026-01-01', remark: '' })],
+    ['delete', `/it/assets/records/${personalId}`, () => ({ expected_revision: personalId })],
     ['post', `/it/assets/${personalId}/return`, () => ({ expected_employee_id: employeeId })],
     ['put', '/it/assets/categories', () => ({ branch_id: branchId, version: null, categories: [] })],
     ['get', `/it/assets/categories?branchId=${branchId}`, () => ({})],

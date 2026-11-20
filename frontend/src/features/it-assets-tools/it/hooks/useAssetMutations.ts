@@ -2,7 +2,7 @@ import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useCallback, useEffect, useRef } from "react";
 import { api } from "@/shared/lib/apiClient";
 import { toast } from "@/components/Toast";
-import type { ITAsset, AssetFormState } from "../types";
+import type { ITAsset, AssetFormState, AssetRecordInfo } from "../types";
 import { INITIAL_ASSET_FORM } from "../constants";
 
 interface UseAssetMutationsProps {
@@ -36,11 +36,11 @@ export function useAssetMutations({
     setAssetModal(true);
   }, [targetBranch]);
 
-  const handleAssignAsset = useCallback(async (asset: ITAsset, employeeId: string) => {
+  const handleAssignAsset = useCallback(async (asset: ITAsset, employeeId: string, record: AssetRecordInfo = {}) => {
     if (!canManage || mutationPending.current) return false;
     mutationPending.current = true;
     try {
-      await api.put(`/it/assets/${encodeURIComponent(asset.id)}`, { employee_id: employeeId, status: "active" });
+      await api.post("/it/assets/assign", { asset_id: asset.id, employee_id: employeeId, ...record });
       toast(appUiText("Asset Assigned"), asset.name, "success");
       await loadData();
       return true;
@@ -50,11 +50,11 @@ export function useAssetMutations({
     } finally { mutationPending.current = false; }
   }, [canManage, loadData]);
 
-  const handleReturnAsset = useCallback(async (asset: ITAsset) => {
+  const handleReturnAsset = useCallback(async (asset: ITAsset, record: AssetRecordInfo = {}) => {
     if (!canManage || mutationPending.current) return false;
     mutationPending.current = true;
     try {
-      await api.post(`/it/assets/${encodeURIComponent(asset.id)}/return`, { expected_employee_id: asset.employee_id });
+      await api.post(`/it/assets/${encodeURIComponent(asset.id)}/return`, { expected_employee_id: asset.employee_id, ...record });
       toast(appUiText("Asset Returned"), appUiText("{{value0}} returned to stock.", { value0: asset.name }), "success");
       await loadData();
       return true;
@@ -205,32 +205,42 @@ export function useAssetMutations({
   );
 
   const handleDeleteAsset = useCallback(
-    async (asset: ITAsset, confirmRemoval = true) => {
-      if (!canManage) return false;
-      if (confirmRemoval &&
-        !confirm(
-          appUiText("Remove \"{{value0}}\" ({{value1}}) from the active hardware register? It will be moved to the Recycle Bin.", { value0: (asset.name), value1: (asset.asset_tag) })
-        )
-      )
+    async (asset: ITAsset) => {
+      if (!canManage || mutationPending.current) return false;
+      mutationPending.current = true;
+      try {
+        await api.delete(`/it/assets/${encodeURIComponent(asset.id)}`);
+        toast(appUiText("Asset Removed"), appUiText("Moved to Recycle Bin."), "success");
+        await loadData();
+        return true;
+      } catch (error) {
+        toast(appUiText("Error"), error instanceof Error ? error.message : appUiText("Failed to delete asset"), "error");
         return false;
-
-      let error: any = null;
-      try { await api.delete(`/it/assets/${encodeURIComponent(asset.id)}`); }
-      catch (requestError) { error = requestError; }
-
-      if (error) {
-        toast(appUiText("Error"), error.message || appUiText("Failed to delete asset"), "error");
-        return false;
-      }
-
-      toast(appUiText("Asset Removed"), appUiText("Moved to Recycle Bin."), "success");
-      await loadData();
-      return true;
+      } finally { mutationPending.current = false; }
     },
     [canManage, loadData]
   );
 
+  const handleChangeAssetRecord = useCallback(async (id: string, revision: string, values?: { date: string; remark: string }) => {
+    if (!canManage || mutationPending.current) return false;
+    mutationPending.current = true;
+    try {
+      const body = { expected_revision: revision, ...values };
+      const url = `/it/assets/records/${encodeURIComponent(id)}`;
+      if (values) await api.put(url, body);
+      else await api.delete(url, { body: JSON.stringify(body) });
+      await loadData();
+      toast(appUiText("Saved"), appUiText(values ? "Record updated successfully." : "Record deleted successfully."), "success");
+      return true;
+    } catch (error) {
+      toast(appUiText("Error"), error instanceof Error ? error.message : appUiText("Failed to update record"), "error");
+      await loadData();
+      return false;
+    } finally { mutationPending.current = false; }
+  }, [canManage, loadData]);
+
   return {
+    handleChangeAssetRecord,
     openCreateAsset,
     handleReturnAsset,
     handleAssignAsset,

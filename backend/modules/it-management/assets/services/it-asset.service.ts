@@ -2,9 +2,11 @@ import { randomUUID } from 'node:crypto';
 import type { Prisma, it_assets } from '@prisma/client';
 import { prisma } from '../../../../config/database.js';
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../../../../utils/http-error.js';
+import { effectiveRecordDate, resolveAssetRecord } from './asset-record-state.js';
 
 type Tx = Prisma.TransactionClient;
 type Input = Record<string, unknown>;
+export interface AssetRecordInfo { date?: string; remark?: string; expected_assignment_id?: string; }
 
 export class ItAssetService {
   listMine(employeeId?: string) {
@@ -46,14 +48,29 @@ export class ItAssetService {
     this.assertAssignmentBranch(branchId, employee.branch_id);
     return employee;
   }
-  private async event(tx: Tx, asset: it_assets, action: string, actor: string, employeeId = asset.employee_id) {
+  private async currentAssignment(tx: Tx, assetId: string, employeeId: string | null) {
+    const events = await tx.audit_logs.findMany({ where: { module: 'it', entity_type: 'it_asset', entity_id: assetId, action: { in: ['Assigned', 'Returned'] } } });
+    const returned = new Set(events.filter(event => event.action === 'Returned').map(event => (event.metadata as Record<string, unknown> | null)?.assignment_id));
+    const open = events.filter(event => {
+      const metadata = event.metadata as Record<string, unknown> | null;
+      return event.action === 'Assigned' && metadata?.employee_id === employeeId && typeof metadata.assignment_id === 'string' && !returned.has(metadata.assignment_id);
+    });
+    if (open.length > 1) throw new ConflictError('Assignment history is ambiguous. Refresh and review this asset before returning it');
+    return open[0] ?? null;
+  }
+  private async event(tx: Tx, asset: it_assets, action: string, actor: string, employeeId = asset.employee_id, record: AssetRecordInfo = {}) {
     const employee = employeeId ? await tx.employees.findFirst({ where: { id: employeeId } }) : null;
-    const latest = action === 'Returned' ? await tx.audit_logs.findFirst({
-      where: { module: 'it', entity_type: 'it_asset', entity_id: asset.id, action: 'Assigned' },
-      orderBy: { created_at: 'desc' },
-    }) : null;
+    const latest = action === 'Returned' ? await this.currentAssignment(tx, asset.id, employeeId) : null;
     const previous = latest?.metadata as Record<string, unknown> | null;
     const sameAssignment = previous?.employee_id === employeeId;
+    const assignedDate = latest && sameAssignment ? effectiveRecordDate(latest, (await resolveAssetRecord(tx, latest)).metadata) : null;
+    const effectiveDate = record.date ?? new Date().toISOString().slice(0, 10);
+    if (action === 'Returned' && assignedDate && effectiveDate < assignedDate) {
+      throw new ValidationError('Return date cannot be before the assignment date');
+    }
+    const categorySetting = asset.branch_id ? await tx.system_settings.findUnique({ where: { key: `it_asset_categories:${asset.branch_id}` } }) : null;
+    const categories = categorySetting?.value ? (JSON.parse(categorySetting.value) as { categories?: Array<{ name: string; subType?: string }> }).categories : [];
+    const categoryType = categories?.find(category => category.name === asset.category)?.subType;
     return tx.audit_logs.create({ data: {
       module: 'it', entity_type: 'it_asset', entity_id: asset.id, action,
       actor_name: actor, branch_id: asset.branch_id,
@@ -62,10 +79,16 @@ export class ItAssetService {
         asset_name: asset.name, asset_tag: asset.asset_tag, employee_id: employeeId,
         employee_name: employee ? `${employee.last_name} ${employee.first_name}` : null,
         department: employee?.department ?? null, condition: asset.condition,
-        ...(action === 'Assigned' ? { assignment_id: randomUUID(), assigned_at: new Date().toISOString() } : {}),
+        employee_code: employee?.employee_code ?? null, position: employee?.position ?? null,
+        employment_type: employee?.employment_type ?? null, contract_type: employee?.contract_type ?? null,
+        join_date: employee?.join_date?.toISOString() ?? null, avatar_url: employee?.avatar_url ?? null,
+        site: asset.site, asset_category: asset.category, remark: record.remark ?? asset.description ?? null,
+        serial_number: asset.serial_number, asset_category_type: categoryType ?? null,
+        effective_date: effectiveDate,
+        ...(action === 'Assigned' ? { assignment_id: randomUUID(), assigned_at: record.date ? `${record.date}T00:00:00.000Z` : new Date().toISOString() } : {}),
         ...(action === 'Returned' ? {
           assignment_id: sameAssignment ? previous?.assignment_id ?? randomUUID() : randomUUID(),
-          assigned_at: sameAssignment ? previous?.assigned_at ?? null : null,
+          assigned_at: sameAssignment ? (assignedDate && assignedDate !== String(previous?.assigned_at ?? '').slice(0, 10) ? `${assignedDate}T00:00:00.000Z` : previous?.assigned_at ?? null) : null,
         } : {}),
       } as Prisma.InputJsonObject,
     } });
@@ -110,12 +133,16 @@ export class ItAssetService {
       return asset;
     });
   }
-  async update(id: string, data: Input, actor: string, expectedBranchId: string | null, returnOnly = false, expectedEmployeeId?: string) {
+  async update(id: string, data: Input, actor: string, expectedBranchId: string | null, returnOnly = false, expectedEmployeeId?: string, record: AssetRecordInfo = {}) {
     return prisma.$transaction(async tx => {
       const existing = await tx.it_assets.findFirst({ where: { id, deleted_at: null } });
       if (!existing) throw new NotFoundError('IT asset not found');
       if (existing.branch_id !== expectedBranchId) throw new ConflictError('Asset branch changed. Refresh and try again');
       if (returnOnly && (!existing.employee_id || existing.employee_id !== expectedEmployeeId)) throw new ConflictError('Asset assignment changed. Refresh before returning it');
+      if (returnOnly && record.expected_assignment_id) {
+        const latest = await this.currentAssignment(tx, id, existing.employee_id);
+        if ((latest?.metadata as Record<string, unknown> | null)?.assignment_id !== record.expected_assignment_id) throw new ConflictError('Asset assignment changed. Refresh before returning it');
+      }
       const employeeId = (Object.hasOwn(data, 'employee_id') ? data.employee_id : existing.employee_id) as string | null;
       const assigning = Boolean(employeeId && employeeId !== existing.employee_id);
       const returning = Boolean(existing.employee_id && !employeeId);
@@ -130,13 +157,13 @@ export class ItAssetService {
       const status = data.status ?? (assigning ? 'active' : returning ? 'inventory' : existing.status);
       if ((employeeId && status !== 'active') || (!employeeId && status === 'active')) throw new ValidationError('Return assigned assets before changing their status; active assets require an employee');
       const updated = await this.change(tx, existing, { ...data, employee_id: employeeId, branch_id: branchId, status });
-      if (returning) await this.event(tx, updated, 'Returned', actor, existing.employee_id);
-      else await this.event(tx, updated, assigning ? 'Assigned' : status !== existing.status ? (status === 'maintenance' ? 'Maintenance' : 'Status Change') : 'Updated', actor);
+      if (returning) await this.event(tx, updated, 'Returned', actor, existing.employee_id, record);
+      else await this.event(tx, updated, assigning ? 'Assigned' : status !== existing.status ? (status === 'maintenance' ? 'Maintenance' : 'Status Change') : 'Updated', actor, updated.employee_id, record);
       return updated;
     });
   }
-  async returnAsset(id: string, actor: string, expectedBranchId: string | null, expectedEmployeeId: string) {
-    return this.update(id, { employee_id: null, status: 'inventory' }, actor, expectedBranchId, true, expectedEmployeeId);
+  async returnAsset(id: string, actor: string, expectedBranchId: string | null, expectedEmployeeId: string, record: AssetRecordInfo = {}) {
+    return this.update(id, { employee_id: null, status: 'inventory' }, actor, expectedBranchId, true, expectedEmployeeId, record);
   }
   async remove(id: string, actor: string, expectedBranchId: string | null) {
     return prisma.$transaction(async tx => {

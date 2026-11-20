@@ -1,5 +1,5 @@
 import { uiText as appUiText } from "@/i18n/ui-text";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ITHeader } from "./components/ITHeader";
 import { ITTabsBar } from "./components/ITTabsBar";
 import { AssetsFilterBar } from "./components/assets/AssetsFilterBar";
@@ -19,7 +19,8 @@ import { useITManagement } from "./hooks/useITManagement";
 import PageLoadingSkeleton from "@/components/PageLoadingSkeleton";
 import { exportAssetsToExcel, exportToJSON } from "./exportUtils";
 import { toast } from "@/components/Toast";
-import type { ITTabType } from "./types";
+import type { ITAsset, ITTabType } from "./types";
+import { DeleteAssetsDialog } from "./components/modals/DeleteAssetsDialog";
 import "./asset-ui.css";
 import { AssetNavigation } from "./components/navigation/AssetNavigation";
 import { AssetOverview } from "./components/assets/AssetOverview";
@@ -27,6 +28,11 @@ import { AssetOverview } from "./components/assets/AssetOverview";
 export default function ITManagement() {
   const it = useITManagement();
   const [selectedAssetIds, setSelectedAssetIds] = useState<string[]>([]);
+  const [deleteTarget, setDeleteTarget] = useState<{ assets: ITAsset[]; branchId: string | null | undefined } | null>(null);
+  useEffect(() => {
+    setDeleteTarget(null);
+    setSelectedAssetIds([]);
+  }, [it.targetBranch]);
   const [assetConditionFilter, setAssetConditionFilter] = useState("all");
   const [dateRangeLabel, setDateRangeLabel] = useState("01/01/2026 - 31/12/2026");
 
@@ -83,17 +89,10 @@ export default function ITManagement() {
     setSelectedAssetIds([]);
   };
 
-  const handleBulkDeleteAssets = async () => {
-    if (selectedAssetIds.length === 0) return;
-    if (!window.confirm(appUiText("Are you sure you want to delete {{value0}} selected asset(s)?", { value0: (selectedAssetIds.length) }))) return;
-
-    const failed: string[] = [];
-    for (const id of selectedAssetIds) {
-      const asset = it.assets.find((a) => a.id === id);
-      if (asset && !await it.handleDeleteAsset(asset, false)) failed.push(id);
-    }
-    setSelectedAssetIds(failed);
-    if (failed.length === 0) toast(appUiText("Bulk Delete Completed"), appUiText("Successfully removed selected assets."), "success");
+  const handleBulkDeleteAssets = () => {
+    if (!it.canManage) return;
+    const assets = it.assets.filter(asset => selectedAssetIds.includes(asset.id));
+    if (assets.length) setDeleteTarget({ assets, branchId: it.targetBranch });
   };
 
   const handleExportAssets = (format: "excel" | "json") => {
@@ -223,7 +222,7 @@ export default function ITManagement() {
                 it.openCreateAsset();
               }}
               onEditAsset={it.openEditAsset}
-              onDeleteAsset={it.handleDeleteAsset}
+              onDeleteAsset={asset => { if (it.canManage) setDeleteTarget({ assets: [asset], branchId: it.targetBranch }); }}
               selectedAssetIds={selectedAssetIds}
               onToggleSelect={handleToggleSelectAsset}
               onToggleSelectAll={handleToggleSelectAllAssets}
@@ -256,12 +255,16 @@ export default function ITManagement() {
             history={it.history}
             canManage={it.canManage}
             onReturnAsset={it.handleReturnAsset}
+            onChangeRecord={it.handleChangeAssetRecord}
           />
         )}
 
         {it.tab === "history" && (
           <AssetHistoryTabContent
+            key={it.targetBranch}
             history={it.history}
+            assets={it.assets}
+            categories={it.categories}
           />
         )}
 
@@ -326,6 +329,15 @@ export default function ITManagement() {
         savingTicket={it.savingTicket}
         handleCreateTicket={it.handleCreateTicket}
       />
+      {it.canManage && deleteTarget && deleteTarget.branchId === it.targetBranch && (
+        <DeleteAssetsDialog
+          key={deleteTarget.branchId}
+          assets={deleteTarget.assets}
+          onDelete={it.handleDeleteAsset}
+          onDeleted={ids => setSelectedAssetIds(current => current.filter(id => !ids.includes(id)))}
+          onClose={() => setDeleteTarget(null)}
+        />
+      )}
     </div>
   );
 }

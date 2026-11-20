@@ -5,7 +5,14 @@ export interface Employee {
   department: string;
   role?: string;
   avatar_url?: string | null;
+  employee_code?: string | null;
+  position?: string | null;
+  employment_type?: string | null;
+  contract_type?: string | null;
+  join_date?: string | null;
 }
+
+export interface AssetRecordInfo { date?: string; remark?: string; expected_assignment_id?: string; }
 
 export interface Branch {
   id: string;
@@ -171,5 +178,20 @@ export interface AssetHistoryEvent {
     condition?: string | null;
     assignment_id?: string;
     assigned_at?: string | null;
+    effective_date?: string;
+    remark?: string | null;
+    employee_code?: string | null;
+    position?: string | null;
+    employment_type?: string | null;
+    contract_type?: string | null;
+    join_date?: string | null;
+    avatar_url?: string | null;
+    site?: string | null;
+    asset_category?: string | null;
+    asset_category_type?: string | null;
+    serial_number?: string | null;
+    record_id?: string;
+    previous_revision?: string;
+    record_action?: string;
   } | null;
 }

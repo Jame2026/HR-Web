@@ -1,144 +1,78 @@
-import { useUiText as useAppUiText } from "@/hooks/useUiText";
-import React, { useState, useMemo } from "react";
-import type { AssetHistoryEvent } from "../../types";
+import { useUiText } from "@/hooks/useUiText";
+import { useState, useMemo } from "react";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/shared/components/ui/dropdown-menu";
+import type { AssetHistoryEvent, ITAsset } from "../../types";
+import type { AssetCategoryCardConfig } from "../../constants";
+import { exportToJSON } from "../../exportUtils";
+import { formatRecordDate } from "../assignments/assignmentRecords";
+import { AssetHistoryToolbar } from "./AssetHistoryToolbar";
+import { AssetHistoryDetail } from "./AssetHistoryDetail";
+import { buildAssetHistoryRows, EMPTY_HISTORY_FILTERS, historyActionLabel, type AssetHistoryRow, type HistorySearchField } from "./assetHistoryRows";
 
 interface AssetHistoryTabContentProps {
   history: AssetHistoryEvent[];
+  assets: ITAsset[];
+  categories: AssetCategoryCardConfig[];
 }
+type SortField = "date" | "category" | "name" | "condition" | "remark";
+const COLUMNS: [SortField, string][] = [["date", "History Date"], ["category", "Category"], ["name", "Name"], ["condition", "Condition"], ["remark", "Remark"]];
 
-export const AssetHistoryTabContent: React.FC<AssetHistoryTabContentProps> = ({
-  history,
-}) => {
-  const $ui = useAppUiText();
-  const [searchQuery, setSearchQuery] = useState("");
-  const [actionFilter, setActionFilter] = useState("All");
-
-  const historyLogs = useMemo(() => history.map(event => ({
-    id: event.id,
-    timestamp: new Date(event.created_at).toLocaleString(),
-    assetName: event.metadata?.asset_name || "Unknown",
-    action: event.action,
-    performedBy: event.actor_name || "Unknown",
-    details: event.description || "",
-  })), [history]);
-
-  const filteredLogs = useMemo(() => {
-    return historyLogs.filter((log) => {
-      if (actionFilter !== "All" && log.action !== actionFilter) return false;
-      if (searchQuery.trim()) {
-        const q = searchQuery.toLowerCase().trim();
-        return (
-          log.assetName.toLowerCase().includes(q) ||
-          log.performedBy.toLowerCase().includes(q) ||
-          log.details.toLowerCase().includes(q) ||
-          log.action.toLowerCase().includes(q)
-        );
-      }
-      return true;
-    });
-  }, [historyLogs, searchQuery, actionFilter]);
-
+export function AssetHistoryTabContent({ history, assets, categories }: AssetHistoryTabContentProps) {
+  const $ui = useUiText();
+  const rows = useMemo(() => buildAssetHistoryRows(history, assets, categories), [history, assets, categories]);
+  const [searchField, setSearchField] = useState<HistorySearchField>("name");
+  const [searchInput, setSearchInput] = useState("");
+  const [search, setSearch] = useState("");
+  const [filters, setFilters] = useState(EMPTY_HISTORY_FILTERS);
+  const [sort, setSort] = useState<{ field: SortField; asc: boolean }>({ field: "date", asc: false });
+  const [detail, setDetail] = useState<AssetHistoryRow | null>(null);
+  const query = search.trim().toLowerCase();
+  const filtered = rows.filter(row =>
+    (!query || row[searchField].toLowerCase().includes(query)) &&
+    (!filters.from || row.date >= filters.from) && (!filters.to || row.date <= filters.to) &&
+    (["action", "category", "condition", "site"] as const).every(key => filters[key] === "all" || row[key] === filters[key])
+  ).sort((a, b) => {
+    const primary = a[sort.field].localeCompare(b[sort.field], undefined, { numeric: true, sensitivity: "base" });
+    return (sort.asc ? primary : -primary) || b.timestamp.localeCompare(a.timestamp) || b.id.localeCompare(a.id);
+  });
+  const exportRows = () => exportToJSON(filtered.map(row => ({ history_date: row.date, effective_date: row.effectiveDate || null, recorded_at: row.timestamp, activity: row.action, category: row.category, category_type: row.categoryType, name: row.name, tag: row.tag, serial_number: row.serialNumber, condition: row.condition, site: row.site, remark: row.remark, performed_by: row.actor })), "asset_history");
   return (
-    <div className="space-y-4 select-none">
-      {/* Top Header */}
-      <div className="flex items-center justify-between gap-4">
-        <h1 className="text-base font-medium text-foreground tracking-tight">{$ui("History")}</h1>
-      </div>
-
-      {/* Filter Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 bg-transparent">
-        {/* Search */}
-        <div className="flex items-center rounded-sm border border-input focus-within:border-primary bg-white overflow-hidden shadow-none max-w-xs w-full transition-colors asset-search h-10">
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder={$ui("Search history...")}
-            className="flex-1 px-3 py-1 text-xs text-foreground placeholder-slate-400 focus:outline-none bg-transparent"
-          />
-          {searchQuery && (
-            <button
-              type="button"
-              onClick={() => setSearchQuery("")}
-              className="p-1 text-muted-foreground hover:text-foreground transition-colors"
-            >
-              <i className="ri-close-line text-xs" />
-            </button>
-          )}
-          <div className="bg-primary text-primary-foreground px-3 h-full flex items-center justify-center">
-            <i className="ri-search-line text-xs" />
-          </div>
-        </div>
-
-        {/* Action filter */}
-        <div className="flex items-center gap-2">
-          {(["All", "Created", "Assigned", "Returned", "Maintenance", "Updated", "Status Change", "Deleted"] as const).map((act) => (
-            <button
-              key={act}
-              type="button"
-              onClick={() => setActionFilter(act)}
-              className={`px-3 py-1 asset-segment rounded text-xs font-medium border transition-colors cursor-pointer ${
-                actionFilter === act
-                  ? "bg-primary text-primary-foreground border-primary"
-                  : "bg-white text-foreground border-border hover:bg-accent"
-              }`}
-            >
-              {act}
-            </button>
-          ))}
+    <div className="min-w-0 w-full space-y-4">
+      <h1 className="text-xl font-medium">{$ui("Asset History")}</h1>
+      <div className="relative min-w-0 w-full overflow-hidden rounded-lg border border-border bg-white p-4 space-y-4">
+        <AssetHistoryToolbar
+          searchField={searchField} onSearchField={setSearchField}
+          searchInput={searchInput} onSearchInput={value => { setSearchInput(value); if (!value) setSearch(""); }} onSearch={() => setSearch(searchInput)}
+          filters={filters} onFilters={patch => setFilters(current => ({ ...current, ...patch }))} onClearFilters={() => setFilters(EMPTY_HISTORY_FILTERS)}
+          rows={rows} canExport={filtered.length > 0} onExport={exportRows}
+        />
+        <div className="relative min-w-0 max-w-full overflow-x-auto">
+          <table className="w-full text-left text-xs">
+            <thead><tr className="border-b border-border text-muted-foreground">
+              <th className="w-12 px-3 py-3 font-medium">{$ui("No.")}</th>
+              {COLUMNS.map(([field, label]) => <th key={field} className="px-3 py-3 font-medium" aria-sort={sort.field === field ? sort.asc ? "ascending" : "descending" : "none"}>
+                <button type="button" className="inline-flex items-center gap-2 whitespace-nowrap hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" onClick={() => setSort(current => ({ field, asc: current.field === field ? !current.asc : true }))}>{$ui(label)}<i className="ri-arrow-up-down-line" aria-hidden="true" /></button>
+              </th>)}
+              <th className="relative w-14 px-3 py-3"><span className="sr-only">{$ui("Actions")}</span></th>
+            </tr></thead>
+            <tbody>
+              {filtered.map((row, index) => <tr key={row.id} className="border-b border-border last:border-b-0 hover:bg-accent/40">
+                <td className="px-3 py-3">{index + 1}</td>
+                <td className="min-w-40 px-3 py-3"><p className="whitespace-nowrap">{formatRecordDate(row.date)}</p><span className={`mt-1 inline-flex rounded px-2 py-0.5 text-[11px] ${row.action === "Returned" ? "bg-emerald-50 text-emerald-700" : row.action === "Assigned" ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground"}`}>{$ui(historyActionLabel(row.action))}</span></td>
+                <td className="min-w-48 max-w-sm px-3 py-3"><p className="break-words">{row.category || "—"}</p>{row.categoryType && <p className="mt-1 text-xs text-muted-foreground">{row.categoryType}</p>}</td>
+                <td className="min-w-48 max-w-sm px-3 py-3"><button type="button" onClick={() => setDetail(row)} className="text-left font-medium hover:text-primary">{row.name || "—"}</button></td>
+                <td className="px-3 py-3"><span className="inline-flex whitespace-nowrap rounded border border-border bg-muted px-2 py-0.5 text-[11px]">{row.condition || "—"}</span>{row.site && <p className="mt-1 text-xs text-muted-foreground">{row.site}</p>}</td>
+                <td className="max-w-xs px-3 py-3"><p className="max-w-64 truncate" title={row.remark}>{row.remark || "—"}</p></td>
+                <td className="px-3 py-3 text-right"><DropdownMenu><DropdownMenuTrigger asChild><button type="button" aria-label={`${$ui("History actions")}: ${row.name || $ui("Asset")} · ${formatRecordDate(row.date)} · ${$ui(historyActionLabel(row.action))}`} className="inline-flex h-8 w-8 items-center justify-center rounded hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><i className="ri-more-2-fill text-lg" aria-hidden="true" /></button></DropdownMenuTrigger>
+                  <DropdownMenuContent align="end"><DropdownMenuItem onSelect={() => setDetail(row)}><i className="ri-eye-line" aria-hidden="true" />{$ui("View")}</DropdownMenuItem></DropdownMenuContent>
+                </DropdownMenu></td>
+              </tr>)}
+              {!filtered.length && <tr><td colSpan={7} className="px-3 py-8 text-center text-muted-foreground">{$ui("No records found")}</td></tr>}
+            </tbody>
+          </table>
         </div>
       </div>
-
-      {/* History Table */}
-      <div className="asset-table-panel overflow-x-auto bg-white border border-border rounded-sm shadow-none">
-        <table className="w-full text-left text-xs border-collapse">
-          <thead>
-            <tr className="border-b border-border bg-white text-[11px] font-medium text-foreground">
-              <th className="px-4 py-3 w-14">{$ui("No.")}</th>
-              <th className="px-4 py-3 w-40">{$ui("Date & Time")}</th>
-              <th className="px-4 py-3">{$ui("Asset")}</th>
-              <th className="px-4 py-3 w-32">{$ui("Action")}</th>
-              <th className="px-4 py-3 w-36">{$ui("Performed By")}</th>
-              <th className="px-4 py-3">{$ui("Details")}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {filteredLogs.length === 0 ? (
-              <tr>
-                <td
-                  colSpan={6}
-                  className="py-6 px-4 text-center bg-[#f4f6f9] border-t border-border text-xs font-medium text-foreground"
-                >{$ui("No records found")}</td>
-              </tr>
-            ) : (
-              filteredLogs.map((log, idx) => (
-                <tr key={log.id} className="border-b border-border hover:bg-accent transition-colors">
-                  <td className="px-4 py-3 text-foreground font-medium">{idx + 1}</td>
-                  <td className="px-4 py-3 text-foreground font-mono text-[11px]">{log.timestamp}</td>
-                  <td className="px-4 py-3 font-medium text-foreground">{log.assetName}</td>
-                  <td className="px-4 py-3">
-                    <span
-                      className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium border ${
-                        log.action === "Created"
-                          ? "bg-muted text-foreground border-border"
-                          : log.action === "Assigned"
-                          ? "bg-blue-50 text-blue-700 border-blue-200"
-                          : log.action === "Maintenance"
-                          ? "bg-amber-50 text-amber-700 border-amber-200"
-                          : "bg-emerald-50 text-emerald-700 border-emerald-200"
-                      }`}
-                    >
-                      {log.action}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3 text-foreground font-medium">{log.performedBy}</td>
-                  <td className="px-4 py-3 text-foreground">{log.details}</td>
-                </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
+      {detail && <AssetHistoryDetail row={detail} onClose={() => setDetail(null)} />}
     </div>
   );
-};
+}

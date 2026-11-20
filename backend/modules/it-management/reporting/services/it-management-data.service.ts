@@ -2,6 +2,7 @@ import { prisma } from '../../../../config/database.js';
 
 const employeeSummary = {
   id: true, first_name: true, last_name: true, department: true, avatar_url: true,
+  employee_code: true, position: true, employment_type: true, contract_type: true, join_date: true,
 } as const;
 
 export class ItManagementDataService {
@@ -31,7 +32,7 @@ export class ItManagementDataService {
       }),
       prisma.system_settings.findUnique({ where: { key: `it_asset_categories:${branchId}` } }),
       prisma.audit_logs.findMany({
-        where: { module: 'it', entity_type: 'it_asset', action: { in: ['Created', 'Assigned', 'Returned', 'Updated', 'Maintenance', 'Status Change', 'Deleted'] }, OR: [{ branch_id: branchId }, { branch_id: null }] },
+        where: { module: 'it', entity_type: { in: ['it_asset', 'it_asset_record'] }, action: { in: ['Created', 'Assigned', 'Returned', 'Updated', 'Maintenance', 'Status Change', 'Deleted', 'Record Updated', 'Record Deleted'] }, OR: [{ branch_id: branchId }, { branch_id: null }] },
         orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
       }),
     ]);

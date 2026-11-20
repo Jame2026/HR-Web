@@ -1,0 +1,90 @@
+import type { AssetHistoryEvent, Employee, ITAsset } from "../../types";
+
+export type AssignmentTab = "Assigned" | "Returned";
+export interface AssignmentRecord {
+  id: string;
+  sourceId?: string;
+  revision: string;
+  kind: AssignmentTab;
+  assignmentId?: string;
+  assetId: string;
+  assetName: string;
+  assetTag: string;
+  category: string;
+  employeeId: string;
+  employeeName: string;
+  employeeCode: string;
+  department: string;
+  position: string;
+  employmentType: string;
+  contractType: string;
+  joinDate: string;
+  avatarUrl: string | null;
+  site: string;
+  assignedDate: string;
+  date: string;
+  remark: string;
+  condition: string;
+  status: "Assigned" | "Full Return" | "Returned" | "Unknown";
+  currentAsset?: ITAsset;
+  deleted: boolean;
+}
+
+export function buildAssignmentRecords(assets: ITAsset[], history: AssetHistoryEvent[], employees: Employee[]): AssignmentRecord[] {
+  const sources = history.filter(event => event.action === "Assigned" || event.action === "Returned");
+  const records: AssignmentRecord[] = sources.map(source => {
+    let metadata = { ...source.metadata };
+    let revision = source.id;
+    let deleted = false;
+    const seen = new Set<string>();
+    while (!seen.has(revision)) {
+      seen.add(revision);
+      const change = history.find(event => event.metadata?.record_id === source.id && event.metadata.previous_revision === revision && ["Record Updated", "Record Deleted"].includes(event.action));
+      if (!change) break;
+      revision = change.id;
+      deleted = change.action === "Record Deleted";
+      metadata = { ...metadata, ...change.metadata };
+    }
+    const employee = employees.find(item => item.id === metadata.employee_id);
+    const asset = assets.find(item => item.id === source.entity_id);
+    const returned = source.action === "Assigned" && !!metadata.assignment_id && sources.some(event => event.action === "Returned" && event.metadata?.assignment_id === metadata.assignment_id);
+    const currentAsset = source.action === "Assigned" && !returned && asset?.employee_id === metadata.employee_id ? asset : undefined;
+    return {
+      id: source.id, sourceId: source.id, revision, kind: source.action as AssignmentTab,
+      assignmentId: metadata.assignment_id, assetId: source.entity_id,
+      assetName: metadata.asset_name || asset?.name || "—", assetTag: metadata.asset_tag || asset?.asset_tag || "—",
+      category: metadata.asset_category || asset?.category || "",
+      employeeId: metadata.employee_id || "", employeeName: metadata.employee_name || (employee ? `${employee.last_name} ${employee.first_name}` : "—"),
+      employeeCode: metadata.employee_code || employee?.employee_code || "", department: metadata.department || employee?.department || "",
+      position: metadata.position || employee?.position || "", employmentType: metadata.employment_type || employee?.employment_type || "",
+      contractType: metadata.contract_type || employee?.contract_type || "", joinDate: metadata.join_date || employee?.join_date || "",
+      avatarUrl: metadata.avatar_url || employee?.avatar_url || null, site: metadata.site || asset?.site || "",
+      assignedDate: metadata.assigned_at?.slice(0, 10) || "",
+      date: metadata.effective_date || (source.action === "Assigned" ? metadata.assigned_at?.slice(0, 10) : "") || source.created_at.slice(0, 10),
+      remark: metadata.remark || "", condition: metadata.condition || "",
+      status: source.action === "Returned" ? "Returned" : returned ? "Full Return" : currentAsset ? "Assigned" : "Unknown",
+      currentAsset, deleted,
+    } satisfies AssignmentRecord;
+  });
+  for (const record of records) {
+    if (record.kind === "Assigned") record.assignedDate = record.date;
+    else if (record.assignmentId) record.assignedDate = records.find(item => item.kind === "Assigned" && item.assignmentId === record.assignmentId)?.date || record.assignedDate;
+  }
+  for (const asset of assets.filter(item => item.employee_id)) {
+    if (records.some(record => record.currentAsset?.id === asset.id)) continue;
+    const employee = employees.find(item => item.id === asset.employee_id);
+    records.push({
+      id: `current-${asset.id}`, revision: "", kind: "Assigned", assetId: asset.id, assetName: asset.name, assetTag: asset.asset_tag,
+      category: asset.category || "", employeeId: asset.employee_id!, employeeName: employee ? `${employee.last_name} ${employee.first_name}` : asset.employees ? `${asset.employees.last_name} ${asset.employees.first_name}` : "—",
+      employeeCode: employee?.employee_code || "", department: employee?.department || asset.employees?.department || "",
+      position: employee?.position || "", employmentType: employee?.employment_type || "", contractType: employee?.contract_type || "",
+      joinDate: employee?.join_date || "", avatarUrl: employee?.avatar_url || asset.employees?.avatar_url || null,
+      site: asset.site || "", assignedDate: "", date: "", remark: asset.description || "", condition: asset.condition || "", status: "Assigned", currentAsset: asset, deleted: false,
+    });
+  }
+  return records.filter(record => !record.deleted).sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id));
+}
+
+export function formatRecordDate(date: string) {
+  return date ? new Date(`${date.slice(0, 10)}T00:00:00`).toLocaleDateString(undefined, { day: "2-digit", month: "short", year: "numeric" }) : "—";
+}
