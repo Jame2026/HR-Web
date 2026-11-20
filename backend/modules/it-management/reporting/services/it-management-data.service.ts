@@ -3,6 +3,7 @@ import { prisma } from '../../../../config/database.js';
 const employeeSummary = {
   id: true, first_name: true, last_name: true, department: true, avatar_url: true,
   employee_code: true, position: true, employment_type: true, contract_type: true, join_date: true,
+  status: true, line_manager: true, work_locations: { select: { name: true } },
 } as const;
 
 export class ItManagementDataService {
@@ -26,7 +27,7 @@ export class ItManagementDataService {
         orderBy: { created_at: 'desc' },
       }),
       prisma.employees.findMany({
-        where: { status: 'active', branch_id: branchId, deleted_at: null },
+        where: { branch_id: branchId, deleted_at: null },
         select: { ...employeeSummary, role: true, branch_id: true },
         orderBy: { first_name: 'asc' },
       }),

@@ -22,6 +22,9 @@ export interface AssignmentRecord {
   avatarUrl: string | null;
   site: string;
   assignedDate: string;
+  assignFor?: string;
+  toDateNever?: boolean;
+  toDate?: string;
   date: string;
   remark: string;
   condition: string;
@@ -60,6 +63,7 @@ export function buildAssignmentRecords(assets: ITAsset[], history: AssetHistoryE
       contractType: metadata.contract_type || employee?.contract_type || "", joinDate: metadata.join_date || employee?.join_date || "",
       avatarUrl: metadata.avatar_url || employee?.avatar_url || null, site: metadata.site || asset?.site || "",
       assignedDate: metadata.assigned_at?.slice(0, 10) || "",
+      assignFor: metadata.assign_for || undefined, toDateNever: metadata.to_date_never ?? undefined, toDate: metadata.to_date || undefined,
       date: metadata.effective_date || (source.action === "Assigned" ? metadata.assigned_at?.slice(0, 10) : "") || source.created_at.slice(0, 10),
       remark: metadata.remark || "", condition: metadata.condition || "",
       status: source.action === "Returned" ? "Returned" : returned ? "Full Return" : currentAsset ? "Assigned" : "Unknown",

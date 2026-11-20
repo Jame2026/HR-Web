@@ -1,6 +1,7 @@
 import { afterAll, beforeEach, describe, expect, jest, test } from '@jest/globals';
 import request from 'supertest';
 import { randomUUID } from 'node:crypto';
+import { Prisma } from '@prisma/client';
 import { configureEnvironment, createTestApp } from '../../auth/tests/support/http-harness.mjs';
 import { createStore } from '../../employees/tests/support/store.mjs';
 import { cacheService } from '../../../services/cache.service.js';
@@ -38,6 +39,8 @@ describe.each(['/api', '/api/v1'])('%s IT management', prefix => {
     ['POST', '/it/assets'],
     ['POST', '/it/assets/assign-by-tags'],
     ['POST', '/it/assets/assign'],
+    ['POST', '/it/assets/assign-batch'],
+    ['POST', '/it/assets/return-batch'],
     ['PUT', '/it/assets/records/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'],
     ['DELETE', '/it/assets/records/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'],
     ['POST', '/it/assets/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/return'],
@@ -98,6 +101,80 @@ describe.each(['/api', '/api/v1'])('%s asset lifecycle', prefix => {
   };
   const send = (method, path, body = {}) => request(app)[method](`${prefix}/it/${path}`)
     .auth(staffToken, { type: 'bearer' }).send(path.endsWith('/return') ? { expected_employee_id: employeeId, ...body } : body);
+
+  const booking = item => ({ asset_id: item.id, date: '2026-01-01', remark: 'Equipment handover', assign_for: 'Half Day', to_date_never: false, to_date: '2026-01-02' });
+  test('employee-first batch assignment and return persist schedule metadata for every selected asset', async () => {
+    const items = [asset(), asset()];
+    await send('post', 'assets/assign-batch', { employee_id: employeeId, assignments: items.map(booking) }).expect(200);
+    const assignments = store.tables.audit_logs.filter(event => event.action === 'Assigned');
+    expect(assignments).toHaveLength(2);
+    expect(assignments.every(event => event.metadata.assign_for === 'Half Day' && event.metadata.to_date === '2026-01-02' && event.metadata.effective_date === '2026-01-01' && event.metadata.remark === 'Equipment handover')).toBe(true);
+    await send('post', 'assets/return-batch', { employee_id: employeeId, date: '2026-01-02', remark: 'Received', assets: assignments.map(event => ({ asset_id: event.entity_id, expected_assignment_id: event.metadata.assignment_id })) }).expect(200);
+    expect(store.tables.it_assets.every(item => item.employee_id === null && item.status === 'inventory')).toBe(true);
+    const returns = store.tables.audit_logs.filter(event => event.action === 'Returned');
+    expect(returns).toHaveLength(2);
+    expect(returns.every(event => event.metadata.remark === 'Received' && event.metadata.assign_for === 'Half Day' && event.metadata.to_date === '2026-01-02')).toBe(true);
+  });
+
+  test('batch rejects invalid dates, empty remarks, duplicate assets and foreign branches', async () => {
+    const item = asset();
+    for (const change of [{ date: '2026-01-03' }, { remark: '  ' }, { to_date: null }, { to_date_never: true }]) {
+      await send('post', 'assets/assign-batch', { employee_id: employeeId, assignments: [{ ...booking(item), ...change }] }).expect(400);
+    }
+    await send('post', 'assets/assign-batch', { employee_id: employeeId, assignments: [booking(item), booking(item)] }).expect(400);
+    const foreign = asset({ branch_id: randomUUID() });
+    await send('post', 'assets/assign-batch', { employee_id: employeeId, assignments: [booking(item), booking(foreign)] }).expect(403);
+    expect(store.tables.audit_logs).toHaveLength(0);
+  });
+
+  test('batch assignment rolls back all assets when one was already assigned, including to the same employee', async () => {
+    const available = asset();
+    const occupied = asset({ employee_id: employeeId, status: 'active' });
+    await send('post', 'assets/assign-batch', { employee_id: employeeId, assignments: [booking(available), booking(occupied)] }).expect(409);
+    expect(store.tables.it_assets.find(item => item.id === available.id).employee_id).toBeNull();
+    expect(store.tables.audit_logs).toHaveLength(0);
+  });
+
+  test('batch return rejects stale cycles and invalid dates without partial returns', async () => {
+    const items = [asset(), asset()];
+    await send('post', 'assets/assign-batch', { employee_id: employeeId, assignments: items.map(item => ({ ...booking(item), to_date_never: true, to_date: null })) }).expect(200);
+    const assigned = store.tables.audit_logs.filter(event => event.action === 'Assigned');
+    const body = { employee_id: employeeId, date: '2026-01-02', remark: 'Received', assets: assigned.map(event => ({ asset_id: event.entity_id, expected_assignment_id: event.metadata.assignment_id })) };
+    await send('post', 'assets/return-batch', { ...body, assets: [body.assets[0], { ...body.assets[1], expected_assignment_id: randomUUID() }] }).expect(409);
+    await send('post', 'assets/return-batch', { ...body, date: '2025-12-31' }).expect(400);
+    expect(store.tables.it_assets.every(item => item.employee_id === employeeId)).toBe(true);
+    expect(store.tables.audit_logs.filter(event => event.action === 'Returned')).toHaveLength(0);
+  });
+
+  test.each(['deleted', 'transferred'])('batch return accepts outstanding assets for a %s employee', async state => {
+    const item = asset({ employee_id: employeeId, status: 'active' });
+    Object.assign(store.tables.employees[0], state === 'deleted' ? { deleted_at: new Date() } : { branch_id: randomUUID() });
+    await send('post', 'assets/return-batch', { employee_id: employeeId, date: '2026-01-02', remark: 'Offboarding receipt', assets: [{ asset_id: item.id, expected_assignment_id: null }] }).expect(200);
+    expect(store.tables.it_assets[0]).toMatchObject({ employee_id: null, status: 'inventory' });
+  });
+
+  test('legacy return snapshot cannot close a newer assignment and batch audit failure rolls back', async () => {
+    const item = asset();
+    await send('post', 'assets/assign-batch', { employee_id: employeeId, assignments: [booking(item)] }).expect(200);
+    await send('post', 'assets/return-batch', { employee_id: employeeId, date: '2026-01-02', remark: 'Stale legacy receipt', assets: [{ asset_id: item.id, expected_assignment_id: null }] }).expect(409);
+    const assigned = store.tables.audit_logs[0];
+    store.failAudit();
+    await send('post', 'assets/return-batch', { employee_id: employeeId, date: '2026-01-02', remark: 'Receipt', assets: [{ asset_id: item.id, expected_assignment_id: assigned.metadata.assignment_id }] }).expect(500);
+    expect(store.tables.it_assets[0].employee_id).toBe(employeeId);
+    expect(store.tables.audit_logs.filter(event => event.action === 'Returned')).toHaveLength(0);
+  });
+
+  test('serialization failures return a conflict and connector failures hide raw SQL and rows', async () => {
+    const item = asset();
+    const body = { employee_id: employeeId, assignments: [booking(item)] };
+    store.prisma.$transaction.mockRejectedValueOnce(new Prisma.PrismaClientKnownRequestError('Transaction conflict', { code: 'P2034', clientVersion: 'test' }));
+    await send('post', 'assets/assign-batch', body).expect(409);
+    store.prisma.$transaction.mockRejectedValueOnce(new Prisma.PrismaClientUnknownRequestError('audit_logs_action_check: private failing row /server/path', { clientVersion: 'test' }));
+    const result = await send('post', 'assets/assign-batch', body).expect(500);
+    expect(result.body.message).toBe('The database could not save this change. Please contact your administrator.');
+    expect(JSON.stringify(result.body)).not.toMatch(/private failing row|audit_logs_action_check|\/server\/path/);
+    expect(result.body).not.toHaveProperty('stack');
+  });
 
   test('assignment and return dates/remarks persist; record corrections and deletion preserve original audit evidence', async () => {
     const item = asset({ category: 'Electronics', serial_number: 'SN-001' });

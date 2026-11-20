@@ -3,9 +3,9 @@ import { useMemo, useRef, useState } from "react";
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from "@/shared/components/ui/dropdown-menu";
 import { Popover, PopoverTrigger, PopoverContent } from "@/shared/components/ui/popover";
 import { toast } from "@/components/Toast";
-import type { ITAsset, AssetHistoryEvent, Employee, AssetRecordInfo } from "../../types";
+import type { ITAsset, AssetHistoryEvent, Employee, AssetBatchAssignment, AssetBatchReturn } from "../../types";
 import { exportToJSON } from "../../exportUtils";
-import { AssetAssignmentModal } from "./AssetAssignmentModal";
+import { AssetAssignmentForm } from "./AssetAssignmentForm";
 import { AssignmentRecordDetail } from "./AssignmentRecordDetail";
 import { AssignmentRecordEditModal } from "./AssignmentRecordEditModal";
 import { buildAssignmentRecords, formatRecordDate, type AssignmentRecord, type AssignmentTab } from "./assignmentRecords";
@@ -15,14 +15,13 @@ interface AssetAssignmentsTabContentProps {
   history: AssetHistoryEvent[];
   employees: Employee[];
   onCreateAsset: () => void;
-  onAssignAsset: (asset: ITAsset, employeeId: string, record?: AssetRecordInfo) => Promise<boolean>;
+  onSaveBatch: (mode: 'assign' | 'return', body: AssetBatchAssignment | AssetBatchReturn) => Promise<boolean>;
   canManage?: boolean;
-  onReturnAsset: (asset: ITAsset, record?: AssetRecordInfo) => Promise<boolean>;
   onChangeRecord: (id: string, revision: string, values?: { date: string; remark: string }) => Promise<boolean>;
 }
 
 type SortKey = "employeeName" | "date" | "remark" | "status";
-export function AssetAssignmentsTabContent({ assets, history, employees, onCreateAsset, onAssignAsset, canManage = false, onReturnAsset, onChangeRecord }: AssetAssignmentsTabContentProps) {
+export function AssetAssignmentsTabContent({ assets, history, employees, onCreateAsset, onSaveBatch, canManage = false, onChangeRecord }: AssetAssignmentsTabContentProps) {
   const $ui = useUiText();
   const records = useMemo(() => buildAssignmentRecords(assets, history, employees), [assets, history, employees]);
   const [tab, setTab] = useState<AssignmentTab>("Assigned");
@@ -35,7 +34,7 @@ export function AssetAssignmentsTabContent({ assets, history, employees, onCreat
   const [selected, setSelected] = useState<string[]>([]);
   const [detailId, setDetailId] = useState<string | null>(null);
   const [editing, setEditing] = useState<AssignmentRecord | null>(null);
-  const [action, setAction] = useState<{ mode: "assign" | "return"; assetId?: string } | null>(null);
+  const [action, setAction] = useState<{ mode: "assign" | "return"; assetIds?: string[] } | null>(null);
   const [busy, setBusy] = useState(false);
   const pending = useRef(false);
   const query = search.trim().toLowerCase();
@@ -48,10 +47,6 @@ export function AssetAssignmentsTabContent({ assets, history, employees, onCreat
   const allSelected = filtered.length > 0 && filtered.every(record => selected.includes(record.id));
   const canDelete = (record: AssignmentRecord) => !!record.sourceId && record.status !== "Assigned" && (record.kind === "Returned" || record.status === "Full Return");
   const sortable = (key: SortKey) => setSort(current => ({ key, asc: current.key === key ? !current.asc : true }));
-  const returnOne = (asset: ITAsset, info: AssetRecordInfo = {}) => {
-    const assignment = records.find(record => record.kind === "Assigned" && record.currentAsset?.id === asset.id);
-    return onReturnAsset(asset, { ...info, ...(assignment?.assignmentId ? { expected_assignment_id: assignment.assignmentId } : {}) });
-  };
   const change = async (record: AssignmentRecord, values?: { date: string; remark: string }) => {
     if (!canManage || !record.sourceId || pending.current) return false;
     pending.current = true; setBusy(true);
@@ -64,12 +59,21 @@ export function AssetAssignmentsTabContent({ assets, history, employees, onCreat
   };
   const bulk = async (mode: "return" | "delete") => {
     const choices = selectedRecords.filter(record => mode === "return" ? !!record.currentAsset : canDelete(record));
-    if (!canManage || !choices.length || pending.current || !window.confirm($ui(mode === "return" ? "Return {{count}} selected assets?" : "Delete {{count}} selected records?", { count: choices.length }))) return;
+    if (mode === 'return') {
+      if (!choices.length) return;
+      if (new Set(choices.map(record => record.employeeId)).size !== 1) {
+        toast($ui('Select one employee'), $ui('Select assets assigned to the same employee.'), 'error');
+        return;
+      }
+      setAction({ mode: 'return', assetIds: choices.map(record => record.assetId) });
+      return;
+    }
+    if (!canManage || !choices.length || pending.current || !window.confirm($ui("Delete {{count}} selected records?", { count: choices.length }))) return;
     pending.current = true; setBusy(true);
     let failed = 0;
     try {
       for (const record of choices) {
-        const saved = mode === "return" ? await returnOne(record.currentAsset!, { date: new Date().toLocaleDateString("en-CA") }) : await onChangeRecord(record.sourceId!, record.revision);
+        const saved = await onChangeRecord(record.sourceId!, record.revision);
         if (!saved) failed++;
       }
       setSelected([]);
@@ -78,6 +82,7 @@ export function AssetAssignmentsTabContent({ assets, history, employees, onCreat
   };
   const exportRows = (rows: AssignmentRecord[]) => exportToJSON(rows.map(record => ({ employee_name: record.employeeName, employee_code: record.employeeCode, date: record.date || null, item_count: 1, asset_name: record.assetName, asset_tag: record.assetTag, remark: record.remark, status: record.status })), tab === "Assigned" ? "asset_assignments" : "asset_returns");
   const detail = records.find(record => record.id === detailId);
+  if (canManage && action) return <AssetAssignmentForm key={`${action.mode}-${action.assetIds?.join(',') || ''}`} mode={action.mode} initialAssetIds={action.assetIds} assets={assets} employees={employees} history={history} onClose={() => { setAction(null); setSelected([]); }} onSave={onSaveBatch} />;
   if (detail) return <AssignmentRecordDetail record={detail} onBack={() => setDetailId(null)} />;
   const control = "inline-flex min-h-9 items-center gap-2 rounded-full border border-primary/30 bg-white px-3 py-1.5 text-xs text-primary hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50";
   const field = "w-full rounded border border-input bg-white px-3 py-2 text-sm";
@@ -144,7 +149,7 @@ export function AssetAssignmentsTabContent({ assets, history, employees, onCreat
               <td className="px-3 py-3 text-right"><DropdownMenu><DropdownMenuTrigger asChild><button type="button" disabled={busy} aria-label={`${$ui("Record actions")}: ${record.employeeName} · ${record.assetName}`} className="inline-flex h-8 w-8 items-center justify-center rounded hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><i className="ri-more-2-fill text-lg" aria-hidden="true" /></button></DropdownMenuTrigger><DropdownMenuContent align="end">
                 <DropdownMenuItem onSelect={() => setDetailId(record.id)}>{$ui("View")}</DropdownMenuItem>
                 {canManage && <>
-                  {record.currentAsset && <DropdownMenuItem onSelect={() => setAction({ mode: "return", assetId: record.assetId })}>{$ui("Return")}</DropdownMenuItem>}
+                  {record.currentAsset && <DropdownMenuItem onSelect={() => setAction({ mode: "return", assetIds: [record.assetId] })}>{$ui("Return")}</DropdownMenuItem>}
                   <DropdownMenuItem disabled={!record.sourceId} onSelect={() => setEditing(record)}>{$ui("Edit")}</DropdownMenuItem>
                   <DropdownMenuItem disabled={!canDelete(record)} className="text-destructive focus:bg-destructive/10 focus:text-destructive" onSelect={() => void deleteOne(record)}>{$ui("Delete")}</DropdownMenuItem>
                 </>}
@@ -154,7 +159,6 @@ export function AssetAssignmentsTabContent({ assets, history, employees, onCreat
           </tbody></table>
         </div>
       </section>
-      {canManage && action && <AssetAssignmentModal key={`${action.mode}-${action.assetId || ''}`} mode={action.mode} initialAssetId={action.assetId} assets={assets} employees={employees} onClose={() => setAction(null)} onAssign={onAssignAsset} onReturn={returnOne} />}
       {canManage && editing && <AssignmentRecordEditModal key={editing.id} record={editing} onClose={() => setEditing(null)} onSave={change} />}
     </div>
   );

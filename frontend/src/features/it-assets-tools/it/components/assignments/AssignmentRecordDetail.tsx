@@ -32,6 +32,8 @@ export function AssignmentRecordDetail({ record, onBack }: { record: AssignmentR
           <dl className="grid grid-cols-[80px_minmax(0,1fr)] gap-3 text-sm">
             <dt className="text-muted-foreground">{$ui("Remark")}</dt><dd className="whitespace-pre-wrap break-words">{record.remark || "—"}</dd>
             <dt className="text-muted-foreground">{$ui("Date")}</dt><dd>{formatRecordDate(record.date)}</dd>
+            {record.assignFor && <><dt className="text-muted-foreground">{$ui('Assign For')}</dt><dd>{$ui(record.assignFor)}</dd></>}
+            {(record.toDateNever !== undefined || record.toDate) && <><dt className="text-muted-foreground">{$ui('To Date')}</dt><dd>{record.toDateNever ? $ui('Never') : formatRecordDate(record.toDate || '')}</dd></>}
           </dl>
           <div className="relative max-w-full overflow-x-auto">
             <table className="w-full text-left text-xs"><thead><tr className="border-b border-border text-muted-foreground">

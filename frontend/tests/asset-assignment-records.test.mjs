@@ -55,3 +55,18 @@ test('legacy assets expose only current ownership, without invented dates or per
   assert.equal(row.revision, '');
   assert.equal(row.currentAsset.id, asset.id);
 });
+
+test('assignment duration and end date survive reload and remain available on return records', async () => {
+  const { buildAssignmentRecords } = await recordsModule;
+  const schedule = { assign_for: 'Hourly', to_date_never: false, to_date: '2026-01-05' };
+  const rows = buildAssignmentRecords([{ ...asset, employee_id: null }], [
+    { ...assigned(), metadata: { ...assigned().metadata, ...schedule } },
+    { ...returned, metadata: { ...returned.metadata, ...schedule } },
+  ], []);
+  assert.equal(rows.length, 2);
+  for (const row of rows) {
+    assert.equal(row.assignFor, 'Hourly');
+    assert.equal(row.toDateNever, false);
+    assert.equal(row.toDate, '2026-01-05');
+  }
+});

@@ -250,11 +250,10 @@ export default function ITManagement() {
             key={it.targetBranch}
             employees={it.employees}
             onCreateAsset={() => it.openCreateAsset()}
-            onAssignAsset={it.handleAssignAsset}
+            onSaveBatch={it.handleAssetBatch}
             assets={it.assets}
             history={it.history}
             canManage={it.canManage}
-            onReturnAsset={it.handleReturnAsset}
             onChangeRecord={it.handleChangeAssetRecord}
           />
         )}

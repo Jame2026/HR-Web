@@ -36,6 +36,9 @@ export async function changeAssetRecord(req: Request, res: Response, next: NextF
         if (!completed) throw new ConflictError('Return the asset before deleting an active assignment record');
       }
       if (input.data.date !== undefined) {
+        if (source.action === 'Assigned' && current.metadata.to_date_never === false && typeof current.metadata.to_date === 'string' && input.data.date > current.metadata.to_date) {
+          throw new ValidationError('Assignment date cannot be after the end date');
+        }
         const events = await tx.audit_logs.findMany({ where: { module: 'it', entity_type: 'it_asset', entity_id: source.entity_id, action: source.action === 'Assigned' ? 'Returned' : 'Assigned' } });
         const counterpart = typeof meta?.assignment_id === 'string' ? events.find(event => (event.metadata as Record<string, unknown> | null)?.assignment_id === meta.assignment_id) : undefined;
         const counterpartDate = counterpart ? effectiveRecordDate(counterpart, (await resolveAssetRecord(tx, counterpart)).metadata) : source.action === 'Returned' && typeof meta?.assigned_at === 'string' ? meta.assigned_at.slice(0, 10) : null;

@@ -4,8 +4,35 @@ import { canAccessRecord } from '../../../../services/module-access-policy.js';
 import { itAssetService } from '../services/it-asset.service.js';
 import { ForbiddenError } from '../../../../utils/http-error.js';
 import { z } from 'zod';
+import { Prisma } from '@prisma/client';
+import { batchAssignmentSchema, batchReturnSchema } from '../../validators/asset-assignment.validator.js';
+import { ConflictError, ValidationError } from '../../../../utils/http-error.js';
 
 export class ItAssetController {
+  async batch(req: Request, res: Response, next: NextFunction, returning = false) {
+    try {
+      const input = returning ? batchReturnSchema.parse(req.body) : batchAssignmentSchema.parse(req.body);
+      const access = await requireAssetManagement(req);
+      const employeeBranchId = 'assignments' in input ? await itAssetService.getEmployeeBranchId(input.employee_id) : null;
+      if ('assignments' in input && !canAccessRecord(access, { branchId: employeeBranchId })) throw new ForbiddenError();
+      const items = 'assignments' in input ? input.assignments : input.assets;
+      const scopes = new Map<string, string | null>();
+      for (const item of items) {
+        const current = await itAssetService.getScope(item.asset_id);
+        if (!canAccessRecord(access, { branchId: current.branchId })) throw new ForbiddenError();
+        if ('assignments' in input) itAssetService.assertAssignmentBranch(current.branchId, employeeBranchId);
+        scopes.set(item.asset_id, current.branchId);
+      }
+      const actor = req.user?.email || req.user!.id;
+      const data = 'assignments' in input
+        ? await itAssetService.assignBatch(input.employee_id, input.assignments, actor, scopes)
+        : await itAssetService.returnBatch(input.employee_id, input.assets, { date: input.date, remark: input.remark }, actor, scopes);
+      res.json({ success: true, data });
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2034') return next(new ConflictError('Asset changed. Refresh and try again'));
+      next(error instanceof z.ZodError ? new ValidationError('Invalid asset request', error.flatten()) : error);
+    }
+  }
   async assignAsset(req: Request, res: Response, next: NextFunction) {
     try {
       const input = z.object({ asset_id: z.uuid(), employee_id: z.uuid(), date: z.iso.date().optional(), remark: z.string().trim().max(2000).optional() }).strict().safeParse(req.body);

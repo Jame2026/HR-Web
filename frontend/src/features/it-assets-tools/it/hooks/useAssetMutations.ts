@@ -2,7 +2,7 @@ import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useCallback, useEffect, useRef } from "react";
 import { api } from "@/shared/lib/apiClient";
 import { toast } from "@/components/Toast";
-import type { ITAsset, AssetFormState, AssetRecordInfo } from "../types";
+import type { ITAsset, AssetFormState, AssetRecordInfo, AssetBatchAssignment, AssetBatchReturn } from "../types";
 import { INITIAL_ASSET_FORM } from "../constants";
 
 interface UseAssetMutationsProps {
@@ -46,6 +46,20 @@ export function useAssetMutations({
       return true;
     } catch (error) {
       toast(appUiText("Error"), error instanceof Error ? error.message : appUiText("Failed to update asset"), "error");
+      return false;
+    } finally { mutationPending.current = false; }
+  }, [canManage, loadData]);
+
+  const handleAssetBatch = useCallback(async (mode: 'assign' | 'return', body: AssetBatchAssignment | AssetBatchReturn) => {
+    if (!canManage || mutationPending.current) return false;
+    mutationPending.current = true;
+    try {
+      await api.post(`/it/assets/${mode}-batch`, body);
+      toast(appUiText(mode === 'assign' ? 'Asset Assigned' : 'Asset Returned'), appUiText('Saved successfully.'), 'success');
+      await loadData();
+      return true;
+    } catch (error) {
+      toast(appUiText('Error'), error instanceof Error ? error.message : appUiText('Failed to update asset'), 'error');
       return false;
     } finally { mutationPending.current = false; }
   }, [canManage, loadData]);
@@ -240,6 +254,7 @@ export function useAssetMutations({
   }, [canManage, loadData]);
 
   return {
+    handleAssetBatch,
     handleChangeAssetRecord,
     openCreateAsset,
     handleReturnAsset,

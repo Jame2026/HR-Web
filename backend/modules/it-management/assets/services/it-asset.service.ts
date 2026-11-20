@@ -1,12 +1,16 @@
 import { randomUUID } from 'node:crypto';
-import type { Prisma, it_assets } from '@prisma/client';
+import { Prisma, type it_assets } from '@prisma/client';
 import { prisma } from '../../../../config/database.js';
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../../../../utils/http-error.js';
 import { effectiveRecordDate, resolveAssetRecord } from './asset-record-state.js';
 
 type Tx = Prisma.TransactionClient;
 type Input = Record<string, unknown>;
-export interface AssetRecordInfo { date?: string; remark?: string; expected_assignment_id?: string; }
+export interface AssetRecordInfo {
+  date?: string; remark?: string; expected_assignment_id?: string;
+  assign_for?: 'Full Day' | 'Half Day' | 'Hourly';
+  to_date_never?: boolean; to_date?: string | null;
+}
 
 export class ItAssetService {
   listMine(employeeId?: string) {
@@ -85,8 +89,12 @@ export class ItAssetService {
         site: asset.site, asset_category: asset.category, remark: record.remark ?? asset.description ?? null,
         serial_number: asset.serial_number, asset_category_type: categoryType ?? null,
         effective_date: effectiveDate,
+        ...(action === 'Assigned' && record.assign_for ? {
+          assign_for: record.assign_for, to_date_never: record.to_date_never, to_date: record.to_date ?? null,
+        } : {}),
         ...(action === 'Assigned' ? { assignment_id: randomUUID(), assigned_at: record.date ? `${record.date}T00:00:00.000Z` : new Date().toISOString() } : {}),
         ...(action === 'Returned' ? {
+          assign_for: previous?.assign_for ?? null, to_date_never: previous?.to_date_never ?? null, to_date: previous?.to_date ?? null,
           assignment_id: sameAssignment ? previous?.assignment_id ?? randomUUID() : randomUUID(),
           assigned_at: sameAssignment ? (assignedDate && assignedDate !== String(previous?.assigned_at ?? '').slice(0, 10) ? `${assignedDate}T00:00:00.000Z` : previous?.assigned_at ?? null) : null,
         } : {}),
@@ -134,9 +142,12 @@ export class ItAssetService {
     });
   }
   async update(id: string, data: Input, actor: string, expectedBranchId: string | null, returnOnly = false, expectedEmployeeId?: string, record: AssetRecordInfo = {}) {
-    return prisma.$transaction(async tx => {
+    return prisma.$transaction(tx => this.updateInTransaction(tx, id, data, actor, expectedBranchId, returnOnly, expectedEmployeeId, record));
+  }
+  private async updateInTransaction(tx: Tx, id: string, data: Input, actor: string, expectedBranchId: string | null, returnOnly = false, expectedEmployeeId?: string, record: AssetRecordInfo = {}, inventoryOnly = false) {
       const existing = await tx.it_assets.findFirst({ where: { id, deleted_at: null } });
       if (!existing) throw new NotFoundError('IT asset not found');
+      if (inventoryOnly && (existing.employee_id || existing.status !== 'inventory')) throw new ConflictError('Only unassigned inventory assets can be assigned');
       if (existing.branch_id !== expectedBranchId) throw new ConflictError('Asset branch changed. Refresh and try again');
       if (returnOnly && (!existing.employee_id || existing.employee_id !== expectedEmployeeId)) throw new ConflictError('Asset assignment changed. Refresh before returning it');
       if (returnOnly && record.expected_assignment_id) {
@@ -160,7 +171,25 @@ export class ItAssetService {
       if (returning) await this.event(tx, updated, 'Returned', actor, existing.employee_id, record);
       else await this.event(tx, updated, assigning ? 'Assigned' : status !== existing.status ? (status === 'maintenance' ? 'Maintenance' : 'Status Change') : 'Updated', actor, updated.employee_id, record);
       return updated;
-    });
+  }
+  async assignBatch(employeeId: string, assignments: Array<AssetRecordInfo & { asset_id: string }>, actor: string, scopes: Map<string, string | null>) {
+    return prisma.$transaction(async tx => {
+      const results = [];
+      for (const { asset_id, ...record } of assignments) {
+        results.push(await this.updateInTransaction(tx, asset_id, { employee_id: employeeId, status: 'active' }, actor, scopes.get(asset_id)!, false, undefined, record, true));
+      }
+      return results;
+    }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+  }
+  async returnBatch(employeeId: string, assets: Array<{ asset_id: string; expected_assignment_id: string | null }>, record: AssetRecordInfo, actor: string, scopes: Map<string, string | null>) {
+    return prisma.$transaction(async tx => {
+      const results = [];
+      for (const { asset_id, expected_assignment_id } of assets) {
+        if (expected_assignment_id === null && await this.currentAssignment(tx, asset_id, employeeId)) throw new ConflictError('Asset assignment changed. Refresh before returning it');
+        results.push(await this.updateInTransaction(tx, asset_id, { employee_id: null, status: 'inventory' }, actor, scopes.get(asset_id)!, true, employeeId, { ...record, expected_assignment_id: expected_assignment_id ?? undefined }));
+      }
+      return results;
+    }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
   }
   async returnAsset(id: string, actor: string, expectedBranchId: string | null, expectedEmployeeId: string, record: AssetRecordInfo = {}) {
     return this.update(id, { employee_id: null, status: 'inventory' }, actor, expectedBranchId, true, expectedEmployeeId, record);
