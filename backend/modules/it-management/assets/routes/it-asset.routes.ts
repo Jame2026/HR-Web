@@ -12,6 +12,7 @@ import { changeAssetRecord } from '../controllers/it-asset-record.controller.js'
 const router = Router();
 router.use(authenticate);
 router.get('/mine', (req, res, next) => itAssetController.mine(req, res, next));
+router.get('/:id/details', (req, res, next) => itAssetController.details(req, res, next));
 router.get('/categories', assetCategories);
 router.put('/categories', assetCategories);
 router.get('/conditions', assetConditions);

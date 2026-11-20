@@ -9,6 +9,15 @@ import { batchAssignmentSchema, batchReturnSchema } from '../../validators/asset
 import { ConflictError, ValidationError } from '../../../../utils/http-error.js';
 
 export class ItAssetController {
+  async details(req: Request, res: Response, next: NextFunction) {
+    try {
+      const id = z.uuid().parse(req.params.id);
+      const access = await requireAssetManagement(req);
+      const scope = await itAssetService.getScope(id);
+      if (!canAccessRecord(access, { branchId: scope.branchId })) throw new ForbiddenError();
+      res.json({ success: true, data: await itAssetService.details(id) });
+    } catch (error) { next(error instanceof z.ZodError ? new ValidationError('Invalid asset ID') : error); }
+  }
   async batch(req: Request, res: Response, next: NextFunction, returning = false) {
     try {
       const input = returning ? batchReturnSchema.parse(req.body) : batchAssignmentSchema.parse(req.body);

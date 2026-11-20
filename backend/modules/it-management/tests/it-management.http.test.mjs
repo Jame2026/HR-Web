@@ -48,6 +48,7 @@ describe.each(['/api', '/api/v1'])('%s IT management', prefix => {
     ['GET', '/it/assets/conditions'],
     ['GET', '/it/assets/category-types'],
     ['GET', '/it/assets/mine'],
+    ['GET', '/it/assets/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/details'],
     ['PUT', '/it/assets/categories'],
     ['PUT', '/it/assets/conditions'],
     ['PUT', '/it/assets/category-types'],
@@ -394,6 +395,26 @@ describe.each(['/api', '/api/v1'])('%s employee asset view', prefix => {
   test('client-supplied employee or branch filters cannot broaden the personal view', async () => {
     await call('get', `/it/assets/mine?employeeId=${otherEmployeeId}`).expect(400);
     await call('get', `/it/assets/mine?branchId=${branchId}`).expect(400);
+  });
+
+  test('employees cannot access the management detail endpoint', async () => {
+    await call('get', `/it/assets/${personalId}/details`).expect(403);
+  });
+
+  test('personal details include the current handover and employee profile without exposing management fields', async () => {
+    Object.assign(store.tables.employees.find(row => row.id === employeeId), { first_name: 'Sok', last_name: 'Dara', department: 'Operations', employee_code: 'EMP-01' });
+    const assignmentId = randomUUID();
+    const sourceId = randomUUID();
+    store.tables.audit_logs.push({ id: sourceId, module: 'it', entity_type: 'it_asset', entity_id: personalId, action: 'Assigned', actor_name: 'HR Admin', created_at: new Date('2026-11-19T03:00:00Z'), metadata: { assignment_id: assignmentId, employee_id: employeeId, assigned_at: '2026-11-19T03:00:00Z', assign_for: 'Full Day', to_date_never: true, remark: 'Laptop and charger received' } });
+    const response = await call('get', '/it/assets/mine').expect(200);
+    expect(response.body.data[0].assignment).toMatchObject({ assigned_by: 'HR Admin', assigned_at: '2026-11-19', assign_for: 'Full Day', to_date_never: true, remark: 'Laptop and charger received' });
+    expect(response.body.data[0].employees).toMatchObject({ first_name: 'Sok', department: 'Operations' });
+    expect(response.body.data[0]).not.toHaveProperty('attachments');
+    store.tables.audit_logs.push({ id: randomUUID(), module: 'it', entity_type: 'it_asset_record', entity_id: sourceId, action: 'Record Updated', metadata: { previous_revision: sourceId, remark: 'Corrected handover note', effective_date: '2026-11-18' } });
+    const revised = await call('get', '/it/assets/mine').expect(200);
+    expect(revised.body.data[0].assignment).toMatchObject({ assigned_at: '2026-11-18', remark: 'Corrected handover note' });
+    store.tables.audit_logs.push({ id: randomUUID(), module: 'it', entity_type: 'it_asset', entity_id: personalId, action: 'Returned', metadata: { assignment_id: assignmentId } });
+    expect((await call('get', '/it/assets/mine').expect(200)).body.data[0].assignment).toBeNull();
   });
 
   test('an authenticated account without a linked employee receives no asset data', async () => {

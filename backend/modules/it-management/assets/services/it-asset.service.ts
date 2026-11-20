@@ -13,17 +13,50 @@ export interface AssetRecordInfo {
 }
 
 export class ItAssetService {
-  listMine(employeeId?: string) {
+  async listMine(employeeId?: string) {
     if (!employeeId) return Promise.resolve([]);
-    return prisma.it_assets.findMany({
+    const assets = await prisma.it_assets.findMany({
       where: { employee_id: employeeId, deleted_at: null },
       select: {
         id: true, name: true, asset_tag: true, type: true, category: true,
-        serial_number: true, condition: true, status: true, site: true,
+        serial_number: true, condition: true, status: true, site: true, photo_url: true,
+        employees: { select: { first_name: true, last_name: true, employee_code: true, department: true, position: true, avatar_url: true } },
         branches: { select: { name: true } },
       },
       orderBy: { name: 'asc' },
     });
+    if (!assets.length) return [];
+    const events = await prisma.audit_logs.findMany({
+      where: { module: 'it', entity_type: 'it_asset', entity_id: { in: assets.map(asset => asset.id) }, action: { in: ['Assigned', 'Returned'] } },
+    });
+    const resolved = await Promise.all(events.map(async event => ({ event, ...await resolveAssetRecord(prisma, event) })));
+    return assets.map(asset => {
+      const history = resolved.filter(record => record.event.entity_id === asset.id && !record.deleted);
+      const returned = new Set(history.filter(record => record.event.action === 'Returned').map(record => record.metadata.assignment_id));
+      const open = history.filter(record => record.event.action === 'Assigned' && record.metadata.employee_id === employeeId
+        && typeof record.metadata.assignment_id === 'string' && !returned.has(record.metadata.assignment_id));
+      // Never guess an actor or date when legacy assignment records are ambiguous.
+      const current = open.length === 1 ? open[0] : null;
+      const metadata = current?.metadata;
+      const text = (key: string) => typeof metadata?.[key] === 'string' ? metadata[key] as string : null;
+      return { ...asset, assignment: current ? {
+        assigned_by: current.event.actor_name,
+        assigned_at: effectiveRecordDate(current.event, current.metadata),
+        assign_for: text('assign_for'),
+        to_date: text('to_date'),
+        to_date_never: metadata?.to_date_never === true,
+        remark: text('remark'),
+      } : null };
+    });
+  }
+  async details(id: string) {
+    const asset = await prisma.it_assets.findFirst({ where: { id, deleted_at: null }, include: {
+      employees: { select: { first_name: true, last_name: true, employee_code: true, department: true, position: true, avatar_url: true } },
+      branches: { select: { name: true } },
+    } });
+    if (!asset) throw new NotFoundError('IT asset not found');
+    const personal = asset.employee_id ? await this.listMine(asset.employee_id) : [];
+    return { ...asset, assignment: personal.find(row => row.id === asset.id)?.assignment ?? null };
   }
   async getEmployeeBranchId(employeeId: string) {
     const employee = await prisma.employees.findFirst({ where: { id: employeeId, deleted_at: null }, select: { branch_id: true } });
