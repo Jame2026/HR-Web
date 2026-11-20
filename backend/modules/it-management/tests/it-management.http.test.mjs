@@ -73,6 +73,18 @@ describe.each(['/api', '/api/v1'])('%s IT management', prefix => {
     expect(store.tables.it_tickets[0].deleted_at).toBeInstanceOf(Date);
   });
 
+  test('management details include purchase data and enforce branch access', async () => {
+    const ownId = randomUUID();
+    const foreignId = randomUUID();
+    store.tables.it_assets.push(
+      { id: ownId, name: 'Office laptop', employee_id: employeeId, branch_id: branchId, status: 'active', deleted_at: null, price: 999, description: 'Includes charger' },
+      { id: foreignId, name: 'Foreign laptop', employee_id: null, branch_id: randomUUID(), status: 'inventory', deleted_at: null },
+    );
+    const response = await request(app).get(`${prefix}/it/assets/${ownId}/details`).auth(staffToken, { type: 'bearer' }).expect(200);
+    expect(response.body.data).toMatchObject({ id: ownId, price: 999, description: 'Includes charger' });
+    await request(app).get(`${prefix}/it/assets/${foreignId}/details`).auth(staffToken, { type: 'bearer' }).expect(403);
+  });
+
   test('ticket submission and reporting require the IT management module', async () => {
     store.tables.user_role_assignments[0].app_roles.allowed_modules = [];
     const ticket = await request(app).post(`${prefix}/it/tickets`).auth(staffToken, { type: 'bearer' })
@@ -403,6 +415,8 @@ describe.each(['/api', '/api/v1'])('%s employee asset view', prefix => {
 
   test('personal details include the current handover and employee profile without exposing management fields', async () => {
     Object.assign(store.tables.employees.find(row => row.id === employeeId), { first_name: 'Sok', last_name: 'Dara', department: 'Operations', employee_code: 'EMP-01' });
+    // The persistence double requires relation fixtures to be supplied explicitly.
+    store.tables.it_assets.find(row => row.id === personalId).employees = { first_name: 'Sok', last_name: 'Dara', department: 'Operations', employee_code: 'EMP-01' };
     const assignmentId = randomUUID();
     const sourceId = randomUUID();
     store.tables.audit_logs.push({ id: sourceId, module: 'it', entity_type: 'it_asset', entity_id: personalId, action: 'Assigned', actor_name: 'HR Admin', created_at: new Date('2026-11-19T03:00:00Z'), metadata: { assignment_id: assignmentId, employee_id: employeeId, assigned_at: '2026-11-19T03:00:00Z', assign_for: 'Full Day', to_date_never: true, remark: 'Laptop and charger received' } });

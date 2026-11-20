@@ -15,7 +15,9 @@ export class ItAssetController {
       const access = await requireAssetManagement(req);
       const scope = await itAssetService.getScope(id);
       if (!canAccessRecord(access, { branchId: scope.branchId })) throw new ForbiddenError();
-      res.json({ success: true, data: await itAssetService.details(id) });
+      const data = await itAssetService.details(id);
+      if (!canAccessRecord(access, { branchId: data.branch_id })) throw new ForbiddenError();
+      res.json({ success: true, data });
     } catch (error) { next(error instanceof z.ZodError ? new ValidationError('Invalid asset ID') : error); }
   }
   async batch(req: Request, res: Response, next: NextFunction, returning = false) {
