@@ -62,7 +62,18 @@ export default defineConfig(() => {
     server: {
       port,
       host: "0.0.0.0",
-      allowedHosts: [".opssolution.tech", "hrsystem.opssolution.tech", "13.229.227.173", "localhost", "127.0.0.1"],
+      allowedHosts: [
+        ".opssolution.tech",
+        "hrsystem.opssolution.tech",
+        "13.229.227.173",
+        "localhost",
+        "127.0.0.1",
+        // Ngrok tunnels used for external testing.
+        ".ngrok-free.dev",
+        ".ngrok-free.app",
+        ".ngrok.io",
+        "rice-opposing-affecting.ngrok-free.dev",
+      ],
       proxy: {
         "/api-docs": {
           target: "http://localhost:4000",
@@ -88,7 +99,17 @@ export default defineConfig(() => {
     preview: {
       port,
       host: "0.0.0.0",
-      allowedHosts: [".opssolution.tech", "hrsystem.opssolution.tech", "13.229.227.173", "localhost", "127.0.0.1"],
+      allowedHosts: [
+        ".opssolution.tech",
+        "hrsystem.opssolution.tech",
+        "13.229.227.173",
+        "localhost",
+        "127.0.0.1",
+        ".ngrok-free.dev",
+        ".ngrok-free.app",
+        ".ngrok.io",
+        "rice-opposing-affecting.ngrok-free.dev",
+      ],
     },
   };
 });

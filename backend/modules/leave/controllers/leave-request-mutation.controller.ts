@@ -21,6 +21,7 @@ const calculateSchema = z.object({
 
 function invalidate() {
   cacheService.invalidatePrefix('leaves:');
+  cacheService.invalidatePrefix('attendance:');
   cacheService.invalidatePrefix('http:');
 }
 function assertCanDelete(access: ModuleAccess, leave: LeaveMutationRow) {

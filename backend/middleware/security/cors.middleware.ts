@@ -74,6 +74,14 @@ const corsOptions: CorsOptions = {
       try {
         const origin = new URL(requestOrigin);
         isAllowed = origin.protocol === 'https:' && origin.hostname.endsWith('.opssolution.tech');
+        // Tunnel domains used for testing. Keep them out of production.
+        if (!isAllowed && env.NODE_ENV !== 'production') {
+          isAllowed = origin.protocol === 'https:' && (
+            origin.hostname.endsWith('.ngrok-free.dev') ||
+            origin.hostname.endsWith('.ngrok-free.app') ||
+            origin.hostname.endsWith('.ngrok.io')
+          );
+        }
       } catch {
         isAllowed = false;
       }

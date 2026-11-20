@@ -139,11 +139,6 @@ export function LeaveEmployeeAutocomplete({
                       </div>
 
                       <div className="flex items-center gap-1.5 shrink-0 ml-2">
-                        {emp.employee_code && (
-                          <span className="text-[10px] font-mono px-1 py-0.5 rounded bg-muted text-foreground">
-                            #{emp.employee_code}
-                          </span>
-                        )}
                         {paddedPin && <span className="text-[10px] font-mono text-muted-foreground">{$ui("PIN:")}{paddedPin}</span>}
                         {isSelected && <i className="ri-check-line text-[#0284c7] font-bold" />}
                       </div>

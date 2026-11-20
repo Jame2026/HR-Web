@@ -35,6 +35,12 @@ export const OrgContractInfoSection = memo(function OrgContractInfoSection({
   const effectiveStartDate =
     form.contract_effective_date || form.start_date || form.join_date || "";
 
+  // UDC/permanent/unfixed contracts have no end date — they run indefinitely ("Never").
+  const isOpenEndedContract = useMemo(() => {
+    const lower = (form.contract_type || "").toLowerCase().trim();
+    return lower.includes("udc") || lower.includes("permanent") || lower.includes("unfixed");
+  }, [form.contract_type]);
+
   const periodMonths = useMemo(
     () => getContractPeriodMonths(form.contract_type, rawContractTypes),
     [form.contract_type, rawContractTypes]
@@ -52,12 +58,7 @@ export const OrgContractInfoSection = memo(function OrgContractInfoSection({
 
   // Determine placeholder: show predicted date numbers if available, or start date, or a sample date format with numbers
   const endDatePlaceholder = useMemo(() => {
-    if (form.contract_type) {
-      const lower = form.contract_type.toLowerCase().trim();
-      if (lower.includes("udc") || lower.includes("permanent") || lower.includes("unfixed")) {
-        return getCurrentDmyDatePlaceholder();
-      }
-    }
+    if (isOpenEndedContract) return getCurrentDmyDatePlaceholder();
     if (predictedEndDmy) {
       return predictedEndDmy;
     }
@@ -65,15 +66,12 @@ export const OrgContractInfoSection = memo(function OrgContractInfoSection({
       return formatIsoToDmy(effectiveStartDate);
     }
     return getCurrentDmyDatePlaceholder();
-  }, [form.contract_type, predictedEndDmy, effectiveStartDate]);
+  }, [isOpenEndedContract, predictedEndDmy, effectiveStartDate]);
 
   // Auto-populate contract_end_date if contract_type has period and effectiveStartDate exists but end date is empty
   useEffect(() => {
     if (form.contract_type && !form.contract_end_date && !form.fdc_end_date) {
-      const lower = form.contract_type.toLowerCase().trim();
-      if (lower.includes("udc") || lower.includes("permanent") || lower.includes("unfixed")) {
-        return;
-      }
+      if (isOpenEndedContract) return;
       if (predictedEndIso) {
         onChange("contract_end_date", predictedEndIso);
         onChange("fdc_end_date", predictedEndIso);
@@ -83,6 +81,7 @@ export const OrgContractInfoSection = memo(function OrgContractInfoSection({
     form.contract_type,
     form.contract_end_date,
     form.fdc_end_date,
+    isOpenEndedContract,
     predictedEndIso,
     onChange,
   ]);
@@ -98,7 +97,6 @@ export const OrgContractInfoSection = memo(function OrgContractInfoSection({
         onChange("fdc_end_date", "");
         return;
       }
-
       const start =
         form.contract_effective_date ||
         form.start_date ||
@@ -180,18 +178,24 @@ export const OrgContractInfoSection = memo(function OrgContractInfoSection({
 
         {/* 3. End Date */}
         <div className="grid grid-cols-1 sm:grid-cols-3 items-center gap-2">
-          <label className="text-xs font-normal text-foreground sm:text-right sm:pr-4">{$ui("End Date")}<span className="text-rose-500">*</span>
+          <label className="text-xs font-normal text-foreground sm:text-right sm:pr-4">{$ui("End Date")}{!isOpenEndedContract && <span className="text-rose-500">*</span>}
           </label>
           <div className="sm:col-span-2">
-            <DatePickerDMY
-              placeholder={$ui(endDatePlaceholder)}
-              value={form.contract_end_date || form.fdc_end_date || ""}
-              onChange={(val) => {
-                onChange("contract_end_date", val);
-                onChange("fdc_end_date", val);
-              }}
-              className="w-full px-3 py-1.5 bg-white border border-input rounded text-xs text-foreground focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
-            />
+            {isOpenEndedContract ? (
+              <div className="flex w-full px-3 py-1.5 items-center bg-muted border border-input rounded text-xs font-medium text-foreground select-none">
+                {$ui("Never")}
+              </div>
+            ) : (
+              <DatePickerDMY
+                placeholder={$ui(endDatePlaceholder)}
+                value={form.contract_end_date || form.fdc_end_date || ""}
+                onChange={(val) => {
+                  onChange("contract_end_date", val);
+                  onChange("fdc_end_date", val);
+                }}
+                className="w-full px-3 py-1.5 bg-white border border-input rounded text-xs text-foreground focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
+              />
+            )}
           </div>
         </div>
 

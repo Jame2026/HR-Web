@@ -5,6 +5,7 @@ import {
   DropdownMenuTrigger,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuLabel,
 } from "@/shared/components/ui/dropdown-menu";
 import { memo, useState, useCallback } from "react";
 import type { EmployeeMovement } from "../types";
@@ -51,38 +52,47 @@ export const MovementsExportMenu = memo(function MovementsExportMenu({
           disabled={disabled}
           className="group gap-1.5"
         >
-          <i className="ri-download-2-line text-xs text-primary dark:text-blue-400" />
-          <span>{exporting ? $ui("Exporting {{value0}}...", { value0: (exporting.toUpperCase()) }) : $ui("Export")}</span>
-          <i className="ri-arrow-down-s-line text-xs transition-transform duration-150 group-data-[state=open]:rotate-180" />
+          {exporting ? (
+            <span className="w-3 h-3 border-2 border-primary dark:border-blue-400 border-t-transparent rounded-full animate-spin" />
+          ) : (
+            <i className="ri-download-line text-xs text-primary dark:text-blue-400" />
+          )}
+          <span>{$ui(exporting ? "Exporting..." : "Export")}</span>
+          <i className="ri-arrow-down-s-line text-xs text-muted-foreground transition-transform duration-150 group-data-[state=open]:rotate-180" />
         </Button>
       </DropdownMenuTrigger>
 
       <DropdownMenuContent
         align="end"
-        sideOffset={4}
-        className="w-44 rounded-lg border-border bg-white py-1 text-xs shadow-lg"
+        sideOffset={6}
+        className="w-48 rounded-md border-border bg-white py-1 text-xs shadow-lg"
       >
-        <DropdownMenuItem
-          onSelect={() => handleExport("xlsx")}
-          className="w-full text-left px-3 py-2 text-foreground hover:bg-accent flex items-center gap-2 cursor-pointer"
-        >
-          <i className="ri-file-excel-2-line text-emerald-600 text-sm" />
-          <div className="flex flex-col">
-            <span className="font-medium">{$ui("Excel (.xlsx)")}</span>
-            <span className="text-[10px] text-muted-foreground">{$ui("Current table format")}</span>
-          </div>
-        </DropdownMenuItem>
+        <DropdownMenuLabel className="px-3 py-1.5 border-b border-border flex items-center justify-between text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
+          <span>{$ui("Export As")}</span>
+          <span className="font-normal font-mono text-[10px] text-muted-foreground">
+            {movements.length} {$ui("staff")}
+          </span>
+        </DropdownMenuLabel>
 
-        <DropdownMenuItem
-          onSelect={() => handleExport("pdf")}
-          className="w-full text-left px-3 py-2 text-foreground hover:bg-accent flex items-center gap-2 cursor-pointer border-t border-border"
-        >
-          <i className="ri-file-pdf-2-line text-rose-600 text-sm" />
-          <div className="flex flex-col">
-            <span className="font-medium">{$ui("PDF Document")}</span>
-            <span className="text-[10px] text-muted-foreground">{$ui("Print-ready document")}</span>
-          </div>
-        </DropdownMenuItem>
+        <div className="py-0.5">
+          <DropdownMenuItem
+            onSelect={() => handleExport("pdf")}
+            className="w-full text-left px-3 py-2 text-xs font-medium text-foreground hover:bg-accent flex items-center gap-2.5 transition-colors cursor-pointer"
+          >
+            <i className="ri-file-pdf-2-line text-rose-500 text-sm" />
+            <span className="flex-1">{$ui("PDF Document")}</span>
+            <span className="text-[10px] text-muted-foreground">.pdf</span>
+          </DropdownMenuItem>
+
+          <DropdownMenuItem
+            onSelect={() => handleExport("xlsx")}
+            className="w-full text-left px-3 py-2 text-xs font-medium text-foreground hover:bg-accent flex items-center gap-2.5 transition-colors cursor-pointer"
+          >
+            <i className="ri-file-excel-2-line text-emerald-600 text-sm" />
+            <span className="flex-1">{$ui("Excel Spreadsheet")}</span>
+            <span className="text-[10px] text-muted-foreground">.xlsx</span>
+          </DropdownMenuItem>
+        </div>
       </DropdownMenuContent>
     </DropdownMenu>
   );

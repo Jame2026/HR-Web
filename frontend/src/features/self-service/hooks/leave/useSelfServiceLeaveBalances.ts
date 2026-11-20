@@ -5,10 +5,10 @@ import type {
   LeaveTypeBalanceStats,
   LeaveTypePolicy,
 } from "@/features/leave-holidays";
+import { resolveEmployeeEntitlement, getLeaveTypeSlug } from "@/features/leave-holidays";
 
 interface UseSelfServiceLeaveBalancesProps {
   requests: LeaveRequest[];
-  entitlement: number;
   allEmployees: Employee[];
   currentEmployee: Employee | null;
   leaveTypePolicies: LeaveTypePolicy[];
@@ -16,32 +16,36 @@ interface UseSelfServiceLeaveBalancesProps {
 
 export function useSelfServiceLeaveBalances({
   requests,
-  entitlement,
   allEmployees,
   currentEmployee,
   leaveTypePolicies,
 }: UseSelfServiceLeaveBalancesProps) {
   const currentYear = useMemo(() => new Date().getFullYear(), []);
 
+  // Single source of truth: the same Labour Law resolver the Leave module uses, so
+  // annual leave is prorated from the join date (and contract/gender gates apply)
+  // instead of falling back to the raw `annual_leave_days` column.
   const getEntitlement = useCallback(
-    (empId: string, type: string): number | null => {
-      if (type === "annual") {
-        const emp = allEmployees.find((e) => e.id === empId) || currentEmployee;
-        return emp?.annual_leave_days ?? entitlement ?? 18;
-      }
-      if (type === "maternity") return 90;
-      if (type === "sick") {
-        const policy = leaveTypePolicies.find((p) => p.type === "sick");
-        return policy ? policy.default_days : 30;
-      }
-      if (type === "special") {
-        const policy = leaveTypePolicies.find((p) => p.type === "special");
-        return policy ? policy.default_days : 7;
-      }
-      const policy = leaveTypePolicies.find((p) => p.type === type);
-      return policy ? policy.default_days : null;
+    (empId: string, type: string): number | null =>
+      resolveEmployeeEntitlement({
+        employeeId: empId,
+        type,
+        employees: allEmployees,
+        myEmployee: currentEmployee,
+        leaveTypePolicies,
+        currentYear,
+      }),
+    [allEmployees, currentEmployee, leaveTypePolicies, currentYear]
+  );
+
+  // Stored rows keep the leave-type name ("Annual Leave"), so match on the slug
+  // exactly like the Leave module does instead of comparing raw strings.
+  const matchesType = useCallback(
+    (leaveType: string, type: string) => {
+      const target = getLeaveTypeSlug(type);
+      return getLeaveTypeSlug(leaveType) === target || leaveType === type;
     },
-    [allEmployees, currentEmployee, entitlement, leaveTypePolicies]
+    []
   );
 
   const getUsedDays = useCallback(
@@ -49,13 +53,13 @@ export function useSelfServiceLeaveBalances({
       return requests
         .filter(
           (r) =>
-            (r.leave_type === type || (type === "annual" && r.leave_type === "vacation")) &&
+            matchesType(r.leave_type, type) &&
             r.status === "approved" &&
             new Date(r.start_date).getFullYear() === currentYear
         )
         .reduce((sum, r) => sum + (r.days || 0), 0);
     },
-    [requests, currentYear]
+    [requests, currentYear, matchesType]
   );
 
   const getPendingDays = useCallback(
@@ -63,13 +67,13 @@ export function useSelfServiceLeaveBalances({
       return requests
         .filter(
           (r) =>
-            (r.leave_type === type || (type === "annual" && r.leave_type === "vacation")) &&
+            matchesType(r.leave_type, type) &&
             r.status === "pending" &&
             new Date(r.start_date).getFullYear() === currentYear
         )
         .reduce((sum, r) => sum + (r.days || 0), 0);
     },
-    [requests, currentYear]
+    [requests, currentYear, matchesType]
   );
 
   const getLeaveTypeStats = useCallback(
@@ -98,12 +102,16 @@ export function useSelfServiceLeaveBalances({
     [requests]
   );
 
+  const annualEntitlement = currentEmployee
+    ? getEntitlement(currentEmployee.id, "annual") ?? 0
+    : 0;
+
   const vacationCommittedDays = useMemo(
     () =>
       requests
         .filter(
           (r) =>
-            (r.leave_type === "annual" || r.leave_type === "vacation") &&
+            getLeaveTypeSlug(r.leave_type) === "annual" &&
             (r.status === "approved" || r.status === "pending") &&
             new Date(r.start_date).getFullYear() === currentYear
         )
@@ -111,7 +119,8 @@ export function useSelfServiceLeaveBalances({
     [requests, currentYear]
   );
 
-  const remainingDays = Math.max(0, entitlement - vacationCommittedDays);
+  // Prorated entitlement from the join date, minus approved + pending annual leave.
+  const remainingDays = Math.max(0, annualEntitlement - vacationCommittedDays);
 
   return {
     getLeaveTypeStats,

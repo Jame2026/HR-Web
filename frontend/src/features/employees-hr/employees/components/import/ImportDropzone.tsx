@@ -4,11 +4,15 @@ import { memo, useRef, useState } from "react";
 interface ImportDropzoneProps {
   file: File | null;
   onFileSelected: (file: File) => void;
+  accept?: string;
+  supportText?: string;
 }
 
 export const ImportDropzone = memo(function ImportDropzone({
   file,
   onFileSelected,
+  accept = ".xlsx,.csv",
+  supportText,
 }: ImportDropzoneProps) {
   const $ui = useAppUiText();
   const [isDragging, setIsDragging] = useState(false);
@@ -41,7 +45,7 @@ export const ImportDropzone = memo(function ImportDropzone({
       <input
         ref={fileInputRef}
         type="file"
-        accept=".xlsx,.csv"
+        accept={accept}
         onChange={(e) => {
           const f = e.target.files?.[0];
           if (f) onFileSelected(f);
@@ -61,7 +65,7 @@ export const ImportDropzone = memo(function ImportDropzone({
         <div>
           <p className="text-xs font-medium text-foreground">{$ui("Drop your Excel or CSV file here, or")}<span className="text-primary dark:text-[#7ba3d4] underline">{$ui("Browse")}</span>
           </p>
-          <p className="text-[11px] text-muted-foreground mt-0.5">{$ui("Supports .xlsx and .csv, including full employee exports")}</p>
+          <p className="text-[11px] text-muted-foreground mt-0.5">{supportText ?? $ui("Supports .xlsx and .csv, including full employee exports")}</p>
         </div>
       )}
     </div>

@@ -16,6 +16,19 @@ test('contract fields follow Contract Type with Effective Date and End Date', ()
   assert.match(contract, /value=\{form\.contract_end_date \|\| form\.fdc_end_date \|\| ""\}/);
 });
 
+test('Org Contract Info shows a read-only Never end date for UDC/permanent contracts', () => {
+  assert.match(contract, /const isOpenEndedContract = useMemo/);
+  assert.match(contract, /lower\.includes\("udc"\)/);
+  assert.match(contract, /lower\.includes\("permanent"\)/);
+  assert.match(contract, /lower\.includes\("unfixed"\)/);
+  // End Date renders the Never box instead of a date picker for open-ended contracts.
+  assert.match(contract, /isOpenEndedContract \? \([\s\S]*?\{\$ui\("Never"\)\}[\s\S]*?\) : \([\s\S]*?<DatePickerDMY/);
+  // The required star is dropped for open-ended contracts.
+  assert.match(contract, /\{\$ui\("End Date"\)\}\{!isOpenEndedContract && <span className="text-rose-500">\*<\/span>\}/);
+  // Auto-fill never invents an end date for open-ended contracts.
+  assert.match(contract, /if \(isOpenEndedContract\) return;/);
+});
+
 test('Head of Div. / Depart. remains directly after Supervisor Name', () => {
   const supervisor = leadership.indexOf('$ui("Supervisor Name")');
   const head = leadership.indexOf('$ui("Head of Div. / Depart.")');

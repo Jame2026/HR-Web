@@ -65,6 +65,26 @@ test('employee and change-status export triggers use the shared global dropdown'
   assert.match(dropdownTrigger(movementExport), /disabled=\{disabled\}/);
 });
 
+test('change-status import and export controls mirror the employee page UI', () => {
+  const importButton = '<Button type="button" variant="outline" size="sm" onClick={onOpenImport}><AppIcon className="ri-upload-line size-4" />';
+  assert.ok(employeeFilters.includes(importButton));
+  assert.ok(movementFilters.includes(importButton));
+
+  for (const source of [employeeExport, movementExport]) {
+    assert.match(source, /border-t-transparent rounded-full animate-spin/);
+    assert.match(source, /ri-download-line text-xs text-primary/);
+    assert.match(source, /<DropdownMenuLabel/);
+    assert.match(source, /Export As/);
+    assert.match(source, /sideOffset=\{6\}/);
+    assert.match(source, /w-48 rounded-md border-border bg-white/);
+    assert.match(source, /Excel Spreadsheet/);
+    assert.match(source, /<span className="text-\[10px\] text-muted-foreground">\.pdf<\/span>/);
+    assert.match(source, /<span className="text-\[10px\] text-muted-foreground">\.xlsx<\/span>/);
+  }
+  assert.ok(movementExport.indexOf('handleExport("pdf")') < movementExport.indexOf('handleExport("xlsx")'));
+  assert.doesNotMatch(movementExport, /Current table format|Print-ready document|ri-download-2-line/);
+});
+
 test('employee, change-status and leave filter toggles keep an outline in both states', async () => {
   const leaveFilters = await read('../src/features/leave-holidays/leave/components/requests/LeaveFilterBar.tsx');
   for (const [source, controls] of [
