@@ -86,6 +86,7 @@ test -f Dockerfile
 test -f docker-compose.yaml
 test -f ansible/deploy_staging.yml
 python3 scripts/ci/test_jenkinsfile_policy.py
+python3 scripts/ci/test_render_security_reports.py
 docker build --pull --target checks --tag "hrmsystem-checks:$IMAGE_TAG" .
 '''
                 }
