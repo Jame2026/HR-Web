@@ -916,6 +916,12 @@ This is only a snapshot and may already be stale. Do not attribute or revert unr
 - User highlighted the green Category button and requested the main system color. Removed the local palette override block from `frontend/src/features/it-assets-tools/it/asset-ui.css`. Asset buttons, navigation, tabs, focus states and portalled dialogs now inherit the shared `frontend/src/index.css` theme tokens, including --primary/--primary-foreground/--ring/--accent, instead of imposing teal. This supersedes the earlier reference-image green accent preference. Full-width layout, standard sizes and neutral card borders remain.
 - Verification: PostCSS parsed the stylesheet and confirmed no local definitions of the shared color tokens remain; `git diff --check` passed. No browser rerun or type check for this CSS-only palette removal; prior functional verification remains historical evidence. No backend, dependencies or live-data changes.
 
+### 2026-11-20: Asset inventory row action menu
+
+- User requested a menu with Edit/Delete at the right end of each inventory row. `frontend/src/features/it-assets-tools/it/components/assets/AssetsTableView.tsx` replaces hover-only name-cell buttons with a visible three-dot button in a final manager-only column. Uses the existing portalled Radix dropdown, accessible per-asset Actions label, keyboard focus ring, Edit callback, destructive Delete callback, and permission-dependent empty-state colspan. Existing edit form and recycle-bin confirmation remain in use.
+- Browser verification uncovered `frontend/src/lib/assistiveTouchChat.ts` treating small fixed Radix popper wrappers as a floating chat launcher and moving menus outside the viewport. Excluded `[data-radix-popper-content-wrapper]` and its descendants from widget detection so Radix retains positioning.
+- Verification: frontend type-check passed after both changes; focused ESLint passed for both changed files; `git diff --check` passed. Python Playwright with mocked API data passed edit-form prefilling, keyboard opening, deletion confirmation cancellation, Escape close, mobile menu viewport containment, and no page errors. Temporary QA script `/tmp/hrm-asset-menu-check.py`; screenshots `/tmp/hrm-asset-menu-desktop.png` and `/tmp/hrm-asset-menu-mobile.png`. No real inventory data changed, no new dependencies, no commit.
+
 ## Outstanding Issues and Blockers
 
 ### 2026-11-18: shift-based checkout and removal of the old settings tab

@@ -1,5 +1,11 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo, useState } from "react";
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuItem,
+} from "@/shared/components/ui/dropdown-menu";
 import type { ITAsset } from "../../types";
 import { ASSET_STATUS_CONFIG } from "../../constants";
 
@@ -17,7 +23,7 @@ type SortField = "category" | "name" | "purchase_date" | "description" | "condit
 
 export const AssetsTableView = memo(function AssetsTableView({
   assets,
-  canManage: _canManage,
+  canManage,
   onEdit,
   onDelete,
   selectedAssetIds = [],
@@ -162,6 +168,11 @@ export const AssetsTableView = memo(function AssetsTableView({
                 <i className="ri-arrow-up-down-line text-muted-foreground text-[11px]" />
               </div>
             </th>
+            {canManage && (
+              <th scope="col" className="w-14 px-3 py-3 text-right">
+                <span className="sr-only">{$ui("Actions")}</span>
+              </th>
+            )}
           </tr>
         </thead>
 
@@ -170,7 +181,7 @@ export const AssetsTableView = memo(function AssetsTableView({
             /* Empty State matching Screenshot 1 */
             <tr>
               <td
-                colSpan={8}
+                colSpan={canManage ? 9 : 8}
                 className="py-3 px-4 text-center bg-[#f4f6f9] border-t border-border text-xs font-medium text-foreground"
               >{$ui("No records found")}</td>
             </tr>
@@ -222,24 +233,6 @@ export const AssetsTableView = memo(function AssetsTableView({
                         )}
                         <span className="truncate" title={asset.name}>{asset.name}</span>
                       </div>
-                      <div className="opacity-0 group-hover:opacity-100 transition-opacity flex items-center gap-1 shrink-0">
-                        <button
-                          type="button"
-                          onClick={() => onEdit(asset)}
-                          className="p-1 text-muted-foreground hover:text-primary hover:bg-accent rounded transition-colors"
-                          title={$ui("Edit")}
-                        >
-                          <i className="ri-edit-line text-xs" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => onDelete(asset)}
-                          className="p-1 text-muted-foreground hover:text-rose-600 hover:bg-rose-50 rounded transition-colors"
-                          title={$ui("Delete")}
-                        >
-                          <i className="ri-delete-bin-line text-xs" />
-                        </button>
-                      </div>
                     </div>
                   </td>
 
@@ -269,6 +262,34 @@ export const AssetsTableView = memo(function AssetsTableView({
                       {$ui(statusCfg.label)}
                     </span>
                   </td>
+                  {canManage && (
+                    <td className="w-14 px-3 py-3 text-right">
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <button
+                            type="button"
+                            aria-label={`${$ui("Actions")}: ${asset.name}`}
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring data-[state=open]:bg-accent"
+                          >
+                            <i className="ri-more-2-fill text-lg" aria-hidden="true" />
+                          </button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end" className="min-w-[8rem]">
+                          <DropdownMenuItem onSelect={() => onEdit(asset)}>
+                            <i className="ri-edit-line" aria-hidden="true" />
+                            {$ui("Edit")}
+                          </DropdownMenuItem>
+                          <DropdownMenuItem
+                            onSelect={() => onDelete(asset)}
+                            className="text-destructive focus:bg-destructive/10 focus:text-destructive"
+                          >
+                            <i className="ri-delete-bin-line" aria-hidden="true" />
+                            {$ui("Delete")}
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </td>
+                  )}
                 </tr>
               );
             })
