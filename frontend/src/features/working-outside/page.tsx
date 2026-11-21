@@ -1,12 +1,10 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
 import { toast } from "@/components/Toast";
 import type { MissionRecord } from "./types";
 import { useWorkingOutsideData } from "./hooks/useWorkingOutsideData";
 import { fetchAllOutsideWork } from "./services/outsideWorkService";
-import { MissionsHeader } from "@/features/missions";
 import { MissionsFilterBar } from "@/features/missions";
 import { OutsideWorkTableView } from "./components/OutsideWorkTableView";
 import { OutsideWorkDetailModal } from "./components/OutsideWorkDetailModal";
@@ -18,7 +16,6 @@ import { formatKhmerFullName } from "@/shared/lib/employeeName";
 
 export default function WorkingOutsidePage() {
   const $ui = useAppUiText();
-  const navigate = useNavigate();
   const {
     loading,
     activeOutsideRecord,
@@ -36,9 +33,6 @@ export default function WorkingOutsidePage() {
     handleExportExcel,
     filteredRecords,
     isSupervisorOnly,
-    isAdmin,
-    isSuperAdmin,
-    isEmployee,
     myEmployee,
     setRecords,
     loadData,
@@ -80,17 +74,7 @@ export default function WorkingOutsidePage() {
         />
       </div>
 
-      <MissionsHeader
-        title={$ui("Working Outside")}
-        onCreateNewMission={undefined}
-        onCreateMissionRequest={undefined}
-        onCreateMissionRequestFor={undefined}
-        onCreateWorkingOutside={(isAdmin || isSuperAdmin) ? () => navigate("/working-outside/create") : undefined}
-        onCreateWorkingOutsideRequest={(isEmployee || isSuperAdmin) ? () => navigate("/working-outside/request") : undefined}
-        hideMissionMenu
-        onOpenSettings={() => navigate("/missions/settings")}
-        canManageSettings={!isSupervisorOnly}
-      />
+      <h1 className="pt-1 pb-3 text-xl font-normal text-foreground tracking-tight">{$ui("Working Outside")}</h1>
 
       {/* Filter Bar with Search, Cloud Sync, Excel Export, Dropdowns, and Custom Date Range */}
       <MissionsFilterBar

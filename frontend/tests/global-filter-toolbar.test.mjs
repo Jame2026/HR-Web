@@ -85,6 +85,27 @@ test('change-status import and export controls mirror the employee page UI', () 
   assert.doesNotMatch(movementExport, /Current table format|Print-ready document|ri-download-2-line/);
 });
 
+test('change-status import dialog uses the employee import shell and shared dropzone', async () => {
+  const [dialog, preview, dropzone] = await Promise.all([
+    read('../src/features/employees-hr/status-changes/components/ImportChangeStatusModal.tsx'),
+    read('../src/features/employees-hr/status-changes/components/import/ImportChangeStatusPreview.tsx'),
+    read('../src/features/employees-hr/employees/components/import/ImportDropzone.tsx'),
+  ]);
+  assert.match(dialog, /createPortal\(/);
+  assert.match(dialog, /role="dialog" aria-modal="true" aria-label=\{\$ui\("Import Employee Change Status"\)\}/);
+  assert.match(dialog, /z-\[80\][\s\S]*rounded-2xl max-w-7xl w-full max-h-\[94dvh\]/);
+  assert.match(dialog, /Template \(\.xlsx\)/);
+  assert.match(dialog, /Upload Spreadsheet/);
+  assert.match(dialog, /Preview & Confirm/);
+  assert.match(dialog, /<ImportDropzone[\s\S]*accept="\.xlsx,\.xls,\.csv"/);
+  assert.match(dialog, /commitImport\(parsedRows\)/);
+  assert.doesNotMatch(dialog, /max-w-4xl|Need a formatted template with all required columns/);
+  assert.match(preview, /Total:|Ready:|Needs Review:/);
+  assert.match(preview, /border border-border rounded overflow-hidden/);
+  assert.match(dropzone, /accept = "\.xlsx,\.csv"/);
+  assert.match(dropzone, /supportText \?\?/);
+});
+
 test('employee, change-status and leave filter toggles keep an outline in both states', async () => {
   const leaveFilters = await read('../src/features/leave-holidays/leave/components/requests/LeaveFilterBar.tsx');
   for (const [source, controls] of [

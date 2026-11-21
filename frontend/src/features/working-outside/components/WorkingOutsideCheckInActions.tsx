@@ -1,6 +1,8 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { useState } from "react";
 import { toast } from "@/components/Toast";
+import { Button } from "@/shared/components/ui/button";
+import { AppIcon } from "@/shared/components/ui/app-icon";
 import type { MissionRecord } from "../types";
 import type { OutsideWorkRecord } from "@/features/self-service";
 import { WorkingOutsideCheckInModal } from "./check-in-out/WorkingOutsideCheckInModal";
@@ -32,25 +34,23 @@ export function WorkingOutsideCheckInActions({ activeRecord, record, employeeNam
   return (
     <>
       {checkOutRecord ? (
-        <button
+        <Button
           type="button"
           onClick={() => setCheckOutOpen(true)}
-          className="inline-flex cursor-pointer items-center gap-1.5 rounded-md bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
         >
-          <i className="ri-logout-box-line text-sm" />
+          <AppIcon className="ri-logout-box-line size-4" />
           {$ui("Check Out")}
-        </button>
+        </Button>
       ) : (
-        <button
+        <Button
           type="button"
           onClick={() => setCheckInOpen(true)}
           disabled={!employeeCode}
           title={employeeCode ? undefined : $ui("Link your employee profile to check in")}
-          className="inline-flex cursor-pointer items-center gap-1.5 rounded-md bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
         >
-          <i className="ri-login-box-line text-sm" />
+          <AppIcon className="ri-login-box-line size-4" />
           {$ui("Check In")}
-        </button>
+        </Button>
       )}
 
       <WorkingOutsideCheckInModal

@@ -10,6 +10,7 @@ jest.unstable_mockModule('../../../config/database.js', () => ({ prisma: store.p
 const app = await createTestApp();
 const { tokenService } = await import('../../auth/services/token.service.js');
 const { employeeRelationsService } = await import('../services/employee-relations.service.js');
+const { movementMutationService } = await import('../services/movement-mutation.service.js');
 const { cacheService } = await import('../../../services/cache.service.js');
 const branch = randomUUID(), otherBranch = randomUUID(), staffId = randomUUID(), adminId = randomUUID(), complaintId = randomUUID();
 let staff, admin;
@@ -115,7 +116,8 @@ describe.each(['/api', '/api/v1'])('%s employee relations', prefix => {
     // 3. The Join record is untouched: same joining date, same snapshot, same revision.
     expect(snapshotJoin()).toEqual(joinBefore);
   });
-  test('a future-dated change status is applied at once, leaving the Join record untouched', async () => {
+  test('a future-dated change status stays pending until its date, leaving current employee and Join details untouched', async () => {
+    store.tables.users.push({ id: adminId, email: 'admin@relations.example.invalid', deleted_at: null });
     const target = store.tables.employees.find(row => row.id === staffId);
     Object.assign(target, { department: 'Original', position: 'Assistant', join_date: new Date('2020-02-03') });
     const joinId = randomUUID();
@@ -129,19 +131,27 @@ describe.each(['/api', '/api/v1'])('%s employee relations', prefix => {
     const joinBefore = JSON.stringify({ date: new Date(store.tables.employee_movements[0].effective_date).toISOString(), values: store.tables.employee_movements[0].new_values });
 
     const created = await request(app).post(`${prefix}/hr/movements`).auth(admin, { type: 'bearer' }).send({
-      employee_id: staffId, movement_type: 'transfer', title: 'Future Transfer', effective_date: '2999-01-01',
+      employee_id: staffId, movement_type: 'transfer', title: 'Future Transfer', effective_date: '2026-12-20',
       previous_values: { department: 'Original' },
       new_values: { department: 'Future department' },
       employee_changes: { department: 'Future department' },
     }).expect(201);
-    // The effective date is informational: a recorded change status drives the employee record now.
-    expect(created.body.data.application_status).toBe('applied');
-    expect(store.tables.employees.find(row => row.id === staffId).department).toBe('Future department');
-    // The record keeps exactly what the form submitted.
+    expect(created.body.data.application_status).toBe('pending');
+    expect(created.body.data.applied_at).toBeNull();
+    expect(store.tables.employees.find(row => row.id === staffId).department).toBe('Original');
+    // The planned record keeps exactly what the form submitted without becoming current.
     expect(store.tables.employee_movements.find(row => row.id === created.body.data.id).new_values)
       .toMatchObject({ department: 'Future department' });
     // The Join history is untouched either way.
     const joinNow = store.tables.employee_movements.find(row => row.id === joinId);
+    expect(JSON.stringify({ date: new Date(joinNow.effective_date).toISOString(), values: joinNow.new_values })).toBe(joinBefore);
+
+    // When the Cambodia business date arrives, the same validated path applies the planned values.
+    const handled = await movementMutationService.applyScheduled(created.body.data.id, new Date('2026-12-20T00:00:00Z'));
+    expect(handled).toBe(true);
+    expect(store.tables.employee_movements.find(row => row.id === created.body.data.id).application_error).toBeNull();
+    expect(store.tables.employees.find(row => row.id === staffId).department).toBe('Future department');
+    expect(store.tables.employee_movements.find(row => row.id === created.body.data.id).application_status).toBe('applied');
     expect(JSON.stringify({ date: new Date(joinNow.effective_date).toISOString(), values: joinNow.new_values })).toBe(joinBefore);
   });
   test('deleting an applied movement reverses only fields edited since it applied', async () => {

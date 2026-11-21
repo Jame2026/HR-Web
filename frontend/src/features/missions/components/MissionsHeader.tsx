@@ -7,8 +7,6 @@ interface MissionsHeaderProps {
   onCreateNewMission: () => void;
   onCreateMissionRequest: () => void;
   onCreateMissionRequestFor: () => void;
-  onCreateWorkingOutside?: () => void;
-  onCreateWorkingOutsideRequest?: () => void;
   hideMissionMenu?: boolean;
   onOpenSettings?: () => void;
   canManageSettings?: boolean;
@@ -24,8 +22,6 @@ export const MissionsHeader: React.FC<MissionsHeaderProps> = ({
   onCreateNewMission,
   onCreateMissionRequest,
   onCreateMissionRequestFor,
-  onCreateWorkingOutside,
-  onCreateWorkingOutsideRequest,
   hideMissionMenu = false,
   onOpenSettings,
   canManageSettings = true,
@@ -38,18 +34,14 @@ export const MissionsHeader: React.FC<MissionsHeaderProps> = ({
   onCreateMissionRequest = onCreateSelf ?? onCreateMissionRequest;
   onOpenSettings = onGoToSettings ?? onOpenSettings;
   const [showDropdown, setShowDropdown] = useState(false);
-  const [showOutsideDropdown, setShowOutsideDropdown] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
-  const outsideDropdownRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
       const target = e.target as Node;
       const insideMissionMenu = dropdownRef.current?.contains(target) ?? false;
-      const insideOutsideMenu = outsideDropdownRef.current?.contains(target) ?? false;
-      if (!insideMissionMenu && !insideOutsideMenu) {
+      if (!insideMissionMenu) {
         setShowDropdown(false);
-        setShowOutsideDropdown(false);
       }
     };
     if (showDropdown) {
@@ -69,25 +61,6 @@ export const MissionsHeader: React.FC<MissionsHeaderProps> = ({
 
       {/* Top Right Actions */}
       <div className="flex items-center gap-2">
-        {(onCreateWorkingOutside || onCreateWorkingOutsideRequest) && (
-          <div className="relative" ref={outsideDropdownRef}>
-            <button
-              type="button"
-              onClick={() => setShowOutsideDropdown((open) => !open)}
-              className="px-4 py-1.5 rounded-sm bg-primary hover:bg-[#1E3066] text-primary-foreground text-xs font-medium flex items-center gap-2 transition-all cursor-pointer shadow-2xs"
-            >
-              <i className="ri-map-pin-user-line text-sm" />
-              <span>{$ui("Working Outside")}</span>
-              <i className={`ri-arrow-down-s-line text-xs transition-transform duration-150 ${showOutsideDropdown ? "rotate-180" : ""}`} />
-            </button>
-            {showOutsideDropdown && (
-              <div className="absolute right-0 top-8 w-60 rounded-md bg-white border border-border shadow-xl py-1 z-50 text-xs animate-in fade-in zoom-in-95 duration-100">
-                {onCreateWorkingOutside && <button type="button" onClick={() => { setShowOutsideDropdown(false); onCreateWorkingOutside(); }} className="w-full text-left px-3.5 py-2 text-xs font-medium text-foreground hover:bg-accent flex items-center gap-2.5 cursor-pointer"><i className="ri-map-pin-add-line text-sm text-primary shrink-0 w-5 text-center" /><span>{$ui("Add Working Outside")}</span></button>}
-                {onCreateWorkingOutsideRequest && <button type="button" onClick={() => { setShowOutsideDropdown(false); onCreateWorkingOutsideRequest(); }} className="w-full text-left px-3.5 py-2 text-xs font-medium text-foreground hover:bg-accent flex items-center gap-2.5 cursor-pointer"><i className="ri-file-list-3-line text-sm text-primary shrink-0 w-5 text-center" /><span>{$ui("Add Working Outside Request")}</span></button>}
-              </div>
-            )}
-          </div>
-        )}
         {!hideMissionMenu && <div className="relative" ref={dropdownRef}>
           <button
             type="button"

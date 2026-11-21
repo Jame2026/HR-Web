@@ -59,7 +59,7 @@ async function assertNoLaterOverlap(tx: Tx, employeeId: string, delta: EmployeeD
   const keys = new Set(Object.keys(delta));
   for (const row of later) {
     if (row.application_status === 'pending' || row.application_status === 'blocked') continue;
-    if (row.effective_date > new Date(`${getCambodiaDateStr()}T00:00:00Z`)) continue;
+    if (row.effective_date > new Date(`${getCambodiaDateStr(now)}T00:00:00Z`)) continue;
     const laterInOrder = row.effective_date > effectiveDate || (original && row.effective_date.getTime() === effectiveDate.getTime()
       && (row.created_at > original.created_at || (row.created_at.getTime() === original.created_at.getTime() && row.id > original.id)));
     if (!laterInOrder) continue;
@@ -104,11 +104,9 @@ export class MovementMutationService {
       }
       await assertMovementAccess(tx, user, employee, deltaValues(delta, 'after'));
       const effective = new Date(`${input.effective_date}T00:00:00Z`);
-      // A recorded change status is applied at once: the employee record always mirrors the latest
-      // change status, and the effective date is informational. Scheduled rows therefore start as
-      // 'applied' rather than waiting for their date.
-      const due = true;
-      if (!join && due) await assertNoLaterOverlap(tx, employee.id, delta, effective);
+      // Only a status effective by the Cambodia business date may replace current employee details.
+      const due = input.effective_date <= getCambodiaDateStr(now);
+      if (!join && due) await assertNoLaterOverlap(tx, employee.id, delta, effective, undefined, now);
       const target = { ...employee, ...patch };
       const movement = await tx.employee_movements.create({
         data: {
@@ -204,15 +202,15 @@ export class MovementMutationService {
       const oldDelta = storedDelta(movement);
       if (movement.application_status === 'applied') {
         assertExpectedValues(employee, oldDelta, 'after');
-        await assertNoLaterOverlap(tx, employee.id, oldDelta, movement.effective_date, movement);
+        await assertNoLaterOverlap(tx, employee.id, oldDelta, movement.effective_date, movement, now);
       }
       const base = { ...employee, ...(movement.application_status === 'blocked' ? {} : deltaValues(oldDelta, 'before')) } as employees;
       const intended = { ...deltaValues(oldDelta, 'after'), ...(changes ?? {}) };
       const patch = await resolveMovementReferences(tx, base, parseMovementPatch(intended));
       const delta = buildEmployeeDelta(base, patch);
-      // Edits apply at once as well, so an edited change status still drives the employee record.
-      const due = true;
-      if (due) await assertNoLaterOverlap(tx, employee.id, delta, common.effective_date, movement);
+      // Moving a status to a future date restores the prior current values until that date arrives.
+      const due = day(common.effective_date) <= getCambodiaDateStr(now);
+      if (due) await assertNoLaterOverlap(tx, employee.id, delta, common.effective_date, movement, now);
       if (movement.application_status !== 'applied' && due) assertExpectedValues(employee, delta, 'before');
       const target = { ...base, ...patch };
       const currentTarget = due ? target : movement.application_status === 'applied' ? base : employee;
@@ -278,8 +276,7 @@ export class MovementMutationService {
   }
 
   /**
-   * Applies a pending movement. `force` ignores the effective date, which is how a change status
-   * recorded before the apply-on-create rule can be brought in line with it.
+   * Applies a pending movement. `force` is reserved for an explicitly reviewed manual override.
    */
   async applyScheduled(id: string, now = this.clock(), options: { force?: boolean } = {}) {
     const upcoming = (date: Date) => !options.force && day(date) > getCambodiaDateStr(now);
@@ -302,7 +299,7 @@ export class MovementMutationService {
         patch = parseMovementPatch(deltaValues(delta, 'after'));
         await assertMovementAccess(tx, user, employee, patch);
         await resolveMovementReferences(tx, employee, patch);
-        await assertNoLaterOverlap(tx, employee.id, delta, movement.effective_date, movement);
+        await assertNoLaterOverlap(tx, employee.id, delta, movement.effective_date, movement, now);
       } catch (error) {
         if (!(error instanceof AppError)) throw error;
         const blocked = await tx.employee_movements.update({ where: { id }, data: { application_status: 'blocked', application_error: error.message, updated_at: timestamp(movement.updated_at, now) } });

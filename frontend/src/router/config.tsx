@@ -83,7 +83,6 @@ const Missions = lazy(() => import("@/features/missions/pages/MissionsPage"));
 const WorkingOutside = lazy(() => import("@/features/working-outside/page"));
 const MissionSettingsPage = lazy(() => import("@/features/missions/settings/MissionSettingsPage"));
 const CreateMissionPage = lazy(() => import("@/features/missions/pages/CreateMissionPage"));
-const CreateWorkingOutsidePage = lazy(() => import("@/features/missions/pages/CreateMissionPage"));
 const ViewMissionDetailPage = lazy(() => import("@/features/missions/pages/ViewMissionDetailPage"));
 
 const fallback = <PageLoadingSkeleton />;
@@ -148,8 +147,6 @@ const routes: RouteObject[] = [
       { path: "missions/create", element: mod("missions", <CreateMissionPage />) },
       { path: "missions/view/:id", element: mod("missions", <ViewMissionDetailPage />) },
       { path: "missions/:id", element: mod("missions", <ViewMissionDetailPage />) },
-      { path: "working-outside/create", element: mod("working-outside", <CreateWorkingOutsidePage />) },
-      { path: "working-outside/request", element: mod("working-outside", <CreateWorkingOutsidePage />) },
       { path: "missions/settings", element: mod(["missions", "settings"], <MissionSettingsPage />) },
       { path: "working-outside", element: mod("working-outside", <WorkingOutside />) },
       { path: "attendance", element: mod(["attendance", "shifts"], <Attendance />) },

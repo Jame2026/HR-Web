@@ -106,7 +106,7 @@ test('CSV imports remain supported for employee, recruitment and NSSF data', () 
     'features/employees-hr/employees/components/import/ImportDropzone.tsx',
     'features/recruitment-onboarding/recruitment/components/modals/ImportHiringInfoModal.tsx',
     'features/payroll-finance/benefits/components/NssfImportDropZone.tsx',
-  ]) assert.match(readFileSync(path.join(root, relative), 'utf8'), /accept=["'][^"']*\.csv/);
+  ]) assert.match(readFileSync(path.join(root, relative), 'utf8'), /accept\s*=\s*["'][^"']*\.csv/);
 });
 
 function spreadsheetModule() {
