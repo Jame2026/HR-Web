@@ -1,4 +1,4 @@
-import type { Branch, ITAsset, ITTabType } from "../../types";
+import type { Branch, ITAsset } from "../../types";
 
 export interface AssetsFilterBarProps {
   assetSearch: string;
@@ -23,5 +23,4 @@ export interface AssetsFilterBarProps {
   onExport?: (format: "excel" | "json") => void;
   onImport?: () => void;
   assets?: ITAsset[];
-  onSelectTab?: (tab: ITTabType) => void;
 }

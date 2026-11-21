@@ -30,7 +30,8 @@ export const AssetInventorySettings: React.FC<AssetInventorySettingsProps> = mem
       handleDelete,
       handleSave,
       currentItems,
-    } = useInventorySettings();
+      loading, saving, loadError, reload, ready, canManageLocations,
+    } = useInventorySettings(canManage);
 
     return (
       <div className="space-y-4 select-none">
@@ -40,7 +41,7 @@ export const AssetInventorySettings: React.FC<AssetInventorySettingsProps> = mem
           <button
             type="button"
             onClick={onBack}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm border border-input bg-muted hover:bg-slate-200 text-foreground text-xs font-medium transition-all cursor-pointer shadow-2xs"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm border border-input bg-muted hover:bg-slate-200 text-foreground text-xs font-medium transition-all cursor-pointer shadow-none"
           >
             <i className="ri-arrow-left-line text-xs" />
             <span>{$ui("Back")}</span>
@@ -48,13 +49,13 @@ export const AssetInventorySettings: React.FC<AssetInventorySettingsProps> = mem
         </div>
 
         {/* Setting Navigation Sub-Tabs */}
-        <div className="flex items-center gap-6 border-b border-border text-xs font-semibold">
+        <div className="flex items-center gap-6 border-b border-border text-xs font-medium">
           <button
             type="button"
             onClick={() => handleTabChange("locations")}
             className={`pb-2 transition-all cursor-pointer ${
               activeTab === "locations"
-                ? "border-b-2 border-primary text-primary font-bold"
+                ? "border-b-2 border-primary text-primary font-medium"
                 : "text-muted-foreground hover:text-foreground"
             }`}
           >{$ui("Locations")}</button>
@@ -63,7 +64,7 @@ export const AssetInventorySettings: React.FC<AssetInventorySettingsProps> = mem
             onClick={() => handleTabChange("conditions")}
             className={`pb-2 transition-all cursor-pointer ${
               activeTab === "conditions"
-                ? "border-b-2 border-primary text-primary font-bold"
+                ? "border-b-2 border-primary text-primary font-medium"
                 : "text-muted-foreground hover:text-foreground"
             }`}
           >{$ui("Condition")}</button>
@@ -71,14 +72,15 @@ export const AssetInventorySettings: React.FC<AssetInventorySettingsProps> = mem
 
         {/* Section Header: LOCATION INFO / CONDITION INFO */}
         <div className="flex items-center justify-between pt-2">
-          <h2 className="text-xs font-bold text-primary uppercase tracking-wider">
+          <h2 className="text-xs font-medium text-primary tracking-normal">
             {activeTab === "locations" ? $ui("LOCATION INFO") : $ui("CONDITION INFO")}
           </h2>
-          {canManage && (
+          {canManage && (activeTab !== "locations" || canManageLocations) && (
             <button
               type="button"
               onClick={handleOpenAdd}
-              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-primary/30 bg-white hover:bg-primary/5 text-primary text-xs font-semibold transition-all shadow-2xs cursor-pointer"
+              disabled={!ready || saving}
+              className="inline-flex items-center gap-1.5 px-3 py-1 rounded border border-primary/30 bg-white hover:bg-primary/5 text-primary text-xs font-medium transition-all shadow-none cursor-pointer"
             >
               <i className="ri-add-circle-line text-xs" />
               <span>{activeTab === "locations" ? $ui("Add Location") : $ui("Add Condition")}</span>
@@ -89,7 +91,7 @@ export const AssetInventorySettings: React.FC<AssetInventorySettingsProps> = mem
         {/* Filter Toolbar */}
         <div className="flex items-center justify-between gap-3">
           {/* Search */}
-          <div className="flex items-center rounded-sm border border-input focus-within:border-primary bg-white overflow-hidden shadow-2xs max-w-xs w-full transition-colors h-8">
+          <div className="flex items-center rounded-sm border border-input focus-within:border-primary bg-white overflow-hidden shadow-none max-w-xs w-full transition-colors asset-search h-10">
             <input
               type="text"
               value={searchQuery}
@@ -116,7 +118,7 @@ export const AssetInventorySettings: React.FC<AssetInventorySettingsProps> = mem
             <button
               type="button"
               onClick={() => setShowStatusMenu((prev) => !prev)}
-              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-primary/30 bg-white hover:bg-primary/5 text-primary text-xs font-semibold transition-all shadow-2xs cursor-pointer h-7"
+              className="inline-flex items-center gap-1.5 px-3 py-1 rounded border border-primary/30 bg-white hover:bg-primary/5 text-primary text-xs font-medium transition-all shadow-none cursor-pointer h-7"
             >
               <span>{$ui("Status")}</span>
               <i className="ri-arrow-down-s-line text-xs" />
@@ -133,7 +135,7 @@ export const AssetInventorySettings: React.FC<AssetInventorySettingsProps> = mem
                       setShowStatusMenu(false);
                     }}
                     className={`w-full px-3 py-1.5 text-left flex items-center justify-between font-medium ${
-                      statusFilter === st ? "bg-muted text-primary font-bold" : "text-foreground hover:bg-accent"
+                      statusFilter === st ? "bg-muted text-primary font-medium" : "text-foreground hover:bg-accent"
                     }`}
                   >
                     <span>{st === "all" ? $ui("All Statuses") : st}</span>
@@ -145,11 +147,21 @@ export const AssetInventorySettings: React.FC<AssetInventorySettingsProps> = mem
           </div>
         </div>
 
+        {loading && <p role="status" className="text-xs text-muted-foreground">{$ui("Loading...")}</p>}
+        {canManage && activeTab === "locations" && !canManageLocations && (
+          <p className="text-xs text-muted-foreground">{$ui("Site changes require business unit management access.")}</p>
+        )}
+        {loadError && (
+          <div role="alert" className="flex items-center gap-2 text-xs text-destructive">
+            {$ui("Failed to load asset settings.")}
+            <button type="button" onClick={() => void reload()} className="underline">{$ui("Retry")}</button>
+          </div>
+        )}
         {/* Table */}
         <InventorySettingsTable
           items={currentItems}
           activeTab={activeTab}
-          canManage={canManage}
+          canManage={canManage && (activeTab !== "locations" || canManageLocations) && ready && !saving}
           onEdit={handleOpenEdit}
           onDelete={handleDelete}
         />
@@ -163,6 +175,7 @@ export const AssetInventorySettings: React.FC<AssetInventorySettingsProps> = mem
           formRemark={formRemark}
           setFormRemark={setFormRemark}
           onSave={handleSave}
+          saving={saving}
           onClose={() => setIsModalOpen(false)}
         />
       </div>

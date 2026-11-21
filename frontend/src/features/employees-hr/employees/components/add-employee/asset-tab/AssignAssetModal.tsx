@@ -33,6 +33,7 @@ export const AssignAssetModal = memo(function AssignAssetModal({
   });
 
   const [checkedTableIds, setCheckedTableIds] = useState<string[]>([]);
+  const [error, setError] = useState('');
 
   if (!isOpen) return null;
 
@@ -58,6 +59,11 @@ export const AssignAssetModal = memo(function AssignAssetModal({
   };
 
   const handleComplete = () => {
+    if (!formState.fromDate || !formState.remark.trim() || (!formState.toDateNever && (!formState.toDate || formState.toDate < formState.fromDate))) {
+      setError($ui('Enter valid dates and a remark.'));
+      return;
+    }
+    setError('');
     const bookings: EmployeeAssetBookingItem[] = selectedAssets.map((a) => ({
       id: a.id,
       name: a.name,
@@ -67,7 +73,7 @@ export const AssignAssetModal = memo(function AssignAssetModal({
       from_date: formState.fromDate,
       to_date_never: formState.toDateNever,
       to_date: formState.toDateNever ? "Never" : formState.toDate,
-      remark: formState.remark,
+      remark: formState.remark.trim(),
       status: "Assigned",
     }));
     onDone(bookings);
@@ -89,6 +95,7 @@ export const AssignAssetModal = memo(function AssignAssetModal({
 
         <div className="flex-1 overflow-y-auto p-5 space-y-5">
           <AssignAssetFormFields formState={formState} setFormState={setFormState} />
+          {error && <p role="alert" className="text-xs text-destructive">{error}</p>}
 
           {/* Action buttons */}
           <div className="flex items-center justify-end gap-2 pt-2 border-t border-border">

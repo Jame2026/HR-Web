@@ -33,7 +33,7 @@ export const ITHeader = memo(function ITHeader({
     <div className="flex items-center justify-between gap-4 mb-4 select-none">
       {/* Title matching Screenshot 1 */}
       <div>
-        <h1 className="text-xl font-medium text-foreground tracking-tight">
+        <h1 className="text-base font-medium text-foreground tracking-tight">
           {tab === "assets"
             ? $ui("Asset Inventory")
             : tab === "categories"
@@ -55,14 +55,14 @@ export const ITHeader = memo(function ITHeader({
             <button
               type="button"
               onClick={() => setShowAssetMenu((prev) => !prev)}
-              className="inline-flex items-center gap-2 bg-primary hover:bg-[#1E2E5D] text-primary-foreground px-3.5 py-1.5 rounded-sm text-xs font-semibold transition-all shadow-2xs cursor-pointer active:scale-98"
+              className="asset-action inline-flex items-center gap-2 bg-primary hover:bg-[#1E2E5D] text-primary-foreground px-3.5 py-1.5 rounded-sm text-xs font-medium transition-all shadow-none cursor-pointer active:scale-98"
             >
               <span>{$ui("Asset Inventory")}</span>
               <i className="ri-arrow-down-s-line text-xs ml-0.5" />
             </button>
 
             {showAssetMenu && (
-              <div className="absolute right-0 mt-2 w-52 bg-white rounded-md shadow-xl border border-border py-1.5 z-40 animate-in fade-in zoom-in-95 duration-100 text-xs">
+              <div className="absolute right-0 mt-2 w-52 bg-white rounded-md shadow-md border border-border py-1.5 z-40 animate-in fade-in zoom-in-95 duration-100 text-xs">
                 {/* Popover Triangle Arrow Pointer */}
                 <div className="absolute -top-1.5 right-6 w-3 h-3 bg-white border-t border-l border-border rotate-45 z-40" />
 

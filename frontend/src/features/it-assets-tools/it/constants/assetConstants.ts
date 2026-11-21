@@ -4,6 +4,7 @@ export const ASSET_TYPE_CONFIG: Record<
   string,
   { label: string; icon: string; color: string; bg: string }
 > = {
+  Desktop: { label: "Desktop", icon: "ri-computer-line", color: "text-primary", bg: "bg-primary/10" },
   Laptop: { label: "Laptop", icon: "ri-macbook-line", color: "text-primary", bg: "bg-primary/10" },
   Display: { label: "Monitor / Display", icon: "ri-tv-2-line", color: "text-primary", bg: "bg-primary/10" },
   Mobile: { label: "Mobile Device", icon: "ri-smartphone-line", color: "text-primary", bg: "bg-primary/10" },
@@ -62,14 +63,6 @@ export const ASSET_CATEGORIES = [
   "Other",
 ];
 
-export const ASSET_CONDITIONS = [
-  "New",
-  "Good",
-  "Fair",
-  "Poor",
-  "Damaged",
-];
-
 export const INITIAL_ASSET_FORM: AssetFormState = {
   name: "",
   asset_tag: "",
@@ -77,7 +70,7 @@ export const INITIAL_ASSET_FORM: AssetFormState = {
   category: "",
   purchase_date: new Date().toISOString().split("T")[0],
   description: "",
-  condition: "New",
+  condition: "",
   price: 0,
   price_currency: "USD",
   site: "",

@@ -1,4 +1,4 @@
-import type { ITAsset, ITTabType } from "../../types";
+import type { ITAsset } from "../../types";
 
 export interface AssetCategoryFormData {
   name: string;
@@ -25,23 +25,22 @@ export interface AssetSettingData {
   categoryTags: Record<string, string>;
 }
 
-export const CATEGORY_TYPES = [
-  "Electronic Hardware",
-  "Office Supply",
-  "Furniture",
-  "Vehicle & Fleet",
-  "Network & Infrastructure",
-  "Tools & Machinery",
-  "Stationery",
-  "Other",
-];
+export interface AssetCategoryType {
+  id: string;
+  name: string;
+  remark?: string;
+  status: "Active" | "Inactive";
+}
 
 export type SubTabType = "category" | "setting";
 
+import type { AssetCategoryCardConfig } from "../../constants";
+
 export interface AssetCategoriesTabContentProps {
+  categories: AssetCategoryCardConfig[];
+  onSaveCategories: (categories: AssetCategoryCardConfig[]) => Promise<boolean>;
   assets: ITAsset[];
   canManage: boolean;
   onSelectCategory: (categoryName: string) => void;
   onOpenAssetModalForCategory: (categoryName: string) => void;
-  onSelectTab?: (tab: ITTabType) => void;
 }

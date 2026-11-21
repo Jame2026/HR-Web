@@ -1,7 +1,6 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo, useState, useEffect } from "react";
 import type { AssetsFilterBarProps } from "./assetsFilterBarTypes";
-import { AssetNavDropdown } from "../navigation/AssetNavDropdown";
 import { AssetBulkActionMenu } from "./AssetBulkActionMenu";
 import { AssetExportMenu } from "./AssetExportMenu";
 import { AssetDateRangeFilter } from "./AssetDateRangeFilter";
@@ -23,13 +22,13 @@ export const AssetsFilterBar = memo(function AssetsFilterBar({
   dateRangeLabel = "01/01/2026 - 31/12/2026",
   setDateRangeLabel,
   branches,
+  assets = [],
   selectedAssetIds = [],
   onSelectAll,
   onClearSelection,
   onBulkDelete,
   onExport,
   onImport,
-  onSelectTab,
 }: AssetsFilterBarProps) {
   const $ui = useAppUiText();
   const [searchInput, setSearchInput] = useState(assetSearch);
@@ -46,16 +45,11 @@ export const AssetsFilterBar = memo(function AssetsFilterBar({
 
   return (
     <div className="space-y-2 mb-4 select-none">
-      {onSelectTab && (
-        <div className="flex items-center gap-3">
-          <AssetNavDropdown currentTab="assets" onSelectTab={onSelectTab} />
-        </div>
-      )}
       <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
         {/* Search Bar matching Screenshot 1 */}
         <form
           onSubmit={handleSearchSubmit}
-          className="flex items-center rounded-sm border border-input focus-within:border-primary bg-white overflow-hidden shadow-2xs max-w-xs w-full transition-colors h-8"
+          className="flex items-center rounded-sm border border-input focus-within:border-primary bg-white overflow-hidden shadow-none max-w-xs w-full transition-colors asset-search h-10"
         >
           <input
             type="text"
@@ -103,7 +97,7 @@ export const AssetsFilterBar = memo(function AssetsFilterBar({
             type="button"
             onClick={onImport}
             title={$ui("Import Assets (CSV / Excel)")}
-            className="w-7 h-7 rounded-sm border border-primary/30 bg-white hover:bg-primary/5 text-primary flex items-center justify-center transition-all shadow-2xs cursor-pointer"
+            className="w-7 h-7 rounded-sm border border-primary/30 bg-white hover:bg-primary/5 text-primary flex items-center justify-center transition-all shadow-none cursor-pointer"
           >
             <i className="ri-upload-cloud-2-line text-xs" />
           </button>
@@ -125,6 +119,7 @@ export const AssetsFilterBar = memo(function AssetsFilterBar({
             assetBranchFilter={assetBranchFilter}
             setAssetBranchFilter={setAssetBranchFilter}
             branches={branches}
+            conditions={[...new Set(assets.flatMap(asset => asset.condition ? [asset.condition] : []))].sort()}
           />
         </div>
       </div>

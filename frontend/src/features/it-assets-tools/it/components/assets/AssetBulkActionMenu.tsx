@@ -33,14 +33,14 @@ export const AssetBulkActionMenu = memo(function AssetBulkActionMenu({
       <button
         type="button"
         onClick={() => setShowBulkMenu((prev) => !prev)}
-        className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-primary/30 bg-white hover:bg-primary/5 text-primary text-xs font-semibold transition-all shadow-2xs cursor-pointer h-7"
+        className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-primary/30 bg-white hover:bg-primary/5 text-primary text-xs font-medium transition-all shadow-none cursor-pointer h-7"
       >
         <span>{$ui("Bulk Action")}</span>
         <i className="ri-arrow-down-s-line text-xs" />
       </button>
 
       {showBulkMenu && (
-        <div className="absolute right-0 mt-1.5 w-48 bg-white rounded-lg shadow-xl border border-border py-1.5 z-40 animate-in fade-in zoom-in-95 duration-100 text-xs">
+        <div className="absolute right-0 mt-1.5 w-48 bg-white rounded-lg shadow-md border border-border py-1.5 z-40 animate-in fade-in zoom-in-95 duration-100 text-xs">
           <button
             type="button"
             onClick={() => {

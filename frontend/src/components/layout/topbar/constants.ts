@@ -121,7 +121,7 @@ const OPERATIONS_ITEMS: DrawerItem[] = [
       { path: "/payroll-module", label: "Payroll", icon: "ri-money-dollar-circle-line", module: "payroll" },
       { path: "/payroll-approval", label: "Pay Approval", icon: "ri-file-check-line", module: "payroll-approval" },
       { path: "/finance", label: "Finance", icon: "ri-bank-line", module: "finance" },
-      { path: "/it-management", label: "Assets", icon: "ri-computer-line", module: "it-management" },
+      { path: "/assets", label: "Assets", icon: "ri-computer-line", module: "assets" },
       { path: "/benefits", label: "Benefits", icon: "ri-heart-pulse-line", module: "benefits" },
       { path: "/tools", label: "Tools", icon: "ri-tools-line", module: "tools" },
       { path: "/documents", label: "Documents", icon: "ri-folder-line", module: "documents" },

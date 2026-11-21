@@ -37,7 +37,7 @@ export const AssetDateRangeFilter = memo(function AssetDateRangeFilter({
       <button
         type="button"
         onClick={() => setShowDateMenu((prev) => !prev)}
-        className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-primary/30 bg-white hover:bg-primary/5 text-primary text-xs font-semibold transition-all shadow-2xs cursor-pointer h-7"
+        className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-primary/30 bg-white hover:bg-primary/5 text-primary text-xs font-medium transition-all shadow-none cursor-pointer h-7"
       >
         <i className="ri-calendar-line text-xs" />
         <span>{$ui(dateRangeLabel)}</span>
@@ -45,8 +45,8 @@ export const AssetDateRangeFilter = memo(function AssetDateRangeFilter({
       </button>
 
       {showDateMenu && (
-        <div className="absolute right-0 mt-1.5 w-56 bg-white rounded-lg shadow-xl border border-border py-1.5 z-40 animate-in fade-in zoom-in-95 duration-100 text-xs">
-          <div className="px-3 py-1 font-bold text-muted-foreground text-[10px] uppercase tracking-wider">{$ui("Filter by Year / Range")}</div>
+        <div className="absolute right-0 mt-1.5 w-56 bg-white rounded-lg shadow-md border border-border py-1.5 z-40 animate-in fade-in zoom-in-95 duration-100 text-xs">
+          <div className="px-3 py-1 font-medium text-muted-foreground text-[10px] uppercase tracking-wider">{$ui("Filter by Year / Range")}</div>
           {DATE_RANGES.map((range) => (
             <button
               key={range}
@@ -57,7 +57,7 @@ export const AssetDateRangeFilter = memo(function AssetDateRangeFilter({
               }}
               className={`w-full px-3.5 py-2 text-left flex items-center justify-between font-medium ${
                 dateRangeLabel === range
-                  ? "bg-muted text-primary font-bold"
+                  ? "bg-muted text-primary font-medium"
                   : "text-foreground hover:bg-accent"
               }`}
             >

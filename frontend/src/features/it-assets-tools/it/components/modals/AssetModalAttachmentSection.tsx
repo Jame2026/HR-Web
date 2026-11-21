@@ -22,7 +22,7 @@ export const AssetModalAttachmentSection: React.FC<AssetModalAttachmentSectionPr
   return (
     <div className="pt-3 border-t border-border">
       <div className="space-y-2.5">
-        <h3 className="text-xs font-bold text-primary uppercase tracking-wider">{$ui("ATTACHMENT INFO")}</h3>
+        <h3 className="text-[11px] font-medium text-muted-foreground">{$ui("Attachment")}</h3>
 
         <div>
           <input
@@ -66,10 +66,7 @@ export const AssetModalAttachmentSection: React.FC<AssetModalAttachmentSectionPr
                 <p className="text-xs font-semibold text-foreground truncate">
                   {attachmentName || $ui("Asset Photo")}
                 </p>
-                <div className="flex items-center gap-1 text-[10px] text-amber-600 font-bold">
-                  <i className="ri-cloud-line" />
-                  <span>{$ui("AWS S3")}</span>
-                </div>
+
               </div>
             </div>
 

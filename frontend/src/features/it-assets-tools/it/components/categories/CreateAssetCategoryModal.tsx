@@ -1,8 +1,8 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { useState, memo, useEffect } from "react";
-import { createPortal } from "react-dom";
+import { Dialog, DialogContent, DialogTitle } from "@/shared/components/ui/dialog";
 import type { AssetCategoryCardConfig } from "../../constants";
-import { CATEGORY_TYPES, type AssetCategoryFormData } from "./types";
+import { type AssetCategoryType, type AssetCategoryFormData } from "./types";
 import { CategoryFormBasicFields } from "./modal/CategoryFormBasicFields";
 import { CategoryTrackingCheckboxes } from "./modal/CategoryTrackingCheckboxes";
 import { CategoryPhotoAttachmentSection } from "./modal/CategoryPhotoAttachmentSection";
@@ -10,15 +10,19 @@ import { CategoryPhotoAttachmentSection } from "./modal/CategoryPhotoAttachmentS
 export type { AssetCategoryFormData };
 
 interface CreateAssetCategoryModalProps {
+  categoryTypes: AssetCategoryType[];
+  loadingTypes: boolean;
+  typesError: boolean;
+  onReloadTypes: () => Promise<void>;
   isOpen: boolean;
   onClose: () => void;
-  onSave: (data: AssetCategoryFormData) => void;
+  onSave: (data: AssetCategoryFormData) => Promise<boolean>;
   initialData?: AssetCategoryCardConfig | null;
 }
 
 const DEFAULT_FORM_DATA: AssetCategoryFormData = {
   name: "",
-  type: "Electronic Hardware",
+  type: "",
   manageQuantity: false,
   allowRequest: false,
   trackSerialNumber: true,
@@ -33,6 +37,10 @@ const DEFAULT_FORM_DATA: AssetCategoryFormData = {
 };
 
 export const CreateAssetCategoryModal = memo(function CreateAssetCategoryModal({
+  categoryTypes,
+  loadingTypes,
+  typesError,
+  onReloadTypes,
   isOpen,
   onClose,
   onSave,
@@ -40,16 +48,15 @@ export const CreateAssetCategoryModal = memo(function CreateAssetCategoryModal({
 }: CreateAssetCategoryModalProps) {
   const $ui = useAppUiText();
   const [formData, setFormData] = useState<AssetCategoryFormData>(DEFAULT_FORM_DATA);
-  const [customType, setCustomType] = useState("");
+  const [saving, setSaving] = useState(false);
   const [uploadingImage, setUploadingImage] = useState(false);
   const [uploadingDocs, setUploadingDocs] = useState(false);
 
   useEffect(() => {
     if (initialData) {
-      const isPredefined = CATEGORY_TYPES.includes(initialData.subType || "") && initialData.subType !== "Other";
       setFormData({
         name: initialData.name || "",
-        type: isPredefined ? (initialData.subType || "Electronic Hardware") : "Other",
+        type: initialData.subType || "",
         manageQuantity: !!initialData.manageQuantity,
         allowRequest: !!initialData.allowRequest,
         trackSerialNumber: initialData.trackingBadges?.includes("Track Serial Number") || initialData.trackSerialNumber !== false,
@@ -62,47 +69,40 @@ export const CreateAssetCategoryModal = memo(function CreateAssetCategoryModal({
         imageUrl: initialData.imageUrl || null,
         attachments: initialData.attachments || [],
       });
-      setCustomType(isPredefined ? "" : (initialData.subType === "Other" ? "" : (initialData.subType || "")));
     } else {
       setFormData(DEFAULT_FORM_DATA);
-      setCustomType("");
     }
   }, [initialData, isOpen]);
 
   if (!isOpen) return null;
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!formData.name.trim()) return;
-    const finalType = formData.type === "Other" ? (customType.trim() || "Other") : formData.type;
-    onSave({
-      ...formData,
-      type: finalType,
-    });
-    onClose();
+    if (!formData.name.trim() || !formData.type || loadingTypes || typesError || saving) return;
+    setSaving(true);
+    try {
+      if (await onSave(formData)) onClose();
+    } finally { setSaving(false); }
   };
 
   const modalContent = (
-    <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 backdrop-blur-xs p-4 animate-in fade-in duration-150">
-      <div className="bg-white rounded-md shadow-2xl border border-border w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden animate-cover-down">
-        {/* Header */}
-        <div className="px-6 py-4 border-b border-border bg-white flex items-center justify-between">
-          <h3 className="text-xs font-bold text-[#3498db] uppercase tracking-wider">
-            {initialData ? $ui("EDIT ASSET CATEGORY") : $ui("CREATE ASSET CATEGORY")}
-          </h3>
-          <button
-            type="button"
-            onClick={onClose}
-            className="w-7 h-7 rounded hover:bg-accent text-muted-foreground hover:text-foreground flex items-center justify-center transition-colors cursor-pointer text-lg leading-none"
-          >{$ui("&times;")}</button>
+    <Dialog open={isOpen} onOpenChange={open => { if (!open && !saving && !uploadingImage && !uploadingDocs) onClose(); }}>
+      <DialogContent data-asset-dialog="" aria-describedby={undefined}>
+        <div className="asset-dialog-header">
+          <DialogTitle className="asset-dialog-title">
+            {initialData ? $ui("Edit Category") : $ui("Create Category")}
+          </DialogTitle>
         </div>
-
-        {/* Form Body in Standard Uniform 2-Column ERP Grid */}
-        <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto p-6 space-y-4 bg-white">
+        <form id="asset-category-form" onSubmit={handleSubmit} className="asset-dialog-body space-y-3">
+          {typesError && <p role="alert" className="text-xs text-destructive">
+            {$ui("Failed to load category types.")} {" "}
+            <button type="button" onClick={() => void onReloadTypes()} className="underline">{$ui("Retry")}</button>
+          </p>}
           <CategoryFormBasicFields
             formData={formData}
-            customType={customType}
-            setCustomType={setCustomType}
+            categoryTypes={categoryTypes}
+            existingType={initialData?.subType}
+            loading={loadingTypes}
             onChange={setFormData}
           />
           <CategoryTrackingCheckboxes
@@ -120,12 +120,12 @@ export const CreateAssetCategoryModal = memo(function CreateAssetCategoryModal({
         </form>
 
         {/* Footer buttons */}
-        <div className="px-6 py-3.5 border-t border-border flex items-center justify-end gap-2.5 bg-white">
+        <div className="asset-dialog-footer">
           <button
-            type="button"
-            onClick={handleSubmit}
-            disabled={!formData.name.trim() || uploadingImage || uploadingDocs}
-            className="px-4 py-1.5 rounded bg-[#3498db] hover:bg-[#2980b9] disabled:opacity-50 text-white text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer shadow-none"
+            type="submit"
+            form="asset-category-form"
+            disabled={saving || !formData.name.trim() || !formData.type || loadingTypes || typesError || uploadingImage || uploadingDocs}
+            className="px-4 py-1.5 rounded bg-primary hover:bg-primary/90 disabled:opacity-50 text-white text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer shadow-none"
           >
             <i className="ri-checkbox-circle-fill text-xs" />
             <span>{$ui("Done")}</span>
@@ -139,9 +139,9 @@ export const CreateAssetCategoryModal = memo(function CreateAssetCategoryModal({
             <span>{$ui("Cancel")}</span>
           </button>
         </div>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 
-  return typeof document !== "undefined" ? createPortal(modalContent, document.body) : null;
+  return modalContent;
 });

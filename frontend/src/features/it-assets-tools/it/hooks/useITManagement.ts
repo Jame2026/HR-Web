@@ -10,10 +10,10 @@ import { useStationeryData } from "./useStationeryData";
 
 export function useITManagement() {
   const { user } = useAuth();
-  const { role, isAdmin } = usePermissions();
+  const { role, isAdmin, isEmployee, loading: permissionsLoading } = usePermissions();
   const actorName = (user?.user_metadata?.display_name as string) || user?.email || "Unknown";
   const actorRole = role?.name || "Unknown";
-  const canManage = isAdmin || (!!role && role.name !== "Chairman");
+  const canManage = !permissionsLoading && !isEmployee && (isAdmin || (!!role && role.name !== "Chairman"));
 
   const [selectedTicket, setSelectedTicket] = useState<ITTicket | null>(null);
 

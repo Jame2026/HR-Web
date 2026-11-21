@@ -22,15 +22,15 @@ export const InventorySettingsTable = memo(function InventorySettingsTable({
   const nameColumnTitle = activeTab === "locations" ? "Location Name" : "Condition Name";
 
   return (
-    <div className="overflow-x-auto bg-white border border-border rounded-sm shadow-2xs">
+    <div className="asset-table-panel overflow-x-auto bg-white border border-border rounded-sm shadow-none">
       <table className="w-full text-left text-xs border-collapse">
         <thead>
-          <tr className="border-b border-border bg-white text-[11px] font-semibold text-foreground">
-            <th className="px-4 py-3 w-16 text-foreground font-semibold">{$ui("No.")}</th>
-            <th className="px-4 py-3 text-foreground font-semibold">{$ui(nameColumnTitle)}</th>
-            <th className="px-4 py-3 text-foreground font-semibold">{$ui("Remark")}</th>
-            <th className="px-4 py-3 w-28 text-foreground font-semibold">{$ui("Status")}</th>
-            {canManage && <th className="px-4 py-3 w-20 text-right text-foreground font-semibold">{$ui("Action")}</th>}
+          <tr className="border-b border-border bg-white text-[11px] font-medium text-foreground">
+            <th className="px-4 py-3 w-16 text-foreground font-medium">{$ui("No.")}</th>
+            <th className="px-4 py-3 text-foreground font-medium">{$ui(nameColumnTitle)}</th>
+            <th className="px-4 py-3 text-foreground font-medium">{$ui("Remark")}</th>
+            <th className="px-4 py-3 w-28 text-foreground font-medium">{$ui("Status")}</th>
+            {canManage && <th className="px-4 py-3 w-20 text-right text-foreground font-medium">{$ui("Action")}</th>}
           </tr>
         </thead>
         <tbody>
@@ -38,18 +38,18 @@ export const InventorySettingsTable = memo(function InventorySettingsTable({
             <tr>
               <td
                 colSpan={canManage ? 5 : 4}
-                className="py-3 px-4 text-center bg-[#f4f6f9] border-t border-border text-xs font-bold text-foreground"
+                className="py-3 px-4 text-center bg-[#f4f6f9] border-t border-border text-xs font-medium text-foreground"
               >{$ui("No records found")}</td>
             </tr>
           ) : (
             items.map((item, index) => (
               <tr key={item.id} className="border-b border-border hover:bg-accent transition-colors">
                 <td className="px-4 py-3 text-foreground font-medium">{index + 1}</td>
-                <td className="px-4 py-3 text-foreground font-semibold">{item.name}</td>
+                <td className="px-4 py-3 text-foreground font-medium">{item.name}</td>
                 <td className="px-4 py-3 text-foreground">{item.remark || "—"}</td>
                 <td className="px-4 py-3">
                   <span
-                    className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold border ${
+                    className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium border ${
                       item.status === "Active"
                         ? "bg-emerald-50 text-emerald-700 border-emerald-200"
                         : "bg-muted text-foreground border-border"

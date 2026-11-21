@@ -13,11 +13,11 @@ export const AssetCategorySubTabs = memo(function AssetCategorySubTabs({
 }: AssetCategorySubTabsProps) {
   const $ui = useAppUiText();
   return (
-    <div className="flex items-center gap-8 border-b border-border">
+    <div className="flex items-center gap-5 border-b border-border">
       <button
         type="button"
         onClick={() => onSelectSubTab("category")}
-        className={`pb-3 text-sm font-bold transition-all relative cursor-pointer ${
+        className={`pb-2.5 text-xs font-medium transition-all relative cursor-pointer ${
           subTab === "category" ? "text-primary" : "text-muted-foreground hover:text-foreground"
         }`}
       >
@@ -30,8 +30,8 @@ export const AssetCategorySubTabs = memo(function AssetCategorySubTabs({
       <button
         type="button"
         onClick={() => onSelectSubTab("setting")}
-        className={`pb-3 text-sm font-semibold transition-all relative cursor-pointer ${
-          subTab === "setting" ? "text-primary font-bold" : "text-muted-foreground hover:text-foreground"
+        className={`pb-2.5 text-xs font-medium transition-all relative cursor-pointer ${
+          subTab === "setting" ? "text-primary font-medium" : "text-muted-foreground hover:text-foreground"
         }`}
       >
         <span>{$ui("Asset Setting")}</span>

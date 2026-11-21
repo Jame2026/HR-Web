@@ -2,6 +2,8 @@ import { prisma } from '../../../../config/database.js';
 
 const employeeSummary = {
   id: true, first_name: true, last_name: true, department: true, avatar_url: true,
+  employee_code: true, position: true, employment_type: true, contract_type: true, join_date: true,
+  status: true, line_manager: true, work_locations: { select: { name: true } },
 } as const;
 
 export class ItManagementDataService {
@@ -11,9 +13,9 @@ export class ItManagementDataService {
       select: { id: true, name: true },
       orderBy: { name: 'asc' },
     });
-    if (!branchId) return { branches, assets: [], tickets: [], employees: [] };
+    if (!branchId) return { branches, assets: [], tickets: [], employees: [], history: [], categories: null, categoryVersion: null };
 
-    const [assets, tickets, employees] = await Promise.all([
+    const [assets, tickets, employees, categorySetting, history] = await Promise.all([
       prisma.it_assets.findMany({
         where: { deleted_at: null, OR: [{ branch_id: branchId }, { branch_id: null }] },
         include: { employees: { select: employeeSummary }, branches: { select: { id: true, name: true } } },
@@ -25,17 +27,25 @@ export class ItManagementDataService {
         orderBy: { created_at: 'desc' },
       }),
       prisma.employees.findMany({
-        where: { status: 'active', branch_id: branchId, deleted_at: null },
+        where: { branch_id: branchId, deleted_at: null },
         select: { ...employeeSummary, role: true, branch_id: true },
         orderBy: { first_name: 'asc' },
       }),
+      prisma.system_settings.findUnique({ where: { key: `it_asset_categories:${branchId}` } }),
+      prisma.audit_logs.findMany({
+        where: { module: 'it', entity_type: { in: ['it_asset', 'it_asset_record'] }, action: { in: ['Created', 'Assigned', 'Returned', 'Updated', 'Maintenance', 'Status Change', 'Deleted', 'Record Updated', 'Record Deleted'] }, OR: [{ branch_id: branchId }, { branch_id: null }] },
+        orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
+      }),
     ]);
 
+    const config = categorySetting?.value ? JSON.parse(categorySetting.value) : { categories: null, version: null };
     return {
+      categories: config.categories, categoryVersion: config.version,
       branches,
       assets: assets.map((asset) => ({ ...asset, price: asset.price == null ? null : Number(asset.price) })),
       tickets,
       employees,
+      history,
     };
   }
 }

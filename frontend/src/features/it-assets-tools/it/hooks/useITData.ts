@@ -1,10 +1,16 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { api } from "@/shared/lib/apiClient";
 import { useBranchScope } from "@/context/BranchContext";
-import type { ITAsset, ITTicket, Employee, Branch } from "../types";
+import type { ITAsset, ITTicket, Employee, Branch, AssetHistoryEvent } from "../types";
+
+import { STANDARD_ASSET_CATEGORIES, type AssetCategoryCardConfig } from "../constants";
+import { toast } from "@/components/Toast";
 
 interface ITManagementDataResponse {
   assets: ITAsset[];
+  history: AssetHistoryEvent[];
+  categories: AssetCategoryCardConfig[] | null;
+  categoryVersion: string | null;
   tickets: ITTicket[];
   employees: Employee[];
   branches: Branch[];
@@ -13,6 +19,15 @@ interface ITManagementDataResponse {
 export function useITData() {
   const { isSuperAdmin, isBranchAdmin, userBranchId, targetBranch, isPartnerBranchBlocked } = useBranchScope();
 
+  const scope = useRef(targetBranch);
+  scope.current = targetBranch;
+  const categorySaving = useRef(new Set<string>());
+  const categoryRevision = useRef(0);
+  const requestNumber = useRef(0);
+  const [loadedBranch, setLoadedBranch] = useState<string | null | undefined>(undefined);
+  const [history, setHistory] = useState<AssetHistoryEvent[]>([]);
+  const [categories, setCategories] = useState<AssetCategoryCardConfig[]>(STANDARD_ASSET_CATEGORIES);
+  const [categoryVersion, setCategoryVersion] = useState<string | null>(null);
   const [assets, setAssets] = useState<ITAsset[]>([]);
   const [tickets, setTickets] = useState<ITTicket[]>([]);
   const [employees, setEmployees] = useState<Employee[]>([]);
@@ -20,17 +35,27 @@ export function useITData() {
   const [loading, setLoading] = useState(true);
 
   const loadData = useCallback(async () => {
-    setLoading(true);
+    const request = ++requestNumber.current;
+    const revision = categoryRevision.current;
     try {
       const params = new URLSearchParams();
       if (targetBranch && !isPartnerBranchBlocked) params.set("branchId", targetBranch);
       const data = await api.get<ITManagementDataResponse>(`/it/management-data${params.size ? `?${params}` : ""}`);
+      if (scope.current !== targetBranch || request !== requestNumber.current) return;
       setBranches(data.branches);
       if (isPartnerBranchBlocked || !targetBranch) {
+        setHistory([]);
+        setCategories([]);
+        setCategoryVersion(null);
         setAssets([]);
         setTickets([]);
         setEmployees([]);
       } else {
+        setHistory(data.history ?? []);
+        if (revision === categoryRevision.current && !categorySaving.current.has(targetBranch)) {
+          setCategories(data.categories ?? STANDARD_ASSET_CATEGORIES);
+          setCategoryVersion(data.categoryVersion ?? null);
+        }
         setAssets(data.assets);
         setTickets(data.tickets);
         setEmployees(data.employees);
@@ -38,17 +63,46 @@ export function useITData() {
     } catch (err) {
       console.error("Failed to load IT data:", err);
     } finally {
-      setLoading(false);
+      if (scope.current === targetBranch && request === requestNumber.current) {
+        setLoading(false);
+        setLoadedBranch(targetBranch);
+      }
     }
   }, [isPartnerBranchBlocked, targetBranch]);
 
   useEffect(() => {
+    setLoading(true);
+    setAssets([]);
+    setTickets([]);
+    setEmployees([]);
+    setHistory([]);
+    setCategories([]);
+    setCategoryVersion(null);
     loadData();
     const refreshTimer = window.setInterval(() => void loadData(), 30_000);
     return () => window.clearInterval(refreshTimer);
   }, [loadData]);
 
+  const saveCategories = useCallback(async (next: AssetCategoryCardConfig[]) => {
+    if (!targetBranch || isPartnerBranchBlocked || categorySaving.current.has(targetBranch)) return false;
+    categorySaving.current.add(targetBranch);
+    categoryRevision.current++;
+    try {
+      const saved = await api.put<{ categories: AssetCategoryCardConfig[]; version: string }>("/it/assets/categories", {
+        branch_id: targetBranch, version: categoryVersion, categories: next,
+      });
+      if (scope.current !== targetBranch) return false;
+      setCategories(saved.categories);
+      setCategoryVersion(saved.version);
+      return true;
+    } catch (error) {
+      toast("Error", error instanceof Error ? error.message : "Failed to save categories", "error");
+      return false;
+    } finally { categorySaving.current.delete(targetBranch); }
+  }, [targetBranch, isPartnerBranchBlocked, categoryVersion]);
+
   return {
+    history, categories, saveCategories,
     isSuperAdmin,
     isBranchAdmin,
     isPartnerBranchBlocked,
@@ -60,7 +114,7 @@ export function useITData() {
     setTickets,
     employees,
     branches,
-    loading,
+    loading: loading || loadedBranch !== targetBranch,
     loadData,
   };
 }

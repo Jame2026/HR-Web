@@ -5,6 +5,29 @@ export interface Employee {
   department: string;
   role?: string;
   avatar_url?: string | null;
+  employee_code?: string | null;
+  position?: string | null;
+  employment_type?: string | null;
+  contract_type?: string | null;
+  join_date?: string | null;
+  status?: string;
+  branch_id?: string | null;
+  line_manager?: string | null;
+  work_locations?: { name: string } | null;
+}
+
+export interface AssetRecordInfo {
+  date?: string; remark?: string; expected_assignment_id?: string;
+  assign_for?: 'Full Day' | 'Half Day' | 'Hourly';
+  to_date_never?: boolean; to_date?: string | null;
+}
+export interface AssetBatchAssignment {
+  employee_id: string;
+  assignments: Array<AssetRecordInfo & { asset_id: string }>;
+}
+export interface AssetBatchReturn {
+  employee_id: string; date: string; remark: string;
+  assets: Array<{ asset_id: string; expected_assignment_id: string | null }>;
 }
 
 export interface Branch {
@@ -153,4 +176,41 @@ export interface StationeryRequestFormState {
   purpose: string;
   urgency: "normal" | "urgent";
   branch_id: string;
+}
+
+export interface AssetHistoryEvent {
+  id: string;
+  entity_id: string;
+  action: string;
+  created_at: string;
+  actor_name: string | null;
+  description: string | null;
+  metadata: {
+    asset_name?: string;
+    asset_tag?: string | null;
+    employee_id?: string | null;
+    employee_name?: string | null;
+    department?: string | null;
+    condition?: string | null;
+    assignment_id?: string;
+    assigned_at?: string | null;
+    effective_date?: string;
+    assign_for?: string | null;
+    to_date_never?: boolean | null;
+    to_date?: string | null;
+    remark?: string | null;
+    employee_code?: string | null;
+    position?: string | null;
+    employment_type?: string | null;
+    contract_type?: string | null;
+    join_date?: string | null;
+    avatar_url?: string | null;
+    site?: string | null;
+    asset_category?: string | null;
+    asset_category_type?: string | null;
+    serial_number?: string | null;
+    record_id?: string;
+    previous_revision?: string;
+    record_action?: string;
+  } | null;
 }
