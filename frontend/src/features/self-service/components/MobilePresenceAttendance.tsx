@@ -4,6 +4,7 @@ import type { Employee } from "../types";
 import { useCheckInData, type CheckInDataReturn } from "../hooks/useCheckInData";
 import { MobileAttendanceHeader } from "./MobileAttendanceHeader";
 import { MobileWeeklyStatusCard } from "./MobileWeeklyStatusCard";
+import { MobileQuickActions } from "./MobileQuickActions";
 import { formatKhmerFullName } from "@/shared/lib/employeeName";
 import { AttendanceReasonForm } from "./checkin/AttendanceReasonForm";
 
@@ -129,6 +130,8 @@ function MobilePresenceAttendanceContent({
         isCheckedIn={d.isCheckedIn}
         onViewCalendar={() => setActiveTab("attendance")}
       />
+
+      <MobileQuickActions />
     </div>
   );
 }

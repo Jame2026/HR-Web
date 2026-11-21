@@ -2,7 +2,7 @@ import { defineConfig } from "@playwright/test";
 
 export default defineConfig({
   testDir: ".",
-  testMatch: ["working-outside-detail.spec.ts", "working-outside-page-view.spec.ts", "create-mission-form.spec.ts"],
+  testMatch: ["working-outside-detail.spec.ts", "working-outside-page-view.spec.ts", "create-mission-form.spec.ts", "mobile-home.spec.ts"],
   workers: 1,
   reporter: "line",
   use: {
