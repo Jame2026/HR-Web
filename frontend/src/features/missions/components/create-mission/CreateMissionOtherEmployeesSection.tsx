@@ -1,6 +1,7 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React from "react";
 import type { FullEmployee } from "@/features/attendance-scheduling";
+import { SECTION_CARD, SECTION_TITLE } from "./createFormStyles";
 
 interface CreateMissionOtherEmployeesSectionProps {
   isWorkingOutside?: boolean;
@@ -17,9 +18,9 @@ export const CreateMissionOtherEmployeesSection: React.FC<CreateMissionOtherEmpl
 }) => {
   const $ui = useAppUiText();
   return (
-    <div className={isWorkingOutside ? "space-y-3 rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xs" : "space-y-3 pt-6 border-t border-border"}>
-      <div className="flex items-center justify-between">
-        <h3 className={isWorkingOutside ? "text-sm font-bold uppercase tracking-wider text-[#0284c7]" : "text-xs font-bold text-[#0284c7] uppercase tracking-wider"}>
+    <div className={SECTION_CARD}>
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+        <h3 className={SECTION_TITLE}>
           {isWorkingOutside ? $ui("EMPLOYEES WORKING OUTSIDE") : $ui("EMPLOYEE ON MISSION")}
         </h3>
         <button

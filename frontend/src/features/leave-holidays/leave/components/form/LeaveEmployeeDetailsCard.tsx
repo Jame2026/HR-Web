@@ -2,6 +2,7 @@ import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React from "react";
 import type { Employee } from "../../types";
 import { getLeaveEmployeeName, getLeaveEmployeeInitials } from "../../utils/leaveDisplayUtils";
+import { formatEmployeeDesignation } from "@/shared/lib/employeeName";
 
 interface Props {
   selectedEmployee: Employee;
@@ -37,7 +38,7 @@ export function LeaveEmployeeDetailsCard({
   const empCode = selectedEmployee.employee_code || selectedEmployee.biometric_user_id || selectedEmployee.employee_id || "0";
   const department = selectedEmployee.department || "—";
   const site = selectedEmployee.site || selectedEmployee.branches?.name || selectedEmployee.branches?.location || "—";
-  const position = selectedEmployee.position || selectedEmployee.role || "—";
+  const position = formatEmployeeDesignation(selectedEmployee, "—");
   const businessUnit = selectedEmployee.bu_full_name || selectedEmployee.branches?.name || selectedEmployee.code_bu || "—";
   const joiningDate = formatDMY(selectedEmployee.join_date || selectedEmployee.start_date);
   const division = selectedEmployee.division || "—";

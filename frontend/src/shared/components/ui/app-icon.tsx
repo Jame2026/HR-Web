@@ -1,3 +1,5 @@
+import extraArrowLeft from '@fluentui/svg-icons/icons/arrow_left_20_regular.svg?url';
+import extraSignOut from '@fluentui/svg-icons/icons/sign_out_20_regular.svg?url';
 import extra5 from '@fluentui/svg-icons/icons/add_20_regular.svg?url';
 import extra4 from '@fluentui/svg-icons/icons/arrow_upload_20_regular.svg?url';
 import extra3 from '@fluentui/svg-icons/icons/more_horizontal_20_regular.svg?url';
@@ -84,6 +86,8 @@ const artwork: Record<string, string> = {
   'ri-arrow-down-s-line': icon2,
   'ri-arrow-left-right-line': icon3,
   'ri-arrow-left-s-line': icon4,
+  'ri-arrow-left-line': extraArrowLeft,
+  'ri-logout-circle-r-line': extraSignOut,
   'ri-arrow-right-s-line': icon5,
   'ri-award-line': icon6,
   'ri-bank-line': icon7,

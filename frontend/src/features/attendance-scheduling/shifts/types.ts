@@ -27,6 +27,8 @@ export interface Employee {
   full_name?: string | null;
   department: string;
   role: string;
+  position?: string | null;
+  employee_level?: string | null;
   avatar_url?: string | null;
 }
 
@@ -41,6 +43,8 @@ export interface ShiftAssignment {
     display_name?: string | null;
     full_name?: string | null;
     role: string;
+    position?: string | null;
+    employee_level?: string | null;
     department: string;
     avatar_url?: string | null;
   };

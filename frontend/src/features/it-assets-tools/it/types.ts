@@ -7,6 +7,7 @@ export interface Employee {
   avatar_url?: string | null;
   employee_code?: string | null;
   position?: string | null;
+  employee_level?: string | null;
   employment_type?: string | null;
   contract_type?: string | null;
   join_date?: string | null;

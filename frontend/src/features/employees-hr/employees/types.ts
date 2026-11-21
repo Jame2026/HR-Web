@@ -427,6 +427,8 @@ export interface ReportEntry {
   department?: string;
   employee_code?: string;
   avatar_url?: string;
+  position?: string | null;
+  employee_level?: string | null;
 }
 
 export interface VisibleColumns {

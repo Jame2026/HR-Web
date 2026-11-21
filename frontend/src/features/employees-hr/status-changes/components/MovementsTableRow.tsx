@@ -3,7 +3,7 @@ import React from "react";
 import type { EmployeeMovement } from "../types";
 import { MOVEMENT_TYPES } from "../constants";
 import { DefaultAvatarSvg } from "@/components/DefaultAvatarSvg";
-import { formatKhmerFullName } from "@/shared/lib/employeeName";
+import { formatKhmerFullName, formatEmployeePosition } from "@/shared/lib/employeeName";
 import { MovementsTableRowMenu } from "./MovementsTableRowMenu";
 
 interface MovementsTableRowProps {
@@ -50,7 +50,10 @@ export const MovementsTableRow: React.FC<MovementsTableRowProps> = ({
   const employeeCode = (emp as any)?.employee_code || (emp as any)?.candidate_code || (emp as any)?.biometric_user_id || "—";
   const division = m.new_values?.division || (emp as any)?.division || "—";
   const department = (m.new_values?.department || emp?.department || "—").toUpperCase();
-  const position = m.new_values?.position || m.new_values?.role || (emp as any)?.position || emp?.role || "—";
+  const employeeLevel = m.new_values?.employee_level || (emp as any)?.employee_level || (emp as any)?.level || "—";
+  const rawPosition = m.new_values?.position || m.new_values?.role || (emp as any)?.position || emp?.role || "—";
+  // Same level the Employee Level column shows, so the position reads "Senior HR & Admin Officer (Senior)".
+  const position = formatEmployeePosition(rawPosition, employeeLevel === "—" ? null : employeeLevel);
   const buName = m.new_values?.bu || m.new_values?.branch_name || (emp as any)?.bu_full_name || emp?.branches?.name || "—";
   const site = m.new_values?.site || (emp as any)?.work_locations?.name || (emp as any)?.site || "—";
   const contractType = (m.new_values?.contract_type || (emp as any)?.contract_type || "—").toUpperCase();
@@ -59,7 +62,6 @@ export const MovementsTableRow: React.FC<MovementsTableRowProps> = ({
   const contractEnd = (emp as any)?.contract_end_date ? formatDate((emp as any)?.contract_end_date) : "Ongoing";
   const contractDate = `${contractStart} - ${contractEnd}`;
 
-  const employeeLevel = m.new_values?.employee_level || (emp as any)?.employee_level || (emp as any)?.level || "—";
   const employeeType = m.new_values?.employment_type || (emp as any)?.employment_type || "Full Time";
   const supervisor = formatSupervisor(m.new_values?.supervisor || m.new_values?.target_reports_to || (emp as any)?.line_manager || (emp as any)?.reports_to);
   const headOfDepartment = m.new_values?.head_of_department || (emp as any)?.head_of_department || "—";

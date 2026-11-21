@@ -19,6 +19,7 @@ export interface ModalManagerEmployee {
   department: string | null;
   role: string | null;
   position: string | null;
+  employee_level?: string | null;
   branch_id: string | null;
   bu_full_name: string | null;
   code_bu: string | null;

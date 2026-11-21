@@ -3,6 +3,7 @@ import React from "react";
 import { DatePickerDMY } from "@/components/common/DatePickerDMY";
 import { TimeSegmentInput } from "@/components/common/TimeSegmentInput";
 import type { MissionTypeOption } from "../../types";
+import { FieldRow, INPUT, SECTION_CARD, SECTION_FIELDS, SECTION_TITLE, TEXTAREA } from "./createFormStyles";
 
 interface CreateMissionBasicInfoSectionProps {
   isWorkingOutside?: boolean;
@@ -54,181 +55,106 @@ export const CreateMissionBasicInfoSection: React.FC<CreateMissionBasicInfoSecti
   setRemark,
 }) => {
   const $ui = useAppUiText();
+  const radio = (value: "daily" | "hourly" | "half_day", label: string) => (
+    <label className="inline-flex items-center gap-2 cursor-pointer text-sm text-foreground">
+      <input
+        type="radio"
+        name="workDuration"
+        value={value}
+        checked={missionFor === value}
+        onChange={() => setMissionFor(value)}
+        className="text-[#0284c7] focus:ring-sky-500"
+      />
+      <span>{label}</span>
+    </label>
+  );
+
   return (
-    <div className="space-y-4 pt-6 border-t border-border">
-      <h2 className="text-xs font-bold text-[#0284c7] uppercase tracking-wider">
+    <div className={SECTION_CARD}>
+      <h2 className={`${SECTION_TITLE} mb-5`}>
         {isWorkingOutside ? $ui("WORKING OUTSIDE INFORMATION") : $ui("BASIC INFORMATION")}
       </h2>
 
-      {/* Work type dropdown */}
-      <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
-        <label className="sm:col-span-2 sm:text-right font-medium text-foreground text-xs">
-          {isWorkingOutside ? $ui("Work Type") : $ui("Mission Type")} <span className="text-rose-500">*</span>
-        </label>
-        <div className="sm:col-span-10">
-          <select
-            value={missionType}
-            onChange={(e) => setMissionType(e.target.value)}
-            className="w-full px-3 py-2 bg-white border border-input rounded-md text-xs focus:outline-none focus:border-sky-500 text-foreground shadow-2xs"
-          >
+      <div className={SECTION_FIELDS}>
+        <FieldRow label={isWorkingOutside ? $ui("Work Type") : $ui("Mission Type")} required>
+          <select value={missionType} onChange={(e) => setMissionType(e.target.value)} className={INPUT}>
             {activeMissionTypes.map((t) => (
               <option key={t.id} value={t.name}>
                 {t.name}
               </option>
             ))}
           </select>
-        </div>
-      </div>
+        </FieldRow>
 
-      {/* Duration (Daily / Hourly / Half Day) */}
-      <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
-        <label className="sm:col-span-2 sm:text-right font-medium text-foreground text-xs">
-          {isWorkingOutside ? $ui("Work Duration") : $ui("Mission For")}
-        </label>
-        <div className="sm:col-span-10 flex items-center gap-6 pt-0.5">
-          <label className="inline-flex items-center gap-2 cursor-pointer text-xs text-foreground">
-            <input
-              type="radio"
-              name="workDuration"
-              value="daily"
-              checked={missionFor === "daily"}
-              onChange={() => setMissionFor("daily")}
-              className="text-[#0284c7] focus:ring-sky-500"
-            />
-            <span>{$ui("Daily")}</span>
-          </label>
-          <label className="inline-flex items-center gap-2 cursor-pointer text-xs text-foreground">
-            <input
-              type="radio"
-              name="workDuration"
-              value="hourly"
-              checked={missionFor === "hourly"}
-              onChange={() => setMissionFor("hourly")}
-              className="text-[#0284c7] focus:ring-sky-500"
-            />
-            <span>{$ui("Hourly")}</span>
-          </label>
-          <label className="inline-flex items-center gap-2 cursor-pointer text-xs text-foreground">
-            <input
-              type="radio"
-              name="workDuration"
-              value="half_day"
-              checked={missionFor === "half_day"}
-              onChange={() => setMissionFor("half_day")}
-              className="text-[#0284c7] focus:ring-sky-500"
-            />
-            <span>{$ui("Half Day")}</span>
-          </label>
-        </div>
-      </div>
+        <FieldRow label={isWorkingOutside ? $ui("Work Duration") : $ui("Mission For")}>
+          <div className="flex flex-wrap items-center gap-6 min-h-[36px]">
+            {radio("daily", $ui("Daily"))}
+            {radio("hourly", $ui("Hourly"))}
+            {radio("half_day", $ui("Half Day"))}
+          </div>
+        </FieldRow>
 
-      {/* Subject */}
-      <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
-        <label className="sm:col-span-2 sm:text-right font-medium text-foreground text-xs">
-          {isWorkingOutside ? $ui("Working Outside Subject") : $ui("Mission Subject")} <span className="text-rose-500">*</span>
-        </label>
-        <div className="sm:col-span-10">
+        <FieldRow label={isWorkingOutside ? $ui("Working Outside Subject") : $ui("Mission Subject")} required>
           <input
             type="text"
             required
             placeholder={isWorkingOutside ? $ui("Working Outside Subject") : $ui("Mission Subject")}
             value={subject}
             onChange={(e) => setSubject(e.target.value)}
-            className="w-full px-3 py-2 bg-white border border-input rounded-md text-xs focus:outline-none focus:border-sky-500 text-foreground shadow-2xs"
+            className={INPUT}
           />
-        </div>
-      </div>
+        </FieldRow>
 
-      {/* From Date */}
-      <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
-        <label className="sm:col-span-2 sm:text-right font-medium text-foreground text-xs">{$ui("From Date")}<span className="text-rose-500">*</span>
-        </label>
-        <div className="sm:col-span-10">
-          <DatePickerDMY
-            value={fromDate}
-            onChange={onFromDateChange}
-          />
-        </div>
-      </div>
+        <FieldRow label={$ui("From Date")} required>
+          <DatePickerDMY value={fromDate} onChange={onFromDateChange} className={`${INPUT} font-medium`} />
+        </FieldRow>
 
-      {/* To Date */}
-      <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
-        <label className="sm:col-span-2 sm:text-right font-medium text-foreground text-xs">{$ui("To Date")}<span className="text-rose-500">*</span>
-        </label>
-        <div className="sm:col-span-10">
-          <DatePickerDMY
-            value={toDate}
-            onChange={onToDateChange}
-          />
-        </div>
-      </div>
+        <FieldRow label={$ui("To Date")} required>
+          <DatePickerDMY value={toDate} onChange={onToDateChange} className={`${INPUT} font-medium`} />
+        </FieldRow>
 
-      {missionFor !== "daily" && (
-        <>
-          {/* From Time */}
-          <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
-            <label className="sm:col-span-2 sm:text-right font-medium text-foreground text-xs">{$ui("From Time")}<span className="text-rose-500">*</span>
-            </label>
-            <div className="sm:col-span-10">
+        {missionFor !== "daily" && (
+          <>
+            <FieldRow label={$ui("From Time")} required>
               <TimeSegmentInput value={fromTime} onChange={setFromTime} />
-            </div>
-          </div>
-
-          {/* To Time */}
-          <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
-            <label className="sm:col-span-2 sm:text-right font-medium text-foreground text-xs">{$ui("To Time")}<span className="text-rose-500">*</span>
-            </label>
-            <div className="sm:col-span-10">
+            </FieldRow>
+            <FieldRow label={$ui("To Time")} required>
               <TimeSegmentInput value={toTime} onChange={setToTime} />
-            </div>
-          </div>
-        </>
-      )}
+            </FieldRow>
+          </>
+        )}
 
-      {/* Total Days */}
-      <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
-        <label className="sm:col-span-2 sm:text-right font-medium text-foreground text-xs">{$ui("Total Days")}</label>
-        <div className="sm:col-span-10">
+        <FieldRow label={$ui("Total Days")}>
           <input
             type="number"
             min={1}
             value={totalDays}
             onChange={(e) => setTotalDays(Math.max(1, parseInt(e.target.value) || 1))}
-            className="w-32 px-3 py-2 bg-white border border-input rounded-md text-xs focus:outline-none focus:border-sky-500 text-foreground shadow-2xs"
+            className={`${INPUT} sm:max-w-[10rem]`}
           />
-        </div>
-      </div>
+        </FieldRow>
 
-      {/* Detail */}
-      <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-start">
-        <label className="sm:col-span-2 sm:text-right font-medium text-foreground text-xs pt-2">{$ui("Detail")}<span className="text-rose-500">*</span>
-        </label>
-        <div className="sm:col-span-10">
+        <FieldRow label={$ui("Detail")} required>
           <textarea
             rows={3}
             required
             placeholder={$ui("Detail")}
             value={detail}
             onChange={(e) => setDetail(e.target.value)}
-            className="w-full px-3 py-2 bg-white border border-input rounded-md text-xs focus:outline-none focus:border-sky-500 text-foreground shadow-2xs resize-y"
+            className={TEXTAREA}
           />
-        </div>
-      </div>
+        </FieldRow>
 
-      {/* Remark */}
-      <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-start">
-        <label className="sm:col-span-2 sm:text-right font-medium text-foreground text-xs pt-2">{$ui("Remark")}</label>
-        <div className="sm:col-span-10">
+        <FieldRow label={$ui("Remark")}>
           <textarea
             rows={3}
             placeholder={$ui("Remark")}
             value={remark}
             onChange={(e) => setRemark(e.target.value)}
-            className="w-full px-3 py-2 bg-white border border-input rounded-md text-xs focus:outline-none focus:border-sky-500 text-foreground shadow-2xs resize-y"
+            className={TEXTAREA}
           />
-        </div>
+        </FieldRow>
       </div>
     </div>
   );
 };
-

@@ -4,6 +4,7 @@ import { SearchableSelect } from '@/components/SearchableSelect';
 import type { AssetBatchAssignment, AssetBatchReturn, AssetHistoryEvent, AssetRecordInfo, Employee, ITAsset } from '../../types';
 import { buildAssignmentRecords, formatRecordDate } from './assignmentRecords';
 import { AssetSelectionDialog } from './AssetSelectionDialog';
+import { formatEmployeeDesignation, formatEmployeePosition } from '@/shared/lib/employeeName';
 
 interface Props {
   mode: 'assign' | 'return'; assets: ITAsset[]; employees: Employee[]; history: AssetHistoryEvent[];
@@ -79,10 +80,10 @@ export function AssetAssignmentForm({ mode, assets, employees, history, initialA
       <fieldset disabled={saving} className="min-w-0 space-y-7">
         <section aria-labelledby="assignment-employee-info" className="space-y-4">
           <h3 id="assignment-employee-info" className={heading}>{$ui('EMPLOYEE INFO')}</h3>
-          <div className={`${row} mx-auto max-w-3xl`}><label htmlFor="assignment-employee" className={label}>{$ui('Employee Name')} <span className="text-destructive">*</span></label><SearchableSelect id="assignment-employee" showClear required value={employeeId} onChange={changeEmployee} placeholder={$ui('Search...')} options={employeeOptions.map(item => ({ value: item.id, label: `${item.last_name} ${item.first_name}`, sublabel: [item.employee_code, item.department].filter(Boolean).join(' · ') }))} /></div>
+          <div className={`${row} mx-auto max-w-3xl`}><label htmlFor="assignment-employee" className={label}>{$ui('Employee Name')} <span className="text-destructive">*</span></label><SearchableSelect id="assignment-employee" showClear required value={employeeId} onChange={changeEmployee} placeholder={$ui('Search...')} options={employeeOptions.map(item => ({ value: item.id, label: `${item.last_name} ${item.first_name}`, sublabel: [item.employee_code, item.department, formatEmployeeDesignation(item)].filter(Boolean).join(' · ') }))} /></div>
           {employee && <div className="flex flex-col gap-6 border border-border p-5 sm:flex-row sm:items-center">
             <div className="flex shrink-0 flex-col items-center gap-2 sm:w-40">{employee.avatar_url ? <img src={employee.avatar_url} alt="" className="h-24 w-24 rounded-full object-cover" /> : <div className="flex h-24 w-24 items-center justify-center rounded-full bg-primary/10 text-2xl text-primary">{name.split(/\s+/).map(word => word[0]).slice(0, 2).join('')}</div>}<span className="rounded bg-muted px-2 py-0.5 text-xs">{$ui(employee.status || 'Assigned')}</span></div>
-            <div className="min-w-0 flex-1"><p className="mb-4 font-medium">{name}</p><dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{[['Employee Code', employee.employee_code], ['Supervisor', employee.line_manager], ['Site', employee.work_locations?.name], ['Designation', employee.position], ['Employee Type', employee.employment_type], ['Contract Type', employee.contract_type], ['Department', employee.department], ['Joining Date', formatRecordDate(employee.join_date || '')]].map(([title, value]) => <div key={title}><dd className="break-words text-sm">{value || '—'}</dd><dt className="mt-1 text-xs text-muted-foreground">{$ui(title!)}</dt></div>)}</dl></div>
+            <div className="min-w-0 flex-1"><p className="mb-4 font-medium">{name}</p><dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{[['Employee Code', employee.employee_code], ['Supervisor', employee.line_manager], ['Site', employee.work_locations?.name], ['Designation', formatEmployeePosition(employee.position || employee.role, employee.employee_level)], ['Employee Type', employee.employment_type], ['Contract Type', employee.contract_type], ['Department', employee.department], ['Joining Date', formatRecordDate(employee.join_date || '')]].map(([title, value]) => <div key={title}><dd className="break-words text-sm">{value || '—'}</dd><dt className="mt-1 text-xs text-muted-foreground">{$ui(title!)}</dt></div>)}</dl></div>
           </div>}
         </section>
         <section aria-labelledby="assignment-info" className="min-w-0 space-y-5">

@@ -2,7 +2,7 @@ import { getUiLocale } from "@/i18n/locale";
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React, { useState, useEffect } from "react";
 import type { EmployeeMovement } from "../types";
-import { formatKhmerFullName } from "@/shared/lib/employeeName";
+import { formatKhmerFullName, formatEmployeePosition } from "@/shared/lib/employeeName";
 import { DetailEmployeeInfo } from "./detail/DetailEmployeeInfo";
 import { DetailContractAndRateItems } from "./detail/DetailContractAndRateItems";
 import { EmployeeMovementCard } from "@/features/employees-hr/employees/components/overview/movements/EmployeeMovementCard";
@@ -80,7 +80,8 @@ export const ViewEmployeeChangeStatusDetail: React.FC<ViewEmployeeChangeStatusDe
   const values = movementDisplayValues(activeMovement, emp);
 
   const employeeCode = (emp as any)?.employee_code || (emp as any)?.candidate_code || (emp as any)?.id?.slice(0, 8) || movement.employee_id?.slice(0, 8) || "-";
-  const designation = values.position || values.role || "-";
+  // Position plus the level recorded on this change status (snapshot only, never today's row).
+  const designation = formatEmployeePosition(values.position || values.role, values.employee_level) || "-";
   const department = (values.department || "-").toUpperCase();
   const supervisorName = displaySupervisorName(values.supervisor || values.line_manager || values.target_reports_to);
   const employmentType = (values.employment_type || "-").toUpperCase();

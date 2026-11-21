@@ -1,5 +1,6 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React from "react";
+import { FieldRow, SECTION_CARD, SECTION_TITLE } from "./createFormStyles";
 
 interface CreateMissionAttachmentSectionProps {
   required?: boolean;
@@ -20,15 +21,12 @@ export const CreateMissionAttachmentSection: React.FC<CreateMissionAttachmentSec
 }) => {
   const $ui = useAppUiText();
   return (
-    <div className={required ? "space-y-4 rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xs" : "space-y-4 pt-6 border-t border-border"}>
-      <h2 className={required ? "mb-5 text-sm font-bold uppercase tracking-wider text-[#0284c7]" : "text-xs font-bold text-[#0284c7] uppercase tracking-wider"}>{$ui("ATTACHMENT INFO")}{required && <span className="text-rose-500">*</span>}
+    <div className={SECTION_CARD}>
+      <h2 className={`${SECTION_TITLE} mb-5`}>{$ui("ATTACHMENT INFO")}{required && <span className="text-rose-500 ml-1">*</span>}
       </h2>
 
-      <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-start">
-        <label className="sm:col-span-2 sm:text-right font-medium text-foreground text-xs pt-2">{$ui("Attachment")}{required && <span className="text-rose-500">*</span>}
-        </label>
-
-        <div className="sm:col-span-10">
+      <FieldRow label={$ui("Attachment")} required={required}>
+        <div>
           <input
             ref={fileInputRef}
             type="file"
@@ -54,17 +52,17 @@ export const CreateMissionAttachmentSection: React.FC<CreateMissionAttachmentSec
               }
             }}
             onClick={() => fileInputRef.current?.click()}
-            className={`border-2 border-dashed rounded-lg p-6 text-center cursor-pointer transition-colors ${
+            className={`border border-dashed rounded-[6px] p-4 text-center cursor-pointer transition-colors ${
               isDragOver
                 ? "border-sky-500 bg-sky-50/50 dark:bg-sky-950/20"
-                : "border-input hover:border-slate-400 bg-muted"
+                : "border-slate-300 dark:border-border hover:border-sky-500 dark:hover:border-sky-400 bg-slate-50 dark:bg-muted/40"
             }`}
           >
             {attachmentFile ? (
-              <div className="flex items-center justify-between p-2 bg-white rounded border border-border max-w-md mx-auto text-xs">
-                <div className="flex items-center gap-2 truncate">
-                  <i className="ri-file-text-line text-lg text-sky-600" />
-                  <span className="font-medium text-foreground truncate">
+              <div className="flex items-center justify-center gap-2 text-sm text-foreground">
+                <div className="flex min-w-0 items-center gap-2">
+                  <i className="ri-file-text-line text-base text-sky-600" />
+                  <span className="font-medium text-foreground truncate max-w-xs">
                     {attachmentFile.name}
                   </span>
                   <span className="text-[11px] text-muted-foreground">
@@ -84,16 +82,15 @@ export const CreateMissionAttachmentSection: React.FC<CreateMissionAttachmentSec
                 </button>
               </div>
             ) : (
-              <div className="space-y-1 select-none">
-                <i className="ri-upload-cloud-2-line text-3xl text-muted-foreground" />
-                <div className="text-xs text-foreground">
-                  <span className="font-semibold text-[#0284c7]">{$ui("Click to upload")}</span>{$ui("or drag and drop")}</div>
-                <p className="text-[11px] text-muted-foreground">{$ui("PDF, DOCX, XLSX, PNG, JPG (max. 10MB)")}</p>
+              <div className="flex flex-wrap items-center justify-center gap-2 text-sm text-muted-foreground select-none">
+                <i className="ri-upload-cloud-2-line text-base text-muted-foreground" />
+                <span>{$ui("Drop file here or")}</span>
+                <span className="text-sky-600 dark:text-sky-400 hover:underline font-medium">{$ui("Browse")}</span>
               </div>
             )}
           </div>
         </div>
-      </div>
+      </FieldRow>
     </div>
   );
 };

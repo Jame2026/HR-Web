@@ -47,3 +47,21 @@ export function formatEmployeePosition(
   if (role.toLowerCase().includes(`(${employeeLevel.toLowerCase()})`)) return role;
   return `${role} (${employeeLevel})`;
 }
+
+/**
+ * Designation for an employee record: position (falling back to role) plus its level,
+ * e.g. "Senior HR & Admin Officer (Senior)". Every employee search result and picker
+ * shows position this way, so the level never disappears depending on which screen the
+ * employee was chosen from.
+ */
+export function formatEmployeeDesignation(
+  emp?: {
+    position?: string | null;
+    role?: string | null;
+    employee_level?: string | null;
+  } | null,
+  fallback = "",
+): string {
+  if (!emp) return fallback;
+  return formatEmployeePosition(emp.position || emp.role, emp.employee_level) || fallback;
+}

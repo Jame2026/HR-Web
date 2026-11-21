@@ -7,7 +7,7 @@ import { useWorkingOutsideData } from "./hooks/useWorkingOutsideData";
 import { fetchAllOutsideWork } from "./services/outsideWorkService";
 import { MissionsFilterBar } from "@/features/missions";
 import { OutsideWorkTableView } from "./components/OutsideWorkTableView";
-import { OutsideWorkDetailModal } from "./components/OutsideWorkDetailModal";
+import { OutsideWorkDetailView } from "./components/OutsideWorkDetailView";
 import CheckInOutModal from "@/features/working-outside/shared/CheckInOutModal";
 import { OutsideWorkActiveBanner, MediaLightboxModal } from "@/features/self-service";
 import { RecordsTableSkeleton } from "@/features/missions";
@@ -57,6 +57,34 @@ export default function WorkingOutsidePage() {
     }
   };
 
+  const checkInOutModal = checkInOutData && (
+    <CheckInOutModal
+      taskId={checkInOutData.task.id}
+      task={checkInOutData.task}
+      mode={checkInOutData.mode}
+      onClose={() => setCheckInOutTask(null)}
+      onDone={handleCheckInOutComplete}
+      showToast={(type, message) => toast(type === "error" ? appUiText("Error") : appUiText("Success"), message, type as any)}
+    />
+  );
+  const lightboxModal = lightbox && <MediaLightboxModal lightbox={lightbox} onClose={() => setLightbox(null)} />;
+
+  // View opens as its own page (like View Mission Detail) instead of a popup.
+  if (selectedRecord) {
+    return (
+      <div className="min-h-screen bg-white font-sans">
+        <OutsideWorkDetailView
+          record={selectedRecord}
+          onBack={() => setSelectedRecord(null)}
+          onCheckOut={(r) => setCheckInOutTask({ task: r, mode: "check_out" })}
+          onOpenLightbox={(url, type) => setLightbox({ url, type })}
+        />
+        {checkInOutModal}
+        {lightboxModal}
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-white p-4 sm:p-6 font-sans space-y-4 max-w-[1600px] mx-auto">
       {activeOutsideRecord && <OutsideWorkActiveBanner activeRecord={activeOutsideRecord} />}
@@ -105,27 +133,8 @@ export default function WorkingOutsidePage() {
         />
       )}
 
-      {selectedRecord && (
-        <OutsideWorkDetailModal
-          record={selectedRecord}
-          onBack={() => setSelectedRecord(null)}
-          onCheckOut={(r) => setCheckInOutTask({ task: r, mode: "check_out" })}
-          onOpenLightbox={(url, type) => setLightbox({ url, type })}
-        />
-      )}
-
-      {checkInOutData && (
-        <CheckInOutModal
-          taskId={checkInOutData.task.id}
-          task={checkInOutData.task}
-          mode={checkInOutData.mode}
-          onClose={() => setCheckInOutTask(null)}
-          onDone={handleCheckInOutComplete}
-          showToast={(type, message) => toast(type === "error" ? appUiText("Error") : appUiText("Success"), message, type as any)}
-        />
-      )}
-
-      {lightbox && <MediaLightboxModal lightbox={lightbox} onClose={() => setLightbox(null)} />}
+      {checkInOutModal}
+      {lightboxModal}
     </div>
   );
 }

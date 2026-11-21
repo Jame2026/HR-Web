@@ -47,6 +47,15 @@ export interface Task {
     display_name?: string;
     full_name?: string;
     employee_code?: string;
+    employee_level?: string | null;
+    bu_full_name?: string | null;
+    join_date?: string | null;
+    start_date?: string | null;
+    site?: string | null;
+    line_manager?: string | null;
+    reports_to?: string | null;
+    head_of_department?: string | null;
+    employment_type?: string | null;
     department?: string | null;
     division?: string | null;
     position?: string | null;

@@ -195,7 +195,14 @@ export function useWorkingOutsideData() {
   }, [filteredRecords]);
 
   const handleDelete = async (m: MissionRecord) => {
-    if (!await confirmAction(appUiText("Are you sure you want to delete \"{{value0}}\"?", { value0: (m.title) }))) return;
+    // Same right-side confirmation card as Change Status deletion.
+    if (!await confirmAction({
+      title: appUiText("Delete this record?"),
+      message: appUiText("Are you sure you want to delete \"{{value0}}\"?", { value0: (m.title) }),
+      confirmLabel: appUiText("Delete"),
+      tone: "danger",
+      placement: "right",
+    })) return;
     try {
       await deleteOutsideWork(m.id);
       toast.success(appUiText("Record deleted successfully."));

@@ -2,7 +2,7 @@ import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React, { useId, type RefObject } from "react";
 import { SALARY_TYPES } from "./types";
 import { SearchableSelect } from "@/components/SearchableSelect";
-import { formatKhmerFullName } from "@/shared/lib/employeeName";
+import { formatKhmerFullName, formatEmployeeDesignation } from "@/shared/lib/employeeName";
 import { HeadOfDivisionDepartmentSelect } from "../HeadOfDivisionDepartmentSelect";
 import { FieldRow } from "./FieldRow";
 
@@ -103,7 +103,7 @@ export const ChangeStatusCompFields: React.FC<Props> = ({
                       className="w-full text-left px-3.5 py-2 text-xs text-foreground hover:bg-accent cursor-pointer flex items-center justify-between"
                     >
                       <span>{fullName}</span>
-                      <span className="text-[10px] text-muted-foreground">{option.role || option.department || ""}</span>
+                      <span className="text-[10px] text-muted-foreground">{formatEmployeeDesignation(option) || option.department || ""}</span>
                     </button>
                   );
                 })}

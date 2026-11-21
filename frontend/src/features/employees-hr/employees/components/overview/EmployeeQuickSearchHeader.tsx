@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom";
 import type { Employee } from "../../types";
 
 import { formatBiometricId } from "@/lib/biometricUtils";
+import { formatEmployeeDesignation } from "@/shared/lib/employeeName";
 import { matchEmployeeSearch } from "../../searchUtils";
 
 interface EmployeeQuickSearchHeaderProps {
@@ -103,7 +104,7 @@ export const EmployeeQuickSearchHeader: React.FC<EmployeeQuickSearchHeaderProps>
                     {emp.kh_name && <span className="text-muted-foreground font-normal">({emp.kh_name})</span>}
                   </div>
                   <div className="text-[11px] text-muted-foreground">
-                    {emp.branches?.name ? $ui("{{value0}} ·", { value0: (emp.branches.name) }) : ""}{emp.role || $ui("Staff")}
+                    {emp.branches?.name ? $ui("{{value0}} ·", { value0: (emp.branches.name) }) : ""}{formatEmployeeDesignation(emp, $ui("Staff"))}
                   </div>
                 </div>
                 <div className="font-mono text-[11px] font-bold text-primary bg-indigo-50 px-2 py-0.5 rounded shrink-0">{$ui("ID:")}{formatBiometricId(emp.biometric_user_id, emp.branches?.name) || emp.biometric_user_id || emp.employee_code || "—"}

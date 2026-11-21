@@ -5,7 +5,7 @@ import { toast } from "@/components/Toast";
 import { useAuth } from "@/features/auth";
 import { usePermissions } from "@/features/auth";
 import type { Employee, ReportEntry } from "../../types";
-import { formatKhmerFullName } from "@/shared/lib/employeeName";
+import { formatKhmerFullName, formatEmployeeDesignation } from "@/shared/lib/employeeName";
 import { updateEmployee } from "@/features/employees-hr/employees/services/employeeService";
 
 interface QuickEditManagerModalProps {
@@ -38,7 +38,7 @@ export const QuickEditManagerModal = memo(function QuickEditManagerModal({
 
   const eligibleManagers = allEmployees.filter(
     (e) => e.id !== employee.id &&
-      (`${e.last_name || ""} ${e.first_name || ""} ${e.role || ""}`.toLowerCase().includes(search.toLowerCase()))
+      (`${e.last_name || ""} ${e.first_name || ""} ${e.role || ""} ${e.position || ""} ${formatEmployeeDesignation(e)}`.toLowerCase().includes(search.toLowerCase()))
   );
 
   const handleSave = async () => {
@@ -120,7 +120,7 @@ export const QuickEditManagerModal = memo(function QuickEditManagerModal({
               <option value="">{$ui("No manager (Reports directly to BU / Executive)")}</option>
               {eligibleManagers.map((e) => (
                 <option key={e.id} value={e.id}>
-                  {formatKhmerFullName(e)} — {e.userRole || e.role || $ui("Manager")} {e.department ? $ui("({{value0}})", { value0: (e.department) }) : ""}
+                  {formatKhmerFullName(e)} — {formatEmployeeDesignation(e) || e.userRole || e.role || $ui("Manager")} {e.department ? $ui("({{value0}})", { value0: (e.department) }) : ""}
                 </option>
               ))}
             </select>

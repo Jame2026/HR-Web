@@ -1,7 +1,6 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
-import { memo, useState, useEffect } from "react";
+import { memo } from "react";
 import type { MissionRecord } from "../types";
-import { api } from "@/shared/lib/apiClient";
 import { formatEmployeePosition } from "@/shared/lib/employeeName";
 
 interface OutsideWorkEmployeeCardProps {
@@ -49,114 +48,77 @@ export const OutsideWorkEmployeeCard = memo(function OutsideWorkEmployeeCard({
   record,
 }: OutsideWorkEmployeeCardProps) {
   const $ui = useAppUiText();
-  const [empData, setEmpData] = useState<any>(record.employees || null);
-
-  useEffect(() => {
-    const targetEmpId = record.assigned_to || record.employees?.id;
-    if (!targetEmpId) return;
-
-    let active = true;
-    api
-      .get<any>(`/employees/${encodeURIComponent(targetEmpId)}`)
-      .then((res) => {
-        if (active && res) {
-          setEmpData((prev: any) => ({ ...(prev || {}), ...res }));
-        }
-      })
-      .catch(() => {
-        /* ignore */
-      });
-
-    return () => {
-      active = false;
-    };
-  }, [record.assigned_to, record.employees?.id]);
-
-  const emp = empData || record.employees;
+  const emp = record.employees;
   const empName = getEmployeeFullName(emp);
   const empInitials = getInitials(emp);
-  const empCode = emp?.employee_code || emp?.biometric_user_id || "—";
+  const empCode = emp?.employee_code || "—";
   const department = emp?.department || "—";
-  const site = emp?.site || emp?.branches?.name || emp?.branches?.location || "—";
+  const site = emp?.site || emp?.branches?.name || "—";
   const position = formatEmployeePosition((emp as any)?.position || emp?.role, (emp as any)?.employee_level) || "—";
-  const businessUnit = emp?.bu_full_name || emp?.branches?.name || "OPS SOLUTIONS CO., LTD";
+  const businessUnit = emp?.bu_full_name || emp?.branches?.name || "—";
   const joiningDate = formatDMY(emp?.join_date || emp?.start_date);
   const division = emp?.division || "—";
-  const supervisor = emp?.supervisor_name || emp?.supervisor || emp?.line_manager || emp?.reports_to || "—";
-  const headOfDepartment = emp?.head_of_department_name || emp?.head_of_department || "—";
-  const employeeType = (emp?.employment_type || "FULL-TIME").toUpperCase();
+  const supervisor = emp?.line_manager || emp?.reports_to || "—";
+  const headOfDepartment = emp?.head_of_department || "—";
+  const employeeType = emp?.employment_type?.replace(/_/g, "-").toUpperCase() || "—";
+
+  const rawStatus = (emp as { status?: string | null } | undefined)?.status;
+  const statusLabel = !rawStatus || rawStatus.toLowerCase() === "active" ? "Employed" : rawStatus;
+
+  // Same three-column arrangement as View Mission Detail → Employee Info.
+  const columns: { label: string; value: string; upper?: boolean }[][] = [
+    [
+      { label: $ui("Employee Code"), value: empCode },
+      { label: $ui("Position"), value: position },
+      { label: $ui("Department"), value: department, upper: true },
+    ],
+    [
+      { label: $ui("Supervisor"), value: supervisor },
+      { label: $ui("Head of Department"), value: headOfDepartment },
+      { label: $ui("Division"), value: division },
+      { label: $ui("Employee Type"), value: employeeType, upper: true },
+    ],
+    [
+      { label: $ui("Site"), value: site },
+      { label: $ui("Business Unit"), value: businessUnit },
+      { label: $ui("Joining Date"), value: joiningDate },
+    ],
+  ];
 
   return (
-    <div className="border border-border rounded-lg bg-white p-4 sm:p-5 shadow-2xs">
-      <div className="flex flex-col sm:flex-row items-center sm:items-start gap-4 sm:gap-6">
-        <div className="flex flex-col items-center shrink-0">
-          <div className="w-32 h-32 sm:w-40 sm:h-40 rounded-full overflow-hidden border border-border bg-muted flex items-center justify-center shadow-xs">
-            {emp?.avatar_url ? (
-              <img src={emp.avatar_url} alt={empName} className="w-full h-full object-cover object-top" />
-            ) : (
-              <span className="text-2xl sm:text-3xl font-bold text-foreground">{empInitials}</span>
-            )}
+    <div className="space-y-3">
+      <h2 className="text-xs font-bold text-[#0284c7] uppercase tracking-wider">{$ui("EMPLOYEE INFO")}</h2>
+      <div className="border border-border rounded-sm p-6 sm:p-7 bg-white shadow-2xs">
+        <div className="flex flex-col md:flex-row items-center md:items-start gap-8 sm:gap-12">
+          <div className="flex flex-col items-center shrink-0 w-36 sm:w-44">
+            <div className="w-32 h-32 sm:w-40 sm:h-40 rounded-full overflow-hidden border border-border bg-muted flex items-center justify-center">
+              {emp?.avatar_url ? (
+                <img src={emp.avatar_url} alt={empName} className="w-full h-full object-cover object-top" />
+              ) : (
+                <span className="text-2xl font-bold text-muted-foreground">{empInitials}</span>
+              )}
+            </div>
+            <div className="mt-3 px-3 py-0.5 bg-[#e6f9f0] dark:bg-emerald-950/40 text-[#10b981] dark:text-emerald-400 text-[11px] font-semibold rounded-xs shadow-2xs">
+              {$ui(statusLabel)}
+            </div>
           </div>
-          <span className="mt-2.5 px-3 py-0.5 rounded bg-[#10b981] text-white text-[10px] font-bold tracking-wide shadow-2xs">{$ui("Employed")}</span>
-        </div>
 
-        <div className="flex-1 min-w-0 w-full text-left">
-          <h4 className="text-sm sm:text-base font-bold text-foreground mb-3">
-            {empName}
-          </h4>
-
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-y-3.5 gap-x-6 text-xs">
-            {/* Column 1: Code, Position, Division */}
-            <div className="space-y-3">
-              <div>
-                <div className="font-semibold text-foreground">{empCode}</div>
-                <div className="text-[11px] text-muted-foreground font-normal">{$ui("Employee Code")}</div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 flex-1 min-w-0 w-full text-xs">
+            {columns.map((column, colIdx) => (
+              <div key={colIdx} className={colIdx === 0 ? "space-y-4 min-w-0" : "space-y-4 min-w-0 md:pt-7"}>
+                {colIdx === 0 && (
+                  <h3 className="text-base sm:text-lg font-bold text-foreground leading-tight break-words">{empName}</h3>
+                )}
+                {column.map((field) => (
+                  <div key={field.label} className="min-w-0">
+                    <p className={`font-semibold text-foreground text-xs break-words${field.upper ? " uppercase leading-relaxed" : ""}`}>
+                      {field.value}
+                    </p>
+                    <p className="text-[11px] text-muted-foreground mt-0.5 font-normal">{field.label}</p>
+                  </div>
+                ))}
               </div>
-              <div>
-                <div className="font-semibold text-foreground">{position}</div>
-                <div className="text-[11px] text-muted-foreground font-normal">{$ui("Position")}</div>
-              </div>
-              <div>
-                <div className="font-semibold text-foreground">{division}</div>
-                <div className="text-[11px] text-muted-foreground font-normal">{$ui("Division")}</div>
-              </div>
-            </div>
-
-            {/* Column 2: Department, BU, Supervisor, Head of Department */}
-            <div className="space-y-3">
-              <div>
-                <div className="font-semibold text-foreground">{department}</div>
-                <div className="text-[11px] text-muted-foreground font-normal">{$ui("Department")}</div>
-              </div>
-              <div>
-                <div className="font-semibold text-foreground">{businessUnit}</div>
-                <div className="text-[11px] text-muted-foreground font-normal">{$ui("Business Unit")}</div>
-              </div>
-              <div>
-                <div className="font-semibold text-foreground">{supervisor}</div>
-                <div className="text-[11px] text-muted-foreground font-normal">{$ui("Supervisor")}</div>
-              </div>
-              <div>
-                <div className="font-semibold text-foreground">{headOfDepartment}</div>
-                <div className="text-[11px] text-muted-foreground font-normal">{$ui("Head of Department")}</div>
-              </div>
-            </div>
-
-            {/* Column 3: Site, Joining Date, Employee Type */}
-            <div className="space-y-3">
-              <div>
-                <div className="font-semibold text-foreground">{site}</div>
-                <div className="text-[11px] text-muted-foreground font-normal">{$ui("Site")}</div>
-              </div>
-              <div>
-                <div className="font-semibold text-foreground">{joiningDate}</div>
-                <div className="text-[11px] text-muted-foreground font-normal">{$ui("Joining Date")}</div>
-              </div>
-              <div>
-                <div className="font-semibold text-foreground uppercase">{employeeType}</div>
-                <div className="text-[11px] text-muted-foreground font-normal">{$ui("Employee Type")}</div>
-              </div>
-            </div>
+            ))}
           </div>
         </div>
       </div>

@@ -1,7 +1,7 @@
 /* eslint-disable react-refresh/only-export-components */
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { useState, useEffect, useRef } from "react";
-import { formatKhmerFullName } from "@/shared/lib/employeeName";
+import { formatKhmerFullName, formatEmployeeDesignation } from "@/shared/lib/employeeName";
 
 export interface SearchableEmployee {
   id: string;
@@ -11,6 +11,8 @@ export interface SearchableEmployee {
   full_name?: string | null;
   department?: string;
   role?: string;
+  position?: string | null;
+  employee_level?: string | null;
   avatar_url?: string | null;
   branch_id?: string | null;
   branch_name?: string | null;
@@ -32,6 +34,11 @@ interface Props {
 export function getSearchableEmployeeDisplayName(e?: SearchableEmployee | null): string {
   if (!e) return "";
   return e.display_name?.trim() || e.full_name?.trim() || formatKhmerFullName(e) || "Employee";
+}
+
+/** Position with its level, e.g. "Senior HR & Admin Officer (Senior)", for the option sublabel. */
+export function getSearchableEmployeeDesignation(e?: SearchableEmployee | null): string {
+  return formatEmployeeDesignation(e) || e?.app_role?.trim() || "";
 }
 
 export function getSearchableEmployeeInitials(e?: SearchableEmployee | null): string {
@@ -69,7 +76,7 @@ export default function EmployeeSearchSelect({
     if (!q) return true;
     const name = getSearchableEmployeeDisplayName(e).toLowerCase();
     const raw = `${e.last_name || ""} ${e.first_name || ""}`.toLowerCase();
-    return `${name} ${raw} ${e.employee_id || ""} ${e.department || ""} ${e.role || ""} ${e.app_role || ""} ${e.branch_name || ""}`.toLowerCase().includes(q);
+    return `${name} ${raw} ${e.employee_id || ""} ${e.department || ""} ${e.role || ""} ${e.position || ""} ${e.employee_level || ""} ${getSearchableEmployeeDesignation(e)} ${e.app_role || ""} ${e.branch_name || ""}`.toLowerCase().includes(q);
   });
 
   // Close when clicking anywhere outside the combobox.
@@ -174,12 +181,8 @@ export default function EmployeeSearchSelect({
                         )}
                       </div>
                     </div>
-                    <span className="block text-[11px] text-muted-foreground truncate">
-                      {emp.department}{
-                        (emp.app_role && /manager|admin|director|head|lead|ceo|supervisor/i.test(emp.app_role))
-                          ? $ui("Ã‚ - {{value0}}", { value0: (emp.app_role) })
-                          : (emp.role ? $ui("Ã‚ - {{value0}}", { value0: (emp.role) }) : "")
-                      }
+                    <span className="block text-[11px] text-muted-foreground truncate" title={[emp.department, getSearchableEmployeeDesignation(emp)].filter(Boolean).join(" · ")}>
+                      {[emp.department, getSearchableEmployeeDesignation(emp)].filter(Boolean).join(" · ")}
                     </span>
                   </span>
                   {isSelected && <i className="ri-check-line text-primary text-sm shrink-0" />}

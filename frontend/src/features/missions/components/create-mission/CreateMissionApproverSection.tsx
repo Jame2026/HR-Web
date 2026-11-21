@@ -1,5 +1,6 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React from "react";
+import { SECTION_CARD, SECTION_TITLE } from "./createFormStyles";
 
 interface CreateMissionApproverSectionProps {
   supervisorAvatarUrl?: string;
@@ -24,10 +25,10 @@ export const CreateMissionApproverSection: React.FC<CreateMissionApproverSection
 }) => {
   const $ui = useAppUiText();
   return (
-    <div className="space-y-3 pt-6 border-t border-border">
-      <h3 className="text-xs font-bold text-[#0284c7] uppercase tracking-wider">{$ui("APPROVER INFORMATION")}</h3>
+    <div className={SECTION_CARD}>
+      <h3 className={`${SECTION_TITLE} mb-5`}>{$ui("APPROVER INFORMATION")}</h3>
 
-      <div className="border border-border rounded-md overflow-hidden text-xs">
+      <div className="border border-border rounded-md overflow-x-auto text-xs">
         <table className="w-full text-left border-collapse">
           <thead className="bg-muted text-foreground font-semibold border-b border-border select-none">
             <tr>

@@ -257,9 +257,14 @@ export function useMissionsData() {
   const handleDeleteMission = useCallback(
     async (mission: MissionRecord) => {
       const empName = (mission.employees as any)?.first_name || "this employee";
-      const confirmed = await confirmAction(
-        appUiText("Are you sure you want to delete this mission for {{value0}}? This action cannot be undone.", { value0: (empName) })
-      );
+      // Same right-side confirmation card as Change Status deletion.
+      const confirmed = await confirmAction({
+        title: appUiText("Delete this record?"),
+        message: appUiText("Are you sure you want to delete this mission for {{value0}}? This action cannot be undone.", { value0: (empName) }),
+        confirmLabel: appUiText("Delete"),
+        tone: "danger",
+        placement: "right",
+      });
       if (!confirmed) return;
 
       try {

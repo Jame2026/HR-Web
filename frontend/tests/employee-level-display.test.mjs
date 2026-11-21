@@ -17,7 +17,7 @@ function loadEmployeeName() {
   return exports;
 }
 
-const { formatEmployeePosition } = loadEmployeeName();
+const { formatEmployeePosition, formatEmployeeDesignation } = loadEmployeeName();
 
 test("formatEmployeePosition appends the level like the movement card", () => {
   assert.equal(formatEmployeePosition("Senior HR & Admin Officer", "Senior"), "Senior HR & Admin Officer (Senior)");
@@ -31,6 +31,19 @@ test("formatEmployeePosition appends the level like the movement card", () => {
   assert.equal(formatEmployeePosition(null, "Senior"), "");
   assert.equal(formatEmployeePosition(undefined, "Senior"), "");
   assert.equal(formatEmployeePosition("   ", "Senior"), "");
+});
+
+test("formatEmployeeDesignation prefers position, falls back to role, and keeps the level", () => {
+  assert.equal(
+    formatEmployeeDesignation({ position: "Senior HR & Admin Officer", employee_level: "Senior" }),
+    "Senior HR & Admin Officer (Senior)",
+  );
+  // Missing position falls back to the role, still with its level.
+  assert.equal(formatEmployeeDesignation({ role: "HR Officer", employee_level: "Junior" }), "HR Officer (Junior)");
+  assert.equal(formatEmployeeDesignation({ position: "HR Officer", role: "ignored" }), "HR Officer");
+  // Nothing to show returns the caller's fallback, never "undefined" or "(null)".
+  assert.equal(formatEmployeeDesignation({}, "Staff"), "Staff");
+  assert.equal(formatEmployeeDesignation(null, "Staff"), "Staff");
 });
 
 test("every employee picker and card renders position through the shared helper", () => {
@@ -54,10 +67,25 @@ test("every employee picker and card renders position through the shared helper"
     "Schedule template picker": "features/attendance-scheduling/schedule-templates/TemplateAddEmployeeModal.tsx",
     "Shift assign card": "features/attendance-scheduling/shifts/components/modals/AssignStaffCard.tsx",
     "Benefits batch enroll": "features/payroll-finance/benefits/components/BatchEnrollModal.tsx",
+    // Shared employee search & select surfaces, used across leave, payroll, shifts,
+    // missions, performance, recruitment and documents.
+    "Shared employee search select": "features/employees-hr/components/EmployeeSearchSelect.tsx",
+    "Topbar global search": "components/layout/topbar/useGlobalSearch.ts",
+    "Employees quick search": "features/employees-hr/employees/components/overview/EmployeeQuickSearchHeader.tsx",
+    "Mission add employees": "features/missions/components/create-mission/AddOtherEmployeesModal.tsx",
+    "Mission employee picker": "features/missions/components/create-mission/CreateMissionEmployeeSection.tsx",
+    "Time request employee picker": "features/attendance-scheduling/attendance-logs/components/time-requests/TimeRequestFormEmployee.tsx",
+    "Asset assignment employee picker": "features/it-assets-tools/it/components/assignments/AssetAssignmentForm.tsx",
+    "Add employee supervisor picker": "features/employees-hr/employees/components/add-employee/org/OrgLeadershipFields.tsx",
+    "Hiring terms manager picker": "features/employees-hr/employees/components/add-employee/terms/TermsReportingFields.tsx",
+    "Profile org hierarchy picker": "features/employees-hr/employees/components/profile/basic-info/ProfileOrgHierarchyFields.tsx",
+    "Quick edit manager picker": "features/employees-hr/employees/components/profile/QuickEditManagerModal.tsx",
+    "Change status supervisor picker": "features/employees-hr/employees/components/change-status/ChangeStatusCompFields.tsx",
+    "Leave/mission employee details card": "features/leave-holidays/leave/components/form/LeaveEmployeeDetailsCard.tsx",
   };
   for (const [name, path] of Object.entries(sites)) {
     const source = read(path);
-    assert.match(source, /formatEmployeePosition/, `${name} must format position with the employee level`);
+    assert.match(source, /formatEmployee(Position|Designation)/, `${name} must format position with the employee level`);
   }
 });
 
@@ -67,16 +95,26 @@ test("employee types expose employee_level so the helper has data to read", () =
     "features/attendance-scheduling/attendance-logs/types.ts",
     "features/employees-hr/warnings/types.ts",
     "features/recruitment-onboarding/offboarding/exits/types.ts",
+    "features/attendance-scheduling/shifts/types.ts",
+    "features/attendance-scheduling/monthly-schedule/CellLeaveEmployeeCard.tsx",
+    "features/it-assets-tools/it/types.ts",
+    "features/employees-hr/employees/components/add-employee/types.ts",
+    "features/employees-hr/employees/types.ts",
+    "features/employees-hr/components/EmployeeSearchSelect.tsx",
   ]) {
     assert.match(read(path), /employee_level\??:/, `${path} must declare employee_level`);
   }
 });
 
-test("the movements table keeps its dedicated Employee Level column (no duplication)", () => {
+test("change status rows and detail show the position with its level", () => {
   const row = read("features/employees-hr/status-changes/components/MovementsTableRow.tsx");
   const header = read("features/employees-hr/status-changes/components/MovementsTableView.tsx");
+  const detail = read("features/employees-hr/status-changes/components/ViewEmployeeChangeStatusDetail.tsx");
+  // The dedicated Employee Level column stays (the import/export template maps it),
+  // and the Position cell now reads "Senior HR & Admin Officer (Senior)" too.
   assert.match(header, /\$ui\("Employee Level"\)/);
   assert.match(row, /const employeeLevel =/);
-  // Its position cell stays plain so the separate level column isn't repeated.
-  assert.doesNotMatch(row, /formatEmployeePosition/);
+  assert.match(row, /formatEmployeePosition\(rawPosition/);
+  // The detail view formats the snapshot's own position + level, never today's employee row.
+  assert.match(detail, /formatEmployeePosition\(values\.position \|\| values\.role, values\.employee_level\)/);
 });
