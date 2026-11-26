@@ -19,7 +19,7 @@ export const InventorySettingsTable = memo(function InventorySettingsTable({
   onDelete,
 }: InventorySettingsTableProps) {
   const $ui = useAppUiText();
-  const nameColumnTitle = activeTab === "locations" ? "Location Name" : "Condition Name";
+  const nameColumnTitle = activeTab === "locations" ? "Location Name" : activeTab === "purposes" ? "Name" : "Condition Name";
 
   return (
     <div className="asset-table-panel overflow-x-auto bg-white border border-border rounded-sm shadow-none">

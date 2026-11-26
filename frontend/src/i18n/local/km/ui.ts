@@ -1,4 +1,5 @@
 export default {
+  "ui.Add Use For": "បន្ថែមគោលបំណងប្រើប្រាស់",
   "ui.Assets assigned to you": "ទ្រព្យសម្បត្តិដែលបានប្រគល់ឱ្យអ្នក",
   "ui.View only": "មើលតែប៉ុណ្ណោះ",
   "ui.Unable to load your assets.": "មិនអាចផ្ទុកទ្រព្យសម្បត្តិរបស់អ្នកបានទេ។",

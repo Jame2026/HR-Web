@@ -5,14 +5,14 @@ import type { ITAsset } from "../../../types";
 import { type AssetCategoryCardConfig } from "../../../constants";
 import type { AssetCategoryFormData } from "../CreateAssetCategoryModal";
 import type { CategoryCardWithMetrics } from "./AssetCategoryCardItem";
-import type { SubTabType } from "../types";
+import type { SubTabType, AssetTaggingUpdate } from "../types";
 import { categoryMetrics } from './categoryMetrics';
 import { assetCategoryId } from './assetCategoryMembership';
 
 interface UseAssetCategoriesProps {
   assets: ITAsset[];
   categoriesList: AssetCategoryCardConfig[];
-  onSaveCategories: (categories: AssetCategoryCardConfig[]) => Promise<boolean>;
+  onSaveCategories: (categories: AssetCategoryCardConfig[], tagging?: AssetTaggingUpdate) => Promise<boolean>;
   canManage: boolean;
 }
 
@@ -34,9 +34,9 @@ export function useAssetCategories({ assets, categoriesList, onSaveCategories, c
   const [showCategoryModal, setShowCategoryModal] = useState(false);
   const [editingCategory, setEditingCategory] = useState<AssetCategoryCardConfig | null>(null);
 
-  const saveCategories = async (newList: AssetCategoryCardConfig[]) => {
+  const saveCategories = async (newList: AssetCategoryCardConfig[], tagging?: AssetTaggingUpdate) => {
     if (!canManage) return false;
-    return onSaveCategories(newList);
+    return onSaveCategories(newList, tagging);
   };
 
   const handleCreateOrUpdateCategory = async (data: AssetCategoryFormData) => {

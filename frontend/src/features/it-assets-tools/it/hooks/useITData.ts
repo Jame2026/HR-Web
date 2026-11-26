@@ -5,6 +5,7 @@ import type { ITAsset, ITTicket, Employee, Branch, AssetHistoryEvent } from "../
 
 import { STANDARD_ASSET_CATEGORIES, type AssetCategoryCardConfig } from "../constants";
 import { toast } from "@/components/Toast";
+import type { AssetTaggingUpdate } from "../components/categories/types";
 
 interface ITManagementDataResponse {
   assets: ITAsset[];
@@ -83,7 +84,7 @@ export function useITData() {
     return () => window.clearInterval(refreshTimer);
   }, [loadData]);
 
-  const saveCategories = useCallback(async (next: AssetCategoryCardConfig[]) => {
+  const saveCategories = useCallback(async (next: AssetCategoryCardConfig[], tagging?: AssetTaggingUpdate) => {
     if (!targetBranch || isPartnerBranchBlocked || categorySaving.current.has(targetBranch)) return false;
     categorySaving.current.add(targetBranch);
     categoryRevision.current++;
@@ -99,7 +100,7 @@ export function useITData() {
         setCategoryVersion(version);
       }
       const saved = await api.put<{ categories: AssetCategoryCardConfig[]; version: string }>("/it/assets/categories", {
-        branch_id: targetBranch, version, categories: next,
+        branch_id: targetBranch, version, categories: next, ...(tagging ? { tagging } : {}),
       });
       if (scope.current !== targetBranch) return false;
       setCategories(saved.categories);

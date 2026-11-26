@@ -4,6 +4,7 @@ import React, { useState, useEffect, memo } from "react";
 import { Dialog, DialogContent, DialogTitle } from "@/shared/components/ui/dialog";
 import type { ITAsset, AssetFormState, Employee, Branch } from "../../types";
 import { useAssetFormOptions } from "../../hooks/useAssetFormOptions";
+import { useAssetTagPreview } from "../../hooks/useAssetTagPreview";
 import { uploadFileToS3 } from "@/lib/s3-storage";
 import { toast } from "@/components/Toast";
 import { AssetModalFormFields } from "./AssetModalFormFields";
@@ -11,6 +12,7 @@ import { AssetModalAttachmentSection } from "./AssetModalAttachmentSection";
 
 import { STANDARD_ASSET_CATEGORIES, type AssetCategoryCardConfig } from "../../constants";
 import { api } from "@/shared/lib/apiClient";
+import { assetCategoryId } from "../categories/tab/assetCategoryMembership";
 
 interface AssetModalProps {
   categories: AssetCategoryCardConfig[];
@@ -48,7 +50,8 @@ export const AssetModal = memo(function AssetModal({
   const [categoryReload, setCategoryReload] = useState(0);
   const selectedBranchId = assetForm.branch_id || activeBranchId ||
     (activeBranchName ? branches.find(branch => branch.name === activeBranchName)?.id : branches[0]?.id) || "";
-  const { conditions, workSites, loading: loadingOptions, error: optionsError, refresh } = useAssetFormOptions(isOpen, selectedBranchId);
+  const { conditions, purposes, workSites, loading: loadingOptions, error: optionsError, refresh } = useAssetFormOptions(isOpen, selectedBranchId);
+  const tagPreview = useAssetTagPreview(isOpen, selectedBranchId, assetForm.category, !!editingAsset);
   const foreignBranch = selectedBranchId !== activeBranchId;
   useEffect(() => {
     let cancelled = false;
@@ -62,6 +65,12 @@ export const AssetModal = memo(function AssetModal({
   }, [isOpen, foreignBranch, selectedBranchId, categoryReload]);
   const currentCategories = foreignBranch ? branchCategories?.branchId === selectedBranchId ? branchCategories.categories : [] : categories;
   const loadingCategories = foreignBranch && branchCategories?.branchId !== selectedBranchId;
+
+  useEffect(() => {
+    if (!isOpen || loadingCategories || !assetForm.category) return;
+    const category = currentCategories.find(item => item.id === assetCategoryId({ category: assetForm.category, type: assetForm.type }, currentCategories));
+    if (category && assetForm.type !== category.subType) setAssetForm(previous => ({ ...previous, type: category.subType }));
+  }, [isOpen, loadingCategories, currentCategories, assetForm.category, assetForm.type, setAssetForm]);
 
   useEffect(() => {
     if (isOpen && !assetForm.branch_id && selectedBranchId) {
@@ -122,11 +131,11 @@ export const AssetModal = memo(function AssetModal({
         <form onSubmit={onSubmit} className="asset-dialog-form">
           <div className="asset-dialog-body">
           <fieldset disabled={saving || uploadingPhoto} className="asset-inventory-fieldset">
-            {(optionsError || categoryError) && (
+            {(optionsError || categoryError || tagPreview.error) && (
               <p role="alert" className="mb-3 text-xs text-destructive">
                 {$ui("Failed to load asset options. Refresh to try again.")}
                 {" "}
-                <button type="button" onClick={() => { void refresh(); setCategoryReload(value => value + 1); }} className="underline">{$ui("Retry")}</button>
+                <button type="button" onClick={() => { void refresh(); tagPreview.refresh(); setCategoryReload(value => value + 1); }} className="underline">{$ui("Retry")}</button>
               </p>
             )}
             <AssetModalFormFields
@@ -135,6 +144,8 @@ export const AssetModal = memo(function AssetModal({
               setAssetForm={setAssetForm}
               branches={branches}
               conditions={conditions}
+              purposes={purposes}
+              existingPurpose={editingAsset?.branch_id === selectedBranchId ? editingAsset.use_for ?? undefined : undefined}
               existingCondition={editingAsset?.branch_id === selectedBranchId ? editingAsset.condition : undefined}
               existingSite={editingAsset?.branch_id === selectedBranchId ? editingAsset.site ?? undefined : undefined}
               workSites={workSites}
@@ -143,6 +154,7 @@ export const AssetModal = memo(function AssetModal({
               refreshingSites={loadingOptions}
               branchLocked={!!editingAsset?.employee_id}
               editing={!!editingAsset}
+              automaticTag={tagPreview.auto ? (editingAsset?.asset_tag || tagPreview.tag) : undefined}
             />
 
             <details className="asset-inventory-additional">
@@ -201,7 +213,7 @@ export const AssetModal = memo(function AssetModal({
           <div className="asset-dialog-footer">
             <button
               type="submit"
-              disabled={saving || uploadingPhoto || loadingOptions || loadingCategories || categoryError || !!optionsError || !selectedBranchId}
+              disabled={saving || uploadingPhoto || loadingOptions || loadingCategories || categoryError || !!optionsError || tagPreview.loading || tagPreview.error || !selectedBranchId}
               className="px-4 py-1.5 rounded bg-primary hover:bg-primary/90 text-white text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer transition-colors shadow-none disabled:opacity-50"
             >
               {saving ? (

@@ -30,13 +30,18 @@ export interface AssetCategoryType {
   status: "Active" | "Inactive";
 }
 
+export interface AssetTaggingUpdate {
+  version: string | null;
+  settings: Omit<AssetSettingData, 'categoryTags'>;
+}
+
 export type SubTabType = "category" | "setting";
 
 import type { AssetCategoryCardConfig } from "../../constants";
 
 export interface AssetCategoriesTabContentProps {
   categories: AssetCategoryCardConfig[];
-  onSaveCategories: (categories: AssetCategoryCardConfig[]) => Promise<boolean>;
+  onSaveCategories: (categories: AssetCategoryCardConfig[], tagging?: AssetTaggingUpdate) => Promise<boolean>;
   assets: ITAsset[];
   canManage: boolean;
   onSelectCategory: (categoryName: string) => void;

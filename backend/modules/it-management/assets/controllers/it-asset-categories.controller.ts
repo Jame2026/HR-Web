@@ -7,6 +7,7 @@ import { requireAssetManagement } from '../services/it-asset-access.js';
 import { canAccessRecord } from '../../../../services/module-access-policy.js';
 import { ConflictError, ForbiddenError, ValidationError } from '../../../../utils/http-error.js';
 import { assetCategoryId } from '../services/asset-category-membership.js';
+import { readTaggingSettings, taggingSettingsKey, taggingSettingsSchema } from '../services/asset-tagging.js';
 
 const category = z.object({
   id: z.string().min(1).max(100), name: z.string().trim().min(1).max(255), subType: z.string().max(255),
@@ -20,6 +21,7 @@ const category = z.object({
 }).strict();
 const writeSchema = z.object({
   branch_id: z.uuid(), version: z.string().nullable(), categories: z.array(category).max(500),
+  tagging: z.object({ version: z.string().nullable(), settings: taggingSettingsSchema }).strict().optional(),
 }).strict().refine(input => new Set(input.categories.map(item => item.id)).size === input.categories.length &&
   new Set(input.categories.map(item => item.name.toLowerCase())).size === input.categories.length,
 { message: 'Category names and IDs must be unique' });
@@ -39,6 +41,13 @@ export async function assetCategories(req: Request, res: Response, next: NextFun
       const config = current?.value ? JSON.parse(current.value) : { version: null, categories: null };
       if (!('categories' in input)) return config;
       if (config.version !== input.version) throw new ConflictError('Categories changed. Reload before saving');
+      if (input.tagging) {
+        const tagging = await readTaggingSettings(tx, branchId);
+        if (tagging.version !== input.tagging.version) throw new ConflictError('Asset settings changed. Reload before saving');
+        const taggingKey = taggingSettingsKey(branchId);
+        const taggingValue = JSON.stringify({ version: randomUUID(), settings: input.tagging.settings });
+        await tx.system_settings.upsert({ where: { key: taggingKey }, create: { key: taggingKey, value: taggingValue, type: 'json' }, update: { value: taggingValue, updated_at: new Date() } });
+      }
       const previous = (config.categories ?? []) as Array<{ id: string; name: string }>;
       const assets = await tx.it_assets.findMany({ where: { branch_id: branchId }, select: { id: true, category: true, type: true, deleted_at: true } });
       // Match by stable category ID and snapshot asset IDs before renaming, including name swaps.

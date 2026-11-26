@@ -5,6 +5,8 @@ import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '.
 import { effectiveRecordDate, resolveAssetRecord } from './asset-record-state.js';
 import { applyAssetCategoryPolicy, assetCategoriesFor, categoryFlag } from './asset-category-policy.js';
 import { assetCategoryId } from './asset-category-membership.js';
+import { nextAssetTag, readTaggingSettings } from './asset-tagging.js';
+import { validateAssetPurpose } from './asset-purpose-policy.js';
 
 type Tx = Prisma.TransactionClient;
 type Input = Record<string, unknown>;
@@ -221,6 +223,8 @@ export class ItAssetService {
   async create(data: Input, actor: string) {
     return prisma.$transaction(async tx => {
       if (!data.branch_id && data.employee_id) data = { ...data, branch_id: (await this.employee(tx, data.employee_id as string, null)).branch_id };
+      const tagging = data.branch_id ? await readTaggingSettings(tx, data.branch_id as string) : null;
+      if (tagging?.version && tagging.settings.taggingMode === 'Auto') data = { ...data, asset_tag: null };
       const quantity = Number(data.quantity ?? 1);
       if (quantity > 1 && data.asset_tag) throw new ValidationError('Leave Asset Tag ID blank for bulk creation; each unit receives its own tag');
       const policy = await applyAssetCategoryPolicy(tx, data);
@@ -249,15 +253,20 @@ export class ItAssetService {
     }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable, timeout: 30000 });
   }
   private async createInTransaction(tx: Tx, data: Input, actor: string) {
+      const tagging = data.branch_id ? await readTaggingSettings(tx, data.branch_id as string) : null;
+      if (tagging?.version && tagging.settings.taggingMode === 'Auto') data = { ...data, asset_tag: null };
       const policy = await applyAssetCategoryPolicy(tx, data);
       data = { ...policy.data };
       delete data.quantity;
+      await validateAssetPurpose(tx, data);
       this.validateWarranty(data);
       const employeeId = data.employee_id as string | null | undefined;
       const employee = employeeId ? await this.employee(tx, employeeId, data.branch_id as string | null) : null;
       const status = data.status ?? (employeeId ? 'active' : 'inventory');
       if ((employeeId && status !== 'active') || (!employeeId && status === 'active')) throw new ValidationError('Active assets must have an assigned employee');
-      const asset = await tx.it_assets.create({ data: this.normalize({ ...data, employee_id: employeeId ?? null, status, asset_tag: policy.tagging ? (data.asset_tag as string | undefined)?.trim() || `AST-${randomUUID()}` : null, branch_id: data.branch_id ?? employee?.branch_id ?? null }) as Prisma.it_assetsUncheckedCreateInput });
+      const branchId = (data.branch_id ?? employee?.branch_id ?? null) as string | null;
+      const tag = policy.tagging ? (data.asset_tag as string | undefined)?.trim() || (branchId ? await nextAssetTag(tx, branchId, String(data.category || ''), true) : `AST-${randomUUID()}`) : null;
+      const asset = await tx.it_assets.create({ data: this.normalize({ ...data, employee_id: employeeId ?? null, status, asset_tag: tag, branch_id: branchId }) as Prisma.it_assetsUncheckedCreateInput });
       await this.event(tx, asset, 'Created', actor);
       if (employeeId) await this.event(tx, asset, 'Assigned', actor);
       return asset;
@@ -268,6 +277,13 @@ export class ItAssetService {
   private async updateInTransaction(tx: Tx, id: string, data: Input, actor: string, expectedBranchId: string | null, returnOnly = false, expectedEmployeeId?: string, record: AssetRecordInfo = {}, inventoryOnly = false) {
       const existing = await tx.it_assets.findFirst({ where: { id, deleted_at: null } });
       if (!existing) throw new NotFoundError('IT asset not found');
+      await validateAssetPurpose(tx, data, existing);
+      const tagBranchId = (Object.hasOwn(data, 'branch_id') ? data.branch_id : existing.branch_id) as string | null;
+      const tagging = tagBranchId ? await readTaggingSettings(tx, tagBranchId) : null;
+      if (tagging?.version && tagging.settings.taggingMode === 'Auto' && Object.hasOwn(data, 'asset_tag')) {
+        if (String(data.asset_tag ?? '').trim() !== String(existing.asset_tag ?? '').trim()) throw new ValidationError('Asset Tag ID cannot be changed in Auto mode');
+        delete data.asset_tag;
+      }
       this.validateWarranty({ ...existing, ...data });
       if (Object.hasOwn(data, 'quantity') && data.quantity !== 1) throw new ValidationError('Add new units through Create Asset Inventory');
       // Lifecycle-only actions must continue to work for legacy assets after policy changes.

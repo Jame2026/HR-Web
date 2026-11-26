@@ -1,4 +1,4 @@
-export type SettingsTabType = "locations" | "conditions";
+export type SettingsTabType = "locations" | "conditions" | "purposes";
 
 export interface AssetInventorySettingsProps {
   onBack: () => void;

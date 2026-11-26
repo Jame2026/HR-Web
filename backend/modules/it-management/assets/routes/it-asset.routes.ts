@@ -3,6 +3,8 @@ import { authenticate } from '../../../../shared/middleware/auth.middleware.js';
 import { validateBody } from '../../../../middleware/validation.middleware.js';
 import { itAssetController } from '../controllers/it-asset.controller.js';
 import { itAssetSchema } from '../../validators/it-asset.validator.js';
+import { assetTagging } from '../controllers/it-asset-tagging.controller.js';
+import { assetPurposes } from '../controllers/it-asset-purposes.controller.js';
 
 import { assetCategories } from '../controllers/it-asset-categories.controller.js';
 import { assetConditions } from '../controllers/it-asset-conditions.controller.js';
@@ -20,8 +22,12 @@ router.get('/mine/returns', (req, res, next) => itAssetController.myReturns(req,
 router.get('/mine', (req, res, next) => itAssetController.mine(req, res, next));
 router.get('/:id/details', (req, res, next) => itAssetController.details(req, res, next));
 router.get('/categories', assetCategories);
+router.get('/tagging', assetTagging);
+router.put('/tagging', assetTagging);
 router.put('/categories', assetCategories);
 router.get('/conditions', assetConditions);
+router.get('/purposes', assetPurposes);
+router.put('/purposes', assetPurposes);
 router.put('/conditions', assetConditions);
 router.get('/category-types', assetCategoryTypes);
 router.put('/category-types', assetCategoryTypes);

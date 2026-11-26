@@ -3,7 +3,7 @@ import { assetCategoryId } from './asset-category-membership.js';
 import { ValidationError } from '../../../../utils/http-error.js';
 
 export interface AssetCategoryPolicy {
-  id: string; name: string; status?: string; trackingBadges?: string[];
+  id: string; name: string; subType?: string; tag?: string; status?: string; trackingBadges?: string[];
   manageQuantity?: boolean; allowRequest?: boolean; trackSerialNumber?: boolean; trackWarranty?: boolean; trackTagging?: boolean;
 }
 export const categoryFlag = (category: AssetCategoryPolicy, flag: keyof AssetCategoryPolicy, badge: string) =>
@@ -32,6 +32,7 @@ export async function applyAssetCategoryPolicy(tx: Prisma.TransactionClient, inp
   if (quantity !== 1 && !categoryFlag(category, 'manageQuantity', 'Manage Quantity')) throw new ValidationError('Manage Quantity is disabled for this category');
   if (quantity > 1 && (categoryFlag(category, 'trackSerialNumber', 'Track Serial Number') || merged.employee_id)) throw new ValidationError('Create serial-tracked or assigned assets one unit at a time');
   const data = { ...input };
+  if (String(merged.category ?? '').trim() && typeof category.subType === 'string') data.type = category.subType;
   const serial = categoryFlag(category, 'trackSerialNumber', 'Track Serial Number');
   const warranty = categoryFlag(category, 'trackWarranty', 'Track Warranty');
   const tagging = categoryFlag(category, 'trackTagging', 'Track Tagging');

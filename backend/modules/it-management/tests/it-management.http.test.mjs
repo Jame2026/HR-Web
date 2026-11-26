@@ -707,7 +707,7 @@ describe.each(['/api', '/api/v1'])('%s category feature policies', prefix => {
     await call('put', `/${saved.body.data.id}`, { name: 'Renamed' }).expect(200);
   });
   test('enabled tracking requires serial and warranty values, generates tags and checks imports too', async () => {
-    config({ trackSerialNumber: true, trackWarranty: true, trackTagging: true });
+    config({ trackSerialNumber: true, trackWarranty: true, trackTagging: true, tag: 'AST' });
     await create().expect(400);
     await create({ serial_number: 'S1' }).expect(400);
     const saved = await create({ serial_number: 'S1', warranty_years: 1, warranty_from: '2026-01-01', warranty_to: '2027-01-01' }).expect(201);
@@ -718,7 +718,7 @@ describe.each(['/api', '/api/v1'])('%s category feature policies', prefix => {
     expect(store.tables.it_assets).toHaveLength(1);
   });
   test('quantity creates individual assignable units with unique tags and rejects disabled or serialized bulk quantities', async () => {
-    config({ manageQuantity: true, trackTagging: true });
+    config({ manageQuantity: true, trackTagging: true, tag: 'AST' });
     const result = await create({ quantity: 3 }).expect(201);
     expect(result.body.data.created_count).toBe(3);
     expect(store.tables.it_assets).toHaveLength(3);

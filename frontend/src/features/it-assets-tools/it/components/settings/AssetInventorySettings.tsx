@@ -68,12 +68,17 @@ export const AssetInventorySettings: React.FC<AssetInventorySettingsProps> = mem
                 : "text-muted-foreground hover:text-foreground"
             }`}
           >{$ui("Condition")}</button>
+          <button
+            type="button"
+            onClick={() => handleTabChange("purposes")}
+            className={`pb-2 transition-all cursor-pointer ${activeTab === "purposes" ? "border-b-2 border-primary text-primary font-medium" : "text-muted-foreground hover:text-foreground"}`}
+          >{$ui("Use For")}</button>
         </div>
 
         {/* Section Header: LOCATION INFO / CONDITION INFO */}
         <div className="flex items-center justify-between pt-2">
           <h2 className="text-xs font-medium text-primary tracking-normal">
-            {activeTab === "locations" ? $ui("LOCATION INFO") : $ui("CONDITION INFO")}
+            {activeTab === "locations" ? $ui("LOCATION INFO") : activeTab === "purposes" ? $ui("Use For") : $ui("CONDITION INFO")}
           </h2>
           {canManage && (activeTab !== "locations" || canManageLocations) && (
             <button
@@ -83,7 +88,7 @@ export const AssetInventorySettings: React.FC<AssetInventorySettingsProps> = mem
               className="inline-flex items-center gap-1.5 px-3 py-1 rounded border border-primary/30 bg-white hover:bg-primary/5 text-primary text-xs font-medium transition-all shadow-none cursor-pointer"
             >
               <i className="ri-add-circle-line text-xs" />
-              <span>{activeTab === "locations" ? $ui("Add Location") : $ui("Add Condition")}</span>
+              <span>{activeTab === "locations" ? $ui("Add Location") : activeTab === "purposes" ? $ui("Add Use For") : $ui("Add Condition")}</span>
             </button>
           )}
         </div>

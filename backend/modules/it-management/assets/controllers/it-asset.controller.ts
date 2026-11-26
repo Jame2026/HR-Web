@@ -104,7 +104,10 @@ export class ItAssetController {
         itAssetService.assertAssignmentBranch(req.body.branch_id ?? null, employeeBranchId);
       }
       res.status(201).json({ success: true, data: await itAssetService.create(req.body, req.user?.email || req.user!.id) });
-    } catch (error) { next(error); }
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && ['P2034', 'P2002'].includes(error.code)) return next(new ConflictError('Asset numbering changed. Please save again'));
+      next(error);
+    }
   }
   async update(req: Request, res: Response, next: NextFunction) {
     try {

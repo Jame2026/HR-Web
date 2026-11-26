@@ -142,14 +142,16 @@ export const AssetCategoriesTabContent: React.FC<AssetCategoriesTabContentProps>
             </div>
           ) : (
             <AssetSettingView
+              key={typeOptions.branchId}
+              branchId={typeOptions.branchId}
               canManage={canManage}
               categories={categoriesList}
-              onUpdateCategoryTags={(tagsMap) => {
+              onUpdateCategoryTags={(tagsMap, tagging) => {
                 const updated = categoriesList.map((c) => ({
                   ...c,
                   tag: tagsMap[c.id] !== undefined ? tagsMap[c.id] : c.tag,
                 }));
-                return saveCategories(updated);
+                return saveCategories(updated, tagging);
               }}
             />
           )}

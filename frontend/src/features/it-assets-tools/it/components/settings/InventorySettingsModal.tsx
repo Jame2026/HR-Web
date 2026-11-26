@@ -29,8 +29,8 @@ export const InventorySettingsModal = memo(function InventorySettingsModal({
   const $ui = useAppUiText();
   if (!isOpen || typeof document === "undefined") return null;
 
-  const title = activeTab === "locations" ? "Location" : "Condition";
-  const nameLabel = activeTab === "locations" ? "Location Name" : "Condition Name";
+  const title = activeTab === "locations" ? "Location" : activeTab === "purposes" ? "Use For" : "Condition";
+  const nameLabel = activeTab === "locations" ? "Location Name" : activeTab === "purposes" ? "Name" : "Condition Name";
 
   return (
     <Dialog open={isOpen} onOpenChange={open => { if (!open && !saving) onClose(); }}>
@@ -50,6 +50,8 @@ export const InventorySettingsModal = memo(function InventorySettingsModal({
                 id="asset-setting-name"
                 type="text"
                 required
+                disabled={saving}
+                maxLength={activeTab === 'purposes' ? 255 : 100}
                 value={formName}
                 onChange={(e) => setFormName(e.target.value)}
                 placeholder={$ui(nameLabel)}
@@ -64,6 +66,8 @@ export const InventorySettingsModal = memo(function InventorySettingsModal({
             <label htmlFor="asset-setting-remark" className="text-xs font-medium text-foreground sm:text-right pr-1 pt-1.5">{$ui("Remark")}</label>
             <div className="min-w-0">
               <textarea id="asset-setting-remark"
+                disabled={saving}
+                maxLength={1000}
                 rows={3}
                 value={formRemark}
                 onChange={(e) => setFormRemark(e.target.value)}

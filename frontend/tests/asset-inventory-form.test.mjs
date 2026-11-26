@@ -34,12 +34,13 @@ test('reference form renders every inventory field in the requested groups with 
   assert.equal((markup.match(/for="asset-use-for"/g) || []).length, 1);
 });
 
-test('category changes preserve independently selected type, serial number and lifecycle values', () => {
+test('category changes fill the saved category type and preserve serial number and lifecycle values', () => {
   const fixtureData = fixture();
+  fixtureData.props.categories.push({ ...fixtureData.props.categories[0], id: 'phone', name: 'Phone', subType: 'Communication' });
   const tree = AssetModalFormFields(fixtureData.props);
   find(tree, 'asset-category').props.onChange({ target: { value: 'Phone' } });
   assert.equal(fixtureData.getForm().category, 'Phone');
-  assert.equal(fixtureData.getForm().type, 'Equipment');
+  assert.equal(fixtureData.getForm().type, 'Communication');
   assert.equal(fixtureData.getForm().serial_number, '25E2B0656DF2');
   assert.equal(fixtureData.getForm().lifecycle_years, 10);
 });
@@ -51,10 +52,28 @@ test('branch changes clear scoped choices while assigned assets lock their busin
   assert.equal(fixtureData.getForm().branch_id, 'other');
   assert.equal(fixtureData.getForm().site, '');
   assert.equal(fixtureData.getForm().condition, '');
+  assert.equal(fixtureData.getForm().type, '');
+  assert.equal(fixtureData.getForm().use_for, '');
   assert.equal(fixtureData.getForm().employee_id, '');
   assert.equal(fixtureData.getForm().status, 'inventory');
   const locked = AssetModalFormFields({ ...fixtureData.props, branchLocked: true });
   assert.equal(find(locked, 'asset-branch').props.disabled, true);
+});
+
+test('type is derived from category and purposes contain only fetched options plus the existing value', () => {
+  const { props } = fixture();
+  props.purposes = [{ id: 'purpose', name: 'Custom purpose', status: 'Active' }];
+  const tree = AssetModalFormFields(props);
+  assert.equal(find(tree, 'asset-type').props.value, 'Hardware');
+  assert.equal(find(tree, 'asset-type').props.readOnly, true);
+  const markup = renderToStaticMarkup(tree);
+  assert.ok(markup.includes('Custom purpose'));
+  assert.ok(!markup.includes('Operational Work'));
+  assert.ok(!markup.includes('Administration Work'));
+  const legacy = renderToStaticMarkup(AssetModalFormFields({ ...props, existingPurpose: 'Administration Work', editing: true }));
+  assert.ok(legacy.includes('Administration Work'));
+  const unselected = AssetModalFormFields({ ...props, assetForm: { ...props.assetForm, category: '', type: '' } });
+  assert.equal(find(unselected, 'asset-type').props.value, '');
 });
 
 test('warranty date controls constrain each other and allow empty legacy values', () => {
@@ -90,4 +109,17 @@ test('explicit disabled switches override stale category display badges', () => 
   assert.ok(!markup.includes('asset-serial-number'));
   assert.ok(!markup.includes('asset-warranty-from'));
   assert.ok(!markup.includes('id="asset-tag"'));
+});
+
+test('automatic category tag previews are read-only while manual IDs remain editable', () => {
+  const { props } = fixture();
+  const automatic = find(AssetModalFormFields({ ...props, automaticTag: 'TT-LAP-SET-0042' }), 'asset-tag');
+  assert.equal(automatic.props.readOnly, true);
+  assert.equal(automatic.props.value, 'TT-LAP-SET-0042');
+  const empty = find(AssetModalFormFields({ ...props, automaticTag: '' }), 'asset-tag');
+  assert.equal(empty.props.value, '');
+  assert.equal(empty.props.placeholder, undefined);
+  const manual = find(AssetModalFormFields(props), 'asset-tag');
+  assert.equal(manual.props.readOnly, false);
+  assert.equal(manual.props.value, 'NYU-987-012');
 });
