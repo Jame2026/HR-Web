@@ -91,6 +91,7 @@ export interface AssetFormState {
   lifecycle_years: number | string;
   vendor_supplier: string;
   warranty_years: number | string;
+  warranty_months: number | string;
   warranty_from: string;
   warranty_to: string;
   name: string;

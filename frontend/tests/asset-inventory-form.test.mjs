@@ -16,7 +16,7 @@ function load(relative) {
 const { AssetModalFormFields } = load('../src/features/it-assets-tools/it/components/modals/AssetModalFormFields.tsx');
 const { INITIAL_ASSET_FORM } = load('../src/features/it-assets-tools/it/constants/assetConstants.ts');
 function fixture(overrides = {}) {
-  let form = { ...INITIAL_ASSET_FORM, branch_id: 'bu', type: 'Equipment', category: 'Laptop', name: 'Dell Inspiron', serial_number: '25E2B0656DF2', asset_tag: 'NYU-987-012', use_for: 'Administration Work', lifecycle_years: 10, vendor_supplier: 'cc computer', price: 500, warranty_years: 1, warranty_from: '2026-10-01', warranty_to: '2027-10-01', condition: 'New', site: 'UNI Building', description: 'Laptop + Charger + Mouse + Pad + Bag', ...overrides };
+  let form = { ...INITIAL_ASSET_FORM, branch_id: 'bu', type: 'Equipment', category: 'Laptop', name: 'Dell Inspiron', serial_number: '25E2B0656DF2', asset_tag: 'NYU-987-012', use_for: 'Administration Work', lifecycle_years: 10, vendor_supplier: 'cc computer', price: 500, warranty_years: 1, warranty_months: 12, warranty_from: '2026-10-01', warranty_to: '2027-10-01', condition: 'New', site: 'UNI Building', description: 'Laptop + Charger + Mouse + Pad + Bag', ...overrides };
   const props = { assetForm: form, setAssetForm: updater => { form = typeof updater === 'function' ? updater(form) : updater; }, categories: [{ id: 'laptop', name: 'Laptop', subType: 'Hardware', trackingBadges: [], keywords: [], trackSerialNumber: true, trackWarranty: true, trackTagging: true }], branches: [{ id: 'bu', name: 'UNI Holding' }, { id: 'other', name: 'Other BU' }], conditions: [{ id: 'new', name: 'New', status: 'Active' }], workSites: [{ id: 'site', name: 'UNI Building', branch_id: 'bu' }], refreshingSites: false };
   return { props, getForm: () => form };
 }
@@ -29,7 +29,7 @@ function find(tree, id) {
 test('reference form renders every inventory field in the requested groups with saved values', () => {
   const { props } = fixture();
   const markup = renderToStaticMarkup(React.createElement(AssetModalFormFields, props));
-  for (const label of ['Asset Identification', 'Financial &amp; Lifecycle', 'Asset Timing', 'Responsibility &amp; Location', 'Business Unit (BU)', 'Type', 'Serial Number', 'Category', 'Use For', 'Lifecycle Period', 'Vendor / Supplier', 'Asset Cost', 'Warranty Year', 'Warranty From', 'Warranty To', 'Asset Name', 'Asset Tag ID', 'Physical Location / Branch', 'Condition', 'Remark']) assert.ok(markup.includes(label), label);
+  for (const label of ['Asset Identification', 'Financial &amp; Lifecycle', 'Asset Timing', 'Responsibility &amp; Location', 'Business Unit (BU)', 'Type', 'Serial Number', 'Category', 'Use For', 'Lifecycle Period', 'Vendor / Supplier', 'Asset Cost', 'Warranty Period', 'Warranty From', 'Warranty To', 'Asset Name', 'Asset Tag ID', 'Physical Location / Branch', 'Condition', 'Remark']) assert.ok(markup.includes(label), label);
   for (const value of ['25E2B0656DF2', 'NYU-987-012', 'cc computer', '2026-10-01', '2027-10-01', 'Dell Inspiron', 'Laptop + Charger + Mouse + Pad + Bag']) assert.ok(markup.includes(value), value);
   assert.equal((markup.match(/for="asset-use-for"/g) || []).length, 1);
 });
@@ -76,10 +76,10 @@ test('type is derived from category and purposes contain only fetched options pl
   assert.equal(find(unselected, 'asset-type').props.value, '');
 });
 
-test('warranty date controls constrain each other and allow empty legacy values', () => {
+test('warranty end cannot precede start, while moving start can extend the end', () => {
   const { props } = fixture();
   const tree = AssetModalFormFields(props);
-  assert.equal(find(tree, 'asset-warranty-from').props.max, '2027-10-01');
+  assert.equal(find(tree, 'asset-warranty-from').props.max, undefined);
   assert.equal(find(tree, 'asset-warranty-to').props.min, '2026-10-01');
   const empty = AssetModalFormFields(fixture({ warranty_from: '', warranty_to: '' }).props);
   assert.equal(find(empty, 'asset-warranty-to').props.min, undefined);
@@ -122,4 +122,88 @@ test('automatic category tag previews are read-only while manual IDs remain edit
   const manual = find(AssetModalFormFields(props), 'asset-tag');
   assert.equal(manual.props.readOnly, false);
   assert.equal(manual.props.value, 'NYU-987-012');
+});
+
+
+test('12 months is one calendar year in add and edit asset forms', () => {
+  for (const editing of [false,true]) {
+    const data=fixture({warranty_months:'',warranty_years:'',warranty_from:'2026-11-01',warranty_to:''});
+    const render=()=>AssetModalFormFields({...data.props,assetForm:data.getForm(),editing});
+    find(render(),'asset-warranty-months').props.onChange({target:{value:'12'}});
+    assert.equal(data.getForm().warranty_to,'2027-11-01');
+    assert.equal(data.getForm().warranty_months,'12');
+    assert.equal(data.getForm().warranty_years,1);
+    find(render(),'asset-warranty-months').props.onChange({target:{value:'24'}});
+    assert.equal(data.getForm().warranty_to,'2028-11-01');
+    find(render(),'asset-warranty-from').props.onChange({target:{value:'2027-12-15'}});
+    assert.equal(data.getForm().warranty_to,'2029-12-15');
+    assert.equal(data.getForm().warranty_months,'24');
+    assert.equal(data.getForm().lifecycle_years,10);
+  }
+});
+test('short warranties use months instead of multiplying the input by years', () => {
+  const data=fixture({warranty_months:'',warranty_years:'',warranty_from:'2026-05-12',warranty_to:''});
+  const render=()=>AssetModalFormFields({...data.props,assetForm:data.getForm()});
+  find(render(),'asset-warranty-months').props.onChange({target:{value:'3'}});
+  assert.equal(data.getForm().warranty_to,'2026-08-12');assert.equal(data.getForm().warranty_years,0);
+  find(render(),'asset-warranty-to').props.onChange({target:{value:'2026-11-12'}});
+  assert.equal(data.getForm().warranty_months,6);
+  find(render(),'asset-warranty-to').props.onChange({target:{value:'2026-11-20'}});
+  assert.equal(data.getForm().warranty_months,6);assert.equal(data.getForm().warranty_to,'2026-11-20');
+});
+test('month-based dates clamp month ends and handle leap years', () => {
+  const {updateWarrantyDates}=load('../src/features/it-assets-tools/it/warrantyDates.ts');
+  const base={warranty_from:'2026-01-31',warranty_to:'',warranty_months:'',warranty_years:''};
+  assert.equal(updateWarrantyDates(base,'warranty_months','1').warranty_to,'2026-02-28');
+  assert.equal(updateWarrantyDates({...base,warranty_from:'2028-01-31'},'warranty_months','1').warranty_to,'2028-02-29');
+  assert.equal(updateWarrantyDates({...base,warranty_from:'2024-02-29'},'warranty_months','12').warranty_to,'2025-02-28');
+  assert.equal(updateWarrantyDates({...base,warranty_from:'2024-02-29'},'warranty_to','2025-02-28').warranty_months,12);
+  assert.equal(updateWarrantyDates({...base,warranty_to:'2028-02-29'},'warranty_to','2026-02-28').warranty_months,1);
+});
+test('month duration survives saving and reopening, including legacy year records', () => {
+  const {updateWarrantyDates,warrantyMonths,warrantyPayload}=load('../src/features/it-assets-tools/it/warrantyDates.ts');
+  for (const months of [1,3,6,12,18,24]) {
+    const form=updateWarrantyDates({warranty_months:'',warranty_years:'',warranty_from:'2026-05-12',warranty_to:''},'warranty_months',String(months));
+    const saved=warrantyPayload(form);
+    assert.equal(warrantyMonths(saved),months);
+    assert.equal(saved.warranty_years,Math.floor(months/12));
+  }
+  assert.equal(warrantyMonths({warranty_years:2}),24);
+  assert.equal(warrantyMonths({warranty_years:0}),0);
+  assert.equal(warrantyMonths({warranty_years:null}),'');
+  assert.equal(warrantyMonths({warranty_years:2,warranty_from:'2026-01-01',warranty_to:'2026-04-01'}),3);
+});
+test('empty fields, date-first entry, invalid values and end-first entry remain editable', () => {
+  const {updateWarrantyDates}=load('../src/features/it-assets-tools/it/warrantyDates.ts');
+  const base={warranty_from:'',warranty_to:'',warranty_months:'',warranty_years:''};
+  const duration=updateWarrantyDates(base,'warranty_months','12',new Date('2026-11-26T10:00:00+07:00'));
+  assert.equal(duration.warranty_from,'2026-11-26');assert.equal(duration.warranty_to,'2027-11-26');
+  assert.equal(updateWarrantyDates(duration,'warranty_from','2026-01-31').warranty_to,'2027-01-31');
+  assert.equal(updateWarrantyDates({...duration,warranty_from:''},'warranty_to','2027-05-12').warranty_from,'2026-05-12');
+  assert.equal(updateWarrantyDates({...base,warranty_to:'2027-01-01'},'warranty_from','2026-01-01').warranty_months,12);
+  for (const months of ['-1','1.5','1201','']) {
+    assert.equal(updateWarrantyDates({...base,warranty_from:'2026-01-01',warranty_to:'2027-01-01'},'warranty_months',months).warranty_to,'2027-01-01');
+  }
+  assert.equal(updateWarrantyDates({...duration,warranty_to:'2027-01-01'},'warranty_from','2026-02-30').warranty_to,'2027-01-01');
+  const tree=AssetModalFormFields(fixture({warranty_months:3}).props);
+  assert.equal(find(tree,'asset-warranty-from').props.required,true);
+  assert.equal(find(tree,'asset-warranty-to').props.required,true);
+  assert.equal(find(tree,'asset-warranty-months').props.max,'1200');
+  assert.equal(find(tree,'asset-warranty-years'),undefined);
+});
+
+test('entering warranty months fills both empty dates using today in Cambodia', () => {
+  const {updateWarrantyDates}=load('../src/features/it-assets-tools/it/warrantyDates.ts');
+  const empty={warranty_from:'',warranty_to:'',warranty_months:'',warranty_years:''};
+  const now=new Date('2026-11-25T18:00:00Z');
+  assert.deepEqual(updateWarrantyDates(empty,'warranty_months','12',now),{
+    warranty_from:'2026-11-26',warranty_to:'2027-11-26',warranty_months:'12',warranty_years:1,
+  });
+  assert.equal(updateWarrantyDates(empty,'warranty_months','3',now).warranty_to,'2027-02-26');
+  assert.equal(updateWarrantyDates(empty,'warranty_months','0',now).warranty_to,'2026-11-26');
+  for(const invalid of ['','-1','1.5','1201']) {
+    assert.equal(updateWarrantyDates(empty,'warranty_months',invalid,now).warranty_from,'');
+  }
+  const chosen={...empty,warranty_from:'2026-05-12'};
+  assert.equal(updateWarrantyDates(chosen,'warranty_months','12',now).warranty_to,'2027-05-12');
 });

@@ -47,10 +47,12 @@ export const AssetsFilterBar = memo(function AssetsFilterBar({
   return (
     <div className="space-y-2 mb-4 select-none">
       <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
-        {/* Search Bar matching Screenshot 1 */}
+        {/* Search input can shrink without squeezing or clipping its action button. */}
         <form
           onSubmit={handleSearchSubmit}
-          className="flex items-center rounded-sm border border-input focus-within:border-primary bg-white overflow-hidden shadow-none max-w-xs w-full transition-colors asset-search h-10"
+          role="search"
+          aria-label={$ui("Search assets")}
+          className="asset-search"
         >
           <input
             type="text"
@@ -59,8 +61,9 @@ export const AssetsFilterBar = memo(function AssetsFilterBar({
               setSearchInput(e.target.value);
               if (!e.target.value) setAssetSearch("");
             }}
-            placeholder={$ui("Search...")}
-            className="flex-1 px-3 py-1 text-xs text-foreground placeholder-slate-400 focus:outline-none bg-transparent"
+            placeholder={$ui("Search assets...")}
+            aria-label={$ui("Search assets")}
+            className="asset-search-input"
           />
           {searchInput && (
             <button
@@ -69,18 +72,20 @@ export const AssetsFilterBar = memo(function AssetsFilterBar({
                 setSearchInput("");
                 setAssetSearch("");
               }}
-              className="p-1 text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+              className="asset-search-clear"
+              aria-label={$ui("Clear Search")}
               title={$ui("Clear Search")}
             >
-              <i className="ri-close-line text-xs" />
+              <i className="ri-close-line" aria-hidden="true" />
             </button>
           )}
           <button
             type="submit"
-            className="bg-primary hover:bg-[#1E2E5D] text-primary-foreground px-3 h-full flex items-center justify-center transition-colors cursor-pointer shrink-0"
+            className="asset-search-submit"
+            aria-label={$ui("Search")}
             title={$ui("Search")}
           >
-            <i className="ri-search-line text-xs" />
+            <i className="ri-search-line" aria-hidden="true" />
           </button>
         </form>
 

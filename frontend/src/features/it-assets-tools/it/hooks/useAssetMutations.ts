@@ -1,3 +1,4 @@
+import { warrantyMonths, warrantyPayload } from "../warrantyDates";
 import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useCallback, useEffect, useRef } from "react";
 import { api } from "@/shared/lib/apiClient";
@@ -108,8 +109,7 @@ export function useAssetMutations({
           use_for: assetForm.use_for.trim() || null,
           lifecycle_years: assetForm.lifecycle_years === "" ? null : Number(assetForm.lifecycle_years),
           vendor_supplier: assetForm.vendor_supplier.trim() || null,
-          ...(policy.warranty ? { warranty_years: assetForm.warranty_years === "" ? null : Number(assetForm.warranty_years),
-          warranty_from: assetForm.warranty_from || null, warranty_to: assetForm.warranty_to || null } : {}),
+          ...(policy.warranty ? warrantyPayload(assetForm) : {}),
           category: resolvedCategory,
           purchase_date: assetForm.purchase_date || null,
           description: assetForm.description || null,
@@ -151,6 +151,7 @@ export function useAssetMutations({
         lifecycle_years: asset.lifecycle_years ?? "",
         vendor_supplier: asset.vendor_supplier || "",
         warranty_years: asset.warranty_years ?? "",
+        warranty_months: warrantyMonths(asset),
         warranty_from: asset.warranty_from?.slice(0, 10) || "",
         warranty_to: asset.warranty_to?.slice(0, 10) || "",
         name: asset.name,
@@ -199,8 +200,7 @@ export function useAssetMutations({
           use_for: assetForm.use_for.trim() || null,
           lifecycle_years: assetForm.lifecycle_years === "" ? null : Number(assetForm.lifecycle_years),
           vendor_supplier: assetForm.vendor_supplier.trim() || null,
-          ...(policy.warranty ? { warranty_years: assetForm.warranty_years === "" ? null : Number(assetForm.warranty_years),
-          warranty_from: assetForm.warranty_from || null, warranty_to: assetForm.warranty_to || null } : {}),
+          ...(policy.warranty ? warrantyPayload(assetForm) : {}),
           category: resolvedCategory,
           purchase_date: assetForm.purchase_date || null,
           description: assetForm.description || null,

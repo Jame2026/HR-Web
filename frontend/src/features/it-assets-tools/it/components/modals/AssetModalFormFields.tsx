@@ -1,3 +1,4 @@
+import { updateWarrantyDates } from '../../warrantyDates';
 import { categoryPolicy } from '../../categoryPolicy';
 import { assetCategoryId } from '../categories/tab/assetCategoryMembership';
 import { useUiText } from '@/hooks/useUiText';
@@ -28,14 +29,16 @@ export function AssetModalFormFields({ categories, assetForm: form, setAssetForm
   existingCondition, existingPurpose, purposes = [], existingSite, workSites = [], onRefreshSites, refreshingSites, branchLocked, editing, automaticTag }: Props) {
   const $ui = useUiText();
   const policy = categoryPolicy(categories, form.category, form.type);
-  const set = (field: keyof AssetFormState, value: string) => setAssetForm(previous => ({ ...previous, [field]: value }));
+  const set = (field: keyof AssetFormState, value: string) => setAssetForm(previous =>
+    field === 'warranty_months' || field === 'warranty_from' || field === 'warranty_to'
+      ? updateWarrantyDates(previous, field, value) : { ...previous, [field]: value });
   const field = (id: string, label: string, control: ReactNode, wide = false) => <div className={`asset-inventory-field${wide ? ' asset-inventory-wide' : ''}`}>
     <label htmlFor={id}>{$ui(label)}</label>{control}
   </div>;
   const text = (id: string, label: string, key: keyof AssetFormState, maxLength = 255, required = false) => field(id, label,
     <input id={id} value={String(form[key] ?? '')} onChange={event => set(key, event.target.value)} maxLength={maxLength} required={required} />);
-  const years = (id: string, label: string, key: 'lifecycle_years' | 'warranty_years', max: number) => field(id, label,
-    <div className="asset-inventory-unit"><input id={id} type="number" min="0" max={max} required={key === 'warranty_years' && policy.configured} step="1" value={form[key]} onChange={event => set(key, event.target.value)} /><span>{$ui('years')}</span></div>);
+  const years = (id: string, label: string, key: 'lifecycle_years', max: number) => field(id, label,
+    <div className="asset-inventory-unit"><input id={id} type="number" min="0" max={max} step="1" value={form[key]} onChange={event => set(key, event.target.value)} /><span>{$ui('years')}</span></div>);
   const sites = workSites.filter(site => site.branch_id === form.branch_id);
   const selectedCategory = form.category ? categories.find(category => category.id === assetCategoryId({ category: form.category }, categories)) : undefined;
   const categoryType = selectedCategory?.subType ?? (editing ? form.type : '');
@@ -66,10 +69,11 @@ export function AssetModalFormFields({ categories, assetForm: form, setAssetForm
     {policy.warranty && <section aria-labelledby="asset-timing-heading">
       <h3 id="asset-timing-heading">{$ui('Asset Timing')}</h3>
       <div className="asset-inventory-grid asset-inventory-thirds">
-        {years('asset-warranty-years', 'Warranty Year', 'warranty_years', 100)}
-        {field('asset-warranty-from', 'Warranty From', <input id="asset-warranty-from" type="date" required={policy.configured} value={form.warranty_from} max={form.warranty_to || undefined} onChange={event => set('warranty_from', event.target.value)} />)}
-        {field('asset-warranty-to', 'Warranty To', <input id="asset-warranty-to" type="date" required={policy.configured} value={form.warranty_to} min={form.warranty_from || undefined} onChange={event => set('warranty_to', event.target.value)} />)}
+        {field('asset-warranty-months', 'Warranty Period', <div className="asset-inventory-unit"><input id="asset-warranty-months" type="number" min="0" max="1200" step="1" required={policy.configured} value={form.warranty_months} onChange={event => set('warranty_months', event.target.value)} /><span>{$ui('months')}</span></div>)}
+        {field('asset-warranty-from', 'Warranty From', <input id="asset-warranty-from" type="date" required={policy.configured || form.warranty_months !== ""} value={form.warranty_from} onChange={event => set('warranty_from', event.target.value)} />)}
+        {field('asset-warranty-to', 'Warranty To', <input id="asset-warranty-to" type="date" required={policy.configured || form.warranty_months !== ""} value={form.warranty_to} min={form.warranty_from || undefined} onChange={event => set('warranty_to', event.target.value)} />)}
       </div>
+      <p className="asset-inventory-hint">{$ui('12 months = 1 year. The dates define the exact warranty period.')}</p>
     </section>}
     <section aria-labelledby="asset-responsibility-heading">
       <h3 id="asset-responsibility-heading">{$ui('Responsibility & Location')}</h3>
