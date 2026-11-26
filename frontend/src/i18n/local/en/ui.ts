@@ -9502,5 +9502,7 @@ export default {
   "ui.Check in and out for Working Outside. Normal Attendance is not affected.": "Check in and out for Working Outside. Normal Attendance is not affected.",
   "ui.Link your employee profile to check in": "Link your employee profile to check in",
   "ui.Working Outside check-in recorded.": "Working Outside check-in recorded.",
-  "ui.Working Outside check-out recorded.": "Working Outside check-out recorded."
+  "ui.Working Outside check-out recorded.": "Working Outside check-out recorded.",
+  "ui.Category Details": "Category Details",
+  "ui.No attachments": "No attachments",
 };

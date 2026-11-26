@@ -10,6 +10,7 @@ import { AssetCategorySubTabs } from "./tab/AssetCategorySubTabs";
 import { useAssetCategories } from "./tab/useAssetCategories";
 import { useAssetCategoryTypes } from "./settings/useAssetCategoryTypes";
 import { CategoryTypesSettings } from "./settings/CategoryTypesSettings";
+import { AssetCategoryDetailsModal } from './AssetCategoryDetailsModal';
 
 export type { AssetCategoriesTabContentProps };
 
@@ -24,6 +25,7 @@ export const AssetCategoriesTabContent: React.FC<AssetCategoriesTabContentProps>
   }) {
   const $ui = useAppUiText();
     const [showTypeSettings, setShowTypeSettings] = useState(false);
+    const [detailId, setDetailId] = useState<string | null>(null);
     const typeOptions = useAssetCategoryTypes(canManage);
     const {
       subTab,
@@ -49,6 +51,7 @@ export const AssetCategoriesTabContent: React.FC<AssetCategoriesTabContentProps>
       setEditingCategory,
       filteredCards,
     } = useAssetCategories({ assets, categoriesList: categories, onSaveCategories, canManage });
+    const detailCategory = filteredCards.find(card => card.id === detailId);
 
     if (showTypeSettings) return (
       <CategoryTypesSettings
@@ -125,6 +128,7 @@ export const AssetCategoriesTabContent: React.FC<AssetCategoriesTabContentProps>
                     activeMenuId={activeMenuId}
                     setActiveMenuId={setActiveMenuId}
                     onSelectCategory={onSelectCategory}
+                    onViewCategory={setDetailId}
                     onOpenAssetModalForCategory={onOpenAssetModalForCategory}
                     onEditCategory={(c) => {
                       void typeOptions.reload();
@@ -151,6 +155,7 @@ export const AssetCategoriesTabContent: React.FC<AssetCategoriesTabContentProps>
           )}
         </div>
 
+        {detailCategory && <AssetCategoryDetailsModal category={detailCategory} onClose={() => setDetailId(null)} />}
         {/* Modal for Creating / Editing Asset Category */}
         <CreateAssetCategoryModal
           categoryTypes={typeOptions.types}

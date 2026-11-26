@@ -9502,5 +9502,7 @@ export default {
   "ui.Check in and out for Working Outside. Normal Attendance is not affected.": "ចូល និងចេញសម្រាប់ការធ្វើការខាងក្រៅ។ វត្តមានធម្មតាមិនរងផលប៉ះពាល់ទេ។",
   "ui.Link your employee profile to check in": "ភ្ជាប់ប្រវត្តិរូបបុគ្គលិករបស់អ្នក ដើម្បីចូល",
   "ui.Working Outside check-in recorded.": "បានកត់ត្រាការចូលធ្វើការខាងក្រៅ។",
-  "ui.Working Outside check-out recorded.": "បានកត់ត្រាការចេញពីធ្វើការខាងក្រៅ។"
+  "ui.Working Outside check-out recorded.": "បានកត់ត្រាការចេញពីធ្វើការខាងក្រៅ។",
+  "ui.Category Details": "ព័ត៌មានលម្អិតអំពីប្រភេទទ្រព្យសម្បត្តិ",
+  "ui.No attachments": "គ្មានឯកសារភ្ជាប់",
 };
