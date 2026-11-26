@@ -33,6 +33,7 @@ test('web attendance accepts every calendar day and time without requiring late-
   stub(prisma.tasks, 'findMany', async () => []);
   stub(prisma, '$transaction', async (run: any) => run({
     $executeRaw: async () => 0,
+    working_outside: { findFirst: async () => null },
     attendance_records: {
       findFirst: async () => existingForCheckout,
       upsert: async ({ create }: any) => { writes++; saved.push(create); return create; },

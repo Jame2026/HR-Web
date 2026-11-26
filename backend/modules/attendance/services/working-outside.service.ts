@@ -1,4 +1,5 @@
 import { Request } from 'express';
+import { syncSplitDayAttendance } from './split-day-attendance.service.js';
 import type { Prisma } from '@prisma/client';
 import { prisma } from '../../../config/database.js';
 import { getModuleAccess, requireModuleAccess, assertRecordAccess, employeeScopeWhere, type ModuleAccess } from '../../../middleware/guards/module-access.middleware.js';
@@ -216,36 +217,40 @@ export class WorkingOutsideService {
         },
       });
       if (!updated) throw new NotFoundError('Working outside record not found');
+      await syncSplitDayAttendance(tx, owner.employeeId, 'check_in', dto, updated, updated.work_checked_in_at!);
       return serializeWorkingOutside(updated);
     });
   }
 
   async checkOut(req: Request, dto: CheckOutDTO) {
     const access = await getModuleAccess(req, 'working-outside');
-    const { record, owner } = await loadOutsideRecord(dto, access, 'checked_in');
-    if (record.work_status !== 'checked_in') throw new ValidationError('Must check in first');
-    assertRecordAccess(access, owner);
-    const result = await prisma.working_outside.updateMany({
-      where: { id: record.id, deleted_at: null, work_status: 'checked_in' },
-      data: {
-        work_status: 'checked_out', work_checked_out_at: new Date(),
-        work_check_out_lat: dto.latitude, work_check_out_lng: dto.longitude,
-        work_check_out_accuracy_m: dto.accuracy_m ?? null, work_check_out_address: dto.address ?? null,
-        work_check_out_image_url: dto.image_url ?? null,
-        ...(dto.media_urls ? { work_check_out_media_urls: dto.media_urls } : {}),
-        status: 'done', updated_at: new Date(),
-      },
+    return prisma.$transaction(async tx => {
+      const { record, owner } = await loadOutsideRecord(dto, access, 'checked_in', tx);
+      if (record.work_status !== 'checked_in') throw new ValidationError('Must check in first');
+      assertRecordAccess(access, owner);
+      const result = await tx.working_outside.updateMany({
+        where: { id: record.id, deleted_at: null, work_status: 'checked_in' },
+        data: {
+          work_status: 'checked_out', work_checked_out_at: new Date(),
+          work_check_out_lat: dto.latitude, work_check_out_lng: dto.longitude,
+          work_check_out_accuracy_m: dto.accuracy_m ?? null, work_check_out_address: dto.address ?? null,
+          work_check_out_image_url: dto.image_url ?? null,
+          ...(dto.media_urls ? { work_check_out_media_urls: dto.media_urls } : {}),
+          status: 'done', updated_at: new Date(),
+        },
+      });
+      if (result.count !== 1) throw new ValidationError('Outside-work record is no longer checked in');
+      const updated = await tx.working_outside.findUnique({
+        where: { id: record.id },
+        include: {
+          employees_working_outside_employee_idToemployees: { select: EMPLOYEE_SELECT },
+          employees_working_outside_assigned_byToemployees: { select: { id: true, first_name: true, last_name: true, display_name: true } },
+        },
+      });
+      if (!updated) throw new NotFoundError('Working outside record not found');
+      await syncSplitDayAttendance(tx, owner.employeeId, 'check_out', dto, updated, updated.work_checked_out_at!);
+      return serializeWorkingOutside(updated);
     });
-    if (result.count !== 1) throw new ValidationError('Outside-work record is no longer checked in');
-    const updated = await prisma.working_outside.findUnique({
-      where: { id: record.id },
-      include: {
-        employees_working_outside_employee_idToemployees: { select: EMPLOYEE_SELECT },
-        employees_working_outside_assigned_byToemployees: { select: { id: true, first_name: true, last_name: true, display_name: true } },
-      },
-    });
-    if (!updated) throw new NotFoundError('Working outside record not found');
-    return serializeWorkingOutside(updated);
   }
 
   async delete(req: Request, id: string) {

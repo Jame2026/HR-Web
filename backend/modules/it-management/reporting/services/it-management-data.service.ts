@@ -17,12 +17,12 @@ export class ItManagementDataService {
 
     const [assets, tickets, employees, categorySetting, history] = await Promise.all([
       prisma.it_assets.findMany({
-        where: { deleted_at: null, OR: [{ branch_id: branchId }, { branch_id: null }] },
+        where: { deleted_at: null, ...(global ? { OR: [{ branch_id: branchId }, { branch_id: null }] } : { branch_id: branchId }) },
         include: { employees: { select: employeeSummary }, branches: { select: { id: true, name: true } } },
         orderBy: { created_at: 'desc' },
       }),
       prisma.it_tickets.findMany({
-        where: { deleted_at: null, OR: [{ branch_id: branchId }, { branch_id: null }] },
+        where: { deleted_at: null, ...(global ? { OR: [{ branch_id: branchId }, { branch_id: null }] } : { branch_id: branchId }) },
         include: { branches: { select: { id: true, name: true } } },
         orderBy: { created_at: 'desc' },
       }),
@@ -33,7 +33,7 @@ export class ItManagementDataService {
       }),
       prisma.system_settings.findUnique({ where: { key: `it_asset_categories:${branchId}` } }),
       prisma.audit_logs.findMany({
-        where: { module: 'it', entity_type: { in: ['it_asset', 'it_asset_record'] }, action: { in: ['Created', 'Assigned', 'Returned', 'Updated', 'Maintenance', 'Status Change', 'Deleted', 'Record Updated', 'Record Deleted'] }, OR: [{ branch_id: branchId }, { branch_id: null }] },
+        where: { module: 'it', entity_type: { in: ['it_asset', 'it_asset_record'] }, action: { in: ['Created', 'Assigned', 'Returned', 'Updated', 'Maintenance', 'Status Change', 'Deleted', 'Record Updated', 'Record Deleted'] }, ...(global ? { OR: [{ branch_id: branchId }, { branch_id: null }] } : { branch_id: branchId }) },
         orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
       }),
     ]);

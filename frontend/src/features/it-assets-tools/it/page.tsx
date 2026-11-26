@@ -24,17 +24,20 @@ import { DeleteAssetsDialog } from "./components/modals/DeleteAssetsDialog";
 import "./asset-ui.css";
 import { AssetNavigation } from "./components/navigation/AssetNavigation";
 import { AssetOverview } from "./components/assets/AssetOverview";
+import { selectedVisibleAssets } from "./inventoryFilters";
+import { ImportAssetsDialog } from './components/modals/ImportAssetsDialog';
 
 export default function ITManagement() {
   const it = useITManagement();
   const [selectedAssetIds, setSelectedAssetIds] = useState<string[]>([]);
+  const [importOpen, setImportOpen] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<{ assets: ITAsset[]; branchId: string | null | undefined } | null>(null);
   useEffect(() => {
     setDeleteTarget(null);
     setSelectedAssetIds([]);
+    setImportOpen(false);
   }, [it.targetBranch]);
-  const [assetConditionFilter, setAssetConditionFilter] = useState("all");
-  const [dateRangeLabel, setDateRangeLabel] = useState("01/01/2026 - 31/12/2026");
+
 
   const activeBranch = it.branches.find((b) => b.id === (it.targetBranch || it.userBranchId));
   const activeBranchName = activeBranch?.name;
@@ -74,7 +77,7 @@ export default function ITManagement() {
   };
 
   const handleToggleSelectAllAssets = () => {
-    if (selectedAssetIds.length === it.filteredAssets.length) {
+    if (it.filteredAssets.length > 0 && it.filteredAssets.every(asset => selectedAssetIds.includes(asset.id))) {
       setSelectedAssetIds([]);
     } else {
       setSelectedAssetIds(it.filteredAssets.map((a) => a.id));
@@ -91,22 +94,19 @@ export default function ITManagement() {
 
   const handleBulkDeleteAssets = () => {
     if (!it.canManage) return;
-    const assets = it.assets.filter(asset => selectedAssetIds.includes(asset.id));
+    const assets = selectedVisibleAssets(it.filteredAssets, selectedAssetIds);
     if (assets.length) setDeleteTarget({ assets, branchId: it.targetBranch });
   };
 
-  const handleExportAssets = (format: "excel" | "json") => {
-    const dataToExport =
-      selectedAssetIds.length > 0
-        ? it.assets.filter((a) => selectedAssetIds.includes(a.id))
-        : it.filteredAssets;
-
-    if (format === "excel") {
-      exportAssetsToExcel(dataToExport);
-      toast(appUiText("Export Started"), appUiText("Downloading assets Excel spreadsheet..."), "info");
-    } else {
-      exportToJSON(dataToExport, "asset_inventory");
-      toast(appUiText("Export Started"), appUiText("Downloading assets JSON file..."), "info");
+  const handleExportAssets = async (format: "excel" | "json") => {
+    const selected = selectedVisibleAssets(it.filteredAssets, selectedAssetIds);
+    const dataToExport = selected.length ? selected : it.filteredAssets;
+    try {
+      if (format === "excel") await exportAssetsToExcel(dataToExport);
+      else exportToJSON(dataToExport, "asset_inventory");
+      toast(appUiText("Export Started"), appUiText("Downloading assets..."), "info");
+    } catch (error) {
+      toast(appUiText("Error"), error instanceof Error ? error.message : appUiText("Failed to export assets"), "error");
     }
   };
 
@@ -185,6 +185,7 @@ export default function ITManagement() {
         {it.tab === "assets" && (
           <>
             <AssetsFilterBar
+              canManage={it.canManage}
               assets={it.assets}
               assetSearch={it.assetSearch}
               setAssetSearch={it.setAssetSearch}
@@ -192,28 +193,24 @@ export default function ITManagement() {
               setAssetTypeFilter={it.setAssetTypeFilter}
               assetStatusFilter={it.assetStatusFilter}
               setAssetStatusFilter={it.setAssetStatusFilter}
-              assetConditionFilter={assetConditionFilter}
-              setAssetConditionFilter={setAssetConditionFilter}
+              assetConditionFilter={it.assetConditionFilter}
+              setAssetConditionFilter={it.setAssetConditionFilter}
               assetBranchFilter={it.assetBranchFilter}
               setAssetBranchFilter={it.setAssetBranchFilter}
-              dateRangeLabel={dateRangeLabel}
-              setDateRangeLabel={setDateRangeLabel}
+              dateRangeLabel={it.dateRangeLabel}
+              setDateRangeLabel={it.setDateRangeLabel}
               assetViewMode={it.assetViewMode}
               setAssetViewMode={it.setAssetViewMode}
               branches={it.branches}
-              selectedAssetIds={selectedAssetIds}
+              selectedAssetIds={selectedVisibleAssets(it.filteredAssets, selectedAssetIds).map(asset => asset.id)}
               onSelectAll={handleSelectAllAssets}
               onClearSelection={handleClearAssetSelection}
               onBulkDelete={handleBulkDeleteAssets}
               onExport={handleExportAssets}
-              onImport={() => {
-                it.openCreateAsset();
-              }}
+              onImport={() => { if (it.canManage && it.targetBranch) setImportOpen(true); }}
             />
             <AssetsTabContent
-              assets={it.filteredAssets.filter((a) =>
-                assetConditionFilter === "all" ? true : a.condition === assetConditionFilter
-              )}
+              assets={it.filteredAssets}
               assetTypeStats={it.assetTypeStats}
               totalAssetsCount={it.assets.length}
               viewMode={it.assetViewMode}
@@ -223,7 +220,7 @@ export default function ITManagement() {
               }}
               onEditAsset={it.openEditAsset}
               onDeleteAsset={asset => { if (it.canManage) setDeleteTarget({ assets: [asset], branchId: it.targetBranch }); }}
-              selectedAssetIds={selectedAssetIds}
+              selectedAssetIds={selectedVisibleAssets(it.filteredAssets, selectedAssetIds).map(asset => asset.id)}
               onToggleSelect={handleToggleSelectAsset}
               onToggleSelectAll={handleToggleSelectAllAssets}
             />
@@ -328,6 +325,10 @@ export default function ITManagement() {
         savingTicket={it.savingTicket}
         handleCreateTicket={it.handleCreateTicket}
       />
+      {it.canManage && importOpen && it.targetBranch && <ImportAssetsDialog
+        key={it.targetBranch} branchId={it.targetBranch} branchName={activeBranchName || ''}
+        assets={it.assets} onClose={() => setImportOpen(false)} onImported={it.loadData}
+      />}
       {it.canManage && deleteTarget && deleteTarget.branchId === it.targetBranch && (
         <DeleteAssetsDialog
           key={deleteTarget.branchId}

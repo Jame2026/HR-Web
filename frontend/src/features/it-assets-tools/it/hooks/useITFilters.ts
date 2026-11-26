@@ -1,6 +1,7 @@
 import { useState, useMemo, useEffect } from "react";
 import { useSearchParams } from "react-router-dom";
 import type { ITAsset, ITTicket, ITTabType } from "../types";
+import { ALL_ASSET_DATES, filterInventory } from '../inventoryFilters';
 
 export function useITFilters(
   assets: ITAsset[],
@@ -13,6 +14,8 @@ export function useITFilters(
   const [assetSearch, setAssetSearch] = useState("");
   const [assetTypeFilter, setAssetTypeFilter] = useState("all");
   const [assetStatusFilter, setAssetStatusFilter] = useState("all");
+  const [assetConditionFilter, setAssetConditionFilter] = useState('all');
+  const [dateRangeLabel, setDateRangeLabel] = useState(ALL_ASSET_DATES);
   const [assetBranchFilter, setAssetBranchFilter] = useState("all");
   const [assetViewMode, setAssetViewMode] = useState<"table" | "cards">("table");
 
@@ -63,35 +66,10 @@ export function useITFilters(
   );
 
   // Filtered Assets
-  const filteredAssets = useMemo(() => {
-    return assets.filter((a) => {
-      if (assetTypeFilter !== "all" && a.type !== assetTypeFilter) return false;
-      if (assetStatusFilter !== "all" && a.status !== assetStatusFilter) return false;
-      if (assetBranchFilter !== "all" && a.branch_id !== assetBranchFilter) return false;
-      if (assetSearch.trim()) {
-        const q = assetSearch.toLowerCase().trim();
-        const name = (a.name || "").toLowerCase();
-        const tag = (a.asset_tag || "").toLowerCase();
-        const type = (a.type || "").toLowerCase();
-        const category = (a.category || "").toLowerCase();
-        const serial = (a.serial_number || "").toLowerCase();
-        const emp = `${a.employees?.last_name || ""} ${a.employees?.first_name || ""}`.toLowerCase();
-        const branch = (a.branches?.name || "").toLowerCase();
-        if (
-          !name.includes(q) &&
-          !tag.includes(q) &&
-          !type.includes(q) &&
-          !category.includes(q) &&
-          !serial.includes(q) &&
-          !emp.includes(q) &&
-          !branch.includes(q)
-        ) {
-          return false;
-        }
-      }
-      return true;
-    });
-  }, [assets, assetTypeFilter, assetStatusFilter, assetBranchFilter, assetSearch]);
+  const filteredAssets = useMemo(() => filterInventory(assets, {
+    search: assetSearch, type: assetTypeFilter, status: assetStatusFilter,
+    condition: assetConditionFilter, branch: assetBranchFilter, range: dateRangeLabel,
+  }), [assets, assetSearch, assetTypeFilter, assetStatusFilter, assetConditionFilter, assetBranchFilter, dateRangeLabel]);
 
   // Filtered Tickets
   const filteredTickets = useMemo(() => {
@@ -132,6 +110,7 @@ export function useITFilters(
     setAssetTypeFilter,
     assetStatusFilter,
     setAssetStatusFilter,
+    assetConditionFilter, setAssetConditionFilter, dateRangeLabel, setDateRangeLabel,
     assetBranchFilter,
     setAssetBranchFilter,
     assetViewMode,

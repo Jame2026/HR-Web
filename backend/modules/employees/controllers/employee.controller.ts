@@ -133,7 +133,7 @@ export class EmployeeController extends BaseController {
       if (!access.global && !access.hasModule) throw new ForbiddenError('Employee management access is required');
       if (query.data.branchId) assertRecordAccess(access, { branchId: query.data.branchId }, { allowOwn: false });
       const branchId = query.data.branchId || (access.global ? null : access.branchId);
-      return this.ok(res, await this.service.listAssetCatalog(branchId));
+      return this.ok(res, await this.service.listAssetCatalog(branchId, access.global));
     } catch (error) { next(error); }
   };
 

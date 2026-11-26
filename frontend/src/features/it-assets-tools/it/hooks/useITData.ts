@@ -88,18 +88,29 @@ export function useITData() {
     categorySaving.current.add(targetBranch);
     categoryRevision.current++;
     try {
+      // Persist the displayed defaults first so their stable IDs can drive the first rename too.
+      let version = categoryVersion;
+      if (version === null) {
+        const baseline = await api.put<{ version: string }>("/it/assets/categories", {
+          branch_id: targetBranch, version: null, categories,
+        });
+        version = baseline.version;
+        if (scope.current !== targetBranch) return false;
+        setCategoryVersion(version);
+      }
       const saved = await api.put<{ categories: AssetCategoryCardConfig[]; version: string }>("/it/assets/categories", {
-        branch_id: targetBranch, version: categoryVersion, categories: next,
+        branch_id: targetBranch, version, categories: next,
       });
       if (scope.current !== targetBranch) return false;
       setCategories(saved.categories);
       setCategoryVersion(saved.version);
+      await loadData();
       return true;
     } catch (error) {
       toast("Error", error instanceof Error ? error.message : "Failed to save categories", "error");
       return false;
     } finally { categorySaving.current.delete(targetBranch); }
-  }, [targetBranch, isPartnerBranchBlocked, categoryVersion]);
+  }, [targetBranch, isPartnerBranchBlocked, categoryVersion, categories, loadData]);
 
   return {
     history, categories, saveCategories,

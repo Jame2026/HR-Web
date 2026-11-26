@@ -9,6 +9,16 @@ export const CheckInSchema = z.object({
   earlyReason: z.string().max(1000).optional(),
 });
 
+/** Direct checkout away from the office; employee and timestamps come from the session/server. */
+export const OutsideCheckOutSchema = z.object({
+  latitude: z.number().min(-90).max(90),
+  longitude: z.number().min(-180).max(180),
+  accuracy: z.number().finite().nonnegative(),
+  reason: z.string().trim().min(1).max(2000),
+  earlyReason: z.string().trim().max(1000).optional(),
+}).strict().refine(value => value.latitude !== 0 || value.longitude !== 0, { message: 'A valid GPS fix is required' });
+export type OutsideCheckOutInput = z.infer<typeof OutsideCheckOutSchema>;
+
 const timeOfDay = z.string().regex(/^\d{2}:\d{2}(:\d{2})?$/).nullable().optional();
 
 export const AttendanceRecordCreateSchema = z.object({

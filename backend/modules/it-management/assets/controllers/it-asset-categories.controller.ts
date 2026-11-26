@@ -6,6 +6,7 @@ import { prisma } from '../../../../config/database.js';
 import { requireAssetManagement } from '../services/it-asset-access.js';
 import { canAccessRecord } from '../../../../services/module-access-policy.js';
 import { ConflictError, ForbiddenError, ValidationError } from '../../../../utils/http-error.js';
+import { assetCategoryId } from '../services/asset-category-membership.js';
 
 const category = z.object({
   id: z.string().min(1).max(100), name: z.string().trim().min(1).max(255), subType: z.string().max(255),
@@ -38,6 +39,19 @@ export async function assetCategories(req: Request, res: Response, next: NextFun
       const config = current?.value ? JSON.parse(current.value) : { version: null, categories: null };
       if (!('categories' in input)) return config;
       if (config.version !== input.version) throw new ConflictError('Categories changed. Reload before saving');
+      const previous = (config.categories ?? []) as Array<{ id: string; name: string }>;
+      const assets = await tx.it_assets.findMany({ where: { branch_id: branchId }, select: { id: true, category: true, type: true, deleted_at: true } });
+      // Match by stable category ID and snapshot asset IDs before renaming, including name swaps.
+      for (const category of previous) {
+        const replacement = input.categories.find(item => item.id === category.id);
+        const matching = assets.filter(asset => assetCategoryId(asset, previous) === category.id);
+        if (!replacement && matching.some(asset => !asset.deleted_at)) {
+          throw new ConflictError('This category contains assets. Move them to another category before deleting it');
+        }
+        if (replacement && replacement.name !== category.name && matching.length) {
+          await tx.it_assets.updateMany({ where: { id: { in: matching.map(asset => asset.id) }, branch_id: branchId }, data: { category: replacement.name } });
+        }
+      }
       const updated = { version: randomUUID(), categories: input.categories };
       const value = JSON.stringify(updated);
       if (current) {
@@ -47,10 +61,10 @@ export async function assetCategories(req: Request, res: Response, next: NextFun
         await tx.system_settings.create({ data: { key, value, type: 'json' } });
       }
       return updated;
-    });
+    }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
     res.json({ success: true, data: result });
   } catch (error) {
-    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && ['P2002', 'P2034'].includes(error.code)) {
       return next(new ConflictError('Categories changed. Reload before saving'));
     }
     next(error);

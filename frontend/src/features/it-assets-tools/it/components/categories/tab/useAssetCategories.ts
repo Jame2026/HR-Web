@@ -6,6 +6,8 @@ import { type AssetCategoryCardConfig } from "../../../constants";
 import type { AssetCategoryFormData } from "../CreateAssetCategoryModal";
 import type { CategoryCardWithMetrics } from "./AssetCategoryCardItem";
 import type { SubTabType } from "../types";
+import { categoryMetrics } from './categoryMetrics';
+import { assetCategoryId } from './assetCategoryMembership';
 
 interface UseAssetCategoriesProps {
   assets: ITAsset[];
@@ -105,50 +107,9 @@ export function useAssetCategories({ assets, categoriesList, onSaveCategories, c
 
   const categoryCardsWithMetrics: CategoryCardWithMetrics[] = useMemo(() => {
     return categoriesList.map((cfg) => {
-      const matchedAssets = assets.filter((a) => {
-        const rawCat = (a.category || "").trim().toLowerCase();
-        const targetName = cfg.name.trim().toLowerCase();
+      const matchedAssets = assets.filter(asset => assetCategoryId(asset, categoriesList) === cfg.id);
 
-        if (rawCat && rawCat === targetName) return true;
-
-        const targetPrefix = targetName.split(":")[0]?.trim();
-        if (rawCat && targetPrefix && rawCat.startsWith(targetPrefix)) {
-          return true;
-        }
-
-        if (!a.category && a.type) {
-          const t = a.type.toLowerCase();
-          if (cfg.id === "contact_phone_sim" && (t === "mobile" || t === "phone")) return true;
-          if (cfg.id === "laptop_bundle" && t === "laptop") return true;
-          if (cfg.id === "desktop_bundle" && t === "desktop") return true;
-          if (cfg.id === "displays" && t === "display") return true;
-          if (cfg.id === "peripherals" && t === "peripheral") return true;
-          if (cfg.id === "furniture" && t === "furniture") return true;
-          if (cfg.id === "server_network" && (t === "server" || t === "network")) return true;
-        }
-
-        return false;
-      });
-
-      const total = matchedAssets.length;
-      let assigned = 0;
-      let issue = 0;
-      let available = 0;
-
-      matchedAssets.forEach((a) => {
-        if (a.status === "active" || !!a.employee_id) {
-          assigned++;
-        } else if (a.status === "maintenance" || (a.status as string) === "damaged") {
-          issue++;
-        } else {
-          available++;
-        }
-      });
-
-      return {
-        ...cfg,
-        metrics: { total, assigned, issue, available },
-      };
+      return { ...cfg, metrics: categoryMetrics(matchedAssets) };
     });
   }, [categoriesList, assets]);
 

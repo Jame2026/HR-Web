@@ -60,6 +60,8 @@ export class AutoCheckoutService {
 
     return prisma.$transaction(async (tx) => {
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`check-in:${employeeId}:${ctx.date}`}))`;
+      const outside = await tx.working_outside.findFirst({ where: { employee_id: employeeId, deleted_at: null, work_status: 'checked_in' }, select: { id: true } });
+      if (outside) return empty();
       // Coordinate with biometric and admin writes, which also honor PostgreSQL row locks.
       await tx.$executeRaw`SELECT id FROM public.attendance_records WHERE employee_id = ${employeeId}::uuid AND date = ${date} FOR UPDATE`;
       const record = await tx.attendance_records.findFirst({ where: { employee_id: employeeId, date, deleted_at: null, ...(recordId ? { id: recordId } : {}) } });

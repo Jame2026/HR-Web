@@ -1,6 +1,7 @@
 import type { Branch, ITAsset } from "../../types";
 
 export interface AssetsFilterBarProps {
+  canManage?: boolean;
   assetSearch: string;
   setAssetSearch: (query: string) => void;
   assetTypeFilter: string;

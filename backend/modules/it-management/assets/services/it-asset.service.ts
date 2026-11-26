@@ -66,9 +66,10 @@ export class ItAssetService {
     });
     const resolved = await Promise.all(events.map(async event => ({ event, ...await resolveAssetRecord(prisma, event) })));
     return assets.map(asset => {
-      const history = resolved.filter(record => record.event.entity_id === asset.id && !record.deleted);
+      // Display deletion does not undo a completed handover or reopen an old cycle.
+      const history = resolved.filter(record => record.event.entity_id === asset.id);
       const returned = new Set(history.filter(record => record.event.action === 'Returned').map(record => record.metadata.assignment_id));
-      const open = history.filter(record => record.event.action === 'Assigned' && record.metadata.employee_id === employeeId
+      const open = history.filter(record => !record.deleted && record.event.action === 'Assigned' && record.metadata.employee_id === employeeId
         && typeof record.metadata.assignment_id === 'string' && !returned.has(record.metadata.assignment_id));
       // Never guess an actor or date when legacy assignment records are ambiguous.
       const current = open.length === 1 ? open[0] : null;
@@ -178,13 +179,13 @@ export class ItAssetService {
     if (result.count !== 1) throw new ConflictError('Asset changed. Refresh and try again');
     return tx.it_assets.findUniqueOrThrow({ where: { id: existing.id } });
   }
-  async assignByTags(employeeId: string, tags: string[], branchId: string | null, actor: string) {
+  async assignByTags(employeeId: string, tags: string[], branchId: string | null, actor: string, includeUnscoped = false) {
     const uniqueTags = [...new Set(tags)];
     return prisma.$transaction(async tx => {
       const employee = await this.employee(tx, employeeId, branchId);
       const assets = await tx.it_assets.findMany({ where: {
         asset_tag: { in: uniqueTags }, deleted_at: null,
-        ...(employee.branch_id ? { OR: [{ branch_id: employee.branch_id }, { branch_id: null }] } : { branch_id: null }),
+        ...(includeUnscoped && employee.branch_id ? { OR: [{ branch_id: employee.branch_id }, { branch_id: null }] } : { branch_id: employee.branch_id }),
       } });
       if (assets.length !== uniqueTags.length || uniqueTags.some(tag => assets.filter(asset => asset.asset_tag === tag).length !== 1)) {
         throw new ConflictError('Some asset tags are missing, ambiguous, or outside the employee branch');
@@ -198,7 +199,22 @@ export class ItAssetService {
     });
   }
   async create(data: Input, actor: string) {
+    return prisma.$transaction(tx => this.createInTransaction(tx, data, actor));
+  }
+  async importAssets(branchId: string, assets: Input[], actor: string) {
     return prisma.$transaction(async tx => {
+      const tags = assets.map(asset => typeof asset.asset_tag === 'string' ? asset.asset_tag.trim() : '').filter(Boolean);
+      const existing = tags.length ? await tx.it_assets.findFirst({ where: {
+        deleted_at: null, branch_id: branchId,
+        OR: tags.map(tag => ({ asset_tag: { equals: tag, mode: 'insensitive' as const } })),
+      } }) : null;
+      if (existing) throw new ConflictError(`Asset tag "${existing.asset_tag}" already exists in this business unit`);
+      const results = [];
+      for (const asset of assets) results.push(await this.createInTransaction(tx, { ...asset, branch_id: branchId, employee_id: null }, actor));
+      return { count: results.length };
+    }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable, timeout: 30000 });
+  }
+  private async createInTransaction(tx: Tx, data: Input, actor: string) {
       const employeeId = data.employee_id as string | null | undefined;
       const employee = employeeId ? await this.employee(tx, employeeId, data.branch_id as string | null) : null;
       const status = data.status ?? (employeeId ? 'active' : 'inventory');
@@ -207,7 +223,6 @@ export class ItAssetService {
       await this.event(tx, asset, 'Created', actor);
       if (employeeId) await this.event(tx, asset, 'Assigned', actor);
       return asset;
-    });
   }
   async update(id: string, data: Input, actor: string, expectedBranchId: string | null, returnOnly = false, expectedEmployeeId?: string, record: AssetRecordInfo = {}) {
     return prisma.$transaction(tx => this.updateInTransaction(tx, id, data, actor, expectedBranchId, returnOnly, expectedEmployeeId, record));

@@ -1,0 +1,156 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { readFileSync } from 'node:fs';
+import { resolve, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { SourceTextModule, SyntheticModule } from 'node:vm';
+import ts from 'typescript';
+
+const root = fileURLToPath(new URL('../src/', import.meta.url));
+async function loadTs(path, mocks = {}) {
+  const cache = new Map();
+  const create = filename => {
+    if (cache.has(filename)) return cache.get(filename);
+    const { outputText } = ts.transpileModule(readFileSync(filename, 'utf8'), { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext } });
+    const module = new SourceTextModule(outputText, { identifier: filename, importModuleDynamically: async specifier => {
+      const mocked = mocks[specifier];
+      if (!mocked) throw new Error(`Unexpected dynamic import: ${specifier}`);
+      const dependency = new SyntheticModule(Object.keys(mocked), function () { for (const [key, value] of Object.entries(mocked)) this.setExport(key, value); });
+      await dependency.link(() => {}); await dependency.evaluate(); return dependency;
+    } });
+    cache.set(filename, module);
+    return module;
+  };
+  const module = create(resolve(root, path));
+  await module.link((specifier, referrer) => create(resolve(dirname(referrer.identifier), `${specifier}.ts`)));
+  await module.evaluate();
+  return module.namespace;
+}
+const feature = 'features/it-assets-tools/it/';
+const filters = await loadTs(`${feature}inventoryFilters.ts`);
+const importer = await loadTs(`${feature}importAssets.ts`);
+const metrics = await loadTs(`${feature}components/categories/tab/categoryMetrics.ts`);
+const all = { search: '', type: 'all', status: 'all', condition: 'all', branch: 'all', range: filters.ALL_ASSET_DATES };
+const assets = [
+  { id: 'a', name: 'Laptop', type: 'Laptop', category: 'Custom laptops', condition: 'New', branch_id: 'north', status: 'inventory', employee_id: null, purchase_date: '2026-11-26' },
+  { id: 'b', name: 'Old laptop', type: 'Laptop', condition: 'Good', branch_id: 'north', status: 'retired', employee_id: null, purchase_date: '2025-12-31' },
+  { id: 'c', name: 'No date', type: null, status: 'maintenance', employee_id: null, purchase_date: null },
+];
+
+test('purchase date ranges filter inclusively and exclude unknown dates only when a range is selected', () => {
+  const now = new Date(2026, 10, 26, 12);
+  assert.deepEqual(filters.filterInventory(assets, all).map(row => row.id), ['a', 'b', 'c']);
+  for (const range of ['Last 30 Days', 'Last 90 Days', '01/01/2026 - 31/12/2026']) {
+    assert.deepEqual(filters.filterInventory(assets, { ...all, range }, now).map(row => row.id), ['a']);
+  }
+  const boundary = [{ ...assets[0], id: 'start', purchase_date: '2026-10-28' }, { ...assets[0], id: 'before', purchase_date: '2026-10-27' }, { ...assets[0], id: 'future', purchase_date: '2026-11-27' }];
+  assert.deepEqual(filters.filterInventory(boundary, { ...all, range: 'Last 30 Days' }, now).map(row => row.id), ['start']);
+  assert.ok(filters.assetDateRanges(new Date(2028, 0, 1)).includes('01/01/2028 - 31/12/2028'));
+});
+
+test('condition, category, status and branch filters produce the same visible selection for export and deletion', () => {
+  const visible = filters.filterInventory(assets, { ...all, condition: 'New', type: 'Custom laptops', branch: 'north', status: 'inventory' });
+  assert.deepEqual(visible.map(row => row.id), ['a']);
+  assert.deepEqual(filters.selectedVisibleAssets(visible, ['a', 'b', 'deleted']).map(row => row.id), ['a']);
+  assert.deepEqual(filters.selectedVisibleAssets(visible, ['b']), []);
+});
+
+test('retired and unknown-status equipment never counts as available', () => {
+  const result = metrics.categoryMetrics([...assets, { id: 'd', status: 'active', employee_id: 'employee' }, { id: 'e', status: 'unknown', employee_id: null }]);
+  assert.deepEqual(result, { total: 5, assigned: 1, issue: 1, available: 1 });
+});
+
+test('import normalizes export headers and accepts ISO and Excel dates, optional fields, and nullable tags', () => {
+  const parsed = importer.parseAssetImport([
+    ['Asset Name', 'Asset Tag', 'Purchase Date', 'Price', 'Status', 'Serial Number'],
+    [' Laptop ', ' LAP-1 ', '2026-11-26', '42.50', 'INVENTORY', '00123'],
+    ['Phone', '', '1', '', '', ''],
+  ]);
+  assert.deepEqual(parsed.errors, []);
+  assert.equal(parsed.assets[0].name, 'Laptop');
+  assert.equal(parsed.assets[0].price, 42.5);
+  assert.equal(parsed.assets[0].serial_number, '00123');
+  assert.equal(parsed.assets[1].purchase_date, '1900-01-01');
+  assert.equal(parsed.assets[1].type, 'Other');
+  assert.equal(parsed.assets[1].asset_tag, null);
+});
+
+test('import reports row errors for duplicate tags, invalid dates, invalid prices, assigned assets and excessive rows', () => {
+  const parsed = importer.parseAssetImport([
+    ['Name', 'Tag', 'Purchase Date', 'Price', 'Status'],
+    ['Laptop', 'exists', '2026-02-30', '-1', 'active'],
+    ['Phone', 'EXISTS', '60', '1.234', 'retired'],
+  ], ['EXISTS']);
+  assert.ok(parsed.errors.some(error => error.startsWith('Row 2:') && error.includes('already used')));
+  assert.ok(parsed.errors.some(error => error.includes('YYYY-MM-DD')));
+  assert.ok(parsed.errors.some(error => error.includes('valid calendar date')));
+  assert.ok(parsed.errors.some(error => error.includes('Price')));
+  assert.ok(parsed.errors.some(error => error.includes('Status')));
+  assert.ok(importer.parseAssetImport([['Name', 'Asset Name'], ['a', 'b']]).errors.some(error => error.includes('unique')));
+  assert.ok(importer.parseAssetImport([['Name'], ...Array.from({ length: 101 }, () => ['Laptop'])]).errors.some(error => error.includes('100')));
+  assert.ok(importer.parseAssetImport([['Name']]).errors.some(error => error.includes('no asset rows')));
+  assert.ok(importer.parseAssetImport([['Tag'], ['TAG']]).errors.some(error => error.includes('Name')));
+});
+
+test('real CSV and XLSX readers feed import previews without corrupting quoted text or leading-zero serials', async () => {
+  const xlsx = await loadTs('lib/xlsx.ts');
+  const csv = new TextEncoder().encode('Name,Serial Number,Description,Purchase Date\r\n"Laptop, blue",00123,"Line 1\nLine 2",2026-11-26\r\n');
+  const workbook = await xlsx.read(csv);
+  const parsed = importer.parseAssetImport(workbook.Sheets[workbook.SheetNames[0]].data);
+  assert.deepEqual(parsed.errors, []);
+  assert.equal(parsed.assets[0].name, 'Laptop, blue');
+  assert.equal(parsed.assets[0].serial_number, '00123');
+  assert.equal(parsed.assets[0].description, 'Line 1\nLine 2');
+  const sheet = xlsx.utils.aoa_to_sheet([['Name', 'Serial Number', 'Purchase Date'], ['Laptop', '00123', 46352]]);
+  const exported = xlsx.utils.book_new(); xlsx.utils.book_append_sheet(exported, sheet, 'Assets');
+  const reloaded = await xlsx.read(xlsx.write(exported));
+  const imported = importer.parseAssetImport(reloaded.Sheets[reloaded.SheetNames[0]].data);
+  assert.deepEqual(imported.errors, []);
+  assert.equal(imported.assets[0].serial_number, '00123');
+  assert.match(imported.assets[0].purchase_date, /^2026-/);
+});
+
+test('Excel export handles nullable types and retains fields needed to import unassigned inventory', async () => {
+  let downloaded;
+  const xlsx = {
+    utils: { json_to_sheet: rows => rows, book_new: () => ({}), book_append_sheet: (book, sheet) => { book.rows = sheet; } },
+    writeFile: book => { downloaded = book; },
+  };
+  const exporter = await loadTs(`${feature}exports/exportITAssetsXLSX.ts`, { xlsx });
+  assert.equal(await exporter.exportITAssetsXLSX([{ ...assets[0], type: null, asset_tag: null, price: 45.5 }]), true);
+  assert.equal(downloaded.rows[0].Type, 'OTHER');
+  assert.equal(downloaded.rows[0]['Purchase Date'], '2026-11-26');
+  assert.equal(downloaded.rows[0].Category, 'Custom laptops');
+  const parsed = importer.parseAssetImport([Object.keys(downloaded.rows[0]), Object.values(downloaded.rows[0])]);
+  assert.deepEqual(parsed.errors, []);
+  assert.equal(parsed.assets[0].price, 45.5);
+});
+
+test('category membership prefers exact names and consistently includes legacy prefixes and types', async () => {
+  const frontend = await loadTs(`${feature}components/categories/tab/assetCategoryMembership.ts`);
+  const backend = await loadTs('../../backend/modules/it-management/assets/services/asset-category-membership.ts');
+  const categories = [{ id: 'laptop_bundle', name: 'Laptop: Mouse, Charger' }, { id: 'custom', name: 'Laptop Pro' }];
+  for (const membership of [frontend, backend]) {
+    assert.equal(membership.assetCategoryId({ category: 'Laptop' }, categories), 'laptop_bundle');
+    assert.equal(membership.assetCategoryId({ category: null, type: 'Laptop' }, categories), 'laptop_bundle');
+    assert.equal(membership.assetCategoryId({ category: 'Laptop Pro' }, categories), 'custom');
+  }
+});
+
+test('XLSX import follows workbook tab order and honors the 1904 calendar', async () => {
+  const { createZip } = await loadTs('lib/xlsx-zip.ts');
+  const { readAssetImportFile } = await loadTs(`${feature}readAssetImportFile.ts`);
+  const encode = value => new TextEncoder().encode(value);
+  const sheet = name => `<worksheet><sheetData><row r="1"><c r="A1" t="inlineStr"><is><t>Name</t></is></c><c r="B1" t="inlineStr"><is><t>Purchase Date</t></is></c></row><row r="2"><c r="A2" t="inlineStr"><is><t>${name}</t></is></c><c r="B2" t="n"><v>0</v></c></row></sheetData></worksheet>`;
+  const bytes = createZip([
+    { path: 'xl/worksheets/sheet1.xml', data: encode(sheet('Old asset')) },
+    { path: 'xl/worksheets/sheet2.xml', data: encode(sheet('Current asset')) },
+    { path: 'xl/workbook.xml', data: encode('<workbook><workbookPr date1904="1"/><sheets><sheet name="Current &amp; New" r:id="r2"/><sheet name="Old" r:id="r1"/></sheets></workbook>') },
+    { path: 'xl/_rels/workbook.xml.rels', data: encode('<Relationships><Relationship Id="r1" Target="worksheets/sheet1.xml"/><Relationship Id="r2" Target="/xl/worksheets/sheet2.xml"/></Relationships>') },
+  ]);
+  const book = await readAssetImportFile(bytes);
+  const parsed = importer.parseAssetImport(book.data, [], book.date1904);
+  assert.deepEqual(parsed.errors, []);
+  assert.equal(parsed.assets[0].name, 'Current asset');
+  assert.equal(parsed.assets[0].purchase_date, '1904-01-01');
+});

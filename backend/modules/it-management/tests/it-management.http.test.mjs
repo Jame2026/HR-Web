@@ -515,3 +515,143 @@ describe.each(['/api', '/api/v1'])('%s employee asset view', prefix => {
     await call('put', `/it/assets/${personalId}`, { name: 'Managed laptop' }).expect(200);
   });
 });
+
+describe.each(['/api', '/api/v1'])('%s asset regression coverage', prefix => {
+  const call = (method, path, body) => request(app)[method](`${prefix}${path}`).auth(staffToken, { type: 'bearer' }).send(body);
+  const asset = (overrides = {}) => {
+    const row = { id: randomUUID(), name: 'Laptop', asset_tag: randomUUID(), branch_id: branchId, employee_id: null, status: 'inventory', deleted_at: null, category: 'Laptop', ...overrides };
+    store.tables.it_assets.push(row);
+    return row;
+  };
+  const category = (id, name) => ({ id, name, subType: 'Hardware', trackingBadges: [], keywords: [] });
+
+  test('branch reports exclude unscoped assets, employee snapshots, tickets, and history; global admins retain access', async () => {
+    const own = asset();
+    const unscoped = asset({ branch_id: null, employee_id: randomUUID(), status: 'active', employees: { first_name: 'Private' } });
+    const foreign = asset({ branch_id: randomUUID() });
+    store.tables.it_tickets.push({ id: randomUUID(), branch_id: null, deleted_at: null });
+    store.tables.audit_logs.push({ id: randomUUID(), module: 'it', entity_type: 'it_asset', entity_id: unscoped.id, action: 'Returned', branch_id: null, metadata: { employee_name: 'Private employee' } });
+    const report = await call('get', `/it/management-data?branchId=${branchId}`).expect(200);
+    expect(report.body.data.assets.map(row => row.id)).toEqual([own.id]);
+    expect(report.body.data.tickets).toEqual([]);
+    expect(report.body.data.history).toEqual([]);
+    Object.assign(store.tables.user_role_assignments[0].app_roles, { is_admin: true, branch_id: null });
+    const global = await call('get', `/it/management-data?branchId=${branchId}`).expect(200);
+    expect(global.body.data.assets.map(row => row.id).sort()).toEqual([own.id, unscoped.id].sort());
+    expect(global.body.data.assets.some(row => row.id === foreign.id)).toBe(false);
+    expect(global.body.data.history).toHaveLength(1);
+  });
+
+  test('catalog and tag assignment do not bypass branch access for unscoped assets', async () => {
+    store.tables.user_role_assignments[0].app_roles.allowed_modules.push('employees');
+    const shared = asset({ branch_id: null });
+    const own = asset();
+    const catalog = await call('get', `/employees/assets/catalog?branchId=${branchId}`).expect(200);
+    expect(catalog.body.data.map(row => row.id)).toEqual([own.id]);
+    await call('post', '/it/assets/assign-by-tags', { employee_id: employeeId, asset_tags: [shared.asset_tag] }).expect(409);
+    expect(store.tables.it_assets.find(row => row.id === shared.id).employee_id).toBeNull();
+  });
+
+  test('deleting a completed return never hides the new assignment to the same employee', async () => {
+    const current = asset();
+    await call('post', '/it/assets/assign', { asset_id: current.id, employee_id: employeeId, date: '2026-01-01', remark: 'First handover' }).expect(200);
+    await call('post', `/it/assets/${current.id}/return`, { expected_employee_id: employeeId, date: '2026-01-02' }).expect(200);
+    const returned = store.tables.audit_logs.find(row => row.action === 'Returned');
+    await call('post', '/it/assets/assign', { asset_id: current.id, employee_id: employeeId, date: '2026-02-01', remark: 'Second handover' }).expect(200);
+    await call('delete', `/it/assets/records/${returned.id}`, { expected_revision: returned.id }).expect(200);
+    const mine = await call('get', '/it/assets/mine').expect(200);
+    expect(mine.body.data[0].assignment).toMatchObject({ assigned_at: '2026-02-01', remark: 'Second handover' });
+    await call('post', `/it/assets/${current.id}/return`, { expected_employee_id: employeeId, date: '2026-02-02' }).expect(200);
+    expect((await call('get', '/it/assets/mine').expect(200)).body.data).toEqual([]);
+  });
+
+  test('employee asset reader uses corrected handover dates and remarks, and removes returned inventory', async () => {
+    store.tables.user_role_assignments[0].app_roles.allowed_modules.push('employees');
+    const current = asset({ created_at: new Date('2020-01-01'), description: 'Inventory description' });
+    await call('post', '/it/assets/assign', { asset_id: current.id, employee_id: employeeId, date: '2026-02-01', remark: 'Handover remark' }).expect(200);
+    const assigned = store.tables.audit_logs.find(row => row.action === 'Assigned');
+    await call('put', `/it/assets/records/${assigned.id}`, { expected_revision: assigned.id, date: '2026-02-03', remark: 'Corrected remark' }).expect(200);
+    const rows = (await call('get', `/employees/${employeeId}/assets`).expect(200)).body.data;
+    expect(rows[0]).toMatchObject({ assigned_date: '2026-02-03', remark: 'Corrected remark' });
+    expect(rows[0]).not.toHaveProperty('price');
+    await call('post', `/it/assets/${current.id}/return`, { expected_employee_id: employeeId, date: '2026-02-04' }).expect(200);
+    expect((await call('get', `/employees/${employeeId}/assets`).expect(200)).body.data).toEqual([]);
+  });
+
+  test('category renames and name swaps update current and recycled inventory without changing history or other branches', async () => {
+    const first = asset({ category: 'Laptop' });
+    const second = asset({ category: 'Phone', deleted_at: new Date() });
+    const foreign = asset({ category: 'Laptop', branch_id: randomUUID() });
+    store.tables.audit_logs.push({ id: randomUUID(), metadata: { asset_category: 'Laptop' } });
+    const saved = await call('put', '/it/assets/categories', { branch_id: branchId, version: null, categories: [category('a', 'Laptop'), category('b', 'Phone')] }).expect(200);
+    await call('put', '/it/assets/categories', { branch_id: branchId, version: saved.body.data.version, categories: [category('a', 'Phone'), category('b', 'Laptop')] }).expect(200);
+    expect(store.tables.it_assets.find(row => row.id === first.id).category).toBe('Phone');
+    expect(store.tables.it_assets.find(row => row.id === second.id).category).toBe('Laptop');
+    expect(store.tables.it_assets.find(row => row.id === foreign.id).category).toBe('Laptop');
+    expect(store.tables.audit_logs[0].metadata.asset_category).toBe('Laptop');
+  });
+
+  test('legacy prefix and type-only assets migrate with category names and block populated deletion', async () => {
+    const prefix = asset({ category: 'Laptop' });
+    const legacy = asset({ category: null, type: 'Laptop' });
+    const saved = await call('put', '/it/assets/categories', { branch_id: branchId, version: null, categories: [category('laptop_bundle', 'Laptop: Mouse, Charger')] }).expect(200);
+    await call('put', '/it/assets/categories', { branch_id: branchId, version: saved.body.data.version, categories: [] }).expect(409);
+    await call('put', '/it/assets/categories', { branch_id: branchId, version: saved.body.data.version, categories: [category('laptop_bundle', 'Notebooks')] }).expect(200);
+    for (const item of [prefix, legacy]) expect(store.tables.it_assets.find(row => row.id === item.id).category).toBe('Notebooks');
+  });
+
+  test('in-use category deletion is rejected and a failed rename rolls back inventory', async () => {
+    const current = asset();
+    const saved = await call('put', '/it/assets/categories', { branch_id: branchId, version: null, categories: [category('a', 'Laptop')] }).expect(200);
+    await call('put', '/it/assets/categories', { branch_id: branchId, version: saved.body.data.version, categories: [] }).expect(409);
+    store.prisma.system_settings.updateMany.mockResolvedValueOnce({ count: 0 });
+    await call('put', '/it/assets/categories', { branch_id: branchId, version: saved.body.data.version, categories: [category('a', 'Notebook')] }).expect(409);
+    expect(store.tables.it_assets.find(row => row.id === current.id).category).toBe('Laptop');
+  });
+
+  test('import creates a complete unassigned batch with audit records and generated tags', async () => {
+    const response = await call('post', '/it/assets/import', { branch_id: branchId, assets: [
+      { name: 'Imported laptop', asset_tag: 'IMP-1', purchase_date: '2026-01-02', price: 42.50 },
+      { name: 'Imported phone', status: 'maintenance' },
+    ] }).expect(201);
+    expect(response.body.data.count).toBe(2);
+    expect(store.tables.it_assets).toHaveLength(2);
+    expect(store.tables.it_assets.every(row => row.employee_id === null && row.branch_id === branchId)).toBe(true);
+    expect(store.tables.it_assets[0].purchase_date).toEqual(new Date('2026-01-02T00:00:00Z'));
+    expect(store.tables.it_assets[1].asset_tag).toMatch(/^AST-/);
+    expect(store.tables.audit_logs.map(row => row.action)).toEqual(['Created', 'Created']);
+  });
+
+  test('import rejects existing and duplicate tags, invalid dates, assigned assets, and foreign branches without partial writes', async () => {
+    asset({ asset_tag: 'EXISTS' });
+    for (const assets of [
+      [{ name: 'Valid' }, { name: 'Duplicate', asset_tag: ' exists ' }],
+      [{ name: 'Duplicate', asset_tag: 'A' }, { name: 'Duplicate', asset_tag: 'a' }],
+      [{ name: 'Invalid', purchase_date: '2026-02-30' }],
+      [{ name: 'Assigned', employee_id: employeeId }],
+      [{ name: 'Active', status: 'active' }],
+      [{ name: 'Price', price: -1 }],
+      Array.from({ length: 101 }, () => ({ name: 'Too many' })),
+    ]) {
+      const response = await call('post', '/it/assets/import', { branch_id: branchId, assets });
+      expect([400, 409]).toContain(response.status);
+      expect(store.tables.it_assets).toHaveLength(1);
+      expect(store.tables.audit_logs).toHaveLength(0);
+    }
+    await call('post', '/it/assets/import', { branch_id: randomUUID(), assets: [{ name: 'Foreign' }] }).expect(403);
+  });
+
+  test('audit failure on the second import row rolls back the entire batch', async () => {
+    const create = store.prisma.audit_logs.create.getMockImplementation();
+    store.prisma.audit_logs.create.mockImplementationOnce(create).mockRejectedValueOnce(new Error('Second audit failed'));
+    await call('post', '/it/assets/import', { branch_id: branchId, assets: [{ name: 'First' }, { name: 'Second' }] }).expect(500);
+    expect(store.tables.it_assets).toHaveLength(0);
+    expect(store.tables.audit_logs).toHaveLength(0);
+  });
+
+  test('import requires authentication and employees cannot import even with a legacy IT grant', async () => {
+    await request(app).post(`${prefix}/it/assets/import`).send({}).expect(401);
+    Object.assign(store.tables.user_role_assignments[0].app_roles, { name: 'Employee', category: 'employee' });
+    await call('post', '/it/assets/import', { branch_id: branchId, assets: [{ name: 'Forbidden' }] }).expect(403);
+  });
+});

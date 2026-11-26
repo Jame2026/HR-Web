@@ -7,3 +7,14 @@ export const itAssetSchema = z.object({
   site: z.string().max(255).nullable().optional(), serial_number: z.string().max(255).nullable().optional(), branch_id: z.uuid().nullable().optional(),
   employee_id: z.uuid().nullable().optional(), status: z.enum(['inventory', 'active', 'maintenance', 'retired']).optional(), photo_url: z.string().nullable().optional(), attachments: z.array(z.unknown()).optional(),
 }).strict();
+
+export const assetImportSchema = z.object({
+  branch_id: z.uuid(),
+  assets: z.array(itAssetSchema.omit({ branch_id: true, employee_id: true }).extend({
+    status: z.enum(['inventory', 'maintenance', 'retired']).default('inventory'),
+    price: z.number().min(0).max(9999999999.99).nullable().optional(),
+  })).min(1).max(100),
+}).strict().refine(input => {
+  const tags = input.assets.map(asset => asset.asset_tag?.trim().toLowerCase()).filter(Boolean);
+  return new Set(tags).size === tags.length;
+}, { message: 'Asset tags must be unique within the import', path: ['assets'] });

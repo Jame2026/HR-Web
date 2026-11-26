@@ -44,7 +44,7 @@ export const CheckInSchema  = z.object({
   (d) => Boolean(d.record_id || d.employee_code),
   { message: 'Provide either record_id (UUID) or employee_code' }
 );
-export const CheckOutSchema = z.object(gpsFields).strict().refine(
+export const CheckOutSchema = z.object({ ...gpsFields, finish_day: z.boolean().optional(), early_reason: z.string().trim().max(2000).optional() }).strict().refine(
   (d) => Boolean(d.record_id || d.employee_code),
   { message: 'Provide either record_id (UUID) or employee_code' }
 );

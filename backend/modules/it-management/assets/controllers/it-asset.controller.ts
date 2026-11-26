@@ -7,8 +7,23 @@ import { z } from 'zod';
 import { Prisma } from '@prisma/client';
 import { batchAssignmentSchema, batchReturnSchema } from '../../validators/asset-assignment.validator.js';
 import { ConflictError, ValidationError } from '../../../../utils/http-error.js';
+import { assetImportSchema } from '../../validators/it-asset.validator.js';
+import { prisma } from '../../../../config/database.js';
 
 export class ItAssetController {
+  async importAssets(req: Request, res: Response, next: NextFunction) {
+    try {
+      const input = assetImportSchema.parse(req.body);
+      const access = await requireAssetManagement(req);
+      if (!canAccessRecord(access, { branchId: input.branch_id }, { allowOwn: false })) throw new ForbiddenError();
+      const branch = await prisma.branches.findFirst({ where: { id: input.branch_id, deleted_at: null } });
+      if (!branch) throw new ValidationError('Business unit not found');
+      res.status(201).json({ success: true, data: await itAssetService.importAssets(input.branch_id, input.assets, req.user?.email || req.user!.id) });
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2034') return next(new ConflictError('Inventory changed. Refresh and try again'));
+      next(error instanceof z.ZodError ? new ValidationError('Invalid asset import', error.flatten()) : error);
+    }
+  }
   async details(req: Request, res: Response, next: NextFunction) {
     try {
       const id = z.uuid().parse(req.params.id);
@@ -76,7 +91,7 @@ export class ItAssetController {
       const access = await requireAssetManagement(req);
       const employeeBranchId = await itAssetService.getEmployeeBranchId(input.data.employee_id);
       if (!canAccessRecord(access, { branchId: employeeBranchId })) throw new ForbiddenError();
-      return res.json({ success: true, data: await itAssetService.assignByTags(input.data.employee_id, input.data.asset_tags, employeeBranchId, req.user?.email || req.user!.id) });
+      return res.json({ success: true, data: await itAssetService.assignByTags(input.data.employee_id, input.data.asset_tags, employeeBranchId, req.user?.email || req.user!.id, access.global) });
     } catch (error) { next(error); }
   }
   async create(req: Request, res: Response, next: NextFunction) {

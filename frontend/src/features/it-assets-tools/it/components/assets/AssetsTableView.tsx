@@ -79,8 +79,8 @@ export const AssetsTableView = memo(function AssetsTableView({
     return sortAsc ? cmp : -cmp;
   });
 
-  const allSelected = assets.length > 0 && selectedAssetIds.length === assets.length;
-  const isSomeSelected = selectedAssetIds.length > 0 && selectedAssetIds.length < assets.length;
+  const allSelected = assets.length > 0 && assets.every(asset => selectedAssetIds.includes(asset.id));
+  const isSomeSelected = !allSelected && assets.some(asset => selectedAssetIds.includes(asset.id));
 
   return (
     <div className="asset-table-panel overflow-x-auto bg-white border border-border rounded-sm shadow-none">

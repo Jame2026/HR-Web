@@ -9,6 +9,7 @@ import { AssetFilterDropdown } from "./AssetFilterDropdown";
 export type { AssetsFilterBarProps };
 
 export const AssetsFilterBar = memo(function AssetsFilterBar({
+  canManage = false,
   assetSearch,
   setAssetSearch,
   assetTypeFilter,
@@ -89,18 +90,18 @@ export const AssetsFilterBar = memo(function AssetsFilterBar({
             selectedAssetIds={selectedAssetIds}
             onSelectAll={onSelectAll}
             onClearSelection={onClearSelection}
-            onBulkDelete={onBulkDelete}
+            onBulkDelete={canManage ? onBulkDelete : undefined}
           />
 
           {/* Cloud Upload / Import Button */}
-          <button
+          {canManage && <button
             type="button"
             onClick={onImport}
             title={$ui("Import Assets (CSV / Excel)")}
             className="w-7 h-7 rounded-sm border border-primary/30 bg-white hover:bg-primary/5 text-primary flex items-center justify-center transition-all shadow-none cursor-pointer"
           >
             <i className="ri-upload-cloud-2-line text-xs" />
-          </button>
+          </button>}
 
           <AssetExportMenu onExport={onExport} />
 
@@ -120,6 +121,7 @@ export const AssetsFilterBar = memo(function AssetsFilterBar({
             setAssetBranchFilter={setAssetBranchFilter}
             branches={branches}
             conditions={[...new Set(assets.flatMap(asset => asset.condition ? [asset.condition] : []))].sort()}
+            categories={[...new Set(assets.map(asset => asset.category || asset.type).filter(Boolean))].sort()}
           />
         </div>
       </div>

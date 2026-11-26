@@ -1,7 +1,7 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React, { useEffect, useState, useMemo } from "react";
 import { api } from "@/shared/lib/apiClient";
-import type { Employee, EmployeeAssetBookingItem } from "../../types";
+import type { Employee } from "../../types";
 import { EmployeeMovementAttachmentSection } from "./movements/EmployeeMovementAttachmentSection";
 
 interface DBAssetRecord {
@@ -34,17 +34,6 @@ export const AssetInfoCard: React.FC<AssetInfoCardProps> = ({ employee, onCountL
   const [dbAssets, setDbAssets] = useState<DBAssetRecord[]>([]);
   const [loading, setLoading] = useState(true);
 
-  // 1. Assets booked directly on employee record
-  const bookedAssets = useMemo(() => {
-    return (
-      (employee?.asset_bookings as (EmployeeAssetBookingItem & {
-        assigned_date?: string;
-        item_description?: string;
-        issue_date?: string;
-      })[]) || []
-    );
-  }, [employee?.asset_bookings]);
-
   // 2. Fetch IT assets from database
   useEffect(() => {
     if (!employee?.id) {
@@ -52,6 +41,7 @@ export const AssetInfoCard: React.FC<AssetInfoCardProps> = ({ employee, onCountL
       return;
     }
     let isCancelled = false;
+    setDbAssets([]);
 
     const fetchAssets = async () => {
       setLoading(true);
@@ -76,41 +66,14 @@ export const AssetInfoCard: React.FC<AssetInfoCardProps> = ({ employee, onCountL
     };
   }, [employee.id]);
 
-  // Combine and deduplicate
-  const assetList: DisplayAssetItem[] = useMemo(() => {
-    const list: DisplayAssetItem[] = [];
-
-    // Add booked assets
-    bookedAssets.forEach((b, idx) => {
-      list.push({
-        id: b.id || `booked-${idx}`,
-        assetName: b.name || b.tag || b.item_description || "-",
-        assignedDate: b.assigned_date || b.from_date || b.issue_date || "",
-        remark: b.remark || "",
-        status: b.status || "Assigned",
-      });
-    });
-
-    // Add DB assets if not duplicate
-    dbAssets.forEach((d) => {
-      const isDuplicate = list.some(
-        (existing) =>
-          (d.asset_tag && existing.assetName.toLowerCase().includes(d.asset_tag.toLowerCase())) ||
-          (d.name && existing.assetName.toLowerCase().includes(d.name.toLowerCase()))
-      );
-      if (!isDuplicate) {
-        list.push({
-          id: d.id,
-          assetName: d.name ? `${d.name}${d.asset_tag ? ` (${d.asset_tag})` : ""}` : d.asset_tag || "-",
-          assignedDate: d.assigned_date || d.created_at ? (d.assigned_date || d.created_at?.split("T")[0] || "") : "",
-          remark: d.remark || "",
-          status: d.status || "Assigned",
-        });
-      }
-    });
-
-    return list;
-  }, [bookedAssets, dbAssets]);
+  // Current ownership comes from inventory; joining bookings remain historical records.
+  const assetList: DisplayAssetItem[] = useMemo(() => dbAssets.map(asset => ({
+    id: asset.id,
+    assetName: `${asset.name}${asset.asset_tag ? ` (${asset.asset_tag})` : ""}`,
+    assignedDate: asset.assigned_date || "",
+    remark: asset.remark || "",
+    status: asset.status === "active" ? "Assigned" : asset.status,
+  })), [dbAssets]);
 
   useEffect(() => {
     onCountLoaded?.(assetList.length);

@@ -25,7 +25,7 @@ export function exportITAssetsPDF(assets: ITAsset[], title = "IT Hardware & Equi
               : "background:#f1f5f9;color:#475569";
 
           return `<tr>
-            <td style="font-weight:700;color:#253C7D">${a.name}<br/><span style="font-size:10px;color:#64748b">${a.type.toUpperCase()}</span></td>
+            <td style="font-weight:700;color:#253C7D">${a.name}<br/><span style="font-size:10px;color:#64748b">${(a.type || "Other").toUpperCase()}</span></td>
             <td style="font-mono;font-weight:600">${a.asset_tag}</td>
             <td style="font-mono;font-size:10px">${a.serial_number || "—"}</td>
             <td>${branchName}</td>

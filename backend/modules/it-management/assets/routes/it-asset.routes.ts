@@ -23,6 +23,7 @@ router.put('/category-types', assetCategoryTypes);
 router.post('/assign', (req, res, next) => itAssetController.assignAsset(req, res, next));
 router.post('/assign-batch', (req, res, next) => itAssetController.batch(req, res, next));
 router.post('/return-batch', (req, res, next) => itAssetController.batch(req, res, next, true));
+router.post('/import', (req, res, next) => itAssetController.importAssets(req, res, next));
 router.put('/records/:recordId', changeAssetRecord);
 router.delete('/records/:recordId', changeAssetRecord);
 router.post('/', validateBody(itAssetSchema), (req, res, next) => itAssetController.create(req, res, next));

@@ -62,7 +62,7 @@ export const AssetBulkActionMenu = memo(function AssetBulkActionMenu({
               >
                 <i className="ri-checkbox-blank-line text-muted-foreground" />{$ui("Clear Selection (")}{selectedAssetIds.length})
               </button>
-              <button
+              {onBulkDelete && <button
                 type="button"
                 onClick={() => {
                   onBulkDelete?.();
@@ -71,7 +71,7 @@ export const AssetBulkActionMenu = memo(function AssetBulkActionMenu({
                 className="w-full px-3.5 py-2 text-left text-rose-600 hover:bg-rose-50 flex items-center gap-2 font-medium"
               >
                 <i className="ri-delete-bin-line text-rose-500" />{$ui("Delete Selected (")}{selectedAssetIds.length})
-              </button>
+              </button>}
             </>
           )}
         </div>
