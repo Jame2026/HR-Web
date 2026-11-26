@@ -13,6 +13,41 @@ export interface AssetRecordInfo {
 }
 
 export class ItAssetService {
+  async listMyReturns(employeeId?: string) {
+    if (!employeeId) return [];
+    const events = await prisma.audit_logs.findMany({
+      where: { module: 'it', entity_type: 'it_asset', action: 'Returned', metadata: { path: ['employee_id'], equals: employeeId } },
+      orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
+    });
+    const records = await Promise.all(events.map(async event => {
+      const resolved = await resolveAssetRecord(prisma, event);
+      if (resolved.deleted || resolved.metadata.employee_id !== employeeId) return null;
+      const text = (key: string) => typeof resolved.metadata[key] === 'string' ? resolved.metadata[key] as string : null;
+      let assignedAt = text('assigned_at');
+      const assignmentId = text('assignment_id');
+      if (assignmentId) {
+        const source = await prisma.audit_logs.findFirst({ where: {
+          module: 'it', entity_type: 'it_asset', entity_id: event.entity_id, action: 'Assigned',
+          metadata: { path: ['assignment_id'], equals: assignmentId },
+        } });
+        if (source) {
+          const assignment = await resolveAssetRecord(prisma, source);
+          if (!assignment.deleted && assignment.metadata.employee_id === employeeId) assignedAt = effectiveRecordDate(source, assignment.metadata);
+        }
+      }
+      // Return the historical snapshot, even if the asset is reassigned or deleted later.
+      return {
+        id: event.id, asset_id: event.entity_id, name: text('asset_name') || 'Asset',
+        asset_tag: text('asset_tag'), category: text('asset_category'), type: text('asset_category_type'),
+        serial_number: text('serial_number'), condition: text('condition'), site: text('site'), status: 'returned',
+        return_record: {
+          returned_at: effectiveRecordDate(event, resolved.metadata), returned_by: event.actor_name,
+          assigned_at: assignedAt, remark: text('remark'),
+        },
+      };
+    }));
+    return records.filter(record => record !== null).sort((a, b) => b.return_record.returned_at.localeCompare(a.return_record.returned_at));
+  }
   async listMine(employeeId?: string) {
     if (!employeeId) return Promise.resolve([]);
     const assets = await prisma.it_assets.findMany({

@@ -16,6 +16,7 @@ export function createStore() {
   const scalar = (value, condition) => {
     if (condition instanceof Date) return value instanceof Date && value.getTime() === condition.getTime();
     if (condition === null || typeof condition !== 'object') return value === condition;
+    if (Array.isArray(condition.path)) value = condition.path.reduce((item, key) => item?.[key], value);
     const norm = v => condition.mode === 'insensitive' && typeof v === 'string' ? v.toLowerCase() : v;
     if ('equals' in condition && norm(value) !== norm(condition.equals)) return false;
     if ('not' in condition && scalar(value, condition.not)) return false;

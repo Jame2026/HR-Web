@@ -48,6 +48,7 @@ describe.each(['/api', '/api/v1'])('%s IT management', prefix => {
     ['GET', '/it/assets/conditions'],
     ['GET', '/it/assets/category-types'],
     ['GET', '/it/assets/mine'],
+    ['GET', '/it/assets/mine/returns'],
     ['GET', '/it/assets/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/details'],
     ['PUT', '/it/assets/categories'],
     ['PUT', '/it/assets/conditions'],
@@ -127,6 +128,13 @@ describe.each(['/api', '/api/v1'])('%s asset lifecycle', prefix => {
     const returns = store.tables.audit_logs.filter(event => event.action === 'Returned');
     expect(returns).toHaveLength(2);
     expect(returns.every(event => event.metadata.remark === 'Received' && event.metadata.assign_for === 'Half Day' && event.metadata.to_date === '2026-01-02')).toBe(true);
+    expect((await send('get', 'assets/mine').expect(200)).body.data).toEqual([]);
+    const history = (await send('get', 'assets/mine/returns').expect(200)).body.data;
+    expect(history).toHaveLength(2);
+    expect(history.every(record => record.return_record.returned_at === '2026-01-02' && record.return_record.assigned_at?.slice(0, 10) === '2026-01-01' && record.return_record.remark === 'Received')).toBe(true);
+    await send('put', `assets/records/${assignments[0].id}`, { expected_revision: assignments[0].id, date: '2025-12-31', remark: 'Corrected assignment date' }).expect(200);
+    const corrected = (await send('get', 'assets/mine/returns').expect(200)).body.data.find(record => record.asset_id === assignments[0].entity_id);
+    expect(corrected.return_record.assigned_at).toBe('2025-12-31');
   });
 
   test('batch rejects invalid dates, empty remarks, duplicate assets and foreign branches', async () => {
@@ -402,6 +410,29 @@ describe.each(['/api', '/api/v1'])('%s employee asset view', prefix => {
     store.tables.it_assets.find(row => row.id === personalId).employee_id = null;
     const afterReturn = await call('get', '/it/assets/mine').expect(200);
     expect(afterReturn.body.data).toEqual([]);
+  });
+
+  test('personal return history survives reassignment, respects corrections and excludes other employees', async () => {
+    const sourceId = randomUUID();
+    const event = (id, owner) => ({ id, module: 'it', entity_type: 'it_asset', entity_id: personalId, action: 'Returned', actor_name: 'Equipment Admin', created_at: new Date('2026-11-20T03:00:00Z'), metadata: { employee_id: owner, asset_name: 'Returned laptop', asset_tag: 'OWN-1', assigned_at: '2026-11-19', effective_date: '2026-11-20', remark: 'Received' } });
+    store.tables.audit_logs.push(event(sourceId, employeeId), event(randomUUID(), otherEmployeeId));
+    Object.assign(store.tables.it_assets.find(row => row.id === personalId), { employee_id: otherEmployeeId, name: 'Renamed asset', deleted_at: new Date() });
+    const response = await call('get', '/it/assets/mine/returns').expect(200);
+    expect(response.body.data).toHaveLength(1);
+    expect(response.body.data[0]).toMatchObject({ id: sourceId, name: 'Returned laptop', status: 'returned', return_record: { returned_at: '2026-11-20', assigned_at: '2026-11-19', remark: 'Received', returned_by: 'Equipment Admin' } });
+    expect(response.body.data[0]).not.toHaveProperty('metadata');
+    const revision = randomUUID();
+    store.tables.audit_logs.push({ id: revision, module: 'it', entity_type: 'it_asset_record', entity_id: sourceId, action: 'Record Updated', metadata: { previous_revision: sourceId, effective_date: '2026-11-21', remark: 'Corrected receipt' } });
+    expect((await call('get', '/it/assets/mine/returns').expect(200)).body.data[0].return_record).toMatchObject({ returned_at: '2026-11-21', remark: 'Corrected receipt' });
+    store.tables.audit_logs.push({ id: randomUUID(), module: 'it', entity_type: 'it_asset_record', entity_id: sourceId, action: 'Record Deleted', metadata: { previous_revision: revision } });
+    expect((await call('get', '/it/assets/mine/returns').expect(200)).body.data).toEqual([]);
+  });
+
+  test('personal return history rejects filters and returns nothing without a linked employee', async () => {
+    await call('get', `/it/assets/mine/returns?employeeId=${otherEmployeeId}`).expect(400);
+    await call('get', `/it/assets/mine/returns?branchId=${branchId}`).expect(400);
+    store.tables.employees = store.tables.employees.filter(row => row.id !== employeeId);
+    expect((await call('get', '/it/assets/mine/returns').expect(200)).body.data).toEqual([]);
   });
 
   test('client-supplied employee or branch filters cannot broaden the personal view', async () => {

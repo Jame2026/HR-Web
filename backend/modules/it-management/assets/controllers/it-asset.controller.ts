@@ -57,6 +57,12 @@ export class ItAssetController {
       res.json({ success: true, data: await itAssetService.update(asset_id, { employee_id, status: 'active' }, req.user?.email || req.user!.id, current.branchId, false, undefined, record) });
     } catch (error) { next(error); }
   }
+  async myReturns(req: Request, res: Response, next: NextFunction) {
+    try {
+      if (!z.object({}).strict().safeParse(req.query).success) return res.status(400).json({ success: false, message: 'Personal asset filters are not supported' });
+      res.json({ success: true, data: await itAssetService.listMyReturns(req.user?.employeeId) });
+    } catch (error) { next(error); }
+  }
   async mine(req: Request, res: Response, next: NextFunction) {
     try {
       if (!z.object({}).strict().safeParse(req.query).success) return res.status(400).json({ success: false, message: 'Personal asset filters are not supported' });
