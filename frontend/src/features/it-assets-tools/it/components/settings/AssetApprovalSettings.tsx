@@ -31,7 +31,7 @@ export function AssetApprovalSettings({ branchId, onSaved }: { branchId: string;
     {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
     {!data ? <p className="text-sm">{$ui('Loading...')}</p> : data.canConfigure ? <form onSubmit={save} className="grid gap-3 sm:grid-cols-2">
       {([['BU Approver', 'asset-bu-approver', bu, setBu, 'Search BU approvers...'], ['Finance Approver', 'asset-finance-approver', finance, setFinance, 'Search Finance approvers...']] as const).map(([label, id, value, setter, searchPlaceholder]) => <div key={id} className="min-w-0 space-y-1 text-sm">
-        <label htmlFor={id}>{$ui(label)}</label>
+        <label htmlFor={id}>{$ui(label)} <span className="text-destructive" aria-hidden="true">*</span><span className="sr-only"> {$ui('(required)')}</span></label>
         <SearchableSelect
           id={id} disabled={saving} value={value} onChange={setter}
           placeholder={$ui('Select approver')} searchPlaceholder={searchPlaceholder}
