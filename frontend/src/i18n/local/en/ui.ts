@@ -9458,4 +9458,6 @@ export default {
   "ui.{{count}} selected": "{{count}} selected",
   "ui.Saved successfully.": "Saved successfully.",
   "ui.Asset Site": "Asset Site",
+  "ui.Category Details": "Category Details",
+  "ui.No attachments": "No attachments",
 };

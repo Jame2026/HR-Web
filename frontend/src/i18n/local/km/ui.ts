@@ -9458,4 +9458,6 @@ export default {
   "ui.{{count}} selected": "បានជ្រើសរើស {{count}}",
   "ui.Saved successfully.": "បានរក្សាទុកដោយជោគជ័យ។",
   "ui.Asset Site": "ទីតាំងទ្រព្យសម្បត្តិ",
+  "ui.Category Details": "ព័ត៌មានលម្អិតអំពីប្រភេទទ្រព្យសម្បត្តិ",
+  "ui.No attachments": "គ្មានឯកសារភ្ជាប់",
 };

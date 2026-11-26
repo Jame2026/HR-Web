@@ -17,6 +17,7 @@ interface AssetCategoryCardItemProps {
   activeMenuId: string | null;
   setActiveMenuId: (id: string | null) => void;
   onSelectCategory: (name: string) => void;
+  onViewCategory: (id: string) => void;
   onOpenAssetModalForCategory: (name: string) => void;
   onEditCategory: (card: AssetCategoryCardConfig) => void;
   onDeleteCategory: (id: string) => void;
@@ -28,6 +29,7 @@ export const AssetCategoryCardItem = memo(function AssetCategoryCardItem({
   activeMenuId,
   setActiveMenuId,
   onSelectCategory,
+  onViewCategory,
   onOpenAssetModalForCategory,
   onEditCategory,
   onDeleteCategory,
@@ -64,6 +66,7 @@ export const AssetCategoryCardItem = memo(function AssetCategoryCardItem({
                 setActiveMenuId(activeMenuId === card.id ? null : card.id);
               }}
               aria-label={`${$ui("Category")}: ${card.name}`}
+              id={`asset-category-menu-${card.id}`}
               aria-expanded={activeMenuId === card.id}
               className="w-7 h-7 rounded text-muted-foreground hover:text-foreground hover:bg-accent flex items-center justify-center transition-colors cursor-pointer"
             >
@@ -76,6 +79,17 @@ export const AssetCategoryCardItem = memo(function AssetCategoryCardItem({
                 onClick={(e) => e.stopPropagation()}
                 className="absolute right-0 top-6 w-44 rounded-lg bg-white border border-border shadow-xl py-1 z-30 animate-in fade-in zoom-in-95 duration-100"
               >
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveMenuId(null);
+                    onViewCategory(card.id);
+                  }}
+                  className="w-full text-left px-3.5 py-1.5 text-xs font-semibold text-foreground hover:bg-accent flex items-center gap-2 cursor-pointer"
+                >
+                  <i className="ri-information-line text-muted-foreground" aria-hidden="true" />
+                  <span>{$ui('View Details')}</span>
+                </button>
                 <button
                   type="button"
                   onClick={() => {
