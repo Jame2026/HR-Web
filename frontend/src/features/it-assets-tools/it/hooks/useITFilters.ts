@@ -1,14 +1,38 @@
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, useCallback } from "react";
 import { useSearchParams } from "react-router-dom";
 import type { ITAsset, ITTicket, ITTabType } from "../types";
 import { ALL_ASSET_DATES, filterInventory } from '../inventoryFilters';
+
+const IT_TABS: readonly ITTabType[] = [
+  "categories", "assets", "assignments", "history", "requests", "settings", "tickets", "stationery", "security",
+];
 
 export function useITFilters(
   assets: ITAsset[],
   tickets: ITTicket[],
   setSelectedTicket: (ticket: ITTicket | null) => void
 ) {
-  const [tab, setTab] = useState<ITTabType>("categories");
+  const [searchParams, setSearchParams] = useSearchParams();
+  const requestedTab = searchParams.get("tab");
+  const tab = IT_TABS.find((value) => value === requestedTab)
+    ?? (searchParams.get("view") === "approvals" ? "requests" : searchParams.has("highlight") ? "tickets" : "categories");
+  const setTab = useCallback((nextTab: ITTabType) => {
+    setSearchParams((current) => {
+      const next = new URLSearchParams(current);
+      next.set("tab", nextTab);
+      return next;
+    });
+  }, [setSearchParams]);
+
+  // Include the default tab in shared links and normalize unsupported tab values.
+  useEffect(() => {
+    if (requestedTab === tab) return;
+    setSearchParams((current) => {
+      const next = new URLSearchParams(current);
+      next.set("tab", tab);
+      return next;
+    }, { replace: true });
+  }, [requestedTab, tab, setSearchParams]);
 
   // Asset Filters & View Mode
   const [assetSearch, setAssetSearch] = useState("");
@@ -25,7 +49,6 @@ export function useITFilters(
   const [ticketPriorityFilter, setTicketPriorityFilter] = useState("all");
   const [ticketCategoryFilter, setTicketCategoryFilter] = useState("all");
 
-  const [searchParams] = useSearchParams();
   const highlightId = searchParams.get("highlight");
 
   // Notification Deep-Linking
@@ -33,7 +56,6 @@ export function useITFilters(
     if (!highlightId || tickets.length === 0) return;
     const match = tickets.find((t) => t.id === highlightId);
     if (!match) return;
-    setTab("tickets");
     setTicketStatusFilter("all");
     setSelectedTicket(match);
     const t = setTimeout(() => {

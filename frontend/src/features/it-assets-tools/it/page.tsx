@@ -1,5 +1,9 @@
 import { uiText as appUiText } from "@/i18n/ui-text";
 import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
+import { useInventoryRequests } from "./hooks/useInventoryRequests";
+import { pendingInventoryPurchases } from "./inventoryRequests";
+import { AssetWorkflowForm } from "./components/assignments/AssetWorkflowForm";
 import { ITHeader } from "./components/ITHeader";
 import { ITTabsBar } from "./components/ITTabsBar";
 import { AssetsFilterBar } from "./components/assets/AssetsFilterBar";
@@ -30,13 +34,26 @@ import { ImportAssetsDialog } from './components/modals/ImportAssetsDialog';
 
 export default function ITManagement() {
   const it = useITManagement();
+  const [, setParams] = useSearchParams();
+  const [requestRevision, setRequestRevision] = useState(0);
+  const inventoryRequests = useInventoryRequests(it.targetBranch, it.canManage, requestRevision);
+  const requestChanged = async () => { setRequestRevision(value => value + 1); await it.loadData(); };
+  const pendingPurchases = pendingInventoryPurchases(inventoryRequests.rows, {
+    search: it.assetSearch, type: it.assetTypeFilter, status: it.assetStatusFilter,
+    condition: it.assetConditionFilter, branch: it.assetBranchFilter, range: it.dateRangeLabel,
+  });
+  const openRequest = (id: string) => {
+    setParams(current => { const next = new URLSearchParams(current); next.set('tab', 'requests'); next.set('highlight', id); return next; });
+  };
   const [selectedAssetIds, setSelectedAssetIds] = useState<string[]>([]);
   const [importOpen, setImportOpen] = useState(false);
+  const [requestAction, setRequestAction] = useState<{ kind: "purchase" | "repair"; assetId?: string } | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<{ assets: ITAsset[]; branchId: string | null | undefined } | null>(null);
   useEffect(() => {
     setDeleteTarget(null);
     setSelectedAssetIds([]);
     setImportOpen(false);
+    setRequestAction(null);
   }, [it.targetBranch]);
 
 
@@ -50,6 +67,7 @@ export default function ITManagement() {
     "assets",
     "assignments",
     "history",
+    "requests",
     "settings",
     "tickets",
     "stationery",
@@ -68,6 +86,7 @@ export default function ITManagement() {
     it.tab === "categories" ||
     it.tab === "assignments" ||
     it.tab === "history" ||
+    it.tab === "requests" ||
     it.tab === "settings";
 
   // Selection handlers
@@ -142,6 +161,8 @@ export default function ITManagement() {
           }}
           onOpenSettings={() => handleSelectTab("settings")}
           tab={it.tab}
+          onRequestPurchase={() => { setRequestAction({ kind: 'purchase' }); handleSelectTab('assets'); }}
+          onRequestRepair={() => { setRequestAction({ kind: 'repair' }); handleSelectTab('assets'); }}
         />
       )}
 
@@ -153,6 +174,8 @@ export default function ITManagement() {
           }}
           onOpenSettings={() => handleSelectTab("settings")}
           tab={it.tab}
+          onRequestPurchase={() => { setRequestAction({ kind: 'purchase' }); handleSelectTab('assets'); }}
+          onRequestRepair={() => { setRequestAction({ kind: 'repair' }); handleSelectTab('assets'); }}
         />
       )}
 
@@ -177,10 +200,7 @@ export default function ITManagement() {
         }`}
       >
         {it.tab === "settings" && (
-          <AssetInventorySettings
-            onBack={() => handleSelectTab("assets")}
-            canManage={it.canManage}
-          />
+          <AssetInventorySettings key={it.targetBranch} branchId={it.targetBranch} onBack={() => handleSelectTab("assets")} canManage={it.canManage} />
         )}
 
         {it.tab === "assets" && (
@@ -210,7 +230,11 @@ export default function ITManagement() {
               onExport={handleExportAssets}
               onImport={() => { if (it.canManage && it.targetBranch) setImportOpen(true); }}
             />
+            {inventoryRequests.error && <p role="alert" className="mb-3 text-sm text-destructive">{appUiText('Failed to load asset request statuses.')} {inventoryRequests.error}<button type="button" className="ml-2 underline" onClick={() => setRequestRevision(value => value + 1)}>{appUiText('Retry')}</button></p>}
             <AssetsTabContent
+              requests={inventoryRequests.rows}
+              pendingPurchases={pendingPurchases}
+              onOpenRequest={openRequest}
               assets={it.filteredAssets}
               assetTypeStats={it.assetTypeStats}
               totalAssetsCount={it.assets.length}
@@ -220,6 +244,7 @@ export default function ITManagement() {
                 it.openCreateAsset();
               }}
               onEditAsset={it.openEditAsset}
+              onRequestRepair={asset => { setRequestAction({ kind: 'repair', assetId: asset.id }); handleSelectTab('assets'); }}
               onDeleteAsset={asset => { if (it.canManage) setDeleteTarget({ assets: [asset], branchId: it.targetBranch }); }}
               selectedAssetIds={selectedVisibleAssets(it.filteredAssets, selectedAssetIds).map(asset => asset.id)}
               onToggleSelect={handleToggleSelectAsset}
@@ -227,6 +252,8 @@ export default function ITManagement() {
             />
           </>
         )}
+
+        {it.tab === "requests" && <AssetRequests key={it.targetBranch} branchId={it.targetBranch} management assets={it.assets} onChanged={requestChanged} showCreateActions={false} />}
 
         {it.tab === "categories" && (
           <AssetCategoriesTabContent
@@ -244,8 +271,6 @@ export default function ITManagement() {
         )}
 
         {it.tab === "assignments" && (
-          <>
-          {it.canManage && <AssetRequests key={it.targetBranch} branchId={it.targetBranch} management onChanged={it.loadData} />}
           <AssetAssignmentsTabContent
             key={it.targetBranch}
             employees={it.employees}
@@ -256,7 +281,6 @@ export default function ITManagement() {
             canManage={it.canManage}
             onChangeRecord={it.handleChangeAssetRecord}
           />
-          </>
         )}
 
         {it.tab === "history" && (
@@ -300,6 +324,11 @@ export default function ITManagement() {
         {it.tab === "security" && <SecurityTabContent />}
       </div>
 
+      {it.canManage && it.targetBranch && requestAction && <AssetWorkflowForm
+        key={`${it.targetBranch}-${requestAction.kind}-${requestAction.assetId || ''}`}
+        branchId={it.targetBranch} assets={it.assets} kind={requestAction.kind} assetId={requestAction.assetId}
+        onClose={() => setRequestAction(null)} onSaved={requestChanged}
+      />}
       <TicketDetailDrawer
         selectedTicket={it.selectedTicket}
         onClose={() => it.setSelectedTicket(null)}

@@ -24,7 +24,7 @@ export async function getAssetAccess(req: Request) {
   const employee = !(role?.is_admin || role?.name === 'Super Admin') &&
     (configured ? category === 'employee' : /employee|staff/i.test(name) && !/admin|manager/i.test(name));
   const access = resolveModuleAccess(role, 'it-management', { employeeId: req.user.employeeId, branchId: req.user.branchId });
-  return { ...access, employeeOnly: employee };
+  return { ...access, employeeOnly: employee, roleName: name, isAdmin: !!role?.is_admin || name === 'Super Admin' };
 }
 
 export async function requireAssetManagement(req: Request) {

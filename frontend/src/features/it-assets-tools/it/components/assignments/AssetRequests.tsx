@@ -1,62 +1,46 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { api } from '@/shared/lib/apiClient';
 import { useUiText } from '@/hooks/useUiText';
-
-interface RequestRow {
-  id: string; revision: string; employee_name: string; category_name: string; quantity: number;
-  reason: string; status: string; decision_remark?: string;
-}
-interface Option { id: string; name: string; manageQuantity: boolean }
-
-export function AssetRequests({ branchId, management = false, onChanged }: { branchId?: string | null; management?: boolean; onChanged?: () => Promise<void> }) {
-  const $ui = useUiText();
-  const [rows, setRows] = useState<RequestRow[]>([]);
-  const [options, setOptions] = useState<Option[]>([]);
-  const [categoryId, setCategoryId] = useState('');
-  const [quantity, setQuantity] = useState(1);
-  const [reason, setReason] = useState('');
-  const [remark, setRemark] = useState('');
-  const [error, setError] = useState('');
-  const [loading, setLoading] = useState(true);
-  const [busy, setBusy] = useState(false);
-  const [revision, setRevision] = useState(0);
-  const pending = useRef(false);
-  const mounted = useRef(true);
-  useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
-  const url = management ? `/it/assets/requests?scope=management&branchId=${encodeURIComponent(branchId || '')}` : '/it/assets/requests';
+import type { ITAsset } from '../../types';
+import { AssetWorkflowForm } from './AssetWorkflowForm';
+import { AssetRequestDecision } from './AssetRequestDecision';
+import { actionLabel, statusLabel, type AssetWorkflowRequest } from './workflowTypes';
+export function AssetRequests({ branchId, management = false, onChanged, assets = [], initialAction, onActionClosed, showCreateActions = true }: {
+  branchId?: string | null; management?: boolean; onChanged?: () => Promise<void>; assets?: ITAsset[];
+  showCreateActions?: boolean;
+  initialAction?: { kind: 'purchase' | 'repair'; assetId?: string } | null; onActionClosed?: () => void;
+}) {
+  const $ui = useUiText(), [params] = useSearchParams();
+  const [rows, setRows] = useState<AssetWorkflowRequest[]>([]), [loading, setLoading] = useState(true), [error, setError] = useState('');
+  const [revision, setRevision] = useState(0), [filter, setFilter] = useState('all');
+  const [create, setCreate] = useState<{ kind: 'purchase' | 'repair'; assetId?: string } | null>(initialAction || null);
+  const [decision, setDecision] = useState<{ row: AssetWorkflowRequest; action: string } | null>(null);
+  const [detailId, setDetail] = useState<string | null>(params.get('highlight'));
+  useEffect(() => { if (initialAction) setCreate(initialAction); }, [initialAction]);
+  useEffect(() => { setDetail(params.get('highlight')); }, [params]);
+  const url = management ? `/it/assets/requests?scope=management&branchId=${encodeURIComponent(branchId || '')}` : '/it/assets/requests?scope=approvals';
   useEffect(() => {
-    let cancelled = false;
-    setLoading(true); setRows([]); setOptions([]); setError('');
+    let cancelled = false; setRows([]); setError(''); setLoading(true);
     if (management && !branchId) { setLoading(false); return; }
-    Promise.all([api.get<RequestRow[]>(url), management ? Promise.resolve([]) : api.get<Option[]>('/it/assets/request-options')])
-      .then(([requests, choices]) => { if (!cancelled) { setRows(requests); setOptions(choices); } })
-      .catch(failure => { if (!cancelled) setError(failure instanceof Error ? failure.message : 'Unable to load asset requests'); })
-      .finally(() => { if (!cancelled) setLoading(false); });
+    api.get<AssetWorkflowRequest[]>(url).then(result => { if (!cancelled) setRows(result); }).catch(failure => { if (!cancelled) setError(failure.message); }).finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
   }, [url, management, branchId, revision]);
-  const option = options.find(item => item.id === categoryId);
-  const run = async (action: () => Promise<unknown>) => {
-    if (pending.current) return;
-    pending.current = true; setBusy(true); setError('');
-    try { await action(); if (mounted.current) { setReason(''); setRemark(''); setRevision(value => value + 1); await onChanged?.(); } }
-    catch (failure) { if (mounted.current) setError(failure instanceof Error ? failure.message : 'Unable to save asset request'); }
-    finally { pending.current = false; if (mounted.current) setBusy(false); }
-  };
-  const decision = (row: RequestRow, status: string) => run(() => api.post(`/it/assets/requests/${encodeURIComponent(row.id)}/decision`, {
-    expected_revision: row.revision, status, remark: status === 'cancelled' ? 'Cancelled by employee' : remark.trim(),
-  }));
-  const inputClass = 'w-full rounded border border-input bg-white px-3 py-2 text-sm';
-  return <section className="space-y-4 rounded-lg border border-border bg-white p-4">
-    <div className="flex items-center justify-between"><h2 className="text-base font-medium">{$ui('Asset Requests')}</h2><button type="button" disabled={busy || loading} onClick={() => setRevision(value => value + 1)} className="text-sm text-primary">{$ui('Refresh')}</button></div>
-    {!management && options.length > 0 && <form onSubmit={event => { event.preventDefault(); if (option && reason.trim()) void run(() => api.post('/it/assets/requests', { category_id: categoryId, quantity: option.manageQuantity ? quantity : 1, reason: reason.trim() })); }} className="grid gap-3 sm:grid-cols-2">
-      <label className="space-y-1 text-sm"><span>{$ui('Category')}</span><select aria-label={$ui('Category')} required disabled={busy} value={categoryId} onChange={event => { setCategoryId(event.target.value); setQuantity(1); }} className={inputClass}><option value="">{$ui('Select category')}</option>{options.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
-      {option?.manageQuantity && <label className="space-y-1 text-sm"><span>{$ui('Quantity')}</span><input aria-label={$ui('Quantity')} type="number" required min={1} max={100} step={1} disabled={busy} value={quantity} onChange={event => setQuantity(Number(event.target.value))} className={inputClass} /></label>}
-      <label className="space-y-1 text-sm sm:col-span-2"><span>{$ui('Reason')}</span><textarea aria-label={$ui('Reason')} required maxLength={2000} disabled={busy} value={reason} onChange={event => setReason(event.target.value)} className={inputClass} /></label>
-      <button type="submit" disabled={busy || !option} className="w-fit rounded bg-primary px-4 py-2 text-sm text-primary-foreground disabled:opacity-50">{$ui('Request Asset')}</button>
-    </form>}
-    {!management && !loading && !options.length && <p className="text-sm text-muted-foreground">{$ui('No categories currently allow asset requests.')}</p>}
-    {management && <label className="block space-y-1 text-sm"><span>{$ui('Decision remark')}</span><textarea aria-label={$ui('Decision remark')} maxLength={2000} disabled={busy} value={remark} onChange={event => setRemark(event.target.value)} className={inputClass} /><span className="text-xs text-muted-foreground">{$ui('Approve and assign uses available units in the employee’s business unit. Each unit receives its own handover record.')}</span></label>}
-    {error && <p role="alert" className="text-sm text-destructive">{$ui(error)}</p>}
-    {loading ? <p role="status" className="text-sm">{$ui('Loading...')}</p> : <div className="overflow-x-auto"><table className="w-full text-left text-sm"><thead><tr>{['Employee', 'Category', 'Quantity', 'Reason', 'Status', 'Decision Remark', 'Actions'].map(title => <th key={title} className="p-2">{$ui(title)}</th>)}</tr></thead><tbody>{rows.map(row => <tr key={row.id} className="border-t border-border"><td className="p-2">{row.employee_name}</td><td className="p-2">{row.category_name}</td><td className="p-2">{row.quantity}</td><td className="p-2">{row.reason}</td><td className="p-2">{$ui(row.status)}</td><td className="p-2">{row.decision_remark || '—'}</td><td className="p-2">{row.status === 'pending' && (management ? <div className="flex gap-3"><button type="button" disabled={busy || !remark.trim()} onClick={() => void decision(row, 'fulfilled')} className="text-primary disabled:opacity-50">{$ui('Approve and assign')}</button><button type="button" disabled={busy || !remark.trim()} onClick={() => void decision(row, 'rejected')} className="text-destructive disabled:opacity-50">{$ui('Reject')}</button></div> : <button type="button" disabled={busy} onClick={() => void decision(row, 'cancelled')} className="text-destructive">{$ui('Cancel')}</button>)}</td></tr>)}{!rows.length && <tr><td colSpan={7} className="p-4 text-center text-muted-foreground">{$ui('No asset requests')}</td></tr>}</tbody></table></div>}
-  </section>;
+  const refresh = async () => { setRevision(value => value + 1); await onChanged?.(); };
+  const closeCreate = () => { setCreate(null); onActionClosed?.(); };
+  const visible = rows.filter(row => filter === 'all' || row.status === filter);
+  return <div className="space-y-4">
+    <section className="space-y-4 rounded-lg border border-border bg-white p-4">
+      <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-lg font-medium">{$ui(management ? 'Asset Requests' : 'Asset Approvals')}</h2><div className="flex flex-wrap gap-3">
+        {management && branchId && showCreateActions && <><button type="button" onClick={() => setCreate({ kind: 'purchase' })} className="rounded bg-primary px-3 py-2 text-sm text-white">{$ui('Request Purchase')}</button><button type="button" onClick={() => setCreate({ kind: 'repair' })} className="rounded border border-input px-3 py-2 text-sm">{$ui('Request Repair')}</button></>}
+        <button type="button" disabled={loading} onClick={() => setRevision(value => value + 1)} className="text-sm text-primary">{$ui('Refresh')}</button>
+      </div></div>
+      <p className="text-sm text-muted-foreground">{$ui('HR submits → BU approval → Finance approval → Purchase / Repair → Receipt / Completion')}</p>
+      <label className="flex w-fit items-center gap-2 text-sm">{$ui('Status')}<select aria-label={$ui('Request status filter')} value={filter} onChange={event => setFilter(event.target.value)} className="rounded border border-input bg-white px-3 py-2"><option value="all">{$ui('All statuses')}</option>{['pending_bu','pending_finance','approved','purchased','received','in_repair','completed','rejected','cancelled'].map(status => <option key={status} value={status}>{$ui(statusLabel(status))}</option>)}</select></label>
+      {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+      {loading ? <p role="status">{$ui('Loading...')}</p> : <div className="overflow-x-auto"><table className="w-full text-left text-sm"><thead><tr>{['Request', 'Requested By', 'Quantity', 'Budget', 'Status', 'Actions'].map(label => <th key={label} className="p-3">{$ui(label)}</th>)}</tr></thead><tbody>{visible.map(row => <tr id={`asset-request-${row.id}`} key={row.id} className="border-t border-border"><td className="p-3"><button type="button" onClick={() => setDetail(detailId === row.id ? null : row.id)} className="text-left text-primary">{$ui(row.kind === 'repair' ? 'Repair' : row.kind === 'purchase' ? 'Purchase' : 'Legacy stock request')} · {row.asset_name || row.category_name}</button>{detailId === row.id && <div className="mt-3 min-w-64 space-y-3 rounded border border-border p-3 text-sm text-foreground"><p className="whitespace-pre-wrap">{row.reason}</p><p>{$ui('BU Approver')}: {row.bu_name || '—'} · {$ui('Finance Approver')}: {row.finance_name || '—'}</p><p>{$ui('Required Date')}: {row.required_date || '—'}</p>{row.actual_cost !== undefined && <p>{$ui('Actual Cost')}: {row.currency} {row.actual_cost}</p>}{row.attachments?.map((item, index) => <a key={index} href={item.url} target="_blank" rel="noopener noreferrer" className="block text-primary underline">{item.name}</a>)}<ol className="space-y-2">{row.history?.map((event, index) => <li key={index} className="border-l-2 border-primary/30 pl-3"><p className="font-medium">{$ui(event.action.replace(/_/g, ' '))} · {event.actor_name}</p><p className="text-xs text-muted-foreground">{new Date(event.at).toLocaleString()}</p><p className="whitespace-pre-wrap">{event.remark}</p></li>)}</ol></div>}</td><td className="p-3">{row.created_by_name || row.employee_name}</td><td className="p-3">{row.quantity}</td><td className="p-3">{row.currency} {row.estimated_cost ?? '—'}</td><td className="p-3"><span className="rounded bg-muted px-2 py-1">{$ui(statusLabel(row.status))}</span></td><td className="p-3"><div className="flex flex-wrap gap-2">{row.actions?.map(action => <button key={action} type="button" onClick={() => setDecision({ row, action })} className={`rounded border px-3 py-2 ${action === 'reject' ? 'border-destructive/30 text-destructive' : 'border-input text-primary'}`}>{$ui(actionLabel(action))}</button>)}</div></td></tr>)}{!visible.length && <tr><td colSpan={6} className="p-6 text-center text-muted-foreground">{$ui('No asset requests')}</td></tr>}</tbody></table></div>}
+    </section>
+    {management && branchId && create && <AssetWorkflowForm key={`${branchId}-${create.kind}-${create.assetId || ''}`} branchId={branchId} assets={assets} kind={create.kind} assetId={create.assetId} onClose={closeCreate} onSaved={refresh} />}
+    {decision && <AssetRequestDecision row={decision.row} action={decision.action} onClose={() => setDecision(null)} onSaved={refresh} />}
+  </div>;
 }

@@ -1983,6 +1983,17 @@ model it_asset_requests {
   @@schema("public")
 }
 
+model it_asset_approval_settings {
+  branch_id       String   @id @db.Uuid
+  bu_user_id      String   @db.Uuid
+  finance_user_id String   @db.Uuid
+  revision        String   @db.Uuid
+  updated_by      String   @db.Uuid
+  updated_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@schema("public")
+}
+
 model it_assets {
   use_for        String?
   lifecycle_years Int?

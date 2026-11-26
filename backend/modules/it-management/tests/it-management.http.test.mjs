@@ -746,51 +746,10 @@ describe.each(['/api', '/api/v1'])('%s category feature policies', prefix => {
     expect(store.tables.it_assets[0].serial_number).toBe('LEGACY-SERIAL');
     await call('put', `/${id}`, { serial_number: 'NEW-SERIAL' }).expect(400);
   });
-  test('employee requests respect category switches and quantities, reject duplicates and permit cancellation only by the owner', async () => {
-    config({ allowRequest: true, manageQuantity: true });
-    const options = await call('get', '/request-options').expect(200);
-    expect(options.body.data).toEqual([{ id: 'equipment', name: 'Equipment', manageQuantity: true }]);
-    const saved = await call('post', '/requests', { category_id: 'equipment', quantity: 2, reason: 'New desk setup' }).expect(201);
-    await call('post', '/requests', { category_id: 'equipment', quantity: 1, reason: 'Duplicate' }).expect(409);
-    expect((await call('get', '/requests').expect(200)).body.data).toHaveLength(1);
-    await call('post', `/requests/${saved.body.data.id}/decision`, { expected_revision: saved.body.data.revision, status: 'cancelled', remark: 'No longer needed' }).expect(200);
-    const setting = store.tables.system_settings.find(row => row.key === `it_asset_categories:${branchId}`);
-    const value = JSON.parse(setting.value); value.categories[0].allowRequest = false; setting.value = JSON.stringify(value);
-    expect((await call('get', '/request-options').expect(200)).body.data).toEqual([]);
-    await call('post', '/requests', { category_id: 'equipment', quantity: 1, reason: 'Disabled' }).expect(403);
-  });
-  test('manager fulfillment assigns the requested units and history atomically; stale approval cannot run twice', async () => {
-    config({ allowRequest: true, manageQuantity: true });
-    await create({ quantity: 2 }).expect(201);
-    const saved = (await call('post', '/requests', { category_id: 'equipment', quantity: 2, reason: 'Desk setup' }).expect(201)).body.data;
-    const decision = { expected_revision: saved.revision, status: 'fulfilled', remark: 'Approved and handed over' };
-    await call('post', `/requests/${saved.id}/decision`, decision).expect(200);
-    expect(store.tables.it_assets.every(row => row.employee_id === employeeId && row.status === 'active')).toBe(true);
-    expect(store.tables.audit_logs.filter(row => row.action === 'Assigned')).toHaveLength(2);
-    await call('post', `/requests/${saved.id}/decision`, decision).expect(409);
-  });
-  test('insufficient inventory or audit failure leaves request pending with no partial assignments', async () => {
-    config({ allowRequest: true, manageQuantity: true });
-    await create().expect(201);
-    const saved = (await call('post', '/requests', { category_id: 'equipment', quantity: 2, reason: 'Desk setup' }).expect(201)).body.data;
-    const decision = { expected_revision: saved.revision, status: 'fulfilled', remark: 'Approved' };
-    await call('post', `/requests/${saved.id}/decision`, decision).expect(409);
-    await create().expect(201);
-    store.failAudit();
-    await call('post', `/requests/${saved.id}/decision`, decision).expect(500);
-    expect(store.tables.it_assets.every(row => row.employee_id === null)).toBe(true);
-    expect((await call('get', '/requests').expect(200)).body.data[0].status).toBe('pending');
-  });
-  test('employees cannot review or fulfill requests; foreign branch managers cannot read or change them', async () => {
-    config({ allowRequest: true });
-    const saved = (await call('post', '/requests', { category_id: 'equipment', quantity: 1, reason: 'Laptop' }).expect(201)).body.data;
-    Object.assign(store.tables.user_role_assignments[0].app_roles, { category: 'employee', name: 'Employee' });
-    await call('get', `/requests?scope=management&branchId=${branchId}`).expect(403);
-    await call('post', `/requests/${saved.id}/decision`, { expected_revision: saved.revision, status: 'fulfilled', remark: 'Forbidden' }).expect(403);
-    Object.assign(store.tables.user_role_assignments[0].app_roles, { category: 'admin', name: 'IT Manager', branch_id: randomUUID() });
-    await call('get', `/requests?scope=management&branchId=${branchId}`).expect(403);
-    await call('post', `/requests/${saved.id}/decision`, { expected_revision: saved.revision, status: 'rejected', remark: 'Forbidden' }).expect(403);
-  });
+
+
+
+
 });
 
 describe('asset category policy edge cases', () => {
@@ -814,14 +773,176 @@ describe('asset category policy edge cases', () => {
     await call('post', '', { ...input, serial_number: 'SERIAL-2', asset_tag: 'tag-1' }).expect(400);
     expect(store.tables.it_assets).toHaveLength(1);
   });
-  test('personal requests remain private, owner cancellation is enforced and settings contain no request records', async () => {
-    store.tables.system_settings.push({ key: `it_asset_categories:${branchId}`, value: JSON.stringify({ version: randomUUID(), categories: [{ ...base, id: 'c', name: 'Laptop', allowRequest: true }] }) });
-    const saved = (await call('post', '/requests', { category_id: 'c', quantity: 1, reason: 'Private request reason' }).expect(201)).body.data;
-    expect(store.tables.it_asset_requests).toHaveLength(1);
-    expect(JSON.stringify(store.tables.system_settings)).not.toContain('Private request reason');
-    store.tables.it_asset_requests[0].employee_id = randomUUID();
-    const row = JSON.parse(store.tables.it_asset_requests[0].value); row.employee_id = store.tables.it_asset_requests[0].employee_id; store.tables.it_asset_requests[0].value = JSON.stringify(row);
-    expect((await call('get', '/requests').expect(200)).body.data).toEqual([]);
-    await call('post', `/requests/${saved.id}/decision`, { expected_revision: saved.revision, status: 'cancelled', remark: 'Forbidden' }).expect(403);
+
+});
+
+describe.each(['/api', '/api/v1'])('%s asset purchase and repair approval flow', prefix => {
+  let bu, finance;
+  const call = (method, path, body, token = staffToken) => request(app)[method](`${prefix}/it/assets${path}`).auth(token, { type: 'bearer' }).send(body);
+  const actor = async (name, category, modules = []) => {
+    const id = randomUUID(), email = `${name.toLowerCase()}@approval.invalid`;
+    store.tables.users.push({ id, email, deleted_at: null, banned_until: null });
+    store.tables.employees.push({ id, email, first_name: name, last_name: 'Approver', branch_id: branchId, status: 'active', deleted_at: null });
+    store.tables.user_role_assignments.push({ user_id: id, email, display_name: `${name} Approver`, deleted_at: null, app_roles: { name, category, branch_id: branchId, is_admin: false, allowed_modules: modules } });
+    return { id, email, token: (await tokenService.createSession({ id, email })).accessToken };
+  };
+  const purchase = (overrides = {}) => ({ kind: 'purchase', branch_id: branchId, category_id: 'equipment', quantity: 2, reason: 'New office equipment', estimated_cost: 200, currency: 'USD', required_date: '2026-12-01', attachments: [], ...overrides });
+  const submit = async input => (await call('post', '/requests', input).expect(201)).body.data;
+  const decision = async (row, action, token = staffToken, extra = {}, status = 200) => (await call('post', `/requests/${row.id}/decision`, { expected_revision: row.revision, action, remark: `Action ${action}`, ...extra }, token).expect(status)).body.data;
+  const approved = async input => {
+    const row = await submit(input);
+    const first = await decision(row, 'approve', bu.token);
+    return decision(first, 'approve', finance.token);
+  };
+  beforeEach(async () => {
+    Object.assign(store.tables.branches.find(item => item.id === branchId), { status: 'active' });
+    bu = await actor('BU Manager', 'line_manager', ['employees']);
+    finance = await actor('Finance', 'admin', ['finance']);
+    store.tables.system_settings.push({ key: `it_asset_categories:${branchId}`, value: JSON.stringify({ version: randomUUID(), categories: [{ id: 'equipment', name: 'Equipment', subType: 'Hardware', trackingBadges: [], keywords: [], manageQuantity: true, allowRequest: true, trackSerialNumber: false, trackWarranty: false, trackTagging: false }] }) });
+    store.tables.it_asset_approval_settings.push({ branch_id: branchId, bu_user_id: bu.id, finance_user_id: finance.id, revision: randomUUID(), updated_by: employeeId });
+  });
+  test('submission alerts only BU, then BU approval alerts Finance, then Finance approval alerts HR; no inventory is created', async () => {
+    const row = await submit(purchase());
+    expect(row.status).toBe('pending_bu');
+    expect(store.tables.it_assets).toHaveLength(0);
+    expect(store.tables.notifications.map(item => item.recipient_user_id)).toEqual([bu.id]);
+    await decision(row, 'approve', finance.token, {}, 403);
+    await decision(row, 'approve', staffToken, {}, 403);
+    const endorsed = await decision(row, 'approve', bu.token);
+    expect(endorsed.status).toBe('pending_finance');
+    expect(store.tables.notifications.some(item => item.recipient_user_id === finance.id)).toBe(true);
+    const final = await decision(endorsed, 'approve', finance.token);
+    expect(final.status).toBe('approved');
+    expect(final.history.map(item => item.action)).toEqual(['submitted', 'bu_approve', 'finance_approve']);
+    expect(store.tables.notifications.filter(item => item.recipient_user_id === employeeId)).toHaveLength(2);
+    expect(store.tables.it_assets).toHaveLength(0);
+    await decision(endorsed, 'approve', finance.token, {}, 409);
+  });
+  test('purchase is marked purchased, then receipt atomically creates the approved number of unassigned inventory units', async () => {
+    let row = await approved(purchase());
+    await decision(row, 'receive', staffToken, { assets: [] }, 400);
+    row = await decision(row, 'mark_purchased');
+    const assets = [1, 2].map(index => ({ name: `Received unit ${index}`, price: 100, price_currency: 'USD', condition: 'New', site: 'Office' }));
+    const received = await decision(row, 'receive', staffToken, { assets });
+    expect(received.status).toBe('received');
+    expect(received.actual_cost).toBe(200);
+    expect(received.inventory_ids).toHaveLength(2);
+    expect(store.tables.it_assets.every(item => item.branch_id === branchId && item.employee_id === null && item.status === 'inventory')).toBe(true);
+    expect(store.tables.audit_logs.filter(item => item.action === 'Created')).toHaveLength(2);
+    await decision(row, 'receive', staffToken, { assets }, 409);
+  });
+  test('receipt rejects over-budget, mismatched currency, missing units and unauthorized approver execution', async () => {
+    let row = await approved(purchase()); row = await decision(row, 'mark_purchased');
+    const asset = { name: 'Received', price: 100, price_currency: 'USD', condition: 'New', site: 'Office' };
+    await decision(row, 'receive', finance.token, { assets: [asset, asset] }, 403);
+    await decision(row, 'receive', staffToken, { assets: [asset] }, 400);
+    await decision(row, 'receive', staffToken, { assets: [asset, { ...asset, price: 101 }] }, 400);
+    await decision(row, 'receive', staffToken, { assets: [asset, { ...asset, price_currency: 'KHR' }] }, 400);
+    expect(store.tables.it_assets).toHaveLength(0);
+    expect(JSON.parse(store.tables.it_asset_requests[0].value).status).toBe('purchased');
+  });
+  test('renamed categories retain their approval identity at receipt, and notification failure rolls back submission', async () => {
+    const notify = store.prisma.notifications.create;
+    notify.mockRejectedValueOnce(new Error('Notification storage failed'));
+    await call('post', '/requests', purchase()).expect(500);
+    expect(store.tables.it_asset_requests).toHaveLength(0);
+    let row = await approved(purchase()); row = await decision(row, 'mark_purchased');
+    const categorySetting = store.tables.system_settings.find(item => item.key === `it_asset_categories:${branchId}`);
+    const config = JSON.parse(categorySetting.value); config.categories[0].name = 'Renamed Equipment'; categorySetting.value = JSON.stringify(config);
+    const assets = [1, 2].map(index => ({ name: `Renamed unit ${index}`, price: 90, price_currency: 'USD', condition: 'New', site: 'Office' }));
+    await decision(row, 'receive', staffToken, { assets });
+    expect(store.tables.it_assets.every(item => item.category === 'Renamed Equipment')).toBe(true);
+    expect(JSON.parse(store.tables.it_asset_requests[0].value).category_name).toBe('Equipment');
+  });
+  test('request money values reject sub-cent precision and empty approval reasons', async () => {
+    await call('post', '/requests', purchase({ estimated_cost: 200.001 })).expect(400);
+    const row = await submit(purchase());
+    await call('post', `/requests/${row.id}/decision`, { expected_revision: row.revision, action: 'approve', remark: '   ' }, bu.token).expect(400);
+    expect(JSON.parse(store.tables.it_asset_requests[0].value).status).toBe('pending_bu');
+  });
+  test('receipt rollback includes all units, request status, and alerts when audit recording fails', async () => {
+    let row = await approved(purchase()); row = await decision(row, 'mark_purchased');
+    const before = store.tables.notifications.length;
+    store.failAudit();
+    await decision(row, 'receive', staffToken, { assets: [1, 2].map(index => ({ name: `Unit ${index}`, price: 80, price_currency: 'USD', condition: 'New', site: 'Office' })) }, 500);
+    expect(store.tables.it_assets).toHaveLength(0);
+    expect(store.tables.notifications).toHaveLength(before);
+    expect(JSON.parse(store.tables.it_asset_requests[0].value).status).toBe('purchased');
+  });
+  test('repair requires an existing asset, independent approvals, inventory return before starting, and completion cost', async () => {
+    const id = randomUUID();
+    store.tables.it_assets.push({ id, name: 'Repair laptop', branch_id: branchId, category: 'Equipment', employee_id: employeeId, status: 'active', deleted_at: null });
+    let row = await approved(purchase({ kind: 'repair', asset_id: id, quantity: 1 }));
+    await decision(row, 'start_repair', staffToken, {}, 409);
+    Object.assign(store.tables.it_assets[0], { employee_id: null, status: 'inventory' });
+    row = await decision(row, 'start_repair');
+    expect(row.status).toBe('in_repair'); expect(store.tables.it_assets[0].status).toBe('maintenance');
+    await decision(row, 'complete_repair', staffToken, { actual_cost: 201, condition: 'Good' }, 400);
+    const completed = await decision(row, 'complete_repair', staffToken, { actual_cost: 150, condition: 'Good' });
+    expect(completed.status).toBe('completed'); expect(completed.actual_cost).toBe(150);
+    expect(store.tables.it_assets[0]).toMatchObject({ status: 'inventory', condition: 'Good', employee_id: null });
+  });
+  test('repair prevents duplicate open requests and branch-crossing asset selection', async () => {
+    const id = randomUUID(); store.tables.it_assets.push({ id, name: 'Repair item', branch_id: branchId, category: 'Equipment', employee_id: null, status: 'inventory', deleted_at: null });
+    await submit(purchase({ kind: 'repair', asset_id: id, quantity: 1 }));
+    await call('post', '/requests', purchase({ kind: 'repair', asset_id: id, quantity: 1 })).expect(409);
+    const foreign = randomUUID(); store.tables.it_assets.push({ id: foreign, branch_id: randomUUID(), status: 'inventory', deleted_at: null });
+    await call('post', '/requests', purchase({ kind: 'repair', asset_id: foreign, quantity: 1 })).expect(400);
+  });
+  test('employees cannot submit, list, cancel, approve, access options or configure approvers even with legacy IT permissions', async () => {
+    const row = await submit(purchase());
+    Object.assign(store.tables.user_role_assignments[0].app_roles, { name: 'Employee', category: 'employee', allowed_modules: ['it-management', 'settings'] });
+    await call('get', '/requests').expect(403);
+    await call('get', `/requests?scope=management&branchId=${branchId}`).expect(403);
+    await call('get', `/request-options?branchId=${branchId}`).expect(403);
+    await call('post', '/requests', purchase()).expect(403);
+    await decision(row, 'cancel', staffToken, {}, 403);
+    await decision(row, 'approve', staffToken, {}, 403);
+    await call('get', `/approval-settings?branchId=${branchId}`).expect(403);
+  });
+  test('assigned approvers can read their requests without IT module access; unrelated and foreign managers cannot', async () => {
+    const row = await submit(purchase());
+    expect((await call('get', '/requests?scope=approvals', undefined, bu.token).expect(200)).body.data.map(item => item.id)).toEqual([row.id]);
+    const unrelated = await actor('Other Manager', 'line_manager', ['employees']);
+    expect((await call('get', '/requests?scope=approvals', undefined, unrelated.token).expect(200)).body.data).toEqual([]);
+    await decision(row, 'approve', unrelated.token, {}, 403);
+    await call('get', `/requests?scope=management&branchId=${branchId}`, undefined, bu.token).expect(403);
+    store.tables.user_role_assignments[0].app_roles.branch_id = randomUUID();
+    await call('get', `/requests?scope=management&branchId=${branchId}`).expect(403);
+  });
+  test('missing, self-assigned, same-person or inactive approvers block submission', async () => {
+    const config = store.tables.it_asset_approval_settings[0];
+    store.tables.it_asset_approval_settings = [];
+    await call('post', '/requests', purchase()).expect(400);
+    store.tables.it_asset_approval_settings.push(config);
+    store.tables.it_asset_approval_settings[0].bu_user_id = employeeId;
+    await call('post', '/requests', purchase()).expect(403);
+    store.tables.it_asset_approval_settings[0].bu_user_id = finance.id;
+    await call('post', '/requests', purchase()).expect(403);
+    store.tables.it_asset_approval_settings[0].bu_user_id = bu.id;
+    store.tables.users.find(item => item.id === finance.id).banned_until = new Date('2099-01-01');
+    await call('post', '/requests', purchase()).expect(400);
+    expect(store.tables.it_asset_requests).toHaveLength(0);
+  });
+  test('rejection and cancellation retain reasons and alert the requester; terminal requests cannot advance', async () => {
+    let row = await submit(purchase());
+    row = await decision(row, 'reject', bu.token);
+    expect(row.status).toBe('rejected'); expect(row.history.at(-1).remark).toBe('Action reject');
+    await decision(row, 'approve', finance.token, {}, 403);
+    let second = await submit(purchase()); second = await decision(second, 'cancel');
+    expect(second.status).toBe('cancelled');
+    expect(store.tables.notifications.some(item => item.recipient_user_id === employeeId && item.title.includes('rejected'))).toBe(true);
+  });
+  test('only scoped administrators configure distinct active non-employee approvers with revision checks', async () => {
+    const revision = store.tables.it_asset_approval_settings[0].revision;
+    const input = { branch_id: branchId, expected_revision: revision, bu_user_id: bu.id, finance_user_id: finance.id };
+    await call('put', '/approval-settings', input).expect(403);
+    store.tables.user_role_assignments[0].app_roles.is_admin = true;
+    const result = await call('put', '/approval-settings', input).expect(200);
+    expect(result.body.data.settings.bu_user_id).toBe(bu.id);
+    await call('put', '/approval-settings', input).expect(409);
+    await call('put', '/approval-settings', { ...input, expected_revision: result.body.data.settings.revision, finance_user_id: bu.id }).expect(400);
+    store.tables.user_role_assignments.find(item => item.user_id === finance.id).app_roles.category = 'employee';
+    await call('put', '/approval-settings', { ...input, expected_revision: result.body.data.settings.revision }).expect(403);
   });
 });

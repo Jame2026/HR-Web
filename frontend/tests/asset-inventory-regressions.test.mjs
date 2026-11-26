@@ -172,3 +172,35 @@ test('import preview enforces quantity and serial/warranty/tag settings from the
   assert.equal(dates.assets[0].warranty_from, '1904-01-01');
   assert.equal(dates.assets[0].warranty_to, '1905-01-01');
 });
+
+test('asset approval alerts open Inventory approval view without depending on inventory module permission', async () => {
+  const { getNotificationTarget } = await loadTs('features/notifications-announcements/notifications/notificationRoutes.ts');
+  const target = getNotificationTarget('system', 'request-id', 'Asset request: Finance approval required', 'BU approved purchase');
+  assert.deepEqual(target, { path: '/assets?view=approvals&highlight=request-id', module: 'asset-requests' });
+  assert.equal(getNotificationTarget('system', null, 'General notification', 'Ordinary system message'), null);
+});
+
+
+test('inventory shows only outstanding purchases and respects filters without creating stock', async () => {
+  const { pendingInventoryPurchases } = await loadTs(`${feature}inventoryRequests.ts`);
+  const rows = ['pending_bu', 'pending_finance', 'approved', 'purchased', 'received', 'rejected', 'cancelled'].map(status => ({ id: status, kind: 'purchase', status, category_name: 'Laptops', reason: 'New office', branch_id: 'north' }));
+  rows.push({ id: 'repair', kind: 'repair', status: 'pending_bu', category_name: 'Laptops', branch_id: 'north' });
+  assert.deepEqual(pendingInventoryPurchases(rows, all).map(row => row.id), ['pending_bu', 'pending_finance', 'approved', 'purchased']);
+  assert.equal(pendingInventoryPurchases(rows, { ...all, search: 'office', type: 'Laptops', branch: 'north' }).length, 4);
+  for (const overrides of [{ search: 'phone' }, { type: 'Phones' }, { branch: 'south' }, { status: 'inventory' }, { condition: 'New' }, { range: 'Last 30 Days' }]) {
+    assert.deepEqual(pendingInventoryPurchases(rows, { ...all, ...overrides }), []);
+  }
+  assert.deepEqual(filters.selectedVisibleAssets(assets, ['pending_bu']), []);
+});
+
+test('inventory request status follows the latest repair or original received purchase per physical unit', async () => {
+  const { inventoryRequestForAsset } = await loadTs(`${feature}inventoryRequests.ts`);
+  const received = { id: 'purchase', kind: 'purchase', status: 'received', inventory_ids: ['a', 'b'], history: [{ at: '2026-11-20T00:00:00Z' }] };
+  const oldRepair = { id: 'old', kind: 'repair', status: 'completed', asset_id: 'a', history: [{ at: '2026-11-24T00:00:00Z' }] };
+  const repair = { id: 'repair', kind: 'repair', status: 'pending_bu', asset_id: 'a', history: [{ at: '2026-11-26T00:00:00Z' }] };
+  const rows = [oldRepair, received, repair];
+  assert.equal(inventoryRequestForAsset(assets[0], rows).id, 'repair');
+  assert.equal(inventoryRequestForAsset(assets[1], rows).id, 'purchase');
+  assert.equal(inventoryRequestForAsset(assets[2], rows), undefined);
+  assert.equal(rows[0].id, 'old');
+});

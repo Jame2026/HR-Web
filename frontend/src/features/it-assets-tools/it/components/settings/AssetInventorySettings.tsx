@@ -1,5 +1,6 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
-import React, { memo } from "react";
+import React, { memo, useState } from "react";
+import { AssetApprovalSettings } from "./AssetApprovalSettings";
 import type { AssetInventorySettingsProps } from "./types";
 import { useInventorySettings } from "./useInventorySettings";
 import { InventorySettingsTable } from "./InventorySettingsTable";
@@ -8,7 +9,8 @@ import { InventorySettingsModal } from "./InventorySettingsModal";
 export type { AssetInventorySettingsProps };
 
 export const AssetInventorySettings: React.FC<AssetInventorySettingsProps> = memo(
-  function AssetInventorySettings({ onBack, canManage = true }) {
+  function AssetInventorySettings({ onBack, canManage = true, branchId }) {
+    const [showApprovers, setShowApprovers] = useState(false);
   const $ui = useAppUiText();
     const {
       activeTab,
@@ -52,28 +54,39 @@ export const AssetInventorySettings: React.FC<AssetInventorySettingsProps> = mem
         <div className="flex items-center gap-6 border-b border-border text-xs font-medium">
           <button
             type="button"
-            onClick={() => handleTabChange("locations")}
+            onClick={() => { setShowApprovers(false); handleTabChange("locations"); }}
             className={`pb-2 transition-all cursor-pointer ${
-              activeTab === "locations"
+              !showApprovers && activeTab === "locations"
                 ? "border-b-2 border-primary text-primary font-medium"
                 : "text-muted-foreground hover:text-foreground"
             }`}
           >{$ui("Locations")}</button>
           <button
             type="button"
-            onClick={() => handleTabChange("conditions")}
+            onClick={() => { setShowApprovers(false); handleTabChange("conditions"); }}
             className={`pb-2 transition-all cursor-pointer ${
-              activeTab === "conditions"
+              !showApprovers && activeTab === "conditions"
                 ? "border-b-2 border-primary text-primary font-medium"
                 : "text-muted-foreground hover:text-foreground"
             }`}
           >{$ui("Condition")}</button>
           <button
             type="button"
-            onClick={() => handleTabChange("purposes")}
-            className={`pb-2 transition-all cursor-pointer ${activeTab === "purposes" ? "border-b-2 border-primary text-primary font-medium" : "text-muted-foreground hover:text-foreground"}`}
+            onClick={() => { setShowApprovers(false); handleTabChange("purposes"); }}
+            className={`pb-2 transition-all cursor-pointer ${!showApprovers && activeTab === "purposes" ? "border-b-2 border-primary text-primary font-medium" : "text-muted-foreground hover:text-foreground"}`}
           >{$ui("Use For")}</button>
+          <button
+            type="button"
+            onClick={() => { setShowApprovers(true); setIsModalOpen(false); }}
+            aria-current={showApprovers ? "page" : undefined}
+            className={`pb-2 transition-all cursor-pointer ${showApprovers ? "border-b-2 border-primary text-primary font-medium" : "text-muted-foreground hover:text-foreground"}`}
+          >{$ui("Approvers")}</button>
         </div>
+
+        {showApprovers ? (
+          branchId ? <AssetApprovalSettings key={branchId} branchId={branchId} /> : <p className="text-sm text-muted-foreground">{$ui("Select a business unit to configure approvers.")}</p>
+        ) : <>
+
 
         {/* Section Header: LOCATION INFO / CONDITION INFO */}
         <div className="flex items-center justify-between pt-2">
@@ -183,6 +196,7 @@ export const AssetInventorySettings: React.FC<AssetInventorySettingsProps> = mem
           saving={saving}
           onClose={() => setIsModalOpen(false)}
         />
+        </>}
       </div>
     );
   }

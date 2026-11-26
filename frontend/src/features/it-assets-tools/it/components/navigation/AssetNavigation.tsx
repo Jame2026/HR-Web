@@ -6,6 +6,7 @@ const items: { key: ITTabType; label: string; icon: string }[] = [
   { key: "assets", label: "Asset Inventory", icon: "ri-box-3-line" },
   { key: "assignments", label: "Assignment and Return", icon: "ri-loop-left-line" },
   { key: "history", label: "History", icon: "ri-calendar-line" },
+  { key: "requests", label: "Asset Requests", icon: "ri-file-list-3-line" },
 ];
 
 export function AssetNavigation({ currentTab, onSelectTab }: {

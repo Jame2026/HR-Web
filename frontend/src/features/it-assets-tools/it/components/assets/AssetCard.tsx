@@ -1,3 +1,5 @@
+import type { AssetWorkflowRequest } from '../assignments/workflowTypes';
+import { InventoryRequestStatus } from './InventoryRequestStatus';
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import { Link } from "react-router-dom";
@@ -7,15 +9,21 @@ import { initials } from "../../itUtils";
 
 interface AssetCardProps {
   asset: ITAsset;
+  request?: AssetWorkflowRequest;
+  onOpenRequest?: (id: string) => void;
   canManage: boolean;
   onEdit: (asset: ITAsset) => void;
+  onRequestRepair?: (asset: ITAsset) => void;
   onDelete: (asset: ITAsset) => void;
 }
 
 export const AssetCard = memo(function AssetCard({
   asset,
+  request,
+  onOpenRequest,
   canManage,
   onEdit,
+  onRequestRepair,
   onDelete,
 }: AssetCardProps) {
   const $ui = useAppUiText();
@@ -48,6 +56,7 @@ export const AssetCard = memo(function AssetCard({
           </span>
         </div>
 
+        {request && <div className="mb-3"><InventoryRequestStatus request={request} onOpen={onOpenRequest} /></div>}
         {/* Assigned Holder / Branch Location */}
         <div className="py-2 space-y-1.5 text-xs mb-3">
           <div className="flex items-center justify-between">
@@ -94,6 +103,7 @@ export const AssetCard = memo(function AssetCard({
           >
             <i className="ri-edit-line text-sm" />
           </button>
+          {onRequestRepair && asset.status !== 'retired' && <button type="button" onClick={() => onRequestRepair(asset)} className="rounded px-2 py-1 text-xs text-primary">{$ui('Request Repair')}</button>}
           <button
             onClick={() => onDelete(asset)}
             className="p-1.5 text-muted-foreground hover:text-rose-600 hover:bg-rose-50 rounded transition-colors cursor-pointer"

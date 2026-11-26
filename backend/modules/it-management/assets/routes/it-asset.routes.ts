@@ -11,9 +11,12 @@ import { assetConditions } from '../controllers/it-asset-conditions.controller.j
 import { assetCategoryTypes } from '../controllers/it-asset-category-types.controller.js';
 import { changeAssetRecord } from '../controllers/it-asset-record.controller.js';
 import { assetRequestOptions, assetRequests, decideAssetRequest } from '../controllers/it-asset-requests.controller.js';
+import { assetApprovalSettings } from '../controllers/it-asset-approval-settings.controller.js';
 
 const router = Router();
 router.use(authenticate);
+router.get('/approval-settings', assetApprovalSettings);
+router.put('/approval-settings', assetApprovalSettings);
 router.get('/request-options', assetRequestOptions);
 router.get('/requests', assetRequests);
 router.post('/requests', assetRequests);

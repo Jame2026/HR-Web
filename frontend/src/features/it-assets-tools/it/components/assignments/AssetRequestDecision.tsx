@@ -1,0 +1,74 @@
+import { useEffect, useRef, useState } from 'react';
+import { api } from '@/shared/lib/apiClient';
+import { useUiText } from '@/hooks/useUiText';
+import { Dialog, DialogContent, DialogTitle } from '@/shared/components/ui/dialog';
+import { categoryPolicy } from '../../categoryPolicy';
+import { STANDARD_ASSET_CATEGORIES, type AssetCategoryCardConfig } from '../../constants';
+import { useAssetFormOptions } from '../../hooks/useAssetFormOptions';
+import { actionLabel, type AssetWorkflowRequest } from './workflowTypes';
+export function AssetRequestDecision({ row, action, onClose, onSaved }: { row: AssetWorkflowRequest; action: string; onClose: () => void; onSaved: () => Promise<void> }) {
+  const $ui = useUiText();
+  const [remark, setRemark] = useState(''), [error, setError] = useState(''), [saving, setSaving] = useState(false);
+  const [name, setName] = useState(row.category_name), [serials, setSerials] = useState('');
+  const [price, setPrice] = useState(String(Math.floor((row.estimated_cost || 0) / row.quantity * 100) / 100));
+  const [actualCost, setActualCost] = useState(''), [condition, setCondition] = useState(''), [site, setSite] = useState('');
+  const [years, setYears] = useState(''), [from, setFrom] = useState(''), [to, setTo] = useState('');
+  const [vendor, setVendor] = useState(''), [purchaseDate, setPurchaseDate] = useState('');
+  const [categories, setCategories] = useState<AssetCategoryCardConfig[] | null>(null);
+  const receive = action === 'receive', completeRepair = action === 'complete_repair';
+  const options = useAssetFormOptions(receive || completeRepair, row.branch_id);
+  const pending = useRef(false), mounted = useRef(true);
+  useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
+  useEffect(() => {
+    if (!receive) return;
+    let cancelled = false;
+    api.get<{ categories: AssetCategoryCardConfig[] | null }>(`/it/assets/categories?branchId=${encodeURIComponent(row.branch_id)}`).then(config => { if (!cancelled) setCategories(config.categories ?? STANDARD_ASSET_CATEGORIES); }).catch(failure => { if (!cancelled) setError(failure.message); });
+    return () => { cancelled = true; };
+  }, [receive, row.branch_id]);
+  const currentCategory = categories?.find(category => category.id === row.category_id);
+  const policy = categoryPolicy(categories || [], currentCategory?.name || row.category_name);
+  const submit = async (event: React.FormEvent) => {
+    event.preventDefault(); if (pending.current) return;
+    if (receive && policy.serial && serials.split('\n').map(value => value.trim()).filter(Boolean).length !== row.quantity) { setError($ui('Enter one unique serial number per unit, one per line.')); return; }
+    if (receive && Number(price) * row.quantity > (row.estimated_cost || 0) + 0.001) { setError($ui('Total received cost exceeds the approved budget.')); return; }
+    pending.current = true; setSaving(true); setError('');
+    try {
+      await api.post(`/it/assets/requests/${encodeURIComponent(row.id)}/decision`, {
+        expected_revision: row.revision, action, remark: remark.trim(),
+        ...(completeRepair ? { actual_cost: Number(actualCost), condition } : {}),
+        ...(receive ? { assets: Array.from({ length: row.quantity }, (_, index) => ({
+          name: name.trim(), type: 'Equipment', price: Number(price), price_currency: row.currency, condition, site,
+          vendor_supplier: vendor.trim() || null, purchase_date: purchaseDate || null, description: remark.trim(),
+          ...(policy.serial ? { serial_number: serials.split('\n').map(value => value.trim()).filter(Boolean)[index] } : {}),
+          ...(policy.warranty ? { warranty_years: Number(years), warranty_from: from, warranty_to: to } : {}),
+        })) } : {}),
+      });
+      if (mounted.current) { await onSaved(); onClose(); }
+    } catch (failure) { if (mounted.current) setError(failure instanceof Error ? failure.message : 'Unable to save request action'); }
+    finally { pending.current = false; if (mounted.current) setSaving(false); }
+  };
+  const field = 'w-full rounded border border-input bg-white px-3 py-2 text-sm';
+  const loading = receive && !categories || (receive || completeRepair) && options.loading;
+  return <Dialog open onOpenChange={open => { if (!open && !saving) onClose(); }}><DialogContent data-asset-dialog="" aria-describedby="asset-decision-description">
+    <div className="asset-dialog-header"><DialogTitle>{$ui(actionLabel(action))}</DialogTitle></div>
+    <form onSubmit={submit} className="asset-dialog-form"><div className="asset-dialog-body space-y-4">
+      <p id="asset-decision-description" className="text-sm">{row.category_name} · {row.quantity} {$ui('unit(s)')} · {$ui('Approved budget')}: {row.currency} {row.estimated_cost}</p>
+      <fieldset disabled={saving || !!loading} className="space-y-3">
+        {receive && <>
+          <p className="text-sm text-muted-foreground">{$ui('Receiving creates one unassigned inventory record per unit. Tags follow the category tagging settings.')}</p>
+          <label className="block text-sm">{$ui('Asset Name')}<input aria-label={$ui('Received asset name')} required maxLength={255} value={name} onChange={event => setName(event.target.value)} className={field} /></label>
+          <label className="block text-sm">{$ui('Unit Cost')}<input aria-label={$ui('Received unit cost')} required type="number" min={0} step="0.01" value={price} onChange={event => setPrice(event.target.value)} className={field} /></label>
+          <label className="block text-sm">{$ui('Vendor / Supplier')}<input aria-label={$ui('Received supplier')} maxLength={255} value={vendor} onChange={event => setVendor(event.target.value)} className={field} /></label>
+          <label className="block text-sm">{$ui('Purchase Date')}<input aria-label={$ui('Received purchase date')} type="date" value={purchaseDate} onChange={event => setPurchaseDate(event.target.value)} className={field} /></label>
+          <label className="block text-sm">{$ui('Physical Location / Branch')}<select aria-label={$ui('Received location')} required value={site} onChange={event => setSite(event.target.value)} className={field}><option value="">{$ui('Select location')}</option>{options.workSites.map(item => <option key={item.id} value={item.name}>{item.name}</option>)}</select></label>
+          {policy.serial && <label className="block text-sm">{$ui('Serial Numbers — one per unit')}<textarea aria-label={$ui('Received serial numbers')} required value={serials} onChange={event => setSerials(event.target.value)} rows={3} className={field} /></label>}
+          {policy.warranty && <div className="grid gap-3 sm:grid-cols-3"><label className="block text-sm">{$ui('Warranty Year')}<input aria-label={$ui('Received warranty years')} required type="number" min={0} max={100} step={1} value={years} onChange={event => setYears(event.target.value)} className={field} /></label><label className="block text-sm">{$ui('Warranty From')}<input aria-label={$ui('Received warranty from')} required type="date" value={from} max={to || undefined} onChange={event => setFrom(event.target.value)} className={field} /></label><label className="block text-sm">{$ui('Warranty To')}<input aria-label={$ui('Received warranty to')} required type="date" value={to} min={from || undefined} onChange={event => setTo(event.target.value)} className={field} /></label></div>}
+        </>}
+        {(receive || completeRepair) && <label className="block text-sm">{$ui('Condition')}<select aria-label={$ui('Resulting condition')} required value={condition} onChange={event => setCondition(event.target.value)} className={field}><option value="">{$ui('Select condition')}</option>{options.conditions.map(item => <option key={item.id} value={item.name}>{item.name}</option>)}</select></label>}
+        {completeRepair && <label className="block text-sm">{$ui('Actual Repair Cost')}<input aria-label={$ui('Actual Repair Cost')} required type="number" min={0} max={row.estimated_cost} step="0.01" value={actualCost} onChange={event => setActualCost(event.target.value)} className={field} /></label>}
+        <label className="block text-sm">{$ui('Remark / Reason')}<textarea aria-label={$ui('Decision remark')} required maxLength={2000} rows={3} value={remark} onChange={event => setRemark(event.target.value)} className={field} /></label>
+      </fieldset>
+      {(error || options.error) && <p role="alert" className="text-sm text-destructive">{error || options.error}</p>}
+    </div><div className="asset-dialog-footer"><button type="submit" disabled={saving || !!loading || !!options.error} className="rounded bg-primary px-4 py-2 text-white disabled:opacity-50">{$ui(saving ? 'Saving...' : actionLabel(action))}</button><button type="button" disabled={saving} onClick={onClose} className="rounded border border-input px-4 py-2">{$ui('Cancel')}</button></div></form>
+  </DialogContent></Dialog>;
+}

@@ -17,6 +17,21 @@ export interface AssetRecordInfo {
 }
 
 export class ItAssetService {
+  async receiveApprovedPurchase(tx: Tx, branchId: string, category: string, assets: Input[], actor: string) {
+    const ids: string[] = [];
+    for (const asset of assets) {
+      const created = await this.createInTransaction(tx, { ...asset, branch_id: branchId, category, employee_id: null, status: 'inventory', quantity: 1 }, actor);
+      ids.push(created.id);
+    }
+    return ids;
+  }
+  async changeRepairState(tx: Tx, id: string, branchId: string, starting: boolean, actor: string, condition?: string) {
+    const asset = await tx.it_assets.findFirst({ where: { id, branch_id: branchId, deleted_at: null } });
+    if (!asset) throw new NotFoundError('Repair asset not found in this business unit');
+    if (asset.employee_id) throw new ConflictError('Return the assigned asset before starting or completing repair');
+    if (starting ? asset.status !== 'inventory' : asset.status !== 'maintenance') throw new ConflictError('Asset status changed. Review the inventory before continuing');
+    return this.updateInTransaction(tx, id, { status: starting ? 'maintenance' : 'inventory', ...(condition ? { condition } : {}) }, actor, branchId);
+  }
   async fulfillCategoryRequest(tx: Tx, request: { branch_id: string; employee_id: string; category_id: string; quantity: number }, actor: string, remark: string) {
     const categories = await assetCategoriesFor(tx, request.branch_id);
     const category = categories?.find(item => item.id === request.category_id);

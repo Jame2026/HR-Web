@@ -1,6 +1,6 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { uiText as appUiText } from "@/i18n/ui-text";
-import React, { useState, useEffect, memo } from "react";
+import React, { useState, useEffect, useMemo, memo } from "react";
 import { Dialog, DialogContent, DialogTitle } from "@/shared/components/ui/dialog";
 import type { ITAsset, AssetFormState, Employee, Branch } from "../../types";
 import { useAssetFormOptions } from "../../hooks/useAssetFormOptions";
@@ -61,7 +61,7 @@ export const AssetModal = memo(function AssetModal({
       .catch(() => { if (!cancelled) setCategoryError(true); });
     return () => { cancelled = true; };
   }, [isOpen, foreignBranch, selectedBranchId, categoryReload]);
-  const currentCategories = foreignBranch ? branchCategories?.branchId === selectedBranchId ? branchCategories.categories : [] : categories;
+  const currentCategories = useMemo(() => foreignBranch ? branchCategories?.branchId === selectedBranchId ? branchCategories.categories : [] : categories, [foreignBranch, branchCategories, selectedBranchId, categories]);
   const loadingCategories = foreignBranch && branchCategories?.branchId !== selectedBranchId;
 
   useEffect(() => {

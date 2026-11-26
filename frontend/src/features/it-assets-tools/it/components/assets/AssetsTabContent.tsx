@@ -1,3 +1,6 @@
+import { inventoryRequestForAsset } from '../../inventoryRequests';
+import { InventoryRequestStatus } from './InventoryRequestStatus';
+import type { AssetWorkflowRequest } from '../assignments/workflowTypes';
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import type { ITAsset } from "../../types";
@@ -6,12 +9,16 @@ import { AssetsTableView } from "./AssetsTableView";
 
 interface AssetsTabContentProps {
   assets: ITAsset[];
+  requests?: AssetWorkflowRequest[];
+  pendingPurchases?: AssetWorkflowRequest[];
+  onOpenRequest?: (id: string) => void;
   assetTypeStats: [string, number][];
   totalAssetsCount: number;
   viewMode: "table" | "cards";
   canManage: boolean;
   onOpenAssetModal: () => void;
   onEditAsset: (asset: ITAsset) => void;
+  onRequestRepair?: (asset: ITAsset) => void;
   onDeleteAsset: (asset: ITAsset) => void;
   selectedAssetIds?: string[];
   onToggleSelect?: (id: string) => void;
@@ -20,10 +27,14 @@ interface AssetsTabContentProps {
 
 export const AssetsTabContent = memo(function AssetsTabContent({
   assets,
+  requests = [],
+  pendingPurchases = [],
+  onOpenRequest,
   viewMode,
   canManage,
   onOpenAssetModal,
   onEditAsset,
+  onRequestRepair,
   onDeleteAsset,
   selectedAssetIds = [],
   onToggleSelect,
@@ -36,14 +47,18 @@ export const AssetsTabContent = memo(function AssetsTabContent({
       {viewMode === "table" ? (
         <AssetsTableView
           assets={assets}
+          requests={requests}
+          pendingPurchases={pendingPurchases}
+          onOpenRequest={onOpenRequest}
           canManage={canManage}
           onEdit={onEditAsset}
+          onRequestRepair={onRequestRepair}
           onDelete={onDeleteAsset}
           selectedAssetIds={selectedAssetIds}
           onToggleSelect={onToggleSelect}
           onToggleSelectAll={onToggleSelectAll}
         />
-      ) : assets.length === 0 ? (
+      ) : assets.length === 0 && pendingPurchases.length === 0 ? (
         <div className="text-center py-16 bg-white rounded-sm border border-border shadow-2xs">
           <div className="w-12 h-12 bg-muted text-muted-foreground rounded-sm flex items-center justify-center text-2xl mx-auto mb-2.5">
             <i className="ri-macbook-line" />
@@ -59,12 +74,16 @@ export const AssetsTabContent = memo(function AssetsTabContent({
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
+          {pendingPurchases.map(request => <div key={request.id} className="asset-card space-y-3 border border-border bg-white"><p className="text-xs font-medium">{$ui('Purchase Request')} · {request.category_name}</p><p className="text-xs text-muted-foreground">{$ui('Quantity')}: {request.quantity}</p><InventoryRequestStatus request={request} onOpen={onOpenRequest} /></div>)}
           {assets.map((a) => (
             <AssetCard
               key={a.id}
               asset={a}
+              request={inventoryRequestForAsset(a, requests)}
+              onOpenRequest={onOpenRequest}
               canManage={canManage}
               onEdit={onEditAsset}
+              onRequestRepair={onRequestRepair}
               onDelete={onDeleteAsset}
             />
           ))}

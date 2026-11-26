@@ -1,3 +1,6 @@
+import { inventoryRequestForAsset } from '../../inventoryRequests';
+import { InventoryRequestStatus } from './InventoryRequestStatus';
+import type { AssetWorkflowRequest } from '../assignments/workflowTypes';
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo, useState } from "react";
 import {
@@ -11,8 +14,12 @@ import { ASSET_STATUS_CONFIG } from "../../constants";
 
 interface AssetsTableViewProps {
   assets: ITAsset[];
+  requests?: AssetWorkflowRequest[];
+  pendingPurchases?: AssetWorkflowRequest[];
+  onOpenRequest?: (id: string) => void;
   canManage: boolean;
   onEdit: (asset: ITAsset) => void;
+  onRequestRepair?: (asset: ITAsset) => void;
   onDelete: (asset: ITAsset) => void;
   selectedAssetIds?: string[];
   onToggleSelect?: (id: string) => void;
@@ -23,8 +30,12 @@ type SortField = "category" | "name" | "purchase_date" | "description" | "condit
 
 export const AssetsTableView = memo(function AssetsTableView({
   assets,
+  requests = [],
+  pendingPurchases = [],
+  onOpenRequest,
   canManage,
   onEdit,
+  onRequestRepair,
   onDelete,
   selectedAssetIds = [],
   onToggleSelect,
@@ -168,6 +179,7 @@ export const AssetsTableView = memo(function AssetsTableView({
                 <i className="ri-arrow-up-down-line text-muted-foreground text-[11px]" />
               </div>
             </th>
+            {onOpenRequest && <th scope="col" className="px-4 py-3 font-medium">{$ui('Request Status')}</th>}
             {canManage && (
               <th scope="col" className="w-14 px-3 py-3 text-right">
                 <span className="sr-only">{$ui("Actions")}</span>
@@ -177,11 +189,20 @@ export const AssetsTableView = memo(function AssetsTableView({
         </thead>
 
         <tbody>
-          {sortedAssets.length === 0 ? (
+          {pendingPurchases.map((request, index) => <tr key={`request-${request.id}`} className="border-b border-border bg-primary/[0.02]">
+            <td className="px-4 py-3" /><td className="px-3 py-3">{index + 1}</td>
+            <td className="px-4 py-3 font-medium">{request.category_name}</td>
+            <td className="px-4 py-3">{$ui('Purchase Request')} · {$ui('Quantity')}: {request.quantity}</td>
+            <td className="px-4 py-3">—</td><td className="max-w-[260px] truncate px-4 py-3" title={request.reason}>{request.reason}</td>
+            <td className="px-4 py-3">—</td><td className="px-4 py-3 text-muted-foreground">{$ui('Awaiting Receipt')}</td>
+            {onOpenRequest && <td className="px-4 py-3"><InventoryRequestStatus request={request} onOpen={onOpenRequest} /></td>}
+            {canManage && <td className="px-3 py-3"><button type="button" className="whitespace-nowrap text-primary" onClick={() => onOpenRequest?.(request.id)}>{$ui('View Request')}</button></td>}
+          </tr>)}
+          {sortedAssets.length === 0 && pendingPurchases.length === 0 ? (
             /* Empty State matching Screenshot 1 */
             <tr>
               <td
-                colSpan={canManage ? 9 : 8}
+                colSpan={(canManage ? 9 : 8) + (onOpenRequest ? 1 : 0)}
                 className="py-3 px-4 text-center bg-[#f4f6f9] border-t border-border text-xs font-medium text-foreground"
               >{$ui("No records found")}</td>
             </tr>
@@ -212,7 +233,7 @@ export const AssetsTableView = memo(function AssetsTableView({
 
                   {/* No. */}
                   <td className="px-3 py-3 text-foreground font-medium text-xs">
-                    {index + 1}
+                    {index + pendingPurchases.length + 1}
                   </td>
 
                   {/* Category */}
@@ -262,6 +283,7 @@ export const AssetsTableView = memo(function AssetsTableView({
                       {$ui(statusCfg.label)}
                     </span>
                   </td>
+                  {onOpenRequest && <td className="px-4 py-3"><InventoryRequestStatus request={inventoryRequestForAsset(asset, requests)} onOpen={onOpenRequest} /></td>}
                   {canManage && (
                     <td className="w-14 px-3 py-3 text-right">
                       <DropdownMenu>
@@ -279,6 +301,7 @@ export const AssetsTableView = memo(function AssetsTableView({
                             <i className="ri-edit-line" aria-hidden="true" />
                             {$ui("Edit")}
                           </DropdownMenuItem>
+                          {onRequestRepair && asset.status !== 'retired' && <DropdownMenuItem onSelect={() => onRequestRepair(asset)}><i className="ri-tools-line" aria-hidden="true" />{$ui('Request Repair')}</DropdownMenuItem>}
                           <DropdownMenuItem
                             onSelect={() => onDelete(asset)}
                             className="text-destructive focus:bg-destructive/10 focus:text-destructive"
