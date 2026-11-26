@@ -32,12 +32,14 @@ export function createStore() {
   const matches = (row, where = {}) => Object.entries(where).every(([key, value]) => {
     if (key === 'OR') return value.some(part => matches(row, part));
     if (key === 'AND') return (Array.isArray(value) ? value : [value]).every(part => matches(row, part));
+    if (key === 'employees_working_outside_employee_idToemployees' && row.employee_id) return matches(tables.employees.find(employee => employee.id === row.employee_id) ?? {}, value);
     if (key === 'employees' && row.employee_id) return matches(tables.employees.find(employee => employee.id === row.employee_id) ?? {}, value);
     return scalar(row[key], value);
   });
   const result = (row, args) => {
     if (!row) return null;
     const copy = clone(row);
+    if (args.include?.employees_working_outside_employee_idToemployees && row.employee_id) copy.employees_working_outside_employee_idToemployees = clone(tables.employees.find(employee => employee.id === row.employee_id));
     if (args.include?.employees && row.employee_id) copy.employees = clone(tables.employees.find(employee => employee.id === row.employee_id));
     if (args.include?.employee_movements && row.id) {
       const relation = args.include.employee_movements === true ? {} : args.include.employee_movements;
@@ -51,7 +53,7 @@ export function createStore() {
     return copy;
   };
   const prisma = {};
-  for (const name of ['employees', 'employee_movements', 'work_locations', 'user_sessions', 'users', 'user_role_assignments', 'app_roles', 'system_settings', 'employee_settings', 'employee_field_settings', 'employee_rate_items', 'audit_logs', 'candidates', 'shift_assignments', 'attendance_records', 'interviews', 'leave_requests', 'payroll_records', 'it_assets', 'it_tickets', 'branches', 'meeting_rooms', 'room_bookings', 'training_courses', 'training_enrollments', 'notifications', 'fcm_tokens', 'announcements', 'announcement_acknowledgements', 'departments', 'tools', 'tool_assignments', 'tool_usages']) {
+  for (const name of ['employees', 'employee_movements', 'work_locations', 'user_sessions', 'users', 'user_role_assignments', 'app_roles', 'system_settings', 'employee_settings', 'employee_field_settings', 'employee_rate_items', 'audit_logs', 'candidates', 'shift_assignments', 'attendance_records', 'interviews', 'leave_requests', 'payroll_records', 'it_assets', 'it_tickets', 'working_outside', 'branches', 'meeting_rooms', 'room_bookings', 'training_courses', 'training_enrollments', 'notifications', 'fcm_tokens', 'announcements', 'announcement_acknowledgements', 'departments', 'tools', 'tool_assignments', 'tool_usages']) {
     tables[name] = [];
     const rows = () => tables[name];
     const find = args => rows().find(row => matches(row, args.where));
