@@ -38,12 +38,12 @@ describe.each(['/api', '/api/v1'])('%s category tag numbering', prefix => {
     await call('get', `/tagging?branchId=${foreign}&category=Laptop`).expect(403);
     await call('put', '/tagging', { branch_id: foreign, version: null, settings }).expect(403);
   });
-  test('previews use the selected category, do not reserve a number, and auto mode ignores supplied tags', async () => {
+  test('category previews retain their numbering and existing inventory tags are preserved', async () => {
     await save().expect(200);
     for (let i = 0; i < 2; i++) expect((await preview('Laptop').expect(200)).body.data.nextTag).toBe('TT-LAP-SET-0001');
     expect((await preview('Desktop').expect(200)).body.data.nextTag).toBe('TT-DESK-SET-0001');
-    expect((await create({ asset_tag: 'SPOOF' }).expect(201)).body.data.asset_tag).toBe('TT-LAP-SET-0001');
-    expect((await create().expect(201)).body.data.asset_tag).toBe('TT-LAP-SET-0002');
+    expect((await create({ asset_tag: 'EXISTING-001' }).expect(201)).body.data.asset_tag).toBe('EXISTING-001');
+    expect((await create().expect(201)).body.data.asset_tag).toBe('TT-LAP-SET-0001');
   });
   test('None omits the category segment and bulk units receive separate IDs', async () => {
     await save({ tagSegment: 'None', sequenceNumber: '0042' }).expect(200);
@@ -84,11 +84,20 @@ describe.each(['/api', '/api/v1'])('%s category tag numbering', prefix => {
     await save().expect(200);
     const saved = await create().expect(201);
     await call('put', `/${saved.body.data.id}`, { category: 'Desktop', asset_tag: saved.body.data.asset_tag }).expect(200);
-    await call('put', `/${saved.body.data.id}`, { asset_tag: 'CHANGE' }).expect(400);
     expect(store.tables.it_assets[0].asset_tag).toBe('TT-LAP-SET-0001');
+    await call('put', `/${saved.body.data.id}`, { asset_tag: 'EXISTING-001' }).expect(200);
+    expect(store.tables.it_assets[0].asset_tag).toBe('EXISTING-001');
     store.tables.it_assets[0].asset_tag = null;
     await call('put', `/${saved.body.data.id}`, { name: 'Legacy edit', asset_tag: '' }).expect(200);
-    expect(store.tables.it_assets[0].asset_tag).toBeNull();
+    expect(store.tables.it_assets[0].asset_tag || null).toBeNull();
+  });
+  test('inventory manual tags stay unique without saved category settings', async () => {
+    store.tables.system_settings = store.tables.system_settings.filter(row => row.key !== `it_asset_categories:${branchId}`);
+    const first = await create({asset_tag:'OPS-0010'}).expect(201);
+    await create({asset_tag:'ops-0010'}).expect(400);
+    const second = await create({asset_tag:'OPS-0011'}).expect(201);
+    await call('put', `/${second.body.data.id}`, {asset_tag:'ops-0010'}).expect(400);
+    await call('put', `/${first.body.data.id}`, {asset_tag:'OPS-0010'}).expect(200);
   });
   test('settings reject stale writes and invalid sequence values', async () => {
     const saved = await save().expect(200);

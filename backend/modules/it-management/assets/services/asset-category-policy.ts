@@ -21,7 +21,18 @@ export async function applyAssetCategoryPolicy(tx: Prisma.TransactionClient, inp
   // Unconfigured branches retain legacy behavior until categories are saved.
   if (categories === null) {
     if (Number(input.quantity ?? 1) !== 1) throw new ValidationError('Enable Manage Quantity in a saved category before bulk creation');
-    return { data: input, quantity: 1, tagging: true };
+    const data = { ...input };
+    const tag = String(merged.asset_tag ?? '').trim();
+    if (tag && (!existing || Object.hasOwn(input, 'asset_tag') || merged.branch_id !== existing.branch_id)) {
+      const duplicate = await tx.it_assets.findFirst({ where: {
+        branch_id: merged.branch_id as string | null, deleted_at: null,
+        ...(existing?.id ? { id: { not: existing.id as string } } : {}),
+        asset_tag: { equals: tag, mode: 'insensitive' },
+      } });
+      if (duplicate) throw new ValidationError('Asset Tag ID already exists in this business unit');
+      if (Object.hasOwn(input, 'asset_tag')) data.asset_tag = tag;
+    }
+    return { data, quantity: 1, tagging: true };
   }
   const id = assetCategoryId(merged, categories);
   const category = categories.find(item => item.id === id);

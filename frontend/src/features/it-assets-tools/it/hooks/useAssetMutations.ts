@@ -100,10 +100,9 @@ export function useAssetMutations({
         const scopedCategories = resolvedBranch && resolvedBranch !== targetBranch
           ? (await api.get<{ categories: AssetCategoryCardConfig[] | null }>(`/it/assets/categories?branchId=${encodeURIComponent(resolvedBranch)}`)).categories ?? STANDARD_ASSET_CATEGORIES : categories;
         const policy = categoryPolicy(scopedCategories, assetForm.category, assetForm.type);
-        const tagging = resolvedBranch ? await api.get<{ settings: { taggingMode: "Manual" | "Auto" } }>(`/it/assets/tagging?${new URLSearchParams({ branchId: resolvedBranch })}`) : null;
         const created = await api.post<{ created_count?: number }>("/it/assets", {
           name: assetForm.name,
-          ...(policy.tagging ? { asset_tag: tagging?.settings.taggingMode === "Auto" || Number(assetForm.quantity) > 1 ? null : resolvedTag } : {}),
+          ...(policy.tagging ? { asset_tag: Number(assetForm.quantity) > 1 ? null : resolvedTag } : {}),
           quantity: Number(assetForm.quantity) || 1,
           type: resolvedType,
           use_for: assetForm.use_for.trim() || null,

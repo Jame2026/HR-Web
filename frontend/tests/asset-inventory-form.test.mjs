@@ -111,19 +111,20 @@ test('explicit disabled switches override stale category display badges', () => 
   assert.ok(!markup.includes('id="asset-tag"'));
 });
 
-test('automatic category tag previews are read-only while manual IDs remain editable', () => {
-  const { props } = fixture();
-  const automatic = find(AssetModalFormFields({ ...props, automaticTag: 'TT-LAP-SET-0042' }), 'asset-tag');
-  assert.equal(automatic.props.readOnly, true);
-  assert.equal(automatic.props.value, 'TT-LAP-SET-0042');
-  const empty = find(AssetModalFormFields({ ...props, automaticTag: '' }), 'asset-tag');
-  assert.equal(empty.props.value, '');
-  assert.equal(empty.props.placeholder, undefined);
-  const manual = find(AssetModalFormFields(props), 'asset-tag');
-  assert.equal(manual.props.readOnly, false);
-  assert.equal(manual.props.value, 'NYU-987-012');
+test('asset tags stay editable and independent of category changes', () => {
+  const data = fixture();
+  data.props.categories.push({...data.props.categories[0],id:'desktop',name:'Desktop',subType:'Hardware',tag:'DESK'});
+  const render = () => AssetModalFormFields({...data.props,assetForm:data.getForm()});
+  const input = find(render(),'asset-tag');
+  assert.notEqual(input.props.readOnly,true);
+  assert.equal(input.props.placeholder,'Enter existing tag or leave blank');
+  input.props.onChange({target:{value:'OPS-0010'}});
+  find(render(),'asset-category').props.onChange({target:{value:'Desktop'}});
+  assert.equal(data.getForm().asset_tag,'OPS-0010');
+  assert.equal(find(render(),'asset-tag').props.value,'OPS-0010');
+  const bulk=find(AssetModalFormFields({...data.props,assetForm:{...data.getForm(),quantity:3}}),'asset-tag');
+  assert.equal(bulk.props.disabled,true);
 });
-
 
 test('12 months is one calendar year in add and edit asset forms', () => {
   for (const editing of [false,true]) {
