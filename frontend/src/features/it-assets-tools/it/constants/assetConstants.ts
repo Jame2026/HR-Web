@@ -64,9 +64,15 @@ export const ASSET_CATEGORIES = [
 ];
 
 export const INITIAL_ASSET_FORM: AssetFormState = {
+  use_for: "",
+  lifecycle_years: "",
+  vendor_supplier: "",
+  warranty_years: "",
+  warranty_from: "",
+  warranty_to: "",
   name: "",
   asset_tag: "",
-  type: "Laptop",
+  type: "Equipment",
   category: "",
   purchase_date: new Date().toISOString().split("T")[0],
   description: "",

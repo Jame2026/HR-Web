@@ -96,13 +96,14 @@ export const AssetModal = memo(function AssetModal({
 
   const modalContent = (
     <Dialog open={isOpen} onOpenChange={open => { if (!open && !saving && !uploadingPhoto) onClose(); }}>
-      <DialogContent data-asset-dialog="" aria-describedby={undefined}>
+      <DialogContent data-asset-dialog="" className="asset-inventory-dialog" aria-describedby={undefined}>
         <div className="asset-dialog-header">
           <DialogTitle className="asset-dialog-title">
-            {editingAsset ? $ui("Edit Asset") : $ui("Create Asset Inventory")}
+            {editingAsset ? $ui("Edit Asset") : $ui("Create New Asset Record")}
           </DialogTitle>
         </div>
         <form onSubmit={onSubmit} className="asset-dialog-form">
+          <fieldset disabled={saving || uploadingPhoto} className="asset-inventory-fieldset">
           <div className="asset-dialog-body">
             {optionsError && (
               <p role="alert" className="mb-3 text-xs text-destructive">
@@ -123,8 +124,16 @@ export const AssetModal = memo(function AssetModal({
               activeBranchName={activeBranchName}
               onRefreshSites={() => void refresh()}
               refreshingSites={loadingOptions}
+              branchLocked={!!editingAsset?.employee_id}
             />
 
+            <details className="asset-inventory-additional">
+              <summary>{$ui("Additional Information")}</summary>
+              <div className="asset-inventory-extra-fields">
+                <div className="asset-form-row">
+                  <label htmlFor="asset-purchase-date">{$ui("Purchase Date")}</label>
+                  <input id="asset-purchase-date" type="date" value={assetForm.purchase_date} onChange={event => setAssetForm(previous => ({ ...previous, purchase_date: event.target.value }))} />
+                </div>
             <div className="asset-form-row grid grid-cols-1 sm:grid-cols-[160px_1fr] items-center gap-4">
               <label htmlFor="asset-employee" className="text-xs font-medium sm:text-right pr-1">{$ui("Assigned To")}</label>
               <select
@@ -166,8 +175,11 @@ export const AssetModal = memo(function AssetModal({
               onPhotoSelect={handlePhotoSelect}
               onRemovePhoto={handleRemovePhoto}
             />
+              </div>
+            </details>
 
           </div>
+          </fieldset>
           <div className="asset-dialog-footer">
             <button
               type="submit"
@@ -185,6 +197,7 @@ export const AssetModal = memo(function AssetModal({
             <button
               type="button"
               onClick={onClose}
+              disabled={saving || uploadingPhoto}
               className="px-4 py-1.5 rounded border border-input bg-white hover:bg-accent text-foreground text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer transition-colors shadow-none"
             >
               <i className="ri-close-fill text-xs text-foreground" />

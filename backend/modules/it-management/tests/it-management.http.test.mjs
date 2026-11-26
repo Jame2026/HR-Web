@@ -655,3 +655,35 @@ describe.each(['/api', '/api/v1'])('%s asset regression coverage', prefix => {
     await call('post', '/it/assets/import', { branch_id: branchId, assets: [{ name: 'Forbidden' }] }).expect(403);
   });
 });
+
+describe.each(['/api', '/api/v1'])('%s inventory form lifecycle fields', prefix => {
+  const call = (method, path, body) => request(app)[method](`${prefix}/it/assets${path}`).auth(staffToken, { type: 'bearer' }).send(body);
+  const fields = {
+    name: 'Dell Inspiron', branch_id: branchId, type: 'Equipment', category: 'Laptop',
+    serial_number: '25E2B0656DF2', asset_tag: 'NYU-987-012', use_for: 'Administration Work',
+    lifecycle_years: 10, vendor_supplier: 'cc computer', price: 500, price_currency: 'USD',
+    warranty_years: 1, warranty_from: '2026-10-01', warranty_to: '2027-10-01',
+    condition: 'New', site: 'UNI Building', description: 'Laptop + Charger + Mouse + Pad + Bag',
+  };
+  test('create, detail, edit and reload retain every reference form field without inferring type from category', async () => {
+    const created = await call('post', '', fields).expect(201);
+    const id = created.body.data.id;
+    expect(created.body.data).toMatchObject({ ...fields, warranty_from: '2026-10-01T00:00:00.000Z', warranty_to: '2027-10-01T00:00:00.000Z' });
+    const details = await call('get', `/${id}/details`).expect(200);
+    expect(details.body.data).toMatchObject({ use_for: fields.use_for, lifecycle_years: 10, vendor_supplier: 'cc computer', type: 'Equipment' });
+    await call('put', `/${id}`, { warranty_years: 2, warranty_to: '2028-10-01', use_for: 'Field Work', lifecycle_years: 12 }).expect(200);
+    const reloaded = await call('get', `/${id}/details`).expect(200);
+    expect(reloaded.body.data).toMatchObject({ warranty_years: 2, warranty_to: '2028-10-01T00:00:00.000Z', use_for: 'Field Work', lifecycle_years: 12 });
+    await call('put', `/${id}`, { warranty_years: null, warranty_from: null, warranty_to: null, vendor_supplier: null }).expect(200);
+    expect((await call('get', `/${id}/details`).expect(200)).body.data).toMatchObject({ warranty_years: null, warranty_from: null, warranty_to: null, vendor_supplier: null });
+  });
+  test('invalid year values and date ranges reject the entire write, including partial edits', async () => {
+    for (const invalid of [{ lifecycle_years: -1 }, { lifecycle_years: 1.5 }, { warranty_years: 101 }, { warranty_from: '2026-02-30' }, { warranty_to: '2025-01-01' }]) {
+      await call('post', '', { ...fields, ...invalid }).expect(400);
+      expect(store.tables.it_assets).toHaveLength(0);
+    }
+    const created = await call('post', '', fields).expect(201);
+    await call('put', `/${created.body.data.id}`, { warranty_from: '2028-01-01' }).expect(400);
+    expect(store.tables.it_assets[0].warranty_from).toEqual(new Date('2026-10-01T00:00:00Z'));
+  });
+});

@@ -1972,6 +1972,12 @@ model interviews {
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
 model it_assets {
+  use_for        String?
+  lifecycle_years Int?
+  vendor_supplier String?
+  warranty_years Int?
+  warranty_from  DateTime?  @db.Date
+  warranty_to    DateTime?  @db.Date
   id             String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   name           String
   asset_tag      String?

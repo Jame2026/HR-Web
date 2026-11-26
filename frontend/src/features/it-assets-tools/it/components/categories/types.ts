@@ -9,9 +9,6 @@ export interface AssetCategoryFormData {
   trackWarranty: boolean;
   trackTagging: boolean;
   tag: string;
-  serialNumber?: string;
-  sellerName?: string;
-  invoiceRef?: string;
   serialNumbersList?: string[];
   imageUrl?: string | null;
   attachments?: Array<{ name: string; url: string; size?: number; type?: string }>;

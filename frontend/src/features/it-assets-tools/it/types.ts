@@ -37,6 +37,12 @@ export interface Branch {
 }
 
 export interface ITAsset {
+  use_for?: string | null;
+  lifecycle_years?: number | null;
+  vendor_supplier?: string | null;
+  warranty_years?: number | null;
+  warranty_from?: string | null;
+  warranty_to?: string | null;
   id: string;
   name: string;
   asset_tag: string;
@@ -80,6 +86,12 @@ export interface ITTicket {
 }
 
 export interface AssetFormState {
+  use_for: string;
+  lifecycle_years: number | string;
+  vendor_supplier: string;
+  warranty_years: number | string;
+  warranty_from: string;
+  warranty_to: string;
   name: string;
   asset_tag: string;
   type: string;

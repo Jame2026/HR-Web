@@ -45,6 +45,7 @@ test('split-day attendance keeps office arrival and counts the whole day once', 
     await run('check_out','17:00:00',{finish_day:true});
     assert.equal(row.clock_out.toISOString().slice(11,19),'17:00:00');
     assert.equal(row.hours_worked,8);
+    assert.match(row.notes,/\[Checkout location\] Outside/);
     assert.equal(row.current_status,'checked_out');
     assert.equal(row.clock_out_latitude,gps.latitude);
     const savedWrites = writes;
@@ -56,6 +57,7 @@ test('split-day attendance keeps office arrival and counts the whole day once', 
     await run('check_out','11:00:00',{finish_day:false});
     assert.equal(row.clock_out,null);
     assert.equal(row.current_status,'working');
+    assert.doesNotMatch(row.notes,/\[Checkout location\] Outside/);
     assert.equal(row.hours_worked,undefined);
     assert.equal(row.early_leave_minutes,undefined);
     assert.equal(row.clock_in.toISOString().slice(11,19),'08:00:00');

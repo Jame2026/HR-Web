@@ -1,6 +1,11 @@
 import { z } from 'zod';
 
 export const itAssetSchema = z.object({
+  use_for: z.string().trim().max(255).nullable().optional(),
+  lifecycle_years: z.number().int().min(0).max(200).nullable().optional(),
+  vendor_supplier: z.string().trim().max(255).nullable().optional(),
+  warranty_years: z.number().int().min(0).max(100).nullable().optional(),
+  warranty_from: z.iso.date().nullable().optional(), warranty_to: z.iso.date().nullable().optional(),
   name: z.string().trim().min(1).max(255), asset_tag: z.string().max(100).nullable().optional(), type: z.string().max(100).nullable().optional(),
   category: z.string().max(100).nullable().optional(), purchase_date: z.iso.date().nullable().optional(), description: z.string().nullable().optional(),
   condition: z.string().max(100).nullable().optional(), price: z.number().min(0).nullable().optional(), price_currency: z.string().max(10).nullable().optional(),

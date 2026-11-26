@@ -6,8 +6,7 @@ export function AssetCategoryDetailsModal({ category, onClose }: { category: Cat
   const $ui = useUiText();
   const fields = [
     ['Name', category.name], ['Category Type', category.subType], ['Status', $ui(category.status || 'Active')],
-    ['Tag', category.tag], ['Seller Name', category.sellerName], ['Invoice / PO Ref', category.invoiceRef],
-    ['Serial Number', category.serialNumber],
+    ['Tag', category.tag],
   ];
   const features = [
     ['Manage Quantity', category.manageQuantity], ['Allow Request', category.allowRequest],

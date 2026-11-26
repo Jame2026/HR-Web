@@ -75,7 +75,8 @@ export async function syncSplitDayAttendance(
   return tx.attendance_records.update({ where: { id: existing!.id }, data: {
     clock_out: timeOfDay(clock.time), current_status: 'checked_out',
     hours_worked: hoursWorked(seconds(clockIn), seconds(clock.time), times.breakStart, times.breakEnd),
-    early_leave_minutes: early.earlyMinutes, early_checkout_reason: reason, notes,
+    early_leave_minutes: early.earlyMinutes, early_checkout_reason: reason,
+    notes: [notes, '[Checkout location] Outside'].join('\n'),
     clock_out_latitude: input.latitude, clock_out_longitude: input.longitude, clock_out_accuracy_m: input.accuracy_m ?? null,
   } });
 }

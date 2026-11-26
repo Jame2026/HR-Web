@@ -29,9 +29,6 @@ const DEFAULT_FORM_DATA: AssetCategoryFormData = {
   trackWarranty: false,
   trackTagging: true,
   tag: "",
-  serialNumber: "",
-  sellerName: "",
-  invoiceRef: "",
   imageUrl: null,
   attachments: [],
 };
@@ -63,9 +60,6 @@ export const CreateAssetCategoryModal = memo(function CreateAssetCategoryModal({
         trackWarranty: initialData.trackingBadges?.includes("Track Warranty") || !!initialData.trackWarranty,
         trackTagging: initialData.trackingBadges?.includes("Track Tagging") || initialData.trackTagging !== false,
         tag: initialData.tag || "",
-        serialNumber: initialData.serialNumber || "",
-        sellerName: initialData.sellerName || "",
-        invoiceRef: initialData.invoiceRef || "",
         imageUrl: initialData.imageUrl || null,
         attachments: initialData.attachments || [],
       });

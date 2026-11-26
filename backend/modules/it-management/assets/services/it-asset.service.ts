@@ -113,7 +113,14 @@ export class ItAssetService {
     return {
       ...data,
       ...(typeof data.purchase_date === 'string' ? { purchase_date: new Date(`${data.purchase_date}T00:00:00.000Z`) } : {}),
+      ...(typeof data.warranty_from === 'string' ? { warranty_from: new Date(`${data.warranty_from}T00:00:00.000Z`) } : {}),
+      ...(typeof data.warranty_to === 'string' ? { warranty_to: new Date(`${data.warranty_to}T00:00:00.000Z`) } : {}),
     };
+  }
+  private validateWarranty(data: Input) {
+    const day = (value: unknown) => value instanceof Date ? value.toISOString().slice(0, 10) : typeof value === 'string' ? value : null;
+    const from = day(data.warranty_from), to = day(data.warranty_to);
+    if (from && to && to < from) throw new ValidationError('Warranty To must be on or after Warranty From');
   }
   private async employee(tx: Tx, id: string, branchId: string | null) {
     const employee = await tx.employees.findFirst({ where: { id, deleted_at: null } });
@@ -215,6 +222,7 @@ export class ItAssetService {
     }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable, timeout: 30000 });
   }
   private async createInTransaction(tx: Tx, data: Input, actor: string) {
+      this.validateWarranty(data);
       const employeeId = data.employee_id as string | null | undefined;
       const employee = employeeId ? await this.employee(tx, employeeId, data.branch_id as string | null) : null;
       const status = data.status ?? (employeeId ? 'active' : 'inventory');
@@ -230,6 +238,7 @@ export class ItAssetService {
   private async updateInTransaction(tx: Tx, id: string, data: Input, actor: string, expectedBranchId: string | null, returnOnly = false, expectedEmployeeId?: string, record: AssetRecordInfo = {}, inventoryOnly = false) {
       const existing = await tx.it_assets.findFirst({ where: { id, deleted_at: null } });
       if (!existing) throw new NotFoundError('IT asset not found');
+      this.validateWarranty({ ...existing, ...data });
       if (inventoryOnly && (existing.employee_id || existing.status !== 'inventory')) throw new ConflictError('Only unassigned inventory assets can be assigned');
       if (existing.branch_id !== expectedBranchId) throw new ConflictError('Asset branch changed. Refresh and try again');
       if (returnOnly && (!existing.employee_id || existing.employee_id !== expectedEmployeeId)) throw new ConflictError('Asset assignment changed. Refresh before returning it');

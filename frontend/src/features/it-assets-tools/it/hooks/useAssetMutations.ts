@@ -89,15 +89,7 @@ export function useAssetMutations({
         assetForm.asset_tag?.trim() ||
         `AST-${crypto.randomUUID()}`;
       const resolvedCategory = assetForm.category || assetForm.type || "Other";
-      const resolvedType =
-        resolvedCategory.includes("Laptop") ? "Laptop" :
-        resolvedCategory.includes("Desktop") ? "Desktop" :
-        resolvedCategory.includes("Display") || resolvedCategory.includes("Monitor") ? "Display" :
-        resolvedCategory.includes("Mobile") || resolvedCategory.includes("Phone") ? "Mobile" :
-        resolvedCategory.includes("Peripheral") ? "Peripheral" :
-        resolvedCategory.includes("Furniture") ? "Furniture" :
-        resolvedCategory.includes("Server") ? "Server" :
-        resolvedCategory.includes("Network") ? "Network" : "Other";
+      const resolvedType = assetForm.type || "Equipment";
 
       let error: any = null;
       try {
@@ -105,6 +97,12 @@ export function useAssetMutations({
           name: assetForm.name,
           asset_tag: resolvedTag,
           type: resolvedType,
+          use_for: assetForm.use_for.trim() || null,
+          lifecycle_years: assetForm.lifecycle_years === "" ? null : Number(assetForm.lifecycle_years),
+          vendor_supplier: assetForm.vendor_supplier.trim() || null,
+          warranty_years: assetForm.warranty_years === "" ? null : Number(assetForm.warranty_years),
+          warranty_from: assetForm.warranty_from || null,
+          warranty_to: assetForm.warranty_to || null,
           category: resolvedCategory,
           purchase_date: assetForm.purchase_date || null,
           description: assetForm.description || null,
@@ -140,6 +138,12 @@ export function useAssetMutations({
     (asset: ITAsset) => {
       if (!canManage) return;
       setAssetForm({
+        use_for: asset.use_for || "",
+        lifecycle_years: asset.lifecycle_years ?? "",
+        vendor_supplier: asset.vendor_supplier || "",
+        warranty_years: asset.warranty_years ?? "",
+        warranty_from: asset.warranty_from?.slice(0, 10) || "",
+        warranty_to: asset.warranty_to?.slice(0, 10) || "",
         name: asset.name,
         asset_tag: asset.asset_tag,
         type: asset.type,
@@ -171,15 +175,7 @@ export function useAssetMutations({
 
       const resolvedBranch = assetForm.branch_id || targetBranch || null;
       const resolvedCategory = assetForm.category || assetForm.type || "Other";
-      const resolvedType =
-        resolvedCategory.includes("Laptop") ? "Laptop" :
-        resolvedCategory.includes("Desktop") ? "Desktop" :
-        resolvedCategory.includes("Display") || resolvedCategory.includes("Monitor") ? "Display" :
-        resolvedCategory.includes("Mobile") || resolvedCategory.includes("Phone") ? "Mobile" :
-        resolvedCategory.includes("Peripheral") ? "Peripheral" :
-        resolvedCategory.includes("Furniture") ? "Furniture" :
-        resolvedCategory.includes("Server") ? "Server" :
-        resolvedCategory.includes("Network") ? "Network" : "Other";
+      const resolvedType = assetForm.type || "Equipment";
 
       let error: any = null;
       try {
@@ -187,6 +183,12 @@ export function useAssetMutations({
           name: assetForm.name,
           asset_tag: assetForm.asset_tag,
           type: resolvedType,
+          use_for: assetForm.use_for.trim() || null,
+          lifecycle_years: assetForm.lifecycle_years === "" ? null : Number(assetForm.lifecycle_years),
+          vendor_supplier: assetForm.vendor_supplier.trim() || null,
+          warranty_years: assetForm.warranty_years === "" ? null : Number(assetForm.warranty_years),
+          warranty_from: assetForm.warranty_from || null,
+          warranty_to: assetForm.warranty_to || null,
           category: resolvedCategory,
           purchase_date: assetForm.purchase_date || null,
           description: assetForm.description || null,

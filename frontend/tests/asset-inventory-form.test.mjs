@@ -1,0 +1,68 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import ts from 'typescript';
+const require = createRequire(import.meta.url);
+function load(relative) {
+  const source = readFileSync(new URL(relative, import.meta.url), 'utf8');
+  const code = ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX } }).outputText;
+  const exports = {};
+  new Function('exports', 'require', code)(exports, name => name === '@/hooks/useUiText' ? { useUiText: () => text => text } : require(name));
+  return exports;
+}
+const { AssetModalFormFields } = load('../src/features/it-assets-tools/it/components/modals/AssetModalFormFields.tsx');
+const { INITIAL_ASSET_FORM } = load('../src/features/it-assets-tools/it/constants/assetConstants.ts');
+function fixture(overrides = {}) {
+  let form = { ...INITIAL_ASSET_FORM, branch_id: 'bu', type: 'Equipment', category: 'Laptop', name: 'Dell Inspiron', serial_number: '25E2B0656DF2', asset_tag: 'NYU-987-012', use_for: 'Administration Work', lifecycle_years: 10, vendor_supplier: 'cc computer', price: 500, warranty_years: 1, warranty_from: '2026-10-01', warranty_to: '2027-10-01', condition: 'New', site: 'UNI Building', description: 'Laptop + Charger + Mouse + Pad + Bag', ...overrides };
+  const props = { assetForm: form, setAssetForm: updater => { form = typeof updater === 'function' ? updater(form) : updater; }, categories: [{ id: 'laptop', name: 'Laptop', subType: 'Hardware', trackingBadges: [], keywords: [] }], branches: [{ id: 'bu', name: 'UNI Holding' }, { id: 'other', name: 'Other BU' }], conditions: [{ id: 'new', name: 'New', status: 'Active' }], workSites: [{ id: 'site', name: 'UNI Building', branch_id: 'bu' }], refreshingSites: false };
+  return { props, getForm: () => form };
+}
+function find(tree, id) {
+  if (!React.isValidElement(tree)) return undefined;
+  if (tree.props.id === id) return tree;
+  for (const child of React.Children.toArray(tree.props.children)) { const found = find(child, id); if (found) return found; }
+}
+
+test('reference form renders every inventory field in the requested groups with saved values', () => {
+  const { props } = fixture();
+  const markup = renderToStaticMarkup(React.createElement(AssetModalFormFields, props));
+  for (const label of ['Asset Identification', 'Financial &amp; Lifecycle', 'Asset Timing', 'Responsibility &amp; Location', 'Business Unit (BU)', 'Type', 'Serial Number', 'Category', 'Use For', 'Lifecycle Period', 'Vendor / Supplier', 'Asset Cost', 'Warranty Year', 'Warranty From', 'Warranty To', 'Asset Name', 'Asset Tag ID', 'Physical Location / Branch', 'Condition', 'Remark']) assert.ok(markup.includes(label), label);
+  for (const value of ['25E2B0656DF2', 'NYU-987-012', 'cc computer', '2026-10-01', '2027-10-01', 'Dell Inspiron', 'Laptop + Charger + Mouse + Pad + Bag']) assert.ok(markup.includes(value), value);
+  assert.equal((markup.match(/for="asset-use-for"/g) || []).length, 1);
+});
+
+test('category changes preserve independently selected type, serial number and lifecycle values', () => {
+  const fixtureData = fixture();
+  const tree = AssetModalFormFields(fixtureData.props);
+  find(tree, 'asset-category').props.onChange({ target: { value: 'Phone' } });
+  assert.equal(fixtureData.getForm().category, 'Phone');
+  assert.equal(fixtureData.getForm().type, 'Equipment');
+  assert.equal(fixtureData.getForm().serial_number, '25E2B0656DF2');
+  assert.equal(fixtureData.getForm().lifecycle_years, 10);
+});
+
+test('branch changes clear scoped choices while assigned assets lock their business unit', () => {
+  const fixtureData = fixture({ employee_id: 'employee', status: 'active' });
+  const tree = AssetModalFormFields(fixtureData.props);
+  find(tree, 'asset-branch').props.onChange({ target: { value: 'other' } });
+  assert.equal(fixtureData.getForm().branch_id, 'other');
+  assert.equal(fixtureData.getForm().site, '');
+  assert.equal(fixtureData.getForm().condition, '');
+  assert.equal(fixtureData.getForm().employee_id, '');
+  assert.equal(fixtureData.getForm().status, 'inventory');
+  const locked = AssetModalFormFields({ ...fixtureData.props, branchLocked: true });
+  assert.equal(find(locked, 'asset-branch').props.disabled, true);
+});
+
+test('warranty date controls constrain each other and allow empty legacy values', () => {
+  const { props } = fixture();
+  const tree = AssetModalFormFields(props);
+  assert.equal(find(tree, 'asset-warranty-from').props.max, '2027-10-01');
+  assert.equal(find(tree, 'asset-warranty-to').props.min, '2026-10-01');
+  const empty = AssetModalFormFields(fixture({ warranty_from: '', warranty_to: '' }).props);
+  assert.equal(find(empty, 'asset-warranty-to').props.min, undefined);
+  assert.equal(find(empty, 'asset-warranty-from').props.max, undefined);
+});
