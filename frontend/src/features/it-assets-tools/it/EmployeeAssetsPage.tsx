@@ -5,6 +5,7 @@ import { api } from "@/shared/lib/apiClient";
 import PageLoadingSkeleton from "@/components/PageLoadingSkeleton";
 import { ASSET_STATUS_CONFIG } from "./constants";
 import "./asset-ui.css";
+import { AssetRequests } from "./components/assignments/AssetRequests";
 
 interface AssignedAsset {
   id: string;
@@ -63,7 +64,7 @@ export default function EmployeeAssetsPage() {
           <h1 className="font-medium text-foreground">{$ui("Assets")}</h1>
           <p className="mt-1 text-sm text-muted-foreground">{$ui("Assets assigned to you")}</p>
         </div>
-        <span className="rounded-md border border-border bg-white px-3 py-1.5 text-sm text-muted-foreground">{$ui("View only")}</span>
+        <span className="rounded-md border border-border bg-white px-3 py-1.5 text-sm text-muted-foreground">{$ui("Assigned assets & requests")}</span>
       </div>
       {failed && (
         <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-border bg-white p-4 text-sm">
@@ -98,6 +99,7 @@ export default function EmployeeAssetsPage() {
           </tbody>
         </table>
       </div>
+      <AssetRequests key={user?.id} onChanged={async () => setReload(value => value + 1)} />
     </div>
   );
 }

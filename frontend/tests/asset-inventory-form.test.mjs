@@ -10,14 +10,14 @@ function load(relative) {
   const source = readFileSync(new URL(relative, import.meta.url), 'utf8');
   const code = ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX } }).outputText;
   const exports = {};
-  new Function('exports', 'require', code)(exports, name => name === '@/hooks/useUiText' ? { useUiText: () => text => text } : require(name));
+  new Function('exports', 'require', code)(exports, name => name === '@/hooks/useUiText' ? { useUiText: () => text => text } : name.startsWith('.') ? load(new URL(name + '.ts', new URL(relative, import.meta.url)).href) : require(name));
   return exports;
 }
 const { AssetModalFormFields } = load('../src/features/it-assets-tools/it/components/modals/AssetModalFormFields.tsx');
 const { INITIAL_ASSET_FORM } = load('../src/features/it-assets-tools/it/constants/assetConstants.ts');
 function fixture(overrides = {}) {
   let form = { ...INITIAL_ASSET_FORM, branch_id: 'bu', type: 'Equipment', category: 'Laptop', name: 'Dell Inspiron', serial_number: '25E2B0656DF2', asset_tag: 'NYU-987-012', use_for: 'Administration Work', lifecycle_years: 10, vendor_supplier: 'cc computer', price: 500, warranty_years: 1, warranty_from: '2026-10-01', warranty_to: '2027-10-01', condition: 'New', site: 'UNI Building', description: 'Laptop + Charger + Mouse + Pad + Bag', ...overrides };
-  const props = { assetForm: form, setAssetForm: updater => { form = typeof updater === 'function' ? updater(form) : updater; }, categories: [{ id: 'laptop', name: 'Laptop', subType: 'Hardware', trackingBadges: [], keywords: [] }], branches: [{ id: 'bu', name: 'UNI Holding' }, { id: 'other', name: 'Other BU' }], conditions: [{ id: 'new', name: 'New', status: 'Active' }], workSites: [{ id: 'site', name: 'UNI Building', branch_id: 'bu' }], refreshingSites: false };
+  const props = { assetForm: form, setAssetForm: updater => { form = typeof updater === 'function' ? updater(form) : updater; }, categories: [{ id: 'laptop', name: 'Laptop', subType: 'Hardware', trackingBadges: [], keywords: [], trackSerialNumber: true, trackWarranty: true, trackTagging: true }], branches: [{ id: 'bu', name: 'UNI Holding' }, { id: 'other', name: 'Other BU' }], conditions: [{ id: 'new', name: 'New', status: 'Active' }], workSites: [{ id: 'site', name: 'UNI Building', branch_id: 'bu' }], refreshingSites: false };
   return { props, getForm: () => form };
 }
 function find(tree, id) {
@@ -65,4 +65,29 @@ test('warranty date controls constrain each other and allow empty legacy values'
   const empty = AssetModalFormFields(fixture({ warranty_from: '', warranty_to: '' }).props);
   assert.equal(find(empty, 'asset-warranty-to').props.min, undefined);
   assert.equal(find(empty, 'asset-warranty-from').props.max, undefined);
+});
+
+test('category switches hide disabled tracking fields and expose quantity only when enabled', () => {
+  const { props } = fixture();
+  props.categories[0] = { ...props.categories[0], manageQuantity: true, trackSerialNumber: false, trackWarranty: false, trackTagging: false };
+  const tree = AssetModalFormFields(props);
+  assert.equal(find(tree, 'asset-serial-number'), undefined);
+  assert.equal(find(tree, 'asset-warranty-from'), undefined);
+  assert.equal(find(tree, 'asset-tag'), undefined);
+  assert.equal(find(tree, 'asset-quantity').props.max, 100);
+  const editing = AssetModalFormFields({ ...props, editing: true });
+  assert.equal(find(editing, 'asset-quantity'), undefined);
+  props.categories[0].trackSerialNumber = true;
+  const serialized = AssetModalFormFields(props);
+  assert.equal(find(serialized, 'asset-quantity').props.max, 1);
+  assert.equal(find(serialized, 'asset-serial-number').props.required, true);
+});
+
+test('explicit disabled switches override stale category display badges', () => {
+  const { props } = fixture();
+  props.categories[0] = { ...props.categories[0], trackSerialNumber: false, trackWarranty: false, trackTagging: false, trackingBadges: ['Track Serial Number', 'Track Warranty', 'Track Tagging'] };
+  const markup = renderToStaticMarkup(React.createElement(AssetModalFormFields, props));
+  assert.ok(!markup.includes('asset-serial-number'));
+  assert.ok(!markup.includes('asset-warranty-from'));
+  assert.ok(!markup.includes('id="asset-tag"'));
 });

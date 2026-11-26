@@ -4,15 +4,16 @@ import { useUiText } from '@/hooks/useUiText';
 import { api } from '@/shared/lib/apiClient';
 import { readAssetImportFile } from '../../readAssetImportFile';
 import { parseAssetImport, ASSET_IMPORT_HEADERS, type AssetImportRow } from '../../importAssets';
+import type { AssetCategoryCardConfig } from '../../constants';
 import type { ITAsset } from '../../types';
 import { utils, writeFile } from '@/lib/xlsx';
 
 interface Props {
-  branchId: string; branchName: string; assets: ITAsset[];
+  branchId: string; branchName: string; assets: ITAsset[]; categories: AssetCategoryCardConfig[];
   onClose: () => void; onImported: () => Promise<void>;
 }
 
-export function ImportAssetsDialog({ branchId, branchName, assets, onClose, onImported }: Props) {
+export function ImportAssetsDialog({ branchId, branchName, assets, categories, onClose, onImported }: Props) {
   const $ui = useUiText();
   const [rows, setRows] = useState<AssetImportRow[]>([]);
   const [errors, setErrors] = useState<string[]>([]);
@@ -34,7 +35,7 @@ export function ImportAssetsDialog({ branchId, branchName, assets, onClose, onIm
       if (file.size > 5 * 1024 * 1024) throw new Error('Choose a file smaller than 5 MB.');
       const workbook = await readAssetImportFile(await file.arrayBuffer());
       if (!mounted.current || revision !== request.current) return;
-      const parsed = parseAssetImport(workbook.data, assets.filter(asset => asset.branch_id === branchId).map(asset => asset.asset_tag), workbook.date1904);
+      const parsed = parseAssetImport(workbook.data, assets.filter(asset => asset.branch_id === branchId).map(asset => asset.asset_tag), workbook.date1904, categories);
       setRows(parsed.assets); setErrors(parsed.errors);
     } catch (error) {
       if (mounted.current && revision === request.current) setErrors([error instanceof Error ? error.message : 'Unable to read this file.']);
@@ -67,7 +68,7 @@ export function ImportAssetsDialog({ branchId, branchName, assets, onClose, onIm
         {reading && <p role="status" className="text-sm">{$ui('Reading file...')}</p>}
         {!!errors.length && <div role="alert" className="max-h-40 overflow-auto rounded border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive"><ul className="list-disc pl-4">{errors.map((error, index) => <li key={index}>{$ui(error)}</li>)}</ul></div>}
         {saveError && <p role="alert" className="text-sm text-destructive">{$ui(saveError)}</p>}
-        {!!rows.length && <><p className="text-sm">{filename}: {rows.length} {$ui('assets')}</p><div className="max-h-64 overflow-auto rounded border border-border"><table className="w-full text-left text-sm"><thead className="bg-muted"><tr>{['Name', 'Tag #', 'Category', 'Status'].map(label => <th key={label} className="p-2">{$ui(label)}</th>)}</tr></thead><tbody>{rows.map((row, index) => <tr key={index} className="border-t border-border"><td className="p-2">{row.name || '—'}</td><td className="p-2">{row.asset_tag || $ui('Automatic')}</td><td className="p-2">{row.category || '—'}</td><td className="p-2">{$ui(row.status)}</td></tr>)}</tbody></table></div></>}
+        {!!rows.length && <><p className="text-sm">{filename}: {rows.reduce((count, row) => count + (row.quantity || 1), 0)} {$ui('physical units')}</p><div className="max-h-64 overflow-auto rounded border border-border"><table className="w-full text-left text-sm"><thead className="bg-muted"><tr>{['Name', 'Tag #', 'Category', 'Quantity', 'Status'].map(label => <th key={label} className="p-2">{$ui(label)}</th>)}</tr></thead><tbody>{rows.map((row, index) => <tr key={index} className="border-t border-border"><td className="p-2">{row.name || '—'}</td><td className="p-2">{row.asset_tag || $ui('Automatic')}</td><td className="p-2">{row.category || '—'}</td><td className="p-2">{row.quantity || 1}</td><td className="p-2">{$ui(row.status)}</td></tr>)}</tbody></table></div></>}
         {done && <p role="status">{$ui('Assets imported successfully.')}</p>}
       </div>
       <div className="asset-dialog-footer"><button type="button" disabled={reading || saving || done || !rows.length || !!errors.length} onClick={() => void save()} className="rounded bg-primary px-4 py-2 text-sm text-primary-foreground disabled:opacity-50">{$ui(saving ? 'Importing...' : 'Import Assets')}</button><button type="button" disabled={saving} onClick={onClose} className="rounded border border-input px-4 py-2 text-sm">{$ui('Cancel')}</button></div>

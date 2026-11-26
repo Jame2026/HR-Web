@@ -18,6 +18,7 @@ export interface AssetSettingData {
   propertyOf: string;
   taggingMode: "Manual" | "Auto";
   prefix: string;
+  tagSegment: "Tag" | "None";
   sequenceNumber: string;
   categoryTags: Record<string, string>;
 }

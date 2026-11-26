@@ -154,3 +154,21 @@ test('XLSX import follows workbook tab order and honors the 1904 calendar', asyn
   assert.equal(parsed.assets[0].name, 'Current asset');
   assert.equal(parsed.assets[0].purchase_date, '1904-01-01');
 });
+
+test('import preview enforces quantity and serial/warranty/tag settings from the selected category', () => {
+  const categories = [{ id: 'c', name: 'Equipment', trackingBadges: [], keywords: [], subType: 'Hardware', manageQuantity: true, trackSerialNumber: false, trackWarranty: false, trackTagging: false }];
+  const bulk = importer.parseAssetImport([['Name', 'Category', 'Quantity'], ['Chair', 'Equipment', 3]], [], false, categories);
+  assert.deepEqual(bulk.errors, []);
+  assert.equal(bulk.assets[0].quantity, 3);
+  const disabled = importer.parseAssetImport([['Name', 'Category', 'Serial Number', 'Asset Tag'], ['Chair', 'Equipment', 'SER', 'TAG']], [], false, categories);
+  assert.ok(disabled.errors.some(error => error.includes('Serial tracking is disabled')));
+  assert.ok(disabled.errors.some(error => error.includes('Tag tracking is disabled')));
+  const tracking = [{ ...categories[0], trackSerialNumber: true, trackWarranty: true, trackTagging: true }];
+  const missing = importer.parseAssetImport([['Name', 'Category'], ['Laptop', 'Equipment']], [], false, tracking);
+  assert.ok(missing.errors.some(error => error.includes('Serial Number is required')));
+  assert.ok(missing.errors.some(error => error.includes('Warranty Year, From and To')));
+  const dates = importer.parseAssetImport([['Name', 'Category', 'Serial Number', 'Warranty Year', 'Warranty From', 'Warranty To'], ['Laptop', 'Equipment', 'SER', 1, 0, 366]], [], true, tracking);
+  assert.deepEqual(dates.errors, []);
+  assert.equal(dates.assets[0].warranty_from, '1904-01-01');
+  assert.equal(dates.assets[0].warranty_to, '1905-01-01');
+});

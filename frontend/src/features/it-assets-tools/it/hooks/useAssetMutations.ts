@@ -3,9 +3,11 @@ import { useState, useCallback, useEffect, useRef } from "react";
 import { api } from "@/shared/lib/apiClient";
 import { toast } from "@/components/Toast";
 import type { ITAsset, AssetFormState, AssetRecordInfo, AssetBatchAssignment, AssetBatchReturn } from "../types";
-import { INITIAL_ASSET_FORM } from "../constants";
+import { STANDARD_ASSET_CATEGORIES, INITIAL_ASSET_FORM, type AssetCategoryCardConfig } from "../constants";
+import { categoryPolicy } from "../categoryPolicy";
 
 interface UseAssetMutationsProps {
+  categories: AssetCategoryCardConfig[];
   canManage: boolean;
   actorName: string;
   actorRole: string;
@@ -15,6 +17,7 @@ interface UseAssetMutationsProps {
 
 export function useAssetMutations({
   canManage,
+  categories,
   targetBranch,
   loadData,
 }: UseAssetMutationsProps) {
@@ -84,6 +87,7 @@ export function useAssetMutations({
       if (!assetForm.name || !canManage || savingAsset) return;
       setSavingAsset(true);
 
+
       const resolvedBranch = assetForm.branch_id || targetBranch || null;
       const resolvedTag =
         assetForm.asset_tag?.trim() ||
@@ -92,17 +96,21 @@ export function useAssetMutations({
       const resolvedType = assetForm.type || "Equipment";
 
       let error: any = null;
+      let createdCount = 1;
       try {
-        await api.post("/it/assets", {
+        const scopedCategories = resolvedBranch && resolvedBranch !== targetBranch
+          ? (await api.get<{ categories: AssetCategoryCardConfig[] | null }>(`/it/assets/categories?branchId=${encodeURIComponent(resolvedBranch)}`)).categories ?? STANDARD_ASSET_CATEGORIES : categories;
+        const policy = categoryPolicy(scopedCategories, assetForm.category, assetForm.type);
+        const created = await api.post<{ created_count?: number }>("/it/assets", {
           name: assetForm.name,
-          asset_tag: resolvedTag,
+          ...(policy.tagging ? { asset_tag: Number(assetForm.quantity) > 1 ? null : resolvedTag } : {}),
+          quantity: Number(assetForm.quantity) || 1,
           type: resolvedType,
           use_for: assetForm.use_for.trim() || null,
           lifecycle_years: assetForm.lifecycle_years === "" ? null : Number(assetForm.lifecycle_years),
           vendor_supplier: assetForm.vendor_supplier.trim() || null,
-          warranty_years: assetForm.warranty_years === "" ? null : Number(assetForm.warranty_years),
-          warranty_from: assetForm.warranty_from || null,
-          warranty_to: assetForm.warranty_to || null,
+          ...(policy.warranty ? { warranty_years: assetForm.warranty_years === "" ? null : Number(assetForm.warranty_years),
+          warranty_from: assetForm.warranty_from || null, warranty_to: assetForm.warranty_to || null } : {}),
           category: resolvedCategory,
           purchase_date: assetForm.purchase_date || null,
           description: assetForm.description || null,
@@ -110,13 +118,14 @@ export function useAssetMutations({
           price: Number(assetForm.price) || 0,
           price_currency: assetForm.price_currency || "USD",
           site: assetForm.site || null,
-          serial_number: assetForm.serial_number || null,
+          ...(policy.serial ? { serial_number: assetForm.serial_number || null } : {}),
           branch_id: resolvedBranch,
           employee_id: assetForm.employee_id || null,
           status: assetForm.employee_id ? "active" : assetForm.status || "inventory",
           photo_url: assetForm.photo_url || null,
           attachments: assetForm.attachments || [],
         });
+        createdCount = created.created_count || 1;
       } catch (requestError) { error = requestError; }
 
       setSavingAsset(false);
@@ -128,16 +137,17 @@ export function useAssetMutations({
 
       setAssetModal(false);
       setAssetForm(INITIAL_ASSET_FORM);
-      toast(appUiText("Asset Registered"), appUiText("Added {{value0}} to asset inventory.", { value0: (assetForm.name) }), "success");
+      toast(appUiText("Asset Registered"), appUiText("Added {{count}} unit(s) of {{name}} to asset inventory.", { count: createdCount, name: assetForm.name }), "success");
       loadData();
     },
-    [assetForm, canManage, savingAsset, targetBranch, loadData]
+    [assetForm, canManage, savingAsset, targetBranch, loadData, categories]
   );
 
   const openEditAsset = useCallback(
     (asset: ITAsset) => {
       if (!canManage) return;
       setAssetForm({
+        quantity: 1,
         use_for: asset.use_for || "",
         lifecycle_years: asset.lifecycle_years ?? "",
         vendor_supplier: asset.vendor_supplier || "",
@@ -173,22 +183,25 @@ export function useAssetMutations({
       if (!editingAsset || !canManage || savingAsset) return;
       setSavingAsset(true);
 
+
       const resolvedBranch = assetForm.branch_id || targetBranch || null;
       const resolvedCategory = assetForm.category || assetForm.type || "Other";
       const resolvedType = assetForm.type || "Equipment";
 
       let error: any = null;
       try {
+        const scopedCategories = resolvedBranch && resolvedBranch !== targetBranch
+          ? (await api.get<{ categories: AssetCategoryCardConfig[] | null }>(`/it/assets/categories?branchId=${encodeURIComponent(resolvedBranch)}`)).categories ?? STANDARD_ASSET_CATEGORIES : categories;
+        const policy = categoryPolicy(scopedCategories, assetForm.category, assetForm.type);
         await api.put(`/it/assets/${encodeURIComponent(editingAsset.id)}`, {
           name: assetForm.name,
-          asset_tag: assetForm.asset_tag,
+          ...(policy.tagging ? { asset_tag: assetForm.asset_tag } : {}),
           type: resolvedType,
           use_for: assetForm.use_for.trim() || null,
           lifecycle_years: assetForm.lifecycle_years === "" ? null : Number(assetForm.lifecycle_years),
           vendor_supplier: assetForm.vendor_supplier.trim() || null,
-          warranty_years: assetForm.warranty_years === "" ? null : Number(assetForm.warranty_years),
-          warranty_from: assetForm.warranty_from || null,
-          warranty_to: assetForm.warranty_to || null,
+          ...(policy.warranty ? { warranty_years: assetForm.warranty_years === "" ? null : Number(assetForm.warranty_years),
+          warranty_from: assetForm.warranty_from || null, warranty_to: assetForm.warranty_to || null } : {}),
           category: resolvedCategory,
           purchase_date: assetForm.purchase_date || null,
           description: assetForm.description || null,
@@ -196,7 +209,7 @@ export function useAssetMutations({
           price: Number(assetForm.price) || 0,
           price_currency: assetForm.price_currency || "USD",
           site: assetForm.site || null,
-          serial_number: assetForm.serial_number || null,
+          ...(policy.serial ? { serial_number: assetForm.serial_number || null } : {}),
           ...(resolvedBranch !== editingAsset.branch_id ? { branch_id: resolvedBranch } : {}),
           ...(assetForm.employee_id !== (editingAsset.employee_id || "") ? { employee_id: assetForm.employee_id || null } : {}),
           ...(assetForm.status !== editingAsset.status ? { status: assetForm.status } : {}),
@@ -217,7 +230,7 @@ export function useAssetMutations({
       toast(appUiText("Asset Updated"), appUiText("Asset record details updated."), "success");
       loadData();
     },
-    [editingAsset, canManage, savingAsset, assetForm, targetBranch, loadData]
+    [editingAsset, canManage, savingAsset, assetForm, targetBranch, loadData, categories]
   );
 
   const handleDeleteAsset = useCallback(

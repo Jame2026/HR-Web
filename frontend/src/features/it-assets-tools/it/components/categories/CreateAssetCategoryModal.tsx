@@ -5,7 +5,6 @@ import type { AssetCategoryCardConfig } from "../../constants";
 import { type AssetCategoryType, type AssetCategoryFormData } from "./types";
 import { CategoryFormBasicFields } from "./modal/CategoryFormBasicFields";
 import { CategoryTrackingCheckboxes } from "./modal/CategoryTrackingCheckboxes";
-import { CategoryPhotoAttachmentSection } from "./modal/CategoryPhotoAttachmentSection";
 
 export type { AssetCategoryFormData };
 
@@ -46,19 +45,17 @@ export const CreateAssetCategoryModal = memo(function CreateAssetCategoryModal({
   const $ui = useAppUiText();
   const [formData, setFormData] = useState<AssetCategoryFormData>(DEFAULT_FORM_DATA);
   const [saving, setSaving] = useState(false);
-  const [uploadingImage, setUploadingImage] = useState(false);
-  const [uploadingDocs, setUploadingDocs] = useState(false);
 
   useEffect(() => {
     if (initialData) {
       setFormData({
         name: initialData.name || "",
         type: initialData.subType || "",
-        manageQuantity: !!initialData.manageQuantity,
-        allowRequest: !!initialData.allowRequest,
-        trackSerialNumber: initialData.trackingBadges?.includes("Track Serial Number") || initialData.trackSerialNumber !== false,
-        trackWarranty: initialData.trackingBadges?.includes("Track Warranty") || !!initialData.trackWarranty,
-        trackTagging: initialData.trackingBadges?.includes("Track Tagging") || initialData.trackTagging !== false,
+        manageQuantity: initialData.manageQuantity ?? !!initialData.trackingBadges?.includes("Manage Quantity"),
+        allowRequest: initialData.allowRequest ?? !!initialData.trackingBadges?.includes("Allow Request"),
+        trackSerialNumber: initialData.trackSerialNumber ?? !!initialData.trackingBadges?.includes("Track Serial Number"),
+        trackWarranty: initialData.trackWarranty ?? !!initialData.trackingBadges?.includes("Track Warranty"),
+        trackTagging: initialData.trackTagging ?? !!initialData.trackingBadges?.includes("Track Tagging"),
         tag: initialData.tag || "",
         imageUrl: initialData.imageUrl || null,
         attachments: initialData.attachments || [],
@@ -80,7 +77,7 @@ export const CreateAssetCategoryModal = memo(function CreateAssetCategoryModal({
   };
 
   const modalContent = (
-    <Dialog open={isOpen} onOpenChange={open => { if (!open && !saving && !uploadingImage && !uploadingDocs) onClose(); }}>
+    <Dialog open={isOpen} onOpenChange={open => { if (!open && !saving) onClose(); }}>
       <DialogContent data-asset-dialog="" aria-describedby={undefined}>
         <div className="asset-dialog-header">
           <DialogTitle className="asset-dialog-title">
@@ -103,14 +100,6 @@ export const CreateAssetCategoryModal = memo(function CreateAssetCategoryModal({
             formData={formData}
             onChange={setFormData}
           />
-          <CategoryPhotoAttachmentSection
-            formData={formData}
-            onChange={setFormData}
-            uploadingImage={uploadingImage}
-            setUploadingImage={setUploadingImage}
-            uploadingDocs={uploadingDocs}
-            setUploadingDocs={setUploadingDocs}
-          />
         </form>
 
         {/* Footer buttons */}
@@ -118,7 +107,7 @@ export const CreateAssetCategoryModal = memo(function CreateAssetCategoryModal({
           <button
             type="submit"
             form="asset-category-form"
-            disabled={saving || !formData.name.trim() || !formData.type || loadingTypes || typesError || uploadingImage || uploadingDocs}
+            disabled={saving || !formData.name.trim() || !formData.type || loadingTypes || typesError}
             className="px-4 py-1.5 rounded bg-primary hover:bg-primary/90 disabled:opacity-50 text-white text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer shadow-none"
           >
             <i className="ri-checkbox-circle-fill text-xs" />

@@ -2,6 +2,7 @@ import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import type { AssetCategoryCardConfig } from "../../../constants";
 import type { AssetSettingData } from "../types";
+import { taggingNumberPattern } from "./taggingNumberPattern";
 
 interface AssetSettingOverviewProps {
   settings: AssetSettingData;
@@ -51,7 +52,7 @@ export const AssetSettingOverview = memo(function AssetSettingOverview({
             <div>
               <span className="text-[11px] font-medium text-muted-foreground tracking-normal block">{$ui("Tagging Number Pattern")}</span>
               <p className="text-xs font-mono font-medium text-primary mt-0.5">
-                {settings.prefix ? $ui("{{value0}}-", { value0: (settings.prefix) }) : "-"}{settings.sequenceNumber || "0001"}
+                {taggingNumberPattern(settings)}
               </p>
             </div>
 

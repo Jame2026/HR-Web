@@ -86,6 +86,7 @@ export interface ITTicket {
 }
 
 export interface AssetFormState {
+  quantity: number | string;
   use_for: string;
   lifecycle_years: number | string;
   vendor_supplier: string;

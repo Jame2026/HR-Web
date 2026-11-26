@@ -5,6 +5,7 @@ import { ITTabsBar } from "./components/ITTabsBar";
 import { AssetsFilterBar } from "./components/assets/AssetsFilterBar";
 import { AssetsTabContent } from "./components/assets/AssetsTabContent";
 import { AssetInventorySettings } from "./components/settings/AssetInventorySettings";
+import { AssetRequests } from "./components/assignments/AssetRequests";
 import { AssetAssignmentsTabContent } from "./components/assignments/AssetAssignmentsTabContent";
 import { AssetHistoryTabContent } from "./components/history/AssetHistoryTabContent";
 import { TicketsFilterBar } from "./components/tickets/TicketsFilterBar";
@@ -243,6 +244,8 @@ export default function ITManagement() {
         )}
 
         {it.tab === "assignments" && (
+          <>
+          {it.canManage && <AssetRequests key={it.targetBranch} branchId={it.targetBranch} management onChanged={it.loadData} />}
           <AssetAssignmentsTabContent
             key={it.targetBranch}
             employees={it.employees}
@@ -253,6 +256,7 @@ export default function ITManagement() {
             canManage={it.canManage}
             onChangeRecord={it.handleChangeAssetRecord}
           />
+          </>
         )}
 
         {it.tab === "history" && (
@@ -327,7 +331,7 @@ export default function ITManagement() {
       />
       {it.canManage && importOpen && it.targetBranch && <ImportAssetsDialog
         key={it.targetBranch} branchId={it.targetBranch} branchName={activeBranchName || ''}
-        assets={it.assets} onClose={() => setImportOpen(false)} onImported={it.loadData}
+        assets={it.assets} categories={it.categories} onClose={() => setImportOpen(false)} onImported={it.loadData}
       />}
       {it.canManage && deleteTarget && deleteTarget.branchId === it.targetBranch && (
         <DeleteAssetsDialog

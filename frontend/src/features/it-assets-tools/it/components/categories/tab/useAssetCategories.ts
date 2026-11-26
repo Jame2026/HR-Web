@@ -119,11 +119,9 @@ export function useAssetCategories({ assets, categoriesList, onSaveCategories, c
       }
 
       if (featureFilter !== "All") {
-        if (featureFilter === "Track Serial Number" && !c.trackSerialNumber && !c.trackingBadges?.includes("Track Serial Number")) return false;
-        if (featureFilter === "Track Warranty" && !c.trackWarranty && !c.trackingBadges?.includes("Track Warranty")) return false;
-        if (featureFilter === "Track Tagging" && !c.trackTagging && !c.trackingBadges?.includes("Track Tagging")) return false;
-        if (featureFilter === "Allow Request" && !c.allowRequest && !c.trackingBadges?.includes("Allow Request")) return false;
-        if (featureFilter === "Manage Quantity" && !c.manageQuantity && !c.trackingBadges?.includes("Manage Quantity")) return false;
+        const keys = { 'Track Serial Number': 'trackSerialNumber', 'Track Warranty': 'trackWarranty', 'Track Tagging': 'trackTagging', 'Allow Request': 'allowRequest', 'Manage Quantity': 'manageQuantity' } as const;
+        const key = keys[featureFilter as keyof typeof keys];
+        if (key && !(c[key] ?? c.trackingBadges?.includes(featureFilter))) return false;
       }
 
       if (statusFilter !== "All") {

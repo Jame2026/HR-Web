@@ -2,6 +2,7 @@ import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import type { AssetCategoryCardConfig } from "../../../constants";
 import type { AssetSettingData } from "../types";
+import { taggingNumberPattern } from "./taggingNumberPattern";
 
 interface AssetSettingEditFormProps {
   formData: AssetSettingData;
@@ -93,7 +94,7 @@ export const AssetSettingEditForm = memo(function AssetSettingEditForm({
             <label className="text-xs font-medium text-foreground sm:text-right pt-2">{$ui("Tagging Number")}</label>
             <div className="space-y-1.5 w-full max-w-md">
               <div className="flex items-center border border-input rounded-md overflow-hidden bg-white shadow-none focus-within:border-primary focus-within:ring-1 focus-within:ring-primary">
-                <div className="relative flex-1">
+                <div className="relative min-w-0 flex-1">
                   <input
                     type="text"
                     placeholder={$ui("Select prefix...")}
@@ -102,8 +103,17 @@ export const AssetSettingEditForm = memo(function AssetSettingEditForm({
                     className="w-full px-3 py-1.5 text-xs text-foreground placeholder-slate-400 focus:outline-none"
                   />
                 </div>
+                <select
+                  aria-label={$ui("Tag")}
+                  value={formData.tagSegment}
+                  onChange={(e) => setFormData((p) => ({ ...p, tagSegment: e.target.value as AssetSettingData["tagSegment"] }))}
+                  className="w-24 shrink-0 border-l border-border bg-white px-2 py-1.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-inset focus:ring-primary"
+                >
+                  <option value="Tag">{$ui("Tag")}</option>
+                  <option value="None">{$ui("None")}</option>
+                </select>
                 <span className="px-2 text-muted-foreground font-medium select-none">-</span>
-                <div className="w-28 border-l border-border">
+                <div className="w-20 sm:w-28 shrink-0 border-l border-border">
                   <input
                     type="text"
                     value={formData.sequenceNumber}
@@ -113,7 +123,7 @@ export const AssetSettingEditForm = memo(function AssetSettingEditForm({
                   />
                 </div>
               </div>
-              <p className="text-[11px] text-muted-foreground font-medium">{$ui("Example :")}{formData.prefix ? $ui("{{value0}}-", { value0: (formData.prefix) }) : "-"}{formData.sequenceNumber || "0001"}
+              <p className="text-[11px] text-muted-foreground font-medium">{$ui("Example :")}{taggingNumberPattern(formData)}
               </p>
             </div>
           </div>

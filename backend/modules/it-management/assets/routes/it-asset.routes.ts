@@ -8,9 +8,14 @@ import { assetCategories } from '../controllers/it-asset-categories.controller.j
 import { assetConditions } from '../controllers/it-asset-conditions.controller.js';
 import { assetCategoryTypes } from '../controllers/it-asset-category-types.controller.js';
 import { changeAssetRecord } from '../controllers/it-asset-record.controller.js';
+import { assetRequestOptions, assetRequests, decideAssetRequest } from '../controllers/it-asset-requests.controller.js';
 
 const router = Router();
 router.use(authenticate);
+router.get('/request-options', assetRequestOptions);
+router.get('/requests', assetRequests);
+router.post('/requests', assetRequests);
+router.post('/requests/:requestId/decision', decideAssetRequest);
 router.get('/mine/returns', (req, res, next) => itAssetController.myReturns(req, res, next));
 router.get('/mine', (req, res, next) => itAssetController.mine(req, res, next));
 router.get('/:id/details', (req, res, next) => itAssetController.details(req, res, next));

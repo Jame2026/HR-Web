@@ -64,6 +64,7 @@ export const ASSET_CATEGORIES = [
 ];
 
 export const INITIAL_ASSET_FORM: AssetFormState = {
+  quantity: 1,
   use_for: "",
   lifecycle_years: "",
   vendor_supplier: "",

@@ -9,7 +9,8 @@ import { toast } from "@/components/Toast";
 import { AssetModalFormFields } from "./AssetModalFormFields";
 import { AssetModalAttachmentSection } from "./AssetModalAttachmentSection";
 
-import type { AssetCategoryCardConfig } from "../../constants";
+import { STANDARD_ASSET_CATEGORIES, type AssetCategoryCardConfig } from "../../constants";
+import { api } from "@/shared/lib/apiClient";
 
 interface AssetModalProps {
   categories: AssetCategoryCardConfig[];
@@ -42,9 +43,25 @@ export const AssetModal = memo(function AssetModal({
 }: AssetModalProps) {
   const $ui = useAppUiText();
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  const [branchCategories, setBranchCategories] = useState<{ branchId: string; categories: AssetCategoryCardConfig[] } | null>(null);
+  const [categoryError, setCategoryError] = useState(false);
+  const [categoryReload, setCategoryReload] = useState(0);
   const selectedBranchId = assetForm.branch_id || activeBranchId ||
     (activeBranchName ? branches.find(branch => branch.name === activeBranchName)?.id : branches[0]?.id) || "";
   const { conditions, workSites, loading: loadingOptions, error: optionsError, refresh } = useAssetFormOptions(isOpen, selectedBranchId);
+  const foreignBranch = selectedBranchId !== activeBranchId;
+  useEffect(() => {
+    let cancelled = false;
+    setCategoryError(false);
+    if (!isOpen || !foreignBranch || !selectedBranchId) return;
+    setBranchCategories(null);
+    api.get<{ categories: AssetCategoryCardConfig[] | null }>(`/it/assets/categories?branchId=${encodeURIComponent(selectedBranchId)}`)
+      .then(config => { if (!cancelled) setBranchCategories({ branchId: selectedBranchId, categories: config.categories ?? STANDARD_ASSET_CATEGORIES }); })
+      .catch(() => { if (!cancelled) setCategoryError(true); });
+    return () => { cancelled = true; };
+  }, [isOpen, foreignBranch, selectedBranchId, categoryReload]);
+  const currentCategories = foreignBranch ? branchCategories?.branchId === selectedBranchId ? branchCategories.categories : [] : categories;
+  const loadingCategories = foreignBranch && branchCategories?.branchId !== selectedBranchId;
 
   useEffect(() => {
     if (isOpen && !assetForm.branch_id && selectedBranchId) {
@@ -103,17 +120,17 @@ export const AssetModal = memo(function AssetModal({
           </DialogTitle>
         </div>
         <form onSubmit={onSubmit} className="asset-dialog-form">
-          <fieldset disabled={saving || uploadingPhoto} className="asset-inventory-fieldset">
           <div className="asset-dialog-body">
-            {optionsError && (
+          <fieldset disabled={saving || uploadingPhoto} className="asset-inventory-fieldset">
+            {(optionsError || categoryError) && (
               <p role="alert" className="mb-3 text-xs text-destructive">
                 {$ui("Failed to load asset options. Refresh to try again.")}
                 {" "}
-                <button type="button" onClick={() => void refresh()} className="underline">{$ui("Retry")}</button>
+                <button type="button" onClick={() => { void refresh(); setCategoryReload(value => value + 1); }} className="underline">{$ui("Retry")}</button>
               </p>
             )}
             <AssetModalFormFields
-              categories={categories}
+              categories={currentCategories}
               assetForm={assetForm}
               setAssetForm={setAssetForm}
               branches={branches}
@@ -125,6 +142,7 @@ export const AssetModal = memo(function AssetModal({
               onRefreshSites={() => void refresh()}
               refreshingSites={loadingOptions}
               branchLocked={!!editingAsset?.employee_id}
+              editing={!!editingAsset}
             />
 
             <details className="asset-inventory-additional">
@@ -178,12 +196,12 @@ export const AssetModal = memo(function AssetModal({
               </div>
             </details>
 
-          </div>
           </fieldset>
+          </div>
           <div className="asset-dialog-footer">
             <button
               type="submit"
-              disabled={saving || uploadingPhoto || loadingOptions || !!optionsError || !selectedBranchId}
+              disabled={saving || uploadingPhoto || loadingOptions || loadingCategories || categoryError || !!optionsError || !selectedBranchId}
               className="px-4 py-1.5 rounded bg-primary hover:bg-primary/90 text-white text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer transition-colors shadow-none disabled:opacity-50"
             >
               {saving ? (

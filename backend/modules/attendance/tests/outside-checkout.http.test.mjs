@@ -59,3 +59,57 @@ test('does not strand an existing dedicated outside session',async()=>{
  const row=attendance();store.tables.working_outside.push({id:randomUUID(),employee_id:employeeId,deleted_at:null,work_status:'checked_in'});
  await post().expect(409);expect(row.clock_out).toBeNull();expect(store.tables.working_outside[0].work_status).toBe('checked_in');
 });
+
+const officePost = (body) => request(app).post('/api/attendance/check-out').auth(token,{type:'bearer'}).send(body);
+function outsideMorning() {
+ const row=attendance();row.notes='[Work location] Outside';row.current_status='outside_work';
+ const session={id:randomUUID(),employee_id:employeeId,assigned_by:employeeId,deleted_at:null,status:'in_progress',work_status:'checked_in',work_checked_in_at:new Date(),title:'Outside morning'};
+ store.tables.working_outside.push(session);
+ const employee=store.tables.employees.find(e=>e.id===employeeId);
+ employee.branches={name:'Office',latitude:11.55,longitude:104.92,geofence_radius_m:100};
+ return {row,session};
+}
+const officeFix = () => ({latitude:11.55,longitude:104.92,accuracy:5,timestamp:Date.now(),closeOutsideSession:true,earlyReason:'Appointment'});
+test('office GPS checkout ends an outside morning and daily attendance together',async()=>{
+ const {row,session}=outsideMorning();
+ await officePost(officeFix()).expect(200);
+ expect(session.work_status).toBe('checked_out');expect(session.work_check_out_address).toBe('Office');
+ expect(session.work_check_out_lat).toBe(11.55);expect(row.clock_out).toBeInstanceOf(Date);
+ expect(row.clock_in.toISOString()).toBe('1970-01-01T08:00:00.000Z');expect(row.status).toBe('ontime');
+ expect(row.notes).toContain('[Checkout location] Office');expect(row.notes).not.toContain('[Checkout location] Outside');
+ expect(store.tables.attendance_records).toHaveLength(1);
+});
+test.each([
+ {latitude:13,longitude:105}, {accuracy:1000}, {timestamp:1}, {timestamp:Date.now()+3600000}, {timestamp:null},
+ {latitude:91},{longitude:181},{accuracy:-1},
+])('rejects outside, stale or inaccurate fixes without ending either record: %j',async changes=>{
+ const {row,session}=outsideMorning();
+ await officePost({...officeFix(),...changes}).expect(400);
+ expect(store.tables.attendance_records.find(r=>r.id===row.id).clock_out).toBeNull();
+ expect(store.tables.working_outside.find(s=>s.id===session.id).work_status).toBe('checked_in');
+});
+test('requires explicit session completion intent and configured office coordinates',async()=>{
+ const {session}=outsideMorning();
+ await officePost({...officeFix(),closeOutsideSession:false}).expect(409);
+ store.tables.employees.find(e=>e.id===employeeId).branches=null;
+ await officePost(officeFix()).expect(400);
+ expect(store.tables.working_outside.find(s=>s.id===session.id).work_status).toBe('checked_in');
+});
+test('attendance persistence failure rolls back closing the outside session',async()=>{
+ const {row,session}=outsideMorning();
+ store.prisma.attendance_records.update.mockRejectedValueOnce(new Error('Injected attendance failure'));
+ await officePost(officeFix()).expect(500);
+ expect(store.tables.working_outside.find(s=>s.id===session.id).work_status).toBe('checked_in');
+ expect(store.tables.attendance_records.find(r=>r.id===row.id).clock_out).toBeNull();
+});
+test('another employee outside session remains unchanged',async()=>{
+ const row=attendance();
+ const other={id:randomUUID(),employee_id:randomUUID(),deleted_at:null,work_status:'checked_in'};store.tables.working_outside.push(other);
+ await officePost(officeFix()).expect(200);
+ expect(row.clock_out).toBeInstanceOf(Date);expect(other.work_status).toBe('checked_in');
+});
+test('historical sessions are not silently closed as part of todays checkout',async()=>{
+ const {row,session}=outsideMorning();session.work_checked_in_at=new Date(Date.now()-86400000);
+ await officePost(officeFix()).expect(400);
+ expect(row.clock_out).toBeNull();expect(session.work_status).toBe('checked_in');
+});

@@ -9,6 +9,12 @@ export const CheckInSchema = z.object({
   earlyReason: z.string().max(1000).optional(),
 });
 
+export const CheckOutSchema = CheckInSchema.extend({
+  accuracy: z.number().finite().nonnegative().optional(),
+  closeOutsideSession: z.boolean().optional(),
+  timestamp: z.number().finite().optional(),
+});
+
 /** Direct checkout away from the office; employee and timestamps come from the session/server. */
 export const OutsideCheckOutSchema = z.object({
   latitude: z.number().min(-90).max(90),

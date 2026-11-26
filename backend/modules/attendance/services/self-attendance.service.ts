@@ -75,7 +75,7 @@ export async function openOutsideWork(employeeId: string, date: string) {
   return task && task.work_status !== 'checked_out' ? task : null;
 }
 
-export interface ClockInput { latitude?: number; longitude?: number; notes?: string; earlyReason?: string }
+export interface ClockInput { latitude?: number; longitude?: number; notes?: string; earlyReason?: string; accuracy?: number; closeOutsideSession?: boolean; timestamp?: number }
 
 export async function checkIn(employeeId: string, input: ClockInput, now = new Date()) {
   const { ctx, clock, defaultWorkLocationId } = await loadDay(employeeId, now);
@@ -128,15 +128,43 @@ async function finishCheckout(employeeId: string, input: ClockInput, now: Date, 
   const record = await prisma.$transaction(async (tx) => {
     const lockKey = `check-in:${employeeId}:${ctx.date}`;
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${lockKey}))`;
-    const activeOutside = await tx.working_outside.findFirst({ where: { employee_id: employeeId, deleted_at: null, work_status: 'checked_in' }, select: { id: true } });
-    if (activeOutside) throw new ConflictError('You are working outside. End your outside session before using office attendance.');
+    const activeOutside = await tx.working_outside.findFirst({ where: { employee_id: employeeId, deleted_at: null, work_status: 'checked_in' }, select: { id: true, work_checked_in_at: true } });
+
     const today = await tx.attendance_records.findFirst({ where: { employee_id: employeeId, date: day0(ctx.date), deleted_at: null } });
     if (!today?.clock_in) throw new ValidationError('Cannot check out without checking in first');
     if (today.clock_out) throw new ConflictError('You have already checked out today');
+    if (activeOutside) {
+      if (outside || !input.closeOutsideSession) throw new ConflictError('You are working outside. End your outside session before using office attendance.');
+      const site = ctx.site;
+      if (!site || site.latitude == null || site.longitude == null || !Number.isFinite(site.latitude) || !Number.isFinite(site.longitude))
+        throw new ValidationError('A configured office geofence is required to finish outside work at the office.');
+      const { latitude, longitude, accuracy, timestamp } = input;
+      const radius = site.geofence_radius_m > 0 ? site.geofence_radius_m : 100;
+      if (latitude == null || longitude == null || !Number.isFinite(latitude) || Math.abs(latitude) > 90 || !Number.isFinite(longitude) || Math.abs(longitude) > 180 ||
+          accuracy == null || !Number.isFinite(accuracy) || accuracy < 0 || accuracy > radius ||
+          timestamp == null || !Number.isFinite(timestamp) || now.getTime() - timestamp > 60000 || timestamp > now.getTime() + 5000)
+        throw new ValidationError('GEOREQ: A fresh, accurate GPS fix is required for office checkout.');
+      const rad = (value: number) => value * Math.PI / 180;
+      const a = Math.sin(rad(latitude - site.latitude) / 2) ** 2 + Math.cos(rad(latitude)) * Math.cos(rad(site.latitude)) * Math.sin(rad(longitude - site.longitude) / 2) ** 2;
+      const distance = 6371000 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+      if (distance > radius) throw new ValidationError('GEOOUT: You must be within the office geofence to check out at the office.');
+      if (!activeOutside.work_checked_in_at || zonedParts(activeOutside.work_checked_in_at, ctx.settings.timezone).ymd !== ctx.date)
+        throw new ValidationError('This outside session began on another day. End it from Working Outside and ask HR to reconcile attendance.');
+      if (early.needsReason && !reason) throw new ValidationError('Enter an early checkout reason to finish before your shift ends.');
+      const closed = await tx.working_outside.updateMany({
+        where: { id: activeOutside.id, employee_id: employeeId, deleted_at: null, work_status: 'checked_in' },
+        data: { work_status: 'checked_out', status: 'done', work_checked_out_at: now, updated_at: now,
+          work_check_out_lat: latitude, work_check_out_lng: longitude, work_check_out_accuracy_m: accuracy,
+          work_check_out_address: site.name },
+      });
+      if (closed.count !== 1) throw new ConflictError('Your outside session changed. Refresh attendance and retry.');
+    }
+
     const inTime = hhmm(today.clock_in)!;
     const inSeconds = today.clock_in instanceof Date ? secondsOf(today.clock_in.toISOString().slice(11, 19)) : toMin(inTime) * 60;
     const hours = hoursWorked(inSeconds, secondsOf(clock.time), early.times.breakStart, early.times.breakEnd);
     const notes = [today.notes,
+      ...(activeOutside ? ['[Work location] Office + Outside', '[Checkout location] Office', `Outside session ${activeOutside.id} ended at office ${clock.time}`] : []),
       ...(outside ? ['[Checkout location] Outside', `Outside checkout reason: ${outside.reason.replace(/\s+/g, ' ')}`] : []),
       ...(early.earlyMinutes > 0 && reason ? [`Early checkout reason: ${reason}`] : []),
     ].filter(Boolean).join('\n') || null;
@@ -145,6 +173,7 @@ async function finishCheckout(employeeId: string, input: ClockInput, now: Date, 
       data: {
         clock_out: timeOfDay(clock.time), hours_worked: hours, early_leave_minutes: early.earlyMinutes, notes,
         current_status: 'checked_out',
+        ...(activeOutside ? { clock_out_accuracy_m: input.accuracy, early_checkout_reason: reason || null } : {}),
         ...(outside ? { clock_out_accuracy_m: outside.accuracy, clock_out_branch_id: null, early_checkout_reason: reason || null } : {}),
         clock_out_latitude: input.latitude ?? null, clock_out_longitude: input.longitude ?? null,
       },

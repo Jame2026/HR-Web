@@ -1971,6 +1971,18 @@ model interviews {
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model it_asset_requests {
+  id          String   @id @db.Uuid
+  branch_id   String   @db.Uuid
+  employee_id String   @db.Uuid
+  value       String
+  created_at  DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([branch_id])
+  @@index([employee_id])
+  @@schema("public")
+}
+
 model it_assets {
   use_for        String?
   lifecycle_years Int?

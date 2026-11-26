@@ -25,6 +25,7 @@ export function useITManagement() {
 
   // 3. Asset mutations
   const assetMutations = useAssetMutations({
+    categories: data.categories,
     canManage: canManage && !data.isPartnerBranchBlocked,
     actorName,
     actorRole,

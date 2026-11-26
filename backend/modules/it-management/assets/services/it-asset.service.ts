@@ -3,6 +3,8 @@ import { Prisma, type it_assets } from '@prisma/client';
 import { prisma } from '../../../../config/database.js';
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../../../../utils/http-error.js';
 import { effectiveRecordDate, resolveAssetRecord } from './asset-record-state.js';
+import { applyAssetCategoryPolicy, assetCategoriesFor, categoryFlag } from './asset-category-policy.js';
+import { assetCategoryId } from './asset-category-membership.js';
 
 type Tx = Prisma.TransactionClient;
 type Input = Record<string, unknown>;
@@ -13,6 +15,17 @@ export interface AssetRecordInfo {
 }
 
 export class ItAssetService {
+  async fulfillCategoryRequest(tx: Tx, request: { branch_id: string; employee_id: string; category_id: string; quantity: number }, actor: string, remark: string) {
+    const categories = await assetCategoriesFor(tx, request.branch_id);
+    const category = categories?.find(item => item.id === request.category_id);
+    if (!category || category.status === 'Inactive' || !categoryFlag(category, 'allowRequest', 'Allow Request')) throw new ConflictError('Requests are disabled for this category');
+    if (request.quantity > 1 && !categoryFlag(category, 'manageQuantity', 'Manage Quantity')) throw new ConflictError('Manage Quantity is now disabled for this category');
+    const inventory = await tx.it_assets.findMany({ where: { branch_id: request.branch_id, employee_id: null, deleted_at: null, status: 'inventory' }, orderBy: { created_at: 'asc' } });
+    const units = inventory.filter(asset => assetCategoryId(asset, categories!) === category.id).slice(0, request.quantity);
+    if (units.length !== request.quantity) throw new ConflictError('Not enough available inventory to fulfill this request');
+    for (const unit of units) await this.updateInTransaction(tx, unit.id, { employee_id: request.employee_id, status: 'active' }, actor, request.branch_id, false, undefined,
+      { date: new Date().toISOString().slice(0, 10), remark, assign_for: 'Full Day', to_date_never: true, to_date: null }, true);
+  }
   async listMyReturns(employeeId?: string) {
     if (!employeeId) return [];
     const events = await prisma.audit_logs.findMany({
@@ -206,7 +219,15 @@ export class ItAssetService {
     });
   }
   async create(data: Input, actor: string) {
-    return prisma.$transaction(tx => this.createInTransaction(tx, data, actor));
+    return prisma.$transaction(async tx => {
+      if (!data.branch_id && data.employee_id) data = { ...data, branch_id: (await this.employee(tx, data.employee_id as string, null)).branch_id };
+      const quantity = Number(data.quantity ?? 1);
+      if (quantity > 1 && data.asset_tag) throw new ValidationError('Leave Asset Tag ID blank for bulk creation; each unit receives its own tag');
+      const policy = await applyAssetCategoryPolicy(tx, data);
+      const rows = [];
+      for (let index = 0; index < policy.quantity; index++) rows.push(await this.createInTransaction(tx, { ...data, quantity: 1 }, actor));
+      return { ...rows[0], created_count: rows.length };
+    }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable, timeout: 30000 });
   }
   async importAssets(branchId: string, assets: Input[], actor: string) {
     return prisma.$transaction(async tx => {
@@ -217,28 +238,43 @@ export class ItAssetService {
       } }) : null;
       if (existing) throw new ConflictError(`Asset tag "${existing.asset_tag}" already exists in this business unit`);
       const results = [];
-      for (const asset of assets) results.push(await this.createInTransaction(tx, { ...asset, branch_id: branchId, employee_id: null }, actor));
+      for (const asset of assets) {
+        const data = { ...asset, branch_id: branchId, employee_id: null };
+        const policy = await applyAssetCategoryPolicy(tx, data);
+        if (policy.quantity > 1 && asset.asset_tag) throw new ValidationError('Leave tags blank for bulk import rows');
+        if (results.length + policy.quantity > 100) throw new ValidationError('Import up to 100 physical units at a time');
+        for (let index = 0; index < policy.quantity; index++) results.push(await this.createInTransaction(tx, { ...data, quantity: 1 }, actor));
+      }
       return { count: results.length };
     }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable, timeout: 30000 });
   }
   private async createInTransaction(tx: Tx, data: Input, actor: string) {
+      const policy = await applyAssetCategoryPolicy(tx, data);
+      data = { ...policy.data };
+      delete data.quantity;
       this.validateWarranty(data);
       const employeeId = data.employee_id as string | null | undefined;
       const employee = employeeId ? await this.employee(tx, employeeId, data.branch_id as string | null) : null;
       const status = data.status ?? (employeeId ? 'active' : 'inventory');
       if ((employeeId && status !== 'active') || (!employeeId && status === 'active')) throw new ValidationError('Active assets must have an assigned employee');
-      const asset = await tx.it_assets.create({ data: this.normalize({ ...data, employee_id: employeeId ?? null, status, asset_tag: (data.asset_tag as string | undefined)?.trim() || `AST-${randomUUID()}`, branch_id: data.branch_id ?? employee?.branch_id ?? null }) as Prisma.it_assetsUncheckedCreateInput });
+      const asset = await tx.it_assets.create({ data: this.normalize({ ...data, employee_id: employeeId ?? null, status, asset_tag: policy.tagging ? (data.asset_tag as string | undefined)?.trim() || `AST-${randomUUID()}` : null, branch_id: data.branch_id ?? employee?.branch_id ?? null }) as Prisma.it_assetsUncheckedCreateInput });
       await this.event(tx, asset, 'Created', actor);
       if (employeeId) await this.event(tx, asset, 'Assigned', actor);
       return asset;
   }
   async update(id: string, data: Input, actor: string, expectedBranchId: string | null, returnOnly = false, expectedEmployeeId?: string, record: AssetRecordInfo = {}) {
-    return prisma.$transaction(tx => this.updateInTransaction(tx, id, data, actor, expectedBranchId, returnOnly, expectedEmployeeId, record));
+    return prisma.$transaction(tx => this.updateInTransaction(tx, id, data, actor, expectedBranchId, returnOnly, expectedEmployeeId, record), { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
   }
   private async updateInTransaction(tx: Tx, id: string, data: Input, actor: string, expectedBranchId: string | null, returnOnly = false, expectedEmployeeId?: string, record: AssetRecordInfo = {}, inventoryOnly = false) {
       const existing = await tx.it_assets.findFirst({ where: { id, deleted_at: null } });
       if (!existing) throw new NotFoundError('IT asset not found');
       this.validateWarranty({ ...existing, ...data });
+      if (Object.hasOwn(data, 'quantity') && data.quantity !== 1) throw new ValidationError('Add new units through Create Asset Inventory');
+      // Lifecycle-only actions must continue to work for legacy assets after policy changes.
+      if (['category', 'type', 'branch_id', 'serial_number', 'asset_tag', 'warranty_years', 'warranty_from', 'warranty_to'].some(key => Object.hasOwn(data, key))) {
+        data = (await applyAssetCategoryPolicy(tx, data, existing)).data;
+      }
+      delete data.quantity;
       if (inventoryOnly && (existing.employee_id || existing.status !== 'inventory')) throw new ConflictError('Only unassigned inventory assets can be assigned');
       if (existing.branch_id !== expectedBranchId) throw new ConflictError('Asset branch changed. Refresh and try again');
       if (returnOnly && (!existing.employee_id || existing.employee_id !== expectedEmployeeId)) throw new ConflictError('Asset assignment changed. Refresh before returning it');

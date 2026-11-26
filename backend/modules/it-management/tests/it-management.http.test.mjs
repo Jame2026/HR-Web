@@ -687,3 +687,141 @@ describe.each(['/api', '/api/v1'])('%s inventory form lifecycle fields', prefix 
     expect(store.tables.it_assets[0].warranty_from).toEqual(new Date('2026-10-01T00:00:00Z'));
   });
 });
+
+describe.each(['/api', '/api/v1'])('%s category feature policies', prefix => {
+  const call = (method, path, body) => request(app)[method](`${prefix}/it/assets${path}`).auth(staffToken, { type: 'bearer' }).send(body);
+  const config = (flags = {}) => {
+    const category = { id: 'equipment', name: 'Equipment', subType: 'Hardware', trackingBadges: [], keywords: [], manageQuantity: false, allowRequest: false, trackSerialNumber: false, trackWarranty: false, trackTagging: false, ...flags };
+    store.tables.system_settings.push({ key: `it_asset_categories:${branchId}`, type: 'json', value: JSON.stringify({ version: randomUUID(), categories: [category] }) });
+    return category;
+  };
+  const create = (data = {}) => call('post', '', { name: 'Office unit', branch_id: branchId, category: 'Equipment', ...data });
+  test('tracking-disabled categories reject serial, warranty and tag inputs and never generate a tag', async () => {
+    config();
+    for (const values of [{ serial_number: 'S1' }, { warranty_years: 1 }, { asset_tag: 'TAG' }]) await create(values).expect(400);
+    const saved = await create().expect(201);
+    expect(saved.body.data.asset_tag).toBeNull();
+    await call('put', `/${saved.body.data.id}`, { serial_number: 'S2' }).expect(400);
+    await call('put', `/${saved.body.data.id}`, { asset_tag: 'NEW-TAG' }).expect(400);
+    await call('put', `/${saved.body.data.id}`, { warranty_from: '2026-01-01' }).expect(400);
+    await call('put', `/${saved.body.data.id}`, { name: 'Renamed' }).expect(200);
+  });
+  test('enabled tracking requires serial and warranty values, generates tags and checks imports too', async () => {
+    config({ trackSerialNumber: true, trackWarranty: true, trackTagging: true });
+    await create().expect(400);
+    await create({ serial_number: 'S1' }).expect(400);
+    const saved = await create({ serial_number: 'S1', warranty_years: 1, warranty_from: '2026-01-01', warranty_to: '2027-01-01' }).expect(201);
+    expect(saved.body.data.asset_tag).toMatch(/^AST-/);
+    await call('put', `/${saved.body.data.id}`, { serial_number: null }).expect(400);
+    await call('put', `/${saved.body.data.id}`, { warranty_to: null }).expect(400);
+    await call('post', '/import', { branch_id: branchId, assets: [{ name: 'Invalid', category: 'Equipment' }] }).expect(400);
+    expect(store.tables.it_assets).toHaveLength(1);
+  });
+  test('quantity creates individual assignable units with unique tags and rejects disabled or serialized bulk quantities', async () => {
+    config({ manageQuantity: true, trackTagging: true });
+    const result = await create({ quantity: 3 }).expect(201);
+    expect(result.body.data.created_count).toBe(3);
+    expect(store.tables.it_assets).toHaveLength(3);
+    expect(new Set(store.tables.it_assets.map(row => row.asset_tag)).size).toBe(3);
+    expect(store.tables.audit_logs).toHaveLength(3);
+    await create({ quantity: 2, asset_tag: 'REUSED' }).expect(400);
+    const setting = store.tables.system_settings[0];
+    const value = JSON.parse(setting.value); value.categories[0].manageQuantity = false; setting.value = JSON.stringify(value);
+    await create({ quantity: 2 }).expect(400);
+    value.categories[0].manageQuantity = true; value.categories[0].trackSerialNumber = true; setting.value = JSON.stringify(value);
+    await create({ quantity: 2, serial_number: 'ONE-SERIAL' }).expect(400);
+  });
+  test('bulk import expands physical units and rolls back if any later row violates category policy', async () => {
+    config({ manageQuantity: true });
+    await call('post', '/import', { branch_id: branchId, assets: [{ name: 'Good', category: 'Equipment', quantity: 3 }, { name: 'Bad', category: 'Equipment', serial_number: 'DISABLED' }] }).expect(400);
+    expect(store.tables.it_assets).toHaveLength(0);
+    await call('post', '/import', { branch_id: branchId, assets: [{ name: 'Good', category: 'Equipment', quantity: 3 }] }).expect(201);
+    expect(store.tables.it_assets).toHaveLength(3);
+  });
+  test('explicit false wins over legacy badges; turning tracking off preserves historical values on edit', async () => {
+    config({ trackSerialNumber: false, trackingBadges: ['Track Serial Number'] });
+    const id = randomUUID();
+    store.tables.it_assets.push({ id, name: 'Legacy', branch_id: branchId, category: 'Equipment', serial_number: 'LEGACY-SERIAL', employee_id: null, status: 'inventory', deleted_at: null });
+    await call('put', `/${id}`, { name: 'Edited', serial_number: 'LEGACY-SERIAL' }).expect(200);
+    expect(store.tables.it_assets[0].serial_number).toBe('LEGACY-SERIAL');
+    await call('put', `/${id}`, { serial_number: 'NEW-SERIAL' }).expect(400);
+  });
+  test('employee requests respect category switches and quantities, reject duplicates and permit cancellation only by the owner', async () => {
+    config({ allowRequest: true, manageQuantity: true });
+    const options = await call('get', '/request-options').expect(200);
+    expect(options.body.data).toEqual([{ id: 'equipment', name: 'Equipment', manageQuantity: true }]);
+    const saved = await call('post', '/requests', { category_id: 'equipment', quantity: 2, reason: 'New desk setup' }).expect(201);
+    await call('post', '/requests', { category_id: 'equipment', quantity: 1, reason: 'Duplicate' }).expect(409);
+    expect((await call('get', '/requests').expect(200)).body.data).toHaveLength(1);
+    await call('post', `/requests/${saved.body.data.id}/decision`, { expected_revision: saved.body.data.revision, status: 'cancelled', remark: 'No longer needed' }).expect(200);
+    const setting = store.tables.system_settings.find(row => row.key === `it_asset_categories:${branchId}`);
+    const value = JSON.parse(setting.value); value.categories[0].allowRequest = false; setting.value = JSON.stringify(value);
+    expect((await call('get', '/request-options').expect(200)).body.data).toEqual([]);
+    await call('post', '/requests', { category_id: 'equipment', quantity: 1, reason: 'Disabled' }).expect(403);
+  });
+  test('manager fulfillment assigns the requested units and history atomically; stale approval cannot run twice', async () => {
+    config({ allowRequest: true, manageQuantity: true });
+    await create({ quantity: 2 }).expect(201);
+    const saved = (await call('post', '/requests', { category_id: 'equipment', quantity: 2, reason: 'Desk setup' }).expect(201)).body.data;
+    const decision = { expected_revision: saved.revision, status: 'fulfilled', remark: 'Approved and handed over' };
+    await call('post', `/requests/${saved.id}/decision`, decision).expect(200);
+    expect(store.tables.it_assets.every(row => row.employee_id === employeeId && row.status === 'active')).toBe(true);
+    expect(store.tables.audit_logs.filter(row => row.action === 'Assigned')).toHaveLength(2);
+    await call('post', `/requests/${saved.id}/decision`, decision).expect(409);
+  });
+  test('insufficient inventory or audit failure leaves request pending with no partial assignments', async () => {
+    config({ allowRequest: true, manageQuantity: true });
+    await create().expect(201);
+    const saved = (await call('post', '/requests', { category_id: 'equipment', quantity: 2, reason: 'Desk setup' }).expect(201)).body.data;
+    const decision = { expected_revision: saved.revision, status: 'fulfilled', remark: 'Approved' };
+    await call('post', `/requests/${saved.id}/decision`, decision).expect(409);
+    await create().expect(201);
+    store.failAudit();
+    await call('post', `/requests/${saved.id}/decision`, decision).expect(500);
+    expect(store.tables.it_assets.every(row => row.employee_id === null)).toBe(true);
+    expect((await call('get', '/requests').expect(200)).body.data[0].status).toBe('pending');
+  });
+  test('employees cannot review or fulfill requests; foreign branch managers cannot read or change them', async () => {
+    config({ allowRequest: true });
+    const saved = (await call('post', '/requests', { category_id: 'equipment', quantity: 1, reason: 'Laptop' }).expect(201)).body.data;
+    Object.assign(store.tables.user_role_assignments[0].app_roles, { category: 'employee', name: 'Employee' });
+    await call('get', `/requests?scope=management&branchId=${branchId}`).expect(403);
+    await call('post', `/requests/${saved.id}/decision`, { expected_revision: saved.revision, status: 'fulfilled', remark: 'Forbidden' }).expect(403);
+    Object.assign(store.tables.user_role_assignments[0].app_roles, { category: 'admin', name: 'IT Manager', branch_id: randomUUID() });
+    await call('get', `/requests?scope=management&branchId=${branchId}`).expect(403);
+    await call('post', `/requests/${saved.id}/decision`, { expected_revision: saved.revision, status: 'rejected', remark: 'Forbidden' }).expect(403);
+  });
+});
+
+describe('asset category policy edge cases', () => {
+  const call = (method, path, body) => request(app)[method](`/api/it/assets${path}`).auth(staffToken, { type: 'bearer' }).send(body);
+  const base = { subType: 'Hardware', trackingBadges: [], keywords: [] };
+  test('type-based legacy category changes cannot bypass required tracking fields', async () => {
+    store.tables.system_settings.push({ key: `it_asset_categories:${branchId}`, value: JSON.stringify({ version: randomUUID(), categories: [
+      { ...base, id: 'furniture', name: 'Furniture', trackSerialNumber: false },
+      { ...base, id: 'laptop_bundle', name: 'Laptop', trackSerialNumber: true, trackWarranty: true },
+    ] }) });
+    const created = await call('post', '', { name: 'Legacy', branch_id: branchId, type: 'Furniture', category: null }).expect(201);
+    await call('put', `/${created.body.data.id}`, { type: 'Laptop' }).expect(400);
+    expect(store.tables.it_assets[0].type).toBe('Furniture');
+  });
+  test('serial and tag values are trimmed and unique across active units in the business unit', async () => {
+    store.tables.system_settings.push({ key: `it_asset_categories:${branchId}`, value: JSON.stringify({ version: randomUUID(), categories: [{ ...base, id: 'c', name: 'Laptop', trackSerialNumber: true, trackTagging: true }] }) });
+    const input = { name: 'Laptop', branch_id: branchId, category: 'Laptop', serial_number: ' SERIAL-1 ', asset_tag: ' TAG-1 ' };
+    const created = await call('post', '', input).expect(201);
+    expect(created.body.data).toMatchObject({ serial_number: 'SERIAL-1', asset_tag: 'TAG-1' });
+    await call('post', '', { ...input, serial_number: 'serial-1', asset_tag: 'TAG-2' }).expect(400);
+    await call('post', '', { ...input, serial_number: 'SERIAL-2', asset_tag: 'tag-1' }).expect(400);
+    expect(store.tables.it_assets).toHaveLength(1);
+  });
+  test('personal requests remain private, owner cancellation is enforced and settings contain no request records', async () => {
+    store.tables.system_settings.push({ key: `it_asset_categories:${branchId}`, value: JSON.stringify({ version: randomUUID(), categories: [{ ...base, id: 'c', name: 'Laptop', allowRequest: true }] }) });
+    const saved = (await call('post', '/requests', { category_id: 'c', quantity: 1, reason: 'Private request reason' }).expect(201)).body.data;
+    expect(store.tables.it_asset_requests).toHaveLength(1);
+    expect(JSON.stringify(store.tables.system_settings)).not.toContain('Private request reason');
+    store.tables.it_asset_requests[0].employee_id = randomUUID();
+    const row = JSON.parse(store.tables.it_asset_requests[0].value); row.employee_id = store.tables.it_asset_requests[0].employee_id; store.tables.it_asset_requests[0].value = JSON.stringify(row);
+    expect((await call('get', '/requests').expect(200)).body.data).toEqual([]);
+    await call('post', `/requests/${saved.id}/decision`, { expected_revision: saved.revision, status: 'cancelled', remark: 'Forbidden' }).expect(403);
+  });
+});

@@ -1,4 +1,5 @@
 import { Request } from 'express';
+import { loadDay } from './self-attendance.service.js';
 import { syncSplitDayAttendance } from './split-day-attendance.service.js';
 import type { Prisma } from '@prisma/client';
 import { prisma } from '../../../config/database.js';
@@ -228,15 +229,20 @@ export class WorkingOutsideService {
       const { record, owner } = await loadOutsideRecord(dto, access, 'checked_in', tx);
       if (record.work_status !== 'checked_in') throw new ValidationError('Must check in first');
       assertRecordAccess(access, owner);
+      // Match office checkout lock order before locking the outside session row.
+      const now = new Date();
+      const { ctx } = await loadDay(owner.employeeId, now);
+      const attendanceLock = `check-in:${owner.employeeId}:${ctx.date}`;
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${attendanceLock}))`;
       const result = await tx.working_outside.updateMany({
         where: { id: record.id, deleted_at: null, work_status: 'checked_in' },
         data: {
-          work_status: 'checked_out', work_checked_out_at: new Date(),
+          work_status: 'checked_out', work_checked_out_at: now,
           work_check_out_lat: dto.latitude, work_check_out_lng: dto.longitude,
           work_check_out_accuracy_m: dto.accuracy_m ?? null, work_check_out_address: dto.address ?? null,
           work_check_out_image_url: dto.image_url ?? null,
           ...(dto.media_urls ? { work_check_out_media_urls: dto.media_urls } : {}),
-          status: 'done', updated_at: new Date(),
+          status: 'done', updated_at: now,
         },
       });
       if (result.count !== 1) throw new ValidationError('Outside-work record is no longer checked in');

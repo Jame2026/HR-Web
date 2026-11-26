@@ -18,6 +18,7 @@ const DEFAULT_SETTINGS: AssetSettingData = {
   propertyOf: "",
   taggingMode: "Auto",
   prefix: "",
+  tagSegment: "None",
   sequenceNumber: "0001",
   categoryTags: {},
 };
@@ -33,7 +34,7 @@ export const AssetSettingView = memo(function AssetSettingView({
     const saved = localStorage.getItem(STORAGE_KEY);
     if (saved) {
       try {
-        return JSON.parse(saved);
+        return { ...DEFAULT_SETTINGS, ...JSON.parse(saved) };
       } catch {
         // fallback
       }
