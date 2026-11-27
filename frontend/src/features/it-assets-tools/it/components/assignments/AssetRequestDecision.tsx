@@ -20,6 +20,7 @@ export function AssetRequestDecision({ row, action, onClose, onSaved }: { row: A
   const receive = action === 'receive', completeRepair = action === 'complete_repair';
   const options = useAssetFormOptions(receive || completeRepair, row.branch_id);
   const pending = useRef(false), mounted = useRef(true);
+  const keepRequest = useRef<HTMLButtonElement>(null);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
   useEffect(() => {
     if (!receive) return;
@@ -51,6 +52,29 @@ export function AssetRequestDecision({ row, action, onClose, onSaved }: { row: A
   };
   const field = 'w-full rounded border border-input bg-white px-3 py-2 text-sm';
   const loading = receive && !categories || (receive || completeRepair) && options.loading;
+  if (action === 'cancel') return <Dialog open onOpenChange={open => { if (!open && !saving) onClose(); }}>
+    <DialogContent data-asset-dialog="" aria-describedby="asset-cancel-description"
+      onOpenAutoFocus={event => { event.preventDefault(); keepRequest.current?.focus(); }}>
+      <div className="asset-dialog-header"><DialogTitle>{$ui('Cancel this request?')}</DialogTitle></div>
+      <form onSubmit={submit} className="asset-dialog-form">
+        <div className="asset-dialog-body space-y-4">
+          <p id="asset-cancel-description" className="text-sm text-muted-foreground">{$ui('Please confirm that you want to cancel this asset request.')}</p>
+          <div className="rounded-md border border-border bg-muted/40 p-3 text-sm">
+            <p className="font-medium">{row.asset_name || row.category_name}</p>
+            <p className="mt-1 text-muted-foreground">{row.category_name} · {row.quantity} {$ui('unit(s)')}</p>
+          </div>
+          <label className="block space-y-1 text-sm"><span>{$ui('Cancellation reason')} <span className="text-destructive" aria-hidden="true">*</span></span>
+            <textarea aria-label={$ui('Cancellation reason')} required disabled={saving} maxLength={2000} rows={3} value={remark} onChange={event => setRemark(event.target.value)} className={field} />
+          </label>
+          {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+        </div>
+        <div className="asset-dialog-footer">
+          <button ref={keepRequest} type="button" disabled={saving} onClick={onClose} className="rounded border border-input px-4 py-2">{$ui('Keep Request')}</button>
+          <button type="submit" disabled={saving || !remark.trim()} className="!bg-destructive px-4 py-2 !text-destructive-foreground disabled:opacity-50">{$ui(saving ? 'Saving...' : 'Yes, Cancel Request')}</button>
+        </div>
+      </form>
+    </DialogContent>
+  </Dialog>;
   return <Dialog open onOpenChange={open => { if (!open && !saving) onClose(); }}><DialogContent data-asset-dialog="" aria-describedby="asset-decision-description">
     <div className="asset-dialog-header"><DialogTitle>{$ui(actionLabel(action))}</DialogTitle></div>
     <form onSubmit={submit} className="asset-dialog-form"><div className="asset-dialog-body space-y-4">

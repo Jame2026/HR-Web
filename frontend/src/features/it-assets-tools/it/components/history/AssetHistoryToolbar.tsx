@@ -25,14 +25,16 @@ export function AssetHistoryToolbar({ searchField, onSearchField, searchInput, o
   const active = [filters.action, filters.category, filters.condition, filters.site].some(value => value !== "all");
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">
-      <form onSubmit={event => { event.preventDefault(); onSearch(); }} className="relative flex min-w-0 w-full items-center overflow-hidden rounded border border-input bg-white focus-within:border-primary sm:max-w-md">
+      <form onSubmit={event => { event.preventDefault(); onSearch(); }} className="flex w-full min-w-0 flex-wrap items-center gap-3 sm:max-w-xl sm:flex-nowrap">
         <label htmlFor="history-search-field" className="sr-only">{$ui("Search by")}</label>
-        <AssetSelect id="history-search-field" value={searchField} onChange={event => onSearchField(event.target.value as HistorySearchField)} className="min-w-0 max-w-[45%] shrink-0 border-r border-input bg-muted px-2 text-xs focus:outline-none">
+        <AssetSelect id="history-search-field" value={searchField} onChange={event => onSearchField(event.target.value as HistorySearchField)} className="w-full min-w-0 shrink-0 text-sm sm:w-40">
           {SEARCH_FIELDS.map(([value, label]) => <option key={value} value={value}>{$ui(label)}</option>)}
         </AssetSelect>
+        <div className="flex w-full min-w-0 flex-1 items-center overflow-hidden rounded border border-input bg-white focus-within:border-primary">
         <label htmlFor="history-search" className="sr-only">{$ui("Search history")}</label>
-        <input id="history-search" value={searchInput} onChange={event => onSearchInput(event.target.value)} placeholder={$ui("Search...")} className="min-w-0 flex-1 bg-white px-3 text-sm focus:outline-none" />
+        <input id="history-search" value={searchInput} onChange={event => onSearchInput(event.target.value)} placeholder={$ui("Search...")} className="min-h-10 min-w-0 flex-1 bg-white px-3 text-sm focus:outline-none" />
         <button type="submit" aria-label={$ui("Search history")} className="flex min-h-10 w-11 shrink-0 items-center justify-center bg-primary text-primary-foreground hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"><i className="ri-search-line" aria-hidden="true" /></button>
+        </div>
       </form>
       <div className="flex flex-wrap items-center gap-2">
         <button type="button" aria-label={$ui("Export asset history")} disabled={!canExport} onClick={onExport} className={buttonClass}><i className="ri-download-2-line" aria-hidden="true" /></button>
