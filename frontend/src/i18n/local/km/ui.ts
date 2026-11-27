@@ -9506,6 +9506,8 @@ export default {
   "ui.Working Outside check-out recorded.": "បានកត់ត្រាការចេញពីធ្វើការខាងក្រៅ។",
   "ui.Category Details": "ព័ត៌មានលម្អិតអំពីប្រភេទទ្រព្យសម្បត្តិ",
   "ui.No attachments": "គ្មានឯកសារភ្ជាប់",
+  "ui.Status update": "ការធ្វើបច្ចុប្បន្នភាពស្ថានភាព",
+  "ui.Rule changes also apply to pending requests before any approver responds. Requests that already received a response keep their existing rule.": "ការផ្លាស់ប្តូរលក្ខខណ្ឌក៏អនុវត្តចំពោះសំណើកំពុងរង់ចាំដែលមិនទាន់មានអ្នកអនុម័តឆ្លើយតប។ សំណើដែលមានការឆ្លើយតបរួចរក្សាលក្ខខណ្ឌដដែល។",
   "ui.Select a business unit to view its assets and categories.": "សូមជ្រើសរើសអង្គភាពអាជីវកម្ម ដើម្បីមើលទ្រព្យសម្បត្តិ និងប្រភេទរបស់អង្គភាពនោះ។",
   "ui.Cancel this request?": "បោះបង់សំណើនេះឬ?",
   "ui.Please confirm that you want to cancel this asset request.": "សូមបញ្ជាក់ថាអ្នកចង់បោះបង់សំណើទ្រព្យសម្បត្តិនេះ។",

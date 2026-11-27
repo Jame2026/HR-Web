@@ -1054,6 +1054,87 @@ describe.each(['/api', '/api/v1'])('%s asset purchase and repair approval flow',
     store.tables.it_asset_approval_settings[0].approval_mode = 'OR';
     const cancelled = await decision(await submit(purchase()), 'cancel'); expect(cancelled.status).toBe('cancelled');
   });
+  test('request actions follow the current status and cannot skip steps or enter the wrong workflow', async () => {
+    const row = await submit(purchase());
+    const stages = [
+      ['pending_bu', ['cancel'], { cancel: 'cancelled' }],
+      ['pending_finance', ['cancel'], { cancel: 'cancelled' }],
+      ['pending_either', ['cancel'], { cancel: 'cancelled' }],
+      ['approved', ['cancel', 'mark_purchased'], { cancel: 'cancelled', mark_purchased: 'purchased' }],
+      ['purchased', ['receive'], { receive: 'received' }],
+      ['received', [], {}], ['rejected', [], {}], ['cancelled', [], {}],
+      ['in_repair', [], {}], ['completed', [], {}],
+    ];
+    for (const kind of ['purchase', 'repair']) {
+      const kindStages = stages.map(stage => {
+        if (kind === 'repair' && stage[0] === 'approved') return ['approved', ['cancel', 'start_repair'], { cancel: 'cancelled', start_repair: 'in_repair' }];
+        if (kind === 'repair' && stage[0] === 'in_repair') return ['in_repair', ['complete_repair'], { complete_repair: 'completed' }];
+        if (kind === 'repair' && stage[0] === 'purchased') return ['purchased', [], {}];
+        return stage;
+      });
+      for (const [status, actions, transitions] of kindStages) {
+      const current = { ...row, kind, status, approval_mode: status === 'pending_either' ? 'OR' : 'AND' };
+      store.tables.it_asset_requests.find(item => item.id === row.id).value = JSON.stringify(current);
+      const response = await call('get', `/requests?scope=management&branchId=${branchId}`).expect(200);
+      const listed = response.body.data.find(item => item.id === row.id);
+      expect(listed.actions).toEqual(actions);
+      expect(listed.transitions).toEqual(transitions);
+      for (const action of ['mark_purchased', 'receive', 'start_repair', 'complete_repair'].filter(action => !actions.includes(action))) {
+        await decision(current, action, staffToken, {}, 403);
+      }
+      expect(JSON.parse(store.tables.it_asset_requests.find(item => item.id === row.id).value).status).toBe(status);
+    }
+    }
+    expect(store.tables.it_assets).toHaveLength(0);
+  });
+  test('approval settings update untouched pending requests, notify approvers and remove per-request rule editing', async () => {
+    const row = await submit(purchase());
+    const input = { branch_id: branchId, expected_revision: store.tables.it_asset_approval_settings[0].revision, bu_user_id: bu.id, finance_user_id: finance.id, approval_mode: 'OR' };
+    await call('put', '/approval-settings', input).expect(403);
+    store.tables.user_role_assignments[0].app_roles.is_admin = true;
+    await call('put', '/approval-settings', input).expect(200);
+    const listed = await call('get', `/requests?scope=management&branchId=${branchId}`).expect(200);
+    const updated = listed.body.data.find(item => item.id === row.id);
+    expect(updated).toMatchObject({ approval_mode: 'OR', status: 'pending_either' });
+    expect(updated.revision).not.toBe(row.revision);
+    expect(updated.actions).not.toContain('update_approval_rule');
+    expect(updated.history.at(-1)).toMatchObject({ action: 'update_approval_rule', actor_id: employeeId });
+    expect(updated.history.at(-1).remark).toContain('AND → OR');
+    for (const id of [bu.id, finance.id]) expect(store.tables.notifications.some(item => item.recipient_user_id === id && item.title.includes('Approval rule updated'))).toBe(true);
+    await decision(row, 'approve', bu.token, {}, 409);
+    await decision(updated, 'update_approval_rule', staffToken, { approval_mode: 'AND' }, 400);
+    expect((await decision(updated, 'approve', finance.token)).status).toBe('approved');
+    await call('put', '/approval-settings', input).expect(409);
+  });
+  test('settings preserve responded requests and other business units while updating untouched OR requests to AND', async () => {
+    const endorsed = await decision(await submit(purchase()), 'approve', bu.token);
+    store.tables.it_asset_approval_settings[0].approval_mode = 'OR';
+    const declined = await decision(await submit(purchase()), 'reject', bu.token);
+    const pending = await submit(purchase());
+    const foreign = { ...pending, id: randomUUID(), branch_id: randomUUID() };
+    store.tables.it_asset_requests.push({ id: foreign.id, branch_id: foreign.branch_id, value: JSON.stringify(foreign) });
+    store.tables.user_role_assignments[0].app_roles.is_admin = true;
+    await call('put', '/approval-settings', { branch_id: branchId, expected_revision: store.tables.it_asset_approval_settings[0].revision, bu_user_id: bu.id, finance_user_id: finance.id, approval_mode: 'AND' }).expect(200);
+    const stored = id => JSON.parse(store.tables.it_asset_requests.find(item => item.id === id).value);
+    expect(stored(endorsed.id)).toMatchObject({ status: 'pending_finance', revision: endorsed.revision });
+    expect(stored(declined.id)).toMatchObject({ approval_mode: 'OR', status: 'pending_either', revision: declined.revision });
+    expect(stored(foreign.id)).toMatchObject({ approval_mode: 'OR', revision: foreign.revision });
+    const updated = stored(pending.id);
+    expect(updated).toMatchObject({ approval_mode: 'AND', status: 'pending_bu' });
+    await decision(updated, 'approve', finance.token, {}, 403);
+    expect((await decision(updated, 'approve', bu.token)).status).toBe('pending_finance');
+  });
+  test('a concurrent pending request change rolls back approval settings and rule notifications', async () => {
+    const row = await submit(purchase());
+    const settingsBefore = structuredClone(store.tables.it_asset_approval_settings[0]);
+    const notificationsBefore = store.tables.notifications.length;
+    store.tables.user_role_assignments[0].app_roles.is_admin = true;
+    store.prisma.it_asset_requests.updateMany.mockResolvedValueOnce({ count: 0 });
+    await call('put', '/approval-settings', { branch_id: branchId, expected_revision: settingsBefore.revision, bu_user_id: bu.id, finance_user_id: finance.id, approval_mode: 'OR' }).expect(409);
+    expect(store.tables.it_asset_approval_settings[0]).toEqual(settingsBefore);
+    expect(JSON.parse(store.tables.it_asset_requests[0].value).revision).toBe(row.revision);
+    expect(store.tables.notifications).toHaveLength(notificationsBefore);
+  });
   test('scoped admin saves approval mode with revision checks and invalid modes never change settings', async () => {
     store.tables.user_role_assignments[0].app_roles.is_admin = true;
     const input = { branch_id: branchId, expected_revision: store.tables.it_asset_approval_settings[0].revision, bu_user_id: bu.id, finance_user_id: finance.id, approval_mode: 'OR' };

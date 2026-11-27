@@ -1,326 +1,370 @@
 import { inventoryRequestForAsset } from '../../inventoryRequests';
 import { InventoryRequestStatus } from './InventoryRequestStatus';
 import type { AssetWorkflowRequest } from '../assignments/workflowTypes';
-import { useUiText as useAppUiText } from "@/hooks/useUiText";
-import { memo, useState } from "react";
+import { useUiText as useAppUiText } from '@/hooks/useUiText';
+import { memo, useState } from 'react';
 import {
-  DropdownMenu,
-  DropdownMenuTrigger,
-  DropdownMenuContent,
-  DropdownMenuItem,
-} from "@/shared/components/ui/dropdown-menu";
-import type { ITAsset } from "../../types";
-import { ASSET_STATUS_CONFIG } from "../../constants";
+    DropdownMenu,
+    DropdownMenuTrigger,
+    DropdownMenuContent,
+    DropdownMenuItem,
+} from '@/shared/components/ui/dropdown-menu';
+import type { ITAsset } from '../../types';
+import { ASSET_STATUS_CONFIG } from '../../constants';
 
 interface AssetsTableViewProps {
-  assets: ITAsset[];
-  requests?: AssetWorkflowRequest[];
-  pendingPurchases?: AssetWorkflowRequest[];
-  onOpenRequest?: (id: string) => void;
-  canManage: boolean;
-  onEdit: (asset: ITAsset) => void;
-  onRequestRepair?: (asset: ITAsset) => void;
-  onDelete: (asset: ITAsset) => void;
-  selectedAssetIds?: string[];
-  onToggleSelect?: (id: string) => void;
-  onToggleSelectAll?: () => void;
+    assets: ITAsset[];
+    requests?: AssetWorkflowRequest[];
+    pendingPurchases?: AssetWorkflowRequest[];
+    onOpenRequest?: (id: string) => void;
+    canManage: boolean;
+    onEdit: (asset: ITAsset) => void;
+    onRequestRepair?: (asset: ITAsset) => void;
+    onDelete: (asset: ITAsset) => void;
+    selectedAssetIds?: string[];
+    onToggleSelect?: (id: string) => void;
+    onToggleSelectAll?: () => void;
 }
 
-type SortField = "category" | "name" | "purchase_date" | "description" | "condition" | "status";
+type SortField = 'category' | 'name' | 'purchase_date' | 'description' | 'condition' | 'status';
 
 export const AssetsTableView = memo(function AssetsTableView({
-  assets,
-  requests = [],
-  pendingPurchases = [],
-  onOpenRequest,
-  canManage,
-  onEdit,
-  onRequestRepair,
-  onDelete,
-  selectedAssetIds = [],
-  onToggleSelect,
-  onToggleSelectAll,
+    assets,
+    requests = [],
+    pendingPurchases = [],
+    onOpenRequest,
+    canManage,
+    onEdit,
+    onRequestRepair,
+    onDelete,
+    selectedAssetIds = [],
+    onToggleSelect,
+    onToggleSelectAll,
 }: AssetsTableViewProps) {
-  const $ui = useAppUiText();
-  const [sortField, setSortField] = useState<SortField | null>(null);
-  const [sortAsc, setSortAsc] = useState(true);
+    const $ui = useAppUiText();
+    const [sortField, setSortField] = useState<SortField | null>(null);
+    const [sortAsc, setSortAsc] = useState(true);
 
-  const handleSort = (field: SortField) => {
-    if (sortField === field) {
-      setSortAsc(!sortAsc);
-    } else {
-      setSortField(field);
-      setSortAsc(true);
-    }
-  };
+    const handleSort = (field: SortField) => {
+        if (sortField === field) {
+            setSortAsc(!sortAsc);
+        } else {
+            setSortField(field);
+            setSortAsc(true);
+        }
+    };
 
-  const sortedAssets = [...assets].sort((a, b) => {
-    if (!sortField) return 0;
-    let valA = "";
-    let valB = "";
+    const sortedAssets = [...assets].sort((a, b) => {
+        if (!sortField) return 0;
+        let valA = '';
+        let valB = '';
 
-    switch (sortField) {
-      case "category":
-        valA = a.category || a.type || "";
-        valB = b.category || b.type || "";
-        break;
-      case "name":
-        valA = a.name || "";
-        valB = b.name || "";
-        break;
-      case "purchase_date":
-        valA = a.purchase_date || "";
-        valB = b.purchase_date || "";
-        break;
-      case "description":
-        valA = a.description || "";
-        valB = b.description || "";
-        break;
-      case "condition":
-        valA = a.condition || "";
-        valB = b.condition || "";
-        break;
-      case "status":
-        valA = a.status || "";
-        valB = b.status || "";
-        break;
-    }
+        switch (sortField) {
+            case 'category':
+                valA = a.category || a.type || '';
+                valB = b.category || b.type || '';
+                break;
+            case 'name':
+                valA = a.name || '';
+                valB = b.name || '';
+                break;
+            case 'purchase_date':
+                valA = a.purchase_date || '';
+                valB = b.purchase_date || '';
+                break;
+            case 'description':
+                valA = a.description || '';
+                valB = b.description || '';
+                break;
+            case 'condition':
+                valA = a.condition || '';
+                valB = b.condition || '';
+                break;
+            case 'status':
+                valA = a.status || '';
+                valB = b.status || '';
+                break;
+        }
 
-    const cmp = valA.localeCompare(valB, undefined, { numeric: true, sensitivity: "base" });
-    return sortAsc ? cmp : -cmp;
-  });
+        const cmp = valA.localeCompare(valB, undefined, { numeric: true, sensitivity: 'base' });
+        return sortAsc ? cmp : -cmp;
+    });
 
-  const allSelected = assets.length > 0 && assets.every(asset => selectedAssetIds.includes(asset.id));
-  const isSomeSelected = !allSelected && assets.some(asset => selectedAssetIds.includes(asset.id));
+    const allSelected = assets.length > 0 && assets.every((asset) => selectedAssetIds.includes(asset.id));
+    const isSomeSelected = !allSelected && assets.some((asset) => selectedAssetIds.includes(asset.id));
 
-  return (
-    <div className="asset-table-panel overflow-x-auto bg-white border border-border rounded-sm shadow-none">
-      <table className="w-full text-left text-xs border-collapse">
-        <thead>
-          <tr className="border-b border-border bg-white text-[11px] font-medium text-foreground select-none">
-            {/* Checkbox Column */}
-            <th className="w-10 px-4 py-3 text-center border-r border-transparent">
-              <input
-                type="checkbox"
-                checked={allSelected}
-                ref={(el) => {
-                  if (el) el.indeterminate = isSomeSelected;
-                }}
-                onChange={onToggleSelectAll}
-                className="w-3.5 h-3.5 rounded-sm border-input text-primary focus:ring-primary cursor-pointer"
-              />
-            </th>
+    return (
+        <div className="asset-table-panel overflow-x-auto bg-white border border-border rounded-sm shadow-none">
+            <table className="w-full text-left text-xs border-collapse">
+                <thead>
+                    <tr className="border-b border-border bg-white text-[11px] font-medium text-foreground select-none">
+                        {/* Checkbox Column */}
+                        <th className="w-10 px-4 py-3 text-center border-r border-transparent">
+                            <input
+                                type="checkbox"
+                                checked={allSelected}
+                                ref={(el) => {
+                                    if (el) el.indeterminate = isSomeSelected;
+                                }}
+                                onChange={onToggleSelectAll}
+                                className="w-3.5 h-3.5 rounded-sm border-input text-primary focus:ring-primary cursor-pointer"
+                            />
+                        </th>
 
-            {/* No. Column */}
-            <th className="px-3 py-3 w-12 text-foreground font-medium">{$ui("No.")}</th>
+                        {/* No. Column */}
+                        <th className="px-3 py-3 w-12 text-foreground font-medium">{$ui('No.')}</th>
 
-            {/* Category Column */}
-            <th
-              onClick={() => handleSort("category")}
-              className="px-4 py-3 cursor-pointer hover:bg-accent transition-colors font-medium"
-            >
-              <div className="flex items-center gap-1.5">
-                <span className="text-foreground font-medium">{$ui("Category")}</span>
-                <i className="ri-arrow-up-down-line text-muted-foreground text-[11px]" />
-              </div>
-            </th>
+                        {/* Category Column */}
+                        <th
+                            onClick={() => handleSort('category')}
+                            className="px-4 py-3 cursor-pointer hover:bg-accent transition-colors font-medium"
+                        >
+                            <div className="flex items-center gap-1.5">
+                                <span className="text-foreground font-medium">{$ui('Category')}</span>
+                                <i className="ri-arrow-up-down-line text-muted-foreground text-[11px]" />
+                            </div>
+                        </th>
 
-            {/* Name Column */}
-            <th
-              onClick={() => handleSort("name")}
-              className="px-4 py-3 cursor-pointer hover:bg-accent transition-colors font-medium"
-            >
-              <div className="flex items-center gap-1.5">
-                <span className="text-foreground font-medium">{$ui("Name")}</span>
-                <i className="ri-arrow-up-down-line text-muted-foreground text-[11px]" />
-              </div>
-            </th>
+                        {/* Name Column */}
+                        <th
+                            onClick={() => handleSort('name')}
+                            className="px-4 py-3 cursor-pointer hover:bg-accent transition-colors font-medium"
+                        >
+                            <div className="flex items-center gap-1.5">
+                                <span className="text-foreground font-medium">{$ui('Name')}</span>
+                                <i className="ri-arrow-up-down-line text-muted-foreground text-[11px]" />
+                            </div>
+                        </th>
 
-            {/* Purchase Date Column */}
-            <th
-              onClick={() => handleSort("purchase_date")}
-              className="px-4 py-3 cursor-pointer hover:bg-accent transition-colors font-medium"
-            >
-              <div className="flex items-center gap-1.5">
-                <span className="text-foreground font-medium">{$ui("Purchase Date")}</span>
-                <i className="ri-arrow-up-down-line text-muted-foreground text-[11px]" />
-              </div>
-            </th>
+                        {/* Purchase Date Column */}
+                        <th
+                            onClick={() => handleSort('purchase_date')}
+                            className="px-4 py-3 cursor-pointer hover:bg-accent transition-colors font-medium"
+                        >
+                            <div className="flex items-center gap-1.5">
+                                <span className="text-foreground font-medium">{$ui('Purchase Date')}</span>
+                                <i className="ri-arrow-up-down-line text-muted-foreground text-[11px]" />
+                            </div>
+                        </th>
 
-            {/* Description Column */}
-            <th
-              onClick={() => handleSort("description")}
-              className="px-4 py-3 cursor-pointer hover:bg-accent transition-colors font-medium"
-            >
-              <div className="flex items-center gap-1.5">
-                <span className="text-foreground font-medium">{$ui("Description")}</span>
-                <i className="ri-arrow-up-down-line text-muted-foreground text-[11px]" />
-              </div>
-            </th>
+                        {/* Description Column */}
+                        <th
+                            onClick={() => handleSort('description')}
+                            className="px-4 py-3 cursor-pointer hover:bg-accent transition-colors font-medium"
+                        >
+                            <div className="flex items-center gap-1.5">
+                                <span className="text-foreground font-medium">{$ui('Description')}</span>
+                                <i className="ri-arrow-up-down-line text-muted-foreground text-[11px]" />
+                            </div>
+                        </th>
 
-            {/* Condition Column */}
-            <th
-              onClick={() => handleSort("condition")}
-              className="px-4 py-3 cursor-pointer hover:bg-accent transition-colors font-medium"
-            >
-              <div className="flex items-center gap-1.5">
-                <span className="text-foreground font-medium">{$ui("Condition")}</span>
-                <i className="ri-arrow-up-down-line text-muted-foreground text-[11px]" />
-              </div>
-            </th>
+                        {/* Condition Column */}
+                        <th
+                            onClick={() => handleSort('condition')}
+                            className="px-4 py-3 cursor-pointer hover:bg-accent transition-colors font-medium"
+                        >
+                            <div className="flex items-center gap-1.5">
+                                <span className="text-foreground font-medium">{$ui('Condition')}</span>
+                                <i className="ri-arrow-up-down-line text-muted-foreground text-[11px]" />
+                            </div>
+                        </th>
 
-            {/* Status Column */}
-            <th
-              onClick={() => handleSort("status")}
-              className="px-4 py-3 cursor-pointer hover:bg-accent transition-colors font-medium"
-            >
-              <div className="flex items-center gap-1.5">
-                <span className="text-foreground font-medium">{$ui("Status")}</span>
-                <i className="ri-arrow-up-down-line text-muted-foreground text-[11px]" />
-              </div>
-            </th>
-            {onOpenRequest && <th scope="col" className="px-4 py-3 font-medium">{$ui('Request Status')}</th>}
-            {canManage && (
-              <th scope="col" className="w-14 px-3 py-3 text-right">
-                <span className="sr-only">{$ui("Actions")}</span>
-              </th>
-            )}
-          </tr>
-        </thead>
-
-        <tbody>
-          {pendingPurchases.map((request, index) => <tr key={`request-${request.id}`} className="border-b border-border bg-primary/[0.02]">
-            <td className="px-4 py-3" /><td className="px-3 py-3">{index + 1}</td>
-            <td className="px-4 py-3 font-medium">{request.category_name}</td>
-            <td className="px-4 py-3">{request.asset_name || $ui('Purchase Request')} · {$ui('Quantity')}: {request.quantity}</td>
-            <td className="px-4 py-3">—</td><td className="max-w-[260px] truncate px-4 py-3" title={request.reason}>{request.reason}</td>
-            <td className="px-4 py-3">—</td><td className="px-4 py-3 text-muted-foreground">{$ui('Awaiting Receipt')}</td>
-            {onOpenRequest && <td className="px-4 py-3"><InventoryRequestStatus request={request} onOpen={onOpenRequest} /></td>}
-            {canManage && <td className="px-3 py-3"><button type="button" className="whitespace-nowrap text-primary" onClick={() => onOpenRequest?.(request.id)}>{$ui('View Request')}</button></td>}
-          </tr>)}
-          {sortedAssets.length === 0 && pendingPurchases.length === 0 ? (
-            /* Empty State matching Screenshot 1 */
-            <tr>
-              <td
-                colSpan={(canManage ? 9 : 8) + (onOpenRequest ? 1 : 0)}
-                className="py-3 px-4 text-center bg-[#f4f6f9] border-t border-border text-xs font-medium text-foreground"
-              >{$ui("No records found")}</td>
-            </tr>
-          ) : (
-            sortedAssets.map((asset, index) => {
-              const isSelected = selectedAssetIds.includes(asset.id);
-              const statusCfg =
-                ASSET_STATUS_CONFIG[asset.status] || ASSET_STATUS_CONFIG.active;
-
-              return (
-                <tr
-                  key={asset.id}
-                  className={`border-b border-border transition-colors group ${
-                    isSelected
-                      ? "bg-sky-50/50 hover:bg-sky-50/80"
-                      : "hover:bg-accent"
-                  }`}
-                >
-                  {/* Checkbox */}
-                  <td className="w-10 px-4 py-3 text-center">
-                    <input
-                      type="checkbox"
-                      checked={isSelected}
-                      onChange={() => onToggleSelect?.(asset.id)}
-                      className="w-3.5 h-3.5 rounded-sm border-input text-primary focus:ring-primary cursor-pointer"
-                    />
-                  </td>
-
-                  {/* No. */}
-                  <td className="px-3 py-3 text-foreground font-medium text-xs">
-                    {index + pendingPurchases.length + 1}
-                  </td>
-
-                  {/* Category */}
-                  <td className="px-4 py-3 text-foreground font-medium max-w-[220px] truncate" title={asset.category || asset.type}>
-                    {asset.category || asset.type || $ui("General Equipment")}
-                  </td>
-
-                  {/* Name */}
-                  <td className="px-4 py-3 text-foreground font-medium max-w-[200px] truncate">
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-2 min-w-0 truncate">
-                        {asset.photo_url && (
-                          <img
-                            src={asset.photo_url}
-                            alt={asset.name}
-                            className="w-6 h-6 rounded-xs object-cover border border-border shrink-0"
-                          />
+                        {/* Status Column */}
+                        <th
+                            onClick={() => handleSort('status')}
+                            className="px-4 py-3 cursor-pointer hover:bg-accent transition-colors font-medium"
+                        >
+                            <div className="flex items-center gap-1.5">
+                                <span className="text-foreground font-medium">{$ui('Status')}</span>
+                                <i className="ri-arrow-up-down-line text-muted-foreground text-[11px]" />
+                            </div>
+                        </th>
+                        {onOpenRequest && (
+                            <th scope="col" className="px-4 py-3 font-medium">
+                                {$ui('Request Status')}
+                            </th>
                         )}
-                        <span className="truncate" title={asset.name}>{asset.name}</span>
-                      </div>
-                    </div>
-                  </td>
+                        {canManage && (
+                            <th scope="col" className="w-14 px-3 py-3 text-right">
+                                <span className="sr-only">{$ui('Actions')}</span>
+                            </th>
+                        )}
+                    </tr>
+                </thead>
 
-                  {/* Purchase Date */}
-                  <td className="px-4 py-3 text-foreground whitespace-nowrap text-xs">
-                    {asset.purchase_date || "—"}
-                  </td>
+                <tbody>
+                    {pendingPurchases.map((request, index) => (
+                        <tr key={`request-${request.id}`} className="border-b border-border bg-primary/[0.02]">
+                            <td className="px-4 py-3" />
+                            <td className="px-3 py-3">{index + 1}</td>
+                            <td className="px-4 py-3 font-medium">{request.category_name}</td>
+                            <td className="px-4 py-3">
+                                {request.asset_name || $ui('Purchase Request')} · {$ui('Quantity')}: {request.quantity}
+                            </td>
+                            <td className="px-4 py-3">—</td>
+                            <td className="max-w-[260px] truncate px-4 py-3" title={request.reason}>
+                                {request.reason}
+                            </td>
+                            <td className="px-4 py-3">—</td>
+                            <td className="px-4 py-3 text-muted-foreground">{$ui('Awaiting Receipt')}</td>
+                            {onOpenRequest && (
+                                <td className="px-4 py-3">
+                                    <InventoryRequestStatus request={request} onOpen={onOpenRequest} />
+                                </td>
+                            )}
+                            {canManage && (
+                                <td className="px-3 py-3">
+                                    <button
+                                        type="button"
+                                        className="whitespace-nowrap text-primary"
+                                        onClick={() => onOpenRequest?.(request.id)}
+                                    >
+                                        {$ui('View Request')}
+                                    </button>
+                                </td>
+                            )}
+                        </tr>
+                    ))}
+                    {sortedAssets.length === 0 && pendingPurchases.length === 0 ? (
+                        /* Empty State matching Screenshot 1 */
+                        <tr>
+                            <td
+                                colSpan={(canManage ? 9 : 8) + (onOpenRequest ? 1 : 0)}
+                                className="py-3 px-4 text-center bg-[#f4f6f9] border-t border-border text-xs font-medium text-foreground"
+                            >
+                                {$ui('No records found')}
+                            </td>
+                        </tr>
+                    ) : (
+                        sortedAssets.map((asset, index) => {
+                            const isSelected = selectedAssetIds.includes(asset.id);
+                            const statusCfg = ASSET_STATUS_CONFIG[asset.status] || ASSET_STATUS_CONFIG.active;
 
-                  {/* Description */}
-                  <td className="px-4 py-3 text-foreground max-w-[260px] truncate text-xs" title={asset.description || ""}>
-                    {asset.description || "—"}
-                  </td>
+                            return (
+                                <tr
+                                    key={asset.id}
+                                    className={`border-b border-border transition-colors group ${
+                                        isSelected ? 'bg-sky-50/50 hover:bg-sky-50/80' : 'hover:bg-accent'
+                                    }`}
+                                >
+                                    {/* Checkbox */}
+                                    <td className="w-10 px-4 py-3 text-center">
+                                        <input
+                                            type="checkbox"
+                                            checked={isSelected}
+                                            onChange={() => onToggleSelect?.(asset.id)}
+                                            className="w-3.5 h-3.5 rounded-sm border-input text-primary focus:ring-primary cursor-pointer"
+                                        />
+                                    </td>
 
-                  {/* Condition */}
-                  <td className="px-4 py-3 whitespace-nowrap text-xs">
-                    <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-muted text-foreground border border-border">
-                      {asset.condition || $ui("Good")}
-                    </span>
-                  </td>
+                                    {/* No. */}
+                                    <td className="px-3 py-3 text-foreground font-medium text-xs">
+                                        {index + pendingPurchases.length + 1}
+                                    </td>
 
-                  {/* Status */}
-                  <td className="px-4 py-3 whitespace-nowrap text-xs">
-                    <span
-                      className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium border ${statusCfg.bg} ${statusCfg.text} ${statusCfg.border}`}
-                    >
-                      <span className={`w-1.5 h-1.5 rounded-full ${statusCfg.dot}`} />
-                      {$ui(statusCfg.label)}
-                    </span>
-                  </td>
-                  {onOpenRequest && <td className="px-4 py-3"><InventoryRequestStatus request={inventoryRequestForAsset(asset, requests)} onOpen={onOpenRequest} /></td>}
-                  {canManage && (
-                    <td className="w-14 px-3 py-3 text-right">
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <button
-                            type="button"
-                            aria-label={`${$ui("Actions")}: ${asset.name}`}
-                            className="inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring data-[state=open]:bg-accent"
-                          >
-                            <i className="ri-more-2-fill text-lg" aria-hidden="true" />
-                          </button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end" className="min-w-[8rem]">
-                          <DropdownMenuItem onSelect={() => onEdit(asset)}>
-                            <i className="ri-edit-line" aria-hidden="true" />
-                            {$ui("Edit")}
-                          </DropdownMenuItem>
-                          {onRequestRepair && asset.status !== 'retired' && <DropdownMenuItem onSelect={() => onRequestRepair(asset)}><i className="ri-tools-line" aria-hidden="true" />{$ui('Request Repair')}</DropdownMenuItem>}
-                          <DropdownMenuItem
-                            onSelect={() => onDelete(asset)}
-                            className="text-destructive focus:bg-destructive/10 focus:text-destructive"
-                          >
-                            <i className="ri-delete-bin-line" aria-hidden="true" />
-                            {$ui("Delete")}
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    </td>
-                  )}
-                </tr>
-              );
-            })
-          )}
-        </tbody>
-      </table>
-    </div>
-  );
+                                    {/* Category */}
+                                    <td
+                                        className="px-4 py-3 text-foreground font-medium max-w-[220px] truncate"
+                                        title={asset.category || asset.type}
+                                    >
+                                        {asset.category || asset.type || $ui('General Equipment')}
+                                    </td>
+
+                                    {/* Name */}
+                                    <td className="px-4 py-3 text-foreground font-medium max-w-[200px] truncate">
+                                        <div className="flex items-center justify-between gap-2">
+                                            <div className="flex items-center gap-2 min-w-0 truncate">
+                                                {asset.photo_url && (
+                                                    <img
+                                                        src={asset.photo_url}
+                                                        alt={asset.name}
+                                                        className="w-6 h-6 rounded-xs object-cover border border-border shrink-0"
+                                                    />
+                                                )}
+                                                <span className="truncate" title={asset.name}>
+                                                    {asset.name}
+                                                </span>
+                                            </div>
+                                        </div>
+                                    </td>
+
+                                    {/* Purchase Date */}
+                                    <td className="px-4 py-3 text-foreground whitespace-nowrap text-xs">
+                                        {asset.purchase_date || '—'}
+                                    </td>
+
+                                    {/* Description */}
+                                    <td
+                                        className="px-4 py-3 text-foreground max-w-[260px] truncate text-xs"
+                                        title={asset.description || ''}
+                                    >
+                                        {asset.description || '—'}
+                                    </td>
+
+                                    {/* Condition */}
+                                    <td className="px-4 py-3 whitespace-nowrap text-xs">
+                                        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-muted text-foreground border border-border">
+                                            {asset.condition || $ui('Good')}
+                                        </span>
+                                    </td>
+
+                                    {/* Status */}
+                                    <td className="px-4 py-3 whitespace-nowrap text-xs">
+                                        <span
+                                            className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium border ${statusCfg.bg} ${statusCfg.text} ${statusCfg.border}`}
+                                        >
+                                            <span className={`w-1.5 h-1.5 rounded-full ${statusCfg.dot}`} />
+                                            {$ui(statusCfg.label)}
+                                        </span>
+                                    </td>
+                                    {onOpenRequest && (
+                                        <td className="px-4 py-3">
+                                            <InventoryRequestStatus
+                                                request={inventoryRequestForAsset(asset, requests)}
+                                                onOpen={onOpenRequest}
+                                            />
+                                        </td>
+                                    )}
+                                    {canManage && (
+                                        <td className="w-14 px-3 py-3 text-right">
+                                            <DropdownMenu>
+                                                <DropdownMenuTrigger asChild>
+                                                    <button
+                                                        type="button"
+                                                        aria-label={`${$ui('Actions')}: ${asset.name}`}
+                                                        className="inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring data-[state=open]:bg-accent"
+                                                    >
+                                                        <i className="ri-more-2-fill text-lg" aria-hidden="true" />
+                                                    </button>
+                                                </DropdownMenuTrigger>
+                                                <DropdownMenuContent align="end" className="min-w-[8rem]">
+                                                    <DropdownMenuItem onSelect={() => onEdit(asset)}>
+                                                        <i className="ri-edit-line" aria-hidden="true" />
+                                                        {$ui('Edit')}
+                                                    </DropdownMenuItem>
+                                                    {onRequestRepair && asset.status !== 'retired' && (
+                                                        <DropdownMenuItem onSelect={() => onRequestRepair(asset)}>
+                                                            <i className="ri-tools-line" aria-hidden="true" />
+                                                            {$ui('Request Repair')}
+                                                        </DropdownMenuItem>
+                                                    )}
+                                                    <DropdownMenuItem
+                                                        onSelect={() => onDelete(asset)}
+                                                        className="text-destructive focus:bg-destructive/10 focus:text-destructive"
+                                                    >
+                                                        <i className="ri-delete-bin-line" aria-hidden="true" />
+                                                        {$ui('Delete')}
+                                                    </DropdownMenuItem>
+                                                </DropdownMenuContent>
+                                            </DropdownMenu>
+                                        </td>
+                                    )}
+                                </tr>
+                            );
+                        })
+                    )}
+                </tbody>
+            </table>
+        </div>
+    );
 });
-
-

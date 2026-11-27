@@ -9506,6 +9506,8 @@ export default {
   "ui.Working Outside check-out recorded.": "Working Outside check-out recorded.",
   "ui.Category Details": "Category Details",
   "ui.No attachments": "No attachments",
+  "ui.Status update": "Status update",
+  "ui.Rule changes also apply to pending requests before any approver responds. Requests that already received a response keep their existing rule.": "Rule changes also apply to pending requests before any approver responds. Requests that already received a response keep their existing rule.",
   "ui.Select a business unit to view its assets and categories.": "Select a business unit to view its assets and categories.",
   "ui.Cancel this request?": "Cancel this request?",
   "ui.Please confirm that you want to cancel this asset request.": "Please confirm that you want to cancel this asset request.",
