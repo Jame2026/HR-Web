@@ -1,4 +1,6 @@
 import { uiText as appUiText } from "@/i18n/ui-text";
+import { useBranchScope } from '@/context/BranchContext';
+import { AssetSelect } from './components/shared/AssetSelect';
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useInventoryRequests } from "./hooks/useInventoryRequests";
@@ -34,6 +36,7 @@ import { ImportAssetsDialog } from './components/modals/ImportAssetsDialog';
 
 export default function ITManagement() {
   const it = useITManagement();
+  const branchScope = useBranchScope();
   const [, setParams] = useSearchParams();
   const [requestRevision, setRequestRevision] = useState(0);
   const inventoryRequests = useInventoryRequests(it.targetBranch, it.canManage, requestRevision);
@@ -150,9 +153,28 @@ export default function ITManagement() {
     );
   }
 
+  const assetNavigation = <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="min-w-0 flex-1"><AssetNavigation currentTab={it.tab} onSelectTab={handleSelectTab} /></div>
+    {(branchScope.isSuperAdmin || branchScope.isHrDivision) && <div className="w-full sm:w-72">
+      <label htmlFor="asset-business-unit" className="sr-only">{appUiText('Business Unit (BU)')}</label>
+      <AssetSelect id="asset-business-unit" value={it.targetBranch || ''} onChange={event => branchScope.setSelectedBranchId(event.target.value)}>
+        <option value="">{appUiText('Select business unit')}</option>
+        {it.branches.map(branch => <option key={branch.id} value={branch.id}>{branch.name}</option>)}
+      </AssetSelect>
+    </div>}
+  </div>;
+
+  if (isAssetModuleTab && (!it.targetBranch || it.loadError)) return <div data-asset-ui="" className="space-y-4 p-4 sm:p-5 lg:p-6">
+    {assetNavigation}
+    <div className="rounded-lg border border-border bg-white p-6">
+      {it.loadError ? <div role="alert"><p className="text-sm text-destructive">{it.loadError}</p><button type="button" onClick={() => void it.loadData()} className="mt-3 rounded border border-input px-3 py-2 text-sm text-primary">{appUiText('Retry')}</button></div>
+        : <p className="text-sm text-muted-foreground">{appUiText('Select a business unit to view its assets and categories.')}</p>}
+    </div>
+  </div>;
+
   return (
     <div data-asset-ui={isAssetModuleTab ? "" : undefined} className={`p-4 sm:p-5 lg:p-6 space-y-4 ${isAssetModuleTab ? "w-full" : "max-w-[1440px] mx-auto"}`}>
-      {isAssetModuleTab && <AssetNavigation currentTab={it.tab} onSelectTab={handleSelectTab} />}
+      {isAssetModuleTab && assetNavigation}
       {!isAssetModuleTab && (
         <ITHeader
           canManage={it.canManage}

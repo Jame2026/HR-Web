@@ -315,3 +315,11 @@
   [data-asset-ui] .asset-requests-table { padding-inline: 0; }
 }
 [data-asset-ui] .asset-search .asset-search-clear { display: inline-flex; align-items: center; justify-content: center; gap: 4px; width: auto; min-width: 64px; padding-inline: 8px; }
+[data-asset-ui] .asset-search-clear-button,
+[data-asset-dialog] .asset-search-clear-button,
+[data-asset-select-menu] .asset-search-clear-button { background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); }
+[data-asset-ui] .asset-search-clear-button:hover,
+[data-asset-dialog] .asset-search-clear-button:hover,
+[data-asset-select-menu] .asset-search-clear-button:hover { background: hsl(var(--primary) / .9); color: hsl(var(--primary-foreground)); }
+/* Attached clear actions fill the search row instead of using the compact overlay height. */
+[data-asset-ui] .asset-search > .asset-search-clear-button { height: auto; align-self: stretch; border-radius: 0; }

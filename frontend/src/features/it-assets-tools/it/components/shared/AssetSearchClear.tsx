@@ -7,7 +7,7 @@ export function AssetSearchClear({ onClear, className = '' }: { onClear: () => v
       const input = event.currentTarget.parentElement?.querySelector<HTMLInputElement>('input:not([type=hidden])');
       onClear(); input?.focus();
     }}
-    className={`inline-flex h-8 shrink-0 items-center justify-center gap-1 rounded px-2 text-xs text-muted-foreground hover:bg-muted hover:text-foreground ${className}`}>
+    className={`asset-search-clear-button inline-flex h-8 shrink-0 items-center justify-center gap-1 rounded bg-primary px-2 text-xs text-primary-foreground hover:bg-primary/90 ${className}`}>
     <i className="ri-close-line" aria-hidden="true" /><span>{$ui('Clear')}</span>
   </button>;
 }

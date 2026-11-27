@@ -18,7 +18,9 @@ interface ITManagementDataResponse {
 }
 
 export function useITData() {
-  const { isSuperAdmin, isBranchAdmin, userBranchId, targetBranch, isPartnerBranchBlocked } = useBranchScope();
+  const { isSuperAdmin, isBranchAdmin, userBranchId, targetBranch: selectedBranch, isPartnerBranchBlocked } = useBranchScope();
+  // Asset settings are BU-specific. Use the administrator's own BU when the global selector is "All Branches".
+  const targetBranch = selectedBranch || (isSuperAdmin ? userBranchId : null);
 
   const scope = useRef(targetBranch);
   scope.current = targetBranch;
@@ -34,6 +36,7 @@ export function useITData() {
   const [employees, setEmployees] = useState<Employee[]>([]);
   const [branches, setBranches] = useState<Branch[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
 
   const loadData = useCallback(async () => {
     const request = ++requestNumber.current;
@@ -43,6 +46,7 @@ export function useITData() {
       if (targetBranch && !isPartnerBranchBlocked) params.set("branchId", targetBranch);
       const data = await api.get<ITManagementDataResponse>(`/it/management-data${params.size ? `?${params}` : ""}`);
       if (scope.current !== targetBranch || request !== requestNumber.current) return;
+      setLoadError('');
       setBranches(data.branches);
       if (isPartnerBranchBlocked || !targetBranch) {
         setHistory([]);
@@ -63,6 +67,7 @@ export function useITData() {
       }
     } catch (err) {
       console.error("Failed to load IT data:", err);
+      if (scope.current === targetBranch && request === requestNumber.current) setLoadError(err instanceof Error ? err.message : 'Failed to load assets');
     } finally {
       if (scope.current === targetBranch && request === requestNumber.current) {
         setLoading(false);
@@ -73,6 +78,7 @@ export function useITData() {
 
   useEffect(() => {
     setLoading(true);
+    setLoadError('');
     setAssets([]);
     setTickets([]);
     setEmployees([]);
@@ -114,7 +120,7 @@ export function useITData() {
   }, [targetBranch, isPartnerBranchBlocked, categoryVersion, categories, loadData]);
 
   return {
-    history, categories, saveCategories,
+    history, categories, saveCategories, loadError,
     isSuperAdmin,
     isBranchAdmin,
     isPartnerBranchBlocked,

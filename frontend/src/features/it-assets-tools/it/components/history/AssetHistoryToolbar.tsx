@@ -35,7 +35,7 @@ export function AssetHistoryToolbar({ searchField, onSearchField, searchInput, o
         <input id="history-search" value={searchInput} onChange={event => onSearchInput(event.target.value)} placeholder={$ui("Search...")} className="min-h-10 min-w-0 flex-1 bg-white px-3 text-sm focus:outline-none" />
         <button type="submit" aria-label={$ui("Search history")} className="flex min-h-10 w-11 shrink-0 items-center justify-center bg-primary text-primary-foreground hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"><i className="ri-search-line" aria-hidden="true" /></button>
         </div>
-        {searchInput && <button type="button" aria-label={$ui('Clear search')} onClick={() => { onSearchInput(''); document.getElementById('history-search')?.focus(); }} className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded border border-input bg-white px-3 text-sm text-muted-foreground hover:bg-muted hover:text-foreground"><i className="ri-close-line" aria-hidden="true" />{$ui('Clear')}</button>}
+        {searchInput && <button type="button" aria-label={$ui('Clear search')} onClick={() => { onSearchInput(''); document.getElementById('history-search')?.focus(); }} className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded border border-primary bg-primary px-3 text-sm text-primary-foreground hover:bg-primary/90"><i className="ri-close-line" aria-hidden="true" />{$ui('Clear')}</button>}
       </form>
       <div className="flex flex-wrap items-center gap-2">
         <button type="button" aria-label={$ui("Export asset history")} disabled={!canExport} onClick={onExport} className={buttonClass}><i className="ri-download-2-line" aria-hidden="true" /></button>
