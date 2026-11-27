@@ -14,13 +14,14 @@ interface Props {
   employeeName: string;
   employeeCode?: string | null;
   onRefresh: () => void | Promise<void>;
+  separateMobileButtons?: boolean;
 }
 
 /**
  * Check In / Check Out controls for Working Outside.
  * These call only the working-outside endpoints — normal attendance is untouched.
  */
-export function WorkingOutsideCheckInActions({ activeRecord, record, employeeName, employeeCode, onRefresh }: Props) {
+export function WorkingOutsideCheckInActions({ activeRecord, record, employeeName, employeeCode, onRefresh, separateMobileButtons = false }: Props) {
   const $ui = useAppUiText();
   const [checkInOpen, setCheckInOpen] = useState(false);
   const [checkOutOpen, setCheckOutOpen] = useState(false);
@@ -33,9 +34,22 @@ export function WorkingOutsideCheckInActions({ activeRecord, record, employeeNam
 
   return (
     <>
+      {separateMobileButtons && (
+        <div className="grid w-full grid-cols-2 gap-2 sm:hidden">
+          <Button type="button" onClick={() => setCheckInOpen(true)} disabled={!!checkOutRecord || !employeeCode}
+            title={checkOutRecord ? $ui("Check out of your current session before checking in again") : !employeeCode ? $ui("Link your employee profile to check in") : undefined}>
+            <AppIcon aria-hidden="true" className="ri-login-box-line size-4" />{$ui("Check In")}
+          </Button>
+          <Button type="button" variant="outline" onClick={() => setCheckOutOpen(true)} disabled={!checkOutRecord}
+            title={!checkOutRecord ? $ui("Check in before checking out") : undefined}>
+            <AppIcon aria-hidden="true" className="ri-logout-box-line size-4" />{$ui("Check Out")}
+          </Button>
+        </div>
+      )}
       {checkOutRecord ? (
         <Button
           type="button"
+          className={separateMobileButtons ? "max-sm:hidden" : undefined}
           onClick={() => setCheckOutOpen(true)}
         >
           <AppIcon className="ri-logout-box-line size-4" />
@@ -44,6 +58,7 @@ export function WorkingOutsideCheckInActions({ activeRecord, record, employeeNam
       ) : (
         <Button
           type="button"
+          className={separateMobileButtons ? "max-sm:hidden" : undefined}
           onClick={() => setCheckInOpen(true)}
           disabled={!employeeCode}
           title={employeeCode ? undefined : $ui("Link your employee profile to check in")}

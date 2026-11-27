@@ -21,7 +21,10 @@ export function useWorkingOutsideData() {
 
   const [records, setRecords] = useState<MissionRecord[]>([]);
   const [loading, setLoading] = useState(true);
-  const [activeOutsideRecord, setActiveOutsideRecord] = useState<OutsideWorkRecord | null>(null);
+  const activeOutsideRecord = useMemo(() => {
+    if (!myEmployee?.id) return null;
+    return (records.find(t => t.assigned_to === myEmployee.id && t.work_status === "checked_in") as unknown as OutsideWorkRecord) || null;
+  }, [records, myEmployee?.id]);
 
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedType, setSelectedType] = useState("");
@@ -42,16 +45,12 @@ export function useWorkingOutsideData() {
     try {
       const data = await fetchAllOutsideWork();
       setRecords(data);
-      if (myEmployee?.id) {
-        const active = data.find((t) => t.assigned_to === myEmployee.id && t.work_status === "checked_in");
-        setActiveOutsideRecord((active as unknown as OutsideWorkRecord) || null);
-      }
     } catch (err) {
       console.error("Failed to load working outside records:", err);
     } finally {
       setLoading(false);
     }
-  }, [myEmployee?.id]);
+  }, []);
 
   useEffect(() => {
     loadData();

@@ -5,7 +5,7 @@ import { toast } from "@/components/Toast";
 import type { MissionRecord } from "./types";
 import { useWorkingOutsideData } from "./hooks/useWorkingOutsideData";
 import { fetchAllOutsideWork } from "./services/outsideWorkService";
-import { MissionsFilterBar } from "@/features/missions";
+import { WorkingOutsideFilterBar } from "./components/WorkingOutsideFilterBar";
 import { OutsideWorkTableView } from "./components/OutsideWorkTableView";
 import { OutsideWorkDetailView } from "./components/OutsideWorkDetailView";
 import CheckInOutModal from "@/features/working-outside/shared/CheckInOutModal";
@@ -13,6 +13,8 @@ import { OutsideWorkActiveBanner, MediaLightboxModal } from "@/features/self-ser
 import { RecordsTableSkeleton } from "@/features/missions";
 import { WorkingOutsideCheckInActions } from "./components/WorkingOutsideCheckInActions";
 import { formatKhmerFullName } from "@/shared/lib/employeeName";
+import { Button } from "@/shared/components/ui/button";
+import { AppIcon } from "@/shared/components/ui/app-icon";
 
 export default function WorkingOutsidePage() {
   const $ui = useAppUiText();
@@ -87,7 +89,14 @@ export default function WorkingOutsidePage() {
 
   return (
     <div className="min-h-screen bg-white p-4 sm:p-6 font-sans space-y-4 max-w-[1600px] mx-auto">
-      <h1 className="pt-1 pb-3 text-xl font-normal text-foreground tracking-tight">{$ui("Working Outside")}</h1>
+      <div className="flex items-center justify-between gap-3 pt-1 pb-3">
+        <h1 className="text-xl font-normal text-foreground tracking-tight">{$ui("Working Outside")}</h1>
+        <Button type="button" variant="outline" size="sm" onClick={loadData} disabled={loading} aria-busy={loading}
+          title={$ui("Sync / Refresh")} className="shrink-0 sm:hidden">
+          <AppIcon aria-hidden="true" className={`ri-refresh-line size-4 ${loading ? "animate-spin" : ""}`} />
+          {$ui("Sync")}
+        </Button>
+      </div>
 
       {activeOutsideRecord && <OutsideWorkActiveBanner activeRecord={activeOutsideRecord} />}
 
@@ -97,6 +106,7 @@ export default function WorkingOutsidePage() {
           {$ui("Check in and out for Working Outside. Normal Attendance is not affected.")}
         </p>
         <WorkingOutsideCheckInActions
+          separateMobileButtons
           activeRecord={activeOutsideRecord}
           employeeName={myEmployee ? formatKhmerFullName(myEmployee) : ""}
           employeeCode={myEmployee?.employee_code ?? null}
@@ -105,7 +115,7 @@ export default function WorkingOutsidePage() {
       </div>
 
       {/* Filter Bar with Search, Cloud Sync, Excel Export, Dropdowns, and Custom Date Range */}
-      <MissionsFilterBar
+      <WorkingOutsideFilterBar
         search={searchQuery}
         onSearchChange={setSearchQuery}
         selectedType={selectedType}
