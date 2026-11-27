@@ -155,15 +155,6 @@ export function useITFilters(
         });
     }, [tickets, ticketStatusFilter, ticketPriorityFilter, ticketCategoryFilter, ticketSearch]);
 
-    // Asset Distribution by Type
-    const assetTypeStats = useMemo(() => {
-        const counts: Record<string, number> = {};
-        assets.forEach((a) => {
-            counts[a.type] = (counts[a.type] || 0) + 1;
-        });
-        return Object.entries(counts).sort((a, b) => b[1] - a[1]);
-    }, [assets]);
-
     return {
         tab,
         setTab,
@@ -198,6 +189,5 @@ export function useITFilters(
         resolvedCount,
         filteredAssets,
         filteredTickets,
-        assetTypeStats,
     };
 }

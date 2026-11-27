@@ -12,8 +12,6 @@ interface AssetsTabContentProps {
     requests?: AssetWorkflowRequest[];
     pendingPurchases?: AssetWorkflowRequest[];
     onOpenRequest?: (id: string) => void;
-    assetTypeStats: [string, number][];
-    totalAssetsCount: number;
     viewMode: 'table' | 'cards';
     canManage: boolean;
     onOpenAssetModal: () => void;
@@ -43,7 +41,6 @@ export const AssetsTabContent = memo(function AssetsTabContent({
     const $ui = useAppUiText();
     return (
         <div>
-            {/* Main Asset Data matching Screenshot 1 */}
             {viewMode === 'table' ? (
                 <AssetsTableView
                     assets={assets}

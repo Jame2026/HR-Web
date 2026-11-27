@@ -3,8 +3,7 @@ import { Prisma, type it_assets } from '@prisma/client';
 import { prisma } from '../../../../config/database.js';
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../../../../utils/http-error.js';
 import { effectiveRecordDate, resolveAssetRecord } from './asset-record-state.js';
-import { applyAssetCategoryPolicy, assetCategoriesFor, categoryFlag } from './asset-category-policy.js';
-import { assetCategoryId } from './asset-category-membership.js';
+import { applyAssetCategoryPolicy } from './asset-category-policy.js';
 import { nextAssetTag } from './asset-tagging.js';
 import { validateAssetPurpose } from './asset-purpose-policy.js';
 
@@ -53,46 +52,6 @@ export class ItAssetService {
             actor,
             branchId,
         );
-    }
-    async fulfillCategoryRequest(
-        tx: Tx,
-        request: { branch_id: string; employee_id: string; category_id: string; quantity: number },
-        actor: string,
-        remark: string,
-    ) {
-        const categories = await assetCategoriesFor(tx, request.branch_id);
-        const category = categories?.find((item) => item.id === request.category_id);
-        if (!category || category.status === 'Inactive' || !categoryFlag(category, 'allowRequest', 'Allow Request'))
-            throw new ConflictError('Requests are disabled for this category');
-        if (request.quantity > 1 && !categoryFlag(category, 'manageQuantity', 'Manage Quantity'))
-            throw new ConflictError('Manage Quantity is now disabled for this category');
-        const inventory = await tx.it_assets.findMany({
-            where: { branch_id: request.branch_id, employee_id: null, deleted_at: null, status: 'inventory' },
-            orderBy: { created_at: 'asc' },
-        });
-        const units = inventory
-            .filter((asset) => assetCategoryId(asset, categories!) === category.id)
-            .slice(0, request.quantity);
-        if (units.length !== request.quantity)
-            throw new ConflictError('Not enough available inventory to fulfill this request');
-        for (const unit of units)
-            await this.updateInTransaction(
-                tx,
-                unit.id,
-                { employee_id: request.employee_id, status: 'active' },
-                actor,
-                request.branch_id,
-                false,
-                undefined,
-                {
-                    date: new Date().toISOString().slice(0, 10),
-                    remark,
-                    assign_for: 'Full Day',
-                    to_date_never: true,
-                    to_date: null,
-                },
-                true,
-            );
     }
     async listMyReturns(employeeId?: string) {
         if (!employeeId) return [];

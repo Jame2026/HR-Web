@@ -20,11 +20,7 @@ export function AssetRequestDetails({
                 if (!open) onClose();
             }}
         >
-            <DialogContent
-                data-asset-dialog=""
-                className="asset-inventory-dialog asset-request-details-dialog"
-                aria-describedby={undefined}
-            >
+            <DialogContent data-asset-dialog="" className="asset-inventory-dialog" aria-describedby={undefined}>
                 <div className="asset-dialog-header">
                     <DialogTitle className="asset-dialog-title">
                         {$ui('Request Details')} · {row.asset_name || row.category_name}

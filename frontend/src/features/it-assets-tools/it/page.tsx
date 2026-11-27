@@ -343,8 +343,6 @@ export default function ITManagement() {
                             pendingPurchases={pendingPurchases}
                             onOpenRequest={openRequest}
                             assets={it.filteredAssets}
-                            assetTypeStats={it.assetTypeStats}
-                            totalAssetsCount={it.assets.length}
                             viewMode={it.assetViewMode}
                             canManage={it.canManage}
                             onOpenAssetModal={() => {

@@ -1,4 +1,3 @@
-import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React, { memo, useState } from "react";
 import type { AssetCategoriesTabContentProps } from "./types";
 import { CreateAssetCategoryModal } from "./CreateAssetCategoryModal";
@@ -23,7 +22,6 @@ export const AssetCategoriesTabContent: React.FC<AssetCategoriesTabContentProps>
         onSelectCategory,
         onOpenAssetModalForCategory,
     }) {
-        const $ui = useAppUiText();
         const [showTypeSettings, setShowTypeSettings] = useState(false);
         const [detailId, setDetailId] = useState<string | null>(null);
         const typeOptions = useAssetCategoryTypes(canManage);

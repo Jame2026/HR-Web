@@ -25,7 +25,8 @@ export function AssetSelectionDialog({
     const [condition, setCondition] = useState('');
     const [showFilters, setShowFilters] = useState(false);
     const [selection, setSelection] = useState(selectedIds);
-    const validSelection = selection.filter((id) => assets.some((asset) => asset.id === id));
+    const availableIds = new Set(assets.map((asset) => asset.id));
+    const validSelection = selection.filter((id) => availableIds.has(id));
     const query = search.trim().toLowerCase();
     const visible = assets.filter(
         (asset) =>
@@ -77,7 +78,9 @@ export function AssetSelectionDialog({
                                     className="asset-picker-search-clear"
                                 />
                             ) : (
-                                <span className="asset-picker-search-icon" aria-hidden="true"><i className="ri-search-line" /></span>
+                                <span className="asset-picker-search-icon" aria-hidden="true">
+                                    <i className="ri-search-line" />
+                                </span>
                             )}
                         </div>
                         <Popover open={showFilters} onOpenChange={setShowFilters}>

@@ -53,18 +53,6 @@ export const ASSET_STATUS_CONFIG: Record<
     },
 };
 
-export const ASSET_CATEGORIES = [
-    "Contact: Phone, Sim Card Number",
-    "Desktop: Mouse, Pad, Keyboard, Monitor, System Unit, Extension Cord",
-    "Laptop: Mouse, Pad, Charger, Bag, Extension",
-    "Off. Equipment: Name Tage, Officer Card",
-    "Peripherals: Headset, Mouse, Keyboard, Webcam",
-    'Display: 24" & 27" LED Workstation Monitors',
-    "Office Furniture: Ergonomic Chair, Desk, Cabinet",
-    "Network & Server: Router, Access Point, Switch, Rack",
-    "Other",
-];
-
 export const INITIAL_ASSET_FORM: AssetFormState = {
     quantity: 1,
     use_for: "",
