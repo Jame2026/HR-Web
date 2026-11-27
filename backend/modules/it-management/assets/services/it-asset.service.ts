@@ -128,6 +128,10 @@ export class ItAssetService {
                 status: true,
                 site: true,
                 photo_url: true,
+                use_for: true,
+                description: true,
+                warranty_from: true,
+                warranty_to: true,
                 employees: {
                     select: {
                         first_name: true,

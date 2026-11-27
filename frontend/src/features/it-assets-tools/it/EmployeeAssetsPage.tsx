@@ -1,28 +1,19 @@
+import { AssetSearchClear } from "./components/shared/AssetSearchClear";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/features/auth";
 import { useUiText } from "@/hooks/useUiText";
 import { api } from "@/shared/lib/apiClient";
 import PageLoadingSkeleton from "@/components/PageLoadingSkeleton";
 import { ASSET_STATUS_CONFIG } from "./constants";
+import { AssetDetails, type AssetDetailsRecord } from "./components/assets/AssetDetails";
+import { formatAssetDate } from "./assetDates";
 import "./asset-ui.css";
-
-interface AssignedAsset {
-    id: string;
-    name: string;
-    asset_tag: string | null;
-    type: string | null;
-    category: string | null;
-    serial_number: string | null;
-    condition: string | null;
-    status: string;
-    site: string | null;
-    branches?: { name: string } | null;
-}
 
 export default function EmployeeAssetsPage() {
     const $ui = useUiText();
     const { user } = useAuth();
-    const [assets, setAssets] = useState<AssignedAsset[]>([]);
+    const [assets, setAssets] = useState<AssetDetailsRecord[]>([]);
+    const [selectedId, setSelectedId] = useState<string | null>(null);
     const [search, setSearch] = useState("");
     const [loading, setLoading] = useState(true);
     const [failed, setFailed] = useState(false);
@@ -32,13 +23,15 @@ export default function EmployeeAssetsPage() {
         let cancelled = false;
         let request = 0;
         setAssets([]);
+        setSelectedId(null);
         setLoading(true);
         const load = async () => {
             const current = ++request;
             try {
-                const rows = await api.get<AssignedAsset[]>("/it/assets/mine");
+                const rows = await api.get<AssetDetailsRecord[]>("/it/assets/mine");
                 if (cancelled || current !== request) return;
                 setAssets(rows);
+                setSelectedId((id) => rows.some((row) => row.id === id) ? id : null);
                 setFailed(false);
             } catch {
                 if (!cancelled && current === request) setFailed(true);
@@ -54,12 +47,17 @@ export default function EmployeeAssetsPage() {
         };
     }, [user?.id, reload]);
 
-    const query = search.trim().toLowerCase();
-    const visible = assets.filter((asset) =>
-        [asset.name, asset.asset_tag, asset.category, asset.type, asset.serial_number, asset.site].some((value) =>
-            value?.toLowerCase().includes(query),
-        ),
-    );
+    const terms = search.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    const visible = assets.filter((asset) => {
+        const values = [
+            asset.name, asset.asset_tag, asset.category, asset.type, asset.serial_number,
+            asset.site, asset.branches?.name, asset.use_for, asset.description,
+            asset.condition && $ui(asset.condition), $ui(ASSET_STATUS_CONFIG[asset.status]?.label || asset.status),
+        ].filter(Boolean).join(" ").toLowerCase();
+        return terms.every((term) => values.includes(term));
+    });
+
+    const selectedAsset = assets.find((asset) => asset.id === selectedId);
 
     if (loading) return <PageLoadingSkeleton />;
     return (
@@ -88,22 +86,28 @@ export default function EmployeeAssetsPage() {
                     </button>
                 </div>
             )}
-            <div className="asset-search flex w-full max-w-sm items-center gap-2 rounded-md border border-input bg-white px-3">
-                <i className="ri-search-line text-muted-foreground" aria-hidden="true" />
+            <div className="asset-search">
+                <i className="ri-search-line self-center pl-3 text-muted-foreground" aria-hidden="true" />
                 <input
                     aria-label={$ui("Search assets")}
                     type="search"
                     value={search}
                     onChange={(event) => setSearch(event.target.value)}
-                    placeholder={$ui("Search assets")}
-                    className="min-w-0 flex-1 border-0 bg-transparent outline-none"
+                    placeholder={$ui("Search by name, tag, or serial number")}
+                    className="asset-search-input [&::-webkit-search-cancel-button]:appearance-none"
                 />
+                {search && <AssetSearchClear onClear={() => setSearch("")} className="mr-1.5 self-center" />}
             </div>
+            {terms.length > 0 && assets.length > 0 && !failed && (
+                <p role="status" className="text-xs text-muted-foreground">
+                    {$ui("{{count}} of {{total}} assets", { count: visible.length, total: assets.length })}
+                </p>
+            )}
             <div className="asset-table-panel overflow-x-auto">
                 <table className="w-full text-left text-sm">
                     <thead>
                         <tr className="border-b border-border">
-                            {["Asset", "Tag #", "Category", "Serial Number", "Condition", "Status", "Location"].map(
+                            {["Asset", "Tag #", "Category", "Serial Number", "Condition", "Status", "Location", "Assigned On", "Return Due", "Actions"].map(
                                 (label) => (
                                     <th key={label} scope="col" className="whitespace-nowrap px-4">
                                         {$ui(label)}
@@ -124,11 +128,22 @@ export default function EmployeeAssetsPage() {
                                     {$ui(ASSET_STATUS_CONFIG[asset.status]?.label || asset.status)}
                                 </td>
                                 <td className="px-4">{asset.site || asset.branches?.name || "—"}</td>
+                                <td className="whitespace-nowrap px-4">{formatAssetDate(asset.assignment?.assigned_at)}</td>
+                                <td className="whitespace-nowrap px-4">
+                                    {asset.assignment?.to_date_never ? $ui("No end date") : formatAssetDate(asset.assignment?.to_date)}
+                                </td>
+                                <td className="whitespace-nowrap px-4">
+                                    <button type="button" onClick={() => setSelectedId(asset.id)}
+                                        className="asset-action border border-input bg-white text-primary hover:bg-accent">
+                                        <i className="ri-eye-line" aria-hidden="true" />
+                                        {$ui("View Details")}
+                                    </button>
+                                </td>
                             </tr>
                         ))}
                         {visible.length === 0 && !failed && (
                             <tr>
-                                <td colSpan={7} className="px-4 py-8 text-center text-muted-foreground">
+                                <td colSpan={10} className="px-4 py-8 text-center text-muted-foreground">
                                     {$ui(assets.length ? "No records found" : "No assigned assets")}
                                 </td>
                             </tr>
@@ -136,6 +151,7 @@ export default function EmployeeAssetsPage() {
                     </tbody>
                 </table>
             </div>
+            {selectedAsset && <AssetDetails asset={selectedAsset} personal onClose={() => setSelectedId(null)} />}
         </div>
     );
 }

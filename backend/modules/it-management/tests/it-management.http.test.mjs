@@ -392,7 +392,7 @@ describe.each(['/api', '/api/v1'])('%s employee asset view', prefix => {
     Object.assign(store.tables.user_role_assignments[0].app_roles, { name: 'Employee', category: 'employee', is_admin: false, allowed_modules: ['self-service'] });
     store.tables.employees.push({ id: otherEmployeeId, branch_id: branchId, first_name: 'Other', last_name: 'Staff', status: 'active', deleted_at: null });
     store.tables.it_assets.push(
-      { id: personalId, name: 'My assigned laptop', asset_tag: 'OWN-1', employee_id: employeeId, branch_id: branchId, status: 'active', deleted_at: null, price: 999, attachments: [{ url: 'internal-invoice' }], deleted_by: null },
+      { id: personalId, name: 'My assigned laptop', asset_tag: 'OWN-1', employee_id: employeeId, branch_id: branchId, status: 'active', deleted_at: null, price: 999, use_for: 'Office work', description: 'Charger included', warranty_to: new Date('2027-10-01T00:00:00Z'), attachments: [{ url: 'internal-invoice' }], deleted_by: null },
       { id: randomUUID(), name: 'Another employee laptop', employee_id: otherEmployeeId, branch_id: branchId, status: 'active', deleted_at: null },
       { id: inventoryId, name: 'Unassigned inventory', employee_id: null, branch_id: branchId, status: 'inventory', deleted_at: null },
       { id: randomUUID(), name: 'Deleted personal laptop', employee_id: employeeId, branch_id: branchId, status: 'active', deleted_at: new Date() },
@@ -404,6 +404,7 @@ describe.each(['/api', '/api/v1'])('%s employee asset view', prefix => {
   test('personal reader returns only currently assigned, non-deleted assets without management fields', async () => {
     const response = await call('get', '/it/assets/mine').expect(200);
     expect(response.body.data.map(row => row.id)).toEqual([personalId]);
+    expect(response.body.data[0]).toMatchObject({ use_for: 'Office work', description: 'Charger included', warranty_to: '2027-10-01T00:00:00.000Z' });
     expect(response.body.data[0]).not.toHaveProperty('price');
     expect(response.body.data[0]).not.toHaveProperty('attachments');
     expect(response.body.data[0]).not.toHaveProperty('employee_id');

@@ -4,7 +4,22 @@ import type { ITAsset } from '../../types';
 import { ASSET_STATUS_CONFIG } from '../../constants';
 import { formatAssetDate } from '../../assetDates';
 
-export function AssetDetails({ asset, onClose }: { asset: ITAsset; onClose: () => void }) {
+export type AssetDetailsRecord = Pick<ITAsset, 'id' | 'name' | 'status'> &
+    Partial<Omit<ITAsset, 'id' | 'name' | 'status' | 'employees'>> & {
+        employees?: { first_name: string; last_name: string } | null;
+        assignment?: {
+            assigned_by?: string | null;
+            assigned_at?: string | null;
+            assign_for?: string | null;
+            to_date?: string | null;
+            to_date_never?: boolean;
+            remark?: string | null;
+        } | null;
+    };
+
+export function AssetDetails({ asset, onClose, personal = false }: {
+    asset: AssetDetailsRecord; onClose: () => void; personal?: boolean;
+}) {
     const $ui = useUiText();
     const fields = [
         ['Asset Name', asset.name],
@@ -16,7 +31,7 @@ export function AssetDetails({ asset, onClose }: { asset: ITAsset; onClose: () =
         ['Physical Location / Branch', asset.site],
         [
             'Assigned To',
-            asset.employees ? `${asset.employees.last_name} ${asset.employees.first_name}` : $ui('Unassigned'),
+            asset.employees ? `${asset.employees.last_name} ${asset.employees.first_name}` : $ui(personal ? 'You' : 'Unassigned'),
         ],
         ['Status', $ui(ASSET_STATUS_CONFIG[asset.status]?.label || asset.status)],
         ['Condition', asset.condition],
@@ -31,6 +46,15 @@ export function AssetDetails({ asset, onClose }: { asset: ITAsset; onClose: () =
         ['Warranty From', formatAssetDate(asset.warranty_from)],
         ['Warranty To', formatAssetDate(asset.warranty_to)],
         ['Remark', asset.description],
+    ];
+    const managementFields = ['Vendor / Supplier', 'Asset Cost', 'Lifecycle Period', 'Purchase Date'];
+    const assignment = asset.assignment;
+    const assignmentFields = [
+        ['Assigned On', formatAssetDate(assignment?.assigned_at)],
+        ['Assigned By', assignment?.assigned_by],
+        ['Assigned For', assignment?.assign_for ? $ui(assignment.assign_for) : null],
+        ['Return Due', assignment?.to_date_never ? $ui('No end date') : formatAssetDate(assignment?.to_date)],
+        ['Assignment Remark', assignment?.remark],
     ];
     return (
         <Dialog
@@ -54,14 +78,27 @@ export function AssetDetails({ asset, onClose }: { asset: ITAsset; onClose: () =
                         />
                     )}
                     <dl className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
-                        {fields.map(([label, value]) => (
+                        {fields.filter(([label]) => !personal || !managementFields.includes(label)).map(([label, value]) => (
                             <div key={label} className="min-w-0">
                                 <dt className="text-xs text-muted-foreground">{$ui(label)}</dt>
                                 <dd className="mt-1 whitespace-pre-wrap break-words text-sm">{value || '—'}</dd>
                             </div>
                         ))}
                     </dl>
-                    {!!asset.attachments?.length && (
+                    {(personal || assignment) && (
+                        <section className="space-y-3 border-t border-border pt-4">
+                            <h3 className="text-sm font-medium">{$ui('Assignment Details')}</h3>
+                            <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
+                                {assignmentFields.map(([label, value]) => (
+                                    <div key={label}>
+                                        <dt className="text-xs text-muted-foreground">{$ui(label)}</dt>
+                                        <dd className="mt-1 whitespace-pre-wrap break-words text-sm">{value || '—'}</dd>
+                                    </div>
+                                ))}
+                            </dl>
+                        </section>
+                    )}
+                    {!personal && !!asset.attachments?.length && (
                         <section className="space-y-2 border-t border-border pt-4">
                             <h3 className="text-sm font-medium">{$ui('Attachments')}</h3>
                             {asset.attachments.map((item, index) => (
