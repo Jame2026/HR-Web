@@ -96,7 +96,7 @@ export default function EmployeeAssetsPage() {
                     placeholder={$ui("Search by name, tag, or serial number")}
                     className="asset-search-input [&::-webkit-search-cancel-button]:appearance-none"
                 />
-                {search && <AssetSearchClear onClear={() => setSearch("")} className="mr-1.5 self-center" />}
+                {search && <AssetSearchClear onClear={() => setSearch("")} />}
             </div>
             {terms.length > 0 && assets.length > 0 && !failed && (
                 <p role="status" className="text-xs text-muted-foreground">
