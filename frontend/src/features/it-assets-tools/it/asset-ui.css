@@ -620,7 +620,7 @@
     background: #fff;
 }
 .asset-inventory-dialog .asset-dialog-header {
-    background: #193c46;
+    background: hsl(var(--primary));
     border-bottom: 0;
     padding-block: 18px;
 }
@@ -632,11 +632,11 @@
     color: hsl(var(--primary-foreground));
 }
 .asset-inventory-dialog .asset-dialog-title {
-    color: #fff;
+    color: hsl(var(--primary-foreground));
     font-size: 20px;
 }
 .asset-inventory-dialog > button {
-    color: #fff;
+    color: hsl(var(--primary-foreground));
 }
 .asset-inventory-fieldset {
     display: flex;
