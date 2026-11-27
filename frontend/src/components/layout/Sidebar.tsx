@@ -61,8 +61,7 @@ export default function Sidebar() {
     .filter((g) => g.items.length > 0);
 
   const isExpanded = !collapsed || hovered;
-  const displayName = employee?.display_name?.trim() || employee?.full_name?.trim() ||
-    (employee ? formatKhmerFullName(employee) : "") || user?.user_metadata?.display_name || user?.email?.split("@")[0] || tx("Employee");
+  const displayName = (employee && formatKhmerFullName(employee)) || user?.user_metadata?.display_name || user?.email?.split("@")[0] || tx("Employee");
   const handleSignOut = async () => {
     setSigningOut(true);
     try {

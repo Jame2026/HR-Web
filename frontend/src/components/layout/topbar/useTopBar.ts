@@ -27,7 +27,7 @@ export function useTopBar() {
   // Prefer the HR employee record (source of truth) over auth session metadata,
   // which can drift (e.g. invite flow setting display_name to a role title).
   const displayName =
-    (myEmployee && (myEmployee.display_name?.trim() || myEmployee.full_name?.trim() || formatKhmerFullName(myEmployee))) ||
+    (myEmployee && formatKhmerFullName(myEmployee)) ||
     (user?.user_metadata?.display_name as string) ||
     user?.email?.split("@")[0] ||
     "HR Admin";
