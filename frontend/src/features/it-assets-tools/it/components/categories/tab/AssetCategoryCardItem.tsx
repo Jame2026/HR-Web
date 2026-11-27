@@ -38,16 +38,9 @@ export const AssetCategoryCardItem = memo(function AssetCategoryCardItem({
   return (
     <div className="asset-card bg-white border border-border flex flex-col justify-between group">
       <div>
-        {/* Card Top: Title, Optional Thumbnail & 3-dot Menu */}
+        {/* Card Top: Title & 3-dot Menu */}
         <div className="flex items-start justify-between gap-2">
           <div className="flex items-start gap-2.5 flex-1 min-w-0">
-            {card.imageUrl && (
-              <img
-                src={card.imageUrl}
-                alt={card.name}
-                className="w-8 h-8 rounded-lg object-cover border border-border shrink-0 shadow-2xs"
-              />
-            )}
             <button
               type="button"
               onClick={() => onSelectCategory(card.name)}
