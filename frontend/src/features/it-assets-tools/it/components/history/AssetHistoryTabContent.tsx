@@ -1,6 +1,5 @@
 import { useUiText } from "@/hooks/useUiText";
 import { useState, useMemo, useEffect } from "react";
-import { AssetSelect } from "../shared/AssetSelect";
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -223,18 +222,18 @@ export function AssetHistoryTabContent({ history, assets, categories }: AssetHis
                         <label htmlFor="asset-history-page-size" className="text-muted-foreground">
                             {$ui("Rows per page")}
                         </label>
-                        <AssetSelect
+                        <select
                             id="asset-history-page-size"
                             value={pageSize}
                             onChange={(event) => setPageSize(Number(event.target.value))}
-                            className="w-20"
+                            className="h-9 w-20 rounded border border-input bg-white px-2 text-sm"
                         >
                             {[10, 25, 50, 100].map((size) => (
                                 <option key={size} value={size}>
                                     {size}
                                 </option>
                             ))}
-                        </AssetSelect>
+                        </select>
                         <button
                             type="button"
                             aria-label={$ui("Previous")}
