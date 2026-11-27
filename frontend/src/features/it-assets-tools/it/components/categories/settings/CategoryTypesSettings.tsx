@@ -1,3 +1,4 @@
+import { AssetSearchClear } from '@/features/it-assets-tools/it/components/shared/AssetSearchClear';
 import { AssetSelect } from '@/features/it-assets-tools/it/components/shared/AssetSelect';
 import { useState } from "react";
 import { useUiText } from "@/hooks/useUiText";
@@ -46,8 +47,8 @@ export function CategoryTypesSettings({ types, canManage, loading, saving, error
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="relative w-full sm:max-w-xs">
             <label htmlFor="category-type-search" className="sr-only">{$ui("Search category types")}</label>
-            <input id="category-type-search" value={search} onChange={event => setSearch(event.target.value)} placeholder={$ui("Search...")} className="h-10 w-full rounded border border-input bg-white pl-3 pr-9 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" />
-            <i className="ri-search-line absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+            <input id="category-type-search" value={search} onChange={event => setSearch(event.target.value)} placeholder={$ui("Search...")} className="h-10 w-full rounded border border-input bg-white pl-3 pr-20 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" />
+            {search ? <AssetSearchClear onClear={() => { setSearch(''); }} className="absolute right-1 top-1/2 -translate-y-1/2" /> : <i className="ri-search-line absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />}
           </div>
           <div>
             <label htmlFor="category-type-filter" className="sr-only">{$ui("Filter by status")}</label>

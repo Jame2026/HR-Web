@@ -5,7 +5,7 @@ import type { AssetWorkflowRequest } from './workflowTypes';
 export function AssetRequestDetails({ row, onClose }: { row: AssetWorkflowRequest; onClose: () => void }) {
   const $ui = useUiText();
   return <Dialog open onOpenChange={open => { if (!open) onClose(); }}>
-    <DialogContent data-asset-dialog="" className="asset-inventory-dialog" aria-describedby={undefined}>
+    <DialogContent data-asset-dialog="" className="asset-inventory-dialog asset-request-details-dialog" aria-describedby={undefined}>
       <div className="asset-dialog-header"><DialogTitle className="asset-dialog-title">{$ui('Request Details')} · {row.asset_name || row.category_name}</DialogTitle></div>
       <div className="asset-dialog-body space-y-4 text-sm text-foreground"><p className="whitespace-pre-wrap">{row.reason}</p>
         <dl className="grid gap-4 sm:grid-cols-2">{[

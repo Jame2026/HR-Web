@@ -1,3 +1,4 @@
+import { AssetSearchClear } from '@/features/it-assets-tools/it/components/shared/AssetSearchClear';
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React, { memo, useState } from "react";
 import { AssetApprovalSettings } from "./AssetApprovalSettings";
@@ -117,15 +118,7 @@ export const AssetInventorySettings: React.FC<AssetInventorySettingsProps> = mem
               placeholder={$ui("Search...")}
               className="flex-1 px-3 py-1 text-xs text-foreground placeholder-slate-400 focus:outline-none bg-transparent"
             />
-            {searchQuery && (
-              <button
-                type="button"
-                onClick={() => setSearchQuery("")}
-                className="p-1 text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
-              >
-                <i className="ri-close-line text-xs" />
-              </button>
-            )}
+            {searchQuery && <AssetSearchClear onClear={() => setSearchQuery('')} />}
             <div className="bg-primary text-primary-foreground px-3 h-full flex items-center justify-center">
               <i className="ri-search-line text-xs" />
             </div>

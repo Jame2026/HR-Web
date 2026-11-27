@@ -1,3 +1,4 @@
+import { AssetSearchClear } from '@/features/it-assets-tools/it/components/shared/AssetSearchClear';
 import { AssetSelect } from '@/features/it-assets-tools/it/components/shared/AssetSelect';
 import { confirmAction } from '@/shared/components/ui/confirmation';
 import { useUiText } from "@/hooks/useUiText";
@@ -110,7 +111,7 @@ export function AssetAssignmentsTabContent({ assets, history, employees, onCreat
       </div>
       <section id="asset-assignment-panel" role="tabpanel" aria-labelledby={`asset-${tab}-tab`} className="relative min-w-0 w-full overflow-hidden rounded-lg border border-border bg-white p-4 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="relative w-full sm:max-w-xs"><label htmlFor="asset-assignment-search" className="sr-only">{$ui(tab === "Assigned" ? "Search assignments" : "Search returns")}</label><input id="asset-assignment-search" value={search} onChange={event => { setSearch(event.target.value); setSelected([]); }} placeholder={$ui("Search...")} className={`${field} pr-9`} /><i className="ri-search-line absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground" aria-hidden="true" /></div>
+          <div className="relative w-full sm:max-w-xs"><label htmlFor="asset-assignment-search" className="sr-only">{$ui(tab === "Assigned" ? "Search assignments" : "Search returns")}</label><input id="asset-assignment-search" value={search} onChange={event => { setSearch(event.target.value); setSelected([]); }} placeholder={$ui("Search...")} className={`${field} pr-20`} />{search ? <AssetSearchClear onClear={() => { setSearch(''); setSelected([]); }} className="absolute right-1 top-1/2 -translate-y-1/2" /> : <i className="ri-search-line absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />}</div>
           <div className="flex flex-wrap items-center gap-2">
             {canManage && <>
               <DropdownMenu><DropdownMenuTrigger asChild><button type="button" disabled={!selectedRecords.length || busy} className={control}>{$ui("Bulk Action")}<i className="ri-arrow-down-s-line" aria-hidden="true" /></button></DropdownMenuTrigger><DropdownMenuContent align="end">

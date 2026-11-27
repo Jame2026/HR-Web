@@ -1,3 +1,4 @@
+import { AssetSearchClear } from '@/features/it-assets-tools/it/components/shared/AssetSearchClear';
 import { AssetSelect } from '@/features/it-assets-tools/it/components/shared/AssetSelect';
 import { useState } from 'react';
 import { useUiText } from '@/hooks/useUiText';
@@ -25,7 +26,7 @@ export function AssetSelectionDialog({ assets, selectedIds, onSelect, onClose }:
       <div className="border-b border-border px-5 py-4"><DialogTitle className="text-sm font-semibold text-primary">{$ui('SELECT ASSET')}</DialogTitle></div>
       <div className="space-y-3 border-b border-border p-4">
         <div className="flex items-center justify-between gap-3">
-          <div className="relative w-full max-w-sm"><label className="sr-only" htmlFor="asset-picker-search">{$ui('Search assets')}</label><input autoFocus id="asset-picker-search" placeholder={$ui('Search...')} value={search} onChange={event => setSearch(event.target.value)} className={`${field} pr-9`} /><i className="ri-search-line absolute right-3 top-2.5 text-primary" aria-hidden="true" /></div>
+          <div className="relative w-full max-w-sm"><label className="sr-only" htmlFor="asset-picker-search">{$ui('Search assets')}</label><input autoFocus id="asset-picker-search" placeholder={$ui('Search...')} value={search} onChange={event => setSearch(event.target.value)} className={`${field} pr-20`} />{search ? <AssetSearchClear onClear={() => { setSearch(''); }} className="absolute right-1 top-1/2 -translate-y-1/2" /> : <i className="ri-search-line absolute right-3 top-2.5 text-primary" aria-hidden="true" />}</div>
           <button type="button" aria-expanded={showFilters} aria-controls="asset-picker-filters" onClick={() => setShowFilters(value => !value)} className="shrink-0 rounded-full border border-primary px-4 py-2 text-sm text-primary">{$ui('Filter')}<i className="ri-arrow-down-s-line ml-1" aria-hidden="true" /></button>
         </div>
         {showFilters && <div id="asset-picker-filters" className="grid gap-3 sm:grid-cols-2">

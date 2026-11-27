@@ -1,3 +1,4 @@
+import { AssetSearchClear } from './AssetSearchClear';
 import { Children, isValidElement, useId, useRef, useState, type ReactNode, type SelectHTMLAttributes } from 'react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/shared/components/ui/popover';
 import { useUiText } from '@/hooks/useUiText';
@@ -52,7 +53,8 @@ export function AssetSelect({ children, className = 'w-full', id, value, default
         <div className="relative border-b border-border pb-1.5"><i className="ri-search-line pointer-events-none absolute left-3 top-3 text-muted-foreground" aria-hidden="true" />
           <input aria-label={$ui('Type to search...')} placeholder={$ui('Type to search...')} value={query} onChange={event => setQuery(event.target.value)}
             onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); const first = visible.find(option => !option.disabled); if (first) choose(first); } }}
-            className="h-10 w-full rounded-lg border border-input bg-muted !pl-9 pr-3 text-sm outline-none focus:border-primary" />
+            className="h-10 w-full rounded-lg border border-input bg-muted !pl-9 pr-20 text-sm outline-none focus:border-primary" />
+          {query && <AssetSearchClear onClear={() => setQuery('')} className="absolute right-1 top-1" />}
         </div>
         <div role="listbox" aria-label={props['aria-label'] || options[0]?.label || $ui('Select an option...')} className="max-h-56 overflow-y-auto py-1">
           {visible.map((option, index) => <button key={`${option.value}-${index}`} type="button" role="option" aria-selected={selected === option.value} disabled={option.disabled} onClick={() => choose(option)}

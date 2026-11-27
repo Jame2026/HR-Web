@@ -1,3 +1,4 @@
+import { AssetSearchClear } from '@/features/it-assets-tools/it/components/shared/AssetSearchClear';
 import { AssetSelect } from '@/features/it-assets-tools/it/components/shared/AssetSelect';
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
@@ -32,9 +33,9 @@ export const AssetCategoryFilterBar = memo(function AssetCategoryFilterBar({
           aria-label={$ui("Search")}
           className="min-w-0 flex-1 px-3 py-1 text-xs text-foreground placeholder-slate-400 focus:outline-none bg-white"
         />
-        <span aria-hidden="true" className="px-2.5 text-muted-foreground flex items-center justify-center">
+        {searchQuery ? <AssetSearchClear onClear={() => setSearchQuery('')} /> : <span aria-hidden="true" className="px-2.5 text-muted-foreground flex items-center justify-center">
           <i className="ri-search-line text-xs" />
-        </span>
+        </span>}
       </div>
 
       {/* Filter Pills */}

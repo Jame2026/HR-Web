@@ -1,3 +1,4 @@
+import { AssetSearchClear } from '@/features/it-assets-tools/it/components/shared/AssetSearchClear';
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo, useState, useEffect } from "react";
 import type { AssetsFilterBarProps } from "./assetsFilterBarTypes";
@@ -65,20 +66,7 @@ export const AssetsFilterBar = memo(function AssetsFilterBar({
             aria-label={$ui("Search assets")}
             className="asset-search-input"
           />
-          {searchInput && (
-            <button
-              type="button"
-              onClick={() => {
-                setSearchInput("");
-                setAssetSearch("");
-              }}
-              className="asset-search-clear"
-              aria-label={$ui("Clear Search")}
-              title={$ui("Clear Search")}
-            >
-              <i className="ri-close-line" aria-hidden="true" />
-            </button>
-          )}
+          {searchInput && <AssetSearchClear onClear={() => { setSearchInput(''); setAssetSearch(''); }} className="asset-search-clear" />}
           <button
             type="submit"
             className="asset-search-submit"

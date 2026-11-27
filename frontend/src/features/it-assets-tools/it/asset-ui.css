@@ -190,6 +190,9 @@
 /* Inventory identification, lifecycle, timing and responsibility follow the asset record form. */
 [data-asset-dialog].asset-inventory-dialog { max-width: 860px; background: #fff; }
 .asset-inventory-dialog .asset-dialog-header { background: #193c46; border-bottom: 0; padding-block: 18px; }
+.asset-request-details-dialog .asset-dialog-header { background: hsl(var(--primary)); }
+[data-asset-dialog].asset-request-details-dialog .asset-dialog-title,
+[data-asset-dialog].asset-request-details-dialog > button { color: hsl(var(--primary-foreground)); }
 .asset-inventory-dialog .asset-dialog-title { color: #fff; font-size: 20px; }
 .asset-inventory-dialog > button { color: #fff; }
 .asset-inventory-fieldset { display: flex; flex: 1; flex-direction: column; min-height: 0; border: 0; padding: 0; margin: 0; }
@@ -311,3 +314,4 @@
   [data-asset-ui] .asset-requests-filter { width: 100%; }
   [data-asset-ui] .asset-requests-table { padding-inline: 0; }
 }
+[data-asset-ui] .asset-search .asset-search-clear { display: inline-flex; align-items: center; justify-content: center; gap: 4px; width: auto; min-width: 64px; padding-inline: 8px; }
