@@ -9506,6 +9506,7 @@ export default {
   "ui.Working Outside check-out recorded.": "Working Outside check-out recorded.",
   "ui.Category Details": "Category Details",
   "ui.No attachments": "No attachments",
+  "ui.Search departments...": "Search departments...",
   "ui.Loading approver settings timed out. Please try again.": "Loading approver settings timed out. Please try again.",
   "ui.Unable to load approver settings. Please try again.": "Unable to load approver settings. Please try again.",
   "ui.Repair Requests": "Repair Requests",

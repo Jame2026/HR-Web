@@ -1,3 +1,4 @@
+import { AssetSelect } from '@/features/it-assets-tools/it/components/shared/AssetSelect';
 import type { Dispatch, SetStateAction } from 'react';
 import { useUiText } from '@/hooks/useUiText';
 import type { AssetFormState, ITAsset, Employee } from '../../types';
@@ -19,7 +20,7 @@ export function AssetModalAdditionalFields({ assetForm, setAssetForm, employees,
                 </div>
             <div className="asset-form-row grid grid-cols-1 sm:grid-cols-[160px_1fr] items-center gap-4">
               <label htmlFor="asset-employee" className="text-xs font-medium sm:text-right pr-1">{$ui("Assigned To")}</label>
-              <select
+              <AssetSelect
                 id="asset-employee"
                 aria-label={$ui("Assigned To")}
                 value={assetForm.employee_id}
@@ -32,11 +33,11 @@ export function AssetModalAdditionalFields({ assetForm, setAssetForm, employees,
                 {editingAsset?.employee_id && !employees.some(employee => employee.id === editingAsset.employee_id) && (
                   <option value={editingAsset.employee_id}>{editingAsset.employees ? `${editingAsset.employees.last_name} ${editingAsset.employees.first_name}` : $ui("Assigned User")}</option>
                 )}
-              </select>
+              </AssetSelect>
             </div>
             <div className="asset-form-row grid grid-cols-1 sm:grid-cols-[160px_1fr] items-center gap-4">
               <label htmlFor="asset-status" className="text-xs font-medium sm:text-right pr-1">{$ui("Status")}</label>
-              <select
+              <AssetSelect
                 id="asset-status"
                 aria-label={$ui("Status")}
                 value={assetForm.status}
@@ -48,7 +49,7 @@ export function AssetModalAdditionalFields({ assetForm, setAssetForm, employees,
                 <option value="inventory">{$ui("In Stock / Ready")}</option>
                 <option value="maintenance">{$ui("Under Repair")}</option>
                 <option value="retired">{$ui("Retired / Decommissioned")}</option>
-              </select>
+              </AssetSelect>
             </div>
 
             <AssetModalAttachmentSection

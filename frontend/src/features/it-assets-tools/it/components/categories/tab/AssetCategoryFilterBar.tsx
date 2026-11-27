@@ -1,3 +1,4 @@
+import { AssetSelect } from '@/features/it-assets-tools/it/components/shared/AssetSelect';
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 
@@ -40,7 +41,7 @@ export const AssetCategoryFilterBar = memo(function AssetCategoryFilterBar({
       <div className="flex items-center gap-2">
         {/* Features Filter Pill */}
         <div className="relative">
-          <select
+          <AssetSelect
             aria-label={$ui("Features")}
             value={featureFilter}
             onChange={(e) => setFeatureFilter(e.target.value)}
@@ -52,13 +53,13 @@ export const AssetCategoryFilterBar = memo(function AssetCategoryFilterBar({
             <option value="Track Tagging">{$ui("Track Tagging")}</option>
             <option value="Allow Request">{$ui("Allow Request")}</option>
             <option value="Manage Quantity">{$ui("Manage Quantity")}</option>
-          </select>
+          </AssetSelect>
           <i className="ri-arrow-down-s-line text-muted-foreground text-xs absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
         </div>
 
         {/* Status Filter Pill */}
         <div className="relative">
-          <select
+          <AssetSelect
             aria-label={$ui("Status")}
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
@@ -67,7 +68,7 @@ export const AssetCategoryFilterBar = memo(function AssetCategoryFilterBar({
             <option value="All">{$ui("Status")}</option>
             <option value="Active">{$ui("Active")}</option>
             <option value="Inactive">{$ui("Inactive")}</option>
-          </select>
+          </AssetSelect>
           <i className="ri-arrow-down-s-line text-muted-foreground text-xs absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
         </div>
       </div>

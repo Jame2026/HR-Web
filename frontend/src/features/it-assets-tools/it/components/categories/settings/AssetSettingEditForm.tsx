@@ -1,3 +1,4 @@
+import { AssetSelect } from '@/features/it-assets-tools/it/components/shared/AssetSelect';
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import type { AssetCategoryCardConfig } from "../../../constants";
@@ -103,7 +104,7 @@ export const AssetSettingEditForm = memo(function AssetSettingEditForm({
                     className="w-full px-3 py-1.5 text-xs text-foreground placeholder-slate-400 focus:outline-none"
                   />
                 </div>
-                <select
+                <AssetSelect
                   aria-label={$ui("Tag")}
                   value={formData.tagSegment}
                   onChange={(e) => setFormData((p) => ({ ...p, tagSegment: e.target.value as AssetSettingData["tagSegment"] }))}
@@ -111,7 +112,7 @@ export const AssetSettingEditForm = memo(function AssetSettingEditForm({
                 >
                   <option value="Tag">{$ui("Tag")}</option>
                   <option value="None">{$ui("None")}</option>
-                </select>
+                </AssetSelect>
                 <span className="px-2 text-muted-foreground font-medium select-none">-</span>
                 <div className="w-20 sm:w-28 shrink-0 border-l border-border">
                   <input

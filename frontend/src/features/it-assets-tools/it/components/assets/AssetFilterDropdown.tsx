@@ -1,3 +1,4 @@
+import { AssetSelect } from '@/features/it-assets-tools/it/components/shared/AssetSelect';
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo, useState, useRef, useEffect } from "react";
 import type { Branch } from "../../types";
@@ -86,7 +87,7 @@ export const AssetFilterDropdown = memo(function AssetFilterDropdown({
           {/* Category Filter */}
           <div>
             <label className="block text-[11px] font-medium text-foreground mb-1">{$ui("Asset Category")}</label>
-            <select
+            <AssetSelect
               value={assetTypeFilter}
               onChange={(e) => setAssetTypeFilter(e.target.value)}
               className="w-full px-2.5 py-1.5 rounded-md border border-border bg-muted text-xs font-medium text-foreground focus:bg-white focus:outline-none focus:border-primary"
@@ -97,13 +98,13 @@ export const AssetFilterDropdown = memo(function AssetFilterDropdown({
                   {cat}
                 </option>
               ))}
-            </select>
+            </AssetSelect>
           </div>
 
           {/* Status Filter */}
           <div>
             <label className="block text-[11px] font-medium text-foreground mb-1">{$ui("Status")}</label>
-            <select
+            <AssetSelect
               value={assetStatusFilter}
               onChange={(e) => setAssetStatusFilter(e.target.value)}
               className="w-full px-2.5 py-1.5 rounded-md border border-border bg-muted text-xs font-medium text-foreground focus:bg-white focus:outline-none focus:border-primary"
@@ -113,14 +114,14 @@ export const AssetFilterDropdown = memo(function AssetFilterDropdown({
               <option value="inventory">{$ui("In Stock / Ready")}</option>
               <option value="maintenance">{$ui("Under Repair")}</option>
               <option value="retired">{$ui("Retired")}</option>
-            </select>
+            </AssetSelect>
           </div>
 
           {/* Condition Filter */}
           {setAssetConditionFilter && (
             <div>
               <label className="block text-[11px] font-medium text-foreground mb-1">{$ui("Condition")}</label>
-              <select
+              <AssetSelect
                 value={assetConditionFilter}
                 onChange={(e) => setAssetConditionFilter(e.target.value)}
                 className="w-full px-2.5 py-1.5 rounded-md border border-border bg-muted text-xs font-medium text-foreground focus:bg-white focus:outline-none focus:border-primary"
@@ -131,7 +132,7 @@ export const AssetFilterDropdown = memo(function AssetFilterDropdown({
                     {cond}
                   </option>
                 ))}
-              </select>
+              </AssetSelect>
             </div>
           )}
 
@@ -139,7 +140,7 @@ export const AssetFilterDropdown = memo(function AssetFilterDropdown({
           {branches.length > 0 && (
             <div>
               <label className="block text-[11px] font-medium text-foreground mb-1">{$ui("Work Site / Branch")}</label>
-              <select
+              <AssetSelect
                 value={assetBranchFilter}
                 onChange={(e) => setAssetBranchFilter(e.target.value)}
                 className="w-full px-2.5 py-1.5 rounded-md border border-border bg-muted text-xs font-medium text-foreground focus:bg-white focus:outline-none focus:border-primary"
@@ -150,7 +151,7 @@ export const AssetFilterDropdown = memo(function AssetFilterDropdown({
                     {b.name}
                   </option>
                 ))}
-              </select>
+              </AssetSelect>
             </div>
           )}
         </div>

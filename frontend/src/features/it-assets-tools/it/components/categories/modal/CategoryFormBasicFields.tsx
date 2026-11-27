@@ -1,3 +1,4 @@
+import { AssetSelect } from '@/features/it-assets-tools/it/components/shared/AssetSelect';
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import { type AssetCategoryType, type AssetCategoryFormData } from "../types";
@@ -42,7 +43,7 @@ export const CategoryFormBasicFields = memo(function CategoryFormBasicFields({
         <label htmlFor="asset-category-type" className="text-xs font-medium text-foreground sm:text-right pr-1 pt-1.5">{$ui("Type")}<span aria-hidden="true" className="text-red-500">*</span>
         </label>
         <div className="w-full space-y-2">
-          <select id="asset-category-type"
+          <AssetSelect id="asset-category-type"
             required
             disabled={loading}
             value={formData.type}
@@ -52,7 +53,7 @@ export const CategoryFormBasicFields = memo(function CategoryFormBasicFields({
             <option value="">{$ui("Select")}</option>
             {existingType && !activeTypes.some(type => type.name === existingType) && <option value={existingType} disabled>{existingType}</option>}
             {activeTypes.map(type => <option key={type.id} value={type.name}>{type.name}</option>)}
-          </select>
+          </AssetSelect>
           {!loading && activeTypes.length === 0 && <p className="text-xs text-muted-foreground">{$ui("No active category types. Add one under Category → Setting.")}</p>}
         </div>
       </div>

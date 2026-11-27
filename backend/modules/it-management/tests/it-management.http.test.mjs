@@ -801,6 +801,14 @@ describe.each(['/api', '/api/v1'])('%s asset purchase and repair approval flow',
     store.tables.system_settings.push({ key: `it_asset_categories:${branchId}`, value: JSON.stringify({ version: randomUUID(), categories: [{ id: 'equipment', name: 'Equipment', subType: 'Hardware', trackingBadges: [], keywords: [], manageQuantity: true, allowRequest: true, trackSerialNumber: false, trackWarranty: false, trackTagging: false }] }) });
     store.tables.it_asset_approval_settings.push({ branch_id: branchId, bu_user_id: bu.id, finance_user_id: finance.id, approval_mode: 'AND', revision: randomUUID(), updated_by: employeeId });
   });
+  test('authorized accounts can request purchases without an employee profile or optional request fields', async () => {
+    const requester = await actor('Asset Manager', 'line_manager', ['it_management']);
+    store.tables.user_role_assignments.find(item => item.user_id === requester.id).app_roles.is_admin = true;
+    store.tables.employees = store.tables.employees.filter(employee => employee.id !== requester.id);
+    const response = await call('post', '/requests', purchase({ required_date: null, requested_for: null, attachments: [] }), requester.token).expect(201);
+    expect(response.body.data).toMatchObject({ employee_id: null, created_by: requester.id, created_by_name: requester.email, required_date: null, requested_for: null, attachments: [] });
+    expect(store.tables.it_asset_requests[0].employee_id).toBeNull();
+  });
   test('purchase details are validated, persisted and remain visible to both approvers', async () => {
     for (const input of [purchase({ asset_name: undefined }), purchase({ specifications: undefined }), purchase({ asset_name: '  ' }), purchase({ specifications: '  ' }), purchase({ vendor_supplier: 'x'.repeat(256) })]) {
       await call('post', '/requests', input).expect(400);

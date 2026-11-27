@@ -1,3 +1,4 @@
+import { AssetSelect } from '@/features/it-assets-tools/it/components/shared/AssetSelect';
 import { useUiText } from "@/hooks/useUiText";
 import { Popover, PopoverContent, PopoverTrigger } from "@/shared/components/ui/popover";
 import { historyActionLabel, type AssetHistoryRow, type HistoryFilters, type HistorySearchField } from "./assetHistoryRows";
@@ -26,9 +27,9 @@ export function AssetHistoryToolbar({ searchField, onSearchField, searchInput, o
     <div className="flex flex-wrap items-center justify-between gap-3">
       <form onSubmit={event => { event.preventDefault(); onSearch(); }} className="relative flex min-w-0 w-full items-center overflow-hidden rounded border border-input bg-white focus-within:border-primary sm:max-w-md">
         <label htmlFor="history-search-field" className="sr-only">{$ui("Search by")}</label>
-        <select id="history-search-field" value={searchField} onChange={event => onSearchField(event.target.value as HistorySearchField)} className="min-w-0 max-w-[45%] shrink-0 border-r border-input bg-muted px-2 text-xs focus:outline-none">
+        <AssetSelect id="history-search-field" value={searchField} onChange={event => onSearchField(event.target.value as HistorySearchField)} className="min-w-0 max-w-[45%] shrink-0 border-r border-input bg-muted px-2 text-xs focus:outline-none">
           {SEARCH_FIELDS.map(([value, label]) => <option key={value} value={value}>{$ui(label)}</option>)}
-        </select>
+        </AssetSelect>
         <label htmlFor="history-search" className="sr-only">{$ui("Search history")}</label>
         <input id="history-search" value={searchInput} onChange={event => onSearchInput(event.target.value)} placeholder={$ui("Search...")} className="min-w-0 flex-1 bg-white px-3 text-sm focus:outline-none" />
         <button type="submit" aria-label={$ui("Search history")} className="flex min-h-10 w-11 shrink-0 items-center justify-center bg-primary text-primary-foreground hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"><i className="ri-search-line" aria-hidden="true" /></button>
@@ -47,10 +48,10 @@ export function AssetHistoryToolbar({ searchField, onSearchField, searchInput, o
         </button></PopoverTrigger><PopoverContent align="end" className="max-w-[calc(100vw-32px)] space-y-3">
           {([['action', 'Activity'], ['category', 'Category'], ['condition', 'Condition'], ['site', 'Site']] as const).map(([key, label]) => <div key={key}>
             <label htmlFor={`history-filter-${key}`} className="mb-1 block text-xs">{$ui(label)}</label>
-            <select id={`history-filter-${key}`} value={filters[key]} onChange={event => onFilters({ [key]: event.target.value })} className={fieldClass}>
+            <AssetSelect id={`history-filter-${key}`} value={filters[key]} onChange={event => onFilters({ [key]: event.target.value })} className={fieldClass}>
               <option value="all">{$ui("All")}</option>
               {[...new Set(rows.map(row => row[key]).filter(Boolean))].sort().map(value => <option key={value} value={value}>{key === "action" ? $ui(historyActionLabel(value)) : value}</option>)}
-            </select>
+            </AssetSelect>
           </div>)}
           <button type="button" onClick={onClearFilters} className="text-xs text-primary">{$ui("Clear Filters")}</button>
         </PopoverContent></Popover>

@@ -1,3 +1,4 @@
+import { AssetSelect } from '@/features/it-assets-tools/it/components/shared/AssetSelect';
 import { useState } from "react";
 import { useUiText } from "@/hooks/useUiText";
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from "@/shared/components/ui/dropdown-menu";
@@ -50,11 +51,11 @@ export function CategoryTypesSettings({ types, canManage, loading, saving, error
           </div>
           <div>
             <label htmlFor="category-type-filter" className="sr-only">{$ui("Filter by status")}</label>
-            <select id="category-type-filter" value={status} onChange={event => setStatus(event.target.value)} className="h-9 rounded-full border border-primary/30 bg-white px-3 text-xs text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            <AssetSelect id="category-type-filter" value={status} onChange={event => setStatus(event.target.value)} className="h-9 rounded-full border border-primary/30 bg-white px-3 text-xs text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
               <option value="all">{$ui("All Statuses")}</option>
               <option value="Active">{$ui("Active")}</option>
               <option value="Inactive">{$ui("Inactive")}</option>
-            </select>
+            </AssetSelect>
           </div>
         </div>
         {loading && <p role="status" className="text-xs text-muted-foreground">{$ui("Loading...")}</p>}

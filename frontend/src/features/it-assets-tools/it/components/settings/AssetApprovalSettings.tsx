@@ -1,3 +1,4 @@
+import { AssetSelect } from '@/features/it-assets-tools/it/components/shared/AssetSelect';
 import { useEffect, useState } from 'react';
 import { api } from '@/shared/lib/apiClient';
 import { useUiText } from '@/hooks/useUiText';
@@ -44,7 +45,7 @@ export function AssetApprovalSettings({ branchId, onSaved }: { branchId: string;
     {error && <p role="alert" className="text-sm text-destructive">{$ui(error)}{!data && !loading && <button type="button" onClick={() => setReload(value => value + 1)} className="ml-3 underline">{$ui('Retry')}</button>}</p>}
     {loading ? <p role="status" className="text-sm">{$ui('Loading...')}</p> : !data ? null : data.canConfigure ? <form onSubmit={save} className="grid items-start gap-3 sm:grid-cols-[minmax(0,1fr)_100px_minmax(0,1fr)]">
       {approver('BU Approver', 'asset-bu-approver', bu, setBu, 'Search BU approvers...')}
-      <div className="space-y-1 text-sm"><label htmlFor="asset-approval-mode">{$ui('Rule')} <span className="text-destructive" aria-hidden="true">*</span></label><select id="asset-approval-mode" aria-label={$ui('Approval rule')} value={mode} disabled={saving} onChange={event => setMode(event.target.value as 'AND' | 'OR')} className="min-h-10 w-full rounded border border-input bg-white px-2 text-sm"><option value="AND">AND</option><option value="OR">OR</option></select></div>
+      <div className="space-y-1 text-sm"><label htmlFor="asset-approval-mode">{$ui('Rule')} <span className="text-destructive" aria-hidden="true">*</span></label><AssetSelect id="asset-approval-mode" aria-label={$ui('Approval rule')} value={mode} disabled={saving} onChange={event => setMode(event.target.value as 'AND' | 'OR')} className="min-h-10 w-full rounded border border-input bg-white px-2 text-sm"><option value="AND">AND</option><option value="OR">OR</option></AssetSelect></div>
       {approver('Finance Approver', 'asset-finance-approver', finance, setFinance, 'Search Finance approvers...')}
       <p className="text-sm text-muted-foreground sm:col-span-3">{$ui(mode === 'AND' ? 'Both must approve: BU first, then Finance.' : 'Either may approve. One rejection keeps the request pending for the other approver; both rejections reject the request.')}</p>
       <button disabled={saving || !bu || !finance || bu === finance} type="submit" className="w-fit rounded bg-primary px-4 py-2 text-sm text-white disabled:opacity-50">{$ui(saving ? 'Saving...' : 'Save Approvers')}</button>

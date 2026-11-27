@@ -207,7 +207,7 @@
 .asset-inventory-unit input, .asset-inventory-location select { flex: 1; min-width: 0; }
 .asset-inventory-unit > span { padding-left: 8px; color: #64748b; font-size: 13px; }
 [data-asset-dialog] .asset-inventory-unit > select { width: 76px; flex-shrink: 0; margin-right: 6px; padding-inline: 8px; }
-.asset-inventory-location button { width: 32px; height: 40px; flex-shrink: 0; color: #64748b; }
+.asset-inventory-location > button { width: 32px; height: 40px; flex-shrink: 0; color: #64748b; }
 .asset-inventory-hint { margin-top: 8px; font-size: 12px; color: #64748b; }
 @media (max-width: 639px) {
   .asset-inventory-grid, .asset-inventory-grid.asset-inventory-thirds, .asset-inventory-grid.asset-inventory-halves { grid-template-columns: minmax(0, 1fr); }
@@ -273,3 +273,11 @@
   [data-asset-ui] .asset-search .asset-search-input { font-size: 16px; }
   [data-asset-ui] .asset-search-clear { width: 44px; }
 }
+
+/* Searchable dropdowns retain a native control only for form validation. */
+.asset-select-native { position: absolute !important; width: 1px !important; height: 1px !important; padding: 0 !important; margin: -1px !important; overflow: hidden !important; clip-path: inset(50%) !important; white-space: nowrap !important; border: 0 !important; opacity: 0 !important; pointer-events: none !important; }
+[data-asset-ui] .asset-select-trigger:focus, [data-asset-dialog] .asset-select-trigger:focus,
+.asset-select-trigger[data-state=open] { outline: none; box-shadow: none; border-color: hsl(var(--primary)); }
+.asset-inventory-location > [data-asset-select] { flex: 1; }
+[data-asset-dialog] .asset-inventory-unit > [data-asset-select] { width: 86px; flex-shrink: 0; margin-right: 6px; }
+[data-asset-select-menu] { max-height: var(--radix-popover-content-available-height); overflow-y: auto; }

@@ -1,3 +1,4 @@
+import { AssetSelect } from '@/features/it-assets-tools/it/components/shared/AssetSelect';
 import { useState } from "react";
 import { useUiText } from "@/hooks/useUiText";
 import { Dialog, DialogContent, DialogTitle } from "@/shared/components/ui/dialog";
@@ -39,10 +40,10 @@ export function CategoryTypeModal({ item, readOnly, saving, onSave, onClose }: C
             </div>
             <div>
               <label htmlFor="category-type-status" className="mb-1 block text-xs font-medium">{$ui("Status")}</label>
-              <select id="category-type-status" value={status} onChange={event => setStatus(event.target.value as AssetCategoryType["status"])} disabled={readOnly || saving} className={fieldClass}>
+              <AssetSelect id="category-type-status" value={status} onChange={event => setStatus(event.target.value as AssetCategoryType["status"])} disabled={readOnly || saving} className={fieldClass}>
                 <option value="Active">{$ui("Active")}</option>
                 <option value="Inactive">{$ui("Inactive")}</option>
-              </select>
+              </AssetSelect>
             </div>
           </div>
           <div className="asset-dialog-footer">

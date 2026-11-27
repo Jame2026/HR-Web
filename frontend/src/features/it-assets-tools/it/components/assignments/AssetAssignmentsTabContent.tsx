@@ -1,3 +1,4 @@
+import { AssetSelect } from '@/features/it-assets-tools/it/components/shared/AssetSelect';
 import { confirmAction } from '@/shared/components/ui/confirmation';
 import { useUiText } from "@/hooks/useUiText";
 import { useMemo, useRef, useState } from "react";
@@ -125,8 +126,8 @@ export function AssetAssignmentsTabContent({ assets, history, employees, onCreat
               <button type="button" onClick={() => { setFrom(""); setTo(""); setSelected([]); }} className="text-xs text-primary">{$ui("Clear")}</button>
             </PopoverContent></Popover>
             <Popover><PopoverTrigger asChild><button type="button" className={control}>{$ui("Filter")}<i className="ri-arrow-down-s-line" aria-hidden="true" /></button></PopoverTrigger><PopoverContent align="end" className="max-w-[calc(100vw-32px)] space-y-3">
-              <div><label htmlFor="record-status-filter" className="mb-1 block text-xs">{$ui("Status")}</label><select id="record-status-filter" value={status} onChange={event => { setStatus(event.target.value); setSelected([]); }} className={field}><option value="all">{$ui("All Statuses")}</option>{(tab === "Assigned" ? ["Assigned", "Full Return", "Unknown"] : ["Returned"]).map(value => <option key={value} value={value}>{$ui(value)}</option>)}</select></div>
-              <div><label htmlFor="record-employee-filter" className="mb-1 block text-xs">{$ui("Employee Name")}</label><select id="record-employee-filter" value={employeeFilter} onChange={event => { setEmployeeFilter(event.target.value); setSelected([]); }} className={field}><option value="all">{$ui("All Employees")}</option>{filterEmployees.map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select></div>
+              <div><label htmlFor="record-status-filter" className="mb-1 block text-xs">{$ui("Status")}</label><AssetSelect id="record-status-filter" value={status} onChange={event => { setStatus(event.target.value); setSelected([]); }} className={field}><option value="all">{$ui("All Statuses")}</option>{(tab === "Assigned" ? ["Assigned", "Full Return", "Unknown"] : ["Returned"]).map(value => <option key={value} value={value}>{$ui(value)}</option>)}</AssetSelect></div>
+              <div><label htmlFor="record-employee-filter" className="mb-1 block text-xs">{$ui("Employee Name")}</label><AssetSelect id="record-employee-filter" value={employeeFilter} onChange={event => { setEmployeeFilter(event.target.value); setSelected([]); }} className={field}><option value="all">{$ui("All Employees")}</option>{filterEmployees.map(([id, name]) => <option key={id} value={id}>{name}</option>)}</AssetSelect></div>
             </PopoverContent></Popover>
           </div>
         </div>

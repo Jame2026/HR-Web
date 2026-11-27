@@ -1,3 +1,5 @@
+import { AssetSelect } from '@/features/it-assets-tools/it/components/shared/AssetSelect';
+import { SearchableSelect } from '@/components/SearchableSelect';
 import { useEffect, useRef, useState } from 'react';
 import { api } from '@/shared/lib/apiClient';
 import { useUiText } from '@/hooks/useUiText';
@@ -86,10 +88,10 @@ export function AssetWorkflowForm({ kind, branchId, assets, branches = [], asset
       {!loading && !error && !configured && <p role="alert" className="mb-3 text-sm text-destructive">{$ui('Configure BU and Finance approvers for this business unit before submitting.')}</p>}
       {context.requester && <p className="mb-3 text-sm">{$ui('Requested By')}: {context.requester}</p>}
       <fieldset disabled={loading || saving || uploading} className="asset-inventory-fieldset">
-        {kind === 'repair' && <label className="mb-4 block space-y-1 text-sm">{required('Asset to repair')}<select aria-label={$ui('Asset to repair')} required value={selectedAsset} onChange={event => {
+        {kind === 'repair' && <label className="mb-4 block space-y-1 text-sm">{required('Asset to repair')}<AssetSelect aria-label={$ui('Asset to repair')} required value={selectedAsset} onChange={event => {
           setAsset(event.target.value); const asset = assets.find(item => item.id === event.target.value && item.branch_id === branchId);
           setForm(asset ? requestFormForAsset(asset, branchId) : { ...INITIAL_ASSET_FORM, branch_id: branchId, purchase_date: '', price: '' });
-        }} className={field}><option value="">{$ui('Select asset')}</option>{assets.filter(asset => asset.branch_id === branchId && !['retired', 'maintenance'].includes(asset.status)).map(asset => <option key={asset.id} value={asset.id}>{asset.name} · {asset.asset_tag || asset.serial_number || asset.id}</option>)}</select></label>}
+        }} className={field}><option value="">{$ui('Select asset')}</option>{assets.filter(asset => asset.branch_id === branchId && !['retired', 'maintenance'].includes(asset.status)).map(asset => <option key={asset.id} value={asset.id}>{asset.name} · {asset.asset_tag || asset.serial_number || asset.id}</option>)}</AssetSelect></label>}
         {kind === 'purchase' && !loading && !error && !categories.length && <p role="status" className="mb-3 text-sm text-muted-foreground">{$ui('No categories are enabled for purchase requests. Open the Category tab, edit a category, enable Allow Request, then reopen this form.')}</p>}
         <AssetModalFormFields categories={categories} assetForm={form} setAssetForm={setForm}
           branches={branchOptions} branchLocked={kind === 'repair'} mode={kind}
@@ -101,13 +103,20 @@ export function AssetWorkflowForm({ kind, branchId, assets, branches = [], asset
           handlePhotoSelect={event => void upload(event.target.files?.[0], true)} handleRemovePhoto={() => setForm(previous => ({ ...previous, photo_url: null, attachments: (previous.attachments || []).filter(item => item.url !== previous.photo_url) }))} />
         <section className="mt-4 space-y-3 border-t border-border pt-4">
           <h3 className="text-sm font-medium">{$ui('Request Details')}</h3>
-          {kind === 'purchase' && <label className="block space-y-1 text-sm"><span>{$ui('Department')}</span><select aria-label={$ui('Department')} value={requestedFor} onChange={event => setRequestedFor(event.target.value)} className={field}>
-            <option value="">{$ui(loading ? 'Loading departments...' : 'Select department...')}</option>
-            {departments.map(department => <option key={department.id} value={department.name}>{department.name}</option>)}
-          </select>{!loading && !departments.length && <span className="block text-xs text-muted-foreground">{$ui('No departments found.')}</span>}</label>}
+          <div className="grid gap-3 sm:grid-cols-2">
+            {kind === 'purchase' && <div className="min-w-0 space-y-1 text-sm">
+              <label htmlFor="request-department">{$ui('Department')}</label>
+              <SearchableSelect id="request-department" value={requestedFor} onChange={setRequestedFor} showClear
+                disabled={loading || saving || uploading} placeholder={$ui('Select department...')}
+                searchPlaceholder={$ui('Search departments...')} buttonClassName="min-h-10 !text-sm"
+                options={departments.map(department => ({ value: department.name, label: department.name }))} />
+              {!loading && !departments.length && <span className="block text-xs text-muted-foreground">{$ui('No departments found.')}</span>}
+            </div>}
+            <label className="block space-y-1 text-sm"><span>{$ui(kind === 'repair' ? 'Required Completion Date' : 'Required Date')}</span><input aria-label={$ui('Required Date')} type="date" value={date} onChange={event => setDate(event.target.value)} className={field} /></label>
+          </div>
           <label className="block space-y-1 text-sm">{required(kind === 'repair' ? 'Problem / Repair Reason' : 'Purchase Reason')}<textarea aria-label={$ui('Request reason')} required maxLength={2000} rows={3} value={reason} onChange={event => setReason(event.target.value)} className={field} /></label>
           {kind === 'repair' && <><label className="block space-y-1 text-sm"><span>{$ui('Repair Work / Parts Needed')}</span><textarea aria-label={$ui('Repair Work / Parts Needed')} maxLength={2000} rows={2} value={repairWork} onChange={event => setRepairWork(event.target.value)} className={field} /></label><label className="block space-y-1 text-sm"><span>{$ui('Accessories Sent for Repair')}</span><input aria-label={$ui('Accessories Sent for Repair')} maxLength={1000} value={repairAccessories} onChange={event => setRepairAccessories(event.target.value)} className={field} /></label></>}
-          <label className="block space-y-1 text-sm"><span>{$ui(kind === 'repair' ? 'Required Completion Date' : 'Required Date')}</span><input aria-label={$ui('Required Date')} type="date" value={date} onChange={event => setDate(event.target.value)} className={field} /></label>
+
           <p className="text-sm font-medium">{$ui('Estimated Total Cost')}: {form.price_currency} {(Math.round(Number(form.price || 0) * quantity * 100) / 100).toFixed(2)}</p>
           <RequestAttachments attachments={form.attachments || []} disabled={loading || saving || uploading} uploading={uploading} progress={uploadProgress}
             onUpload={file => upload(file)} onRemove={index => setForm(previous => ({ ...previous,

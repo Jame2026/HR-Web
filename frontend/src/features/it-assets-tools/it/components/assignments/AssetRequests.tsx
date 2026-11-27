@@ -1,3 +1,4 @@
+import { AssetSelect } from '@/features/it-assets-tools/it/components/shared/AssetSelect';
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { api } from '@/shared/lib/apiClient';
@@ -36,7 +37,7 @@ export function AssetRequests({ branchId, management = false, onChanged, assets 
         <button type="button" disabled={loading} onClick={() => setRevision(value => value + 1)} className="text-sm text-primary">{$ui('Refresh')}</button>
       </div></div>
       <p className="text-sm text-muted-foreground">{$ui('HR submits → Approval under the configured AND / OR rule → Purchase / Repair → Receipt / Completion')}</p>
-      <label className="flex w-fit items-center gap-2 text-sm">{$ui('Status')}<select aria-label={$ui('Request status filter')} value={filter} onChange={event => setFilter(event.target.value)} className="rounded border border-input bg-white px-3 py-2"><option value="all">{$ui('All statuses')}</option>{['pending_either','pending_bu','pending_finance','approved','purchased','received','in_repair','completed','rejected','cancelled'].map(status => <option key={status} value={status}>{$ui(statusLabel(status))}</option>)}</select></label>
+      <label className="flex w-fit items-center gap-2 text-sm">{$ui('Status')}<AssetSelect aria-label={$ui('Request status filter')} value={filter} onChange={event => setFilter(event.target.value)} className="rounded border border-input bg-white px-3 py-2"><option value="all">{$ui('All statuses')}</option>{['pending_either','pending_bu','pending_finance','approved','purchased','received','in_repair','completed','rejected','cancelled'].map(status => <option key={status} value={status}>{$ui(statusLabel(status))}</option>)}</AssetSelect></label>
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
       {loading ? <p role="status">{$ui('Loading...')}</p> : <div className="overflow-x-auto"><table className="w-full text-left text-sm"><thead><tr>{['Request', 'Requested By', 'Quantity', 'Budget', 'Status', 'Actions'].map(label => <th key={label} className="p-3">{$ui(label)}</th>)}</tr></thead><tbody>{visible.map(row => <tr id={`asset-request-${row.id}`} key={row.id} className="border-t border-border"><td className="p-3"><button type="button" onClick={() => setDetail(detailId === row.id ? null : row.id)} className="text-left text-primary">{$ui(row.kind === 'repair' ? 'Repair' : row.kind === 'purchase' ? 'Purchase' : 'Legacy stock request')} · {row.asset_name || row.category_name}</button>{detailId === row.id && <div className="mt-3 min-w-64 space-y-3 rounded border border-border p-3 text-sm text-foreground"><p className="whitespace-pre-wrap">{row.reason}</p>
         <dl className="space-y-2">{[

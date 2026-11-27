@@ -1,3 +1,4 @@
+import { AssetSelect } from '@/features/it-assets-tools/it/components/shared/AssetSelect';
 import { useState } from 'react';
 import { useUiText } from '@/hooks/useUiText';
 import { Dialog, DialogContent, DialogTitle } from '@/shared/components/ui/dialog';
@@ -28,8 +29,8 @@ export function AssetSelectionDialog({ assets, selectedIds, onSelect, onClose }:
           <button type="button" aria-expanded={showFilters} aria-controls="asset-picker-filters" onClick={() => setShowFilters(value => !value)} className="shrink-0 rounded-full border border-primary px-4 py-2 text-sm text-primary">{$ui('Filter')}<i className="ri-arrow-down-s-line ml-1" aria-hidden="true" /></button>
         </div>
         {showFilters && <div id="asset-picker-filters" className="grid gap-3 sm:grid-cols-2">
-          <div><label htmlFor="asset-picker-category" className="mb-1 block text-xs text-muted-foreground">{$ui('Category')}</label><select id="asset-picker-category" value={category} onChange={event => setCategory(event.target.value)} className={field}><option value="">{$ui('All Categories')}</option>{[...new Set(assets.map(asset => asset.category).filter(Boolean))].sort().map(value => <option key={value} value={value}>{value}</option>)}</select></div>
-          <div><label htmlFor="asset-picker-site" className="mb-1 block text-xs text-muted-foreground">{$ui('Asset Site')}</label><select id="asset-picker-site" value={site} onChange={event => setSite(event.target.value)} className={field}><option value="">{$ui('All Sites')}</option>{[...new Set(assets.map(asset => asset.site).filter(Boolean))].sort().map(value => <option key={value} value={value!}>{value}</option>)}</select></div>
+          <div><label htmlFor="asset-picker-category" className="mb-1 block text-xs text-muted-foreground">{$ui('Category')}</label><AssetSelect id="asset-picker-category" value={category} onChange={event => setCategory(event.target.value)} className={field}><option value="">{$ui('All Categories')}</option>{[...new Set(assets.map(asset => asset.category).filter(Boolean))].sort().map(value => <option key={value} value={value}>{value}</option>)}</AssetSelect></div>
+          <div><label htmlFor="asset-picker-site" className="mb-1 block text-xs text-muted-foreground">{$ui('Asset Site')}</label><AssetSelect id="asset-picker-site" value={site} onChange={event => setSite(event.target.value)} className={field}><option value="">{$ui('All Sites')}</option>{[...new Set(assets.map(asset => asset.site).filter(Boolean))].sort().map(value => <option key={value} value={value!}>{value}</option>)}</AssetSelect></div>
         </div>}
       </div>
       <div className="min-h-40 overflow-auto">

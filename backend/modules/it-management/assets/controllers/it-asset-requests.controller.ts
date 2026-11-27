@@ -16,7 +16,7 @@ type Tx = Prisma.TransactionClient;
 type Status = 'pending_either' | 'pending_bu' | 'pending_finance' | 'approved' | 'purchased' | 'received' | 'in_repair' | 'completed' | 'rejected' | 'cancelled';
 interface History { action: string; actor_id: string; actor_name: string; at: string; remark: string }
 export interface AssetWorkflowRequest {
-  id: string; kind: 'purchase' | 'repair'; branch_id: string; employee_id: string; created_by: string; created_by_name: string;
+  id: string; kind: 'purchase' | 'repair'; branch_id: string; employee_id: string | null; created_by: string; created_by_name: string;
   category_id: string; category_name: string; asset_id?: string; asset_name?: string; asset_tag?: string | null;
   repair_work?: string | null; repair_accessories?: string | null; asset_description?: string | null; asset_warranty_to?: string | null;
   asset_details?: z.infer<typeof assetDetailsSchema>;
@@ -124,7 +124,6 @@ export async function assetRequests(req: Request, res: Response, next: NextFunct
     if (!canAccessRecord(access, { branchId: input.branch_id }, { allowOwn: false })) throw new ForbiddenError();
     const data = await prisma.$transaction(async tx => {
       const employee = req.user?.employeeId ? await tx.employees.findFirst({ where: { id: req.user.employeeId, deleted_at: null, status: 'active' } }) : null;
-      if (!employee) throw new ForbiddenError('An active linked employee profile is required to submit requests');
       const branch = await tx.branches.findFirst({ where: { id: input.branch_id, deleted_at: null, status: 'active' } });
       if (!branch) throw new ValidationError('Select an active business unit');
       const config = await tx.it_asset_approval_settings.findUnique({ where: { branch_id: input.branch_id } });
@@ -161,8 +160,8 @@ export async function assetRequests(req: Request, res: Response, next: NextFunct
       if (input.asset_details && (input.asset_details.category !== category.name || (input.asset_details.type || '') !== (category.subType || ''))) throw new ValidationError('Asset details must match the selected category and type');
       if (input.quantity > 1 && !categoryFlag(category, 'manageQuantity', 'Manage Quantity')) throw new ValidationError('Request one unit for this category');
       const row: AssetWorkflowRequest = {
-        id: randomUUID(), kind: input.kind, branch_id: input.branch_id, employee_id: employee.id, created_by: req.user!.id,
-        created_by_name: `${employee.last_name} ${employee.first_name}`, category_id: category.id, category_name: category.name,
+        id: randomUUID(), kind: input.kind, branch_id: input.branch_id, employee_id: employee?.id || null, created_by: req.user!.id,
+        created_by_name: employee ? `${employee.last_name} ${employee.first_name}` : req.user?.email || req.user!.id, category_id: category.id, category_name: category.name,
         ...assetDetails,
         ...(input.kind === 'repair' ? { repair_work: input.repair_work || null, repair_accessories: input.repair_accessories || null } : {}),
         ...(input.kind === 'purchase' ? { asset_name: input.asset_name, specifications: input.specifications, requested_for: input.requested_for || null, ...(input.asset_details ? { asset_details: input.asset_details } : {}) } : {}),

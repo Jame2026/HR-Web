@@ -10,7 +10,7 @@ function load(relative) {
   const source = readFileSync(new URL(relative, import.meta.url), 'utf8');
   const code = ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX } }).outputText;
   const exports = {};
-  new Function('exports', 'require', code)(exports, name => name === '@/hooks/useUiText' ? { useUiText: () => text => text } : name.startsWith('.') ? load(new URL(name + '.ts', new URL(relative, import.meta.url)).href) : require(name));
+  new Function('exports', 'require', code)(exports, name => name === '@/features/it-assets-tools/it/components/shared/AssetSelect' ? { AssetSelect: 'select' } : name === '@/hooks/useUiText' ? { useUiText: () => text => text } : name.startsWith('.') ? load(new URL(name + '.ts', new URL(relative, import.meta.url)).href) : require(name));
   return exports;
 }
 const { AssetModalFormFields } = load('../src/features/it-assets-tools/it/components/modals/AssetModalFormFields.tsx');
