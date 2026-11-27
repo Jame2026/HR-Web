@@ -176,7 +176,7 @@ export const AssetModal = memo(function AssetModal({
             <DialogContent data-asset-dialog="" className="asset-inventory-dialog" aria-describedby={undefined}>
                 <div className="asset-dialog-header">
                     <DialogTitle className="asset-dialog-title">
-                        {editingAsset ? $ui("Edit Asset") : $ui("Create New Asset Record")}
+                        {editingAsset ? $ui("Edit Asset") : $ui("Register Asset")}
                     </DialogTitle>
                 </div>
                 <form onSubmit={onSubmit} className="asset-dialog-form">
