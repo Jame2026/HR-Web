@@ -4,6 +4,7 @@ import React, { useState, useEffect, useMemo, memo } from "react";
 import { Dialog, DialogContent, DialogTitle } from "@/shared/components/ui/dialog";
 import type { ITAsset, AssetFormState, Employee, Branch } from "../../types";
 import { useAssetFormOptions } from "../../hooks/useAssetFormOptions";
+import { useAssetTagPreview } from "../../hooks/useAssetTagPreview";
 import { uploadFileToS3 } from "@/lib/s3-storage";
 import { toast } from "@/components/Toast";
 import { AssetModalFormFields } from "./AssetModalFormFields";
@@ -64,6 +65,12 @@ export const AssetModal = memo(function AssetModal({
         refresh,
     } = useAssetFormOptions(isOpen, selectedBranchId);
     const foreignBranch = selectedBranchId !== activeBranchId;
+    const tagPreview = useAssetTagPreview(
+        isOpen && !editingAsset && !!assetForm.category,
+        selectedBranchId,
+        assetForm.category,
+        !!editingAsset,
+    );
     useEffect(() => {
         let cancelled = false;
         setCategoryError(false);
@@ -216,6 +223,7 @@ export const AssetModal = memo(function AssetModal({
                                 refreshingSites={loadingOptions}
                                 branchLocked={!!editingAsset?.employee_id}
                                 editing={!!editingAsset}
+                                tagPreview={tagPreview}
                             />
 
                             <AssetModalAdditionalFields

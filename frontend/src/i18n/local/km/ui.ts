@@ -9527,4 +9527,11 @@ export default {
   "ui.Uploading attachment...": "កំពុងផ្ទុកឯកសារភ្ជាប់...",
   "ui.Attachment upload progress": "វឌ្ឍនភាពនៃការផ្ទុកឯកសារភ្ជាប់",
   "ui.No categories are enabled for purchase requests. Open the Category tab, edit a category, enable Allow Request, then reopen this form.": "មិនមានប្រភេទណាមួយត្រូវបានបើកសម្រាប់សំណើទិញទេ។ សូមបើកផ្ទាំងប្រភេទ កែសម្រួលប្រភេទមួយ បើកអនុញ្ញាតសំណើ រួចបើកទម្រង់នេះម្តងទៀត។",
+  "ui.Category Code": "កូដប្រភេទ",
+  "ui.Starting Number": "លេខចាប់ផ្តើម",
+  "ui.Include category code": "បញ្ចូលកូដប្រភេទ",
+  "ui.Generated Tag Preview": "គំរូលេខសម្គាល់ទ្រព្យសម្បត្តិ",
+  "ui.Category codes identify a group of assets. Each new asset receives its own increasing number.": "កូដប្រភេទសម្គាល់ក្រុមទ្រព្យសម្បត្តិ។ ទ្រព្យសម្បត្តិថ្មីនីមួយៗទទួលបានលេខរៀងកើនឡើងផ្ទាល់ខ្លួន។",
+  "ui.Examples show the starting format, not the next available number. Existing asset IDs stay unchanged.": "គំរូបង្ហាញទម្រង់លេខចាប់ផ្តើម មិនមែនលេខបន្ទាប់ដែលអាចប្រើបានទេ។ លេខសម្គាល់ទ្រព្យសម្បត្តិដែលមានស្រាប់នៅដដែល។",
+  "ui.Assigned on save.": "កំណត់ពេលរក្សាទុក។",
 };

@@ -9527,4 +9527,11 @@ export default {
   "ui.Uploading attachment...": "Uploading attachment...",
   "ui.Attachment upload progress": "Attachment upload progress",
   "ui.No categories are enabled for purchase requests. Open the Category tab, edit a category, enable Allow Request, then reopen this form.": "No categories are enabled for purchase requests. Open the Category tab, edit a category, enable Allow Request, then reopen this form.",
+  "ui.Category Code": "Category Code",
+  "ui.Starting Number": "Starting Number",
+  "ui.Include category code": "Include category code",
+  "ui.Generated Tag Preview": "Generated Tag Preview",
+  "ui.Category codes identify a group of assets. Each new asset receives its own increasing number.": "Category codes identify a group of assets. Each new asset receives its own increasing number.",
+  "ui.Examples show the starting format, not the next available number. Existing asset IDs stay unchanged.": "Examples show the starting format, not the next available number. Existing asset IDs stay unchanged.",
+  "ui.Assigned on save.": "Assigned on save.",
 };

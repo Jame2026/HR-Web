@@ -23,6 +23,7 @@ interface Props {
     refreshingSites: boolean;
     branchLocked?: boolean;
     editing?: boolean;
+    tagPreview?: { auto: boolean; tag: string; loading: boolean; error: boolean; refresh: () => void };
     mode?: 'inventory' | 'purchase' | 'repair';
 }
 
@@ -41,6 +42,7 @@ export function AssetModalFormFields({
     refreshingSites,
     branchLocked,
     editing,
+    tagPreview,
     mode = 'inventory',
 }: Props) {
     const $ui = useUiText();
@@ -343,14 +345,36 @@ export function AssetModalFormFields({
                         field(
                             'asset-tag',
                             'Asset Tag ID',
-                            <input
-                                id="asset-tag"
-                                disabled={repair || Number(form.quantity) > 1}
-                                value={Number(form.quantity) > 1 ? '' : form.asset_tag || ''}
-                                maxLength={100}
-                                placeholder={$ui('Enter existing tag or leave blank')}
-                                onChange={(event) => set('asset_tag', event.target.value)}
-                            />,
+                            <div>
+                                <input
+                                    id="asset-tag"
+                                    disabled={repair || Number(form.quantity) > 1}
+                                    value={
+                                        Number(form.quantity) > 1
+                                            ? ''
+                                            : form.asset_tag || (tagPreview?.auto ? tagPreview.tag : '')
+                                    }
+                                    maxLength={100}
+                                    placeholder={$ui(
+                                        tagPreview?.loading ? 'Loading...' : 'Enter existing tag or leave blank',
+                                    )}
+                                    onChange={(event) => set('asset_tag', event.target.value)}
+                                />
+                                {tagPreview?.auto && tagPreview.tag && !form.asset_tag && (
+                                    <p className="asset-inventory-hint">
+                                        {$ui('Assigned on save.')}
+                                    </p>
+                                )}
+                                {tagPreview?.error && (
+                                    <button
+                                        type="button"
+                                        onClick={tagPreview.refresh}
+                                        className="mt-1 text-xs text-primary underline"
+                                    >
+                                        {$ui('Retry')}
+                                    </button>
+                                )}
+                            </div>,
                         )}
                     {field(
                         'asset-site',

@@ -1,4 +1,6 @@
+import { AssetDetails } from './AssetDetails';
 import { inventoryRequestForAsset } from '../../inventoryRequests';
+import { formatAssetDate } from '../../assetDates';
 import { InventoryRequestStatus } from './InventoryRequestStatus';
 import type { AssetWorkflowRequest } from '../assignments/workflowTypes';
 import { useUiText as useAppUiText } from '@/hooks/useUiText';
@@ -44,6 +46,7 @@ export const AssetsTableView = memo(function AssetsTableView({
     const $ui = useAppUiText();
     const [sortField, setSortField] = useState<SortField | null>(null);
     const [sortAsc, setSortAsc] = useState(true);
+    const [viewingAsset, setViewingAsset] = useState<ITAsset | null>(null);
 
     const handleSort = (field: SortField) => {
         if (sortField === field) {
@@ -290,7 +293,7 @@ export const AssetsTableView = memo(function AssetsTableView({
 
                                     {/* Purchase Date */}
                                     <td className="px-4 py-3 text-foreground whitespace-nowrap text-xs">
-                                        {asset.purchase_date || '—'}
+                                        {formatAssetDate(asset.purchase_date)}
                                     </td>
 
                                     {/* Description */}
@@ -338,6 +341,10 @@ export const AssetsTableView = memo(function AssetsTableView({
                                                     </button>
                                                 </DropdownMenuTrigger>
                                                 <DropdownMenuContent align="end" className="min-w-[8rem]">
+                                                    <DropdownMenuItem onSelect={() => setViewingAsset(asset)}>
+                                                        <i className="ri-eye-line" aria-hidden="true" />
+                                                        {$ui('View Details')}
+                                                    </DropdownMenuItem>
                                                     <DropdownMenuItem onSelect={() => onEdit(asset)}>
                                                         <i className="ri-edit-line" aria-hidden="true" />
                                                         {$ui('Edit')}
@@ -365,6 +372,7 @@ export const AssetsTableView = memo(function AssetsTableView({
                     )}
                 </tbody>
             </table>
+            {viewingAsset && <AssetDetails asset={viewingAsset} onClose={() => setViewingAsset(null)} />}
         </div>
     );
 });
