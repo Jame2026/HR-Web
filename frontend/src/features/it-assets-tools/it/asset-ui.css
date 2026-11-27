@@ -95,6 +95,13 @@
 }
 [data-asset-dialog] textarea { min-height: 80px; height: auto; }
 [data-asset-dialog] :is(input, select, textarea):disabled { background: hsl(var(--muted) / .5); color: hsl(var(--muted-foreground)); cursor: not-allowed; }
+/* Text controls use one focused border; buttons and selection controls retain their outlines. */
+[data-asset-ui] :is(input:not([type=checkbox]):not([type=radio]):not([type=file]), select, textarea):focus,
+[data-asset-dialog] :is(input:not([type=checkbox]):not([type=radio]):not([type=file]), select, textarea):focus {
+  outline: none;
+  box-shadow: none;
+  border-color: hsl(var(--primary));
+}
 [data-asset-dialog] input[type=checkbox] { width: 16px; height: 16px; accent-color: hsl(var(--primary)); }
 [data-asset-dialog] .asset-dialog-footer { flex-shrink: 0; display: flex; justify-content: flex-end; gap: 8px; padding: 12px 20px; margin: 0; border-top: 1px solid hsl(var(--border)); background: hsl(var(--background)); }
 [data-asset-dialog] .asset-dialog-footer button { height: 40px; padding: 0 12px; border-radius: 5px; font-size: 14px; font-weight: 500; box-shadow: none; }
@@ -228,7 +235,7 @@
 }
 [data-asset-ui] .asset-search:focus-within {
   border-color: hsl(var(--primary));
-  box-shadow: 0 0 0 3px hsl(var(--primary) / .12);
+  box-shadow: none;
 }
 [data-asset-ui] .asset-search .asset-search-input {
   flex: 1 1 0%;

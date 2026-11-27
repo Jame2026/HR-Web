@@ -54,7 +54,7 @@ export const AssetSettingEditForm = memo(function AssetSettingEditForm({
                 placeholder={$ui("Property Of")}
                 value={formData.propertyOf}
                 onChange={(e) => setFormData((p) => ({ ...p, propertyOf: e.target.value }))}
-                className="w-full max-w-md px-3 py-2 rounded-md border border-input text-xs text-foreground placeholder-slate-400 focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary bg-white shadow-none"
+                className="w-full max-w-md px-3 py-2 rounded-md border border-input text-xs text-foreground placeholder-slate-400 focus:outline-none focus-visible:!outline-none focus:border-primary focus:ring-0 bg-white shadow-none"
               />
             </div>
           </div>
@@ -93,7 +93,7 @@ export const AssetSettingEditForm = memo(function AssetSettingEditForm({
           <div className="grid grid-cols-1 sm:grid-cols-[140px_1fr] items-start gap-4">
             <label className="text-xs font-medium text-foreground sm:text-right pt-2">{$ui("Tagging Number")}</label>
             <div className="space-y-1.5 w-full max-w-md">
-              <div className="flex items-center border border-input rounded-md overflow-hidden bg-white shadow-none focus-within:border-primary focus-within:ring-1 focus-within:ring-primary">
+              <div className="flex items-center border border-input rounded-md overflow-hidden bg-white shadow-none focus-within:border-primary">
                 <div className="relative min-w-0 flex-1">
                   <input
                     type="text"
