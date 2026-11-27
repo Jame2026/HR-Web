@@ -97,7 +97,7 @@ export function ConfirmStep({
           className="mt-0.5 size-4 shrink-0 cursor-pointer accent-[#0284c7]"
         />
         <span className="text-xs text-foreground">
-          {$ui("I confirm this Working Outside check-in is accurate and does not change my Normal Attendance.")}
+          {$ui("I confirm this Working Outside check-in is accurate and understand it updates my daily attendance.")}
         </span>
       </label>
     </div>

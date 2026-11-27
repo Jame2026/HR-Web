@@ -15,6 +15,7 @@ export async function fetchAllOutsideWork(): Promise<MissionRecord[]> {
 export async function checkInOutsideWork(payload: {
   record_id?: string;
   employee_code?: string;
+  reason?: string | null;
   latitude: number;
   longitude: number;
   accuracy_m?: number | null;

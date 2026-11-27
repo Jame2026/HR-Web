@@ -129,7 +129,7 @@ export function WorkingOutsideCheckOutModal({
               className="mt-0.5 size-4 shrink-0 cursor-pointer accent-[#0284c7]"
             />
             <span className="text-xs text-foreground">
-              {$ui("I confirm this Working Outside check-out is accurate and does not change my Normal Attendance.")}
+              {$ui("I confirm this Working Outside check-out is accurate. This ends the outside session. Daily attendance checkout is handled separately.")}
             </span>
           </label>
 

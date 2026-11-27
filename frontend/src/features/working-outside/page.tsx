@@ -100,10 +100,10 @@ export default function WorkingOutsidePage() {
 
       {activeOutsideRecord && <OutsideWorkActiveBanner activeRecord={activeOutsideRecord} />}
 
-      {/* Working Outside check-in / out is independent of normal attendance. */}
+      {/* The backend syncs outside-work sessions with daily attendance. */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs font-semibold text-muted-foreground">
-          {$ui("Check in and out for Working Outside. Normal Attendance is not affected.")}
+          {$ui("Working Outside syncs with daily attendance. End your outside session here and finish your workday separately.")}
         </p>
         <WorkingOutsideCheckInActions
           separateMobileButtons

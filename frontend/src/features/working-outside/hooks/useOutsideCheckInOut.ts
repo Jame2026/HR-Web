@@ -22,9 +22,9 @@ export interface OutsideCheckOutPayload {
 }
 
 /**
- * Working Outside check-in / check-out only.
- * Deliberately does not touch normal attendance, shift or geofence state, and does not
- * call the outside-work attendance sync endpoint, so payroll hours stay untouched.
+ * Sends outside-work punches to the dedicated endpoints. The backend synchronizes
+ * daily attendance while preserving an existing office check-in. Ending an outside
+ * session through this form leaves daily attendance checkout to a separate action.
  */
 export function useOutsideCheckInOut() {
   const [submitting, setSubmitting] = useState(false);
@@ -44,6 +44,7 @@ export function useOutsideCheckInOut() {
       setUploadProgress("Recording check-in…");
       const record = await checkInOutsideWork({
         ...(employeeCode ? { employee_code: employeeCode } : {}),
+        reason: normalizeReason(reason),
         latitude: location.lat,
         longitude: location.lng,
         accuracy_m: location.accuracy,

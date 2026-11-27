@@ -4,13 +4,13 @@ import { fileURLToPath } from "node:url";
 import test from "node:test";
 import ts from "typescript";
 
-function loadTs(path) {
+function loadTs(path, mocks = {}) {
   const file = fileURLToPath(new URL(`../src/${path}`, import.meta.url));
   const compiled = ts.transpileModule(readFileSync(file, "utf8"), {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
   }).outputText;
   const exports = {};
-  new Function("exports", "require", compiled)(exports, () => ({}));
+  new Function("exports", "require", compiled)(exports, name => mocks[name] ?? {});
   return exports;
 }
 
@@ -139,7 +139,7 @@ test("the attachment dropzone advertises the allowed formats and enforces them",
   assert.match(dropzone, /\$ui\("PDF, DOCX, XLSX, PNG, JPG - Max 10MB"\)/);
 });
 
-// 7 & 8: only the working-outside endpoints are touched; normal attendance is untouched.
+// The frontend uses outside-work endpoints; the backend synchronizes daily attendance.
 test("check-in and check-out call only the working-outside endpoints", () => {
   const service = read("features/working-outside/services/outsideWorkService.ts");
   const hook = read("features/working-outside/hooks/useOutsideCheckInOut.ts");
@@ -154,8 +154,8 @@ test("check-in and check-out call only the working-outside endpoints", () => {
   }
 });
 
-// 9. Normal Attendance buttons and code remain unchanged.
-test("normal attendance check-in/out code is not modified by this feature", () => {
+// The outside-work client does not directly write daily attendance.
+test("the outside-work client leaves daily attendance synchronization to the backend", () => {
   const files = [
     "features/working-outside/hooks/useOutsideCheckInOut.ts",
     "features/working-outside/hooks/useOutsideGpsCapture.ts",
@@ -207,4 +207,38 @@ test("a failed request surfaces an error and leaves the modal open", () => {
   assert.match(modal, /if \(!record\) return;[\s\S]*?showToast\("success"/);
   const outModal = read("features/working-outside/components/check-in-out/WorkingOutsideCheckOutModal.tsx");
   assert.match(outModal, /if \(!record\) return;[\s\S]*?showToast\("success"/);
+});
+
+
+test("guided check-in sends the normalized reason, GPS and uploaded evidence through the service", async () => {
+  const calls = [], uploads = [];
+  const service = loadTs("features/working-outside/services/outsideWorkService.ts", {
+    "@/shared/lib/apiClient": { api: { post: async (path, payload) => { calls.push({ path, payload }); return { id: 'session', title: payload.reason }; } } },
+    "@/features/missions": { parseMissionRecord: value => value },
+  });
+  const hookModule = loadTs("features/working-outside/hooks/useOutsideCheckInOut.ts", {
+    react: { useState: initial => [initial, () => {}], useRef: value => ({ current: value }), useCallback: callback => callback },
+    "@/lib/s3-storage": { uploadFileToS3: async (file, folder) => { uploads.push({ file, folder }); return { url: 'https://files.example.com/evidence.pdf' }; } },
+    "../services/outsideWorkService": service,
+    "../shared/checkInFlow": flow,
+  });
+  const mutations = hookModule.useOutsideCheckInOut();
+  const result = await mutations.checkIn({ location: goodLocation, reason: '  Customer   support \n ', attachment: pdfFile, employeeCode: 'EMP-01' });
+  assert.equal(result.title, 'Customer support');
+  assert.equal(uploads.length, 1);
+  assert.equal(uploads[0].folder, 'working-outside/check-in');
+  assert.deepEqual(calls[0], { path: '/working-outside/check-in', payload: {
+    employee_code: 'EMP-01', reason: 'Customer support', latitude: goodLocation.lat, longitude: goodLocation.lng,
+    accuracy_m: goodLocation.accuracy, address: goodLocation.address, image_url: null, media_urls: ['https://files.example.com/evidence.pdf'],
+  } });
+  await mutations.checkOut({ location: goodLocation, recordId: 'session' });
+  assert.equal(calls[1].path, '/working-outside/check-out');
+  assert.equal(calls[1].payload.record_id, 'session');
+  assert.equal(Object.hasOwn(calls[1].payload, 'finish_day'), false, 'mobile checkout continues to end only the outside session');
+});
+
+test("working outside notices and confirmations do not promise unchanged attendance", () => {
+  for (const path of ['features/working-outside/page.tsx', 'features/working-outside/components/check-in-out/ConfirmStep.tsx', 'features/working-outside/components/check-in-out/WorkingOutsideCheckOutModal.tsx']) {
+    assert.doesNotMatch(read(path), /Normal Attendance is not affected|does not change my Normal Attendance/);
+  }
 });

@@ -19,7 +19,7 @@ interface Props {
 
 /**
  * Check In / Check Out controls for Working Outside.
- * These call only the working-outside endpoints — normal attendance is untouched.
+ * These use the working-outside endpoints, which synchronize daily attendance on the backend.
  */
 export function WorkingOutsideCheckInActions({ activeRecord, record, employeeName, employeeCode, onRefresh, separateMobileButtons = false }: Props) {
   const $ui = useAppUiText();

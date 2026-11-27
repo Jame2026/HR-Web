@@ -83,7 +83,7 @@ export function GpsStep({ location, capturing, error, onCapture }: GpsStepProps)
       </div>
 
       <p className="rounded-xl bg-muted/60 p-3 text-[11px] leading-relaxed text-muted-foreground">
-        {$ui("Your normal attendance geofence is not used for Working Outside. Only the location accuracy and coordinates are recorded.")}
+        {$ui("Working Outside records your location and GPS accuracy without using the office geofence.")}
       </p>
     </div>
   );
