@@ -1,3 +1,4 @@
+import { DatePickerDMY } from '@/components/common/DatePickerDMY';
 import { AssetSelect } from '@/features/it-assets-tools/it/components/shared/AssetSelect';
 import { updateWarrantyDates } from '../../warrantyDates';
 import { categoryPolicy } from '../../categoryPolicy';
@@ -305,13 +306,12 @@ export function AssetModalFormFields({
                         {field(
                             'asset-warranty-from',
                             'Warranty From',
-                            <input
+                            <DatePickerDMY
                                 id="asset-warranty-from"
                                 disabled={repair}
-                                type="date"
                                 required={(inventory && policy.configured) || form.warranty_months !== ''}
                                 value={form.warranty_from}
-                                onChange={(event) => set('warranty_from', event.target.value)}
+                                onChange={(value) => set('warranty_from', value)}
                             />,
                             false,
                             (inventory && policy.configured) || form.warranty_months !== '',
@@ -319,14 +319,13 @@ export function AssetModalFormFields({
                         {field(
                             'asset-warranty-to',
                             'Warranty To',
-                            <input
+                            <DatePickerDMY
                                 id="asset-warranty-to"
                                 disabled={repair}
-                                type="date"
                                 required={(inventory && policy.configured) || form.warranty_months !== ''}
                                 value={form.warranty_to}
                                 min={form.warranty_from || undefined}
-                                onChange={(event) => set('warranty_to', event.target.value)}
+                                onChange={(value) => set('warranty_to', value)}
                             />,
                             false,
                             (inventory && policy.configured) || form.warranty_months !== '',
