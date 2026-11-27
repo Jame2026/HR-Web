@@ -1,5 +1,5 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
-import React, { useRef } from "react";
+import React, { useId, useRef, useState } from "react";
 
 interface AssetModalAttachmentSectionProps {
     photoUrl?: string | null;
@@ -18,79 +18,93 @@ export const AssetModalAttachmentSection: React.FC<AssetModalAttachmentSectionPr
 }) => {
     const $ui = useAppUiText();
     const fileInputRef = useRef<HTMLInputElement>(null);
-
+    const id = useId();
+    const [failedUrl, setFailedUrl] = useState<string | null>(null);
+    const isPdf = /\.pdf(?:[?#]|$)/i.test(photoUrl || "") || /\.pdf$/i.test(attachmentName || "");
     return (
-        <div className="pt-3 border-t border-border">
-            <div className="space-y-2.5">
-                <h3 className="text-[11px] font-medium text-muted-foreground">{$ui("Attachment")}</h3>
-
-                <div>
-                    <input
-                        ref={fileInputRef}
-                        type="file"
-                        accept="image/*,.pdf"
-                        onChange={onPhotoSelect}
-                        className="hidden"
-                    />
-
-                    <button
-                        type="button"
-                        onClick={() => fileInputRef.current?.click()}
-                        disabled={uploadingPhoto}
-                        className="px-3 py-1.5 rounded-sm border border-input bg-white hover:bg-accent text-foreground text-xs font-semibold transition-all inline-flex items-center gap-1.5 cursor-pointer shadow-2xs disabled:opacity-50"
+        <section className="asset-photo-section" aria-labelledby={id} aria-busy={uploadingPhoto}>
+            <div className="asset-photo-heading">
+                <h3 id={id}>{$ui("Photo / Attachment")}</h3>
+                <span>{$ui("Optional")}</span>
+            </div>
+            <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/*,.pdf"
+                disabled={uploadingPhoto}
+                className="hidden"
+                aria-label={$ui("Photo / Attachment")}
+                onClick={(event) => {
+                    event.currentTarget.value = "";
+                }}
+                onChange={onPhotoSelect}
+            />
+            {photoUrl ? (
+                <div className="asset-photo-uploaded">
+                    <a
+                        href={photoUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="asset-photo-preview"
+                        aria-label={$ui("View attachment")}
                     >
-                        {uploadingPhoto ? (
-                            <i className="ri-loader-4-line text-xs animate-spin text-primary" />
+                        {!isPdf && failedUrl !== photoUrl ? (
+                            <img src={photoUrl} alt={$ui("Asset Photo")} onError={() => setFailedUrl(photoUrl)} />
                         ) : (
-                            <i className="ri-attachment-line text-xs text-muted-foreground" />
+                            <i className={isPdf ? "ri-file-pdf-2-line" : "ri-image-line"} aria-hidden="true" />
                         )}
-                        <span>{$ui("Photo")}</span>
-                    </button>
-                </div>
-
-                {photoUrl && (
-                    <div className="p-2.5 rounded-sm bg-muted border border-border flex items-center justify-between gap-3 max-w-sm">
-                        <div className="flex items-center gap-2.5 min-w-0">
-                            <div className="w-10 h-10 rounded-xs bg-white border border-border overflow-hidden flex items-center justify-center shrink-0">
-                                {photoUrl.match(/\.(jpg|jpeg|png|webp)$/i) || !photoUrl.includes(".pdf") ? (
-                                    <img
-                                        src={photoUrl}
-                                        alt={$ui("Asset Attachment")}
-                                        className="w-full h-full object-cover"
-                                    />
-                                ) : (
-                                    <i className="ri-file-pdf-line text-xl text-rose-500" />
-                                )}
-                            </div>
-                            <div className="min-w-0">
-                                <p className="text-xs font-semibold text-foreground truncate">
-                                    {attachmentName || $ui("Asset Photo")}
-                                </p>
-                            </div>
-                        </div>
-
-                        <div className="flex items-center gap-1">
-                            <a
-                                href={photoUrl}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="p-1 text-muted-foreground hover:text-primary rounded transition-colors"
-                                title={$ui("View Full Photo")}
-                            >
-                                <i className="ri-external-link-line text-xs" />
-                            </a>
+                    </a>
+                    <div className="asset-photo-info">
+                        <p title={attachmentName || undefined}>{attachmentName || $ui("Asset Attachment")}</p>
+                        <a href={photoUrl} target="_blank" rel="noopener noreferrer">
+                            {$ui("View attachment")} <i className="ri-external-link-line" aria-hidden="true" />
+                        </a>
+                        <div className="asset-photo-actions">
                             <button
                                 type="button"
-                                onClick={onRemovePhoto}
-                                className="p-1 text-muted-foreground hover:text-rose-600 rounded transition-colors cursor-pointer"
-                                title={$ui("Remove Photo")}
+                                disabled={uploadingPhoto}
+                                onClick={() => fileInputRef.current?.click()}
                             >
-                                <i className="ri-delete-bin-line text-xs" />
+                                <i className="ri-refresh-line" aria-hidden="true" />
+                                {$ui("Replace")}
+                            </button>
+                            <button
+                                type="button"
+                                disabled={uploadingPhoto}
+                                onClick={onRemovePhoto}
+                                className="text-destructive"
+                            >
+                                <i className="ri-delete-bin-line" aria-hidden="true" />
+                                {$ui("Remove")}
                             </button>
                         </div>
                     </div>
-                )}
-            </div>
-        </div>
+                </div>
+            ) : (
+                <button
+                    type="button"
+                    disabled={uploadingPhoto}
+                    onClick={() => fileInputRef.current?.click()}
+                    className="asset-photo-picker"
+                >
+                    <span className="asset-photo-picker-icon" aria-hidden="true">
+                        <i className={uploadingPhoto ? "ri-loader-4-line animate-spin" : "ri-image-add-line"} />
+                    </span>
+                    <span className="asset-photo-picker-copy">
+                        <strong>{$ui("Add a photo or document")}</strong>
+                        <span>{$ui("Choose an image or PDF for this asset.")}</span>
+                    </span>
+                    <span className="asset-photo-browse">
+                        {$ui("Browse files")} <i className="ri-add-line" aria-hidden="true" />
+                    </span>
+                </button>
+            )}
+            {uploadingPhoto && (
+                <p role="status" className="mt-2 text-xs text-primary">
+                    <i className="ri-loader-4-line mr-1 inline-block animate-spin" aria-hidden="true" />
+                    {$ui("Uploading attachment...")}
+                </p>
+            )}
+        </section>
     );
 };

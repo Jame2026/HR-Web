@@ -9534,4 +9534,8 @@ export default {
   "ui.Category codes identify a group of assets. Each new asset receives its own increasing number.": "កូដប្រភេទសម្គាល់ក្រុមទ្រព្យសម្បត្តិ។ ទ្រព្យសម្បត្តិថ្មីនីមួយៗទទួលបានលេខរៀងកើនឡើងផ្ទាល់ខ្លួន។",
   "ui.Examples show the starting format, not the next available number. Existing asset IDs stay unchanged.": "គំរូបង្ហាញទម្រង់លេខចាប់ផ្តើម មិនមែនលេខបន្ទាប់ដែលអាចប្រើបានទេ។ លេខសម្គាល់ទ្រព្យសម្បត្តិដែលមានស្រាប់នៅដដែល។",
   "ui.Assigned on save.": "កំណត់ពេលរក្សាទុក។",
+  "ui.Photo / Attachment": "រូបថត / ឯកសារភ្ជាប់",
+  "ui.Add a photo or document": "បន្ថែមរូបថត ឬឯកសារ",
+  "ui.Choose an image or PDF for this asset.": "ជ្រើសរើសរូបភាព ឬ PDF សម្រាប់ទ្រព្យសម្បត្តិនេះ។",
+  "ui.View attachment": "មើលឯកសារភ្ជាប់",
 };

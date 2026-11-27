@@ -1,5 +1,6 @@
 import { useUiText } from "@/hooks/useUiText";
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
+import { AssetSelect } from "../shared/AssetSelect";
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -43,6 +44,11 @@ export function AssetHistoryTabContent({ history, assets, categories }: AssetHis
     const [filters, setFilters] = useState(EMPTY_HISTORY_FILTERS);
     const [sort, setSort] = useState<{ field: SortField; asc: boolean }>({ field: "date", asc: false });
     const [detail, setDetail] = useState<AssetHistoryRow | null>(null);
+    const [page, setPage] = useState(1);
+    const [pageSize, setPageSize] = useState(10);
+    useEffect(() => {
+        setPage(1);
+    }, [search, searchField, filters, sort, pageSize]);
     const query = search.trim().toLowerCase();
     const filtered = rows
         .filter(
@@ -63,6 +69,10 @@ export function AssetHistoryTabContent({ history, assets, categories }: AssetHis
                 (sort.asc ? primary : -primary) || b.timestamp.localeCompare(a.timestamp) || b.id.localeCompare(a.id)
             );
         });
+    const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize));
+    const currentPage = Math.min(page, pageCount);
+    const offset = (currentPage - 1) * pageSize;
+    const pageRows = filtered.slice(offset, offset + pageSize);
     const exportRows = () =>
         exportToJSON(
             filtered.map((row) => ({
@@ -136,9 +146,9 @@ export function AssetHistoryTabContent({ history, assets, categories }: AssetHis
                             </tr>
                         </thead>
                         <tbody>
-                            {filtered.map((row, index) => (
+                            {pageRows.map((row, index) => (
                                 <tr key={row.id} className="border-b border-border last:border-b-0 hover:bg-accent/40">
-                                    <td className="px-3 py-3">{index + 1}</td>
+                                    <td className="px-3 py-3">{offset + index + 1}</td>
                                     <td className="min-w-40 px-3 py-3">
                                         <p className="whitespace-nowrap">{formatRecordDate(row.date)}</p>
                                         <span
@@ -203,6 +213,50 @@ export function AssetHistoryTabContent({ history, assets, categories }: AssetHis
                             )}
                         </tbody>
                     </table>
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4 text-sm">
+                    <p className="text-muted-foreground">
+                        {filtered.length ? offset + 1 : 0}–{Math.min(offset + pageSize, filtered.length)} /{" "}
+                        {filtered.length}
+                    </p>
+                    <div className="flex flex-wrap items-center gap-3">
+                        <label htmlFor="asset-history-page-size" className="text-muted-foreground">
+                            {$ui("Rows per page")}
+                        </label>
+                        <AssetSelect
+                            id="asset-history-page-size"
+                            value={pageSize}
+                            onChange={(event) => setPageSize(Number(event.target.value))}
+                            className="w-20"
+                        >
+                            {[10, 25, 50, 100].map((size) => (
+                                <option key={size} value={size}>
+                                    {size}
+                                </option>
+                            ))}
+                        </AssetSelect>
+                        <button
+                            type="button"
+                            aria-label={$ui("Previous")}
+                            disabled={currentPage === 1}
+                            onClick={() => setPage(currentPage - 1)}
+                            className="h-9 w-9 rounded border border-input disabled:opacity-40"
+                        >
+                            <i className="ri-arrow-left-s-line" aria-hidden="true" />
+                        </button>
+                        <span className="tabular-nums">
+                            {currentPage} / {pageCount}
+                        </span>
+                        <button
+                            type="button"
+                            aria-label={$ui("Next")}
+                            disabled={currentPage === pageCount}
+                            onClick={() => setPage(currentPage + 1)}
+                            className="h-9 w-9 rounded border border-input disabled:opacity-40"
+                        >
+                            <i className="ri-arrow-right-s-line" aria-hidden="true" />
+                        </button>
+                    </div>
                 </div>
             </div>
             {detail && <AssetHistoryDetail row={detail} onClose={() => setDetail(null)} />}

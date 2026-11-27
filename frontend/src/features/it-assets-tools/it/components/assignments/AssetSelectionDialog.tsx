@@ -1,3 +1,4 @@
+import { Popover, PopoverContent, PopoverTrigger } from '@/shared/components/ui/popover';
 import { AssetSearchClear } from '@/features/it-assets-tools/it/components/shared/AssetSearchClear';
 import { AssetSelect } from '@/features/it-assets-tools/it/components/shared/AssetSelect';
 import { useState } from 'react';
@@ -21,13 +22,16 @@ export function AssetSelectionDialog({
     const [search, setSearch] = useState('');
     const [category, setCategory] = useState('');
     const [site, setSite] = useState('');
+    const [condition, setCondition] = useState('');
     const [showFilters, setShowFilters] = useState(false);
     const [selection, setSelection] = useState(selectedIds);
+    const validSelection = selection.filter((id) => assets.some((asset) => asset.id === id));
     const query = search.trim().toLowerCase();
     const visible = assets.filter(
         (asset) =>
             (!category || asset.category === category) &&
             (!site || asset.site === site) &&
+            (!condition || asset.condition === condition) &&
             (!query ||
                 [asset.name, asset.asset_tag, asset.category, asset.serial_number, asset.description].some((value) =>
                     value?.toLowerCase().includes(query),
@@ -53,90 +57,127 @@ export function AssetSelectionDialog({
                 </div>
                 <div className="space-y-3 border-b border-border p-4">
                     <div className="flex items-center justify-between gap-3">
-                        <div className="relative w-full max-w-sm">
+                        <div className="asset-picker-search">
                             <label className="sr-only" htmlFor="asset-picker-search">
                                 {$ui('Search assets')}
                             </label>
                             <input
                                 autoFocus
                                 id="asset-picker-search"
-                                placeholder={$ui('Search...')}
+                                placeholder={$ui('Search assets...')}
                                 value={search}
                                 onChange={(event) => setSearch(event.target.value)}
-                                className={`${field} pr-20`}
+                                className="asset-picker-search-input"
                             />
                             {search ? (
                                 <AssetSearchClear
                                     onClear={() => {
                                         setSearch('');
                                     }}
-                                    className="absolute right-1 top-1/2 -translate-y-1/2"
+                                    className="asset-picker-search-clear"
                                 />
                             ) : (
-                                <i
-                                    className="ri-search-line absolute right-3 top-2.5 text-primary"
-                                    aria-hidden="true"
-                                />
+                                <span className="asset-picker-search-icon" aria-hidden="true"><i className="ri-search-line" /></span>
                             )}
                         </div>
-                        <button
-                            type="button"
-                            aria-expanded={showFilters}
-                            aria-controls="asset-picker-filters"
-                            onClick={() => setShowFilters((value) => !value)}
-                            className="shrink-0 rounded-full border border-primary px-4 py-2 text-sm text-primary"
-                        >
-                            {$ui('Filter')}
-                            <i className="ri-arrow-down-s-line ml-1" aria-hidden="true" />
-                        </button>
+                        <Popover open={showFilters} onOpenChange={setShowFilters}>
+                            <PopoverTrigger asChild>
+                                <button
+                                    type="button"
+                                    className="inline-flex shrink-0 items-center gap-2 rounded-full border border-primary px-4 py-2 text-sm text-primary"
+                                >
+                                    {$ui('Filter')}
+                                    {(category || site || condition) && (
+                                        <span className="h-1.5 w-1.5 rounded-full bg-primary" aria-hidden="true" />
+                                    )}
+                                    <i className="ri-arrow-down-s-line" aria-hidden="true" />
+                                </button>
+                            </PopoverTrigger>
+                            <PopoverContent align="end" className="w-80 max-w-[calc(100vw-32px)] space-y-3 rounded-lg">
+                                <div id="asset-picker-filters" className="grid gap-3">
+                                    <div>
+                                        <label
+                                            htmlFor="asset-picker-category"
+                                            className="mb-1 block text-xs text-muted-foreground"
+                                        >
+                                            {$ui('Category')}
+                                        </label>
+                                        <AssetSelect
+                                            id="asset-picker-category"
+                                            value={category}
+                                            onChange={(event) => setCategory(event.target.value)}
+                                            className={field}
+                                        >
+                                            <option value="">{$ui('All Categories')}</option>
+                                            {[...new Set(assets.map((asset) => asset.category).filter(Boolean))]
+                                                .sort()
+                                                .map((value) => (
+                                                    <option key={value} value={value}>
+                                                        {value}
+                                                    </option>
+                                                ))}
+                                        </AssetSelect>
+                                    </div>
+                                    <div>
+                                        <label
+                                            htmlFor="asset-picker-site"
+                                            className="mb-1 block text-xs text-muted-foreground"
+                                        >
+                                            {$ui('Asset Site')}
+                                        </label>
+                                        <AssetSelect
+                                            id="asset-picker-site"
+                                            value={site}
+                                            onChange={(event) => setSite(event.target.value)}
+                                            className={field}
+                                        >
+                                            <option value="">{$ui('All Sites')}</option>
+                                            {[...new Set(assets.map((asset) => asset.site).filter(Boolean))]
+                                                .sort()
+                                                .map((value) => (
+                                                    <option key={value} value={value!}>
+                                                        {value}
+                                                    </option>
+                                                ))}
+                                        </AssetSelect>
+                                    </div>
+                                    <div>
+                                        <label
+                                            htmlFor="asset-picker-condition"
+                                            className="mb-1 block text-xs text-muted-foreground"
+                                        >
+                                            {$ui('Condition')}
+                                        </label>
+                                        <AssetSelect
+                                            id="asset-picker-condition"
+                                            value={condition}
+                                            onChange={(event) => setCondition(event.target.value)}
+                                        >
+                                            <option value="">{$ui('All')}</option>
+                                            {[...new Set(assets.map((asset) => asset.condition).filter(Boolean))]
+                                                .sort()
+                                                .map((value) => (
+                                                    <option key={value} value={value}>
+                                                        {value}
+                                                    </option>
+                                                ))}
+                                        </AssetSelect>
+                                    </div>
+                                </div>
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        setCategory('');
+                                        setSite('');
+                                        setCondition('');
+                                    }}
+                                    className="text-sm text-primary hover:underline"
+                                >
+                                    {$ui('Clear Filters')}
+                                </button>
+                            </PopoverContent>
+                        </Popover>
                     </div>
-                    {showFilters && (
-                        <div id="asset-picker-filters" className="grid gap-3 sm:grid-cols-2">
-                            <div>
-                                <label
-                                    htmlFor="asset-picker-category"
-                                    className="mb-1 block text-xs text-muted-foreground"
-                                >
-                                    {$ui('Category')}
-                                </label>
-                                <AssetSelect
-                                    id="asset-picker-category"
-                                    value={category}
-                                    onChange={(event) => setCategory(event.target.value)}
-                                    className={field}
-                                >
-                                    <option value="">{$ui('All Categories')}</option>
-                                    {[...new Set(assets.map((asset) => asset.category).filter(Boolean))]
-                                        .sort()
-                                        .map((value) => (
-                                            <option key={value} value={value}>
-                                                {value}
-                                            </option>
-                                        ))}
-                                </AssetSelect>
-                            </div>
-                            <div>
-                                <label htmlFor="asset-picker-site" className="mb-1 block text-xs text-muted-foreground">
-                                    {$ui('Asset Site')}
-                                </label>
-                                <AssetSelect
-                                    id="asset-picker-site"
-                                    value={site}
-                                    onChange={(event) => setSite(event.target.value)}
-                                    className={field}
-                                >
-                                    <option value="">{$ui('All Sites')}</option>
-                                    {[...new Set(assets.map((asset) => asset.site).filter(Boolean))]
-                                        .sort()
-                                        .map((value) => (
-                                            <option key={value} value={value!}>
-                                                {value}
-                                            </option>
-                                        ))}
-                                </AssetSelect>
-                            </div>
-                        </div>
-                    )}
                 </div>
                 <div className="min-h-40 overflow-auto">
                     <table className="w-full min-w-[850px] text-left text-sm">
@@ -161,9 +202,9 @@ export function AssetSelectionDialog({
                                         }
                                     />
                                 </th>
-                                {['No.', 'Category', 'Name', 'Purchase Date', 'Description', 'Condition', 'Status'].map(
+                                {['No.', 'Category', 'Name', 'Purchase Date', 'Condition', 'Status', 'Actions'].map(
                                     (label) => (
-                                        <th key={label} className="px-3 py-3 font-medium">
+                                        <th key={label} className="whitespace-nowrap px-3 py-3 font-medium">
                                             {$ui(label)}
                                         </th>
                                     ),
@@ -193,7 +234,6 @@ export function AssetSelectionDialog({
                                     <td className="whitespace-nowrap p-3">
                                         {formatRecordDate(asset.purchase_date || '')}
                                     </td>
-                                    <td className="min-w-40 p-3">{asset.description || '—'}</td>
                                     <td className="p-3">
                                         {asset.condition || '—'}
                                         <p className="mt-1 text-xs text-muted-foreground">{asset.site}</p>
@@ -202,6 +242,19 @@ export function AssetSelectionDialog({
                                         <span className="rounded bg-emerald-50 px-2 py-1 text-xs text-emerald-700">
                                             {$ui('Available')}
                                         </span>
+                                    </td>
+                                    <td className="p-3 text-right">
+                                        <button
+                                            type="button"
+                                            disabled={selection.includes(asset.id)}
+                                            onClick={() => {
+                                                setSelection((current) => [...new Set([...current, asset.id])]);
+                                            }}
+                                            className="inline-flex items-center gap-1.5 rounded bg-primary px-3 py-2 text-sm text-primary-foreground hover:bg-primary/90 disabled:cursor-default disabled:opacity-50"
+                                        >
+                                            <i className="ri-user-add-line" aria-hidden="true" />
+                                            {$ui(selection.includes(asset.id) ? 'Selected' : 'Assign')}
+                                        </button>
                                     </td>
                                 </tr>
                             ))}
@@ -217,16 +270,18 @@ export function AssetSelectionDialog({
                 </div>
                 <div className="flex items-center justify-between gap-3 border-t border-border p-4">
                     <span className="text-sm text-muted-foreground">
-                        {$ui('{{count}} selected', { count: selection.length })}
+                        {$ui('{{count}} selected', { count: validSelection.length })}
                     </span>
                     <div className="flex gap-2">
                         <button
                             type="button"
+                            disabled={validSelection.length === 0}
                             onClick={() => {
-                                onSelect(selection.filter((id) => assets.some((asset) => asset.id === id)));
+                                if (!validSelection.length) return;
+                                onSelect(validSelection);
                                 onClose();
                             }}
-                            className="rounded bg-primary px-4 py-2 text-sm text-primary-foreground"
+                            className="rounded bg-primary px-4 py-2 text-sm text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50"
                         >
                             {$ui('Select')}
                         </button>

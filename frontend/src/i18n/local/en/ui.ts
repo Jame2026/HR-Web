@@ -9534,4 +9534,8 @@ export default {
   "ui.Category codes identify a group of assets. Each new asset receives its own increasing number.": "Category codes identify a group of assets. Each new asset receives its own increasing number.",
   "ui.Examples show the starting format, not the next available number. Existing asset IDs stay unchanged.": "Examples show the starting format, not the next available number. Existing asset IDs stay unchanged.",
   "ui.Assigned on save.": "Assigned on save.",
+  "ui.Photo / Attachment": "Photo / Attachment",
+  "ui.Add a photo or document": "Add a photo or document",
+  "ui.Choose an image or PDF for this asset.": "Choose an image or PDF for this asset.",
+  "ui.View attachment": "View attachment",
 };
