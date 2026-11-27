@@ -13,22 +13,50 @@ import { itAssetService } from '../services/it-asset.service.js';
 import { itAssetSchema } from '../../validators/it-asset.validator.js';
 
 type Tx = Prisma.TransactionClient;
-type Status = 'pending_bu' | 'pending_finance' | 'approved' | 'purchased' | 'received' | 'in_repair' | 'completed' | 'rejected' | 'cancelled';
+type Status = 'pending_either' | 'pending_bu' | 'pending_finance' | 'approved' | 'purchased' | 'received' | 'in_repair' | 'completed' | 'rejected' | 'cancelled';
 interface History { action: string; actor_id: string; actor_name: string; at: string; remark: string }
 export interface AssetWorkflowRequest {
   id: string; kind: 'purchase' | 'repair'; branch_id: string; employee_id: string; created_by: string; created_by_name: string;
   category_id: string; category_name: string; asset_id?: string; asset_name?: string; asset_tag?: string | null;
+  repair_work?: string | null; repair_accessories?: string | null; asset_description?: string | null; asset_warranty_to?: string | null;
+  asset_details?: z.infer<typeof assetDetailsSchema>;
+  specifications?: string; requested_for?: string | null; vendor_supplier?: string | null;
+  asset_serial_number?: string | null; asset_holder?: string | null; asset_condition?: string | null; asset_location?: string | null;
   quantity: number; reason: string; estimated_cost: number; currency: string; required_date: string | null;
   attachments: Array<{ name: string; url: string }>; status: Status; revision: string; created_at: string;
+  approval_mode?: 'AND' | 'OR';
   bu_user_id: string; bu_name: string; finance_user_id: string; finance_name: string;
   history: History[]; inventory_ids?: string[]; actual_cost?: number;
 }
 const attachment = z.object({ name: z.string().trim().min(1).max(255), url: z.url().refine(url => /^https?:\/\//i.test(url), 'Use an HTTP or HTTPS attachment URL') }).strict();
+const assetDetailsSchema = itAssetSchema.omit({ branch_id: true, employee_id: true, status: true, quantity: true, attachments: true }).extend({
+  description: z.string().trim().max(2000).nullable().optional(),
+  price: z.number().min(0).max(9999999999.99).multipleOf(0.01), price_currency: z.string().regex(/^[A-Z]{3}$/),
+  photo_url: z.url().refine(url => /^https?:\/\//i.test(url), 'Use an HTTP or HTTPS photo URL').nullable().optional(),
+}).refine(value => !value.warranty_from || !value.warranty_to || value.warranty_to >= value.warranty_from,
+  { message: 'Warranty To must be on or after Warranty From', path: ['warranty_to'] });
 const inputSchema = z.object({
+  asset_details: assetDetailsSchema.optional(),
   kind: z.enum(['purchase', 'repair']), branch_id: z.uuid(), category_id: z.string().min(1).max(100).optional(), asset_id: z.uuid().optional(),
   quantity: z.number().int().min(1).max(100), reason: z.string().trim().min(1).max(2000), estimated_cost: z.number().min(0).max(9999999999.99).multipleOf(0.01),
+  repair_work: z.string().trim().max(2000).nullable().optional(), repair_accessories: z.string().trim().max(1000).nullable().optional(),
+  asset_name: z.string().trim().min(1).max(255).optional(), specifications: z.string().trim().min(1).max(2000).optional(),
+  requested_for: z.string().trim().max(255).nullable().optional(), vendor_supplier: z.string().trim().max(255).nullable().optional(),
   currency: z.string().trim().regex(/^[A-Z]{3}$/), required_date: z.iso.date().nullable(), attachments: z.array(attachment).max(10).default([]),
-}).strict();
+}).strict().superRefine((input, context) => {
+  if (input.kind === 'purchase') {
+    if (input.repair_work !== undefined || input.repair_accessories !== undefined) context.addIssue({ code: 'custom', path: ['repair_work'], message: 'Repair details apply only to repair requests' });
+    if (!input.asset_name) context.addIssue({ code: 'custom', path: ['asset_name'], message: 'Asset name is required for purchase requests' });
+    if (!input.specifications) context.addIssue({ code: 'custom', path: ['specifications'], message: 'Specifications are required for purchase requests' });
+    if (input.asset_details) {
+      if (input.asset_details.name !== input.asset_name || input.asset_details.description !== input.specifications || (input.asset_details.vendor_supplier || null) !== (input.vendor_supplier || null)) context.addIssue({ code: 'custom', path: ['asset_details'], message: 'Asset name, remark and vendor must match the request' });
+      const total = Math.round(input.asset_details.price * input.quantity * 100) / 100;
+      if (Math.abs(total - input.estimated_cost) > 0.001 || input.asset_details.price_currency !== input.currency) context.addIssue({ code: 'custom', path: ['estimated_cost'], message: 'Request total and currency must match the asset unit cost' });
+    }
+  } else if (input.asset_details !== undefined || input.asset_name !== undefined || input.specifications !== undefined || input.requested_for !== undefined) {
+    context.addIssue({ code: 'custom', path: ['asset_id'], message: 'Repair asset information is loaded from the selected inventory asset' });
+  }
+});
 const decisionSchema = z.object({
   expected_revision: z.uuid(), action: z.enum(['approve', 'reject', 'cancel', 'mark_purchased', 'receive', 'start_repair', 'complete_repair']),
   remark: z.string().trim().min(1).max(2000), actual_cost: z.number().min(0).max(9999999999.99).multipleOf(0.01).optional(),
@@ -46,10 +74,13 @@ async function alert(tx: Tx, row: AssetWorkflowRequest, users: string[], title: 
 }
 function view(row: AssetWorkflowRequest, userId: string, manager: boolean) {
   const next = row.status === 'pending_bu' ? row.bu_user_id : row.status === 'pending_finance' ? row.finance_user_id : null;
-  const canApprove = next === userId && row.created_by !== userId;
+  const role = row.bu_user_id === userId ? 'bu' : row.finance_user_id === userId ? 'finance' : null;
+  const canApprove = row.created_by !== userId && (row.approval_mode === 'OR'
+    ? row.status === 'pending_either' && !!role && !row.history.some(event => event.action === `${role}_approve` || event.action === `${role}_reject`)
+    : next === userId);
   return { ...row, actions: [
     ...(canApprove ? ['approve', 'reject'] : []),
-    ...(manager && row.created_by === userId && ['pending_bu', 'pending_finance', 'approved'].includes(row.status) ? ['cancel'] : []),
+    ...(manager && row.created_by === userId && ['pending_either', 'pending_bu', 'pending_finance', 'approved'].includes(row.status) ? ['cancel'] : []),
     ...(manager && row.kind === 'purchase' && row.status === 'approved' ? ['mark_purchased'] : []),
     ...(manager && row.kind === 'purchase' && row.status === 'purchased' ? ['receive'] : []),
     ...(manager && row.kind === 'repair' && row.status === 'approved' ? ['start_repair'] : []),
@@ -64,8 +95,10 @@ export async function assetRequestOptions(req: Request, res: Response, next: Nex
     if (!canAccessRecord(access, { branchId }, { allowOwn: false })) throw new ForbiddenError();
     const categories = await assetCategoriesFor(prisma, branchId);
     const settings = await prisma.it_asset_approval_settings.findUnique({ where: { branch_id: branchId } });
-    res.json({ success: true, data: { configured: !!settings, categories: (categories ?? []).filter(category => category.status !== 'Inactive' && categoryFlag(category, 'allowRequest', 'Allow Request')).map(category => ({
-      id: category.id, name: category.name, manageQuantity: categoryFlag(category, 'manageQuantity', 'Manage Quantity'),
+    const branch = await prisma.branches.findFirst({ where: { id: branchId, deleted_at: null } });
+    const requester = req.user?.employeeId ? await prisma.employees.findFirst({ where: { id: req.user.employeeId, deleted_at: null } }) : null;
+    res.json({ success: true, data: { business_unit: branch?.name || '', approval_mode: settings?.approval_mode || 'AND', requester: requester ? `${requester.last_name} ${requester.first_name}` : req.user?.email || '', configured: !!settings, categories: (categories ?? []).filter(category => category.status !== 'Inactive' && categoryFlag(category, 'allowRequest', 'Allow Request')).map(category => ({
+      ...category, id: category.id, name: category.name, manageQuantity: categoryFlag(category, 'manageQuantity', 'Manage Quantity'),
     })) } });
   } catch (error) { requestError(error, next); }
 }
@@ -100,30 +133,47 @@ export async function assetRequests(req: Request, res: Response, next: NextFunct
       const bu = await activeAssetApprover(tx, config.bu_user_id), finance = await activeAssetApprover(tx, config.finance_user_id);
       const categories = await assetCategoriesFor(tx, input.branch_id);
       let categoryId = input.category_id;
-      let asset: { id: string; name: string; asset_tag: string | null } | null = null;
+      let assetDetails: Partial<AssetWorkflowRequest> = {};
       if (input.kind === 'repair') {
         if (!input.asset_id || input.quantity !== 1) throw new ValidationError('Select one existing asset for repair');
         const current = await tx.it_assets.findFirst({ where: { id: input.asset_id, branch_id: input.branch_id, deleted_at: null } });
         if (!current || ['retired', 'maintenance'].includes(current.status)) throw new ValidationError('Select an existing asset that is not retired or already under repair in this business unit');
         categoryId = assetCategoryId(current, categories ?? []);
-        asset = current;
+        const holder = current.employee_id ? await tx.employees.findFirst({ where: { id: current.employee_id, deleted_at: null } }) : null;
+        assetDetails = { asset_id: current.id, asset_name: current.name, asset_tag: current.asset_tag,
+          asset_serial_number: current.serial_number, asset_condition: current.condition, asset_location: current.site,
+          asset_description: current.description, asset_warranty_to: current.warranty_to?.toISOString().slice(0, 10) || null,
+          asset_details: {
+            name: current.name, type: current.type, category: current.category, use_for: current.use_for, lifecycle_years: current.lifecycle_years,
+            vendor_supplier: current.vendor_supplier, price: Number(current.price || 0), price_currency: current.price_currency || 'USD',
+            warranty_years: current.warranty_years, warranty_from: current.warranty_from?.toISOString().slice(0, 10) || null,
+            warranty_to: current.warranty_to?.toISOString().slice(0, 10) || null, asset_tag: current.asset_tag, serial_number: current.serial_number,
+            condition: current.condition, site: current.site, description: current.description,
+            purchase_date: current.purchase_date?.toISOString().slice(0, 10) || null, photo_url: current.photo_url,
+          },
+          asset_holder: holder ? `${holder.last_name} ${holder.first_name}` : null,
+        };
         const open = await tx.it_asset_requests.findMany({ where: { branch_id: input.branch_id } });
         if (open.some(item => { const row = JSON.parse(item.value); return row.kind === 'repair' && row.asset_id === current.id && !['completed', 'cancelled', 'rejected'].includes(row.status); })) throw new ConflictError('This asset already has an open repair request');
       } else if (input.asset_id) throw new ValidationError('Purchase requests cannot reference an existing asset');
       const category = categories?.find(item => item.id === categoryId);
       if (!category || category.status === 'Inactive' || !categoryFlag(category, 'allowRequest', 'Allow Request')) throw new ValidationError('Requests are disabled for this category');
+      if (input.asset_details && (input.asset_details.category !== category.name || (input.asset_details.type || '') !== (category.subType || ''))) throw new ValidationError('Asset details must match the selected category and type');
       if (input.quantity > 1 && !categoryFlag(category, 'manageQuantity', 'Manage Quantity')) throw new ValidationError('Request one unit for this category');
       const row: AssetWorkflowRequest = {
         id: randomUUID(), kind: input.kind, branch_id: input.branch_id, employee_id: employee.id, created_by: req.user!.id,
         created_by_name: `${employee.last_name} ${employee.first_name}`, category_id: category.id, category_name: category.name,
-        ...(asset ? { asset_id: asset.id, asset_name: asset.name, asset_tag: asset.asset_tag } : {}),
+        ...assetDetails,
+        ...(input.kind === 'repair' ? { repair_work: input.repair_work || null, repair_accessories: input.repair_accessories || null } : {}),
+        ...(input.kind === 'purchase' ? { asset_name: input.asset_name, specifications: input.specifications, requested_for: input.requested_for || null, ...(input.asset_details ? { asset_details: input.asset_details } : {}) } : {}),
+        vendor_supplier: input.vendor_supplier || null,
         quantity: input.quantity, reason: input.reason, estimated_cost: input.estimated_cost, currency: input.currency,
-        required_date: input.required_date, attachments: input.attachments, status: 'pending_bu', revision: randomUUID(), created_at: new Date().toISOString(),
+        required_date: input.required_date, attachments: input.attachments, status: config.approval_mode === 'OR' ? 'pending_either' : 'pending_bu', approval_mode: config.approval_mode === 'OR' ? 'OR' : 'AND', revision: randomUUID(), created_at: new Date().toISOString(),
         bu_user_id: bu.id, bu_name: bu.name, finance_user_id: finance.id, finance_name: finance.name,
         history: [{ action: 'submitted', actor_id: req.user!.id, actor_name: req.user?.email || req.user!.id, at: new Date().toISOString(), remark: input.reason }],
       };
       await tx.it_asset_requests.create({ data: { id: row.id, branch_id: row.branch_id, employee_id: row.employee_id, value: JSON.stringify(row) } });
-      await alert(tx, row, [bu.id], 'BU approval required', `${row.created_by_name} submitted a ${row.kind} request for ${row.quantity} ${row.category_name}.`);
+      await alert(tx, row, row.approval_mode === 'OR' ? [bu.id, finance.id] : [bu.id], row.approval_mode === 'OR' ? 'BU or Finance approval required' : 'BU approval required', `${row.created_by_name} submitted a ${row.kind} request for ${row.quantity} ${row.category_name}.`);
       return view(row, req.user!.id, true);
     }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable, timeout: 30000 });
     res.status(201).json({ success: true, data });
@@ -150,8 +200,16 @@ export async function decideAssetRequest(req: Request, res: Response, next: Next
       if (input.action === 'approve' || input.action === 'reject') {
         await activeAssetApprover(tx, req.user!.id);
         if (row.created_by === req.user!.id || row.bu_user_id === row.finance_user_id) throw new ForbiddenError('Self-approval is not allowed');
-        updated.status = input.action === 'reject' ? 'rejected' : row.status === 'pending_bu' ? 'pending_finance' : 'approved';
-        updated.history.push({ action: `${row.status === 'pending_bu' ? 'bu' : 'finance'}_${input.action}`, actor_id: req.user!.id, actor_name: actor, at, remark: input.remark });
+        const role = req.user!.id === row.bu_user_id ? 'bu' : 'finance';
+        if (row.approval_mode === 'OR') {
+          const otherRole = role === 'bu' ? 'finance' : 'bu';
+          updated.status = input.action === 'approve' ? 'approved' : row.history.some(event => event.action === `${otherRole}_reject`) ? 'rejected' : 'pending_either';
+          const otherId = role === 'bu' ? row.finance_user_id : row.bu_user_id;
+          if (updated.status !== 'rejected') await alert(tx, row, [otherId], updated.status === 'approved' ? 'approved by other approver' : 'Your approval is still required', `${role === 'bu' ? 'BU' : 'Finance'} ${input.action === 'approve' ? 'approved' : 'declined'} the ${row.kind} request for ${row.category_name}. ${input.remark}`);
+        } else {
+          updated.status = input.action === 'reject' ? 'rejected' : row.status === 'pending_bu' ? 'pending_finance' : 'approved';
+        }
+        updated.history.push({ action: `${role}_${input.action}`, actor_id: req.user!.id, actor_name: actor, at, remark: input.remark });
         if (updated.status === 'pending_finance') {
           await activeAssetApprover(tx, row.finance_user_id);
           await alert(tx, row, [row.finance_user_id], 'Finance approval required', `BU approved the ${row.kind} request for ${row.category_name}. Budget: ${row.currency} ${row.estimated_cost}.`);

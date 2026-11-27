@@ -1984,6 +1984,7 @@ model it_asset_requests {
 }
 
 model it_asset_approval_settings {
+  approval_mode   String   @default("AND") @db.VarChar(3)
   branch_id       String   @id @db.Uuid
   bu_user_id      String   @db.Uuid
   finance_user_id String   @db.Uuid

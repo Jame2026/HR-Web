@@ -786,7 +786,7 @@ describe.each(['/api', '/api/v1'])('%s asset purchase and repair approval flow',
     store.tables.user_role_assignments.push({ user_id: id, email, display_name: `${name} Approver`, deleted_at: null, app_roles: { name, category, branch_id: branchId, is_admin: false, allowed_modules: modules } });
     return { id, email, token: (await tokenService.createSession({ id, email })).accessToken };
   };
-  const purchase = (overrides = {}) => ({ kind: 'purchase', branch_id: branchId, category_id: 'equipment', quantity: 2, reason: 'New office equipment', estimated_cost: 200, currency: 'USD', required_date: '2026-12-01', attachments: [], ...overrides });
+  const purchase = (overrides = {}) => ({ kind: 'purchase', branch_id: branchId, category_id: 'equipment', quantity: 2, reason: 'New office equipment', estimated_cost: 200, currency: 'USD', required_date: '2026-12-01', attachments: [], ...(overrides.kind === 'repair' ? {} : { asset_name: 'Office laptop', specifications: '16 GB RAM, 512 GB SSD' }), ...overrides });
   const submit = async input => (await call('post', '/requests', input).expect(201)).body.data;
   const decision = async (row, action, token = staffToken, extra = {}, status = 200) => (await call('post', `/requests/${row.id}/decision`, { expected_revision: row.revision, action, remark: `Action ${action}`, ...extra }, token).expect(status)).body.data;
   const approved = async input => {
@@ -799,7 +799,70 @@ describe.each(['/api', '/api/v1'])('%s asset purchase and repair approval flow',
     bu = await actor('BU Manager', 'line_manager', ['employees']);
     finance = await actor('Finance', 'admin', ['finance']);
     store.tables.system_settings.push({ key: `it_asset_categories:${branchId}`, value: JSON.stringify({ version: randomUUID(), categories: [{ id: 'equipment', name: 'Equipment', subType: 'Hardware', trackingBadges: [], keywords: [], manageQuantity: true, allowRequest: true, trackSerialNumber: false, trackWarranty: false, trackTagging: false }] }) });
-    store.tables.it_asset_approval_settings.push({ branch_id: branchId, bu_user_id: bu.id, finance_user_id: finance.id, revision: randomUUID(), updated_by: employeeId });
+    store.tables.it_asset_approval_settings.push({ branch_id: branchId, bu_user_id: bu.id, finance_user_id: finance.id, approval_mode: 'AND', revision: randomUUID(), updated_by: employeeId });
+  });
+  test('purchase details are validated, persisted and remain visible to both approvers', async () => {
+    for (const input of [purchase({ asset_name: undefined }), purchase({ specifications: undefined }), purchase({ asset_name: '  ' }), purchase({ specifications: '  ' }), purchase({ vendor_supplier: 'x'.repeat(256) })]) {
+      await call('post', '/requests', input).expect(400);
+    }
+    expect(store.tables.it_asset_requests).toHaveLength(0);
+    const row = await submit(purchase({ asset_name: '  Dell Inspiron  ', specifications: '  16 GB RAM + charger  ', requested_for: '  Administration  ', vendor_supplier: '  CC Computer  ' }));
+    const expected = { asset_name: 'Dell Inspiron', specifications: '16 GB RAM + charger', requested_for: 'Administration', vendor_supplier: 'CC Computer' };
+    expect(row).toMatchObject(expected);
+    const assigned = await call('get', '/requests?scope=approvals', undefined, bu.token).expect(200);
+    expect(assigned.body.data[0]).toMatchObject(expected);
+    const endorsed = await decision(row, 'approve', bu.token);
+    expect((await decision(endorsed, 'approve', finance.token))).toMatchObject(expected);
+    expect(JSON.parse(store.tables.it_asset_requests[0].value)).toMatchObject(expected);
+  });
+  test('shared inventory fields persist in purchase requests without creating stock and reject conflicting or executable fields', async () => {
+    const details = { name: 'Office laptop', description: '16 GB RAM, 512 GB SSD', category: 'Equipment', type: 'Hardware',
+      price: 100, price_currency: 'USD', lifecycle_years: 5, vendor_supplier: 'CC Computer', use_for: null,
+      warranty_years: 1, warranty_from: '2026-12-01', warranty_to: '2027-12-01', serial_number: null, asset_tag: null,
+      condition: 'New', site: 'Office', purchase_date: '2026-12-01', photo_url: 'https://example.com/quote.png' };
+    const input = purchase({ asset_details: details, vendor_supplier: 'CC Computer' });
+    for (const asset_details of [{ ...details, price: 99 }, { ...details, price_currency: 'KHR' }, { ...details, name: 'Different item' },
+      { ...details, description: 'Different specification' }, { ...details, vendor_supplier: 'Different supplier' }, { ...details, category: 'Other' }, { ...details, type: 'Other' },
+      { ...details, warranty_to: '2025-01-01' }, { ...details, branch_id: branchId }, { ...details, employee_id: employeeId },
+      { ...details, status: 'active' }, { ...details, photo_url: 'javascript:alert(1)' }]) {
+      await call('post', '/requests', { ...input, asset_details }).expect(400);
+    }
+    const row = await approved(input);
+    expect(row.asset_details).toMatchObject(details);
+    expect(store.tables.it_assets).toHaveLength(0);
+    const listed = await call('get', '/requests?scope=approvals', undefined, finance.token).expect(200);
+    expect(listed.body.data[0].asset_details).toMatchObject(details);
+    const purchased = await decision(row, 'mark_purchased');
+    await decision(purchased, 'receive', staffToken, { assets: [1, 2].map(index => ({ name: `Received ${index}`, type: 'Hardware', price: 100, price_currency: 'USD', lifecycle_years: 5, vendor_supplier: 'CC Computer', description: details.description, condition: 'New', site: 'Office' })) });
+    expect(store.tables.it_assets).toHaveLength(2);
+    expect(store.tables.it_assets.every(item => item.lifecycle_years === 5 && item.vendor_supplier === 'CC Computer')).toBe(true);
+  });
+  test('shared request fields accept saved categories whose type is empty', async () => {
+    const setting = store.tables.system_settings.find(item => item.key === `it_asset_categories:${branchId}`);
+    const config = JSON.parse(setting.value); config.categories[0].subType = ''; setting.value = JSON.stringify(config);
+    const input = purchase({ asset_details: { name: 'Office laptop', description: '16 GB RAM, 512 GB SSD', category: 'Equipment', type: null, price: 100, price_currency: 'USD' } });
+    expect((await submit(input)).asset_details.type).toBeNull();
+  });
+  test('repair identity is copied from inventory and cannot be overridden by the requester', async () => {
+    const id = randomUUID();
+    store.tables.it_assets.push({ id, name: 'Existing laptop', asset_tag: 'LAP-1', serial_number: 'SER-1', condition: 'Damaged', site: 'Office', description: 'Laptop + charger', warranty_to: new Date('2027-10-01T00:00:00Z'), category: 'Equipment', type: 'Equipment', status: 'inventory', branch_id: branchId, employee_id: null, deleted_at: null });
+    const input = purchase({ kind: 'repair', asset_id: id, quantity: 1, vendor_supplier: 'Repair shop', repair_work: '  Replace keyboard  ', repair_accessories: '  Charger + bag  ' });
+    await call('post', '/requests', { ...input, asset_name: 'Forged name' }).expect(400);
+    await call('post', '/requests', { ...input, specifications: 'Forged details' }).expect(400);
+    await call('post', '/requests', { ...input, asset_serial_number: 'FORGED' }).expect(400);
+    await call('post', '/requests', { ...input, asset_details: { name: 'Forged', price: 0, price_currency: 'USD' } }).expect(400);
+    await call('post', '/requests', { ...input, repair_work: 'x'.repeat(2001) }).expect(400);
+    await call('post', '/requests', { ...input, repair_accessories: 'x'.repeat(1001) }).expect(400);
+    await call('post', '/requests', purchase({ repair_work: 'Repair work' })).expect(400);
+    await call('post', '/requests', purchase({ repair_accessories: 'Charger' })).expect(400);
+    const row = await submit(input);
+    expect(row).toMatchObject({ asset_id: id, asset_name: 'Existing laptop', asset_tag: 'LAP-1', asset_serial_number: 'SER-1', asset_condition: 'Damaged', asset_location: 'Office', asset_holder: null, vendor_supplier: 'Repair shop', repair_work: 'Replace keyboard', repair_accessories: 'Charger + bag', asset_description: 'Laptop + charger', asset_warranty_to: '2027-10-01' });
+    expect(row.asset_details).toMatchObject({ name: 'Existing laptop', asset_tag: 'LAP-1', serial_number: 'SER-1', description: 'Laptop + charger', warranty_to: '2027-10-01', condition: 'Damaged', site: 'Office' });
+    const endorsed = await decision(row, 'approve', bu.token);
+    expect(await decision(endorsed, 'approve', finance.token)).toMatchObject({ repair_work: 'Replace keyboard', repair_accessories: 'Charger + bag', asset_warranty_to: '2027-10-01' });
+    const options = await call('get', `/request-options?branchId=${branchId}`).expect(200);
+    expect(options.body.data).toHaveProperty('business_unit');
+    expect(options.body.data.requester).toBeTruthy();
   });
   test('submission alerts only BU, then BU approval alerts Finance, then Finance approval alerts HR; no inventory is created', async () => {
     const row = await submit(purchase());
@@ -932,6 +995,71 @@ describe.each(['/api', '/api/v1'])('%s asset purchase and repair approval flow',
     let second = await submit(purchase()); second = await decision(second, 'cancel');
     expect(second.status).toBe('cancelled');
     expect(store.tables.notifications.some(item => item.recipient_user_id === employeeId && item.title.includes('rejected'))).toBe(true);
+  });
+  test.each(['bu', 'finance'])('OR notifies both approvers and lets %s approve independently exactly once', async role => {
+    store.tables.it_asset_approval_settings[0].approval_mode = 'OR';
+    const row = await submit(purchase());
+    expect(row).toMatchObject({ approval_mode: 'OR', status: 'pending_either' });
+    expect(store.tables.notifications.map(item => item.recipient_user_id)).toEqual([bu.id, finance.id]);
+    for (const approver of [bu, finance]) {
+      const listed = await call('get', '/requests?scope=approvals', undefined, approver.token).expect(200);
+      expect(listed.body.data[0].actions).toEqual(['approve', 'reject']);
+    }
+    await decision(row, 'approve', staffToken, {}, 403);
+    const approver = role === 'bu' ? bu : finance, other = role === 'bu' ? finance : bu;
+    const result = await decision(row, 'approve', approver.token);
+    expect(result.status).toBe('approved'); expect(result.history.at(-1).action).toBe(`${role}_approve`);
+    await decision(row, 'approve', other.token, {}, 409);
+    await decision(result, 'approve', other.token, {}, 403);
+    expect(store.tables.it_assets).toHaveLength(0);
+    const listed = await call('get', '/requests?scope=approvals', undefined, other.token).expect(200);
+    expect(listed.body.data[0].actions).toEqual([]);
+    expect(store.tables.notifications.some(item => item.recipient_user_id === other.id && item.title.includes('approved by other approver'))).toBe(true);
+  });
+  test('OR lets the remaining approver approve after one rejection and rejects only after both reject', async () => {
+    store.tables.it_asset_approval_settings[0].approval_mode = 'OR';
+    const first = await submit(purchase());
+    const declined = await decision(first, 'reject', finance.token);
+    expect(declined.status).toBe('pending_either');
+    expect(declined.history.at(-1).action).toBe('finance_reject');
+    await decision(declined, 'approve', finance.token, {}, 403);
+    expect((await decision(declined, 'approve', bu.token)).status).toBe('approved');
+    let second = await submit(purchase()); second = await decision(second, 'reject', bu.token);
+    second = await decision(second, 'reject', finance.token);
+    expect(second.status).toBe('rejected');
+    expect(second.history.map(item => item.action)).toEqual(['submitted', 'bu_reject', 'finance_reject']);
+    await decision(second, 'approve', bu.token, {}, 403);
+  });
+  test('approval mode is snapshotted for both rules and legacy requests retain sequential AND approval', async () => {
+    const and = await submit(purchase());
+    store.tables.it_asset_approval_settings[0].approval_mode = 'OR';
+    await decision(and, 'approve', finance.token, {}, 403);
+    expect((await decision(and, 'approve', bu.token)).status).toBe('pending_finance');
+    const or = await submit(purchase());
+    store.tables.it_asset_approval_settings[0].approval_mode = 'AND';
+    expect((await decision(or, 'approve', finance.token)).status).toBe('approved');
+    const legacy = await submit(purchase());
+    const record = store.tables.it_asset_requests.find(item => item.id === legacy.id), value = JSON.parse(record.value);
+    delete value.approval_mode; record.value = JSON.stringify(value);
+    await decision(legacy, 'approve', finance.token, {}, 403);
+    expect((await decision(legacy, 'approve', bu.token)).status).toBe('pending_finance');
+    store.tables.it_asset_approval_settings[0].approval_mode = 'OR';
+    const cancelled = await decision(await submit(purchase()), 'cancel'); expect(cancelled.status).toBe('cancelled');
+  });
+  test('scoped admin saves approval mode with revision checks and invalid modes never change settings', async () => {
+    store.tables.user_role_assignments[0].app_roles.is_admin = true;
+    const input = { branch_id: branchId, expected_revision: store.tables.it_asset_approval_settings[0].revision, bu_user_id: bu.id, finance_user_id: finance.id, approval_mode: 'OR' };
+    await call('put', '/approval-settings', { ...input, approval_mode: 'invalid' }).expect(400);
+    const saved = await call('put', '/approval-settings', input).expect(200);
+    expect(saved.body.data.settings.approval_mode).toBe('OR');
+    await call('put', '/approval-settings', { ...input, approval_mode: 'AND' }).expect(409);
+    const options = await call('get', `/request-options?branchId=${branchId}`).expect(200);
+    expect(options.body.data.approval_mode).toBe('OR');
+    const { approval_mode: _mode, ...legacyInput } = input;
+    const preserved = await call('put', '/approval-settings', { ...legacyInput, expected_revision: saved.body.data.settings.revision }).expect(200);
+    expect(preserved.body.data.settings.approval_mode).toBe('OR');
+    const both = await call('put', '/approval-settings', { ...input, approval_mode: 'AND', expected_revision: preserved.body.data.settings.revision }).expect(200);
+    expect(both.body.data.settings.approval_mode).toBe('AND');
   });
   test('only scoped administrators configure distinct active non-employee approvers with revision checks', async () => {
     const revision = store.tables.it_asset_approval_settings[0].revision;

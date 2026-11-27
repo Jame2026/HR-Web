@@ -2,59 +2,107 @@ import { useEffect, useRef, useState } from 'react';
 import { api } from '@/shared/lib/apiClient';
 import { useUiText } from '@/hooks/useUiText';
 import { uploadFileToS3 } from '@/lib/s3-storage';
-import type { ITAsset } from '../../types';
+import type { AssetFormState, ITAsset } from '../../types';
 import { Dialog, DialogContent, DialogTitle } from '@/shared/components/ui/dialog';
-interface Option { id: string; name: string; manageQuantity: boolean }
+import { AssetModalFormFields } from '../modals/AssetModalFormFields';
+import { AssetModalAdditionalFields } from '../modals/AssetModalAdditionalFields';
+import { useAssetFormOptions } from '../../hooks/useAssetFormOptions';
+import { INITIAL_ASSET_FORM, type AssetCategoryCardConfig } from '../../constants';
+import { assetCategoryId } from '../categories/tab/assetCategoryMembership';
+import { purchaseAssetDetails, requestFormForAsset } from '../../requestAssetDetails';
+
 export function AssetWorkflowForm({ kind, branchId, assets, assetId = '', onClose, onSaved }: {
   kind: 'purchase' | 'repair'; branchId: string; assets: ITAsset[]; assetId?: string; onClose: () => void; onSaved: () => Promise<void>;
 }) {
   const $ui = useUiText();
-  const [options, setOptions] = useState<Option[]>([]), [configured, setConfigured] = useState(false);
-  const [category, setCategory] = useState(''), [selectedAsset, setAsset] = useState(assetId);
-  const [quantity, setQuantity] = useState(1), [cost, setCost] = useState('');
-  const [currency, setCurrency] = useState('USD'), [reason, setReason] = useState(''), [date, setDate] = useState('');
-  const [attachments, setAttachments] = useState<Array<{ name: string; url: string }>>([]);
+  const [categories, setCategories] = useState<AssetCategoryCardConfig[]>([]), [configured, setConfigured] = useState(false);
+  const [selectedAsset, setAsset] = useState(assetId);
+  const repairAsset = assets.find(asset => asset.id === selectedAsset && asset.branch_id === branchId);
+  const [form, setForm] = useState<AssetFormState>(() => repairAsset ? requestFormForAsset(repairAsset, branchId) : { ...INITIAL_ASSET_FORM, branch_id: branchId, purchase_date: '', price: '' });
+  const [reason, setReason] = useState(''), [date, setDate] = useState('');
+  const [requestedFor, setRequestedFor] = useState(''), [repairWork, setRepairWork] = useState(''), [repairAccessories, setRepairAccessories] = useState('');
+  const [departments, setDepartments] = useState<Array<{ id: string; name: string; status: string }>>([]);
+  const [approvalMode, setApprovalMode] = useState<'AND' | 'OR'>('AND');
+  const [context, setContext] = useState({ business_unit: '', requester: '' });
   const [loading, setLoading] = useState(true), [saving, setSaving] = useState(false), [uploading, setUploading] = useState(false), [error, setError] = useState('');
+  const options = useAssetFormOptions(true, branchId);
   const pending = useRef(false), mounted = useRef(true);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
   useEffect(() => {
     let cancelled = false;
-    api.get<{ categories: Option[]; configured: boolean }>(`/it/assets/request-options?branchId=${encodeURIComponent(branchId)}`).then(result => { if (!cancelled) { setOptions(result.categories); setConfigured(result.configured); } }).catch(failure => { if (!cancelled) setError(failure.message); }).finally(() => { if (!cancelled) setLoading(false); });
+    setLoading(true); setConfigured(false); setError(''); setRequestedFor(''); setDepartments([]);
+    Promise.all([
+      api.get<{ categories: AssetCategoryCardConfig[]; configured: boolean; approval_mode?: 'AND' | 'OR'; business_unit?: string; requester?: string }>(`/it/assets/request-options?branchId=${encodeURIComponent(branchId)}`),
+      kind === 'purchase' ? api.get<Array<{ id: string; name: string; status: string }>>('/reference/departments') : Promise.resolve([]),
+    ])
+      .then(([result, departmentRows]) => { if (!cancelled) { setDepartments(departmentRows.filter(department => department.status === 'active')); setCategories(result.categories); setConfigured(result.configured); setApprovalMode(result.approval_mode || 'AND'); setContext({ business_unit: result.business_unit || '', requester: result.requester || '' }); } })
+      .catch(failure => { if (!cancelled) setError(failure.message); }).finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
-  }, [branchId]);
-  const option = options.find(item => item.id === category);
-  const upload = async (file?: File) => {
-    if (!file || attachments.length >= 10) return;
+  }, [branchId, kind]);
+  const category = categories.find(item => item.id === assetCategoryId({ category: form.category, type: form.type }, categories));
+  const quantity = kind === 'repair' || !category?.manageQuantity ? 1 : Number(form.quantity);
+  const upload = async (file?: File, photo = false) => {
+    if (!file || (form.attachments?.length || 0) >= 10) return;
     setUploading(true); setError('');
-    try { const saved = await uploadFileToS3(file, 'assets/requests'); if (mounted.current) setAttachments(previous => [...previous, { name: saved.name, url: saved.url }]); }
-    catch (failure) { if (mounted.current) setError(failure instanceof Error ? failure.message : 'Upload failed'); }
+    try {
+      const saved = await uploadFileToS3(file, 'assets/requests');
+      if (mounted.current) setForm(previous => ({ ...previous, ...(photo ? { photo_url: saved.url } : {}), attachments: [...(previous.attachments || []), { name: saved.name, url: saved.url }] }));
+    } catch (failure) { if (mounted.current) setError(failure instanceof Error ? failure.message : 'Upload failed'); }
     finally { if (mounted.current) setUploading(false); }
   };
   const submit = async (event: React.FormEvent) => {
-    event.preventDefault(); if (pending.current || uploading || !configured) return;
+    event.preventDefault(); if (pending.current || uploading || !configured || options.loading || options.error) return;
     pending.current = true; setSaving(true); setError('');
     try {
-      await api.post('/it/assets/requests', { kind, branch_id: branchId, ...(kind === 'purchase' ? { category_id: category } : { asset_id: selectedAsset }), quantity: kind === 'repair' || !option?.manageQuantity ? 1 : quantity, reason: reason.trim(), estimated_cost: Number(cost), currency, required_date: date || null, attachments });
+      const total = Math.round(Number(form.price) * quantity * 100) / 100;
+      await api.post('/it/assets/requests', {
+        kind, branch_id: branchId,
+        ...(kind === 'purchase' ? { category_id: category?.id, asset_name: form.name.trim(), specifications: form.description.trim(), requested_for: requestedFor.trim() || null, asset_details: purchaseAssetDetails(form) }
+          : { asset_id: selectedAsset, repair_work: repairWork.trim() || null, repair_accessories: repairAccessories.trim() || null }),
+        quantity, reason: reason.trim(), estimated_cost: total, currency: form.price_currency, required_date: date || null,
+        vendor_supplier: form.vendor_supplier.trim() || null, attachments: form.attachments || [],
+      });
       if (mounted.current) { await onSaved(); onClose(); }
     } catch (failure) { if (mounted.current) setError(failure instanceof Error ? failure.message : 'Unable to submit request'); }
     finally { pending.current = false; if (mounted.current) setSaving(false); }
   };
   const field = 'w-full rounded border border-input bg-white px-3 py-2 text-sm';
-  return <Dialog open onOpenChange={open => { if (!open && !saving && !uploading) onClose(); }}><DialogContent data-asset-dialog="" aria-describedby="asset-request-description">
-    <div className="asset-dialog-header"><DialogTitle>{$ui(kind === 'purchase' ? 'Request Purchase' : 'Request Repair')}</DialogTitle></div>
-    <form className="asset-dialog-form" onSubmit={submit}><div className="asset-dialog-body space-y-4">
-      <p id="asset-request-description" className="text-sm text-muted-foreground">{$ui('Submit to your BU approver first. Finance reviews the budget after BU approval. Inventory is registered only when purchased assets are received.')}</p>
-      {!loading && !configured && <p role="alert" className="text-sm text-destructive">{$ui('Configure BU and Finance approvers for this business unit before submitting.')}</p>}
-      <fieldset disabled={loading || saving || uploading} className="space-y-3">
-        {kind === 'purchase' ? <label className="block space-y-1 text-sm"><span>{$ui('Category')}</span><select aria-label={$ui('Request category')} required value={category} onChange={event => { setCategory(event.target.value); setQuantity(1); }} className={field}><option value="">{$ui('Select category')}</option>{options.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label> : <label className="block space-y-1 text-sm"><span>{$ui('Asset to repair')}</span><select aria-label={$ui('Asset to repair')} required value={selectedAsset} onChange={event => setAsset(event.target.value)} className={field}><option value="">{$ui('Select asset')}</option>{assets.filter(asset => asset.branch_id === branchId && asset.status !== 'retired').map(asset => <option key={asset.id} value={asset.id}>{asset.name} · {asset.asset_tag || asset.serial_number || asset.id}</option>)}</select><span className="text-xs text-muted-foreground">{$ui('Assigned assets must be returned before repair starts.')}</span></label>}
-        {kind === 'purchase' && option?.manageQuantity && <label className="block space-y-1 text-sm"><span>{$ui('Quantity')}</span><input aria-label={$ui('Request quantity')} required type="number" min={1} max={100} step={1} value={quantity} onChange={event => setQuantity(Number(event.target.value))} className={field} /></label>}
-        <div className="grid gap-3 sm:grid-cols-2"><label className="block space-y-1 text-sm"><span>{$ui('Estimated Total Cost')}</span><input aria-label={$ui('Estimated Total Cost')} required type="number" min={0} max="9999999999.99" step="0.01" value={cost} onChange={event => setCost(event.target.value)} className={field} /></label><label className="block space-y-1 text-sm"><span>{$ui('Currency')}</span><select aria-label={$ui('Request currency')} value={currency} onChange={event => setCurrency(event.target.value)} className={field}><option>USD</option><option>KHR</option></select></label></div>
-        <label className="block space-y-1 text-sm"><span>{$ui('Required Date')}</span><input aria-label={$ui('Required Date')} type="date" value={date} onChange={event => setDate(event.target.value)} className={field} /></label>
-        <label className="block space-y-1 text-sm"><span>{$ui(kind === 'repair' ? 'Problem / Repair Reason' : 'Purchase Reason')}</span><textarea aria-label={$ui('Request reason')} required maxLength={2000} rows={3} value={reason} onChange={event => setReason(event.target.value)} className={field} /></label>
-        <label className="block space-y-1 text-sm"><span>{$ui('Attachments')}</span><input aria-label={$ui('Request attachment')} type="file" disabled={attachments.length >= 10} onChange={event => void upload(event.target.files?.[0])} className={field} /></label>
-        {attachments.map((item, index) => <div key={`${item.url}-${index}`} className="flex items-center justify-between gap-3 text-sm"><span className="break-all">{item.name}</span><button type="button" onClick={() => setAttachments(previous => previous.filter((_, i) => i !== index))} className="text-destructive">{$ui('Remove')}</button></div>)}
+  const required = (label: string) => <span>{$ui(label)} <span className="text-destructive" aria-hidden="true">*</span></span>;
+  return <Dialog open onOpenChange={open => { if (!open && !saving && !uploading) onClose(); }}><DialogContent data-asset-dialog="" className="asset-inventory-dialog" aria-describedby="asset-request-description">
+    <div className="asset-dialog-header"><DialogTitle className="asset-dialog-title">{$ui(kind === 'purchase' ? 'Request Purchase' : 'Request Repair')}</DialogTitle></div>
+    <form className="asset-dialog-form" onSubmit={submit}><div className="asset-dialog-body">
+      <p id="asset-request-description" className="mb-3 text-sm text-muted-foreground">{$ui('Submitting a request does not create or change inventory.')}</p>
+      <p className="mb-3 text-sm">{$ui('Approval rule')}: {approvalMode} · {$ui(approvalMode === 'OR' ? 'Either BU or Finance may approve.' : 'Both must approve: BU first, then Finance.')}</p>
+      {!loading && !error && !configured && <p role="alert" className="mb-3 text-sm text-destructive">{$ui('Configure BU and Finance approvers for this business unit before submitting.')}</p>}
+      {context.requester && <p className="mb-3 text-sm">{$ui('Requested By')}: {context.requester}</p>}
+      <fieldset disabled={loading || saving || uploading} className="asset-inventory-fieldset">
+        {kind === 'repair' && <label className="mb-4 block space-y-1 text-sm">{required('Asset to repair')}<select aria-label={$ui('Asset to repair')} required value={selectedAsset} onChange={event => {
+          setAsset(event.target.value); const asset = assets.find(item => item.id === event.target.value && item.branch_id === branchId);
+          setForm(asset ? requestFormForAsset(asset, branchId) : { ...INITIAL_ASSET_FORM, branch_id: branchId, purchase_date: '', price: '' });
+        }} className={field}><option value="">{$ui('Select asset')}</option>{assets.filter(asset => asset.branch_id === branchId && !['retired', 'maintenance'].includes(asset.status)).map(asset => <option key={asset.id} value={asset.id}>{asset.name} · {asset.asset_tag || asset.serial_number || asset.id}</option>)}</select></label>}
+        <AssetModalFormFields categories={categories} assetForm={form} setAssetForm={setForm}
+          branches={[{ id: branchId, name: context.business_unit || branchId }]} branchLocked mode={kind}
+          conditions={options.conditions} purposes={options.purposes} workSites={options.workSites}
+          existingCondition={repairAsset?.condition} existingPurpose={repairAsset?.use_for || undefined} existingSite={repairAsset?.site || undefined}
+          onRefreshSites={() => void options.refresh()} refreshingSites={options.loading} />
+        <AssetModalAdditionalFields assetForm={form} setAssetForm={setForm} employees={[]} editingAsset={repairAsset || null}
+          activeBranchId={branchId} mode={kind} uploadingPhoto={uploading}
+          handlePhotoSelect={event => void upload(event.target.files?.[0], true)} handleRemovePhoto={() => setForm(previous => ({ ...previous, photo_url: null, attachments: (previous.attachments || []).filter(item => item.url !== previous.photo_url) }))} />
+        <section className="mt-4 space-y-3 border-t border-border pt-4">
+          <h3 className="text-sm font-medium">{$ui('Request Details')}</h3>
+          {kind === 'purchase' && <label className="block space-y-1 text-sm"><span>{$ui('Department')}</span><select aria-label={$ui('Department')} value={requestedFor} onChange={event => setRequestedFor(event.target.value)} className={field}>
+            <option value="">{$ui(loading ? 'Loading departments...' : 'Select department...')}</option>
+            {departments.map(department => <option key={department.id} value={department.name}>{department.name}</option>)}
+          </select>{!loading && !departments.length && <span className="block text-xs text-muted-foreground">{$ui('No departments found.')}</span>}</label>}
+          <label className="block space-y-1 text-sm">{required(kind === 'repair' ? 'Problem / Repair Reason' : 'Purchase Reason')}<textarea aria-label={$ui('Request reason')} required maxLength={2000} rows={3} value={reason} onChange={event => setReason(event.target.value)} className={field} /></label>
+          {kind === 'repair' && <><label className="block space-y-1 text-sm"><span>{$ui('Repair Work / Parts Needed')}</span><textarea aria-label={$ui('Repair Work / Parts Needed')} maxLength={2000} rows={2} value={repairWork} onChange={event => setRepairWork(event.target.value)} className={field} /></label><label className="block space-y-1 text-sm"><span>{$ui('Accessories Sent for Repair')}</span><input aria-label={$ui('Accessories Sent for Repair')} maxLength={1000} value={repairAccessories} onChange={event => setRepairAccessories(event.target.value)} className={field} /></label></>}
+          <label className="block space-y-1 text-sm"><span>{$ui(kind === 'repair' ? 'Required Completion Date' : 'Required Date')}</span><input aria-label={$ui('Required Date')} type="date" value={date} onChange={event => setDate(event.target.value)} className={field} /></label>
+          <p className="text-sm font-medium">{$ui('Estimated Total Cost')}: {form.price_currency} {(Math.round(Number(form.price || 0) * quantity * 100) / 100).toFixed(2)}</p>
+          <label className="block space-y-1 text-sm"><span>{$ui('Quotation / Attachments')}</span><input aria-label={$ui('Request attachment')} type="file" disabled={(form.attachments?.length || 0) >= 10} onChange={event => void upload(event.target.files?.[0])} className={field} /></label>
+          {form.attachments?.map((item, index) => <div key={`${item.url}-${index}`} className="flex items-center justify-between gap-3 text-sm"><span className="break-all">{item.name}</span><button type="button" onClick={() => setForm(previous => ({ ...previous, ...(previous.photo_url === item.url ? { photo_url: null } : {}), attachments: previous.attachments?.filter((_, i) => i !== index) }))} className="text-destructive">{$ui('Remove')}</button></div>)}
+        </section>
       </fieldset>
-      {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-    </div><div className="asset-dialog-footer"><button type="submit" disabled={loading || saving || uploading || !configured} className="rounded bg-primary px-4 py-2 text-white disabled:opacity-50">{$ui(saving ? 'Submitting...' : 'Submit Request')}</button><button type="button" disabled={saving || uploading} onClick={onClose} className="rounded border border-input px-4 py-2">{$ui('Cancel')}</button></div></form>
+      {(error || options.error) && <p role="alert" className="mt-3 text-sm text-destructive">{error || options.error}</p>}
+    </div><div className="asset-dialog-footer"><button type="submit" disabled={loading || saving || uploading || !configured || options.loading || !!options.error} className="rounded bg-primary px-4 py-2 text-white disabled:opacity-50">{$ui(saving ? 'Submitting...' : 'Submit Request')}</button><button type="button" disabled={saving || uploading} onClick={onClose} className="rounded border border-input px-4 py-2">{$ui('Cancel')}</button></div></form>
   </DialogContent></Dialog>;
 }

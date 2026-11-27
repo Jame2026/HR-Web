@@ -9,11 +9,12 @@ import { actionLabel, type AssetWorkflowRequest } from './workflowTypes';
 export function AssetRequestDecision({ row, action, onClose, onSaved }: { row: AssetWorkflowRequest; action: string; onClose: () => void; onSaved: () => Promise<void> }) {
   const $ui = useUiText();
   const [remark, setRemark] = useState(''), [error, setError] = useState(''), [saving, setSaving] = useState(false);
-  const [name, setName] = useState(row.category_name), [serials, setSerials] = useState('');
+  const [name, setName] = useState(row.asset_details?.name || row.asset_name || row.category_name), [serials, setSerials] = useState(row.quantity === 1 ? row.asset_details?.serial_number || '' : '');
   const [price, setPrice] = useState(String(Math.floor((row.estimated_cost || 0) / row.quantity * 100) / 100));
-  const [actualCost, setActualCost] = useState(''), [condition, setCondition] = useState(''), [site, setSite] = useState('');
-  const [years, setYears] = useState(''), [from, setFrom] = useState(''), [to, setTo] = useState('');
-  const [vendor, setVendor] = useState(''), [purchaseDate, setPurchaseDate] = useState('');
+  const [actualCost, setActualCost] = useState(''), [condition, setCondition] = useState(row.asset_details?.condition || ''), [site, setSite] = useState(row.asset_details?.site || '');
+  const [years, setYears] = useState(row.asset_details?.warranty_years == null ? '' : String(row.asset_details.warranty_years)), [from, setFrom] = useState(row.asset_details?.warranty_from || ''), [to, setTo] = useState(row.asset_details?.warranty_to || '');
+  const [vendor, setVendor] = useState(row.vendor_supplier || ''), [purchaseDate, setPurchaseDate] = useState(row.asset_details?.purchase_date || '');
+  const [useFor, setUseFor] = useState(row.asset_details?.use_for || '');
   const [categories, setCategories] = useState<AssetCategoryCardConfig[] | null>(null);
   const receive = action === 'receive', completeRepair = action === 'complete_repair';
   const options = useAssetFormOptions(receive || completeRepair, row.branch_id);
@@ -37,8 +38,8 @@ export function AssetRequestDecision({ row, action, onClose, onSaved }: { row: A
         expected_revision: row.revision, action, remark: remark.trim(),
         ...(completeRepair ? { actual_cost: Number(actualCost), condition } : {}),
         ...(receive ? { assets: Array.from({ length: row.quantity }, (_, index) => ({
-          name: name.trim(), type: 'Equipment', price: Number(price), price_currency: row.currency, condition, site,
-          vendor_supplier: vendor.trim() || null, purchase_date: purchaseDate || null, description: remark.trim(),
+          name: name.trim(), type: currentCategory?.subType || row.asset_details?.type || 'Equipment', use_for: useFor || null, lifecycle_years: row.asset_details?.lifecycle_years ?? null, photo_url: row.asset_details?.photo_url || null, ...(policy.tagging && row.quantity === 1 ? { asset_tag: row.asset_details?.asset_tag || null } : {}), price: Number(price), price_currency: row.currency, condition, site,
+          vendor_supplier: vendor.trim() || null, purchase_date: purchaseDate || null, description: row.specifications || remark.trim(),
           ...(policy.serial ? { serial_number: serials.split('\n').map(value => value.trim()).filter(Boolean)[index] } : {}),
           ...(policy.warranty ? { warranty_years: Number(years), warranty_from: from, warranty_to: to } : {}),
         })) } : {}),
@@ -57,6 +58,7 @@ export function AssetRequestDecision({ row, action, onClose, onSaved }: { row: A
         {receive && <>
           <p className="text-sm text-muted-foreground">{$ui('Receiving creates one unassigned inventory record per unit. Tags follow the category tagging settings.')}</p>
           <label className="block text-sm">{$ui('Asset Name')}<input aria-label={$ui('Received asset name')} required maxLength={255} value={name} onChange={event => setName(event.target.value)} className={field} /></label>
+          <label className="block text-sm">{$ui('Use For')}<select aria-label={$ui('Received use for')} value={useFor} onChange={event => setUseFor(event.target.value)} className={field}><option value="">{$ui('Select purpose')}</option>{options.purposes.map(item => <option key={item.id} value={item.name}>{item.name}</option>)}</select></label>
           <label className="block text-sm">{$ui('Unit Cost')}<input aria-label={$ui('Received unit cost')} required type="number" min={0} step="0.01" value={price} onChange={event => setPrice(event.target.value)} className={field} /></label>
           <label className="block text-sm">{$ui('Vendor / Supplier')}<input aria-label={$ui('Received supplier')} maxLength={255} value={vendor} onChange={event => setVendor(event.target.value)} className={field} /></label>
           <label className="block text-sm">{$ui('Purchase Date')}<input aria-label={$ui('Received purchase date')} type="date" value={purchaseDate} onChange={event => setPurchaseDate(event.target.value)} className={field} /></label>

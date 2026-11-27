@@ -9,10 +9,10 @@ export function pendingInventoryPurchases(rows: AssetWorkflowRequest[], filters:
   if (filters.status !== 'all' || filters.condition !== 'all' || filters.range !== ALL_ASSET_DATES) return [];
   const query = filters.search.trim().toLowerCase();
   return rows.filter(row => row.kind === 'purchase'
-    && ['pending_bu', 'pending_finance', 'approved', 'purchased'].includes(row.status)
+    && ['pending_either', 'pending_bu', 'pending_finance', 'approved', 'purchased'].includes(row.status)
     && (filters.branch === 'all' || row.branch_id === filters.branch)
     && (filters.type === 'all' || row.category_name === filters.type)
-    && (!query || [row.category_name, row.reason, row.created_by_name].some(value => value?.toLowerCase().includes(query))));
+    && (!query || [row.asset_name, row.category_name, row.reason, row.specifications, row.requested_for, row.vendor_supplier, row.created_by_name].some(value => value?.toLowerCase().includes(query))));
 }
 
 export function inventoryRequestForAsset(asset: ITAsset, rows: AssetWorkflowRequest[]) {

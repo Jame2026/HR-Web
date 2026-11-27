@@ -192,7 +192,7 @@ export const AssetsTableView = memo(function AssetsTableView({
           {pendingPurchases.map((request, index) => <tr key={`request-${request.id}`} className="border-b border-border bg-primary/[0.02]">
             <td className="px-4 py-3" /><td className="px-3 py-3">{index + 1}</td>
             <td className="px-4 py-3 font-medium">{request.category_name}</td>
-            <td className="px-4 py-3">{$ui('Purchase Request')} · {$ui('Quantity')}: {request.quantity}</td>
+            <td className="px-4 py-3">{request.asset_name || $ui('Purchase Request')} · {$ui('Quantity')}: {request.quantity}</td>
             <td className="px-4 py-3">—</td><td className="max-w-[260px] truncate px-4 py-3" title={request.reason}>{request.reason}</td>
             <td className="px-4 py-3">—</td><td className="px-4 py-3 text-muted-foreground">{$ui('Awaiting Receipt')}</td>
             {onOpenRequest && <td className="px-4 py-3"><InventoryRequestStatus request={request} onOpen={onOpenRequest} /></td>}

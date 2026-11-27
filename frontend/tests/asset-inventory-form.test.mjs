@@ -208,3 +208,43 @@ test('entering warranty months fills both empty dates using today in Cambodia', 
   const chosen={...empty,warranty_from:'2026-05-12'};
   assert.equal(updateWarrantyDates(chosen,'warranty_months','12',now).warranty_to,'2027-05-12');
 });
+
+
+test('inventory, purchase and repair share the same asset controls with action-specific validation', () => {
+  const { props } = fixture();
+  props.categories[0].manageQuantity = true;
+  const modes = ['inventory', 'purchase', 'repair'];
+  const controls = ['asset-branch','asset-use-for','asset-serial-number','asset-category','asset-type','asset-quantity','asset-lifecycle-years','asset-vendor-supplier','asset-price','asset-warranty-months','asset-warranty-from','asset-warranty-to','asset-name','asset-tag','asset-site','asset-condition','asset-description'];
+  const trees = modes.map(mode => AssetModalFormFields({ ...props, mode, branchLocked: mode !== 'inventory' }));
+  for (const tree of trees) for (const id of controls) assert.ok(find(tree, id), id);
+  assert.equal(find(trees[0], 'asset-serial-number').props.required, true);
+  assert.equal(find(trees[1], 'asset-serial-number').props.required, false);
+  assert.equal(find(trees[1], 'asset-price').props.required, true);
+  assert.equal(find(trees[1], 'asset-description').props.required, true);
+  assert.equal(find(trees[1], 'asset-quantity').props.max, 100);
+  assert.equal(find(trees[0], 'asset-quantity').props.max, 1);
+  for (const id of ['asset-branch','asset-serial-number','asset-category','asset-name','asset-site','asset-condition','asset-description','asset-warranty-from']) assert.equal(find(trees[2], id).props.disabled, true, id);
+  assert.equal(find(trees[2], 'asset-price').props.disabled, undefined);
+  assert.equal(find(trees[2], 'asset-vendor-supplier').props.disabled, false);
+});
+
+test('shared purchase fields serialize without inventory assignment or branch mutation and repair starts with a fresh estimate', () => {
+  const { purchaseAssetDetails, requestFormForAsset } = load('../src/features/it-assets-tools/it/requestAssetDetails.ts');
+  const { getForm } = fixture({ quantity: 2, employee_id: 'assigned-person', status: 'active' });
+  const details = purchaseAssetDetails(getForm());
+  assert.equal(details.lifecycle_years, 10);
+  assert.equal(details.warranty_years, 1);
+  assert.equal(details.warranty_from, '2026-10-01');
+  assert.equal(details.price, 500);
+  for (const key of ['branch_id','employee_id','status','quantity','warranty_months']) assert.equal(Object.hasOwn(details, key), false, key);
+  const original = { ...details, id: 'asset', branch_id: 'bu', employee_id: 'holder', status: 'active', price: 500, vendor_supplier: 'Original supplier', purchase_date: '2026-11-01T00:00:00.000Z' };
+  const repair = requestFormForAsset(original, 'bu');
+  assert.equal(repair.name, original.name);
+  assert.equal(repair.serial_number, original.serial_number);
+  assert.equal(repair.warranty_months, 12);
+  assert.equal(repair.purchase_date, '2026-11-01');
+  assert.equal(repair.employee_id, 'holder');
+  assert.equal(repair.price, '');
+  assert.equal(repair.vendor_supplier, '');
+  assert.equal(original.price, 500);
+});

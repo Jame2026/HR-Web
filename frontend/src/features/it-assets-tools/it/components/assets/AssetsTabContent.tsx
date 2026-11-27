@@ -74,7 +74,7 @@ export const AssetsTabContent = memo(function AssetsTabContent({
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
-          {pendingPurchases.map(request => <div key={request.id} className="asset-card space-y-3 border border-border bg-white"><p className="text-xs font-medium">{$ui('Purchase Request')} · {request.category_name}</p><p className="text-xs text-muted-foreground">{$ui('Quantity')}: {request.quantity}</p><InventoryRequestStatus request={request} onOpen={onOpenRequest} /></div>)}
+          {pendingPurchases.map(request => <div key={request.id} className="asset-card space-y-3 border border-border bg-white"><p className="text-xs font-medium">{request.asset_name || $ui('Purchase Request')} · {request.category_name}</p><p className="text-xs text-muted-foreground">{$ui('Quantity')}: {request.quantity}</p><InventoryRequestStatus request={request} onOpen={onOpenRequest} /></div>)}
           {assets.map((a) => (
             <AssetCard
               key={a.id}

@@ -11,7 +11,7 @@ import { activeAssetApprover } from '../services/asset-approval-settings.js';
 export async function assetApprovalSettings(req: Request, res: Response, next: NextFunction) {
   try {
     const write = req.method === 'PUT';
-    const input = write ? z.object({ branch_id: z.uuid(), expected_revision: z.uuid().nullable(), bu_user_id: z.uuid(), finance_user_id: z.uuid() }).strict().parse(req.body)
+    const input = write ? z.object({ branch_id: z.uuid(), expected_revision: z.uuid().nullable(), bu_user_id: z.uuid(), finance_user_id: z.uuid(), approval_mode: z.enum(['AND', 'OR']).optional() }).strict().parse(req.body)
       : z.object({ branchId: z.uuid() }).strict().parse(req.query);
     const branchId = 'branch_id' in input ? input.branch_id : input.branchId;
     const access = await requireAssetManagement(req);
@@ -25,7 +25,7 @@ export async function assetApprovalSettings(req: Request, res: Response, next: N
       const branch = await tx.branches.findFirst({ where: { id: branchId, deleted_at: null, status: 'active' } });
       if (!branch) throw new ValidationError('Business unit must be active');
       await activeAssetApprover(tx, input.bu_user_id); await activeAssetApprover(tx, input.finance_user_id);
-      const data = { branch_id: branchId, bu_user_id: input.bu_user_id, finance_user_id: input.finance_user_id, revision: randomUUID(), updated_by: req.user!.id, updated_at: new Date() };
+      const data = { branch_id: branchId, bu_user_id: input.bu_user_id, finance_user_id: input.finance_user_id, approval_mode: input.approval_mode ?? existing?.approval_mode ?? 'AND', revision: randomUUID(), updated_by: req.user!.id, updated_at: new Date() };
       if (!existing) return tx.it_asset_approval_settings.create({ data });
       const saved = await tx.it_asset_approval_settings.updateMany({ where: { branch_id: branchId, revision: existing.revision }, data });
       if (saved.count !== 1) throw new ConflictError('Approver settings changed. Reload before saving');
