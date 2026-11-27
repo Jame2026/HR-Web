@@ -87,6 +87,8 @@ export default function WorkingOutsidePage() {
 
   return (
     <div className="min-h-screen bg-white p-4 sm:p-6 font-sans space-y-4 max-w-[1600px] mx-auto">
+      <h1 className="pt-1 pb-3 text-xl font-normal text-foreground tracking-tight">{$ui("Working Outside")}</h1>
+
       {activeOutsideRecord && <OutsideWorkActiveBanner activeRecord={activeOutsideRecord} />}
 
       {/* Working Outside check-in / out is independent of normal attendance. */}
@@ -101,8 +103,6 @@ export default function WorkingOutsidePage() {
           onRefresh={loadData}
         />
       </div>
-
-      <h1 className="pt-1 pb-3 text-xl font-normal text-foreground tracking-tight">{$ui("Working Outside")}</h1>
 
       {/* Filter Bar with Search, Cloud Sync, Excel Export, Dropdowns, and Custom Date Range */}
       <MissionsFilterBar

@@ -12,6 +12,7 @@ interface QuickAction {
 
 /** Existing routes only; each tile is shown when the user can open that module. */
 const ACTIONS: QuickAction[] = [
+  { id: "working-outside", label: "Working Outside", icon: "ri-map-pin-time-line", to: "/working-outside", module: "working-outside" },
   { id: "leave", label: "Ask Leave", icon: "ri-calendar-event-line", to: "/leave", module: "leave" },
   { id: "attendance", label: "Attendance", icon: "ri-fingerprint-line", to: "/self-service?tab=attendance" },
   { id: "announcements", label: "Announcement", icon: "ri-megaphone-line", to: "/announcements", module: "announcements" },
