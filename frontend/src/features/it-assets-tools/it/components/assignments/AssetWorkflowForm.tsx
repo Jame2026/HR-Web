@@ -10,6 +10,7 @@ import { useAssetFormOptions } from '../../hooks/useAssetFormOptions';
 import { INITIAL_ASSET_FORM, type AssetCategoryCardConfig } from '../../constants';
 import { assetCategoryId } from '../categories/tab/assetCategoryMembership';
 import { purchaseAssetDetails, requestFormForAsset } from '../../requestAssetDetails';
+import { RequestAttachments } from './RequestAttachments';
 
 export function AssetWorkflowForm({ kind, branchId, assets, assetId = '', onClose, onSaved }: {
   kind: 'purchase' | 'repair'; branchId: string; assets: ITAsset[]; assetId?: string; onClose: () => void; onSaved: () => Promise<void>;
@@ -25,6 +26,8 @@ export function AssetWorkflowForm({ kind, branchId, assets, assetId = '', onClos
   const [approvalMode, setApprovalMode] = useState<'AND' | 'OR'>('AND');
   const [context, setContext] = useState({ business_unit: '', requester: '' });
   const [loading, setLoading] = useState(true), [saving, setSaving] = useState(false), [uploading, setUploading] = useState(false), [error, setError] = useState('');
+  const [uploadProgress, setUploadProgress] = useState(0);
+  const uploadPending = useRef(false);
   const options = useAssetFormOptions(true, branchId);
   const pending = useRef(false), mounted = useRef(true);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
@@ -42,16 +45,17 @@ export function AssetWorkflowForm({ kind, branchId, assets, assetId = '', onClos
   const category = categories.find(item => item.id === assetCategoryId({ category: form.category, type: form.type }, categories));
   const quantity = kind === 'repair' || !category?.manageQuantity ? 1 : Number(form.quantity);
   const upload = async (file?: File, photo = false) => {
-    if (!file || (form.attachments?.length || 0) >= 10) return;
-    setUploading(true); setError('');
+    if (!file || uploadPending.current || loading || saving || (form.attachments?.length || 0) >= 10) return;
+    uploadPending.current = true;
+    setUploading(true); setUploadProgress(0); setError('');
     try {
-      const saved = await uploadFileToS3(file, 'assets/requests');
+      const saved = await uploadFileToS3(file, 'assets/requests', progress => { if (mounted.current) setUploadProgress(progress); });
       if (mounted.current) setForm(previous => ({ ...previous, ...(photo ? { photo_url: saved.url } : {}), attachments: [...(previous.attachments || []), { name: saved.name, url: saved.url }] }));
     } catch (failure) { if (mounted.current) setError(failure instanceof Error ? failure.message : 'Upload failed'); }
-    finally { if (mounted.current) setUploading(false); }
+    finally { uploadPending.current = false; if (mounted.current) setUploading(false); }
   };
   const submit = async (event: React.FormEvent) => {
-    event.preventDefault(); if (pending.current || uploading || !configured || options.loading || options.error) return;
+    event.preventDefault(); if (pending.current || uploading || !configured || options.loading || options.error || (kind === 'purchase' && !categories.length)) return;
     pending.current = true; setSaving(true); setError('');
     try {
       const total = Math.round(Number(form.price) * quantity * 100) / 100;
@@ -80,6 +84,7 @@ export function AssetWorkflowForm({ kind, branchId, assets, assetId = '', onClos
           setAsset(event.target.value); const asset = assets.find(item => item.id === event.target.value && item.branch_id === branchId);
           setForm(asset ? requestFormForAsset(asset, branchId) : { ...INITIAL_ASSET_FORM, branch_id: branchId, purchase_date: '', price: '' });
         }} className={field}><option value="">{$ui('Select asset')}</option>{assets.filter(asset => asset.branch_id === branchId && !['retired', 'maintenance'].includes(asset.status)).map(asset => <option key={asset.id} value={asset.id}>{asset.name} · {asset.asset_tag || asset.serial_number || asset.id}</option>)}</select></label>}
+        {kind === 'purchase' && !loading && !error && !categories.length && <p role="status" className="mb-3 text-sm text-muted-foreground">{$ui('No categories are enabled for purchase requests. Open the Category tab, edit a category, enable Allow Request, then reopen this form.')}</p>}
         <AssetModalFormFields categories={categories} assetForm={form} setAssetForm={setForm}
           branches={[{ id: branchId, name: context.business_unit || branchId }]} branchLocked mode={kind}
           conditions={options.conditions} purposes={options.purposes} workSites={options.workSites}
@@ -98,11 +103,14 @@ export function AssetWorkflowForm({ kind, branchId, assets, assetId = '', onClos
           {kind === 'repair' && <><label className="block space-y-1 text-sm"><span>{$ui('Repair Work / Parts Needed')}</span><textarea aria-label={$ui('Repair Work / Parts Needed')} maxLength={2000} rows={2} value={repairWork} onChange={event => setRepairWork(event.target.value)} className={field} /></label><label className="block space-y-1 text-sm"><span>{$ui('Accessories Sent for Repair')}</span><input aria-label={$ui('Accessories Sent for Repair')} maxLength={1000} value={repairAccessories} onChange={event => setRepairAccessories(event.target.value)} className={field} /></label></>}
           <label className="block space-y-1 text-sm"><span>{$ui(kind === 'repair' ? 'Required Completion Date' : 'Required Date')}</span><input aria-label={$ui('Required Date')} type="date" value={date} onChange={event => setDate(event.target.value)} className={field} /></label>
           <p className="text-sm font-medium">{$ui('Estimated Total Cost')}: {form.price_currency} {(Math.round(Number(form.price || 0) * quantity * 100) / 100).toFixed(2)}</p>
-          <label className="block space-y-1 text-sm"><span>{$ui('Quotation / Attachments')}</span><input aria-label={$ui('Request attachment')} type="file" disabled={(form.attachments?.length || 0) >= 10} onChange={event => void upload(event.target.files?.[0])} className={field} /></label>
-          {form.attachments?.map((item, index) => <div key={`${item.url}-${index}`} className="flex items-center justify-between gap-3 text-sm"><span className="break-all">{item.name}</span><button type="button" onClick={() => setForm(previous => ({ ...previous, ...(previous.photo_url === item.url ? { photo_url: null } : {}), attachments: previous.attachments?.filter((_, i) => i !== index) }))} className="text-destructive">{$ui('Remove')}</button></div>)}
+          <RequestAttachments attachments={form.attachments || []} disabled={loading || saving || uploading} uploading={uploading} progress={uploadProgress}
+            onUpload={file => upload(file)} onRemove={index => setForm(previous => ({ ...previous,
+              ...(previous.photo_url === previous.attachments?.[index]?.url ? { photo_url: null } : {}),
+              attachments: previous.attachments?.filter((_, i) => i !== index),
+            }))} />
         </section>
       </fieldset>
       {(error || options.error) && <p role="alert" className="mt-3 text-sm text-destructive">{error || options.error}</p>}
-    </div><div className="asset-dialog-footer"><button type="submit" disabled={loading || saving || uploading || !configured || options.loading || !!options.error} className="rounded bg-primary px-4 py-2 text-white disabled:opacity-50">{$ui(saving ? 'Submitting...' : 'Submit Request')}</button><button type="button" disabled={saving || uploading} onClick={onClose} className="rounded border border-input px-4 py-2">{$ui('Cancel')}</button></div></form>
+    </div><div className="asset-dialog-footer"><button type="submit" disabled={loading || saving || uploading || !configured || options.loading || !!options.error || (kind === 'purchase' && !categories.length)} className="rounded bg-primary px-4 py-2 text-white disabled:opacity-50">{$ui(saving ? 'Submitting...' : 'Submit Request')}</button><button type="button" disabled={saving || uploading} onClick={onClose} className="rounded border border-input px-4 py-2">{$ui('Cancel')}</button></div></form>
   </DialogContent></Dialog>;
 }

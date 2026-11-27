@@ -9506,4 +9506,11 @@ export default {
   "ui.Working Outside check-out recorded.": "Working Outside check-out recorded.",
   "ui.Category Details": "Category Details",
   "ui.No attachments": "No attachments",
+  "ui.Add a supporting file": "Add a supporting file",
+  "ui.Attach quotations, receipts, or photos. Up to 10 files.": "Attach quotations, receipts, or photos. Up to 10 files.",
+  "ui.Browse files": "Browse files",
+  "ui.Attachment limit reached": "Attachment limit reached",
+  "ui.Uploading attachment...": "Uploading attachment...",
+  "ui.Attachment upload progress": "Attachment upload progress",
+  "ui.No categories are enabled for purchase requests. Open the Category tab, edit a category, enable Allow Request, then reopen this form.": "No categories are enabled for purchase requests. Open the Category tab, edit a category, enable Allow Request, then reopen this form.",
 };

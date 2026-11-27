@@ -9506,4 +9506,11 @@ export default {
   "ui.Working Outside check-out recorded.": "បានកត់ត្រាការចេញពីធ្វើការខាងក្រៅ។",
   "ui.Category Details": "ព័ត៌មានលម្អិតអំពីប្រភេទទ្រព្យសម្បត្តិ",
   "ui.No attachments": "គ្មានឯកសារភ្ជាប់",
+  "ui.Add a supporting file": "បន្ថែមឯកសារគាំទ្រ",
+  "ui.Attach quotations, receipts, or photos. Up to 10 files.": "ភ្ជាប់សម្រង់តម្លៃ បង្កាន់ដៃ ឬរូបថត។ អតិបរមា ១០ ឯកសារ។",
+  "ui.Browse files": "ជ្រើសរើសឯកសារ",
+  "ui.Attachment limit reached": "បានដល់ចំនួនឯកសារភ្ជាប់អតិបរមា",
+  "ui.Uploading attachment...": "កំពុងផ្ទុកឯកសារភ្ជាប់...",
+  "ui.Attachment upload progress": "វឌ្ឍនភាពនៃការផ្ទុកឯកសារភ្ជាប់",
+  "ui.No categories are enabled for purchase requests. Open the Category tab, edit a category, enable Allow Request, then reopen this form.": "មិនមានប្រភេទណាមួយត្រូវបានបើកសម្រាប់សំណើទិញទេ។ សូមបើកផ្ទាំងប្រភេទ កែសម្រួលប្រភេទមួយ បើកអនុញ្ញាតសំណើ រួចបើកទម្រង់នេះម្តងទៀត។",
 };
