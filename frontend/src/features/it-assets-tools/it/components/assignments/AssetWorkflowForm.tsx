@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { api } from '@/shared/lib/apiClient';
 import { useUiText } from '@/hooks/useUiText';
 import { uploadFileToS3 } from '@/lib/s3-storage';
-import type { AssetFormState, ITAsset } from '../../types';
+import type { AssetFormState, Branch, ITAsset } from '../../types';
 import { Dialog, DialogContent, DialogTitle } from '@/shared/components/ui/dialog';
 import { AssetModalFormFields } from '../modals/AssetModalFormFields';
 import { AssetModalAdditionalFields } from '../modals/AssetModalAdditionalFields';
@@ -12,14 +12,16 @@ import { assetCategoryId } from '../categories/tab/assetCategoryMembership';
 import { purchaseAssetDetails, requestFormForAsset } from '../../requestAssetDetails';
 import { RequestAttachments } from './RequestAttachments';
 
-export function AssetWorkflowForm({ kind, branchId, assets, assetId = '', onClose, onSaved }: {
-  kind: 'purchase' | 'repair'; branchId: string; assets: ITAsset[]; assetId?: string; onClose: () => void; onSaved: () => Promise<void>;
+export function AssetWorkflowForm({ kind, branchId, assets, branches = [], assetId = '', onClose, onSaved }: {
+  kind: 'purchase' | 'repair'; branchId: string; assets: ITAsset[]; branches?: Branch[]; assetId?: string; onClose: () => void; onSaved: () => Promise<void>;
 }) {
   const $ui = useUiText();
   const [categories, setCategories] = useState<AssetCategoryCardConfig[]>([]), [configured, setConfigured] = useState(false);
   const [selectedAsset, setAsset] = useState(assetId);
   const repairAsset = assets.find(asset => asset.id === selectedAsset && asset.branch_id === branchId);
   const [form, setForm] = useState<AssetFormState>(() => repairAsset ? requestFormForAsset(repairAsset, branchId) : { ...INITIAL_ASSET_FORM, branch_id: branchId, purchase_date: '', price: '' });
+  const selectedBranchId = form.branch_id;
+  const [loadedBranchId, setLoadedBranchId] = useState<string | null>(null);
   const [reason, setReason] = useState(''), [date, setDate] = useState('');
   const [requestedFor, setRequestedFor] = useState(''), [repairWork, setRepairWork] = useState(''), [repairAccessories, setRepairAccessories] = useState('');
   const [departments, setDepartments] = useState<Array<{ id: string; name: string; status: string }>>([]);
@@ -28,20 +30,24 @@ export function AssetWorkflowForm({ kind, branchId, assets, assetId = '', onClos
   const [loading, setLoading] = useState(true), [saving, setSaving] = useState(false), [uploading, setUploading] = useState(false), [error, setError] = useState('');
   const [uploadProgress, setUploadProgress] = useState(0);
   const uploadPending = useRef(false);
-  const options = useAssetFormOptions(true, branchId);
+  const options = useAssetFormOptions(true, selectedBranchId);
   const pending = useRef(false), mounted = useRef(true);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
   useEffect(() => {
     let cancelled = false;
-    setLoading(true); setConfigured(false); setError(''); setRequestedFor(''); setDepartments([]);
+    setLoadedBranchId(null);
+    if (!selectedBranchId) { setConfigured(false); setCategories([]); setLoading(false); return; }
+    setLoading(true); setConfigured(false); setCategories([]); setContext({ business_unit: '', requester: '' }); setError(''); setRequestedFor(''); setDepartments([]);
     Promise.all([
-      api.get<{ categories: AssetCategoryCardConfig[]; configured: boolean; approval_mode?: 'AND' | 'OR'; business_unit?: string; requester?: string }>(`/it/assets/request-options?branchId=${encodeURIComponent(branchId)}`),
+      api.get<{ categories: AssetCategoryCardConfig[]; configured: boolean; approval_mode?: 'AND' | 'OR'; business_unit?: string; requester?: string }>(`/it/assets/request-options?branchId=${encodeURIComponent(selectedBranchId)}`),
       kind === 'purchase' ? api.get<Array<{ id: string; name: string; status: string }>>('/reference/departments') : Promise.resolve([]),
     ])
-      .then(([result, departmentRows]) => { if (!cancelled) { setDepartments(departmentRows.filter(department => department.status === 'active')); setCategories(result.categories); setConfigured(result.configured); setApprovalMode(result.approval_mode || 'AND'); setContext({ business_unit: result.business_unit || '', requester: result.requester || '' }); } })
+      .then(([result, departmentRows]) => { if (!cancelled) { setLoadedBranchId(selectedBranchId); setDepartments(departmentRows.filter(department => department.status === 'active')); setCategories(result.categories); setConfigured(result.configured); setApprovalMode(result.approval_mode || 'AND'); setContext({ business_unit: result.business_unit || '', requester: result.requester || '' }); } })
       .catch(failure => { if (!cancelled) setError(failure.message); }).finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
-  }, [branchId, kind]);
+  }, [selectedBranchId, kind]);
+  const branchReady = loadedBranchId === selectedBranchId && !loading;
+  const branchOptions = !selectedBranchId || branches.some(branch => branch.id === selectedBranchId) ? branches : [...branches, { id: selectedBranchId, name: context.business_unit || selectedBranchId }];
   const category = categories.find(item => item.id === assetCategoryId({ category: form.category, type: form.type }, categories));
   const quantity = kind === 'repair' || !category?.manageQuantity ? 1 : Number(form.quantity);
   const upload = async (file?: File, photo = false) => {
@@ -55,12 +61,12 @@ export function AssetWorkflowForm({ kind, branchId, assets, assetId = '', onClos
     finally { uploadPending.current = false; if (mounted.current) setUploading(false); }
   };
   const submit = async (event: React.FormEvent) => {
-    event.preventDefault(); if (pending.current || uploading || !configured || options.loading || options.error || (kind === 'purchase' && !categories.length)) return;
+    event.preventDefault(); if (pending.current || !branchReady || uploading || !configured || options.loading || options.error || (kind === 'purchase' && !categories.length)) return;
     pending.current = true; setSaving(true); setError('');
     try {
       const total = Math.round(Number(form.price) * quantity * 100) / 100;
       await api.post('/it/assets/requests', {
-        kind, branch_id: branchId,
+        kind, branch_id: selectedBranchId,
         ...(kind === 'purchase' ? { category_id: category?.id, asset_name: form.name.trim(), specifications: form.description.trim(), requested_for: requestedFor.trim() || null, asset_details: purchaseAssetDetails(form) }
           : { asset_id: selectedAsset, repair_work: repairWork.trim() || null, repair_accessories: repairAccessories.trim() || null }),
         quantity, reason: reason.trim(), estimated_cost: total, currency: form.price_currency, required_date: date || null,
@@ -86,12 +92,12 @@ export function AssetWorkflowForm({ kind, branchId, assets, assetId = '', onClos
         }} className={field}><option value="">{$ui('Select asset')}</option>{assets.filter(asset => asset.branch_id === branchId && !['retired', 'maintenance'].includes(asset.status)).map(asset => <option key={asset.id} value={asset.id}>{asset.name} · {asset.asset_tag || asset.serial_number || asset.id}</option>)}</select></label>}
         {kind === 'purchase' && !loading && !error && !categories.length && <p role="status" className="mb-3 text-sm text-muted-foreground">{$ui('No categories are enabled for purchase requests. Open the Category tab, edit a category, enable Allow Request, then reopen this form.')}</p>}
         <AssetModalFormFields categories={categories} assetForm={form} setAssetForm={setForm}
-          branches={[{ id: branchId, name: context.business_unit || branchId }]} branchLocked mode={kind}
+          branches={branchOptions} branchLocked={kind === 'repair'} mode={kind}
           conditions={options.conditions} purposes={options.purposes} workSites={options.workSites}
           existingCondition={repairAsset?.condition} existingPurpose={repairAsset?.use_for || undefined} existingSite={repairAsset?.site || undefined}
           onRefreshSites={() => void options.refresh()} refreshingSites={options.loading} />
         <AssetModalAdditionalFields assetForm={form} setAssetForm={setForm} employees={[]} editingAsset={repairAsset || null}
-          activeBranchId={branchId} mode={kind} uploadingPhoto={uploading}
+          activeBranchId={selectedBranchId} mode={kind} uploadingPhoto={uploading}
           handlePhotoSelect={event => void upload(event.target.files?.[0], true)} handleRemovePhoto={() => setForm(previous => ({ ...previous, photo_url: null, attachments: (previous.attachments || []).filter(item => item.url !== previous.photo_url) }))} />
         <section className="mt-4 space-y-3 border-t border-border pt-4">
           <h3 className="text-sm font-medium">{$ui('Request Details')}</h3>
@@ -111,6 +117,6 @@ export function AssetWorkflowForm({ kind, branchId, assets, assetId = '', onClos
         </section>
       </fieldset>
       {(error || options.error) && <p role="alert" className="mt-3 text-sm text-destructive">{error || options.error}</p>}
-    </div><div className="asset-dialog-footer"><button type="submit" disabled={loading || saving || uploading || !configured || options.loading || !!options.error || (kind === 'purchase' && !categories.length)} className="rounded bg-primary px-4 py-2 text-white disabled:opacity-50">{$ui(saving ? 'Submitting...' : 'Submit Request')}</button><button type="button" disabled={saving || uploading} onClick={onClose} className="rounded border border-input px-4 py-2">{$ui('Cancel')}</button></div></form>
+    </div><div className="asset-dialog-footer"><button type="submit" disabled={!branchReady || saving || uploading || !configured || options.loading || !!options.error || (kind === 'purchase' && !categories.length)} className="rounded bg-primary px-4 py-2 text-white disabled:opacity-50">{$ui(saving ? 'Submitting...' : 'Submit Request')}</button><button type="button" disabled={saving || uploading} onClick={onClose} className="rounded border border-input px-4 py-2">{$ui('Cancel')}</button></div></form>
   </DialogContent></Dialog>;
 }

@@ -10,13 +10,19 @@ export function AssetApprovalSettings({ branchId, onSaved }: { branchId: string;
   const [bu, setBu] = useState(''), [finance, setFinance] = useState('');
   const [mode, setMode] = useState<'AND' | 'OR'>('AND');
   const [saving, setSaving] = useState(false), [error, setError] = useState('');
+  const [loading, setLoading] = useState(true), [reload, setReload] = useState(0);
   useEffect(() => {
-    let cancelled = false; setData(null); setError('');
-    api.get<typeof data>(`/it/assets/approval-settings?branchId=${encodeURIComponent(branchId)}`).then(result => {
-      if (cancelled || !result) return; setData(result); setBu(result.settings?.bu_user_id || ''); setFinance(result.settings?.finance_user_id || ''); setMode(result.settings?.approval_mode || 'AND');
-    }).catch(failure => { if (!cancelled) setError(failure.message); });
-    return () => { cancelled = true; };
-  }, [branchId]);
+    let cancelled = false; setData(null); setError(''); setLoading(true);
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 15000);
+    api.get<typeof data>(`/it/assets/approval-settings?branchId=${encodeURIComponent(branchId)}`, { signal: controller.signal }).then(result => {
+      if (cancelled) return;
+      if (!result) throw new Error('Unable to load approver settings. Please try again.');
+      setData(result); setBu(result.settings?.bu_user_id || ''); setFinance(result.settings?.finance_user_id || ''); setMode(result.settings?.approval_mode || 'AND');
+    }).catch(failure => { if (!cancelled) setError(controller.signal.aborted ? 'Loading approver settings timed out. Please try again.' : failure.message); })
+      .finally(() => { clearTimeout(timeout); if (!cancelled) setLoading(false); });
+    return () => { cancelled = true; clearTimeout(timeout); controller.abort(); };
+  }, [branchId, reload]);
   const save = async (event: React.FormEvent) => {
     event.preventDefault(); if (!data || saving || !bu || !finance || bu === finance) return;
     setSaving(true); setError('');
@@ -35,8 +41,8 @@ export function AssetApprovalSettings({ branchId, onSaved }: { branchId: string;
   return <section aria-label={$ui('BU & Finance Approvers')} className="rounded-lg border border-border bg-white p-4">
     <h2 className="font-medium">{$ui('BU & Finance Approvers')}</h2>
     <p className="my-3 text-sm text-muted-foreground">{$ui('Assign two different active accounts per business unit. AND requires BU, then Finance approval. OR allows either approver to approve. Requesters cannot approve their own requests. Changes apply to new requests.')}</p>
-    {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-    {!data ? <p className="text-sm">{$ui('Loading...')}</p> : data.canConfigure ? <form onSubmit={save} className="grid items-start gap-3 sm:grid-cols-[minmax(0,1fr)_100px_minmax(0,1fr)]">
+    {error && <p role="alert" className="text-sm text-destructive">{$ui(error)}{!data && !loading && <button type="button" onClick={() => setReload(value => value + 1)} className="ml-3 underline">{$ui('Retry')}</button>}</p>}
+    {loading ? <p role="status" className="text-sm">{$ui('Loading...')}</p> : !data ? null : data.canConfigure ? <form onSubmit={save} className="grid items-start gap-3 sm:grid-cols-[minmax(0,1fr)_100px_minmax(0,1fr)]">
       {approver('BU Approver', 'asset-bu-approver', bu, setBu, 'Search BU approvers...')}
       <div className="space-y-1 text-sm"><label htmlFor="asset-approval-mode">{$ui('Rule')} <span className="text-destructive" aria-hidden="true">*</span></label><select id="asset-approval-mode" aria-label={$ui('Approval rule')} value={mode} disabled={saving} onChange={event => setMode(event.target.value as 'AND' | 'OR')} className="min-h-10 w-full rounded border border-input bg-white px-2 text-sm"><option value="AND">AND</option><option value="OR">OR</option></select></div>
       {approver('Finance Approver', 'asset-finance-approver', finance, setFinance, 'Search Finance approvers...')}

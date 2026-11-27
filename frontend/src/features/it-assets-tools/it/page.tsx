@@ -190,7 +190,8 @@ export default function ITManagement() {
         />
       )}
 
-      {(it.tab === "categories" || it.tab === "assets") && <AssetOverview assets={it.assets} />}
+      {(it.tab === "categories" || it.tab === "assets") && <AssetOverview assets={it.assets}
+        requests={it.canManage ? inventoryRequests.rows : undefined} requestsLoading={inventoryRequests.loading} requestsError={inventoryRequests.error} />}
 
       {/* Slide Presentation Transition Container */}
       <div
@@ -253,7 +254,7 @@ export default function ITManagement() {
           </>
         )}
 
-        {it.tab === "requests" && <AssetRequests key={it.targetBranch} branchId={it.targetBranch} management assets={it.assets} onChanged={requestChanged} showCreateActions={false} />}
+        {it.tab === "requests" && <AssetRequests key={it.targetBranch} branchId={it.targetBranch} management assets={it.assets} branches={it.branches} onChanged={requestChanged} showCreateActions={false} />}
 
         {it.tab === "categories" && (
           <AssetCategoriesTabContent
@@ -326,7 +327,7 @@ export default function ITManagement() {
 
       {it.canManage && it.targetBranch && requestAction && <AssetWorkflowForm
         key={`${it.targetBranch}-${requestAction.kind}-${requestAction.assetId || ''}`}
-        branchId={it.targetBranch} assets={it.assets} kind={requestAction.kind} assetId={requestAction.assetId}
+        branchId={it.targetBranch} assets={it.assets} branches={it.branches} kind={requestAction.kind} assetId={requestAction.assetId}
         onClose={() => setRequestAction(null)} onSaved={requestChanged}
       />}
       <TicketDetailDrawer

@@ -2,12 +2,12 @@ import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { api } from '@/shared/lib/apiClient';
 import { useUiText } from '@/hooks/useUiText';
-import type { ITAsset } from '../../types';
+import type { Branch, ITAsset } from '../../types';
 import { AssetWorkflowForm } from './AssetWorkflowForm';
 import { AssetRequestDecision } from './AssetRequestDecision';
 import { actionLabel, statusLabel, type AssetWorkflowRequest } from './workflowTypes';
-export function AssetRequests({ branchId, management = false, onChanged, assets = [], initialAction, onActionClosed, showCreateActions = true }: {
-  branchId?: string | null; management?: boolean; onChanged?: () => Promise<void>; assets?: ITAsset[];
+export function AssetRequests({ branchId, management = false, onChanged, assets = [], branches = [], initialAction, onActionClosed, showCreateActions = true }: {
+  branchId?: string | null; management?: boolean; onChanged?: () => Promise<void>; assets?: ITAsset[]; branches?: Branch[];
   showCreateActions?: boolean;
   initialAction?: { kind: 'purchase' | 'repair'; assetId?: string } | null; onActionClosed?: () => void;
 }) {
@@ -51,7 +51,7 @@ export function AssetRequests({ branchId, management = false, onChanged, assets 
           ['Repair Work / Parts Needed', row.repair_work], ['Accessories Sent for Repair', row.repair_accessories],
         ].filter(([, value]) => value).map(([label, value]) => <div key={label}><dt className="font-medium">{$ui(label)}</dt><dd className="whitespace-pre-wrap break-words">{value}</dd></div>)}</dl><p>{$ui('Approval rule')}: {row.approval_mode || 'AND'} · {$ui(row.approval_mode === 'OR' ? 'Either approver may approve' : 'Both approvers must approve')}</p><p>{$ui('BU Approver')}: {row.bu_name || '—'} · {$ui('Finance Approver')}: {row.finance_name || '—'}</p><p>{$ui('Required Date')}: {row.required_date || '—'}</p>{row.actual_cost !== undefined && <p>{$ui('Actual Cost')}: {row.currency} {row.actual_cost}</p>}{row.attachments?.map((item, index) => <a key={index} href={item.url} target="_blank" rel="noopener noreferrer" className="block text-primary underline">{item.name}</a>)}<ol className="space-y-2">{row.history?.map((event, index) => <li key={index} className="border-l-2 border-primary/30 pl-3"><p className="font-medium">{$ui(event.action.replace(/_/g, ' '))} · {event.actor_name}</p><p className="text-xs text-muted-foreground">{new Date(event.at).toLocaleString()}</p><p className="whitespace-pre-wrap">{event.remark}</p></li>)}</ol></div>}</td><td className="p-3">{row.created_by_name || row.employee_name}</td><td className="p-3">{row.quantity}</td><td className="p-3">{row.currency} {row.estimated_cost ?? '—'}</td><td className="p-3"><span className="rounded bg-muted px-2 py-1">{$ui(statusLabel(row.status))}</span></td><td className="p-3"><div className="flex flex-wrap gap-2">{row.actions?.map(action => <button key={action} type="button" onClick={() => setDecision({ row, action })} className={`rounded border px-3 py-2 ${action === 'reject' ? 'border-destructive/30 text-destructive' : 'border-input text-primary'}`}>{$ui(actionLabel(action))}</button>)}</div></td></tr>)}{!visible.length && <tr><td colSpan={6} className="p-6 text-center text-muted-foreground">{$ui('No asset requests')}</td></tr>}</tbody></table></div>}
     </section>
-    {management && branchId && create && <AssetWorkflowForm key={`${branchId}-${create.kind}-${create.assetId || ''}`} branchId={branchId} assets={assets} kind={create.kind} assetId={create.assetId} onClose={closeCreate} onSaved={refresh} />}
+    {management && branchId && create && <AssetWorkflowForm key={`${branchId}-${create.kind}-${create.assetId || ''}`} branchId={branchId} assets={assets} branches={branches} kind={create.kind} assetId={create.assetId} onClose={closeCreate} onSaved={refresh} />}
     {decision && <AssetRequestDecision row={decision.row} action={decision.action} onClose={() => setDecision(null)} onSaved={refresh} />}
   </div>;
 }

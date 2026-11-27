@@ -6,7 +6,7 @@ import { prisma } from '../../../../config/database.js';
 import { requireAssetManagement } from '../services/it-asset-access.js';
 import { canAccessRecord } from '../../../../services/module-access-policy.js';
 import { ConflictError, ForbiddenError, ValidationError } from '../../../../utils/http-error.js';
-import { activeAssetApprover } from '../services/asset-approval-settings.js';
+import { activeAssetApprover, assetApproverCandidates } from '../services/asset-approval-settings.js';
 
 export async function assetApprovalSettings(req: Request, res: Response, next: NextFunction) {
   try {
@@ -17,7 +17,7 @@ export async function assetApprovalSettings(req: Request, res: Response, next: N
     const access = await requireAssetManagement(req);
     if (!canAccessRecord(access, { branchId }, { allowOwn: false })) throw new ForbiddenError();
     if (write && !access.isAdmin) throw new ForbiddenError('An administrator must configure asset approvers');
-    const settings = await prisma.$transaction(async tx => {
+    const settings = !write ? await prisma.it_asset_approval_settings.findUnique({ where: { branch_id: branchId } }) : await prisma.$transaction(async tx => {
       const existing = await tx.it_asset_approval_settings.findUnique({ where: { branch_id: branchId } });
       if (!('bu_user_id' in input)) return existing;
       if (input.bu_user_id === input.finance_user_id) throw new ValidationError('BU and Finance must be different approvers');
@@ -31,13 +31,7 @@ export async function assetApprovalSettings(req: Request, res: Response, next: N
       if (saved.count !== 1) throw new ConflictError('Approver settings changed. Reload before saving');
       return data;
     }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
-    const candidates = [];
-    if (access.isAdmin) {
-      const assignments = await prisma.user_role_assignments.findMany({ where: { deleted_at: null, user_id: { not: null } }, select: { user_id: true } });
-      for (const id of new Set(assignments.map(item => item.user_id!))) {
-        try { candidates.push(await activeAssetApprover(prisma, id)); } catch (error) { if (!(error instanceof ForbiddenError || error instanceof ValidationError)) throw error; }
-      }
-    }
+    const candidates = access.isAdmin ? await assetApproverCandidates(prisma) : [];
     res.json({ success: true, data: { settings, candidates, canConfigure: access.isAdmin } });
   } catch (error) {
     if (error instanceof z.ZodError) return next(new ValidationError('Invalid approver settings', error.flatten()));

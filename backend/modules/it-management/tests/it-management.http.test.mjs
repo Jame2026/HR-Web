@@ -1061,6 +1061,36 @@ describe.each(['/api', '/api/v1'])('%s asset purchase and repair approval flow',
     const both = await call('put', '/approval-settings', { ...input, approval_mode: 'AND', expected_revision: preserved.body.data.settings.revision }).expect(200);
     expect(both.body.data.settings.approval_mode).toBe('AND');
   });
+  test('approver candidates use bulk reads and retain account and latest-role eligibility checks', async () => {
+    const { assetApproverCandidates } = await import('../assets/services/asset-approval-settings.js');
+    const excluded = [];
+    for (const state of ['employee', 'banned', 'deleted', 'missing-role', 'latest-employee']) {
+      const id = randomUUID(); excluded.push(id);
+      store.tables.users.push({ id, email: `${state}@test.invalid`, deleted_at: state === 'deleted' ? new Date() : null, banned_until: state === 'banned' ? new Date(Date.now() + 60000) : null });
+      const assignment = { user_id: id, email: `${state}@test.invalid`, display_name: state, deleted_at: null, updated_at: new Date().toISOString(), app_roles: state === 'missing-role' ? null : { name: state, category: state.includes('employee') ? 'employee' : 'line_manager', is_admin: false } };
+      store.tables.user_role_assignments.push(assignment);
+      if (state === 'latest-employee') store.tables.user_role_assignments.push({ ...assignment, updated_at: new Date(0).toISOString(), app_roles: { name: 'Manager', category: 'line_manager', is_admin: false } });
+    }
+    for (let i = 0; i < 30; i++) {
+      const id = randomUUID();
+      store.tables.users.push({ id, email: `manager-${i}@test.invalid`, deleted_at: null, banned_until: null });
+      store.tables.user_role_assignments.push({ user_id: id, email: `manager-${i}@test.invalid`, display_name: `Manager ${i}`, deleted_at: null, app_roles: { name: 'Manager', category: 'line_manager', is_admin: false } });
+    }
+    store.prisma.users.findUnique.mockClear(); store.prisma.users.findMany.mockClear();
+    store.prisma.user_role_assignments.findFirst.mockClear(); store.prisma.user_role_assignments.findMany.mockClear();
+    const candidates = await assetApproverCandidates(store.prisma);
+    expect(candidates).toHaveLength(32);
+    expect(candidates.map(item => item.id)).toEqual(expect.arrayContaining([bu.id, finance.id]));
+    expect(candidates.some(item => excluded.includes(item.id))).toBe(false);
+    expect(store.prisma.users.findMany).toHaveBeenCalledTimes(1);
+    expect(store.prisma.user_role_assignments.findMany).toHaveBeenCalledTimes(1);
+    expect(store.prisma.users.findUnique).not.toHaveBeenCalled();
+    expect(store.prisma.user_role_assignments.findFirst).not.toHaveBeenCalled();
+    store.tables.user_role_assignments[0].app_roles.is_admin = true;
+    const response = await call('get', `/approval-settings?branchId=${branchId}`).expect(200);
+    expect(response.body.data.candidates).toHaveLength(32);
+    expect(response.body.data.canConfigure).toBe(true);
+  });
   test('only scoped administrators configure distinct active non-employee approvers with revision checks', async () => {
     const revision = store.tables.it_asset_approval_settings[0].revision;
     const input = { branch_id: branchId, expected_revision: revision, bu_user_id: bu.id, finance_user_id: finance.id };
