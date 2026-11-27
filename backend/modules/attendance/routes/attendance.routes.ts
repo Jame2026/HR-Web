@@ -60,6 +60,10 @@ router.post('/check-out', validateBody(CheckOutSchema), async (req, res, next) =
     res.json({ success: true, data: result });
   } catch (error) { next(error); }
 });
+router.get('/outside-check-out/context', async (req, res, next) => {
+  try { res.json({ success: true, data: await selfAttendance.outsideCheckoutContext(selfEmployeeId(req)) }); }
+  catch (error) { next(error); }
+});
 router.post('/outside-check-out', validateBody(OutsideCheckOutSchema), async (req, res, next) => {
   try {
     const result = await selfAttendance.outsideCheckOut(selfEmployeeId(req), req.body);

@@ -1,3 +1,4 @@
+import { OutsideCheckoutChip } from "./OutsideCheckoutChip";
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import type { AttendanceRecord } from "../types";
@@ -114,6 +115,7 @@ export const RecordDetailsBody = memo(function RecordDetailsBody({
             <div className="p-4 bg-muted rounded-2xl border border-border">
               <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider block">{$ui("Check Out")}</span>
               <p className="text-lg font-black text-foreground mt-1">{formatTime(selectedRecord.clock_out)}</p>
+              <OutsideCheckoutChip record={selectedRecord} />
             </div>
           </div>
         );

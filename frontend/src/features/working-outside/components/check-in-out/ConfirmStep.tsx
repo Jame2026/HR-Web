@@ -4,6 +4,7 @@ import type { CapturedLocation } from "../../shared/checkInFlow";
 
 interface ConfirmStepProps {
   employeeName: string;
+  checkout?: boolean; finishDay?: boolean; checkInTime?: string;
   location: CapturedLocation | null;
   reason: string;
   attachment: File | null;
@@ -26,7 +27,7 @@ function SummaryRow({ label, children }: { label: string; children: React.ReactN
 }
 
 export function ConfirmStep({
-  employeeName,
+  employeeName, checkout = false, finishDay = false, checkInTime,
   location,
   reason,
   attachment,
@@ -45,7 +46,7 @@ export function ConfirmStep({
   return (
     <div className="space-y-4">
       <div>
-        <h2 className="text-base font-bold text-foreground">{$ui("Upload & Confirm Check In")}</h2>
+        <h2 className="text-base font-bold text-foreground">{$ui(checkout ? "Upload & Confirm Check Out" : "Upload & Confirm Check In")}</h2>
         <p className="mt-1 text-xs text-muted-foreground">
           {$ui("Attach a supporting file and review the information before submission.")}
         </p>
@@ -68,6 +69,8 @@ export function ConfirmStep({
       )}
 
       <dl className="overflow-hidden rounded-xl border border-border bg-white">
+        {checkout && checkInTime && <SummaryRow label="Checked in at">{checkInTime}</SummaryRow>}
+        {checkout && <SummaryRow label="Checkout Time">{$ui("Recorded when you confirm")}</SummaryRow>}
         <SummaryRow label="Employee">{employeeName}</SummaryRow>
         <SummaryRow label="GPS Location">
           {location ? (
@@ -97,7 +100,7 @@ export function ConfirmStep({
           className="mt-0.5 size-4 shrink-0 cursor-pointer accent-[#0284c7]"
         />
         <span className="text-xs text-foreground">
-          {$ui("I confirm this Working Outside check-in is accurate and understand it updates my daily attendance.")}
+          {$ui(checkout ? finishDay ? "I confirm the location, reason and evidence are accurate. Complete my daily attendance checkout." : "I confirm the location, reason and evidence are accurate. End my outside session." : "I confirm this Working Outside check-in is accurate and understand it updates my daily attendance.")}
         </span>
       </label>
     </div>

@@ -12,7 +12,7 @@ import type { OutsideWorkRecord } from "@/features/self-service";
 import type { MissionDateRange } from "@/features/missions";
 import { formatDMY } from "@/features/missions";
 import { formatKhmerFullName } from "@/shared/lib/employeeName";
-import { fetchAllOutsideWork, deleteOutsideWork } from "../services/outsideWorkService";
+import { fetchOutsideCheckoutContext, type OutsideCheckoutContext, fetchAllOutsideWork, deleteOutsideWork } from "../services/outsideWorkService";
 
 export function useWorkingOutsideData() {
   const { isLineManager, isAdmin, isSuperAdmin, isEmployee } = usePermissions();
@@ -20,6 +20,7 @@ export function useWorkingOutsideData() {
   const { targetBranch } = useBranchScope();
 
   const [records, setRecords] = useState<MissionRecord[]>([]);
+  const [checkoutContext, setCheckoutContext] = useState<OutsideCheckoutContext | null>(null);
   const [loading, setLoading] = useState(true);
   const activeOutsideRecord = useMemo(() => {
     if (!myEmployee?.id) return null;
@@ -43,8 +44,9 @@ export function useWorkingOutsideData() {
   const loadData = useCallback(async () => {
     setLoading(true);
     try {
-      const data = await fetchAllOutsideWork();
-      setRecords(data);
+      const [data, context] = await Promise.allSettled([fetchAllOutsideWork(), fetchOutsideCheckoutContext()]);
+      if (data.status === 'fulfilled') setRecords(data.value);
+      setCheckoutContext(context.status === 'fulfilled' ? context.value : null);
     } catch (err) {
       console.error("Failed to load working outside records:", err);
     } finally {
@@ -216,6 +218,7 @@ export function useWorkingOutsideData() {
     setRecords,
     loading,
     activeOutsideRecord,
+    checkoutContext,
     searchQuery,
     setSearchQuery,
     selectedType,

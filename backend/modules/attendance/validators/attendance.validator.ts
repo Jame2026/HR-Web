@@ -15,8 +15,15 @@ export const CheckOutSchema = CheckInSchema.extend({
   timestamp: z.number().finite().optional(),
 });
 
+export const OutsideCheckoutAttachmentSchema = z.object({
+  name: z.string().trim().min(1).max(255),
+  url: z.url().refine(url => /^https?:\/\//i.test(url), 'Use an HTTP or HTTPS evidence URL'),
+}).strict();
+
 /** Direct checkout away from the office; employee and timestamps come from the session/server. */
 export const OutsideCheckOutSchema = z.object({
+  attachment: OutsideCheckoutAttachmentSchema,
+  address: z.string().trim().max(500).nullable().optional(),
   latitude: z.number().min(-90).max(90),
   longitude: z.number().min(-180).max(180),
   accuracy: z.number().finite().nonnegative(),

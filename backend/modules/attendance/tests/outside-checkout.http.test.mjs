@@ -13,7 +13,7 @@ jest.unstable_mockModule('../../../config/database.js', () => ({ prisma: store.p
 const app = await createTestApp();
 const { tokenService } = await import('../../auth/services/token.service.js');
 const employeeId = randomUUID();let token;
-const gps = {latitude:11.55,longitude:104.92,accuracy:5,reason:'Finishing a client visit',earlyReason:'Appointment'};
+const gps = {latitude:11.55,longitude:104.92,accuracy:5,reason:'Finishing a client visit',attachment:{name:'visit.pdf',url:'https://files.example.com/visit.pdf'},earlyReason:'Appointment'};
 const post = (body = gps) => request(app).post('/api/attendance/outside-check-out').auth(token,{type:'bearer'}).send(body);
 const today = () => new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Phnom_Penh',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
 const attendance = (id = employeeId) => {
@@ -112,4 +112,32 @@ test('historical sessions are not silently closed as part of todays checkout',as
  const {row,session}=outsideMorning();session.work_checked_in_at=new Date(Date.now()-86400000);
  await officePost(officeFix()).expect(400);
  expect(row.clock_out).toBeNull();expect(session.work_status).toBe('checked_in');
+});
+
+
+test('guided outside checkout requires evidence and stores it with reason and location on the original office record', async () => {
+ const row=attendance();
+ const {attachment,...missingEvidence}=gps;
+ await post(missingEvidence).expect(400);
+ await post({...gps,attachment:{name:'proof.pdf',url:'javascript:alert(1)'}}).expect(400);
+ await post({...gps,attachment:{name:' ',url:'https://files.example.com/proof.pdf'}}).expect(400);
+ expect(store.tables.attendance_records[0].clock_out).toBeNull();
+ await post({...gps,address:'Client office, Phnom Penh'}).expect(200);
+ expect(row.notes).toContain('Outside checkout evidence: https://files.example.com/visit.pdf');
+ expect(row.notes).toContain('Outside checkout attachment: visit.pdf');
+ expect(row.notes).toContain('Outside checkout location: Client office, Phnom Penh');
+ expect(row.clock_in.toISOString()).toBe('1970-01-01T08:00:00.000Z');
+ expect(row.clock_in_latitude).toBe(11.56);
+ expect(store.tables.working_outside).toHaveLength(0);
+});
+test('outside checkout context exposes only the signed-in employee current day and disables completed or missing attendance', async () => {
+ const context=()=>request(app).get('/api/attendance/outside-check-out/context').auth(token,{type:'bearer'});
+ attendance(randomUUID());
+ let result=await context().expect(200);expect(result.body.data.canCheckOut).toBe(false);expect(result.body.data.clockIn).toBeNull();
+ const row=attendance();result=await context().expect(200);
+ expect(result.body.data).toMatchObject({clockIn:'08:00',clockOut:null,canCheckOut:true});
+ expect(typeof result.body.data.earlyReasonRequired).toBe('boolean');
+ await post().expect(200);result=await context().expect(200);expect(result.body.data.canCheckOut).toBe(false);
+ expect(result.body.data.clockOut).toBeTruthy();
+ expect(row.current_status).toBe('checked_out');
 });

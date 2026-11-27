@@ -21,6 +21,7 @@ export default function WorkingOutsidePage() {
   const {
     loading,
     activeOutsideRecord,
+    checkoutContext,
     searchQuery,
     setSearchQuery,
     selectedType,
@@ -101,18 +102,32 @@ export default function WorkingOutsidePage() {
       {activeOutsideRecord && <OutsideWorkActiveBanner activeRecord={activeOutsideRecord} />}
 
       {/* The backend syncs outside-work sessions with daily attendance. */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-xs font-semibold text-muted-foreground">
-          {$ui("Working Outside syncs with daily attendance. End your outside session here and finish your workday separately.")}
+      <section aria-label={$ui("Working Outside")} className="rounded-xl border border-border bg-card p-4 shadow-sm sm:p-5">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+        <div className="flex min-w-0 items-start gap-3">
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary" aria-hidden="true">
+            <AppIcon className="ri-map-pin-time-line size-5" />
+          </span>
+          <div className="min-w-0 space-y-1">
+          <h2 className="text-sm font-medium text-foreground">{$ui("Check In")} / {$ui("Check Out")}</h2>
+        <p className="max-w-xl text-xs leading-relaxed text-muted-foreground sm:text-sm">
+          {$ui("Checked in at the office? Check out here with your location, reason and evidence to finish your workday.")}
         </p>
+          </div>
+        </div>
+        <div className="w-full shrink-0 border-t border-border pt-3 sm:w-auto sm:border-0 sm:pt-0">
         <WorkingOutsideCheckInActions
+          checkoutContext={checkoutContext}
+          loading={loading}
           separateMobileButtons
           activeRecord={activeOutsideRecord}
           employeeName={myEmployee ? formatKhmerFullName(myEmployee) : ""}
           employeeCode={myEmployee?.employee_code ?? null}
           onRefresh={loadData}
         />
-      </div>
+        </div>
+        </div>
+      </section>
 
       {/* Filter Bar with Search, Cloud Sync, Excel Export, Dropdowns, and Custom Date Range */}
       <WorkingOutsideFilterBar

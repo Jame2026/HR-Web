@@ -2,6 +2,7 @@ import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import type { AttendanceRecord } from "../types";
 import { formatTime, calcNetHours } from "../constants";
+import { OutsideCheckoutChip } from "./OutsideCheckoutChip";
 import { AutoCheckoutChip } from "./AutoCheckoutChip";
 
 interface AttendanceRowPunchCellProps {
@@ -32,6 +33,7 @@ export const AttendanceRowPunchCell = memo(function AttendanceRowPunchCell({
         <span className={hasClockOut ? "font-semibold text-foreground" : "text-muted-foreground"}>
           {hasClockOut ? formatTime(r.clock_out) : "—"}
         </span>
+        <OutsideCheckoutChip record={r} />
         {hasClockIn && hasClockOut && (
           <span className="text-[10px] font-semibold text-muted-foreground">
             ({netHours})

@@ -238,10 +238,11 @@ export class WorkingOutsideService {
         where: { id: record.id, deleted_at: null, work_status: 'checked_in' },
         data: {
           work_status: 'checked_out', work_checked_out_at: now,
+          ...(dto.reason ? { description: [record.description, `Checkout reason: ${dto.reason.replace(/\s+/g, ' ')}`].filter(Boolean).join('\n\n') } : {}),
           work_check_out_lat: dto.latitude, work_check_out_lng: dto.longitude,
           work_check_out_accuracy_m: dto.accuracy_m ?? null, work_check_out_address: dto.address ?? null,
           work_check_out_image_url: dto.image_url ?? null,
-          ...(dto.media_urls ? { work_check_out_media_urls: dto.media_urls } : {}),
+          ...(dto.attachment ? { work_check_out_media_urls: [dto.attachment.url] } : dto.media_urls ? { work_check_out_media_urls: dto.media_urls } : {}),
           status: 'done', updated_at: now,
         },
       });

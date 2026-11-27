@@ -113,6 +113,17 @@ export async function checkOut(employeeId: string, input: ClockInput, now = new 
   return finishCheckout(employeeId, input, now);
 }
 
+export async function outsideCheckoutContext(employeeId: string) {
+  const { ctx, clock } = await loadDay(employeeId);
+  const record = await prisma.attendance_records.findFirst({ where: { employee_id: employeeId, date: day0(ctx.date), deleted_at: null }, select: { clock_in: true, clock_out: true } });
+  const active = await prisma.working_outside.findFirst({ where: { employee_id: employeeId, deleted_at: null, work_status: 'checked_in' }, select: { id: true } });
+  const taskBlocked = await openOutsideWork(employeeId, ctx.date);
+  return { date: ctx.date, clockIn: hhmm(record?.clock_in), clockOut: hhmm(record?.clock_out),
+    canCheckOut: !!record?.clock_in && !record.clock_out && !active && !taskBlocked,
+    blockedReason: !record?.clock_in ? 'Check in for today before checking out outside.' : record.clock_out ? 'You have already checked out today.' : active ? 'End your active outside session before finishing the workday.' : taskBlocked ? 'You have an outside work assignment. Complete checkout through Task Management.' : null,
+    earlyReasonRequired: clockOutEarly(ctx, clock.minutesOfDay).needsReason };
+}
+
 export async function outsideCheckOut(employeeId: string, input: OutsideCheckOutInput, now = new Date()) {
   const validated = OutsideCheckOutSchema.parse(input);
   return finishCheckout(employeeId, validated, now, validated);
@@ -165,7 +176,9 @@ async function finishCheckout(employeeId: string, input: ClockInput, now: Date, 
     const hours = hoursWorked(inSeconds, secondsOf(clock.time), early.times.breakStart, early.times.breakEnd);
     const notes = [today.notes,
       ...(activeOutside ? ['[Work location] Office + Outside', '[Checkout location] Office', `Outside session ${activeOutside.id} ended at office ${clock.time}`] : []),
-      ...(outside ? ['[Checkout location] Outside', `Outside checkout reason: ${outside.reason.replace(/\s+/g, ' ')}`] : []),
+      ...(outside ? ['[Checkout location] Outside', `Outside checkout reason: ${outside.reason.replace(/\s+/g, ' ')}`,
+        `Outside checkout location: ${(outside.address || `${outside.latitude}, ${outside.longitude}`).replace(/\s+/g, ' ')}`,
+        `Outside checkout evidence: ${outside.attachment.url}`, `Outside checkout attachment: ${outside.attachment.name.replace(/\s+/g, ' ')}`] : []),
       ...(early.earlyMinutes > 0 && reason ? [`Early checkout reason: ${reason}`] : []),
     ].filter(Boolean).join('\n') || null;
     return tx.attendance_records.update({

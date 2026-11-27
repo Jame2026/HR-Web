@@ -3,20 +3,21 @@ import { getGoogleMapsUrl } from "../../shared/geoUtils";
 import type { CapturedLocation } from "../../shared/checkInFlow";
 
 interface GpsStepProps {
+  checkout?: boolean;
   location: CapturedLocation | null;
   capturing: boolean;
   error: string | null;
   onCapture: () => void;
 }
 
-export function GpsStep({ location, capturing, error, onCapture }: GpsStepProps) {
+export function GpsStep({ checkout = false, location, capturing, error, onCapture }: GpsStepProps) {
   const $ui = useAppUiText();
   return (
     <div className="space-y-4">
       <div>
         <h2 className="text-base font-bold text-foreground">{$ui("Capture Current Work Site GPS")}</h2>
         <p className="mt-1 text-xs text-muted-foreground">
-          {$ui("Capture your current location before checking in for Working Outside.")}
+          {$ui(checkout ? "Capture your current location before checking out outside." : "Capture your current location before checking in for Working Outside.")}
         </p>
       </div>
 
