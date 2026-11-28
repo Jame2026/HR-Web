@@ -695,23 +695,31 @@
 .asset-inventory-full {
     grid-column: 1 / -1;
 }
-/* Clip horizontal overflow without creating a scroll container for the sticky editor. */
-html:has([data-asset-editor]),
-body:has([data-asset-editor]),
-div:has(> .app-content [data-asset-editor]),
-.app-content:has([data-asset-editor]),
-.app-main-body:has([data-asset-editor]),
-.app-main-body > div:has(> [data-asset-editor]) {
+/* Clip horizontal overflow without trapping sticky asset headers in a scroll container. */
+html:has(:is([data-asset-editor], [data-asset-detail])),
+body:has(:is([data-asset-editor], [data-asset-detail])),
+div:has(> .app-content :is([data-asset-editor], [data-asset-detail])),
+.app-content:has(:is([data-asset-editor], [data-asset-detail])),
+.app-main-body:has(:is([data-asset-editor], [data-asset-detail])),
+.app-main-body > div:has(> [data-asset-editor], [data-asset-detail]),
+.app-main-body .overflow-hidden:has([data-asset-detail]) {
     overflow-x: clip;
+    overflow-y: visible;
+}
+:is([data-asset-editor], [data-asset-detail]) {
+    --asset-sticky-top: calc(5rem + 1px + env(safe-area-inset-top, 0px));
 }
 [data-asset-editor] {
-    --asset-editor-top: calc(5rem + 1px + env(safe-area-inset-top, 0px));
+    --asset-editor-top: var(--asset-sticky-top);
     --asset-editor-header-height: 64px;
 }
-.asset-editor-header {
+.asset-editor-header,
+.asset-detail-header {
     position: sticky;
-    top: var(--asset-editor-top);
+    top: var(--asset-sticky-top);
     z-index: 30;
+}
+.asset-editor-header {
     min-height: var(--asset-editor-header-height);
 }
 .asset-editor-layout {

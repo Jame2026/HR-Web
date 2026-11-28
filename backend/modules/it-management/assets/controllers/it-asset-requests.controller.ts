@@ -128,7 +128,7 @@ const inputSchema = z
                 context.addIssue({
                     code: 'custom',
                     path: ['asset_name'],
-                    message: 'Asset name is required for purchase requests',
+                    message: 'Asset Model is required for purchase requests',
                 });
             if (!input.specifications)
                 context.addIssue({
@@ -145,7 +145,7 @@ const inputSchema = z
                     context.addIssue({
                         code: 'custom',
                         path: ['asset_details'],
-                        message: 'Asset name, remark and vendor must match the request',
+                        message: 'Asset Model, remark and vendor must match the request',
                     });
                 const total = Math.round(input.asset_details.price * input.quantity * 100) / 100;
                 if (

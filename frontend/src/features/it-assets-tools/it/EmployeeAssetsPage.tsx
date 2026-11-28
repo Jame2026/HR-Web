@@ -51,7 +51,7 @@ export default function EmployeeAssetsPage() {
     const terms = search.trim().toLowerCase().split(/\s+/).filter(Boolean);
     const visible = assets.filter((asset) => {
         const values = [
-            asset.name, asset.asset_tag, asset.category, asset.type, asset.serial_number,
+            asset.branch_model?.trim() || asset.name, asset.asset_tag, asset.category, asset.type, asset.serial_number,
             asset.site, asset.branches?.name, asset.use_for, asset.description,
             asset.condition && $ui(asset.condition), $ui(ASSET_STATUS_CONFIG[asset.status]?.label || asset.status),
         ].filter(Boolean).join(" ").toLowerCase();
@@ -99,7 +99,7 @@ export default function EmployeeAssetsPage() {
                     type="search"
                     value={search}
                     onChange={(event) => setSearch(event.target.value)}
-                    placeholder={$ui("Search by name, tag, or serial number")}
+                    placeholder={$ui("Search by model, tag, or serial number")}
                     className="asset-search-input [&::-webkit-search-cancel-button]:appearance-none"
                 />
                 {search && <AssetSearchClear onClear={() => setSearch("")} />}

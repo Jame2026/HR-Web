@@ -5,6 +5,7 @@ import { useUiText } from '@/hooks/useUiText';
 import type { ITAsset } from '../../types';
 import { ASSET_STATUS_CONFIG } from '../../constants';
 import { formatAssetDate } from '../../assetDates';
+import '../../asset-ui.css';
 
 export type AssetDetailsRecord = Pick<ITAsset, 'id' | 'name' | 'status'> &
     Partial<Omit<ITAsset, 'id' | 'name' | 'status' | 'employees'>> & {
@@ -33,16 +34,15 @@ export function AssetDetails({ asset, onClose, personal = false, employee }: {
     const photoUrl = useStorageImage(asset.photo_url);
     const model = asset.branch_model?.trim() || asset.name;
     const summaryFields = [
+        ['Brand', asset.brand],
         ['Asset Model', model],
-        ['Asset Name', asset.name],
-        ['Business Unit (BU)', asset.branches?.name],
-        ['Serial Number', asset.serial_number],
-        ['Condition', asset.condition ? $ui(asset.condition) : null],
     ];
     const fields = [
         ['Category', asset.category],
         ['Type', asset.type],
         ['Asset Tag ID', asset.asset_tag],
+        ['Serial Number', asset.serial_number],
+        ['Business Unit (BU)', asset.branches?.name],
         ['Department', asset.employees?.department],
         ['Division', asset.employees?.division],
         ['Physical Location / Branch', asset.site],
@@ -51,8 +51,8 @@ export function AssetDetails({ asset, onClose, personal = false, employee }: {
             asset.employees ? `${asset.employees.last_name} ${asset.employees.first_name}` : $ui(personal ? 'You' : 'Unassigned'),
         ],
         ['Status', $ui(asset.return_record ? 'Returned' : ASSET_STATUS_CONFIG[asset.status]?.label || asset.status)],
+        ['Condition', asset.condition ? $ui(asset.condition) : null],
         ['Use For', asset.use_for],
-        ['Brand', asset.brand],
         ['Vendor / Supplier', asset.vendor_supplier],
         [
             'Asset Cost',
@@ -83,9 +83,9 @@ export function AssetDetails({ asset, onClose, personal = false, employee }: {
     ];
     const summary = (
         <aside aria-label={$ui('Asset Summary')} className="w-full max-w-xs flex-none rounded-xl border border-border bg-card p-6 lg:w-64 xl:w-80">
-            <div className="mx-auto grid size-40 max-w-full place-items-center overflow-hidden rounded-full border border-border bg-muted">
+            <div className="relative grid aspect-[4/3] w-full place-items-center overflow-hidden rounded-lg border border-border bg-muted">
                 {photoUrl ? (
-                    <img src={photoUrl} alt={model} className="size-full object-cover" />
+                    <img src={photoUrl} alt={model} className="absolute inset-0 size-full object-contain" />
                 ) : (
                     <i className="ri-image-line text-4xl text-muted-foreground" aria-hidden="true" />
                 )}

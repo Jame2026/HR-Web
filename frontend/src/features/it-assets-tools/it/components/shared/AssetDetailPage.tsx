@@ -15,8 +15,8 @@ export function AssetDetailPage({ title, onBack, children, actions, summary }: {
     }, [title]);
 
     return (
-        <section className="min-w-0 space-y-4">
-            <header className={`flex flex-wrap items-center justify-between gap-3${summary ? " border-b border-border pb-4" : ""}`}>
+        <section data-asset-detail={summary ? "" : undefined} className="min-w-0 space-y-4">
+            <header className={`flex flex-wrap items-center justify-between gap-3${summary ? " asset-detail-header border-b border-border bg-background pt-3 pb-4" : ""}`}>
                 <h1 ref={heading} tabIndex={-1} className="asset-directory-heading text-2xl font-semibold focus:outline-none">{title}</h1>
                 <button type="button" onClick={onBack} className="inline-flex items-center gap-2 rounded-lg border border-input bg-card px-4 py-2 text-sm hover:bg-muted">
                     <i className="ri-arrow-left-line" aria-hidden="true" />
