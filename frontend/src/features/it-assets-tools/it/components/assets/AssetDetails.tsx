@@ -1,3 +1,4 @@
+import { useStorageImage } from "@/hooks/useStorageImage";
 import { AssetDetailPage } from "../shared/AssetDetailPage";
 import { useUiText } from '@/hooks/useUiText';
 import type { ITAsset } from '../../types';
@@ -23,11 +24,13 @@ export type AssetDetailsRecord = Pick<ITAsset, 'id' | 'name' | 'status'> &
         } | null;
     };
 
-export function AssetDetails({ asset, onClose, personal = false, employee }: {
+export function AssetDetails({ asset: storedAsset, onClose, personal = false, employee }: {
     asset: AssetDetailsRecord; onClose: () => void; personal?: boolean;
     employee?: { name: string; code?: string | null; position?: string | null; department?: string | null };
 }) {
     const $ui = useUiText();
+    const photoUrl = useStorageImage(storedAsset.photo_url);
+    const asset = { ...storedAsset, photo_url: photoUrl };
     const fields = [
         ['Asset Name', asset.name],
         ['Category', asset.category],

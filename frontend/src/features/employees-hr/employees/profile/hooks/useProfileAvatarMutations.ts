@@ -1,3 +1,5 @@
+import { resolveStorageImage } from "@/hooks/useStorageImage";
+import { api } from "@/shared/lib/apiClient";
 import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useRef, useCallback } from "react";
 import { useAuth } from "@/features/auth";
@@ -52,12 +54,13 @@ export function useProfileAvatarMutations({ employee }: UseProfileAvatarMutation
         await updateProfile({ avatar_url: publicUrl });
 
         if (employee?.id) {
-          await updateEmployee(employee.id, { avatar_url: publicUrl });
+          const result = await updateEmployee(employee.id, { avatar_url: publicUrl });
+          if (result.error) throw new Error(result.error.message);
           invalidateMyEmployeeCache();
         }
-        toast(appUiText("Photo updated"), appUiText("Your profile photo has been saved to AWS S3."), "success");
+        toast(appUiText("Photo updated"), appUiText("Profile photo saved."), "success");
       } catch (err: any) {
-        toast(appUiText("Upload failed"), err.message || appUiText("Could not upload photo to AWS S3."), "error");
+        toast(appUiText("Upload failed"), err.message || appUiText("Could not upload photo."), "error");
       } finally {
         setSavingCrop(false);
         if (avatarSrc) URL.revokeObjectURL(avatarSrc);
@@ -70,7 +73,8 @@ export function useProfileAvatarMutations({ employee }: UseProfileAvatarMutation
   const handleEditAvatar = useCallback(async () => {
     if (!user || !avatarUrl) return;
     try {
-      const res = await fetch(avatarUrl);
+      const res = await fetch(await resolveStorageImage(avatarUrl));
+      if (!res.ok) throw new Error("Could not read profile photo");
       const blob = await res.blob();
       setAvatarSrc(URL.createObjectURL(blob));
     } catch {
@@ -83,9 +87,12 @@ export function useProfileAvatarMutations({ employee }: UseProfileAvatarMutation
     setRemovingAvatar(true);
     try {
       if (avatarUrl) {
-        const s3Key = getS3KeyFromUrl(avatarUrl);
-        if (s3Key) {
-          await deleteS3File(s3Key).catch((err) => console.warn("AWS S3 delete warning:", err));
+        try {
+          const key = getS3KeyFromUrl(avatarUrl) ||
+            (await api.post<{ key: string }>("/storage/download-url", { url: avatarUrl })).key;
+          if (key) await deleteS3File(key);
+        } catch (error) {
+          console.warn("Avatar object deletion failed:", error);
         }
       }
 

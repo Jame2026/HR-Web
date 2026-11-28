@@ -10,6 +10,7 @@ const store = createStore();
 jest.unstable_mockModule('../../../config/database.js', () => ({ prisma: store.prisma }));
 const app = await createTestApp();
 const { tokenService } = await import('../../auth/services/token.service.js');
+const { env } = await import('../../../config/env.js');
 const { storageService } = await import('../../../shared/storage/storage.service.js');
 const employeeId = randomUUID();
 const colleagueId = randomUUID();
@@ -57,6 +58,46 @@ describe.each(['/api', '/api/v1'])('%s documents and storage', prefix => {
     await request(app).post(`${prefix}/storage/delete`).auth(staffToken, { type: 'bearer' })
       .send({ key: 'documents/report.pdf' }).expect(200);
     expect(storageService.deleteObject).toHaveBeenCalledWith('documents/report.pdf');
+  });
+
+  test('stored image URLs use the same permissions as object keys', async () => {
+    const key = `avatars/avatars/${employeeId}/photo.jpg`;
+    const url = 'https://storage.example.invalid/hrsystem/' + key;
+    jest.spyOn(storageService, 'keyFromPublicUrl').mockImplementation(value =>
+      value === url ? key : value.includes(colleagueId) ? `avatars/employees/${colleagueId}/avatars/photo.jpg` : null,
+    );
+    const download = jest.spyOn(storageService, 'createDownloadUrl')
+      .mockResolvedValue({ downloadUrl: 'https://storage.example.invalid/signed-photo', key });
+    await request(app).post(`${prefix}/storage/download-url`).auth(staffToken, { type: 'bearer' })
+      .send({ url }).expect(200);
+    await request(app).post(`${prefix}/storage/download-url`).auth(staffToken, { type: 'bearer' })
+      .send({ url: `https://storage.example.invalid/hrsystem/avatars/employees/${colleagueId}/avatars/photo.jpg` }).expect(403);
+    await request(app).post(`${prefix}/storage/download-url`).auth(staffToken, { type: 'bearer' })
+      .send({ url: 'https://unrelated.example.invalid/photo.jpg' }).expect(400);
+    expect(download).toHaveBeenCalledTimes(1);
+    expect(download).toHaveBeenCalledWith(key);
+  });
+
+  test('MinIO profile photos land in the public avatars folder and remain owner-scoped for deletion', async () => {
+    const previous = env.S3_AVATAR_PREFIX;
+    env.S3_AVATAR_PREFIX = 'public/avatars/';
+    try {
+      const key = `public/avatars/${employeeId}/photo.jpg`;
+      const upload = jest.spyOn(storageService, 'createUploadUrl').mockResolvedValue({ key });
+      const remove = jest.spyOn(storageService, 'deleteObject').mockResolvedValue(undefined);
+      await request(app).post(`${prefix}/storage/upload-url`).auth(staffToken, { type: 'bearer' })
+        .send({ key: `avatars/avatars/${employeeId}/photo.jpg`, contentType: 'image/jpeg' }).expect(200);
+      expect(upload).toHaveBeenCalledWith(key, 'image/jpeg');
+      await request(app).post(`${prefix}/storage/upload-url`).auth(staffToken, { type: 'bearer' })
+        .send({ key: `avatars/avatars/${colleagueId}/photo.jpg`, contentType: 'image/jpeg' }).expect(403);
+      await request(app).post(`${prefix}/storage/delete`).auth(staffToken, { type: 'bearer' })
+        .send({ key }).expect(200);
+      await request(app).post(`${prefix}/storage/delete`).auth(staffToken, { type: 'bearer' })
+        .send({ key: `public/avatars/${colleagueId}/photo.jpg` }).expect(403);
+      expect(remove).toHaveBeenCalledTimes(1);
+    } finally {
+      env.S3_AVATAR_PREFIX = previous;
+    }
   });
 
   test('storage key traversal is rejected before storage operations', async () => {

@@ -1,3 +1,4 @@
+import { useStorageImage } from "@/hooks/useStorageImage";
 import { useUiText } from "@/hooks/useUiText";
 import { AppIcon } from "@/shared/components/ui/app-icon";
 import { Link, useLocation, useNavigate } from "react-router-dom";
@@ -30,6 +31,7 @@ export default function Sidebar() {
   const { collapsed, toggle } = useSidebar();
   const { user, logout } = useAuth();
   const { employee } = useMyEmployee();
+  const avatarUrl = useStorageImage(employee?.avatar_url);
   const navigate = useNavigate();
   const { can, isAdmin, isBranchAdmin, isEmployee, role, loading: permissionsLoading } = usePermissions();
   const canOpenRecycleBin = isAdmin || isBranchAdmin || isBootstrapAdminEmail(user?.email);
@@ -118,7 +120,7 @@ export default function Sidebar() {
         ))}
         {can("settings") && <NavItem item={{ path: "/settings", label: "Settings", icon: "ri-settings-3-line", module: "settings" }} location={location} isExpanded={isExpanded} unreadCount={0} />}
       </nav>
-      <SidebarFooter isExpanded={isExpanded} displayName={displayName} avatarUrl={employee?.avatar_url} userEmail={user?.email} signingOut={signingOut} onSignOut={() => { void handleSignOut(); }} />
+      <SidebarFooter isExpanded={isExpanded} displayName={displayName} avatarUrl={avatarUrl} userEmail={user?.email} signingOut={signingOut} onSignOut={() => { void handleSignOut(); }} />
     </aside>
   );
 }

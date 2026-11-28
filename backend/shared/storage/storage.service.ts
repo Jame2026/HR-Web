@@ -55,6 +55,18 @@ export class StorageService {
     return env.S3_PUBLIC_URL ? `${env.S3_PUBLIC_URL}/${key}` : '';
   }
 
+  keyFromPublicUrl(value: string): string | null {
+    if (!env.S3_PUBLIC_URL) return null;
+    try {
+      const base = new URL(env.S3_PUBLIC_URL + '/');
+      const url = new URL(value);
+      if (url.origin !== base.origin || !url.pathname.startsWith(base.pathname)) return null;
+      return decodeURIComponent(url.pathname.slice(base.pathname.length)) || null;
+    } catch {
+      return null;
+    }
+  }
+
   async createUploadUrl(key: string, contentType: string): Promise<UploadUrlResult> {
     this.assertConfigured();
     const command = new PutObjectCommand({

@@ -1,3 +1,4 @@
+import { useStorageImage } from "@/hooks/useStorageImage";
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import { DefaultAvatarSvg } from "@/components/DefaultAvatarSvg";
@@ -11,12 +12,13 @@ interface GoldFramedAvatarProps {
 }
 
 export const GoldFramedAvatar = memo(function GoldFramedAvatar({
-  avatarUrl,
+  avatarUrl: storedAvatarUrl,
   initials = "?",
   size = "lg",
   className = "",
 }: GoldFramedAvatarProps) {
   const $ui = useAppUiText();
+  const avatarUrl = useStorageImage(storedAvatarUrl);
   const standardSizeClass = {
     sm: "w-16 h-16",
     md: "w-24 h-24",

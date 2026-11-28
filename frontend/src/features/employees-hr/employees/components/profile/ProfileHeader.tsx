@@ -1,3 +1,4 @@
+import { useStorageImage } from "@/hooks/useStorageImage";
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import { Link } from "react-router-dom";
@@ -28,6 +29,7 @@ export const ProfileHeader = memo(function ProfileHeader({
   onUploadAvatar,
 }: ProfileHeaderProps) {
   const $ui = useAppUiText();
+  const avatarUrl = useStorageImage(employee.avatar_url);
   const statusMeta = getProfileStatusMeta(employee.status);
   const fullName = formatKhmerFullName(employee);
   const divisionName = formatDivisionName(employee.division);
@@ -55,7 +57,7 @@ export const ProfileHeader = memo(function ProfileHeader({
             <div className="relative">
               {employee.avatar_url ? (
                 <img
-                  src={employee.avatar_url}
+                  src={avatarUrl}
                   alt={fullName}
                   className="w-28 h-28 rounded-full object-cover border-2 border-white shadow-md ring-1 ring-gray-200"
                 />

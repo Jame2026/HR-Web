@@ -127,7 +127,9 @@ export const AssetModal = memo(function AssetModal({
 
         setUploadingPhoto(true);
         try {
-            const s3Item = await uploadFileToS3(file, "assets/inventory-photos");
+            const s3Item = await uploadFileToS3(file, "assets/inventory-photos", undefined, {
+                objectBaseName: assetForm.name,
+            });
             setAssetForm((prev) => ({
                 ...prev,
                 photo_url: s3Item.url,

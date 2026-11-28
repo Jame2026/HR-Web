@@ -5,7 +5,7 @@ const originalEnvironment = process.env;
 beforeEach(() => {
   jest.resetModules();
   process.env = { ...originalEnvironment, DATABASE_URL: 'postgresql://127.0.0.1:1/config_test' };
-  for (const key of Object.keys(process.env)) if (key.startsWith('S3_') || key.startsWith('AWS_')) delete process.env[key];
+  for (const key of Object.keys(process.env)) if (key.startsWith('S3_') || key.startsWith('AWS_') || key.startsWith('MINIO_')) delete process.env[key];
 });
 afterEach(() => { process.env = originalEnvironment; });
 
@@ -34,4 +34,43 @@ test('explicit S3 settings retain precedence and custom endpoints', async () => 
 test('absent storage credentials keep storage disabled', async () => {
   const { env } = await import('../../../config/env.js');
   expect(env).toMatchObject({ S3_BUCKET: '', S3_ACCESS_KEY_ID: '', S3_SECRET_ACCESS_KEY: '', S3_PUBLIC_URL: '' });
+});
+
+test('MinIO uses the configured host, port, bucket, and its own credentials', async () => {
+  Object.assign(process.env, {
+    MINIO_ENDPOINT: 'minio.example.invalid',
+    MINIO_PORT: '9000',
+    MINIO_USE_SSL: 'false',
+    MINIO_BUCKET: 'uploads',
+    MINIO_ACCESS_KEY: 'minio-key',
+    MINIO_SECRET_KEY: 'minio-secret',
+    AWS_S3_BUCKET: 'legacy-bucket',
+    AWS_ACCESS_KEY_ID: 'legacy-key',
+    AWS_SECRET_ACCESS_KEY: 'legacy-secret',
+  });
+  const { env } = await import('../../../config/env.js');
+  expect(env).toMatchObject({
+    S3_ENDPOINT: 'http://minio.example.invalid:9000',
+    S3_PUBLIC_ENDPOINT: 'http://minio.example.invalid:9000',
+    S3_PUBLIC_URL: 'http://minio.example.invalid:9000/uploads',
+    S3_BUCKET: 'uploads',
+    S3_ACCESS_KEY_ID: 'minio-key',
+    S3_SECRET_ACCESS_KEY: 'minio-secret',
+  });
+});
+
+test('MinIO can use a separate browser endpoint without mixing AWS credentials', async () => {
+  Object.assign(process.env, {
+    MINIO_ENDPOINT: 'http://minio.example.invalid:9000/',
+    MINIO_PUBLIC_ENDPOINT: 'https://uploads.example.invalid/',
+    MINIO_BUCKET: 'uploads',
+    AWS_ACCESS_KEY_ID: 'legacy-key',
+  });
+  const { env } = await import('../../../config/env.js');
+  expect(env).toMatchObject({
+    S3_ENDPOINT: 'http://minio.example.invalid:9000',
+    S3_PUBLIC_ENDPOINT: 'https://uploads.example.invalid',
+    S3_PUBLIC_URL: 'https://uploads.example.invalid/uploads',
+    S3_ACCESS_KEY_ID: '',
+  });
 });

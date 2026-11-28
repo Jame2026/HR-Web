@@ -1,3 +1,4 @@
+import { useStorageImage } from "@/hooks/useStorageImage";
 import { AssetDetailPage } from "../shared/AssetDetailPage";
 import { useUiText } from '@/hooks/useUiText';
 import type { CategoryCardWithMetrics } from './tab/AssetCategoryTableRow';
@@ -10,6 +11,7 @@ export function AssetCategoryDetails({
     onClose: () => void;
 }) {
     const $ui = useUiText();
+    const imageUrl = useStorageImage(category.imageUrl);
     const fields = [
         ['Name', category.name],
         ['Category Type', category.subType],
@@ -32,9 +34,9 @@ export function AssetCategoryDetails({
 
     return (
         <AssetDetailPage title={`${$ui('Category Details')} · ${category.name}`} onBack={onClose}>
-            {category.imageUrl && (
+            {imageUrl && (
                 <img
-                    src={category.imageUrl}
+                    src={imageUrl}
                     alt={category.name}
                     className="h-32 w-32 rounded-lg border border-border object-cover"
                 />

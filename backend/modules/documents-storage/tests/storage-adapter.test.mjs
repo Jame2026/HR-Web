@@ -62,3 +62,10 @@ describe('shared storage adapter', () => {
     env.S3_BUCKET = 'test-bucket';
   });
 });
+
+test('resolves existing avatar URLs from the configured bucket and rejects unrelated URLs', () => {
+  const service = new StorageService();
+  expect(service.keyFromPublicUrl('https://cdn.example.invalid/avatars/avatars/account/photo.jpg'))
+    .toBe('avatars/avatars/account/photo.jpg');
+  expect(service.keyFromPublicUrl('https://outside.example.invalid/avatars/avatars/account/photo.jpg')).toBeNull();
+});

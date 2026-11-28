@@ -1,9 +1,10 @@
+import { useStorageImages } from "@/hooks/useStorageImage";
 import { inventoryRequestForAsset } from '../../inventoryRequests';
 import { formatAssetDate } from '../../assetDates';
 import { InventoryRequestStatus } from './InventoryRequestStatus';
 import type { AssetWorkflowRequest } from '../assignments/workflowTypes';
 import { useUiText as useAppUiText } from '@/hooks/useUiText';
-import { memo, useState } from 'react';
+import { memo, useMemo, useState } from 'react';
 import {
     DropdownMenu,
     DropdownMenuTrigger,
@@ -45,6 +46,8 @@ export const AssetsTableView = memo(function AssetsTableView({
     onToggleSelectAll,
 }: AssetsTableViewProps) {
     const $ui = useAppUiText();
+    const photoUrls = useMemo(() => assets.flatMap((asset) => asset.photo_url ? [asset.photo_url] : []), [assets]);
+    const imageUrls = useStorageImages(photoUrls);
     const [sortField, setSortField] = useState<SortField | null>(null);
     const [sortAsc, setSortAsc] = useState(true);
 
@@ -241,7 +244,11 @@ export const AssetsTableView = memo(function AssetsTableView({
                             </td>
                         </tr>
                     ) : (
-                        sortedAssets.map((asset, index) => {
+                        sortedAssets.map((storedAsset, index) => {
+                            const asset = {
+                                ...storedAsset,
+                                photo_url: storedAsset.photo_url ? imageUrls.get(storedAsset.photo_url) : undefined,
+                            };
                             const isSelected = selectedAssetIds.includes(asset.id);
                             const statusCfg = ASSET_STATUS_CONFIG[asset.status] || ASSET_STATUS_CONFIG.active;
 
@@ -348,18 +355,18 @@ export const AssetsTableView = memo(function AssetsTableView({
                                                         <i className="ri-eye-line" aria-hidden="true" />
                                                         {$ui('View Details')}
                                                     </DropdownMenuItem>
-                                                    <DropdownMenuItem onSelect={() => onEdit(asset)}>
+                                                    <DropdownMenuItem onSelect={() => onEdit(storedAsset)}>
                                                         <i className="ri-edit-line" aria-hidden="true" />
                                                         {$ui('Edit')}
                                                     </DropdownMenuItem>
                                                     {onRequestRepair && asset.status !== 'retired' && (
-                                                        <DropdownMenuItem onSelect={() => onRequestRepair(asset)}>
+                                                        <DropdownMenuItem onSelect={() => onRequestRepair(storedAsset)}>
                                                             <i className="ri-tools-line" aria-hidden="true" />
                                                             {$ui('Request Repair')}
                                                         </DropdownMenuItem>
                                                     )}
                                                     <DropdownMenuItem
-                                                        onSelect={() => onDelete(asset)}
+                                                        onSelect={() => onDelete(storedAsset)}
                                                         className="text-destructive focus:bg-destructive/10 focus:text-destructive"
                                                     >
                                                         <i className="ri-delete-bin-line" aria-hidden="true" />

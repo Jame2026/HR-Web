@@ -1,6 +1,7 @@
 import { Request, Response, NextFunction } from 'express';
 import { BaseController } from '../../../controllers/base.controller.js';
 import { StorageService, storageService } from '../../../shared/storage/storage.service.js';
+import { env } from '../../../config/env.js';
 
 export class StorageController extends BaseController {
   constructor(private readonly service: StorageService = storageService) {
@@ -9,7 +10,13 @@ export class StorageController extends BaseController {
 
   uploadUrl = async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const result = await this.service.createUploadUrl(req.body.key, req.body.contentType);
+      const { key, contentType } = req.body;
+      const [group, feature, owner, file, extra] = (key as string).split('/');
+      const isProfilePhoto = group === 'avatars' && feature === 'avatars' &&
+        owner === req.user?.id && /^[a-z0-9_.-]+$/i.test(file ?? '') && extra === undefined &&
+        /^image\/(?:jpeg|png|webp|gif|avif)$/i.test(contentType ?? '');
+      const uploadKey = env.S3_AVATAR_PREFIX && isProfilePhoto ? `${env.S3_AVATAR_PREFIX}${owner}/${file}` : key;
+      const result = await this.service.createUploadUrl(uploadKey, contentType);
       return this.ok(res, result);
     } catch (err) {
       next(err);

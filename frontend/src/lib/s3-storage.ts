@@ -63,7 +63,8 @@ export function getS3KeyFromUrl(url: string): string | null {
 export async function uploadFileToS3(
   file: File,
   folder: string,
-  onProgress?: (pct: number) => void
+  onProgress?: (pct: number) => void,
+  options?: { objectBaseName?: string },
 ): Promise<S3FileItem> {
   const isImage = file.type.startsWith("image/");
   let uploadFile: File = file;
@@ -77,7 +78,16 @@ export async function uploadFileToS3(
   }
 
   const cleanName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_").replace(/\.{2,}/g, "_");
-  const storedName = uploadFile !== file ? `${cleanName.replace(/\.[^.]*$/, "")}.jpg` : cleanName;
+  const extension = cleanName.match(/\.[a-zA-Z0-9]+$/)?.[0] || "";
+  const baseName = options?.objectBaseName?.trim().toLowerCase()
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "")
+    .slice(0, 100);
+  const storedName = baseName
+    ? `${baseName}${uploadFile !== file ? ".jpg" : extension}`
+    : uploadFile !== file ? `${cleanName.replace(/\.[^.]*$/, "")}.jpg` : cleanName;
   const key = `${getStorageFolder(uploadFile, folder)}/${createStorageId()}_${storedName}`;
 
   onProgress?.(15);
