@@ -1,3 +1,5 @@
+import { AssetExportMenu } from "../assets/AssetExportMenu";
+import { exportAssetRows } from "../../exportUtils";
 import { useRef, useState, type FormEvent } from 'react';
 import { toast } from '@/components/Toast';
 import { useUiText } from '@/hooks/useUiText';
@@ -44,6 +46,9 @@ export function AssetBusinessUnitSettings({ branches, onCreated }: {
         <section className="asset-directory">
             <div className="asset-directory-title flex items-center justify-between gap-3">
                 <h2>{tx('Business Unit (BU)')}</h2>
+                <AssetExportMenu disabled={!branches.length} onExport={(format) => exportAssetRows(
+                    branches.map((branch) => ({ Name: branch.name })), "asset_business_units", format,
+                )} />
                 <button type="button" className="asset-directory-create bg-primary text-primary-foreground" onClick={() => {
                     setError('');
                     setOpen(true);

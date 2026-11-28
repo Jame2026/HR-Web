@@ -1,3 +1,4 @@
+import { AssetExportMenu } from "../assets/AssetExportMenu";
 import { useAssetDetail } from "../../hooks/useAssetDetail";
 import { AssetSearchClear } from '@/features/it-assets-tools/it/components/shared/AssetSearchClear';
 import { AssetSelect } from '@/features/it-assets-tools/it/components/shared/AssetSelect';
@@ -13,7 +14,7 @@ import {
 import { Popover, PopoverTrigger, PopoverContent } from '@/shared/components/ui/popover';
 import { toast } from '@/components/Toast';
 import type { ITAsset, AssetHistoryEvent, Employee, AssetBatchAssignment, AssetBatchReturn } from '../../types';
-import { exportToJSON } from '../../exportUtils';
+import { exportAssetRows, type AssetExportFormat } from '../../exportUtils';
 import { AssetAssignmentForm } from './AssetAssignmentForm';
 import { AssignmentRecordDetail } from './AssignmentRecordDetail';
 import { AssignmentRecordEditModal } from './AssignmentRecordEditModal';
@@ -142,8 +143,8 @@ export function AssetAssignmentsTabContent({
             setBusy(false);
         }
     };
-    const exportRows = (rows: AssignmentRecord[]) =>
-        exportToJSON(
+    const exportRows = (rows: AssignmentRecord[], format: AssetExportFormat) =>
+        exportAssetRows(
             rows.map((record) => ({
                 employee_name: record.employeeName,
                 employee_code: record.employeeCode,
@@ -155,6 +156,7 @@ export function AssetAssignmentsTabContent({
                 status: record.status,
             })),
             tab === 'Assigned' ? 'asset_assignments' : 'asset_returns',
+            format,
         );
     const detail = records.find((record) => record.id === detailId);
     if (canManage && action)
@@ -329,9 +331,6 @@ export function AssetAssignmentsTabContent({
                                         </button>
                                     </DropdownMenuTrigger>
                                     <DropdownMenuContent align="end">
-                                        <DropdownMenuItem onSelect={() => exportRows(selectedRecords)}>
-                                            {$ui('Export Selected')}
-                                        </DropdownMenuItem>
                                         <DropdownMenuItem
                                             disabled={
                                                 !selectedRecords.length ||
@@ -356,15 +355,8 @@ export function AssetAssignmentsTabContent({
                                 )}
                             </>
                         )}
-                        <button
-                            type="button"
-                            onClick={() => exportRows(filtered)}
-                            disabled={!filtered.length}
-                            aria-label={$ui('Export records')}
-                            className={control}
-                        >
-                            <i className="ri-download-2-line" aria-hidden="true" />
-                        </button>
+                        <AssetExportMenu disabled={!filtered.length}
+                            onExport={(format) => exportRows(selectedRecords.length ? selectedRecords : filtered, format)} />
                         <Popover>
                             <PopoverTrigger asChild>
                                 <button type="button" className={control}>

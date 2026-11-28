@@ -1,3 +1,5 @@
+import { AssetExportMenu } from "@/features/it-assets-tools/it/components/assets/AssetExportMenu";
+import { exportAssetRows } from "@/features/it-assets-tools/it/exportUtils";
 import { useAssetDetail } from "@/features/it-assets-tools/it/hooks/useAssetDetail";
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React, { useEffect, useState } from "react";
@@ -80,7 +82,23 @@ export const AssetInfoCard: React.FC<AssetInfoCardProps> = ({ employee, onCountL
 
   return (
     <div className="bg-white border border-border rounded-sm sm:rounded-md p-5 sm:p-6 shadow-xs">
-      <h3 className="text-[13px] font-bold text-sky-600 dark:text-sky-400 uppercase tracking-wider mb-4">{$ui("ASSET INFO")}</h3>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <h3 className="text-[13px] font-bold uppercase tracking-wider text-sky-600 dark:text-sky-400">{$ui("ASSET INFO")}</h3>
+        <AssetExportMenu disabled={loading || loadError || !dbAssets.length} onExport={(format) => exportAssetRows(
+          dbAssets.map((asset) => ({
+            "Asset Name": asset.name,
+            "Asset Tag": asset.asset_tag,
+            "Asset Return": formatAssetDate(asset.return_record?.returned_at),
+            "Business Unit": asset.branches?.name,
+            "Use For": asset.use_for,
+            "Serial Number": asset.serial_number,
+            "Asset Cost": asset.management ? asset.price : undefined,
+            Currency: asset.management ? asset.price_currency : undefined,
+            Location: asset.site,
+            Condition: asset.condition,
+          })), "employee_assets", format,
+        )} />
+      </div>
 
       <div className="overflow-x-auto border border-border rounded-xs">
         <table className="w-full min-w-[980px] text-left text-[13px] border-collapse">

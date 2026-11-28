@@ -164,6 +164,22 @@ export function useInventorySettings(canManage: boolean) {
             setSaving(false);
         }
     };
+    const importSettings = async (items: AssetConditionItem[]) => {
+        if (!ready || !canWrite || activeTab === 'locations' || pending.current) return false;
+        pending.current = true;
+        setSaving(true);
+        try {
+            await saveItems(items);
+            return scope.current === branchId;
+        } catch (error) {
+            toast(appUiText('Error'), error instanceof Error ? error.message : appUiText('Failed to save settings'), 'error');
+            if (scope.current === branchId) await reload();
+            return false;
+        } finally {
+            pending.current = false;
+            setSaving(false);
+        }
+    };
     const handleSave = async (event: React.FormEvent) => {
         event.preventDefault();
         if (!formName.trim() || !ready || !canWrite || pending.current) return;
@@ -232,6 +248,8 @@ export function useInventorySettings(canManage: boolean) {
         handleOpenAdd,
         handleOpenEdit,
         handleDelete,
+        importSettings,
+        settingItems,
         handleSave,
         currentItems,
         loading,

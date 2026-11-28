@@ -1,3 +1,6 @@
+import { AssetBulkActionMenu } from "../assets/AssetBulkActionMenu";
+import { AssetExportMenu } from "../assets/AssetExportMenu";
+import type { AssetExportFormat } from "../../exportUtils";
 import { AssetSelect } from '@/features/it-assets-tools/it/components/shared/AssetSelect';
 import { useUiText } from '@/hooks/useUiText';
 import { Popover, PopoverContent, PopoverTrigger } from '@/shared/components/ui/popover';
@@ -19,7 +22,10 @@ interface Props {
     onClearFilters: () => void;
     rows: AssetHistoryRow[];
     canExport: boolean;
-    onExport: () => void;
+    selectedIds: string[];
+    onSelectAll: () => void;
+    onClearSelection: () => void;
+    onExport: (format: AssetExportFormat) => Promise<void>;
 }
 const SEARCH_FIELDS: [HistorySearchField, string][] = [
     ['name', 'Asset Name'],
@@ -39,6 +45,9 @@ export function AssetHistoryToolbar({
     onClearFilters,
     rows,
     canExport,
+    selectedIds,
+    onSelectAll,
+    onClearSelection,
     onExport,
 }: Props) {
     const $ui = useUiText();
@@ -106,15 +115,9 @@ export function AssetHistoryToolbar({
                 )}
             </form>
             <div className="flex flex-wrap items-center gap-2">
-                <button
-                    type="button"
-                    aria-label={$ui('Export asset history')}
-                    disabled={!canExport}
-                    onClick={onExport}
-                    className={buttonClass}
-                >
-                    <i className="ri-download-2-line" aria-hidden="true" />
-                </button>
+                {canExport && <AssetBulkActionMenu selectedAssetIds={selectedIds}
+                    onSelectAll={onSelectAll} onClearSelection={onClearSelection} />}
+                <AssetExportMenu disabled={!canExport} onExport={onExport} />
                 <Popover>
                     <PopoverTrigger asChild>
                         <button type="button" className={buttonClass}>

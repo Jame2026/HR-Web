@@ -1,3 +1,4 @@
+import { AssetSettingsImport, mapNamedAssetSetting } from "../shared/AssetSettingsImport";
 import { useSearchParams } from "react-router-dom";
 import { AssetSearchClear } from '@/features/it-assets-tools/it/components/shared/AssetSearchClear';
 import { useUiText as useAppUiText } from '@/hooks/useUiText';
@@ -39,6 +40,8 @@ export const AssetInventorySettings: React.FC<AssetInventorySettingsProps> = mem
         handleOpenAdd,
         handleOpenEdit,
         handleDelete,
+        importSettings,
+        settingItems,
         handleSave,
         currentItems,
         loading,
@@ -206,6 +209,10 @@ export const AssetInventorySettings: React.FC<AssetInventorySettingsProps> = mem
                                 {$ui('Retry')}
                             </button>
                         </div>
+                    )}
+                    {canManage && activeTab !== 'locations' && (
+                        <AssetSettingsImport key={activeTab} current={settingItems} columns="Name, Remark, Status"
+                            mapRow={mapNamedAssetSetting} onSave={importSettings} disabled={!ready || saving} />
                     )}
                     {/* Table */}
                     <InventorySettingsTable

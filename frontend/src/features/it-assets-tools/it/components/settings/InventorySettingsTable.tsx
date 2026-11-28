@@ -1,3 +1,5 @@
+import { AssetExportMenu } from "../assets/AssetExportMenu";
+import { exportAssetRows } from "../../exportUtils";
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { Checkbox } from "@/shared/components/ui/checkbox";
 import { memo, useState } from "react";
@@ -45,6 +47,11 @@ export const InventorySettingsTable = memo(function InventorySettingsTable({
                     {$ui("Delete Selected ({{value0}})", { value0: selected.length })}
                 </button>
             )}
+            <AssetExportMenu disabled={!ready || !items.length} onExport={(format) => exportAssetRows(
+                (selected.length ? items.filter((item) => selected.includes(item.id)) : items)
+                    .map((item) => ({ Name: item.name, Remark: item.remark, Status: item.status })),
+                `asset_${activeTab}`, format,
+            )} />
             <table className="w-full text-left text-xs border-collapse">
                 <thead>
                     <tr className="border-b border-border bg-white text-[11px] font-medium text-foreground">

@@ -1,3 +1,8 @@
+import { AssetExportMenu } from "../assets/AssetExportMenu";
+import { exportAssetRows } from "../../exportUtils";
+import { AssetBulkActionMenu } from "../assets/AssetBulkActionMenu";
+import { Checkbox } from "@/shared/components/ui/checkbox";
+import { useAssetRowSelection } from "../../hooks/useAssetRowSelection";
 import { useAssetDetail } from "../../hooks/useAssetDetail";
 import { AssetRequestStatus, AssetRequestAction } from '../../assetRequestEnums';
 import { AssetRequestDetails } from './AssetRequestDetails';
@@ -81,6 +86,7 @@ export function AssetRequests({
     const requestRows = kind ? rows.filter((row) => row.kind === kind) : rows;
     const detail = requestRows.find((row) => row.id === detailId);
     const visible = requestRows.filter((row) => filter === 'all' || row.status === filter);
+    const selection = useAssetRowSelection(visible);
     const pageTitle = kind === 'purchase' ? 'Purchase Requests' : 'Repair Requests';
     const createLabel = kind === 'purchase' ? 'Request Purchase' : 'Request Repair';
     return (
@@ -159,6 +165,24 @@ export function AssetRequests({
                                     ))}
                                 </AssetSelect>
                             </div>
+                            <div className="flex flex-wrap items-center gap-2">
+                                {!!visible.length && <AssetBulkActionMenu selectedAssetIds={selection.ids}
+                                    onSelectAll={selection.selectAll} onClearSelection={selection.clear} />}
+                                <AssetExportMenu disabled={loading || !visible.length} onExport={(format) => exportAssetRows(
+                                    selection.exportRows.map((row) => ({
+                                        Request: row.asset_name || row.category_name,
+                                        Category: row.category_name,
+                                        Type: row.kind,
+                                        "Requested By": row.created_by_name || row.employee_name,
+                                        Quantity: row.quantity,
+                                        Budget: row.estimated_cost,
+                                        Currency: row.currency,
+                                        Status: statusLabel(row.status),
+                                    })),
+                                    kind ? `asset_${kind}_requests` : 'asset_requests',
+                                    format,
+                                )} />
+                            </div>
                         </div>
                         {error && (
                             <p role="alert" className="mx-5 mb-4 text-sm text-destructive">
@@ -172,7 +196,11 @@ export function AssetRequests({
                                 <table className="w-full min-w-[760px] text-left text-sm">
                                     <thead>
                                         <tr>
-                                            {['Request', 'Requested By', 'Quantity', 'Budget', 'Status', 'Actions'].map(
+                                            <th scope="col" className="w-10 p-3">
+                                            <Checkbox checked={selection.checked} disabled={!visible.length}
+                                                onCheckedChange={selection.toggleAll} aria-label={$ui('Select all')} />
+                                        </th>
+                                        {['Request', 'Requested By', 'Quantity', 'Budget', 'Status', 'Actions'].map(
                                                 (label) => (
                                                     <th key={label} className="p-3">
                                                         {$ui(label)}
@@ -188,6 +216,11 @@ export function AssetRequests({
                                                 key={row.id}
                                                 className="border-t border-border align-top hover:bg-muted/30"
                                             >
+                                                <td className="p-3">
+                                                    <Checkbox checked={selection.ids.includes(row.id)}
+                                                        onCheckedChange={() => selection.toggle(row.id)}
+                                                        aria-label={$ui('Select {{value0}}', { value0: row.asset_name || row.category_name })} />
+                                                </td>
                                                 <td className="p-3">
                                                     <button
                                                         type="button"
@@ -246,7 +279,7 @@ export function AssetRequests({
                                         ))}
                                         {!visible.length && (
                                             <tr>
-                                                <td colSpan={6} className="p-6 text-center text-muted-foreground">
+                                                <td colSpan={7} className="p-6 text-center text-muted-foreground">
                                                     {$ui('No asset requests')}
                                                 </td>
                                             </tr>

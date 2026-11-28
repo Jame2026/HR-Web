@@ -1,3 +1,5 @@
+import { Checkbox } from "@/shared/components/ui/checkbox";
+import { useAssetRowSelection } from "../../hooks/useAssetRowSelection";
 import { useAssetDetail } from "../../hooks/useAssetDetail";
 import { useUiText } from "@/hooks/useUiText";
 import { useState, useMemo, useEffect } from "react";
@@ -9,7 +11,7 @@ import {
 } from "@/shared/components/ui/dropdown-menu";
 import type { AssetHistoryEvent, ITAsset } from "../../types";
 import type { AssetCategoryCardConfig } from "../../constants";
-import { exportToJSON } from "../../exportUtils";
+import { exportAssetRows, type AssetExportFormat } from "../../exportUtils";
 import { formatRecordDate } from "../assignments/assignmentRecords";
 import { AssetHistoryToolbar } from "./AssetHistoryToolbar";
 import { AssetHistoryDetail } from "./AssetHistoryDetail";
@@ -73,9 +75,10 @@ export function AssetHistoryTabContent({ history, assets, categories }: AssetHis
     const currentPage = Math.min(page, pageCount);
     const offset = (currentPage - 1) * pageSize;
     const pageRows = filtered.slice(offset, offset + pageSize);
-    const exportRows = () =>
-        exportToJSON(
-            filtered.map((row) => ({
+    const selection = useAssetRowSelection(filtered);
+    const exportRows = (format: AssetExportFormat) =>
+        exportAssetRows(
+            selection.exportRows.map((row) => ({
                 history_date: row.date,
                 effective_date: row.effectiveDate || null,
                 recorded_at: row.timestamp,
@@ -91,6 +94,7 @@ export function AssetHistoryTabContent({ history, assets, categories }: AssetHis
                 performed_by: row.actor,
             })),
             "asset_history",
+            format,
         );
     if (detail) return <AssetHistoryDetail row={detail} onClose={closeDetail} />;
 
@@ -113,11 +117,18 @@ export function AssetHistoryTabContent({ history, assets, categories }: AssetHis
                     rows={rows}
                     canExport={filtered.length > 0}
                     onExport={exportRows}
+                    selectedIds={selection.ids}
+                    onSelectAll={selection.selectAll}
+                    onClearSelection={selection.clear}
                 />
                 <div className="relative min-w-0 max-w-full overflow-x-auto">
                     <table className="w-full text-left text-xs">
                         <thead>
                             <tr className="border-b border-border text-muted-foreground">
+                                <th scope="col" className="w-10 px-3">
+                                    <Checkbox checked={selection.checked} disabled={!filtered.length}
+                                        onCheckedChange={selection.toggleAll} aria-label={$ui("Select all")} />
+                                </th>
                                 <th className="w-12 px-3 py-3 font-medium">{$ui("No.")}</th>
                                 {COLUMNS.map(([field, label]) => (
                                     <th
@@ -150,6 +161,11 @@ export function AssetHistoryTabContent({ history, assets, categories }: AssetHis
                         <tbody>
                             {pageRows.map((row, index) => (
                                 <tr key={row.id} className="border-b border-border last:border-b-0 hover:bg-accent/40">
+                                    <td className="px-3">
+                                        <Checkbox checked={selection.ids.includes(row.id)}
+                                            onCheckedChange={() => selection.toggle(row.id)}
+                                            aria-label={$ui("Select {{value0}}", { value0: row.name })} />
+                                    </td>
                                     <td className="px-3 py-3">{offset + index + 1}</td>
                                     <td className="min-w-40 px-3 py-3">
                                         <p className="whitespace-nowrap">{formatRecordDate(row.date)}</p>
@@ -208,7 +224,7 @@ export function AssetHistoryTabContent({ history, assets, categories }: AssetHis
                             ))}
                             {!filtered.length && (
                                 <tr>
-                                    <td colSpan={7} className="px-3 py-8 text-center text-muted-foreground">
+                                    <td colSpan={8} className="px-3 py-8 text-center text-muted-foreground">
                                         {$ui("No records found")}
                                     </td>
                                 </tr>

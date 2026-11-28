@@ -1,3 +1,6 @@
+import { AssetSettingsImport, mapNamedAssetSetting } from "../../shared/AssetSettingsImport";
+import { AssetExportMenu } from "../../assets/AssetExportMenu";
+import { exportAssetRows } from "../../../exportUtils";
 import { useAssetDetail } from "../../../hooks/useAssetDetail";
 import { AssetDetailPage } from "../../shared/AssetDetailPage";
 import { AssetSearchClear } from '@/features/it-assets-tools/it/components/shared/AssetSearchClear';
@@ -167,6 +170,15 @@ export function CategoryTypesSettings({
                             <option value="Inactive">{$ui('Inactive')}</option>
                         </AssetSelect>
                     </div>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                    {canManage && <AssetSettingsImport current={types} columns="Name, Remark, Status"
+                        mapRow={mapNamedAssetSetting} onSave={onSave} disabled={disabled} />}
+                    <AssetExportMenu disabled={!filtered.length || loading} onExport={(format) => exportAssetRows(
+                        (selected.length ? filtered.filter((type) => selected.includes(type.id)) : filtered)
+                            .map((type) => ({ Name: type.name, Remark: type.remark, Status: type.status })),
+                        "asset_category_types", format,
+                    )} />
                 </div>
                 {loading && (
                     <p role="status" className="text-xs text-muted-foreground">

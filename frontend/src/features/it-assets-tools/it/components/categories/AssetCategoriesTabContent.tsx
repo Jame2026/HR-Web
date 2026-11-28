@@ -1,3 +1,6 @@
+import { AssetSettingsImport, readAssetImportStatus, readAssetImportText } from "../shared/AssetSettingsImport";
+import { AssetExportMenu } from "../assets/AssetExportMenu";
+import { exportAssetRows } from "../../exportUtils";
 import { useAssetDetail } from "../../hooks/useAssetDetail";
 import { Checkbox } from "@/shared/components/ui/checkbox";
 import { useUiText } from "@/hooks/useUiText";
@@ -105,6 +108,36 @@ export const AssetCategoriesTabContent: React.FC<AssetCategoriesTabContentProps 
                                     statusFilter={statusFilter}
                                     setStatusFilter={(value) => { setStatusFilter(value); setSelectedIds([]); }}
                                 />
+                                <div className="mt-3 flex flex-wrap items-center gap-2">
+                                    {canManage && <AssetSettingsImport current={categoriesList}
+                                        columns="Category, Type, Tag, Status, Features" disabled={!typeOptions.ready || deletingCategories}
+                                        mapRow={(row) => {
+                                            const name = readAssetImportText(row, "Category");
+                                            const type = readAssetImportText(row, "Type");
+                                            const matchedType = typeOptions.types.find((item) => item.name.toLowerCase() === type.toLowerCase() && item.status === "Active");
+                                            if (!matchedType) throw new Error(tx("Select category type"));
+                                            const badges = readAssetImportText(row, "Features").split(",").map((badge) => badge.trim()).filter(Boolean);
+                                            return {
+                                                id: crypto.randomUUID(),
+                                                name,
+                                                subType: matchedType.name,
+                                                tag: readAssetImportText(row, "Tag"),
+                                                status: readAssetImportStatus(row),
+                                                trackingBadges: badges,
+                                                keywords: [name.toLowerCase(), type.toLowerCase()],
+                                            };
+                                        }}
+                                        onSave={saveCategories} />}
+                                    <AssetExportMenu disabled={!filteredCards.length} onExport={(format) => exportAssetRows(
+                                        (selectedVisibleIds.length ? filteredCards.filter((card) => selectedVisibleIds.includes(card.id)) : filteredCards)
+                                            .map((card) => ({
+                                                Category: card.name, Type: card.subType, Tag: card.tag, Status: card.status,
+                                                Features: card.trackingBadges?.join(', '),
+                                                Stock: card.metrics.total, Assigned: card.metrics.assigned, Available: card.metrics.available,
+                                            })),
+                                        "asset_categories", format,
+                                    )} />
+                                </div>
                                 {canManage && selectedVisibleIds.length > 0 && (
                                     <button
                                         type="button"

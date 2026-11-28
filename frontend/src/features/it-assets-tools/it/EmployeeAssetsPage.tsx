@@ -1,3 +1,5 @@
+import { AssetExportMenu } from "./components/assets/AssetExportMenu";
+import { exportAssetRows } from "./exportUtils";
 import { useAssetDetail } from "./hooks/useAssetDetail";
 import { AssetSearchClear } from "./components/shared/AssetSearchClear";
 import { useEffect, useState } from "react";
@@ -107,6 +109,19 @@ export default function EmployeeAssetsPage() {
                     {$ui("{{count}} of {{total}} assets", { count: visible.length, total: assets.length })}
                 </p>
             )}
+            <AssetExportMenu disabled={!visible.length} onExport={(format) => exportAssetRows(
+                visible.map((asset) => ({
+                    "Asset Name": asset.name,
+                    "Asset Tag": asset.asset_tag,
+                    Category: asset.category,
+                    "Serial Number": asset.serial_number,
+                    Condition: asset.condition,
+                    Status: ASSET_STATUS_CONFIG[asset.status]?.label || asset.status,
+                    Location: asset.site,
+                    "Assigned On": asset.assignment?.assigned_at,
+                    "Return Due": asset.assignment?.to_date,
+                })), "assigned_assets", format,
+            )} />
             <div className="asset-table-panel overflow-x-auto">
                 <table className="w-full text-left text-sm">
                     <thead>

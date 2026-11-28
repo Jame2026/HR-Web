@@ -14,3 +14,18 @@ export const exportToJSON = (data: unknown, filename = "export") => {
     document.body.removeChild(link);
     URL.revokeObjectURL(url);
 };
+
+export type AssetExportFormat = "excel" | "json";
+export type AssetExportRow = Record<string, string | number | boolean | null | undefined>;
+
+export async function exportAssetRows(rows: AssetExportRow[], filename: string, format: AssetExportFormat) {
+    if (!rows.length) return;
+    if (format === "json") {
+        exportToJSON(rows, filename);
+        return;
+    }
+    const XLSX = await import("xlsx");
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, XLSX.utils.json_to_sheet(rows), "Assets");
+    XLSX.writeFile(workbook, `${filename}_${new Date().toISOString().slice(0, 10)}.xlsx`);
+}
