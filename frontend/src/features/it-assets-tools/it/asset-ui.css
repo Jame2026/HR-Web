@@ -727,25 +727,24 @@ div:has(> .app-content [data-asset-editor]),
     min-width: 0;
     max-width: 260px;
 }
-.asset-editor-attachments .asset-photo-section {
-    min-width: 0;
-    padding: 16px;
-    border: 1px solid hsl(var(--border));
-    border-radius: 12px;
-}
-.asset-editor-attachments :is(.asset-photo-picker, .asset-photo-uploaded) {
-    flex-direction: column;
-    gap: 10px;
-    padding: 12px;
-    text-align: center;
-}
-.asset-editor-attachments .asset-photo-actions {
-    justify-content: center;
-}
-.asset-editor-attachments .asset-photo-preview {
-    width: min(100%, 144px);
-    height: auto;
+.asset-editor-photo {
+    display: grid;
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+    width: min(100%, 160px);
     aspect-ratio: 1;
+    place-items: center;
+    overflow: hidden;
+    border: 1px solid hsl(var(--border));
+    border-radius: 50%;
+    background: hsl(var(--muted));
+    color: hsl(var(--muted-foreground));
+    font-size: 48px;
+}
+.asset-editor-photo img {
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    object-fit: cover;
 }
 .asset-editor-section-link {
     border-bottom: 2px solid hsl(var(--primary));

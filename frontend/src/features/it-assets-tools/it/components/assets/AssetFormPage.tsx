@@ -7,9 +7,10 @@ import { useAssetTagPreview } from "../../hooks/useAssetTagPreview";
 import { uploadFileToS3 } from "@/lib/s3-storage";
 import { toast } from "@/components/Toast";
 import { AssetModalFormFields } from "../modals/AssetModalFormFields";
-import { AssetDocumentSubsection, AssetPhotoSubsection } from "../modals/AssetModalAttachmentSection";
+import { AssetDocumentSubsection } from "../modals/AssetModalAttachmentSection";
 import { STANDARD_ASSET_CATEGORIES, type AssetCategoryCardConfig } from "../../constants";
 import { api } from "@/shared/lib/apiClient";
+import { AssetPhotoCard } from "./AssetPhotoCard";
 import { assetCategoryId } from "../categories/tab/assetCategoryMembership";
 
 interface AssetFormPageProps {
@@ -78,16 +79,14 @@ export const AssetFormPage = memo(function AssetFormPage({
         if (!assetForm.branch_id && selectedBranchId) setAssetForm((previous) => ({ ...previous, branch_id: selectedBranchId }));
     }, [assetForm.branch_id, selectedBranchId, setAssetForm]);
 
-    const handlePhotoSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
-        const file = e.target.files?.[0];
-        if (!file) return;
+    const uploadPhoto = async (file: File) => {
         setUploadingPhoto(true);
         try {
             const s3Item = await uploadFileToS3(file, "assets/inventory-photos", undefined, { objectBaseName: assetForm.branch_model });
             setAssetForm((prev) => ({
                 ...prev,
                 photo_url: s3Item.url,
-                attachments: [...(prev.attachments || []), { name: s3Item.name, url: s3Item.url, size: s3Item.size, type: s3Item.type, key: s3Item.key }],
+                attachments: [...(prev.attachments || []).filter((attachment) => attachment.url !== prev.photo_url), s3Item],
             }));
             toast(appUiText("Photo Uploaded"), appUiText("Asset photo saved to AWS S3."), "success");
         } catch (err) {
@@ -95,33 +94,42 @@ export const AssetFormPage = memo(function AssetFormPage({
             toast(appUiText("Upload Failed"), err instanceof Error ? err.message : appUiText("Failed to upload photo to AWS S3"), "error");
         } finally {
             setUploadingPhoto(false);
-            e.target.value = "";
         }
     };
 
-    const handleDocumentSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
-        const file = e.target.files?.[0];
-        if (!file) return;
+    const uploadDocuments = async (files: File[]) => {
         setUploadingDocument(true);
+        const uploaded: NonNullable<AssetFormState["attachments"]> = [];
+        const failed: string[] = [];
         try {
-            const s3Item = await uploadFileToS3(file, "assets/inventory-documents", undefined, { objectBaseName: assetForm.branch_model });
-            setAssetForm((prev) => ({
-                ...prev,
-                document_url: s3Item.url,
-                attachments: [...(prev.attachments || []), { name: s3Item.name, url: s3Item.url, size: s3Item.size, type: s3Item.type, key: s3Item.key }],
-            }));
-            toast(appUiText("Document Uploaded"), appUiText("Asset document saved to AWS S3."), "success");
-        } catch (err) {
-            console.error("Asset document upload failed:", err);
-            toast(appUiText("Upload Failed"), err instanceof Error ? err.message : appUiText("Failed to upload document to AWS S3"), "error");
+            for (const file of files) {
+                try {
+                    uploaded.push(await uploadFileToS3(file, "assets/inventory-documents", undefined, {
+                        objectBaseName: assetForm.branch_model,
+                    }));
+                } catch {
+                    failed.push(file.name);
+                }
+            }
+            if (uploaded.length) {
+                setAssetForm((prev) => ({ ...prev, attachments: [...(prev.attachments || []), ...uploaded] }));
+                if (!failed.length) toast(appUiText("Uploaded"), appUiText("Attachments"), "success");
+            }
+            if (failed.length) toast(appUiText("Failed to upload document"), failed.join(", "), "error");
         } finally {
             setUploadingDocument(false);
-            e.target.value = "";
         }
     };
 
-    const handleRemovePhoto = () => setAssetForm((prev) => ({ ...prev, photo_url: null }));
-    const handleRemoveDocument = () => setAssetForm((prev) => ({ ...prev, document_url: null }));
+    const handleRemovePhoto = () => setAssetForm((prev) => ({
+        ...prev,
+        photo_url: null,
+        attachments: prev.attachments?.filter((attachment) => attachment.url !== prev.photo_url),
+    }));
+    const handleRemoveDocument = (url: string) => setAssetForm((prev) => ({
+        ...prev,
+        attachments: prev.attachments?.filter((attachment) => attachment.url !== url),
+    }));
     const scopedMatch = editingAsset?.branch_id === selectedBranchId;
     const submitDisabled = saving || uploadingPhoto || uploadingDocument || loadingOptions || loadingCategories || categoryError || !!optionsError || !selectedBranchId;
 
@@ -149,11 +157,10 @@ export const AssetFormPage = memo(function AssetFormPage({
             >
                 <fieldset disabled={saving || uploadingPhoto || uploadingDocument} className="asset-editor-layout">
                     <div className="asset-editor-attachments">
-                        <AssetPhotoSubsection
+                        <AssetPhotoCard
                             photoUrl={assetForm.photo_url}
-                            photoName={assetForm.attachments?.find((a) => a.url === assetForm.photo_url)?.name}
                             uploading={uploadingPhoto}
-                            onSelect={handlePhotoSelect}
+                            onUpload={uploadPhoto}
                             onRemove={handleRemovePhoto}
                         />
                     </div>
@@ -193,10 +200,9 @@ export const AssetFormPage = memo(function AssetFormPage({
                         />
                         <div className="max-w-[620px]">
                             <AssetDocumentSubsection
-                                documentUrl={assetForm.document_url}
-                                documentName={assetForm.attachments?.find((a) => a.url === assetForm.document_url)?.name}
+                                documents={(assetForm.attachments || []).filter((attachment) => attachment.url !== assetForm.photo_url)}
                                 uploading={uploadingDocument}
-                                onSelect={handleDocumentSelect}
+                                onSelect={uploadDocuments}
                                 onRemove={handleRemoveDocument}
                             />
                         </div>

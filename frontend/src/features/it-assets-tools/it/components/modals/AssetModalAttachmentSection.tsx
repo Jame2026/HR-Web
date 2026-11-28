@@ -104,16 +104,14 @@ export const AssetPhotoSubsection: React.FC<AssetPhotoSubsectionProps> = ({
 // --- Document sub-section ---
 
 interface AssetDocumentSubsectionProps {
-    documentUrl?: string | null;
-    documentName?: string | null;
+    documents: { name: string; url: string }[];
     uploading: boolean;
-    onSelect: (e: React.ChangeEvent<HTMLInputElement>) => void;
-    onRemove: () => void;
+    onSelect: (files: File[]) => void;
+    onRemove: (url: string) => void;
 }
 
 export const AssetDocumentSubsection: React.FC<AssetDocumentSubsectionProps> = ({
-    documentUrl,
-    documentName,
+    documents,
     uploading,
     onSelect,
     onRemove,
@@ -121,10 +119,9 @@ export const AssetDocumentSubsection: React.FC<AssetDocumentSubsectionProps> = (
     const $ui = useAppUiText();
     const fileInputRef = useRef<HTMLInputElement>(null);
     const id = useId();
-    const isPdf = /\.pdf(?:[?#]|$)/i.test(documentUrl || "") || /\.pdf$/i.test(documentName || "");
 
     return (
-        <section className="asset-photo-section" aria-labelledby={id} aria-busy={uploading}>
+        <section className="asset-photo-section space-y-3" aria-labelledby={id} aria-busy={uploading}>
             <div className="asset-photo-heading">
                 <h3 id={id}>{$ui("Document / Attachment")}</h3>
                 <span>{$ui("Optional")}</span>
@@ -133,63 +130,47 @@ export const AssetDocumentSubsection: React.FC<AssetDocumentSubsectionProps> = (
                 ref={fileInputRef}
                 type="file"
                 accept=".pdf,.doc,.docx,.xls,.xlsx,.csv"
+                multiple
                 disabled={uploading}
                 className="hidden"
                 aria-label={$ui("Document / Attachment")}
-                onClick={(event) => { event.currentTarget.value = ""; }}
-                onChange={onSelect}
+                onChange={(event) => {
+                    const files = Array.from(event.currentTarget.files ?? []);
+                    event.currentTarget.value = "";
+                    if (files.length) onSelect(files);
+                }}
             />
-            {documentUrl ? (
-                <div className="asset-photo-uploaded">
-                    <AssetAttachmentLink
-                        href={documentUrl}
-                        className="asset-photo-preview"
-                        aria-label={$ui("View document")}
-                    >
-                        <i className={isPdf ? "ri-file-pdf-2-line" : "ri-file-text-line"} aria-hidden="true" />
-                    </AssetAttachmentLink>
-                    <div className="asset-photo-info">
-                        <p title={documentName || undefined}>{documentName || $ui("Asset Document")}</p>
-                        <AssetAttachmentLink href={documentUrl}>
-                            {$ui("View document")} <i className="ri-external-link-line" aria-hidden="true" />
-                        </AssetAttachmentLink>
-                        <div className="asset-photo-actions">
-                            <button type="button" disabled={uploading} onClick={() => fileInputRef.current?.click()}>
-                                <i className="ri-refresh-line" aria-hidden="true" />
-                                {$ui("Replace")}
-                            </button>
-                            <button type="button" disabled={uploading} onClick={onRemove} className="text-destructive">
-                                <i className="ri-delete-bin-line" aria-hidden="true" />
+            {documents.length > 0 && (
+                <ul className="space-y-2">
+                    {documents.map(({ url, name }) => (
+                        <li key={url} className="flex items-center gap-3 rounded-md border border-border px-3 py-2">
+                            <i className="ri-file-text-line shrink-0 text-primary" aria-hidden="true" />
+                            <AssetAttachmentLink href={url} className="min-w-0 flex-1 break-words text-sm text-primary hover:underline">
+                                {name || $ui("Asset Document")}
+                            </AssetAttachmentLink>
+                            <button type="button" disabled={uploading} onClick={() => onRemove(url)}
+                                aria-label={`${$ui("Remove")} ${name}`}
+                                className="shrink-0 rounded border border-input px-2 py-1 text-xs text-destructive hover:bg-accent disabled:opacity-50">
                                 {$ui("Remove")}
                             </button>
-                        </div>
-                    </div>
-                </div>
-            ) : (
-                <button
-                    type="button"
-                    disabled={uploading}
-                    onClick={() => fileInputRef.current?.click()}
-                    className="asset-photo-picker"
-                >
-                    <span className="asset-photo-picker-icon" aria-hidden="true">
-                        <i className={uploading ? "ri-loader-4-line animate-spin" : "ri-file-add-line"} />
-                    </span>
-                    <span className="asset-photo-picker-copy">
-                        <strong>{$ui("Add a document")}</strong>
-                        <span>{$ui("Choose a PDF, Word, Excel, or CSV file.")}</span>
-                    </span>
-                    <span className="asset-photo-browse">
-                        {$ui("Browse")} <i className="ri-add-line" aria-hidden="true" />
-                    </span>
-                </button>
+                        </li>
+                    ))}
+                </ul>
             )}
-            {uploading && (
-                <p role="status" className="mt-2 text-xs text-primary">
-                    <i className="ri-loader-4-line mr-1 inline-block animate-spin" aria-hidden="true" />
-                    {$ui("Uploading document...")}
-                </p>
-            )}
+            <button type="button" disabled={uploading} onClick={() => fileInputRef.current?.click()}
+                className="asset-photo-picker">
+                <span className="asset-photo-picker-icon" aria-hidden="true">
+                    <i className={uploading ? "ri-loader-4-line animate-spin" : "ri-file-add-line"} />
+                </span>
+                <span className="asset-photo-picker-copy">
+                    <strong>{$ui("Add documents")}</strong>
+                    <span>{$ui("Choose PDF, Word, Excel, or CSV files.")}</span>
+                </span>
+                <span className="asset-photo-browse">
+                    {$ui("Browse")} <i className="ri-add-line" aria-hidden="true" />
+                </span>
+            </button>
+            {uploading && <p role="status" className="text-xs text-primary">{$ui("Uploading documents...")}</p>}
         </section>
     );
 };

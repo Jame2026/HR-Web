@@ -132,7 +132,6 @@ export interface AssetFormState {
     status: string;
     serial_number: string;
     photo_url?: string | null;
-    document_url?: string | null;
     attachments?: Array<{ name: string; url: string; size?: number; type?: string; key?: string }>;
 }
 
