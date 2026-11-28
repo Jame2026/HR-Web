@@ -84,10 +84,11 @@ test('deleting a return display record preserves completed assignment state', as
     assert.equal(rows[0].currentAsset, undefined);
 });
 
-test('registered assets show the latest effective return date from visible return records', async () => {
-    const { latestAssetReturnDates } = await recordsModule;
-    const dates = latestAssetReturnDates([
+test('registered assets show the latest effective assignment and return dates', async () => {
+    const { latestAssetLifecycleDates } = await recordsModule;
+    const dates = latestAssetLifecycleDates([
         assigned(),
+        correction('assign-edit', 'a1', 'a1', { effective_date: '2026-01-02' }),
         returned,
         { ...returned, id: 'r2', metadata: { effective_date: '2026-01-09' } },
         correction('edit', 'r1', 'r1', { effective_date: '2026-01-07' }),
@@ -95,9 +96,11 @@ test('registered assets show the latest effective return date from visible retur
         { ...returned, id: 'r3', entity_id: 'other-asset', metadata: null },
         { ...assigned(), id: 'a2', entity_id: 'never-returned' },
     ]);
-    assert.equal(dates.get('asset'), '2026-01-07');
-    assert.equal(dates.get('other-asset'), '2026-01-05');
-    assert.equal(dates.has('never-returned'), false);
+    assert.equal(dates.assigned.get('asset'), '2026-01-02');
+    assert.equal(dates.assigned.has('other-asset'), false);
+    assert.equal(dates.returned.get('asset'), '2026-01-07');
+    assert.equal(dates.returned.get('other-asset'), '2026-01-05');
+    assert.equal(dates.returned.has('never-returned'), false);
 });
 
 test('same-employee reassignment connects Return only to the open cycle', async () => {

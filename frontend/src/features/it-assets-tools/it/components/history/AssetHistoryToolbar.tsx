@@ -28,7 +28,7 @@ interface Props {
     onExport: (format: AssetExportFormat) => Promise<void>;
 }
 const SEARCH_FIELDS: [HistorySearchField, string][] = [
-    ['name', 'Asset Name'],
+    ['name', 'Asset Model'],
     ['category', 'Category'],
     ['tag', 'Tag'],
     ['serialNumber', 'Serial Number'],

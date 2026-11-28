@@ -2702,6 +2702,7 @@ export default {
   "ui.Mobile Device": "ឧបករណ៍ចល័ត",
   "ui.VoIP / Desk Phone": "ទូរស័ព្ទ VoIP / តុ",
   "ui.Accessory": "គ្រឿងបន្ថែម",
+  "ui.Asset Model": "ម៉ូដែលទ្រព្យសកម្ម",
   "ui.Model": "ម៉ូដែល",
   "ui.Select brand": "ជ្រើសរើសម៉ាក",
   "ui.Add Brand": "បន្ថែមម៉ាក",

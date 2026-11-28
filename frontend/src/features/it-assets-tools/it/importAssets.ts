@@ -30,6 +30,7 @@ const key = (value: unknown) =>
         .trim();
 const aliases: Record<string, string> = {
     'asset name': 'name',
+    'asset model': 'model',
     tag: 'asset tag',
     'tag number': 'asset tag',
     serial: 'serial number',
@@ -48,7 +49,7 @@ export function parseAssetImport(
     const errors: string[] = [];
     const headers = (data[0] || []).map(headerKey);
     if (!headers.includes('model') && !headers.includes('name'))
-        errors.push('The file needs a Model column or a legacy Name column.');
+        errors.push('The file needs an Asset Model column or a legacy Name column.');
     const nonempty = headers.filter(Boolean);
     if (new Set(nonempty).size !== nonempty.length) errors.push('Column names must be unique.');
     const rows = data
@@ -79,7 +80,7 @@ export function parseAssetImport(
             if (text(header).length > limit) report(`${header} must be ${limit} characters or fewer.`);
         const model = text('model');
         const name = model || text('name');
-        if (!name) report('Model is required.');
+        if (!name) report('Asset Model is required.');
         const tag = text('asset tag');
         if (tag && seen.has(tag.toLowerCase())) report(`Asset tag "${tag}" is already used.`);
         if (tag) seen.add(tag.toLowerCase());
@@ -180,7 +181,7 @@ export function parseAssetImport(
 }
 
 export const ASSET_IMPORT_HEADERS = [
-    'Model',
+    'Asset Model',
     'Asset Tag',
     'Category',
     'Type',

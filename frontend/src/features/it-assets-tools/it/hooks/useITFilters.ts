@@ -23,6 +23,7 @@ export function useITFilters(
 ) {
     const [searchParams, setSearchParams] = useSearchParams();
     const requestedTab = searchParams.get("tab");
+    const requestedAction = searchParams.get("action");
     const tab =
         IT_TABS.find((value) => value === requestedTab) ??
         (searchParams.get("view") === "approvals"
@@ -36,6 +37,7 @@ export function useITFilters(
                 const next = new URLSearchParams(current);
                 next.set("tab", nextTab);
                 if (action) next.set("action", action);
+                else if (nextTab === "assets") next.set("action", "register");
                 else next.delete("action");
                 next.delete("from");
                 next.delete("detail");
@@ -49,16 +51,19 @@ export function useITFilters(
 
     // Include the default tab in shared links and normalize unsupported tab values.
     useEffect(() => {
-        if (requestedTab === tab) return;
+        const defaultToRegister = tab === "assets" && requestedAction !== "register" &&
+            requestedAction !== "purchase" && requestedAction !== "repair";
+        if (requestedTab === tab && !defaultToRegister) return;
         setSearchParams(
             (current) => {
                 const next = new URLSearchParams(current);
                 next.set("tab", tab);
+                if (defaultToRegister) next.set("action", "register");
                 return next;
             },
             { replace: true },
         );
-    }, [requestedTab, tab, setSearchParams]);
+    }, [requestedAction, requestedTab, tab, setSearchParams]);
 
     // Asset Filters & View Mode
     const [assetSearch, setAssetSearch] = useState("");

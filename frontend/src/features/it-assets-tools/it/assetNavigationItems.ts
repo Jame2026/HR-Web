@@ -1,9 +1,9 @@
 import type { ITTabType } from "./types";
 
-export type AssetNavigationAction = "assign" | "return" | "purchase" | "repair";
+export type AssetNavigationAction = "register" | "assign" | "return" | "purchase" | "repair";
 
 export const assetNavigationItems: { key: ITTabType; label: string; icon: string; action?: AssetNavigationAction; manageOnly?: boolean }[] = [
-    { key: "assets", label: "Asset Inventory", icon: "ri-box-3-line" },
+    { key: "assets", action: "register", label: "Register Asset", icon: "ri-add-circle-line" },
     { key: "assignments", action: "assign", label: "Assign Asset", icon: "ri-user-add-line" },
     { key: "assignments", action: "return", label: "Return Asset", icon: "ri-arrow-go-back-line" },
     { key: "assets", action: "purchase", label: "Request Purchase", icon: "ri-shopping-cart-line", manageOnly: true },

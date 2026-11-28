@@ -93,7 +93,7 @@ test('reference form renders all core identification fields in one section in re
         'Financial &amp; Lifecycle',
         'Business Unit (BU)',
         'Brand',
-        'Model',
+        'Asset Model',
         'Serial Number',
         'Use For',
         'Specs',

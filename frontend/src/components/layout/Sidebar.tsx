@@ -13,10 +13,6 @@ import { formatKhmerFullName } from "@/shared/lib/employeeName";
 import { assetNavigationItems } from "@/features/it-assets-tools/it/assetNavigationItems";
 import { useSidebarHover } from "./sidebar/useSidebarHover";
 
-const registerAssetLink = {
-  path: "/assets?tab=assets&action=register", label: "Register Asset", icon: "ri-add-circle-line",
-};
-
 const getAssetGroup = (canManage: boolean) => ({
   path: "/assets",
   label: "Assets",
@@ -114,7 +110,7 @@ export default function Sidebar() {
             {isExpanded && <p className="sidebar-group-label">{tx(group.label)}</p>}
             <div className="sidebar-nav-rows">
               {group.items.map((item) => <NavItem key={item.path} item={item} location={location} isExpanded={isExpanded} unreadCount={0} />)}
-              {group.label === "Operations" && showAssetGroup && <NavItem item={canManageAssets ? { ...assetGroup, children: [registerAssetLink, ...assetGroup.children] } : assetGroup} location={location} isExpanded={isExpanded} unreadCount={0} />}
+              {group.label === "Operations" && showAssetGroup && <NavItem item={assetGroup} location={location} isExpanded={isExpanded} unreadCount={0} />}
             </div>
           </div>
         ))}

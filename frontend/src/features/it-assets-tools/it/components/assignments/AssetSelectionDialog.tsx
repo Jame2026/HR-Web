@@ -205,7 +205,7 @@ export function AssetSelectionDialog({
                                         }
                                     />
                                 </th>
-                                {['No.', 'Category', 'Name', 'Serial Number', 'Date', 'Condition', 'Status', 'Actions'].map(
+                                {['No.', 'Category', 'Asset Model', 'Serial Number', 'Date', 'Condition', 'Status', 'Actions'].map(
                                     (label) => (
                                         <th key={label} className="whitespace-nowrap px-3 py-3 font-medium">
                                             {$ui(label)}

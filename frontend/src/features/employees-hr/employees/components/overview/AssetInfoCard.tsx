@@ -86,7 +86,7 @@ export const AssetInfoCard: React.FC<AssetInfoCardProps> = ({ employee, onCountL
         <h3 className="text-[13px] font-bold uppercase tracking-wider text-sky-600 dark:text-sky-400">{$ui("ASSET INFO")}</h3>
         <AssetExportMenu disabled={loading || loadError || !dbAssets.length} onExport={(format) => exportAssetRows(
           dbAssets.map((asset) => ({
-            "Asset Name": asset.name,
+            "Asset Model": asset.branch_model?.trim() || asset.name,
             "Asset Tag": asset.asset_tag,
             "Asset Return": formatAssetDate(asset.return_record?.returned_at),
             "Business Unit": asset.branches?.name,
@@ -105,7 +105,7 @@ export const AssetInfoCard: React.FC<AssetInfoCardProps> = ({ employee, onCountL
           <thead>
             <tr className="bg-muted border-b border-border text-foreground font-semibold">
               <th className="py-2.5 px-3 border-r border-border w-16">{$ui("No.")}</th>
-              <th scope="col" className="py-2.5 px-3">{$ui("Asset Name")}</th>
+              <th scope="col" className="py-2.5 px-3">{$ui("Asset Model")}</th>
               <th scope="col" className="whitespace-nowrap py-2.5 px-3">{$ui("Asset Return")}</th>
               {["Business Unit (BU)", "Use For", "Serial Number", "Asset Cost", "Location", "Condition"].map((label) => (
                 <th key={label} scope="col" className="whitespace-nowrap py-2.5 px-3">{$ui(label)}</th>
@@ -140,7 +140,7 @@ export const AssetInfoCard: React.FC<AssetInfoCardProps> = ({ employee, onCountL
                     {idx + 1}
                   </td>
                   <td className="py-2 px-3 border-r border-border text-foreground font-medium">
-                    {item.name}
+                    {item.branch_model?.trim() || item.name}
                     {item.asset_tag && <span className="mt-1 block text-xs text-muted-foreground">{item.asset_tag}</span>}
                   </td>
                   <td className="py-2 px-3 border-r border-border">

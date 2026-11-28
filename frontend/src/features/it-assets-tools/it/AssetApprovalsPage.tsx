@@ -10,10 +10,10 @@ export default function AssetApprovalsPage() {
     return (
         <div data-asset-ui="" className="space-y-4 p-4 sm:p-6">
             <div className="flex items-center justify-between">
-                <h1 className="text-xl font-medium">{$ui('Asset Inventory')}</h1>
+                <h1 className="text-xl font-medium">{$ui('Asset Approvals')}</h1>
                 {can('assets') && (
-                    <a href="/assets" className="text-sm text-primary">
-                        {$ui('Back to Inventory')}
+                    <a href="/assets?tab=assets&action=register" className="text-sm text-primary">
+                        {$ui('Register Asset')}
                     </a>
                 )}
             </div>

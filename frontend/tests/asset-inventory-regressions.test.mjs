@@ -213,7 +213,8 @@ test('Excel export handles nullable types and retains fields needed to import un
     assert.equal(parsed.assets[0].brand, 'Dell');
     assert.equal(parsed.assets[0].branch_model, 'Precision');
     assert.equal(parsed.assets[0].name, 'Precision');
-    const modelOnly = importer.parseAssetImport([['Model'], ['Precision']]);
+    assert.equal(downloaded.rows[0]['Asset Model'], 'Precision');
+    const modelOnly = importer.parseAssetImport([['Asset Model'], ['Precision']]);
     assert.deepEqual(modelOnly.errors, []);
     assert.equal(modelOnly.assets[0].name, 'Precision');
     const legacy = importer.parseAssetImport([['Name', 'Branch Model'], ['Laptop', 'Precision']]);

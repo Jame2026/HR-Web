@@ -13,7 +13,7 @@ export async function exportITAssetsXLSX(assets: ITAsset[]): Promise<boolean> {
 
                   return {
                       "Asset ID": a.id,
-                      "Asset Name": a.name,
+                      "Asset Model": a.branch_model?.trim() || a.name,
                       "Asset Tag": a.asset_tag,
                       Type: (a.type || "Other").toUpperCase(),
                       Category: a.category || "",
@@ -24,7 +24,6 @@ export async function exportITAssetsXLSX(assets: ITAsset[]): Promise<boolean> {
                       "Purchase Date": a.purchase_date?.slice(0, 10) || "",
                       Description: a.description || "",
                       Brand: a.brand || "",
-                      Model: a.branch_model || "",
                       Specs: a.specs || "",
                       Condition: a.condition || "",
                       Price: a.price ?? 0,
@@ -41,7 +40,7 @@ export async function exportITAssetsXLSX(assets: ITAsset[]): Promise<boolean> {
             : [
                   {
                       "Asset ID": "—",
-                      "Asset Name": "No IT assets found",
+                      "Asset Model": "No IT assets found",
                       "Asset Tag": "—",
                       Type: "—",
                       "Serial Number": "—",

@@ -2702,6 +2702,7 @@ export default {
   "ui.Mobile Device": "Mobile Device",
   "ui.VoIP / Desk Phone": "VoIP / Desk Phone",
   "ui.Accessory": "Accessory",
+  "ui.Asset Model": "Asset Model",
   "ui.Model": "Model",
   "ui.Select brand": "Select brand",
   "ui.Add Brand": "Add Brand",

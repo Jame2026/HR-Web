@@ -157,15 +157,14 @@ export function buildAssignmentRecords(
         .sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id));
 }
 
-export function latestAssetReturnDates(history: AssetHistoryEvent[]): ReadonlyMap<string, string> {
-    const events = history.filter(({ action }) =>
-        action === "Returned" || action === "Record Updated" || action === "Record Deleted",
-    );
-    const dates = new Map<string, string>();
-    for (const { assetId, date } of buildAssignmentRecords([], events, [])) {
+export function latestAssetLifecycleDates(history: AssetHistoryEvent[]) {
+    const assigned = new Map<string, string>();
+    const returned = new Map<string, string>();
+    for (const { kind, assetId, date } of buildAssignmentRecords([], history, [])) {
+        const dates = kind === "Assigned" ? assigned : returned;
         if (!dates.has(assetId)) dates.set(assetId, date);
     }
-    return dates;
+    return { assigned, returned };
 }
 
 export function formatRecordDate(date: string) {

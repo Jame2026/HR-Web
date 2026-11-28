@@ -86,7 +86,7 @@ export function exportITAssetsPDF(assets: ITAsset[], title = "IT Hardware & Equi
     <table>
       <thead>
         <tr>
-          <th>Asset &amp; Type</th>
+            <th>Asset Model &amp; Type</th>
           <th>Asset Tag</th>
           <th>Serial Number</th>
           <th>Branch Location</th>

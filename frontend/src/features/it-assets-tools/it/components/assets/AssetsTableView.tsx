@@ -1,8 +1,6 @@
+import type { latestAssetLifecycleDates } from "../assignments/assignmentRecords";
 import { useStorageImages } from "@/hooks/useStorageImage";
-import { inventoryRequestForAsset } from '../../inventoryRequests';
 import { formatAssetDate } from '../../assetDates';
-import { InventoryRequestStatus } from './InventoryRequestStatus';
-import type { AssetWorkflowRequest } from '../assignments/workflowTypes';
 import { useUiText as useAppUiText } from '@/hooks/useUiText';
 import { memo, useMemo, useState } from 'react';
 import {
@@ -16,11 +14,7 @@ import { ASSET_STATUS_CONFIG } from '../../constants';
 
 interface AssetsTableViewProps {
     assets: ITAsset[];
-    registeredAssets: boolean;
-    returnDates?: ReadonlyMap<string, string>;
-    requests?: AssetWorkflowRequest[];
-    pendingPurchases?: AssetWorkflowRequest[];
-    onOpenRequest?: (id: string) => void;
+    lifecycleDates?: ReturnType<typeof latestAssetLifecycleDates>;
     canManage: boolean;
     onView: (id: string) => void;
     onEdit: (asset: ITAsset) => void;
@@ -31,15 +25,11 @@ interface AssetsTableViewProps {
     onToggleSelectAll?: () => void;
 }
 
-type SortField = 'category' | 'name' | 'purchase_date' | 'description' | 'condition' | 'status';
+type SortField = 'name' | 'condition' | 'status';
 
 export const AssetsTableView = memo(function AssetsTableView({
     assets,
-    registeredAssets,
-    returnDates,
-    requests = [],
-    pendingPurchases = [],
-    onOpenRequest,
+    lifecycleDates,
     canManage,
     onView,
     onEdit,
@@ -70,21 +60,9 @@ export const AssetsTableView = memo(function AssetsTableView({
         let valB = '';
 
         switch (sortField) {
-            case 'category':
-                valA = a.category || a.type || '';
-                valB = b.category || b.type || '';
-                break;
             case 'name':
                 valA = a.branch_model?.trim() || a.name;
                 valB = b.branch_model?.trim() || b.name;
-                break;
-            case 'purchase_date':
-                valA = a.purchase_date || '';
-                valB = b.purchase_date || '';
-                break;
-            case 'description':
-                valA = a.description || '';
-                valB = b.description || '';
                 break;
             case 'condition':
                 valA = a.condition || '';
@@ -126,18 +104,6 @@ export const AssetsTableView = memo(function AssetsTableView({
                         {/* No. Column */}
                         <th className="px-3 py-3 w-12 text-foreground font-medium">{$ui('No.')}</th>
 
-                        {!registeredAssets && (
-                            <th
-                                onClick={() => handleSort('category')}
-                                className="px-4 py-3 cursor-pointer hover:bg-accent transition-colors font-medium"
-                            >
-                                <div className="flex items-center gap-1.5">
-                                    <span className="text-foreground font-medium">{$ui('Category')}</span>
-                                    <i className="ri-arrow-up-down-line text-muted-foreground text-[11px]" />
-                                </div>
-                            </th>
-                        )}
-
                         {/* Name Column */}
                         <th
                             onClick={() => handleSort('name')}
@@ -149,37 +115,11 @@ export const AssetsTableView = memo(function AssetsTableView({
                             </div>
                         </th>
 
-                        {registeredAssets ? (
-                            ['Asset Return', 'Business Unit (BU)', 'Use For', 'Serial Number', 'Asset Cost', 'Location'].map((label) => (
-                                <th key={label} scope="col" className="whitespace-nowrap px-4 py-3 font-medium">
-                                    {$ui(label)}
-                                </th>
-                            ))
-                        ) : (
-                            <>
-                                {/* Purchase Date Column */}
-                                <th
-                                    onClick={() => handleSort('purchase_date')}
-                                    className="px-4 py-3 cursor-pointer hover:bg-accent transition-colors font-medium"
-                                >
-                                    <div className="flex items-center gap-1.5">
-                                        <span className="text-foreground font-medium">{$ui('Purchase Date')}</span>
-                                        <i className="ri-arrow-up-down-line text-muted-foreground text-[11px]" />
-                                    </div>
-                                </th>
-
-                                {/* Description Column */}
-                                <th
-                                    onClick={() => handleSort('description')}
-                                    className="px-4 py-3 cursor-pointer hover:bg-accent transition-colors font-medium"
-                                >
-                                    <div className="flex items-center gap-1.5">
-                                        <span className="text-foreground font-medium">{$ui('Description')}</span>
-                                        <i className="ri-arrow-up-down-line text-muted-foreground text-[11px]" />
-                                    </div>
-                                </th>
-                            </>
-                        )}
+                        {['Asset Assigned', 'Asset Return', 'Business Unit (BU)', 'Use For', 'Serial Number', 'Asset Cost', 'Location'].map((label) => (
+                            <th key={label} scope="col" className="whitespace-nowrap px-4 py-3 font-medium">
+                                {$ui(label)}
+                            </th>
+                        ))}
 
                         {/* Condition Column */}
                         <th
@@ -192,71 +132,30 @@ export const AssetsTableView = memo(function AssetsTableView({
                             </div>
                         </th>
 
-                        {!registeredAssets && (
-                            <>
-                                {/* Status Column */}
-                                <th
-                                    onClick={() => handleSort('status')}
-                                    className="px-4 py-3 cursor-pointer hover:bg-accent transition-colors font-medium"
-                                >
-                                    <div className="flex items-center gap-1.5">
-                                        <span className="text-foreground font-medium">{$ui('Status')}</span>
-                                        <i className="ri-arrow-up-down-line text-muted-foreground text-[11px]" />
-                                    </div>
-                                </th>
-                                {onOpenRequest && (
-                                    <th scope="col" className="px-4 py-3 font-medium">
-                                        {$ui('Request Status')}
-                                    </th>
-                                )}
-                            </>
-                        )}
+                        {/* Status Column */}
+                        <th
+                            onClick={() => handleSort('status')}
+                            className="px-4 py-3 cursor-pointer hover:bg-accent transition-colors font-medium"
+                        >
+                            <div className="flex items-center gap-1.5">
+                                <span className="text-foreground font-medium">{$ui('Status')}</span>
+                                <i className="ri-arrow-up-down-line text-muted-foreground text-[11px]" />
+                            </div>
+                        </th>
                         {canManage && (
                             <th scope="col" className="w-14 px-3 py-3 text-right">
-                                <span className={registeredAssets ? undefined : "sr-only"}>{$ui('Actions')}</span>
+                                {$ui('Actions')}
                             </th>
                         )}
                     </tr>
                 </thead>
 
                 <tbody>
-                    {pendingPurchases.map((request, index) => (
-                        <tr key={`request-${request.id}`} className="border-b border-border bg-primary/[0.02]">
-                            <td className="px-4 py-3" />
-                            <td className="px-3 py-3">{index + 1}</td>
-                            <td className="px-4 py-3 font-medium">{request.category_name}</td>
-                            <td className="px-4 py-3">
-                                {request.asset_name || $ui('Purchase Request')} · {$ui('Quantity')}: {request.quantity}
-                            </td>
-                            <td className="px-4 py-3">—</td>
-                            <td className="max-w-[260px] truncate px-4 py-3" title={request.reason}>
-                                {request.reason}
-                            </td>
-                            <td className="px-4 py-3">—</td>
-                            <td className="px-4 py-3 text-muted-foreground">{$ui('Awaiting Receipt')}</td>
-                            {onOpenRequest && (
-                                <td className="px-4 py-3">
-                                    <InventoryRequestStatus request={request} onOpen={onOpenRequest} />
-                                </td>
-                            )}
-                            {canManage && (
-                                <td className="px-3 py-3">
-                                    <button
-                                        type="button"
-                                        className="whitespace-nowrap text-primary"
-                                        onClick={() => onOpenRequest?.(request.id)}
-                                    >
-                                        {$ui('View Request')}
-                                    </button>
-                                </td>
-                            )}
-                        </tr>
-                    ))}
-                    {sortedAssets.length === 0 && pendingPurchases.length === 0 ? (
+                    {sortedAssets.length === 0 ? (
                         /* Empty State matching Screenshot 1 */
                         <tr>
                             <td
-                                colSpan={(registeredAssets ? 10 : 8 + Number(!!onOpenRequest)) + Number(canManage)}
+                                colSpan={canManage ? 13 : 12}
                                 className="py-3 px-4 text-center bg-[#f4f6f9] border-t border-border text-xs font-medium text-foreground"
                             >
                                 {$ui('No records found')}
@@ -292,17 +191,8 @@ export const AssetsTableView = memo(function AssetsTableView({
 
                                     {/* No. */}
                                     <td className="px-3 py-3 text-foreground font-medium text-xs">
-                                        {index + pendingPurchases.length + 1}
+                                        {index + 1}
                                     </td>
-
-                                    {!registeredAssets && (
-                                        <td
-                                            className="px-4 py-3 text-foreground font-medium max-w-[220px] truncate"
-                                            title={asset.category || asset.type}
-                                        >
-                                            {asset.category || asset.type || $ui('General Equipment')}
-                                        </td>
-                                    )}
 
                                     {/* Name */}
                                     <td className="px-4 py-3 text-foreground font-medium max-w-[200px] truncate">
@@ -322,66 +212,38 @@ export const AssetsTableView = memo(function AssetsTableView({
                                         </div>
                                     </td>
 
-                                    {registeredAssets ? (
-                                        <>
-                                            <td className="whitespace-nowrap px-4 py-3">
-                                                {formatAssetDate(returnDates?.get(asset.id))}
-                                            </td>
-                                            <td className="px-4 py-3">{asset.branches?.name || '—'}</td>
-                                            <td className="px-4 py-3">{asset.use_for || '—'}</td>
-                                            <td className="whitespace-nowrap px-4 py-3">{asset.serial_number || '—'}</td>
-                                            <td className="whitespace-nowrap px-4 py-3 tabular-nums">
-                                                {asset.price == null
-                                                    ? '—'
-                                                    : `${asset.price_currency || 'USD'} ${Number(asset.price).toFixed(2)}`}
-                                            </td>
-                                            <td className="px-4 py-3">{asset.site || '—'}</td>
-                                        </>
-                                    ) : (
-                                        <>
-                                            {/* Purchase Date */}
-                                            <td className="px-4 py-3 text-foreground whitespace-nowrap text-xs">
-                                                {formatAssetDate(asset.purchase_date)}
-                                            </td>
-
-                                            {/* Description */}
-                                            <td
-                                                className="px-4 py-3 text-foreground max-w-[260px] truncate text-xs"
-                                                title={asset.description || ''}
-                                            >
-                                                {asset.description || '—'}
-                                            </td>
-                                        </>
-                                    )}
+                                    <td className="whitespace-nowrap px-4 py-3">
+                                        {formatAssetDate(lifecycleDates?.assigned.get(asset.id))}
+                                    </td>
+                                    <td className="whitespace-nowrap px-4 py-3">
+                                        {formatAssetDate(lifecycleDates?.returned.get(asset.id))}
+                                    </td>
+                                    <td className="px-4 py-3">{asset.branches?.name || '—'}</td>
+                                    <td className="px-4 py-3">{asset.use_for || '—'}</td>
+                                    <td className="whitespace-nowrap px-4 py-3">{asset.serial_number || '—'}</td>
+                                    <td className="whitespace-nowrap px-4 py-3 tabular-nums">
+                                        {asset.price == null
+                                            ? '—'
+                                            : `${asset.price_currency || 'USD'} ${Number(asset.price).toFixed(2)}`}
+                                    </td>
+                                    <td className="px-4 py-3">{asset.site || '—'}</td>
 
                                     {/* Condition */}
                                     <td className="px-4 py-3 whitespace-nowrap text-xs">
                                         <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-muted text-foreground border border-border">
-                                            {asset.condition || (registeredAssets ? '—' : $ui('Good'))}
+                                            {asset.condition || '—'}
                                         </span>
                                     </td>
 
-                                    {!registeredAssets && (
-                                        <>
-                                            {/* Status */}
-                                            <td className="px-4 py-3 whitespace-nowrap text-xs">
-                                                <span
-                                                    className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium border ${statusCfg.bg} ${statusCfg.text} ${statusCfg.border}`}
-                                                >
-                                                    <span className={`w-1.5 h-1.5 rounded-full ${statusCfg.dot}`} />
-                                                    {$ui(statusCfg.label)}
-                                                </span>
-                                            </td>
-                                            {onOpenRequest && (
-                                                <td className="px-4 py-3">
-                                                    <InventoryRequestStatus
-                                                        request={inventoryRequestForAsset(asset, requests)}
-                                                        onOpen={onOpenRequest}
-                                                    />
-                                                </td>
-                                            )}
-                                        </>
-                                    )}
+                                    {/* Status */}
+                                    <td className="px-4 py-3 whitespace-nowrap text-xs">
+                                        <span
+                                            className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium border ${statusCfg.bg} ${statusCfg.text} ${statusCfg.border}`}
+                                        >
+                                            <span className={`w-1.5 h-1.5 rounded-full ${statusCfg.dot}`} />
+                                            {$ui(statusCfg.label)}
+                                        </span>
+                                    </td>
                                     {canManage && (
                                         <td className="w-14 px-3 py-3 text-right">
                                             <DropdownMenu>

@@ -28,7 +28,7 @@ export function AssetModalAdditionalFields({
     const attachment = (
         <AssetModalAttachmentSection
             photoUrl={assetForm.photo_url}
-            attachmentName={assetForm.attachments?.[0]?.name}
+            photoName={assetForm.attachments?.find((attachment) => attachment.url === assetForm.photo_url)?.name}
             uploadingPhoto={uploadingPhoto}
             onPhotoSelect={handlePhotoSelect}
             onRemovePhoto={handleRemovePhoto}

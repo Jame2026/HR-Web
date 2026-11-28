@@ -202,11 +202,11 @@ interface AssetModalAttachmentSectionProps {
     documentUrl?: string | null;
     documentName?: string | null;
     uploadingPhoto: boolean;
-    uploadingDocument: boolean;
+    uploadingDocument?: boolean;
     onPhotoSelect: (e: React.ChangeEvent<HTMLInputElement>) => void;
     onRemovePhoto: () => void;
-    onDocumentSelect: (e: React.ChangeEvent<HTMLInputElement>) => void;
-    onRemoveDocument: () => void;
+    onDocumentSelect?: (e: React.ChangeEvent<HTMLInputElement>) => void;
+    onRemoveDocument?: () => void;
 }
 
 export const AssetModalAttachmentSection: React.FC<AssetModalAttachmentSectionProps> = ({
@@ -229,12 +229,14 @@ export const AssetModalAttachmentSection: React.FC<AssetModalAttachmentSectionPr
             onSelect={onPhotoSelect}
             onRemove={onRemovePhoto}
         />
-        <AssetDocumentSubsection
-            documentUrl={documentUrl}
-            documentName={documentName}
-            uploading={uploadingDocument}
-            onSelect={onDocumentSelect}
-            onRemove={onRemoveDocument}
-        />
+        {onDocumentSelect && onRemoveDocument && (
+            <AssetDocumentSubsection
+                documentUrl={documentUrl}
+                documentName={documentName}
+                uploading={!!uploadingDocument}
+                onSelect={onDocumentSelect}
+                onRemove={onRemoveDocument}
+            />
+        )}
     </>
 );

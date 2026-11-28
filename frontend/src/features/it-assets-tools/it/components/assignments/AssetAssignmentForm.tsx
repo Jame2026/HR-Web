@@ -388,8 +388,8 @@ export function AssetAssignmentForm({
                                             />
                                         </th>
                                         {(returning
-                                            ? ['No.', 'Asset', 'Employee Name', 'Assign Date', 'Remark']
-                                            : ['No.', 'Category', 'Name', 'Purchase Date', 'Description', 'Condition']
+                                            ? ['No.', 'Asset Model', 'Employee Name', 'Assign Date', 'Remark']
+                                            : ['No.', 'Category', 'Asset Model', 'Purchase Date', 'Description', 'Condition']
                                         ).map((title) => (
                                             <th key={title} className="p-3 font-medium">
                                                 {$ui(title)}

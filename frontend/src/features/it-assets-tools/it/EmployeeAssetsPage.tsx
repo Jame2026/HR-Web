@@ -111,7 +111,7 @@ export default function EmployeeAssetsPage() {
             )}
             <AssetExportMenu disabled={!visible.length} onExport={(format) => exportAssetRows(
                 visible.map((asset) => ({
-                    "Asset Name": asset.name,
+                    "Asset Model": asset.branch_model?.trim() || asset.name,
                     "Asset Tag": asset.asset_tag,
                     Category: asset.category,
                     "Serial Number": asset.serial_number,
@@ -126,7 +126,7 @@ export default function EmployeeAssetsPage() {
                 <table className="w-full text-left text-sm">
                     <thead>
                         <tr className="border-b border-border">
-                            {["Asset", "Tag #", "Category", "Serial Number", "Condition", "Status", "Location", "Assigned On", "Return Due", "Actions"].map(
+                            {["Asset Model", "Tag #", "Category", "Serial Number", "Condition", "Status", "Location", "Assigned On", "Return Due", "Actions"].map(
                                 (label) => (
                                     <th key={label} scope="col" className="whitespace-nowrap px-4">
                                         {$ui(label)}
@@ -138,7 +138,7 @@ export default function EmployeeAssetsPage() {
                     <tbody>
                         {visible.map((asset) => (
                             <tr key={asset.id} className="border-b border-border">
-                                <td className="px-4 font-medium">{asset.name}</td>
+                                <td className="px-4 font-medium">{asset.branch_model?.trim() || asset.name}</td>
                                 <td className="px-4">{asset.asset_tag || "—"}</td>
                                 <td className="px-4">{asset.category || asset.type || "—"}</td>
                                 <td className="px-4">{asset.serial_number || "—"}</td>

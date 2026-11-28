@@ -11,7 +11,7 @@ export function AssetHistoryDetail({ row, onClose }: { row: AssetHistoryRow; onC
         ["Activity", $ui(historyActionLabel(row.action))],
         ["Category", row.category],
         ["Category Type", row.categoryType],
-        ["Asset Name", row.name],
+        ["Asset Model", row.name],
         ["Tag", row.tag],
         ["Serial Number", row.serialNumber],
         ["Condition", row.condition],

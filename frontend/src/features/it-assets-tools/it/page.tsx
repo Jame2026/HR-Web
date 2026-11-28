@@ -9,8 +9,7 @@ import { AssetBusinessUnitSettings } from "./components/settings/AssetBusinessUn
 import { useEffect, useMemo, useState } from "react";
 import { useLocation, useSearchParams } from "react-router-dom";
 import { useInventoryRequests } from "./hooks/useInventoryRequests";
-import { pendingInventoryPurchases } from "./inventoryRequests";
-import { latestAssetReturnDates } from "./components/assignments/assignmentRecords";
+import { latestAssetLifecycleDates } from "./components/assignments/assignmentRecords";
 import { AssetWorkflowForm } from "./components/assignments/AssetWorkflowForm";
 import { ITHeader } from "./components/ITHeader";
 import { ITTabsBar } from "./components/ITTabsBar";
@@ -51,9 +50,10 @@ export default function ITManagement() {
         !!role && !role.branch_id;
     const [params, setParams] = useSearchParams();
     const assetAction = params.get("action");
-    const registerList = it.tab === "assets" && assetAction === "register";
-    const returnDates = useMemo(
-        () => registerList && it.assetViewMode === "table" ? latestAssetReturnDates(it.history) : undefined,
+    const requestKind = it.tab === "assets" && (assetAction === "purchase" || assetAction === "repair") ? assetAction : null;
+    const registerList = it.tab === "assets" && !requestKind;
+    const lifecycleDates = useMemo(
+        () => registerList && it.assetViewMode === "table" ? latestAssetLifecycleDates(it.history) : undefined,
         [registerList, it.assetViewMode, it.history],
     );
     const assignmentList = assetAction === "assign" ? "Assigned" : assetAction === "return" ? "Returned" : undefined;
@@ -63,14 +63,6 @@ export default function ITManagement() {
         setRequestRevision((value) => value + 1);
         await it.loadData();
     };
-    const pendingPurchases = pendingInventoryPurchases(inventoryRequests.rows, {
-        search: it.assetSearch,
-        type: it.assetTypeFilter,
-        status: it.assetStatusFilter,
-        condition: it.assetConditionFilter,
-        branch: it.assetBranchFilter,
-        range: it.dateRangeLabel,
-    });
     const openRequest = (id: string) => {
         setParams((current) => {
             const next = new URLSearchParams(current);
@@ -83,7 +75,6 @@ export default function ITManagement() {
     const [selectedAssetIds, setSelectedAssetIds] = useState<string[]>([]);
     const [importOpen, setImportOpen] = useState(false);
     const [repairAssetId, setRepairAssetId] = useState<string | null>(null);
-    const requestKind = it.tab === "assets" && (assetAction === "purchase" || assetAction === "repair") ? assetAction : null;
     const [deleteTarget, setDeleteTarget] = useState<{ assets: ITAsset[]; branchId: string | null | undefined } | null>(
         null,
     );
@@ -259,7 +250,7 @@ export default function ITManagement() {
     }
 
     const detailAsset = it.assets.find((asset) => asset.id === inventoryDetail.id);
-    const isInventoryView = it.tab === "assets" && !requestKind;
+    const isInventoryView = registerList;
     if (isInventoryView && it.canManage && detailAsset) {
         return (
             <div data-asset-ui="" className="w-full space-y-4 p-4 sm:p-5 lg:p-6">
@@ -288,23 +279,14 @@ export default function ITManagement() {
                 />
             )}
 
-            {it.tab === "assets" && !requestKind && (
+            {registerList && (
                 <ITHeader
                     canManage={it.canManage}
-                    registerList={registerList}
+                    registerList
                     onOpenAssetModal={() => {
                         it.openCreateAsset();
                     }}
-                    onOpenSettings={it.canManageSettings ? () => {
-                        if (!registerList) return handleSelectTab("settings");
-                        setParams((current) => {
-                            const next = new URLSearchParams(current);
-                            next.set("tab", "settings");
-                            next.delete("action");
-                            next.set("from", "register");
-                            return next;
-                        });
-                    } : undefined}
+                    onOpenSettings={it.canManageSettings ? () => handleSelectTab("settings") : undefined}
                     tab={it.tab}
                 />
             )}
@@ -320,7 +302,7 @@ export default function ITManagement() {
                 />
             )}
 
-            {it.tab === "assets" && !registerList && !requestKind && (
+            {registerList && (
                 <AssetOverview
                     assets={it.assets}
                     requests={it.canManage ? inventoryRequests.rows : undefined}
@@ -338,16 +320,7 @@ export default function ITManagement() {
                     <AssetInventorySettings
                         key={it.targetBranch}
                         branchId={it.targetBranch}
-                        onBack={() => {
-                            if (params.get("from") !== "register") return handleSelectTab("assets");
-                            setParams((current) => {
-                                const next = new URLSearchParams(current);
-                                next.set("tab", "assets");
-                                next.set("action", "register");
-                                next.delete("from");
-                                return next;
-                            });
-                        }}
+                        onBack={() => handleSelectTab("assets")}
                         businessUnitSettings={canCreateBusinessUnit ? (
                             <AssetBusinessUnitSettings
                                 branches={it.branches}
@@ -381,10 +354,10 @@ export default function ITManagement() {
                     />
                 )}
 
-                {it.tab === "assets" && !requestKind && (
+                {registerList && (
                     <section className="asset-directory" aria-labelledby="asset-inventory-list">
                         <h2 id="asset-inventory-list" className="asset-directory-title">
-                            {appUiText(registerList ? "Registered Assets" : "Inventory List")}
+                            {appUiText("Registered Assets")}
                         </h2>
                         <div className="asset-directory-toolbar">
                             <AssetsFilterBar
@@ -430,10 +403,8 @@ export default function ITManagement() {
                             </p>
                         )}
                         <AssetsTabContent
-                            registeredAssets={registerList}
-                            returnDates={returnDates}
+                            lifecycleDates={lifecycleDates}
                             requests={inventoryRequests.rows}
-                            pendingPurchases={registerList ? [] : pendingPurchases}
                             onOpenRequest={openRequest}
                             assets={it.filteredAssets}
                             viewMode={it.assetViewMode}

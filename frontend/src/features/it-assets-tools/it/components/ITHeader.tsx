@@ -37,8 +37,8 @@ export const ITHeader = memo(function ITHeader({
             {/* Title matching Screenshot 1 */}
             <div>
                 <h1 className={registerList || tab === "assets" ? "asset-directory-heading" : "text-base font-medium text-foreground tracking-tight"}>
-                    {registerList ? $ui("Register Asset") : tab === "assets"
-                        ? $ui("Asset Inventory")
+                    {registerList || tab === "assets"
+                        ? $ui("Register Asset")
                         : tab === "categories"
                           ? $ui("Asset Categories")
                           : tab === "tickets"
@@ -103,7 +103,7 @@ export const ITHeader = memo(function ITHeader({
                                         className="ri-add-circle-line text-muted-foreground text-base"
                                         aria-hidden="true"
                                     />
-                                    <span className="text-foreground text-xs">{$ui("Create Asset Inventory")}</span>
+                                    <span className="text-foreground text-xs">{$ui("Register Asset")}</span>
                                 </button>
 
                                 {onOpenSettings && (

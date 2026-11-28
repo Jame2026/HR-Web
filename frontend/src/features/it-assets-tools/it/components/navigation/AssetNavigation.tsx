@@ -21,7 +21,7 @@ export function AssetNavigation({
             className="asset-navigation flex flex-wrap items-center gap-1 border-b border-border pb-3"
         >
             {assetNavigationItems.filter((item) => canManage || !item.manageOnly).map((item) => {
-                const active = (currentTab === item.key && (item.action ? item.action === currentAction : currentAction !== "purchase" && currentAction !== "repair")) || (item.key === "assets" && !item.action && (currentTab === "settings" || currentTab === "categories"));
+                const active = (currentTab === item.key && (item.action ? item.action === currentAction : currentAction !== "purchase" && currentAction !== "repair")) || (item.action === "register" && (currentTab === "settings" || currentTab === "categories"));
                 return (
                     <button
                         key={item.action ?? item.key}

@@ -31,7 +31,7 @@ type SortField = "date" | "category" | "name" | "condition" | "remark";
 const COLUMNS: [SortField, string][] = [
     ["date", "History Date"],
     ["category", "Category"],
-    ["name", "Name"],
+    ["name", "Asset Model"],
     ["condition", "Condition"],
     ["remark", "Remark"],
 ];

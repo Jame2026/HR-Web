@@ -87,7 +87,7 @@ export function AssignmentRecordDetail({ record, onBack }: { record: AssignmentR
                         <table className="w-full text-left text-xs">
                             <thead>
                                 <tr className="border-b border-border text-muted-foreground">
-                                    {["No.", "Asset", "Employee Name", "Assign Date", "Remark"].map((label) => (
+                                    {["No.", "Asset Model", "Employee Name", "Assign Date", "Remark"].map((label) => (
                                         <th key={label} className="px-3 py-3 font-medium">
                                             {$ui(label)}
                                         </th>

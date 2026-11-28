@@ -41,10 +41,12 @@ test('notifications remain in the top bar and are not duplicated in the sidebar'
   assert.match(topBarSource, /unreadCount=\{unreadCount\}/);
 });
 
-test('asset sidebar selects the default inventory, inventory settings, and approval links', () => {
-  assert.equal(isNavRouteActive('/assets?tab=assets', route('/assets'), true), true);
-  assert.equal(isNavRouteActive('/assets?tab=assets', route('/assets', '?tab=categories'), true), true);
-  assert.equal(isNavRouteActive('/assets?tab=assets', route('/assets', '?tab=settings'), true), true);
+test('asset sidebar selects Register Asset for default links, old inventory links, and settings', () => {
+  const register = '/assets?tab=assets&action=register';
+  for (const search of ['', '?tab=assets', '?tab=categories', '?tab=settings', '?tab=assets&action=register']) {
+    assert.equal(isNavRouteActive(register, route('/assets', search), true), true);
+  }
+  assert.equal(isNavRouteActive(register, route('/assets', '?view=approvals'), true), false);
   assert.equal(isNavRouteActive('/assets?tab=requests', route('/assets', '?view=approvals'), true), true);
 });
 
@@ -65,6 +67,6 @@ test('purchase and repair shortcuts highlight only their own sidebar link', () =
   for (const action of ['purchase', 'repair']) {
     const request = route('/assets', `?tab=assets&action=${action}`);
     assert.equal(isNavRouteActive(`/assets?tab=assets&action=${action}`, request, true), true);
-    assert.equal(isNavRouteActive('/assets?tab=assets', request, true), false);
+    assert.equal(isNavRouteActive('/assets?tab=assets&action=register', request, true), false);
   }
 });
