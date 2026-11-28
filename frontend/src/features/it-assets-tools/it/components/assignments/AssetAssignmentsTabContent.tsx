@@ -1,3 +1,4 @@
+import { useAssetDetail } from "../../hooks/useAssetDetail";
 import { AssetSearchClear } from '@/features/it-assets-tools/it/components/shared/AssetSearchClear';
 import { AssetSelect } from '@/features/it-assets-tools/it/components/shared/AssetSelect';
 import { confirmAction } from '@/shared/components/ui/confirmation';
@@ -30,6 +31,7 @@ interface AssetAssignmentsTabContentProps {
     onCreateAsset: () => void;
     onSaveBatch: (mode: 'assign' | 'return', body: AssetBatchAssignment | AssetBatchReturn) => Promise<boolean>;
     canManage?: boolean;
+    listTab?: AssignmentTab;
     onChangeRecord: (id: string, revision: string, values?: { date: string; remark: string }) => Promise<boolean>;
 }
 
@@ -41,11 +43,12 @@ export function AssetAssignmentsTabContent({
     onCreateAsset,
     onSaveBatch,
     canManage = false,
+    listTab,
     onChangeRecord,
 }: AssetAssignmentsTabContentProps) {
     const $ui = useUiText();
     const records = useMemo(() => buildAssignmentRecords(assets, history, employees), [assets, history, employees]);
-    const [tab, setTab] = useState<AssignmentTab>('Assigned');
+    const [tab, setTab] = useState<AssignmentTab>(listTab ?? 'Assigned');
     const [search, setSearch] = useState('');
     const [status, setStatus] = useState('all');
     const [employeeFilter, setEmployeeFilter] = useState('all');
@@ -53,7 +56,7 @@ export function AssetAssignmentsTabContent({
     const [to, setTo] = useState('');
     const [sort, setSort] = useState<{ key: SortKey; asc: boolean }>({ key: 'date', asc: false });
     const [selected, setSelected] = useState<string[]>([]);
-    const [detailId, setDetailId] = useState<string | null>(null);
+    const { id: detailId, open: openDetail, close: closeDetail } = useAssetDetail("assignment");
     const [editing, setEditing] = useState<AssignmentRecord | null>(null);
     const [action, setAction] = useState<{ mode: 'assign' | 'return'; assetIds?: string[] } | null>(null);
     const [busy, setBusy] = useState(false);
@@ -170,9 +173,9 @@ export function AssetAssignmentsTabContent({
                 onSave={onSaveBatch}
             />
         );
-    if (detail) return <AssignmentRecordDetail record={detail} onBack={() => setDetailId(null)} />;
+    if (detail) return <AssignmentRecordDetail record={detail} onBack={closeDetail} />;
     const control =
-        'inline-flex min-h-9 items-center gap-2 rounded-full border border-primary/30 bg-white px-3 py-1.5 text-xs text-primary hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50';
+        'inline-flex min-h-9 items-center gap-2 rounded-lg border border-input bg-card px-3 py-1.5 text-xs text-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50';
     const field = 'w-full rounded border border-input bg-white px-3 py-2 text-sm';
     const filterEmployees = [
         ...new Map(
@@ -190,7 +193,7 @@ export function AssetAssignmentsTabContent({
     };
     return (
         <div className="min-w-0 w-full space-y-4">
-            <div
+            {!listTab && <div
                 role="tablist"
                 aria-label={$ui('Assignment and Return')}
                 className="flex gap-5 border-b border-border"
@@ -225,10 +228,19 @@ export function AssetAssignmentsTabContent({
                         {$ui(value === 'Assigned' ? 'Asset Assignment' : 'Return')}
                     </button>
                 ))}
-            </div>
+            </div>}
             <div className="flex flex-wrap items-center justify-between gap-3">
-                <h2 className="text-xl font-medium">{$ui(tab === 'Assigned' ? 'Asset Assignment' : 'Return')}</h2>
-                {canManage && (
+                <h2 className="asset-directory-heading">{$ui(tab === 'Assigned' ? 'Asset Assignment' : listTab ? 'Return Asset' : 'Return')}</h2>
+                {canManage && (listTab ? (
+                    <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => setAction({ mode: listTab === 'Assigned' ? 'assign' : 'return' })}
+                        className="asset-directory-create bg-primary text-primary-foreground"
+                    >
+                        {$ui(listTab === 'Assigned' ? 'Assign Asset' : 'Return Asset')}
+                    </button>
+                ) : (
                     <DropdownMenu>
                         <DropdownMenuTrigger asChild>
                             <button
@@ -257,16 +269,19 @@ export function AssetAssignmentsTabContent({
                             <DropdownMenuItem onSelect={onCreateAsset}>{$ui('Create Asset')}</DropdownMenuItem>
                         </DropdownMenuContent>
                     </DropdownMenu>
-                )}
+                ))}
             </div>
             <section
                 id="asset-assignment-panel"
-                role="tabpanel"
-                aria-labelledby={`asset-${tab}-tab`}
-                className="relative min-w-0 w-full overflow-hidden rounded-lg border border-border bg-white p-4 space-y-4"
+                role={listTab ? undefined : "tabpanel"}
+                aria-labelledby={listTab ? undefined : `asset-${tab}-tab`}
+                className="asset-directory"
             >
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div className="relative w-full sm:max-w-xs">
+                <h3 className="asset-directory-title">
+                    {$ui(tab === 'Assigned' ? 'Assignment Records' : 'Return Records')}
+                </h3>
+                <div className="asset-directory-toolbar flex flex-wrap items-center justify-between gap-3">
+                    <div className="relative w-full sm:max-w-sm">
                         <label htmlFor="asset-assignment-search" className="sr-only">
                             {$ui(tab === 'Assigned' ? 'Search assignments' : 'Search returns')}
                         </label>
@@ -278,7 +293,7 @@ export function AssetAssignmentsTabContent({
                                 setSelected([]);
                             }}
                             placeholder={$ui('Search...')}
-                            className={`${field} pr-20`}
+                            className={`${field} h-10 rounded-lg bg-muted/40 pr-16`}
                         />
                         {search ? (
                             <AssetSearchClear
@@ -456,8 +471,8 @@ export function AssetAssignmentsTabContent({
                         </Popover>
                     </div>
                 </div>
-                <div className="relative min-w-0 max-w-full overflow-x-auto">
-                    <table className="w-full text-left text-xs">
+                <div className="asset-directory-scroll">
+                    <table className="asset-directory-table w-full text-left text-xs">
                         <thead>
                             <tr className="border-b border-border text-muted-foreground">
                                 {canManage && (
@@ -541,7 +556,7 @@ export function AssetAssignmentsTabContent({
                                     <td className="min-w-40 px-3 py-3">
                                         <button
                                             type="button"
-                                            onClick={() => setDetailId(record.id)}
+                                            onClick={() => openDetail(record.id)}
                                             className="text-left font-medium hover:text-primary"
                                         >
                                             {record.employeeName}
@@ -581,7 +596,7 @@ export function AssetAssignmentsTabContent({
                                                 </button>
                                             </DropdownMenuTrigger>
                                             <DropdownMenuContent align="end">
-                                                <DropdownMenuItem onSelect={() => setDetailId(record.id)}>
+                                                <DropdownMenuItem onSelect={() => openDetail(record.id)}>
                                                     {$ui('View')}
                                                 </DropdownMenuItem>
                                                 {canManage && (

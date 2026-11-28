@@ -1,3 +1,4 @@
+import { useAssetDetail } from "./hooks/useAssetDetail";
 import { AssetSearchClear } from "./components/shared/AssetSearchClear";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/features/auth";
@@ -13,7 +14,7 @@ export default function EmployeeAssetsPage() {
     const $ui = useUiText();
     const { user } = useAuth();
     const [assets, setAssets] = useState<AssetDetailsRecord[]>([]);
-    const [selectedId, setSelectedId] = useState<string | null>(null);
+    const { id: selectedId, open: openDetail, close: closeDetail } = useAssetDetail("asset");
     const [search, setSearch] = useState("");
     const [loading, setLoading] = useState(true);
     const [failed, setFailed] = useState(false);
@@ -23,7 +24,6 @@ export default function EmployeeAssetsPage() {
         let cancelled = false;
         let request = 0;
         setAssets([]);
-        setSelectedId(null);
         setLoading(true);
         const load = async () => {
             const current = ++request;
@@ -31,7 +31,6 @@ export default function EmployeeAssetsPage() {
                 const rows = await api.get<AssetDetailsRecord[]>("/it/assets/mine");
                 if (cancelled || current !== request) return;
                 setAssets(rows);
-                setSelectedId((id) => rows.some((row) => row.id === id) ? id : null);
                 setFailed(false);
             } catch {
                 if (!cancelled && current === request) setFailed(true);
@@ -60,6 +59,11 @@ export default function EmployeeAssetsPage() {
     const selectedAsset = assets.find((asset) => asset.id === selectedId);
 
     if (loading) return <PageLoadingSkeleton />;
+    if (selectedAsset) return (
+        <div data-asset-ui="" className="w-full p-4 sm:p-5 lg:p-6">
+            <AssetDetails asset={selectedAsset} personal onClose={closeDetail} />
+        </div>
+    );
     return (
         <div data-asset-ui="" className="w-full space-y-5 p-4 sm:p-5 lg:p-6">
             <div className="flex flex-wrap items-start justify-between gap-3">
@@ -133,7 +137,7 @@ export default function EmployeeAssetsPage() {
                                     {asset.assignment?.to_date_never ? $ui("No end date") : formatAssetDate(asset.assignment?.to_date)}
                                 </td>
                                 <td className="whitespace-nowrap px-4">
-                                    <button type="button" onClick={() => setSelectedId(asset.id)}
+                                    <button type="button" onClick={() => openDetail(asset.id)}
                                         className="asset-action border border-input bg-white text-primary hover:bg-accent">
                                         <i className="ri-eye-line" aria-hidden="true" />
                                         {$ui("View Details")}
@@ -151,7 +155,6 @@ export default function EmployeeAssetsPage() {
                     </tbody>
                 </table>
             </div>
-            {selectedAsset && <AssetDetails asset={selectedAsset} personal onClose={() => setSelectedId(null)} />}
         </div>
     );
 }

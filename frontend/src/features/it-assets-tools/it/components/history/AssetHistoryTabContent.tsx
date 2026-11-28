@@ -1,3 +1,4 @@
+import { useAssetDetail } from "../../hooks/useAssetDetail";
 import { useUiText } from "@/hooks/useUiText";
 import { useState, useMemo, useEffect } from "react";
 import {
@@ -16,7 +17,6 @@ import {
     buildAssetHistoryRows,
     EMPTY_HISTORY_FILTERS,
     historyActionLabel,
-    type AssetHistoryRow,
     type HistorySearchField,
 } from "./assetHistoryRows";
 
@@ -42,7 +42,8 @@ export function AssetHistoryTabContent({ history, assets, categories }: AssetHis
     const [search, setSearch] = useState("");
     const [filters, setFilters] = useState(EMPTY_HISTORY_FILTERS);
     const [sort, setSort] = useState<{ field: SortField; asc: boolean }>({ field: "date", asc: false });
-    const [detail, setDetail] = useState<AssetHistoryRow | null>(null);
+    const { id: detailId, open: openDetail, close: closeDetail } = useAssetDetail("history");
+    const detail = rows.find((row) => row.id === detailId);
     const [page, setPage] = useState(1);
     const [pageSize, setPageSize] = useState(10);
     useEffect(() => {
@@ -91,6 +92,8 @@ export function AssetHistoryTabContent({ history, assets, categories }: AssetHis
             })),
             "asset_history",
         );
+    if (detail) return <AssetHistoryDetail row={detail} onClose={closeDetail} />;
+
     return (
         <div className="min-w-0 w-full space-y-4">
             <h1 className="text-xl font-medium">{$ui("Asset History")}</h1>
@@ -165,7 +168,7 @@ export function AssetHistoryTabContent({ history, assets, categories }: AssetHis
                                     <td className="min-w-48 max-w-sm px-3 py-3">
                                         <button
                                             type="button"
-                                            onClick={() => setDetail(row)}
+                                            onClick={() => openDetail(row.id)}
                                             className="text-left font-medium hover:text-primary"
                                         >
                                             {row.name || "—"}
@@ -194,7 +197,7 @@ export function AssetHistoryTabContent({ history, assets, categories }: AssetHis
                                                 </button>
                                             </DropdownMenuTrigger>
                                             <DropdownMenuContent align="end">
-                                                <DropdownMenuItem onSelect={() => setDetail(row)}>
+                                                <DropdownMenuItem onSelect={() => openDetail(row.id)}>
                                                     <i className="ri-eye-line" aria-hidden="true" />
                                                     {$ui("View")}
                                                 </DropdownMenuItem>
@@ -258,7 +261,6 @@ export function AssetHistoryTabContent({ history, assets, categories }: AssetHis
                     </div>
                 </div>
             </div>
-            {detail && <AssetHistoryDetail row={detail} onClose={() => setDetail(null)} />}
         </div>
     );
 }

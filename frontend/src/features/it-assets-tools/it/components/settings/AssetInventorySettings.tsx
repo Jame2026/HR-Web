@@ -1,8 +1,9 @@
+import { useSearchParams } from "react-router-dom";
 import { AssetSearchClear } from '@/features/it-assets-tools/it/components/shared/AssetSearchClear';
 import { useUiText as useAppUiText } from '@/hooks/useUiText';
 import React, { memo, useState } from 'react';
 import { AssetApprovalSettings } from './AssetApprovalSettings';
-import type { AssetInventorySettingsProps } from './types';
+import type { AssetInventorySettingsProps, CategorySettingsSection, SettingsTabType } from './types';
 import { useInventorySettings } from './useInventorySettings';
 import { InventorySettingsTable } from './InventorySettingsTable';
 import { InventorySettingsModal } from './InventorySettingsModal';
@@ -13,8 +14,12 @@ export const AssetInventorySettings: React.FC<AssetInventorySettingsProps> = mem
     onBack,
     canManage = true,
     branchId,
+    initialSection,
+    businessUnitSettings,
+    renderCategorySettings,
 }) {
-    const [showApprovers, setShowApprovers] = useState(false);
+    const [params, setParams] = useSearchParams();
+    const [section, setSection] = useState<CategorySettingsSection | SettingsTabType | "approvers" | "business-units">(initialSection ?? (branchId || !businessUnitSettings ? "locations" : "business-units"));
     const $ui = useAppUiText();
     const {
         activeTab,
@@ -59,60 +64,41 @@ export const AssetInventorySettings: React.FC<AssetInventorySettingsProps> = mem
                 </button>
             </div>
 
-            {/* Setting Navigation Sub-Tabs */}
-            <div className="flex items-center gap-6 border-b border-border text-xs font-medium">
-                <button
-                    type="button"
-                    onClick={() => {
-                        setShowApprovers(false);
-                        handleTabChange('locations');
-                    }}
-                    className={`pb-2 transition-all cursor-pointer ${
-                        !showApprovers && activeTab === 'locations'
-                            ? 'border-b-2 border-primary text-primary font-medium'
-                            : 'text-muted-foreground hover:text-foreground'
-                    }`}
-                >
-                    {$ui('Locations')}
-                </button>
-                <button
-                    type="button"
-                    onClick={() => {
-                        setShowApprovers(false);
-                        handleTabChange('conditions');
-                    }}
-                    className={`pb-2 transition-all cursor-pointer ${
-                        !showApprovers && activeTab === 'conditions'
-                            ? 'border-b-2 border-primary text-primary font-medium'
-                            : 'text-muted-foreground hover:text-foreground'
-                    }`}
-                >
-                    {$ui('Condition')}
-                </button>
-                <button
-                    type="button"
-                    onClick={() => {
-                        setShowApprovers(false);
-                        handleTabChange('purposes');
-                    }}
-                    className={`pb-2 transition-all cursor-pointer ${!showApprovers && activeTab === 'purposes' ? 'border-b-2 border-primary text-primary font-medium' : 'text-muted-foreground hover:text-foreground'}`}
-                >
-                    {$ui('Use For')}
-                </button>
-                <button
-                    type="button"
-                    onClick={() => {
-                        setShowApprovers(true);
-                        setIsModalOpen(false);
-                    }}
-                    aria-current={showApprovers ? 'page' : undefined}
-                    className={`pb-2 transition-all cursor-pointer ${showApprovers ? 'border-b-2 border-primary text-primary font-medium' : 'text-muted-foreground hover:text-foreground'}`}
-                >
-                    {$ui('Approvers')}
-                </button>
-            </div>
+            <nav aria-label={$ui('Setting')} className="flex flex-wrap items-center gap-x-6 gap-y-2 border-b border-border text-xs font-medium">
+                {([
+                    ['business-units', 'Business Unit (BU)'],
+                    ['locations', 'Locations'],
+                    ['conditions', 'Condition'],
+                    ['purposes', 'Use For'],
+                    ['category', 'Category'],
+                    ['types', 'Category Type'],
+                    ['tagging', 'Tagging'],
+                    ['approvers', 'Approvers'],
+                ] as const).filter(([key]) => key === "business-units" ? Boolean(businessUnitSettings) : Boolean(branchId)).map(([key, label]) => (
+                    <button
+                        key={key}
+                        type="button"
+                        onClick={() => {
+                            setSection(key);
+                            if (params.has("detail")) setParams((current) => {
+                                const next = new URLSearchParams(current);
+                                next.delete("detail");
+                                return next;
+                            }, { replace: true });
+                            setIsModalOpen(false);
+                            if (key === 'locations' || key === 'conditions' || key === 'purposes') handleTabChange(key);
+                        }}
+                        aria-current={section === key ? 'page' : undefined}
+                        className={`pb-2 cursor-pointer ${section === key ? 'border-b-2 border-primary text-primary' : 'text-muted-foreground hover:text-foreground'}`}
+                    >
+                        {$ui(label)}
+                    </button>
+                ))}
+            </nav>
 
-            {showApprovers ? (
+            {section === 'business-units' ? businessUnitSettings : section === 'category' || section === 'types' || section === 'tagging' ? (
+                renderCategorySettings(section, setSection)
+            ) : section === 'approvers' ? (
                 branchId ? (
                     <AssetApprovalSettings key={branchId} branchId={branchId} />
                 ) : (
@@ -180,7 +166,7 @@ export const AssetInventorySettings: React.FC<AssetInventorySettingsProps> = mem
 
                             {showStatusMenu && (
                                 <div className="absolute right-0 mt-1 w-36 bg-white rounded-md shadow-xl border border-border py-1 z-40 animate-in fade-in zoom-in-95 duration-100 text-xs">
-                                    {(['all', 'Active', 'Inactive'] as const).map((st) => (
+                                    {(['all', 'Active', 'Inactive'] as const).filter(([key]) => key === "business-units" ? Boolean(businessUnitSettings) : Boolean(branchId)).map((st) => (
                                         <button
                                             key={st}
                                             type="button"
@@ -223,9 +209,12 @@ export const AssetInventorySettings: React.FC<AssetInventorySettingsProps> = mem
                     )}
                     {/* Table */}
                     <InventorySettingsTable
+                        key={activeTab}
+                        saving={saving}
                         items={currentItems}
                         activeTab={activeTab}
-                        canManage={canManage && (activeTab !== 'locations' || canManageLocations) && ready && !saving}
+                        canManage={canManage && (activeTab !== 'locations' || canManageLocations)}
+                        ready={ready}
                         onEdit={handleOpenEdit}
                         onDelete={handleDelete}
                     />

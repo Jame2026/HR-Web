@@ -34,7 +34,7 @@ export function useAssetMutations({ canManage, categories, targetBranch, loadDat
             setEditingAsset(null);
             setAssetForm({
                 ...INITIAL_ASSET_FORM,
-                purchase_date: new Date().toISOString().slice(0, 10),
+                purchase_date: "",
                 branch_id: targetBranch || "",
                 category,
             });

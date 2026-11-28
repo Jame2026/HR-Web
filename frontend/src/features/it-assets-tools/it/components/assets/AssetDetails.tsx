@@ -1,5 +1,5 @@
+import { AssetDetailPage } from "../shared/AssetDetailPage";
 import { useUiText } from '@/hooks/useUiText';
-import { Dialog, DialogContent, DialogTitle } from '@/shared/components/ui/dialog';
 import type { ITAsset } from '../../types';
 import { ASSET_STATUS_CONFIG } from '../../constants';
 import { formatAssetDate } from '../../assetDates';
@@ -7,6 +7,12 @@ import { formatAssetDate } from '../../assetDates';
 export type AssetDetailsRecord = Pick<ITAsset, 'id' | 'name' | 'status'> &
     Partial<Omit<ITAsset, 'id' | 'name' | 'status' | 'employees'>> & {
         employees?: { first_name: string; last_name: string } | null;
+        return_record?: {
+            returned_at?: string | null;
+            returned_by?: string | null;
+            assigned_at?: string | null;
+            remark?: string | null;
+        } | null;
         assignment?: {
             assigned_by?: string | null;
             assigned_at?: string | null;
@@ -17,8 +23,9 @@ export type AssetDetailsRecord = Pick<ITAsset, 'id' | 'name' | 'status'> &
         } | null;
     };
 
-export function AssetDetails({ asset, onClose, personal = false }: {
+export function AssetDetails({ asset, onClose, personal = false, employee }: {
     asset: AssetDetailsRecord; onClose: () => void; personal?: boolean;
+    employee?: { name: string; code?: string | null; position?: string | null; department?: string | null };
 }) {
     const $ui = useUiText();
     const fields = [
@@ -33,7 +40,7 @@ export function AssetDetails({ asset, onClose, personal = false }: {
             'Assigned To',
             asset.employees ? `${asset.employees.last_name} ${asset.employees.first_name}` : $ui(personal ? 'You' : 'Unassigned'),
         ],
-        ['Status', $ui(ASSET_STATUS_CONFIG[asset.status]?.label || asset.status)],
+        ['Status', $ui(asset.return_record ? 'Returned' : ASSET_STATUS_CONFIG[asset.status]?.label || asset.status)],
         ['Condition', asset.condition],
         ['Use For', asset.use_for],
         ['Vendor / Supplier', asset.vendor_supplier],
@@ -43,9 +50,10 @@ export function AssetDetails({ asset, onClose, personal = false }: {
         ],
         ['Lifecycle Period', asset.lifecycle_years == null ? null : `${asset.lifecycle_years} ${$ui('years')}`],
         ['Purchase Date', formatAssetDate(asset.purchase_date)],
+        ['Warranty Year', asset.warranty_years == null ? null : String(asset.warranty_years)],
         ['Warranty From', formatAssetDate(asset.warranty_from)],
         ['Warranty To', formatAssetDate(asset.warranty_to)],
-        ['Remark', asset.description],
+        ['Accessory', asset.description],
     ];
     const managementFields = ['Vendor / Supplier', 'Asset Cost', 'Lifecycle Period', 'Purchase Date'];
     const assignment = asset.assignment;
@@ -56,71 +64,89 @@ export function AssetDetails({ asset, onClose, personal = false }: {
         ['Return Due', assignment?.to_date_never ? $ui('No end date') : formatAssetDate(assignment?.to_date)],
         ['Assignment Remark', assignment?.remark],
     ];
+    const returnFields = [
+        ['Assigned On', formatAssetDate(asset.return_record?.assigned_at)],
+        ['Return Date', formatAssetDate(asset.return_record?.returned_at)],
+        ['Returned By', asset.return_record?.returned_by],
+        ['Remark', asset.return_record?.remark],
+    ];
     return (
-        <Dialog
-            open
-            onOpenChange={(open) => {
-                if (!open) onClose();
-            }}
-        >
-            <DialogContent data-asset-dialog="" className="asset-inventory-dialog" aria-describedby={undefined}>
-                <div className="asset-dialog-header">
-                    <DialogTitle className="asset-dialog-title">
-                        {$ui('View Details')} · {asset.name}
-                    </DialogTitle>
-                </div>
-                <div className="asset-dialog-body space-y-5">
-                    {asset.photo_url && (
-                        <img
-                            src={asset.photo_url}
-                            alt={asset.name}
-                            className="h-32 w-32 rounded-lg border border-border object-cover"
-                        />
-                    )}
-                    <dl className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
-                        {fields.filter(([label]) => !personal || !managementFields.includes(label)).map(([label, value]) => (
-                            <div key={label} className="min-w-0">
+        <AssetDetailPage title={`${$ui('View Details')} · ${asset.name}`} onBack={onClose}>
+            {asset.photo_url && (
+                <img
+                    src={asset.photo_url}
+                    alt={asset.name}
+                    className="h-32 w-32 rounded-lg border border-border object-cover"
+                />
+            )}
+            <dl className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
+                {fields.filter(([label]) => (!personal || !managementFields.includes(label)) && (!employee || label !== 'Assigned To')).map(([label, value]) => (
+                    <div key={label} className="min-w-0">
+                        <dt className="text-xs text-muted-foreground">{$ui(label)}</dt>
+                        <dd className="mt-1 whitespace-pre-wrap break-words text-sm">{value || '—'}</dd>
+                    </div>
+                ))}
+            </dl>
+            {employee && (
+                <section className="space-y-3 border-t border-border pt-4">
+                    <h3 className="text-sm font-medium">{$ui('Employee Info')}</h3>
+                    <dl className="grid gap-3 sm:grid-cols-2">
+                        {[
+                            ['Employee Name', employee.name],
+                            ['Employee Code', employee.code],
+                            ['Position', employee.position],
+                            ['Department', employee.department],
+                        ].map(([label, value]) => (
+                            <div key={label}>
+                                <dt className="text-xs text-muted-foreground">{$ui(label || '')}</dt>
+                                <dd className="mt-1 text-sm">{value || '—'}</dd>
+                            </div>
+                        ))}
+                    </dl>
+                </section>
+            )}
+            {(assignment || (!asset.return_record && personal)) && (
+                <section className="space-y-3 border-t border-border pt-4">
+                    <h3 className="text-sm font-medium">{$ui('Assignment Details')}</h3>
+                    <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
+                        {assignmentFields.map(([label, value]) => (
+                            <div key={label}>
                                 <dt className="text-xs text-muted-foreground">{$ui(label)}</dt>
                                 <dd className="mt-1 whitespace-pre-wrap break-words text-sm">{value || '—'}</dd>
                             </div>
                         ))}
                     </dl>
-                    {(personal || assignment) && (
-                        <section className="space-y-3 border-t border-border pt-4">
-                            <h3 className="text-sm font-medium">{$ui('Assignment Details')}</h3>
-                            <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
-                                {assignmentFields.map(([label, value]) => (
-                                    <div key={label}>
-                                        <dt className="text-xs text-muted-foreground">{$ui(label)}</dt>
-                                        <dd className="mt-1 whitespace-pre-wrap break-words text-sm">{value || '—'}</dd>
-                                    </div>
-                                ))}
-                            </dl>
-                        </section>
-                    )}
-                    {!personal && !!asset.attachments?.length && (
-                        <section className="space-y-2 border-t border-border pt-4">
-                            <h3 className="text-sm font-medium">{$ui('Attachments')}</h3>
-                            {asset.attachments.map((item, index) => (
-                                <a
-                                    key={`${item.url}-${index}`}
-                                    href={item.url}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="block break-words text-sm text-primary underline"
-                                >
-                                    {item.name}
-                                </a>
-                            ))}
-                        </section>
-                    )}
-                </div>
-                <div className="asset-dialog-footer">
-                    <button type="button" onClick={onClose} className="rounded border border-input">
-                        {$ui('Close')}
-                    </button>
-                </div>
-            </DialogContent>
-        </Dialog>
+                </section>
+            )}
+            {asset.return_record && (
+                <section className="space-y-3 border-t border-border pt-4">
+                    <h3 className="text-sm font-medium">{$ui('Asset Returned')}</h3>
+                    <dl className="grid gap-3 sm:grid-cols-2">
+                        {returnFields.map(([label, value]) => (
+                            <div key={label}>
+                                <dt className="text-xs text-muted-foreground">{$ui(label || '')}</dt>
+                                <dd className="mt-1 whitespace-pre-wrap break-words text-sm">{value || '—'}</dd>
+                            </div>
+                        ))}
+                    </dl>
+                </section>
+            )}
+            {!personal && !!asset.attachments?.length && (
+                <section className="space-y-2 border-t border-border pt-4">
+                    <h3 className="text-sm font-medium">{$ui('Attachments')}</h3>
+                    {asset.attachments.map((item, index) => (
+                        <a
+                            key={`${item.url}-${index}`}
+                            href={item.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="block break-words text-sm text-primary underline"
+                        >
+                            {item.name}
+                        </a>
+                    ))}
+                </section>
+            )}
+        </AssetDetailPage>
     );
 }

@@ -28,7 +28,9 @@ export const AssetExportMenu = memo(function AssetExportMenu({ onExport }: Asset
                 title={$ui("Export Assets")}
                 className="w-7 h-7 rounded-sm border border-primary/30 bg-white hover:bg-primary/5 text-primary flex items-center justify-center transition-all shadow-none cursor-pointer"
             >
-                <i className="ri-download-cloud-2-line text-xs" />
+                <i className="ri-download-2-line" aria-hidden="true" />
+                {$ui("Export")}
+                <i className="ri-arrow-down-s-line" aria-hidden="true" />
             </button>
 
             {showExportMenu && (

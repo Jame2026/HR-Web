@@ -25,6 +25,17 @@ export function AssetModalAdditionalFields({
     mode?: 'inventory' | 'purchase' | 'repair';
 }) {
     const $ui = useUiText();
+    const attachment = (
+        <AssetModalAttachmentSection
+            photoUrl={assetForm.photo_url}
+            attachmentName={assetForm.attachments?.[0]?.name}
+            uploadingPhoto={uploadingPhoto}
+            onPhotoSelect={handlePhotoSelect}
+            onRemovePhoto={handleRemovePhoto}
+        />
+    );
+    if (mode === 'inventory' && !editingAsset) return attachment;
+
     return (
         <details className="asset-inventory-additional">
             <summary>{$ui('Additional Information')}</summary>
@@ -80,32 +91,7 @@ export function AssetModalAdditionalFields({
                             )}
                     </AssetSelect>
                 </div>
-                <div className="asset-form-row grid grid-cols-1 sm:grid-cols-[160px_1fr] items-center gap-4">
-                    <label htmlFor="asset-status" className="text-xs font-medium sm:text-right pr-1">
-                        {$ui('Status')}
-                    </label>
-                    <AssetSelect
-                        id="asset-status"
-                        aria-label={$ui('Status')}
-                        value={assetForm.status}
-                        disabled={mode !== 'inventory' || !!assetForm.employee_id}
-                        onChange={(event) => setAssetForm((previous) => ({ ...previous, status: event.target.value }))}
-                        className="w-full px-3 py-1.5 rounded border border-input text-xs bg-white"
-                    >
-                        {!!assetForm.employee_id && <option value="active">{$ui('Assigned')}</option>}
-                        <option value="inventory">{$ui('In Stock / Ready')}</option>
-                        <option value="maintenance">{$ui('Under Repair')}</option>
-                        <option value="retired">{$ui('Retired / Decommissioned')}</option>
-                    </AssetSelect>
-                </div>
-
-                <AssetModalAttachmentSection
-                    photoUrl={assetForm.photo_url}
-                    attachmentName={assetForm.attachments?.[0]?.name}
-                    uploadingPhoto={uploadingPhoto}
-                    onPhotoSelect={handlePhotoSelect}
-                    onRemovePhoto={handleRemovePhoto}
-                />
+                {attachment}
             </div>
         </details>
     );

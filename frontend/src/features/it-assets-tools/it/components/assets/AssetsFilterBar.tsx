@@ -24,6 +24,8 @@ export const AssetsFilterBar = memo(function AssetsFilterBar({
     dateRangeLabel = '01/01/2026 - 31/12/2026',
     setDateRangeLabel,
     branches,
+    assetViewMode,
+    setAssetViewMode,
     assets = [],
     selectedAssetIds = [],
     onSelectAll,
@@ -46,7 +48,7 @@ export const AssetsFilterBar = memo(function AssetsFilterBar({
     };
 
     return (
-        <div className="space-y-2 mb-4 select-none">
+        <div className="space-y-2 select-none">
             <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
                 {/* Search input can shrink without squeezing or clipping its action button. */}
                 <form
@@ -86,7 +88,7 @@ export const AssetsFilterBar = memo(function AssetsFilterBar({
                 </form>
 
                 {/* Right Toolbar Action Buttons */}
-                <div className="flex items-center gap-2 flex-wrap">
+                <div className="asset-directory-tools flex items-center gap-2 flex-wrap">
                     <AssetBulkActionMenu
                         selectedAssetIds={selectedAssetIds}
                         onSelectAll={onSelectAll}
@@ -102,7 +104,8 @@ export const AssetsFilterBar = memo(function AssetsFilterBar({
                             title={$ui('Import Assets (CSV / Excel)')}
                             className="w-7 h-7 rounded-sm border border-primary/30 bg-white hover:bg-primary/5 text-primary flex items-center justify-center transition-all shadow-none cursor-pointer"
                         >
-                            <i className="ri-upload-cloud-2-line text-xs" />
+                            <i className="ri-upload-2-line" aria-hidden="true" />
+                            {$ui("Import")}
                         </button>
                     )}
 
@@ -127,6 +130,20 @@ export const AssetsFilterBar = memo(function AssetsFilterBar({
                             ...new Set(assets.map((asset) => asset.category || asset.type).filter(Boolean)),
                         ].sort()}
                     />
+                    <div className="inline-flex rounded-lg border border-border bg-muted/40 p-0.5">
+                        {(['table', 'cards'] as const).map((mode) => (
+                            <button
+                                key={mode}
+                                type="button"
+                                aria-label={$ui(mode === 'table' ? 'Table view' : 'Card view')}
+                                aria-pressed={assetViewMode === mode}
+                                onClick={() => setAssetViewMode(mode)}
+                                className={`grid size-8 place-items-center rounded-md ${assetViewMode === mode ? 'bg-card shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
+                            >
+                                <i className={mode === 'table' ? 'ri-table-line' : 'ri-layout-grid-line'} aria-hidden="true" />
+                            </button>
+                        ))}
+                    </div>
                 </div>
             </div>
         </div>

@@ -1,6 +1,10 @@
+import { useAssetDetail } from "../../../hooks/useAssetDetail";
+import { AssetDetailPage } from "../../shared/AssetDetailPage";
 import { AssetSearchClear } from '@/features/it-assets-tools/it/components/shared/AssetSearchClear';
 import { AssetSelect } from '@/features/it-assets-tools/it/components/shared/AssetSelect';
-import { useState } from 'react';
+import { Checkbox } from '@/shared/components/ui/checkbox';
+import { confirmAction } from '@/shared/components/ui/confirmation';
+import { useRef, useState } from 'react';
 import { useUiText } from '@/hooks/useUiText';
 import {
     DropdownMenu,
@@ -35,21 +39,63 @@ export function CategoryTypesSettings({
     onBack,
 }: CategoryTypesSettingsProps) {
     const $ui = useUiText();
+    const [selection, setSelection] = useState<string[]>([]);
+    const deleting = useRef(false);
+    const [confirmingDelete, setConfirmingDelete] = useState(false);
     const [search, setSearch] = useState('');
     const [status, setStatus] = useState('all');
-    const [modal, setModal] = useState<{ item: AssetCategoryType | null; readOnly: boolean } | null>(null);
+    const [modal, setModal] = useState<{ item: AssetCategoryType | null } | null>(null);
+    const { id: detailId, open: openDetail, close: closeDetail } = useAssetDetail('category-type');
+    const detail = types.find((type) => type.id === detailId);
     const query = search.trim().toLowerCase();
     const filtered = types.filter(
         (type) =>
             (status === 'all' || type.status === status) &&
             (!query || type.name.toLowerCase().includes(query) || (type.remark || '').toLowerCase().includes(query)),
     );
+    const visibleIds = filtered.map((type) => type.id);
+    const selected = visibleIds.filter((id) => selection.includes(id));
+    const allChecked = selected.length > 0 && selected.length === visibleIds.length;
+    const disabled = !ready || saving || confirmingDelete;
+
+    async function remove(ids: string[], name?: string) {
+        if (!canManage || disabled || deleting.current || !ids.length) return;
+        deleting.current = true;
+        setConfirmingDelete(true);
+        try {
+            const message = name
+                ? $ui('Delete category type "{{name}}"?', { name })
+                : $ui('Delete Selected ({{value0}})', { value0: ids.length }) + '?';
+            if (!await confirmAction(message)) return;
+            const removed = new Set(ids);
+            if (await onSave(types.filter((type) => !removed.has(type.id)))) {
+                setSelection((current) => current.filter((id) => !removed.has(id)));
+            }
+        } finally {
+            deleting.current = false;
+            setConfirmingDelete(false);
+        }
+    }
+
     const update = (item: AssetCategoryType) =>
         onSave(
             types.some((type) => type.id === item.id)
                 ? types.map((type) => (type.id === item.id ? item : type))
                 : [...types, item],
         );
+
+    if (detail) return (
+        <AssetDetailPage title={`${$ui('View Category Type')} · ${detail.name}`} onBack={closeDetail}>
+            <dl className="grid gap-4 sm:grid-cols-2">
+                <div><dt className="text-xs text-muted-foreground">{$ui('Name')}</dt><dd>{detail.name}</dd></div>
+                <div><dt className="text-xs text-muted-foreground">{$ui('Status')}</dt><dd>{$ui(detail.status)}</dd></div>
+                <div className="sm:col-span-2">
+                    <dt className="text-xs text-muted-foreground">{$ui('Remark')}</dt>
+                    <dd className="whitespace-pre-wrap break-words">{detail.remark || '—'}</dd>
+                </div>
+            </dl>
+        </AssetDetailPage>
+    );
 
     return (
         <div className="min-w-0 w-full space-y-4">
@@ -71,8 +117,8 @@ export function CategoryTypesSettings({
                     {canManage && (
                         <button
                             type="button"
-                            disabled={!ready || saving}
-                            onClick={() => setModal({ item: null, readOnly: false })}
+                            disabled={disabled}
+                            onClick={() => setModal({ item: null })}
                             className="inline-flex items-center gap-2 rounded border border-primary/30 px-3 py-2 text-xs font-medium text-primary hover:bg-primary/5 disabled:opacity-50"
                         >
                             <i className="ri-add-circle-line" aria-hidden="true" />
@@ -135,10 +181,21 @@ export function CategoryTypesSettings({
                         </button>
                     </div>
                 )}
+                {canManage && selected.length > 0 && (
+                    <button type="button" disabled={disabled} onClick={() => void remove(selected)}
+                        className="rounded border border-destructive/30 px-3 py-2 text-sm text-destructive disabled:opacity-50">
+                        {$ui('Delete Selected ({{value0}})', { value0: selected.length })}
+                    </button>
+                )}
                 <div className="min-w-0 max-w-full overflow-x-auto">
                     <table className="w-full text-left text-xs">
                         <thead>
                             <tr className="border-b border-border text-muted-foreground">
+                                {canManage && <th scope="col" className="w-10 px-3">
+                                    <Checkbox aria-label={$ui('Select all on this page')} disabled={disabled || !filtered.length}
+                                        checked={allChecked || (selected.length ? 'indeterminate' : false)}
+                                        onCheckedChange={() => setSelection(allChecked ? [] : visibleIds)} />
+                                </th>}
                                 <th className="w-12 px-3 py-3 font-medium">{$ui('No.')}</th>
                                 <th className="px-3 py-3 font-medium">{$ui('Name')}</th>
                                 <th className="px-3 py-3 font-medium">{$ui('Remark')}</th>
@@ -151,6 +208,13 @@ export function CategoryTypesSettings({
                         <tbody>
                             {filtered.map((type, index) => (
                                 <tr key={type.id} className="border-b border-border last:border-b-0 hover:bg-accent/40">
+                                    {canManage && <td className="px-3">
+                                        <Checkbox aria-label={$ui('Select {{value0}}', { value0: type.name })} disabled={disabled}
+                                            checked={selected.includes(type.id)}
+                                            onCheckedChange={(checked) => setSelection((current) =>
+                                                checked ? [...current, type.id] : current.filter((id) => id !== type.id),
+                                            )} />
+                                    </td>}
                                     <td className="px-3 py-3">{index + 1}</td>
                                     <td className="min-w-40 px-3 py-3 font-medium">{type.name}</td>
                                     <td className="min-w-40 px-3 py-3 whitespace-pre-wrap break-words">
@@ -177,7 +241,7 @@ export function CategoryTypesSettings({
                                             </DropdownMenuTrigger>
                                             <DropdownMenuContent align="end">
                                                 <DropdownMenuItem
-                                                    onSelect={() => setModal({ item: type, readOnly: true })}
+                                                    onSelect={() => openDetail(type.id)}
                                                 >
                                                     <i className="ri-eye-line" aria-hidden="true" />
                                                     {$ui('View')}
@@ -185,7 +249,7 @@ export function CategoryTypesSettings({
                                                 {canManage && (
                                                     <>
                                                         <DropdownMenuItem
-                                                            onSelect={() => setModal({ item: type, readOnly: false })}
+                                                            onSelect={() => setModal({ item: type })}
                                                         >
                                                             <i className="ri-edit-line" aria-hidden="true" />
                                                             {$ui('Edit')}
@@ -206,18 +270,8 @@ export function CategoryTypesSettings({
                                                         </DropdownMenuItem>
                                                         <DropdownMenuItem
                                                             className="text-destructive focus:bg-destructive/10 focus:text-destructive"
-                                                            onSelect={() => {
-                                                                if (
-                                                                    window.confirm(
-                                                                        $ui('Delete category type "{{name}}"?', {
-                                                                            name: type.name,
-                                                                        }),
-                                                                    )
-                                                                )
-                                                                    void onSave(
-                                                                        types.filter((item) => item.id !== type.id),
-                                                                    );
-                                                            }}
+                                                            disabled={disabled}
+                                                            onSelect={() => void remove([type.id], type.name)}
                                                         >
                                                             <i className="ri-delete-bin-line" aria-hidden="true" />
                                                             {$ui('Delete')}
@@ -231,7 +285,7 @@ export function CategoryTypesSettings({
                             ))}
                             {ready && !filtered.length && (
                                 <tr>
-                                    <td colSpan={5} className="px-3 py-8 text-center text-muted-foreground">
+                                    <td colSpan={canManage ? 6 : 5} className="px-3 py-8 text-center text-muted-foreground">
                                         {$ui('No category types found')}
                                     </td>
                                 </tr>
@@ -243,7 +297,6 @@ export function CategoryTypesSettings({
             {modal && (
                 <CategoryTypeModal
                     item={modal.item}
-                    readOnly={modal.readOnly}
                     saving={saving}
                     onSave={update}
                     onClose={() => setModal(null)}

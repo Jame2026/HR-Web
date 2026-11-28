@@ -205,7 +205,7 @@ export function AssetSelectionDialog({
                                         }
                                     />
                                 </th>
-                                {['No.', 'Category', 'Name', 'Purchase Date', 'Condition', 'Status', 'Actions'].map(
+                                {['No.', 'Category', 'Name', 'Serial Number', 'Date', 'Condition', 'Status', 'Actions'].map(
                                     (label) => (
                                         <th key={label} className="whitespace-nowrap px-3 py-3 font-medium">
                                             {$ui(label)}
@@ -234,6 +234,7 @@ export function AssetSelectionDialog({
                                         <p>{asset.name}</p>
                                         <p className="mt-1 text-xs text-muted-foreground">{asset.asset_tag}</p>
                                     </td>
+                                    <td className="whitespace-nowrap p-3">{asset.serial_number?.trim() || '—'}</td>
                                     <td className="whitespace-nowrap p-3">
                                         {formatRecordDate(asset.purchase_date || '')}
                                     </td>
@@ -263,7 +264,7 @@ export function AssetSelectionDialog({
                             ))}
                             {!visible.length && (
                                 <tr>
-                                    <td colSpan={8} className="p-10 text-center text-muted-foreground">
+                                    <td colSpan={9} className="p-10 text-center text-muted-foreground">
                                         {$ui('No matching assets found')}
                                     </td>
                                 </tr>

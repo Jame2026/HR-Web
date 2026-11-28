@@ -1,19 +1,22 @@
+import { useAssetDetail } from "../../hooks/useAssetDetail";
+import { Checkbox } from "@/shared/components/ui/checkbox";
+import { useUiText } from "@/hooks/useUiText";
 import React, { memo, useState } from "react";
 import type { AssetCategoriesTabContentProps } from "./types";
 import { CreateAssetCategoryModal } from "./CreateAssetCategoryModal";
 import { AssetSettingView } from "./AssetSettingView";
-import { AssetCategoryCardItem } from "./tab/AssetCategoryCardItem";
+import { AssetCategoryTableRow } from "./tab/AssetCategoryTableRow";
 import { AssetCategoryFilterBar } from "./tab/AssetCategoryFilterBar";
 import { AssetCategoryHeaderActions } from "./tab/AssetCategoryHeaderActions";
-import { AssetCategorySubTabs } from "./tab/AssetCategorySubTabs";
+import type { CategorySettingsSection } from "../settings/types";
 import { useAssetCategories } from "./tab/useAssetCategories";
 import { useAssetCategoryTypes } from "./settings/useAssetCategoryTypes";
 import { CategoryTypesSettings } from "./settings/CategoryTypesSettings";
-import { AssetCategoryDetailsModal } from "./AssetCategoryDetailsModal";
+import { AssetCategoryDetails } from "./AssetCategoryDetails";
 
 export type { AssetCategoriesTabContentProps };
 
-export const AssetCategoriesTabContent: React.FC<AssetCategoriesTabContentProps> = memo(
+export const AssetCategoriesTabContent: React.FC<AssetCategoriesTabContentProps & { section: CategorySettingsSection; onSelectSection: (section: CategorySettingsSection) => void }> = memo(
     function AssetCategoriesTabContent({
         assets,
         categories,
@@ -21,37 +24,45 @@ export const AssetCategoriesTabContent: React.FC<AssetCategoriesTabContentProps>
         canManage,
         onSelectCategory,
         onOpenAssetModalForCategory,
+        section,
+        onSelectSection,
     }) {
-        const [showTypeSettings, setShowTypeSettings] = useState(false);
-        const [detailId, setDetailId] = useState<string | null>(null);
+        const tx = useUiText();
+        const [selectedIds, setSelectedIds] = useState<string[]>([]);
+        const { id: detailId, open: openDetail, close: closeDetail } = useAssetDetail("category");
         const typeOptions = useAssetCategoryTypes(canManage);
         const {
-            subTab,
-            subTabDirection,
-            handleSelectSubTab,
             categoriesList,
             saveCategories,
             handleCreateOrUpdateCategory,
-            handleDeleteCategory,
+            handleDeleteCategories,
+            deletingCategories,
             searchQuery,
             setSearchQuery,
             featureFilter,
             setFeatureFilter,
             statusFilter,
             setStatusFilter,
-            activeMenuId,
-            setActiveMenuId,
-            showCategoryDropdown,
-            setShowCategoryDropdown,
             showCategoryModal,
             setShowCategoryModal,
             editingCategory,
             setEditingCategory,
             filteredCards,
+            categoryCardsWithMetrics,
         } = useAssetCategories({ assets, categoriesList: categories, onSaveCategories, canManage });
-        const detailCategory = filteredCards.find((card) => card.id === detailId);
+        const detailCategory = categoryCardsWithMetrics.find((card) => card.id === detailId);
 
-        if (showTypeSettings)
+        const visibleIds = filteredCards.filter((card) => card.metrics.total === 0).map((card) => card.id);
+        const selectedVisibleIds = visibleIds.filter((id) => selectedIds.includes(id));
+        const allSelected = visibleIds.length > 0 && selectedVisibleIds.length === visibleIds.length;
+
+        const deleteCategories = async (ids: string[]) => {
+            if (await handleDeleteCategories(ids)) {
+                setSelectedIds((current) => current.filter((id) => !ids.includes(id)));
+            }
+        };
+
+        if (section === "types")
             return (
                 <CategoryTypesSettings
                     key={typeOptions.branchId}
@@ -63,100 +74,121 @@ export const AssetCategoriesTabContent: React.FC<AssetCategoriesTabContentProps>
                     ready={typeOptions.ready}
                     onReload={typeOptions.reload}
                     onSave={typeOptions.save}
-                    onBack={() => setShowTypeSettings(false)}
+                    onBack={() => onSelectSection("category")}
                 />
             );
 
+        if (section === "category" && detailCategory) {
+            return <AssetCategoryDetails category={detailCategory} onClose={closeDetail} />;
+        }
+
         return (
-            <div
-                className="space-y-4"
-                onClick={() => {
-                    if (activeMenuId) setActiveMenuId(null);
-                    if (showCategoryDropdown) setShowCategoryDropdown(false);
-                }}
-            >
-                {/* Sub Navigation Tabs */}
-                <AssetCategorySubTabs subTab={subTab} onSelectSubTab={handleSelectSubTab} />
-
-                {/* Animated SubTab Presentation Container */}
-                <div
-                    key={subTab}
-                    className={`w-full ${subTabDirection === "next" ? "animate-cover-next" : "animate-cover-prev"}`}
-                >
-                    {subTab === "category" ? (
-                        <div className="space-y-4">
-                            <AssetCategoryHeaderActions
-                                canManage={canManage}
-                                showCategoryDropdown={showCategoryDropdown}
-                                setShowCategoryDropdown={setShowCategoryDropdown}
-                                onOpenCreateCategory={() => {
-                                    setShowCategoryDropdown(false);
-                                    void typeOptions.reload();
-                                    setEditingCategory(null);
-                                    setShowCategoryModal(true);
-                                }}
-                                onOpenRegisterAsset={() => {
-                                    setShowCategoryDropdown(false);
-                                    onOpenAssetModalForCategory("");
-                                }}
-                                onOpenTypeSettings={() => {
-                                    setShowCategoryDropdown(false);
-                                    void typeOptions.reload();
-                                    setShowTypeSettings(true);
-                                }}
-                            />
-
-                            <AssetCategoryFilterBar
-                                searchQuery={searchQuery}
-                                setSearchQuery={setSearchQuery}
-                                featureFilter={featureFilter}
-                                setFeatureFilter={setFeatureFilter}
-                                statusFilter={statusFilter}
-                                setStatusFilter={setStatusFilter}
-                            />
-
-                            {/* Grid of Asset Category Cards */}
-                            <div className="asset-category-grid pt-1">
-                                {filteredCards.map((card) => (
-                                    <AssetCategoryCardItem
-                                        key={card.id}
-                                        card={card}
-                                        canManage={canManage}
-                                        activeMenuId={activeMenuId}
-                                        setActiveMenuId={setActiveMenuId}
-                                        onSelectCategory={onSelectCategory}
-                                        onViewCategory={setDetailId}
-                                        onOpenAssetModalForCategory={onOpenAssetModalForCategory}
-                                        onEditCategory={(c) => {
-                                            void typeOptions.reload();
-                                            setEditingCategory(c);
-                                            setShowCategoryModal(true);
-                                        }}
-                                        onDeleteCategory={handleDeleteCategory}
-                                    />
-                                ))}
-                            </div>
-                        </div>
-                    ) : (
-                        <AssetSettingView
-                            key={typeOptions.branchId}
-                            branchId={typeOptions.branchId}
+            <div className="space-y-4">
+                {section === "category" ? (
+                    <div className="space-y-4">
+                        <AssetCategoryHeaderActions
                             canManage={canManage}
-                            categories={categoriesList}
-                            onUpdateCategoryTags={(tagsMap, tagging) => {
-                                const updated = categoriesList.map((c) => ({
-                                    ...c,
-                                    tag: tagsMap[c.id] !== undefined ? tagsMap[c.id] : c.tag,
-                                }));
-                                return saveCategories(updated, tagging);
+                            onOpenCreateCategory={() => {
+                                void typeOptions.reload();
+                                setEditingCategory(null);
+                                setShowCategoryModal(true);
                             }}
                         />
-                    )}
-                </div>
 
-                {detailCategory && (
-                    <AssetCategoryDetailsModal category={detailCategory} onClose={() => setDetailId(null)} />
+                        <section className="asset-directory" aria-label={tx("Asset Category")}>
+                            <div className="asset-directory-toolbar">
+                                <AssetCategoryFilterBar
+                                    searchQuery={searchQuery}
+                                    setSearchQuery={(value) => { setSearchQuery(value); setSelectedIds([]); }}
+                                    featureFilter={featureFilter}
+                                    setFeatureFilter={(value) => { setFeatureFilter(value); setSelectedIds([]); }}
+                                    statusFilter={statusFilter}
+                                    setStatusFilter={(value) => { setStatusFilter(value); setSelectedIds([]); }}
+                                />
+                                {canManage && selectedVisibleIds.length > 0 && (
+                                    <button
+                                        type="button"
+                                        disabled={deletingCategories}
+                                        onClick={() => void deleteCategories(selectedVisibleIds)}
+                                        className="mt-3 rounded-lg border border-destructive/30 px-3 py-2 text-sm font-medium text-destructive hover:bg-destructive/5 disabled:opacity-50"
+                                    >
+                                        {tx("Delete Selected ({{value0}})", { value0: selectedVisibleIds.length })}
+                                    </button>
+                                )}
+                            </div>
+                            <div className="asset-directory-scroll">
+                                <table className="asset-directory-table w-full min-w-[760px] text-left">
+                                    <thead>
+                                        <tr className="border-b border-border">
+                                            {canManage && (
+                                                <th scope="col" className="w-12 px-4">
+                                                    <Checkbox
+                                                        checked={allSelected || (selectedVisibleIds.length ? "indeterminate" : false)}
+                                                        disabled={!visibleIds.length || deletingCategories}
+                                                        onCheckedChange={() => setSelectedIds(allSelected ? [] : visibleIds)}
+                                                        aria-label={tx("Select all on this page")}
+                                                    />
+                                                </th>
+                                            )}
+                                            <th scope="col" className="px-5">{tx("Category")}</th>
+                                            <th scope="col" className="px-4">{tx("Category Type")}</th>
+                                            <th scope="col" className="px-4">{tx("Features")}</th>
+                                            {["Stock", "Assigned", "Available"].map((label) => (
+                                                <th key={label} scope="col" className="px-3 text-center">{tx(label)}</th>
+                                            ))}
+                                            <th scope="col" className="w-16"><span className="sr-only">{tx("Actions")}</span></th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {filteredCards.map((card) => (
+                                            <AssetCategoryTableRow
+                                                key={card.id}
+                                                card={card}
+                                                canManage={canManage}
+                                                onSelectCategory={onSelectCategory}
+                                                onViewCategory={openDetail}
+                                                onOpenAssetModalForCategory={onOpenAssetModalForCategory}
+                                                onEditCategory={(c) => {
+                                                    void typeOptions.reload();
+                                                    setEditingCategory(c);
+                                                    setShowCategoryModal(true);
+                                                }}
+                                                selected={selectedVisibleIds.includes(card.id)}
+                                                selectionDisabled={deletingCategories}
+                                                onToggleSelection={(id) => setSelectedIds((current) =>
+                                                    current.includes(id) ? current.filter((value) => value !== id) : [...current, id],
+                                                )}
+                                                onDeleteCategory={(id) => void deleteCategories([id])}
+                                            />
+                                        ))}
+                                        {filteredCards.length === 0 && (
+                                            <tr>
+                                                <td colSpan={canManage ? 8 : 7} className="px-5 text-center text-muted-foreground">
+                                                    {tx("No records found")}
+                                                </td>
+                                            </tr>
+                                        )}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </section>
+                    </div>
+                ) : (
+                    <AssetSettingView
+                        key={typeOptions.branchId}
+                        branchId={typeOptions.branchId}
+                        canManage={canManage}
+                        categories={categoriesList}
+                        onUpdateCategoryTags={(tagsMap, tagging) => {
+                            const updated = categoriesList.map((c) => ({
+                                ...c,
+                                tag: tagsMap[c.id] !== undefined ? tagsMap[c.id] : c.tag,
+                            }));
+                            return saveCategories(updated, tagging);
+                        }}
+                    />
                 )}
+
                 {/* Modal for Creating / Editing Asset Category */}
                 <CreateAssetCategoryModal
                     categoryTypes={typeOptions.types}

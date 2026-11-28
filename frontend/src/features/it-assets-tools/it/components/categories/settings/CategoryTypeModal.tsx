@@ -6,13 +6,12 @@ import type { AssetCategoryType } from '../types';
 
 interface CategoryTypeModalProps {
     item: AssetCategoryType | null;
-    readOnly: boolean;
     saving: boolean;
     onSave: (item: AssetCategoryType) => Promise<boolean>;
     onClose: () => void;
 }
 
-export function CategoryTypeModal({ item, readOnly, saving, onSave, onClose }: CategoryTypeModalProps) {
+export function CategoryTypeModal({ item, saving, onSave, onClose }: CategoryTypeModalProps) {
     const $ui = useUiText();
     const [name, setName] = useState(item?.name || '');
     const [remark, setRemark] = useState(item?.remark || '');
@@ -29,14 +28,14 @@ export function CategoryTypeModal({ item, readOnly, saving, onSave, onClose }: C
             <DialogContent data-asset-dialog="" aria-describedby={undefined}>
                 <div className="asset-dialog-header">
                     <DialogTitle className="asset-dialog-title">
-                        {$ui(readOnly ? 'View Category Type' : item ? 'Edit Category Type' : 'Add Category Type')}
+                        {$ui(item ? 'Edit Category Type' : 'Add Category Type')}
                     </DialogTitle>
                 </div>
                 <form
                     className="asset-dialog-form"
                     onSubmit={async (event) => {
                         event.preventDefault();
-                        if (readOnly || saving || !name.trim()) return;
+                        if (saving || !name.trim()) return;
                         if (
                             await onSave({
                                 id: item?.id || crypto.randomUUID(),
@@ -62,7 +61,6 @@ export function CategoryTypeModal({ item, readOnly, saving, onSave, onClose }: C
                                 maxLength={100}
                                 value={name}
                                 onChange={(event) => setName(event.target.value)}
-                                readOnly={readOnly}
                                 disabled={saving}
                                 className={fieldClass}
                             />
@@ -77,7 +75,6 @@ export function CategoryTypeModal({ item, readOnly, saving, onSave, onClose }: C
                                 maxLength={1000}
                                 value={remark}
                                 onChange={(event) => setRemark(event.target.value)}
-                                readOnly={readOnly}
                                 disabled={saving}
                                 className={fieldClass}
                             />
@@ -90,7 +87,7 @@ export function CategoryTypeModal({ item, readOnly, saving, onSave, onClose }: C
                                 id="category-type-status"
                                 value={status}
                                 onChange={(event) => setStatus(event.target.value as AssetCategoryType['status'])}
-                                disabled={readOnly || saving}
+                                disabled={saving}
                                 className={fieldClass}
                             >
                                 <option value="Active">{$ui('Active')}</option>
@@ -99,22 +96,20 @@ export function CategoryTypeModal({ item, readOnly, saving, onSave, onClose }: C
                         </div>
                     </div>
                     <div className="asset-dialog-footer">
-                        {!readOnly && (
-                            <button
-                                type="submit"
-                                disabled={saving || !name.trim()}
-                                className="rounded bg-primary px-4 py-2 text-xs font-medium text-primary-foreground disabled:opacity-50"
-                            >
-                                {$ui(saving ? 'Saving...' : 'Save')}
-                            </button>
-                        )}
+                        <button
+                            type="submit"
+                            disabled={saving || !name.trim()}
+                            className="rounded bg-primary px-4 py-2 text-xs font-medium text-primary-foreground disabled:opacity-50"
+                        >
+                            {$ui(saving ? 'Saving...' : 'Save')}
+                        </button>
                         <button
                             type="button"
                             disabled={saving}
                             onClick={onClose}
                             className="rounded border border-input px-4 py-2 text-xs font-medium"
                         >
-                            {$ui(readOnly ? 'Close' : 'Cancel')}
+                            {$ui('Cancel')}
                         </button>
                     </div>
                 </form>

@@ -1,3 +1,4 @@
+import type { AssetNavigationAction } from "../assetNavigationItems";
 import { useState, useMemo, useEffect, useCallback } from "react";
 import { useSearchParams } from "react-router-dom";
 import type { ITAsset, ITTicket, ITTabType } from "../types";
@@ -28,12 +29,16 @@ export function useITFilters(
             ? "requests"
             : searchParams.has("highlight")
               ? "tickets"
-              : "categories");
+              : "assets");
     const setTab = useCallback(
-        (nextTab: ITTabType) => {
+        (nextTab: ITTabType, action?: AssetNavigationAction) => {
             setSearchParams((current) => {
                 const next = new URLSearchParams(current);
                 next.set("tab", nextTab);
+                if (action) next.set("action", action);
+                else next.delete("action");
+                next.delete("from");
+                next.delete("detail");
                 return next;
             });
         },

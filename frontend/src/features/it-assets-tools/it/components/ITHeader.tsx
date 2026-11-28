@@ -1,23 +1,22 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo, useState, useRef, useEffect } from "react";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/shared/components/ui/dropdown-menu";
 import type { ITTabType } from "../types";
 
 interface ITHeaderProps {
     canManage: boolean;
     onOpenAssetModal: () => void;
     onOpenSettings?: () => void;
-    onRequestPurchase?: () => void;
-    onRequestRepair?: () => void;
     tab?: ITTabType;
+    registerList?: boolean;
 }
 
 export const ITHeader = memo(function ITHeader({
     canManage,
     onOpenAssetModal,
     onOpenSettings,
-    onRequestPurchase,
-    onRequestRepair,
     tab = "assets",
+    registerList = false,
 }: ITHeaderProps) {
     const $ui = useAppUiText();
     const [showAssetMenu, setShowAssetMenu] = useState(false);
@@ -37,8 +36,8 @@ export const ITHeader = memo(function ITHeader({
         <div className="flex items-center justify-between gap-4 mb-4 select-none">
             {/* Title matching Screenshot 1 */}
             <div>
-                <h1 className="text-base font-medium text-foreground tracking-tight">
-                    {tab === "assets"
+                <h1 className={registerList || tab === "assets" ? "asset-directory-heading" : "text-base font-medium text-foreground tracking-tight"}>
+                    {registerList ? $ui("Register Asset") : tab === "assets"
                         ? $ui("Asset Inventory")
                         : tab === "categories"
                           ? $ui("Asset Categories")
@@ -54,7 +53,29 @@ export const ITHeader = memo(function ITHeader({
 
             {/* Right Action Button matching Screenshot 1 */}
             <div className="flex items-center gap-2">
-                {canManage && (
+                {canManage && (registerList ? (
+                    <>
+                        <button type="button" onClick={onOpenAssetModal} className="asset-directory-create bg-primary text-primary-foreground">
+                            <i className="ri-add-line" aria-hidden="true" />
+                            {$ui("Register Asset")}
+                        </button>
+                        {onOpenSettings && (
+                            <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                    <button type="button" aria-label={$ui("More options")} className="grid size-10 place-items-center rounded-[10px] border border-input bg-card text-foreground shadow-sm hover:bg-muted">
+                                        <i className="ri-more-fill" aria-hidden="true" />
+                                    </button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent align="end">
+                                    <DropdownMenuItem onSelect={onOpenSettings}>
+                                        <i className="ri-settings-3-line" aria-hidden="true" />
+                                        {$ui("Setting")}
+                                    </DropdownMenuItem>
+                                </DropdownMenuContent>
+                            </DropdownMenu>
+                        )}
+                    </>
+                ) : (
                     <div className="relative" ref={menuRef}>
                         <button
                             type="button"
@@ -85,32 +106,6 @@ export const ITHeader = memo(function ITHeader({
                                     <span className="text-foreground text-xs">{$ui("Create Asset Inventory")}</span>
                                 </button>
 
-                                {onRequestPurchase && (
-                                    <button
-                                        type="button"
-                                        onClick={() => {
-                                            onRequestPurchase();
-                                            setShowAssetMenu(false);
-                                        }}
-                                        className="relative z-50 flex w-full items-center gap-2.5 px-4 py-2 text-left hover:bg-accent"
-                                    >
-                                        <i className="ri-shopping-cart-line" aria-hidden="true" />
-                                        {$ui("Request Purchase")}
-                                    </button>
-                                )}
-                                {onRequestRepair && (
-                                    <button
-                                        type="button"
-                                        onClick={() => {
-                                            onRequestRepair();
-                                            setShowAssetMenu(false);
-                                        }}
-                                        className="relative z-50 flex w-full items-center gap-2.5 px-4 py-2 text-left hover:bg-accent"
-                                    >
-                                        <i className="ri-tools-line" aria-hidden="true" />
-                                        {$ui("Request Repair")}
-                                    </button>
-                                )}
                                 {onOpenSettings && (
                                     <button
                                         type="button"
@@ -130,7 +125,7 @@ export const ITHeader = memo(function ITHeader({
                             </div>
                         )}
                     </div>
-                )}
+                ))}
             </div>
         </div>
     );

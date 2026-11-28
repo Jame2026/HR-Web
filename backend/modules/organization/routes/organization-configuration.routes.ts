@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { Router, type Request } from 'express';
+import { Router, type Request, type RequestHandler } from 'express';
 import type { Prisma } from '@prisma/client';
 import { z } from 'zod';
 import { prisma } from '../../../config/database.js';
@@ -141,12 +141,13 @@ async function writeBranch(tx: Prisma.TransactionClient, input: Partial<z.infer<
   await setting(tx, `bu_profile_${row.id}`, JSON.stringify({ ...previous, ...profile, ...(is_biometrics_enabled === undefined ? {} : { is_biometrics_enabled }) }));
   return { entityId: row.id, branchId: row.id, data: { ...serializeModelRow('branches', row), is_biometrics_enabled: is_biometrics_enabled ?? previous.is_biometrics_enabled } };
 }
-router.post('/branches', async (req, res, next) => {
+export const createOrganizationBranch: RequestHandler = async (req, res, next) => {
   try {
     const input = parse(branchSchema, req.body);
     res.status(201).json({ success: true, data: await mutate(req, 'Create branch', input, 'created', (tx) => writeBranch(tx, input)) });
   } catch (error) { next(error); }
-});
+};
+router.post('/branches', createOrganizationBranch);
 router.put('/branches/:id', async (req, res, next) => {
   try {
     const id = parse(uuid, req.params.id); const input = parse(branchPatch, req.body);

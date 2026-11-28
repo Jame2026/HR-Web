@@ -40,3 +40,31 @@ test('notifications remain in the top bar and are not duplicated in the sidebar'
   assert.match(topBarSource, /<NotificationDropdown/);
   assert.match(topBarSource, /unreadCount=\{unreadCount\}/);
 });
+
+test('asset sidebar selects the default inventory, inventory settings, and approval links', () => {
+  assert.equal(isNavRouteActive('/assets?tab=assets', route('/assets'), true), true);
+  assert.equal(isNavRouteActive('/assets?tab=assets', route('/assets', '?tab=categories'), true), true);
+  assert.equal(isNavRouteActive('/assets?tab=assets', route('/assets', '?tab=settings'), true), true);
+  assert.equal(isNavRouteActive('/assets?tab=requests', route('/assets', '?view=approvals'), true), true);
+});
+
+test('asset action links highlight the individual workflow', () => {
+  const assigning = route('/assets', '?action=assign&tab=assignments');
+  assert.equal(isNavRouteActive('/assets?tab=assignments&action=assign', assigning, true), true);
+  assert.equal(isNavRouteActive('/assets?tab=assignments&action=return', assigning, true), false);
+  assert.equal(isNavRouteActive('/assets?tab=assignments', assigning, true), false);
+});
+
+test('settings opened from the asset register keeps the register selected', () => {
+  const settings = route('/assets', '?tab=settings&from=register');
+  assert.equal(isNavRouteActive('/assets?tab=assets&action=register', settings, true), true);
+  assert.equal(isNavRouteActive('/assets?tab=assets', settings, true), false);
+});
+
+test('purchase and repair shortcuts highlight only their own sidebar link', () => {
+  for (const action of ['purchase', 'repair']) {
+    const request = route('/assets', `?tab=assets&action=${action}`);
+    assert.equal(isNavRouteActive(`/assets?tab=assets&action=${action}`, request, true), true);
+    assert.equal(isNavRouteActive('/assets?tab=assets', request, true), false);
+  }
+});

@@ -146,7 +146,9 @@ export class EmployeeController extends BaseController {
       const employee = await this.service.getEmployeeById(id.data);
       const access = await getModuleAccess(req, 'employees');
       assertRecordAccess(access, { employeeId: id.data, branchId: employee.branch_id ?? null }, { allowOwn: true });
-      return this.ok(res, await this.service.listEmployeeAssets(id.data));
+      return this.ok(res, await this.service.listEmployeeAssets(id.data, (branchId) =>
+        !assetAccess.employeeOnly && canAccessRecord(assetAccess, { branchId }, { allowOwn: false }),
+      ));
     } catch (error) { next(error); }
   };
 

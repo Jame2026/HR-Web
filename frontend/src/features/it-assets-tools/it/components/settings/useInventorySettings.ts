@@ -122,26 +122,35 @@ export function useInventorySettings(canManage: boolean) {
             if (scope.current === branchId) setConfig(saved);
         }
     };
-    const handleDelete = async (id: string) => {
-        if (
-            !ready ||
-            !canWrite ||
-            pending.current ||
-            !(await confirmAction(appUiText('Are you sure you want to remove this entry?')))
-        )
-            return;
-        if (scope.current !== branchId || pending.current) return;
+    const handleDelete = async (ids: string[]) => {
+        if (!ready || !canWrite || !ids.length || pending.current) return false;
         pending.current = true;
         setSaving(true);
         try {
+            const message = ids.length === 1
+                ? appUiText('Are you sure you want to remove this entry?')
+                : appUiText('Delete Selected ({{value0}})', { value0: ids.length }) + '?';
+            if (!await confirmAction(message) || scope.current !== branchId) return false;
             if (activeTab === 'locations') {
-                await api.delete(`/reference/work-locations/${encodeURIComponent(id)}`);
+                // Refresh the list after partial failures so successfully deleted sites are removed.
+                const results = await Promise.allSettled(
+                    ids.map((id) => api.delete(`/reference/work-locations/${encodeURIComponent(id)}`)),
+                );
+                const failures = results.filter((result) => result.status === 'rejected');
+                if (failures.length) {
+                    const message = failures.map(({ reason }) =>
+                        reason instanceof Error ? reason.message : appUiText('Failed to delete entry'),
+                    );
+                    throw new Error([...new Set(message)].join(' '));
+                }
             } else {
-                await saveItems(settingItems.filter((item) => item.id !== id));
+                const selected = new Set(ids);
+                await saveItems(settingItems.filter((item) => !selected.has(item.id)));
             }
-            if (scope.current !== branchId) return;
+            if (scope.current !== branchId) return false;
             await reload();
-            toast(appUiText('Removed'), appUiText('Entry deleted successfully.'), 'success');
+            toast(appUiText('Removed'), appUiText(ids.length === 1 ? 'Entry deleted successfully.' : 'Deleted'), 'success');
+            return true;
         } catch (error) {
             toast(
                 appUiText('Error'),
@@ -149,6 +158,7 @@ export function useInventorySettings(canManage: boolean) {
                 'error',
             );
             if (scope.current === branchId) await reload();
+            return false;
         } finally {
             pending.current = false;
             setSaving(false);

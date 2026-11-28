@@ -12,6 +12,7 @@ interface AssetCardProps {
     request?: AssetWorkflowRequest;
     onOpenRequest?: (id: string) => void;
     canManage: boolean;
+    onView: (id: string) => void;
     onEdit: (asset: ITAsset) => void;
     onRequestRepair?: (asset: ITAsset) => void;
     onDelete: (asset: ITAsset) => void;
@@ -22,6 +23,7 @@ export const AssetCard = memo(function AssetCard({
     request,
     onOpenRequest,
     canManage,
+    onView,
     onEdit,
     onRequestRepair,
     onDelete,
@@ -102,6 +104,9 @@ export const AssetCard = memo(function AssetCard({
                 </div>
             </div>
 
+            {canManage && <button type="button" onClick={() => onView(asset.id)} className="mt-3 text-left text-xs font-medium text-primary hover:underline">
+                {$ui('View Details')}
+            </button>}
             {canManage && (
                 <div className="pt-3 border-t border-border flex items-center justify-end gap-1">
                     <button

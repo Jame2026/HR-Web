@@ -1,4 +1,3 @@
-import { AssetDetails } from './AssetDetails';
 import { inventoryRequestForAsset } from '../../inventoryRequests';
 import { formatAssetDate } from '../../assetDates';
 import { InventoryRequestStatus } from './InventoryRequestStatus';
@@ -20,6 +19,7 @@ interface AssetsTableViewProps {
     pendingPurchases?: AssetWorkflowRequest[];
     onOpenRequest?: (id: string) => void;
     canManage: boolean;
+    onView: (id: string) => void;
     onEdit: (asset: ITAsset) => void;
     onRequestRepair?: (asset: ITAsset) => void;
     onDelete: (asset: ITAsset) => void;
@@ -36,6 +36,7 @@ export const AssetsTableView = memo(function AssetsTableView({
     pendingPurchases = [],
     onOpenRequest,
     canManage,
+    onView,
     onEdit,
     onRequestRepair,
     onDelete,
@@ -46,7 +47,6 @@ export const AssetsTableView = memo(function AssetsTableView({
     const $ui = useAppUiText();
     const [sortField, setSortField] = useState<SortField | null>(null);
     const [sortAsc, setSortAsc] = useState(true);
-    const [viewingAsset, setViewingAsset] = useState<ITAsset | null>(null);
 
     const handleSort = (field: SortField) => {
         if (sortField === field) {
@@ -97,14 +97,16 @@ export const AssetsTableView = memo(function AssetsTableView({
     const isSomeSelected = !allSelected && assets.some((asset) => selectedAssetIds.includes(asset.id));
 
     return (
-        <div className="asset-table-panel overflow-x-auto bg-white border border-border rounded-sm shadow-none">
-            <table className="w-full text-left text-xs border-collapse">
+        <div className="asset-directory-scroll">
+            <table className="asset-directory-table w-full text-left text-xs border-collapse">
                 <thead>
                     <tr className="border-b border-border bg-white text-[11px] font-medium text-foreground select-none">
                         {/* Checkbox Column */}
                         <th className="w-10 px-4 py-3 text-center border-r border-transparent">
                             <input
                                 type="checkbox"
+                                aria-label={$ui('Select all visible assets')}
+                                disabled={!assets.length || !onToggleSelectAll}
                                 checked={allSelected}
                                 ref={(el) => {
                                     if (el) el.indeterminate = isSomeSelected;
@@ -254,6 +256,7 @@ export const AssetsTableView = memo(function AssetsTableView({
                                     <td className="w-10 px-4 py-3 text-center">
                                         <input
                                             type="checkbox"
+                                            aria-label={$ui('Select {{value0}}', { value0: asset.name })}
                                             checked={isSelected}
                                             onChange={() => onToggleSelect?.(asset.id)}
                                             className="w-3.5 h-3.5 rounded-sm border-input text-primary focus:ring-primary cursor-pointer"
@@ -341,7 +344,7 @@ export const AssetsTableView = memo(function AssetsTableView({
                                                     </button>
                                                 </DropdownMenuTrigger>
                                                 <DropdownMenuContent align="end" className="min-w-[8rem]">
-                                                    <DropdownMenuItem onSelect={() => setViewingAsset(asset)}>
+                                                    <DropdownMenuItem onSelect={() => onView(asset.id)}>
                                                         <i className="ri-eye-line" aria-hidden="true" />
                                                         {$ui('View Details')}
                                                     </DropdownMenuItem>
@@ -372,7 +375,6 @@ export const AssetsTableView = memo(function AssetsTableView({
                     )}
                 </tbody>
             </table>
-            {viewingAsset && <AssetDetails asset={viewingAsset} onClose={() => setViewingAsset(null)} />}
         </div>
     );
 });

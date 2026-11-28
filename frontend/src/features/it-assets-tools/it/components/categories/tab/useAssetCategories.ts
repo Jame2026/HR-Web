@@ -1,10 +1,10 @@
 import { confirmAction } from '@/shared/components/ui/confirmation';
 import { uiText as appUiText } from '@/i18n/ui-text';
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useRef } from 'react';
 import type { ITAsset } from '../../../types';
 import { type AssetCategoryCardConfig } from '../../../constants';
 import type { AssetCategoryFormData } from '../CreateAssetCategoryModal';
-import type { CategoryCardWithMetrics } from './AssetCategoryCardItem';
+import type { CategoryCardWithMetrics } from './AssetCategoryTableRow';
 import type { SubTabType, AssetTaggingUpdate } from '../types';
 import { categoryMetrics } from './categoryMetrics';
 import { assetCategoryId } from './assetCategoryMembership';
@@ -28,8 +28,6 @@ export function useAssetCategories({ assets, categoriesList, onSaveCategories, c
     const [searchQuery, setSearchQuery] = useState('');
     const [featureFilter, setFeatureFilter] = useState('All');
     const [statusFilter, setStatusFilter] = useState('All');
-    const [activeMenuId, setActiveMenuId] = useState<string | null>(null);
-    const [showCategoryDropdown, setShowCategoryDropdown] = useState(false);
 
     const [showCategoryModal, setShowCategoryModal] = useState(false);
     const [editingCategory, setEditingCategory] = useState<AssetCategoryCardConfig | null>(null);
@@ -92,10 +90,22 @@ export function useAssetCategories({ assets, categoriesList, onSaveCategories, c
         }
     };
 
-    const handleDeleteCategory = async (id: string) => {
-        if (await confirmAction(appUiText('Are you sure you want to remove this asset category?'))) {
-            const updated = categoriesList.filter((c) => c.id !== id);
-            await saveCategories(updated);
+    const deletionPending = useRef(false);
+    const [deletingCategories, setDeletingCategories] = useState(false);
+    const handleDeleteCategories = async (ids: string[]) => {
+        if (!canManage || !ids.length || deletionPending.current) return false;
+        deletionPending.current = true;
+        setDeletingCategories(true);
+        try {
+            const message = ids.length === 1
+                ? appUiText('Are you sure you want to remove this asset category?')
+                : appUiText('Remove {{value0}} selected asset categories?', { value0: ids.length });
+            if (!await confirmAction(message)) return false;
+            const selected = new Set(ids);
+            return await saveCategories(categoriesList.filter((category) => !selected.has(category.id)));
+        } finally {
+            deletionPending.current = false;
+            setDeletingCategories(false);
         }
     };
 
@@ -146,21 +156,19 @@ export function useAssetCategories({ assets, categoriesList, onSaveCategories, c
         categoriesList,
         saveCategories,
         handleCreateOrUpdateCategory,
-        handleDeleteCategory,
+        handleDeleteCategories,
+        deletingCategories,
         searchQuery,
         setSearchQuery,
         featureFilter,
         setFeatureFilter,
         statusFilter,
         setStatusFilter,
-        activeMenuId,
-        setActiveMenuId,
-        showCategoryDropdown,
-        setShowCategoryDropdown,
         showCategoryModal,
         setShowCategoryModal,
         editingCategory,
         setEditingCategory,
         filteredCards,
+        categoryCardsWithMetrics,
     };
 }

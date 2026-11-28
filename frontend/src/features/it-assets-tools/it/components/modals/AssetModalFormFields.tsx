@@ -417,7 +417,7 @@ export function AssetModalFormFields({
                 )}
             </section>
             <section aria-labelledby="asset-condition-heading">
-                <h3 id="asset-condition-heading">{$ui('Condition & Remark')}</h3>
+                <h3 id="asset-condition-heading">{$ui(inventory ? 'Condition & Accessory' : 'Condition & Remark')}</h3>
                 <div className="asset-inventory-grid asset-inventory-halves">
                     {field(
                         'asset-condition',
@@ -444,8 +444,25 @@ export function AssetModalFormFields({
                         inventory,
                     )}
                     {field(
+                        'asset-status',
+                        'Status',
+                        <AssetSelect
+                            id="asset-status"
+                            value={form.status}
+                            disabled={!inventory || !!form.employee_id}
+                            onChange={(event) => set('status', event.target.value)}
+                        >
+                            {!!form.employee_id && <option value="active">{$ui('Assigned')}</option>}
+                            <option value="inventory">{$ui('In Stock / Ready')}</option>
+                            <option value="maintenance">{$ui('Under Repair')}</option>
+                            <option value="retired">{$ui('Retired / Decommissioned')}</option>
+                        </AssetSelect>,
+                    )}
+                </div>
+                <div className="mt-3.5">
+                    {field(
                         'asset-description',
-                        'Remark',
+                        inventory ? 'Accessory' : 'Remark',
                         <textarea
                             id="asset-description"
                             disabled={repair}

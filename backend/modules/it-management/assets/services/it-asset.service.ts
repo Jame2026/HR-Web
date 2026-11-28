@@ -53,7 +53,7 @@ export class ItAssetService {
             branchId,
         );
     }
-    async listMyReturns(employeeId?: string) {
+    async listMyReturns(employeeId?: string, includeBusinessUnit = false) {
         if (!employeeId) return [];
         const events = await prisma.audit_logs.findMany({
             where: {
@@ -92,6 +92,7 @@ export class ItAssetService {
                 return {
                     id: event.id,
                     asset_id: event.entity_id,
+                    ...(includeBusinessUnit ? { branch_id: event.branch_id } : {}),
                     name: text('asset_name') || 'Asset',
                     asset_tag: text('asset_tag'),
                     category: text('asset_category'),

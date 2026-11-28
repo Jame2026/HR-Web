@@ -1,3 +1,4 @@
+import { useAssetDetail } from "@/features/it-assets-tools/it/hooks/useAssetDetail";
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { useState, useMemo } from "react";
 import { useParams, Link } from "react-router-dom";
@@ -28,7 +29,9 @@ const TAB_ORDER: OverviewTabKey[] = [
 export default function EmployeeProfile() {
   const $ui = useAppUiText();
   const { id } = useParams<{ id: string }>();
-  const [activeTab, setActiveTab] = useState<OverviewTabKey>("personal");
+  const assetDetail = useAssetDetail("employee-asset");
+  const [selectedTab, setActiveTab] = useState<OverviewTabKey>(assetDetail.id ? "assets" : "personal");
+  const activeTab = assetDetail.id ? "assets" : selectedTab;
   const [slideDirection, setSlideDirection] = useState<"next" | "prev">("next");
   const [showManagerModal, setShowManagerModal] = useState(false);
 
@@ -37,6 +40,7 @@ export default function EmployeeProfile() {
     const prevIdx = TAB_ORDER.indexOf(activeTab);
     const nextIdx = TAB_ORDER.indexOf(newTab);
     setSlideDirection(nextIdx >= prevIdx ? "next" : "prev");
+    if (assetDetail.id) assetDetail.close();
     setActiveTab(newTab);
   };
 

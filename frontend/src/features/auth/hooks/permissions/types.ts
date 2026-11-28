@@ -2,6 +2,7 @@ export interface UserRole {
   id: number;
   name: string;
   category?: string | null;
+  branch_id?: string | null;
   description: string;
   color: string;
   is_admin: boolean;

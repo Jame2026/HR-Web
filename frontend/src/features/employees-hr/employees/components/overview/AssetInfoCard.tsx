@@ -1,40 +1,30 @@
+import { useAssetDetail } from "@/features/it-assets-tools/it/hooks/useAssetDetail";
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
-import React, { useEffect, useState, useMemo } from "react";
+import React, { useEffect, useState } from "react";
 import { api } from "@/shared/lib/apiClient";
+import { AssetDetails, type AssetDetailsRecord } from "@/features/it-assets-tools/it/components/assets/AssetDetails";
+import { formatAssetDate } from "@/features/it-assets-tools/it/assetDates";
+import { formatKhmerFullName } from "@/shared/lib/employeeName";
+import "@/features/it-assets-tools/it/asset-ui.css";
 import type { Employee } from "../../types";
 import { EmployeeMovementAttachmentSection } from "./movements/EmployeeMovementAttachmentSection";
 
-interface DBAssetRecord {
-  id: string;
-  name: string;
-  asset_tag: string;
-  type?: string;
-  serial_number?: string;
-  status: string;
-  created_at?: string;
-  assigned_date?: string;
-  remark?: string;
-}
+type EmployeeAssetRecord = AssetDetailsRecord & {
+  management?: boolean;
+};
 
 interface AssetInfoCardProps {
   employee: Employee;
   onCountLoaded?: (count: number) => void;
 }
 
-interface DisplayAssetItem {
-  id: string;
-  assetName: string;
-  assignedDate: string;
-  remark: string;
-  status: string;
-}
-
 export const AssetInfoCard: React.FC<AssetInfoCardProps> = ({ employee, onCountLoaded }) => {
   const $ui = useAppUiText();
-  const [dbAssets, setDbAssets] = useState<DBAssetRecord[]>([]);
+  const [dbAssets, setDbAssets] = useState<EmployeeAssetRecord[]>([]);
   const [loading, setLoading] = useState(true);
 
-  // 2. Fetch IT assets from database
+  const { id: selectedId, open: openDetail, close: closeDetail } = useAssetDetail("employee-asset");
+  const [loadError, setLoadError] = useState(false);
   useEffect(() => {
     if (!employee?.id) {
       setLoading(false);
@@ -42,16 +32,18 @@ export const AssetInfoCard: React.FC<AssetInfoCardProps> = ({ employee, onCountL
     }
     let isCancelled = false;
     setDbAssets([]);
+    setLoadError(false);
 
     const fetchAssets = async () => {
       setLoading(true);
       try {
-        const data = await api.get<DBAssetRecord[]>(`/employees/${encodeURIComponent(employee.id)}/assets`);
+        const data = await api.get<EmployeeAssetRecord[]>(`/employees/${encodeURIComponent(employee.id)}/assets`);
 
         if (isCancelled) return;
         setDbAssets(data);
       } catch (err) {
-        console.warn("Could not load assigned assets:", err);
+        if (!isCancelled) setLoadError(true);
+        console.warn("Could not load employee assets:", err);
       } finally {
         if (!isCancelled) {
           setLoading(false);
@@ -66,71 +58,94 @@ export const AssetInfoCard: React.FC<AssetInfoCardProps> = ({ employee, onCountL
     };
   }, [employee.id]);
 
-  // Current ownership comes from inventory; joining bookings remain historical records.
-  const assetList: DisplayAssetItem[] = useMemo(() => dbAssets.map(asset => ({
-    id: asset.id,
-    assetName: `${asset.name}${asset.asset_tag ? ` (${asset.asset_tag})` : ""}`,
-    assignedDate: asset.assigned_date || "",
-    remark: asset.remark || "",
-    status: asset.status === "active" ? "Assigned" : asset.status,
-  })), [dbAssets]);
-
+  const selectedAsset = dbAssets.find((asset) => asset.id === selectedId);
+  const assignedCount = dbAssets.filter((asset) => !asset.return_record).length;
   useEffect(() => {
-    onCountLoaded?.(assetList.length);
-  }, [assetList.length, onCountLoaded]);
+    onCountLoaded?.(assignedCount);
+  }, [assignedCount, onCountLoaded]);
+
+  if (selectedAsset) return (
+    <AssetDetails
+      asset={selectedAsset}
+      personal={!selectedAsset.management}
+      employee={{
+        name: formatKhmerFullName(employee),
+        code: employee.employee_code,
+        position: employee.position,
+        department: employee.department,
+      }}
+      onClose={closeDetail}
+    />
+  );
 
   return (
     <div className="bg-white border border-border rounded-sm sm:rounded-md p-5 sm:p-6 shadow-xs">
       <h3 className="text-[13px] font-bold text-sky-600 dark:text-sky-400 uppercase tracking-wider mb-4">{$ui("ASSET INFO")}</h3>
 
       <div className="overflow-x-auto border border-border rounded-xs">
-        <table className="w-full text-left text-[13px] border-collapse">
+        <table className="w-full min-w-[980px] text-left text-[13px] border-collapse">
           <thead>
-            <tr className="bg-white border-b border-border text-foreground font-semibold">
+            <tr className="bg-muted border-b border-border text-foreground font-semibold">
               <th className="py-2.5 px-3 border-r border-border w-16">{$ui("No.")}</th>
-              <th className="py-2.5 px-3 border-r border-border">{$ui("Asset")}</th>
-              <th className="py-2.5 px-3 border-r border-border w-44">{$ui("Assigned Date")}</th>
-              <th className="py-2.5 px-3 border-r border-border">{$ui("Remark")}</th>
-              <th className="py-2.5 px-3 w-32">{$ui("Status")}</th>
+              <th scope="col" className="py-2.5 px-3">{$ui("Asset Name")}</th>
+              <th scope="col" className="whitespace-nowrap py-2.5 px-3">{$ui("Asset Return")}</th>
+              {["Business Unit (BU)", "Use For", "Serial Number", "Asset Cost", "Location", "Condition"].map((label) => (
+                <th key={label} scope="col" className="whitespace-nowrap py-2.5 px-3">{$ui(label)}</th>
+              ))}
+              <th className="py-2.5 px-3 w-32">{$ui("Actions")}</th>
             </tr>
           </thead>
           <tbody>
             {loading ? (
               <tr>
-                <td colSpan={5} className="py-6 text-center text-muted-foreground">
+                <td colSpan={10} className="py-6 text-center text-muted-foreground">
                   <div className="inline-flex items-center gap-2">
                     <span className="w-4 h-4 border-2 border-sky-500 border-t-transparent rounded-full animate-spin" />
                     <span>{$ui("Loading assets...")}</span>
                   </div>
                 </td>
               </tr>
-            ) : assetList.length === 0 ? (
+            ) : loadError || dbAssets.length === 0 ? (
               <tr>
                 <td
-                  colSpan={5}
+                  colSpan={10}
                   className="py-5 text-center font-bold text-foreground text-[13px] tracking-tight"
-                >{$ui("No records found")}</td>
+                >{$ui(loadError ? "Failed to load assets" : "No records found")}</td>
               </tr>
             ) : (
-              assetList.map((item, idx) => (
+              dbAssets.map((item, idx) => (
                 <tr
-                  key={item.id || idx}
+                  key={item.id}
                   className="border-b last:border-b-0 border-border hover:bg-accent text-foreground"
                 >
                   <td className="py-2 px-3 border-r border-border">
                     {idx + 1}
                   </td>
                   <td className="py-2 px-3 border-r border-border text-foreground font-medium">
-                    {item.assetName}
+                    {item.name}
+                    {item.asset_tag && <span className="mt-1 block text-xs text-muted-foreground">{item.asset_tag}</span>}
                   </td>
                   <td className="py-2 px-3 border-r border-border">
-                    {item.assignedDate || ""}
+                    {formatAssetDate(item.return_record?.returned_at)}
                   </td>
-                  <td className="py-2 px-3 border-r border-border">
-                    {item.remark || ""}
+                  <td className="px-3 py-2">{item.branches?.name || "—"}</td>
+                  <td className="px-3 py-2">{item.use_for || "—"}</td>
+                  <td className="whitespace-nowrap px-3 py-2">{item.serial_number || "—"}</td>
+                  <td className="whitespace-nowrap px-3 py-2 tabular-nums">
+                    {item.management && item.price != null
+                      ? `${item.price_currency || "USD"} ${Number(item.price).toFixed(2)}`
+                      : "—"}
                   </td>
+                  <td className="px-3 py-2">{item.site || "—"}</td>
+                  <td className="px-3 py-2">{item.condition || "—"}</td>
                   <td className="py-2 px-3">
-                    {item.status}
+                    <button
+                      type="button"
+                      onClick={() => openDetail(item.id)}
+                      className="whitespace-nowrap rounded-md border border-input px-3 py-1.5 text-xs font-medium hover:bg-muted"
+                    >
+                      {$ui("View Details")}
+                    </button>
                   </td>
                 </tr>
               ))
@@ -139,7 +154,7 @@ export const AssetInfoCard: React.FC<AssetInfoCardProps> = ({ employee, onCountL
         </table>
       </div>
 
-      {/* 2. Attachment Info */}
+      {/* Attachment Info */}
       <EmployeeMovementAttachmentSection employee={employee} categoryKey="asset" />
     </div>
   );
