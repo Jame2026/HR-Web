@@ -722,6 +722,17 @@ div:has(> .app-content :is([data-asset-editor], [data-asset-detail])),
 .asset-editor-header {
     min-height: var(--asset-editor-header-height);
 }
+[data-asset-detail] .asset-detail-title {
+    @apply text-lg font-normal tracking-tight text-foreground;
+}
+@media (min-width: 640px) {
+    [data-asset-detail] .asset-detail-title {
+        @apply text-xl;
+    }
+}
+[data-asset-detail] .asset-detail-section-title {
+    @apply text-[13px] font-bold tracking-wider;
+}
 .asset-editor-layout {
     display: grid;
     min-width: 0;

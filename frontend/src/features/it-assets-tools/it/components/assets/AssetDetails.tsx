@@ -104,7 +104,7 @@ export function AssetDetails({ asset, onClose, personal = false, employee }: {
     return (
         <AssetDetailPage title={`${$ui('View Details')} · ${model}`} onBack={onClose} summary={summary}>
             <section className="space-y-3">
-                <h2 className="text-[13px] font-bold uppercase tracking-wider text-primary">{$ui('Asset Information')}</h2>
+                <h2 className="asset-detail-section-title uppercase text-primary">{$ui('Asset Information')}</h2>
                 <dl className="space-y-2">
                     {fields.filter(([label]) => (!personal || !managementFields.includes(label)) && (!employee || label !== 'Assigned To')).map(([label, value]) => (
                         <div key={label} className="grid min-w-0 gap-x-5 gap-y-0.5 text-[13px] sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">

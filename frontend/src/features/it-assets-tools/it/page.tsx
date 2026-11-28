@@ -284,7 +284,7 @@ export default function ITManagement() {
     const isInventoryView = registerList;
     if (isInventoryView && it.canManage && detailAsset) {
         return (
-            <div data-asset-ui="" className="w-full space-y-4 p-4 sm:p-5 lg:p-6">
+            <div data-asset-ui="" className="flex w-full flex-col gap-2 px-4 pb-4 pt-2 sm:px-5 sm:pb-5 lg:px-6 lg:pb-6">
                 {assetNavigation}
                 <div key={detailAsset.id} className="asset-page-enter">
                     <AssetDetails asset={detailAsset} onClose={inventoryDetail.close} />

@@ -62,7 +62,7 @@ export default function EmployeeAssetsPage() {
 
     if (loading) return <PageLoadingSkeleton />;
     if (selectedAsset) return (
-        <div data-asset-ui="" className="w-full p-4 sm:p-5 lg:p-6">
+        <div data-asset-ui="" className="w-full px-4 pb-4 pt-2 sm:px-5 sm:pb-5 lg:px-6 lg:pb-6">
             <AssetDetails asset={selectedAsset} personal onClose={closeDetail} />
         </div>
     );
