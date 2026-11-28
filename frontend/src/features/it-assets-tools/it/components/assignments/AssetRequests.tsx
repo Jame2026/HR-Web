@@ -22,8 +22,7 @@ export function AssetRequests({
     assets = [],
     branches = [],
     accessScope,
-    initialAction,
-    onActionClosed,
+    onRequestRepair,
     showCreateActions = true,
 }: {
     branchId?: string | null;
@@ -34,8 +33,7 @@ export function AssetRequests({
     branches?: Branch[];
     accessScope?: ITAssetAccessScope;
     showCreateActions?: boolean;
-    initialAction?: { kind: 'purchase' | 'repair'; assetId?: string } | null;
-    onActionClosed?: () => void;
+    onRequestRepair?: () => void;
 }) {
     const $ui = useUiText();
     const [rows, setRows] = useState<AssetWorkflowRequest[]>([]),
@@ -43,14 +41,9 @@ export function AssetRequests({
         [error, setError] = useState('');
     const [revision, setRevision] = useState(0),
         [filter, setFilter] = useState('all');
-    const [create, setCreate] = useState<{ kind: 'purchase' | 'repair'; assetId?: string } | null>(
-        initialAction || null,
-    );
+    const [purchaseOpen, setPurchaseOpen] = useState(false);
     const [decision, setDecision] = useState<{ row: AssetWorkflowRequest; action: AssetRequestAction } | null>(null);
     const { id: detailId, open: openDetail, close: closeDetail } = useAssetDetail("request");
-    useEffect(() => {
-        if (initialAction) setCreate(initialAction);
-    }, [initialAction]);
     const url = management
         ? `/it/assets/requests?scope=management&branchId=${encodeURIComponent(branchId || '')}`
         : '/it/assets/requests?scope=approvals';
@@ -81,10 +74,6 @@ export function AssetRequests({
         setRevision((value) => value + 1);
         await onChanged?.();
     };
-    const closeCreate = () => {
-        setCreate(null);
-        onActionClosed?.();
-    };
     const requestRows = kind ? rows.filter((row) => row.kind === kind) : rows;
     const detail = requestRows.find((row) => row.id === detailId);
     const visible = requestRows.filter((row) => filter === 'all' || row.status === filter);
@@ -104,8 +93,8 @@ export function AssetRequests({
                     {kind && (
                         <div className="flex flex-wrap items-center justify-between gap-3">
                             <h1 className="asset-directory-heading">{$ui(pageTitle)}</h1>
-                            {management && branchId && showCreateActions && (
-                                <button type="button" onClick={() => setCreate({ kind })}
+                            {management && branchId && showCreateActions && (kind !== 'repair' || onRequestRepair) && (
+                                <button type="button" onClick={kind === 'repair' ? onRequestRepair : () => setPurchaseOpen(true)}
                                     className="asset-directory-create bg-primary text-primary-foreground">
                                     <i className="ri-add-line" aria-hidden="true" />
                                     {$ui(createLabel)}
@@ -126,14 +115,14 @@ export function AssetRequests({
                                     <>
                                         <button
                                             type="button"
-                                            onClick={() => setCreate({ kind: 'purchase' })}
+                                            onClick={() => setPurchaseOpen(true)}
                                             className="rounded bg-primary px-3 py-2 text-sm text-white"
                                         >
                                             {$ui('Request Purchase')}
                                         </button>
                                         <button
                                             type="button"
-                                            onClick={() => setCreate({ kind: 'repair' })}
+                                            onClick={onRequestRepair}
                                             className="rounded border border-input px-3 py-2 text-sm"
                                         >
                                             {$ui('Request Repair')}
@@ -293,16 +282,15 @@ export function AssetRequests({
                     </section>
                 </>}
             </div>
-            {management && branchId && create && (
+            {management && branchId && purchaseOpen && (
                 <AssetWorkflowForm
-                    key={`${branchId}-${create.kind}-${create.assetId || ''}`}
+                    key={branchId}
                     branchId={branchId}
                     assets={assets}
                     branches={branches}
                     accessScope={accessScope}
-                    kind={create.kind}
-                    assetId={create.assetId}
-                    onClose={closeCreate}
+                    kind="purchase"
+                    onClose={() => setPurchaseOpen(false)}
                     onSaved={refresh}
                 />
             )}

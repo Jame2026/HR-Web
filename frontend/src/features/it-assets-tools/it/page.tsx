@@ -72,9 +72,26 @@ export default function ITManagement() {
             return next;
         });
     };
+    const openRepairForm = (assetId?: string) => {
+        setParams((current) => {
+            const next = new URLSearchParams(current);
+            next.set("form", "repair");
+            next.delete("detail");
+            if (assetId) next.set("assetId", assetId);
+            else next.delete("assetId");
+            return next;
+        });
+    };
+    const closeRepairForm = () => {
+        setParams((current) => {
+            const next = new URLSearchParams(current);
+            next.delete("form");
+            next.delete("assetId");
+            return next;
+        }, { replace: true });
+    };
     const [selectedAssetIds, setSelectedAssetIds] = useState<string[]>([]);
     const [importOpen, setImportOpen] = useState(false);
-    const [repairAssetId, setRepairAssetId] = useState<string | null>(null);
     const [deleteTarget, setDeleteTarget] = useState<{ assets: ITAsset[]; branchId: string | null | undefined } | null>(
         null,
     );
@@ -82,7 +99,6 @@ export default function ITManagement() {
         setDeleteTarget(null);
         setSelectedAssetIds([]);
         setImportOpen(false);
-        setRepairAssetId(null);
     }, [it.targetBranch]);
 
     const activeBranch = it.branches.find((b) => b.id === (it.targetBranch || it.userBranchId));
@@ -244,6 +260,23 @@ export default function ITManagement() {
                     onSubmit={it.editingAsset ? it.handleSaveAssetEdit : it.handleCreateAsset}
                 />
             </div>
+        );
+    }
+
+    if (it.canManage && it.targetBranch && (registerList || requestKind === "repair" || it.tab === "requests") && params.get("form") === "repair") {
+        const assetId = params.get("assetId") || undefined;
+        return (
+            <AssetWorkflowForm
+                key={`${it.targetBranch}-repair-${assetId || ""}`}
+                branchId={it.targetBranch}
+                assets={it.assets}
+                branches={it.branches}
+                accessScope={it.accessScope}
+                kind="repair"
+                assetId={assetId}
+                onClose={closeRepairForm}
+                onSaved={requestChanged}
+            />
         );
     }
 
@@ -412,9 +445,7 @@ export default function ITManagement() {
                             }}
                             onViewAsset={inventoryDetail.open}
                             onEditAsset={it.openEditAsset}
-                            onRequestRepair={(asset) => {
-                                setRepairAssetId(asset.id);
-                            }}
+                            onRequestRepair={(asset) => openRepairForm(asset.id)}
                             onDeleteAsset={(asset) => {
                                 if (it.canManage) setDeleteTarget({ assets: [asset], branchId: it.targetBranch });
                             }}
@@ -437,6 +468,7 @@ export default function ITManagement() {
                         branches={it.branches}
                         accessScope={it.accessScope}
                         onChanged={requestChanged}
+                        onRequestRepair={openRepairForm}
                         showCreateActions={!!requestKind && it.canManage}
                     />
                 )}
@@ -493,19 +525,6 @@ export default function ITManagement() {
                 {it.tab === "security" && <SecurityTabContent />}
             </div>
 
-            {it.canManage && it.targetBranch && it.tab === "assets" && !requestKind && repairAssetId && (
-                <AssetWorkflowForm
-                    key={`${it.targetBranch}-repair-${repairAssetId}`}
-                    branchId={it.targetBranch}
-                    assets={it.assets}
-                    branches={it.branches}
-                    accessScope={it.accessScope}
-                    kind="repair"
-                    assetId={repairAssetId}
-                    onClose={() => setRepairAssetId(null)}
-                    onSaved={requestChanged}
-                />
-            )}
             <TicketDetailDrawer
                 selectedTicket={it.selectedTicket}
                 onClose={() => it.setSelectedTicket(null)}

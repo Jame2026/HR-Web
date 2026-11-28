@@ -25,7 +25,7 @@ export function AssetModalAdditionalFields({
     mode?: 'inventory' | 'purchase' | 'repair';
 }) {
     const $ui = useUiText();
-    const attachment = (
+    const attachment = mode !== 'repair' ? (
         <AssetPhotoSubsection
             photoUrl={assetForm.photo_url}
             photoName={assetForm.attachments?.find((attachment) => attachment.url === assetForm.photo_url)?.name}
@@ -33,7 +33,7 @@ export function AssetModalAdditionalFields({
             onSelect={handlePhotoSelect}
             onRemove={handleRemovePhoto}
         />
-    );
+    ) : null;
     if (mode === 'inventory' && !editingAsset) return attachment;
 
     return (

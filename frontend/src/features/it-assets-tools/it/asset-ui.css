@@ -1,21 +1,21 @@
 /* Readable styling is limited to asset screens and their portalled dialogs. */
 /* Theme colors inherit from the main system, including portalled dialogs. */
-[data-asset-dialog] .request-attachments {
+:is([data-asset-dialog], [data-asset-editor]) .request-attachments {
     padding-top: 8px;
 }
-[data-asset-dialog] .request-attachments-heading {
+:is([data-asset-dialog], [data-asset-editor]) .request-attachments-heading {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 12px;
     margin-bottom: 9px;
 }
-[data-asset-dialog] .request-attachments-heading h4 {
+:is([data-asset-dialog], [data-asset-editor]) .request-attachments-heading h4 {
     margin: 0;
     font-size: 13px;
     font-weight: 500;
 }
-[data-asset-dialog] .request-attachments-count {
+:is([data-asset-dialog], [data-asset-editor]) .request-attachments-count {
     padding: 2px 8px;
     border-radius: 4px;
     background: hsl(var(--muted));
@@ -23,7 +23,7 @@
     font-size: 11px;
     font-variant-numeric: tabular-nums;
 }
-[data-asset-dialog] .request-attachments-picker {
+:is([data-asset-dialog], [data-asset-editor]) .request-attachments-picker {
     display: flex;
     align-items: center;
     gap: 14px;
@@ -37,15 +37,15 @@
         border-color 0.15s,
         background-color 0.15s;
 }
-[data-asset-dialog] .request-attachments-picker:hover:enabled {
+:is([data-asset-dialog], [data-asset-editor]) .request-attachments-picker:hover:enabled {
     border-color: hsl(var(--primary) / 0.7);
     background: hsl(var(--primary) / 0.06);
 }
-[data-asset-dialog] .request-attachments-picker:disabled {
+:is([data-asset-dialog], [data-asset-editor]) .request-attachments-picker:disabled {
     cursor: not-allowed;
     opacity: 0.65;
 }
-[data-asset-dialog] .request-attachments-icon {
+:is([data-asset-dialog], [data-asset-editor]) .request-attachments-icon {
     display: grid;
     place-items: center;
     width: 42px;
@@ -57,24 +57,24 @@
     color: hsl(var(--primary));
     font-size: 23px;
 }
-[data-asset-dialog] .request-attachments-copy {
+:is([data-asset-dialog], [data-asset-editor]) .request-attachments-copy {
     display: flex;
     flex: 1;
     min-width: 0;
     flex-direction: column;
     gap: 4px;
 }
-[data-asset-dialog] .request-attachments-copy strong {
+:is([data-asset-dialog], [data-asset-editor]) .request-attachments-copy strong {
     color: hsl(var(--foreground));
     font-size: 13px;
     font-weight: 500;
 }
-[data-asset-dialog] .request-attachments-copy > span {
+:is([data-asset-dialog], [data-asset-editor]) .request-attachments-copy > span {
     color: hsl(var(--muted-foreground));
     font-size: 12px;
     line-height: 1.6;
 }
-[data-asset-dialog] .request-attachments-browse {
+:is([data-asset-dialog], [data-asset-editor]) .request-attachments-browse {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -88,7 +88,7 @@
     font-size: 12px;
     font-weight: 500;
 }
-[data-asset-dialog] .request-attachments-progress {
+:is([data-asset-dialog], [data-asset-editor]) .request-attachments-progress {
     display: flex;
     align-items: center;
     gap: 12px;
@@ -96,7 +96,7 @@
     color: hsl(var(--muted-foreground));
     font-size: 12px;
 }
-[data-asset-dialog] .request-attachments-progress progress {
+:is([data-asset-dialog], [data-asset-editor]) .request-attachments-progress progress {
     flex: 1;
     min-width: 0;
     height: 5px;
@@ -106,23 +106,23 @@
     accent-color: hsl(var(--primary));
     background: hsl(var(--muted));
 }
-[data-asset-dialog] .request-attachments-progress progress::-webkit-progress-bar {
+:is([data-asset-dialog], [data-asset-editor]) .request-attachments-progress progress::-webkit-progress-bar {
     background: hsl(var(--muted));
 }
-[data-asset-dialog] .request-attachments-progress progress::-webkit-progress-value {
+:is([data-asset-dialog], [data-asset-editor]) .request-attachments-progress progress::-webkit-progress-value {
     background: hsl(var(--primary));
 }
-[data-asset-dialog] .request-attachments-progress progress::-moz-progress-bar {
+:is([data-asset-dialog], [data-asset-editor]) .request-attachments-progress progress::-moz-progress-bar {
     background: hsl(var(--primary));
 }
-[data-asset-dialog] .request-attachments-list {
+:is([data-asset-dialog], [data-asset-editor]) .request-attachments-list {
     display: grid;
     gap: 7px;
     margin: 10px 0 0;
     padding: 0;
     list-style: none;
 }
-[data-asset-dialog] .request-attachments-list li {
+:is([data-asset-dialog], [data-asset-editor]) .request-attachments-list li {
     display: flex;
     align-items: center;
     gap: 10px;
@@ -131,11 +131,11 @@
     border: 1px solid hsl(var(--border));
     border-radius: 6px;
 }
-[data-asset-dialog] .request-attachments-file-icon {
+:is([data-asset-dialog], [data-asset-editor]) .request-attachments-file-icon {
     color: hsl(var(--muted-foreground));
     font-size: 20px;
 }
-[data-asset-dialog] .request-attachments-list a {
+:is([data-asset-dialog], [data-asset-editor]) .request-attachments-list a {
     display: flex;
     align-items: center;
     gap: 8px;
@@ -145,15 +145,15 @@
     color: hsl(var(--foreground));
     font-size: 12px;
 }
-[data-asset-dialog] .request-attachments-list a:hover {
+:is([data-asset-dialog], [data-asset-editor]) .request-attachments-list a:hover {
     color: hsl(var(--primary));
     text-decoration: underline;
 }
-[data-asset-dialog] .request-attachments-list a i {
+:is([data-asset-dialog], [data-asset-editor]) .request-attachments-list a i {
     flex-shrink: 0;
     color: hsl(var(--muted-foreground));
 }
-[data-asset-dialog] .request-attachments-list button {
+:is([data-asset-dialog], [data-asset-editor]) .request-attachments-list button {
     display: grid;
     place-items: center;
     flex-shrink: 0;
@@ -162,17 +162,17 @@
     border-radius: 4px;
     color: hsl(var(--muted-foreground));
 }
-[data-asset-dialog] .request-attachments-list button:hover:enabled {
+:is([data-asset-dialog], [data-asset-editor]) .request-attachments-list button:hover:enabled {
     background: hsl(var(--destructive) / 0.08);
     color: hsl(var(--destructive));
 }
 @media (max-width: 540px) {
-    [data-asset-dialog] .request-attachments-picker {
+    :is([data-asset-dialog], [data-asset-editor]) .request-attachments-picker {
         flex-wrap: wrap;
         gap: 10px;
         padding: 14px;
     }
-    [data-asset-dialog] .request-attachments-browse {
+    :is([data-asset-dialog], [data-asset-editor]) .request-attachments-browse {
         width: 100%;
     }
 }

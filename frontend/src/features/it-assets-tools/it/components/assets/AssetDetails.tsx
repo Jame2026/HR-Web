@@ -25,21 +25,24 @@ export type AssetDetailsRecord = Pick<ITAsset, 'id' | 'name' | 'status'> &
         } | null;
     };
 
-export function AssetDetails({ asset: storedAsset, onClose, personal = false, employee }: {
+export function AssetDetails({ asset, onClose, personal = false, employee }: {
     asset: AssetDetailsRecord; onClose: () => void; personal?: boolean;
     employee?: { name: string; code?: string | null; position?: string | null; department?: string | null };
 }) {
     const $ui = useUiText();
-    const photoUrl = useStorageImage(storedAsset.photo_url);
-    const asset = { ...storedAsset, photo_url: photoUrl };
+    const photoUrl = useStorageImage(asset.photo_url);
     const model = asset.branch_model?.trim() || asset.name;
-    const fields = [
+    const summaryFields = [
         ['Asset Model', model],
+        ['Asset Name', asset.name],
+        ['Business Unit (BU)', asset.branches?.name],
+        ['Serial Number', asset.serial_number],
+        ['Condition', asset.condition ? $ui(asset.condition) : null],
+    ];
+    const fields = [
         ['Category', asset.category],
         ['Type', asset.type],
         ['Asset Tag ID', asset.asset_tag],
-        ['Serial Number', asset.serial_number],
-        ['Business Unit (BU)', asset.branches?.name],
         ['Department', asset.employees?.department],
         ['Division', asset.employees?.division],
         ['Physical Location / Branch', asset.site],
@@ -48,7 +51,6 @@ export function AssetDetails({ asset: storedAsset, onClose, personal = false, em
             asset.employees ? `${asset.employees.last_name} ${asset.employees.first_name}` : $ui(personal ? 'You' : 'Unassigned'),
         ],
         ['Status', $ui(asset.return_record ? 'Returned' : ASSET_STATUS_CONFIG[asset.status]?.label || asset.status)],
-        ['Condition', asset.condition],
         ['Use For', asset.use_for],
         ['Brand', asset.brand],
         ['Vendor / Supplier', asset.vendor_supplier],
@@ -79,23 +81,39 @@ export function AssetDetails({ asset: storedAsset, onClose, personal = false, em
         ['Returned By', asset.return_record?.returned_by],
         ['Remark', asset.return_record?.remark],
     ];
-    return (
-        <AssetDetailPage title={`${$ui('View Details')} · ${model}`} onBack={onClose}>
-            {asset.photo_url && (
-                <img
-                    src={asset.photo_url}
-                    alt={model}
-                    className="h-32 w-32 rounded-lg border border-border object-cover"
-                />
-            )}
-            <dl className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
-                {fields.filter(([label]) => (!personal || !managementFields.includes(label)) && (!employee || label !== 'Assigned To')).map(([label, value]) => (
-                    <div key={label} className="min-w-0">
+    const summary = (
+        <aside aria-label={$ui('Asset Summary')} className="w-full max-w-xs flex-none rounded-xl border border-border bg-card p-6 lg:w-64 xl:w-80">
+            <div className="mx-auto grid size-40 max-w-full place-items-center overflow-hidden rounded-full border border-border bg-muted">
+                {photoUrl ? (
+                    <img src={photoUrl} alt={model} className="size-full object-cover" />
+                ) : (
+                    <i className="ri-image-line text-4xl text-muted-foreground" aria-hidden="true" />
+                )}
+            </div>
+            <dl className="mt-4 space-y-3 text-center">
+                {summaryFields.map(([label, value]) => (
+                    <div key={label}>
                         <dt className="text-xs text-muted-foreground">{$ui(label)}</dt>
-                        <dd className="mt-1 whitespace-pre-wrap break-words text-sm">{value || '—'}</dd>
+                        <dd className="mt-0.5 break-words text-sm font-medium">{value || '—'}</dd>
                     </div>
                 ))}
             </dl>
+        </aside>
+    );
+
+    return (
+        <AssetDetailPage title={`${$ui('View Details')} · ${model}`} onBack={onClose} summary={summary}>
+            <section className="space-y-3">
+                <h2 className="text-[13px] font-bold uppercase tracking-wider text-primary">{$ui('Asset Information')}</h2>
+                <dl className="space-y-2">
+                    {fields.filter(([label]) => (!personal || !managementFields.includes(label)) && (!employee || label !== 'Assigned To')).map(([label, value]) => (
+                        <div key={label} className="grid min-w-0 gap-x-5 gap-y-0.5 text-[13px] sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+                            <dt className="text-muted-foreground">{label && $ui(label)}</dt>
+                            <dd className="min-w-0 whitespace-pre-wrap break-words">{value || '—'}</dd>
+                        </div>
+                    ))}
+                </dl>
+            </section>
             {employee && (
                 <section className="space-y-3 border-t border-border pt-4">
                     <h3 className="text-sm font-medium">{$ui('Employee Info')}</h3>

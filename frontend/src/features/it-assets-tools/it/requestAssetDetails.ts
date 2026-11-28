@@ -6,6 +6,7 @@ export function requestFormForAsset(asset: ITAsset, branchId: string): AssetForm
     return {
         ...INITIAL_ASSET_FORM,
         ...asset,
+        name: asset.branch_model || asset.name,
         branch_id: branchId,
         quantity: 1,
         asset_tag: asset.asset_tag || '',
