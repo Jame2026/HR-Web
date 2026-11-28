@@ -217,11 +217,14 @@ export default function ITManagement() {
         );
 
     const detailAsset = it.assets.find((asset) => asset.id === inventoryDetail.id);
-    if (it.tab === "assets" && !requestKind && it.canManage && detailAsset) {
+    const isInventoryView = it.tab === "assets" && !requestKind;
+    if (isInventoryView && it.canManage && detailAsset) {
         return (
             <div data-asset-ui="" className="w-full space-y-4 p-4 sm:p-5 lg:p-6">
                 {assetNavigation}
-                <AssetDetails asset={detailAsset} onClose={inventoryDetail.close} />
+                <div key={detailAsset.id} className="asset-page-enter">
+                    <AssetDetails asset={detailAsset} onClose={inventoryDetail.close} />
+                </div>
             </div>
         );
     }
@@ -229,7 +232,7 @@ export default function ITManagement() {
     return (
         <div
             data-asset-ui={isAssetModuleTab ? "" : undefined}
-            className={`p-4 sm:p-5 lg:p-6 space-y-4 ${isAssetModuleTab ? "w-full" : "max-w-[1440px] mx-auto"}`}
+            className={`p-4 sm:p-5 lg:p-6 space-y-4 ${isAssetModuleTab ? "w-full" : "max-w-[1440px] mx-auto"}${isInventoryView ? " asset-page-enter" : ""}`}
         >
             {isAssetModuleTab && assetNavigation}
             {!isAssetModuleTab && (
@@ -287,7 +290,7 @@ export default function ITManagement() {
             {/* Slide Presentation Transition Container */}
             <div
                 key={it.tab}
-                className={`w-full ${slideDirection === "next" ? "animate-cover-next" : "animate-cover-prev"}`}
+                className={`w-full ${isInventoryView ? "" : slideDirection === "next" ? "animate-cover-next" : "animate-cover-prev"}`}
             >
                 {(it.tab === "settings" || it.tab === "categories") && (
                     <AssetInventorySettings

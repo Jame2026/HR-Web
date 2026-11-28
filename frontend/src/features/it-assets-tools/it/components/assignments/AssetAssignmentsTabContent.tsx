@@ -173,7 +173,11 @@ export function AssetAssignmentsTabContent({
                 onSave={onSaveBatch}
             />
         );
-    if (detail) return <AssignmentRecordDetail record={detail} onBack={closeDetail} />;
+    if (detail) return (
+        <div key={detail.id} className="asset-page-enter">
+            <AssignmentRecordDetail record={detail} onBack={closeDetail} />
+        </div>
+    );
     const control =
         'inline-flex min-h-9 items-center gap-2 rounded-lg border border-input bg-card px-3 py-1.5 text-xs text-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50';
     const field = 'w-full rounded border border-input bg-white px-3 py-2 text-sm';
@@ -192,7 +196,7 @@ export function AssetAssignmentsTabContent({
         setSearch('');
     };
     return (
-        <div className="min-w-0 w-full space-y-4">
+        <div key="assignment-list" className="asset-page-enter min-w-0 w-full space-y-4">
             {!listTab && <div
                 role="tablist"
                 aria-label={$ui('Assignment and Return')}

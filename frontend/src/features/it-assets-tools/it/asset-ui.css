@@ -431,6 +431,23 @@
         height: 44px;
     }
 }
+@media (prefers-reduced-motion: no-preference) {
+    .asset-page-enter {
+        animation: asset-page-enter 180ms ease-out;
+    }
+
+    @keyframes asset-page-enter {
+        from {
+            opacity: 0;
+            transform: translateY(6px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+}
+
 @media (prefers-reduced-motion: reduce) {
     [data-asset-ui] *,
     [data-asset-dialog] * {
