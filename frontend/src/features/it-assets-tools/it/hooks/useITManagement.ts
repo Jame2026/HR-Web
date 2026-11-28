@@ -10,23 +10,26 @@ import { useStationeryData } from "./useStationeryData";
 
 export function useITManagement() {
     const { user } = useAuth();
-    const { role, isAdmin, isEmployee, loading: permissionsLoading } = usePermissions();
+    const { role, can, isAdmin, isChairperson, isLineManager, isEmployee, loading: permissionsLoading } = usePermissions();
     const actorName = (user?.user_metadata?.display_name as string) || user?.email || "Unknown";
     const actorRole = role?.name || "Unknown";
-    const canManage = !permissionsLoading && !isEmployee && (isAdmin || (!!role && role.name !== "Chairman"));
+    const hasAssetPermission = !permissionsLoading && !isEmployee && (isAdmin || can("assets"));
 
     const [selectedTicket, setSelectedTicket] = useState<ITTicket | null>(null);
 
     // 1. Real-time data
     const data = useITData();
+    const canManage = hasAssetPermission && !isChairperson && !data.isPartnerBranchBlocked && data.accessScope.canManage;
+    const canManageSettings = canManage && !isLineManager && data.accessScope.canManageSettings;
 
     // 2. Filters & metrics
     const filters = useITFilters(data.assets, data.tickets, setSelectedTicket);
 
     // 3. Asset mutations
     const assetMutations = useAssetMutations({
+        assets: data.assets,
         categories: data.categories,
-        canManage: canManage && !data.isPartnerBranchBlocked,
+        canManage,
         actorName,
         actorRole,
         targetBranch: data.targetBranch,
@@ -47,7 +50,7 @@ export function useITManagement() {
 
     // 5. Stationery data & mutations
     const stationery = useStationeryData({
-        canManage: canManage && !data.isPartnerBranchBlocked,
+        canManage,
         actorName,
         actorRole,
         targetBranch: data.targetBranch,
@@ -57,7 +60,8 @@ export function useITManagement() {
         user,
         role,
         isAdmin,
-        canManage: canManage && !data.isPartnerBranchBlocked,
+        canManage,
+        canManageSettings,
         actorName,
         selectedTicket,
         setSelectedTicket,

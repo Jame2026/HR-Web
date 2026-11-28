@@ -3,6 +3,7 @@ import { Prisma } from '@prisma/client';
 import { z } from 'zod';
 import { prisma } from '../../../../config/database.js';
 import { requireAssetManagement } from '../services/it-asset-access.js';
+import { canAccessAssetInOrg } from '../services/asset-org-scope.js';
 import { canAccessRecord } from '../../../../services/module-access-policy.js';
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../../../../utils/http-error.js';
 import { effectiveRecordDate, resolveAssetRecord } from '../services/asset-record-state.js';
@@ -44,6 +45,27 @@ export async function changeAssetRecord(req: Request, res: Response, next: NextF
                 }
                 if ((!branchId && !access.global) || !canAccessRecord(access, { branchId }, { allowOwn: false }))
                     throw new ForbiddenError();
+                if (access.scopedByOrg) {
+                    const scopedAsset = source.entity_id
+                        ? await tx.it_assets.findFirst({
+                              where: { id: source.entity_id, deleted_at: null },
+                              select: {
+                                  employee_id: true,
+                                  employees: {
+                                      select: {
+                                          id: true,
+                                          department: true,
+                                          division: true,
+                                          reports_to: true,
+                                          head_of_department_id: true,
+                                      },
+                                  },
+                              },
+                          })
+                        : null;
+                    if (!scopedAsset || !canAccessAssetInOrg(access.orgScope, scopedAsset, scopedAsset.employees))
+                        throw new ForbiddenError();
+                }
                 const current = await resolveAssetRecord(tx, source);
                 const revision = current.revision;
                 if (current.deleted || revision !== input.data.expected_revision)

@@ -28,33 +28,51 @@ export function useAssetFormOptions(isOpen: boolean, branchId: string, includeBr
     const requestNumber = useRef(0);
     const [options, setOptions] = useState<{
         branchId: string;
+        sharedLoaded: boolean;
         conditions: AssetConditionItem[];
         purposes: AssetConditionItem[];
         brands: AssetConditionItem[];
         sites: AssetWorkSite[];
         loading: boolean;
         error: string | null;
-    }>({ branchId: "", conditions: [], purposes: [], brands: [], sites: [], loading: false, error: null });
+    }>({
+        branchId: "",
+        sharedLoaded: false,
+        conditions: [],
+        purposes: [],
+        brands: [],
+        sites: [],
+        loading: false,
+        error: null,
+    });
 
     const refresh = useCallback(async () => {
         const request = ++requestNumber.current;
-        setOptions({ branchId, conditions: [], purposes: [], brands: [], sites: [], loading: !!branchId, error: null });
-        if (!branchId) return;
+        setOptions((previous) => ({
+            ...previous,
+            branchId,
+            sites: previous.branchId === branchId ? previous.sites : [],
+            loading: true,
+            error: null,
+        }));
         try {
-            const query = new URLSearchParams({ branchId });
+            const sitePromise = branchId
+                ? api.get<AssetWorkSite[]>(`/reference/work-locations?${new URLSearchParams({ branchId })}`)
+                : Promise.resolve<AssetWorkSite[]>([]);
             const [config, sites, purposeConfig, brandConfig] = await Promise.all([
-                api.get<AssetConditionSettings>(`/it/assets/conditions?${query}`),
-                api.get<AssetWorkSite[]>(`/reference/work-locations?${query}`),
-                api.get<AssetPurposeSettings>(`/it/assets/purposes?${query}`),
-                includeBrands ? api.get<AssetBrandSettings>(`/it/assets/brands?${query}`) : null,
+                api.get<AssetConditionSettings>("/it/assets/conditions"),
+                sitePromise,
+                api.get<AssetPurposeSettings>("/it/assets/purposes"),
+                includeBrands ? api.get<AssetBrandSettings>("/it/assets/brands") : Promise.resolve(null),
             ]);
             if (request !== requestNumber.current) return;
             setOptions({
                 branchId,
+                sharedLoaded: true,
                 conditions: config.conditions.filter((item) => item.status === "Active"),
                 purposes: purposeConfig.purposes.filter((item) => item.status === "Active"),
                 brands: brandConfig?.brands.filter((item) => item.status === "Active") ?? [],
-                sites: sites.filter((site) => site.branch_id === branchId),
+                sites: branchId ? sites.filter((site) => site.branch_id === branchId) : [],
                 loading: false,
                 error: null,
             });
@@ -62,6 +80,7 @@ export function useAssetFormOptions(isOpen: boolean, branchId: string, includeBr
             if (request !== requestNumber.current) return;
             setOptions({
                 branchId,
+                sharedLoaded: false,
                 conditions: [],
                 purposes: [],
                 brands: [],
@@ -80,14 +99,14 @@ export function useAssetFormOptions(isOpen: boolean, branchId: string, includeBr
         return cancelPending;
     }, [isOpen, refresh, cancelPending]);
 
-    const current = options.branchId === branchId;
+    const currentBranch = options.branchId === branchId;
     return {
-        conditions: current ? options.conditions : [],
-        purposes: current ? options.purposes : [],
-        brands: current ? options.brands : [],
-        workSites: current ? options.sites : [],
-        loading: !!branchId && (!current || options.loading),
-        error: current ? options.error : null,
+        conditions: options.sharedLoaded ? options.conditions : [],
+        purposes: options.sharedLoaded ? options.purposes : [],
+        brands: options.sharedLoaded ? options.brands : [],
+        workSites: currentBranch ? options.sites : [],
+        loading: options.loading || !options.sharedLoaded || (!!branchId && !currentBranch),
+        error: currentBranch ? options.error : null,
         refresh,
     };
 }

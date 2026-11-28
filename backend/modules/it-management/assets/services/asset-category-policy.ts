@@ -1,6 +1,7 @@
 import type { Prisma } from '@prisma/client';
 import { assetCategoryId } from './asset-category-membership.js';
 import { ValidationError } from '../../../../utils/http-error.js';
+import { readSharedAssetSetting, SHARED_ASSET_SETTING_KEYS } from './shared-asset-settings.js';
 
 export interface AssetCategoryPolicy {
     id: string;
@@ -18,10 +19,17 @@ export interface AssetCategoryPolicy {
 export const categoryFlag = (category: AssetCategoryPolicy, flag: keyof AssetCategoryPolicy, badge: string) =>
     typeof category[flag] === 'boolean' ? (category[flag] as boolean) : !!category.trackingBadges?.includes(badge);
 
-export async function assetCategoriesFor(tx: Prisma.TransactionClient, branchId: string | null) {
-    if (!branchId) return null;
-    const setting = await tx.system_settings.findUnique({ where: { key: `it_asset_categories:${branchId}` } });
-    return setting?.value ? ((JSON.parse(setting.value).categories ?? []) as AssetCategoryPolicy[]) : null;
+export async function assetCategoriesFor(
+    tx: Pick<Prisma.TransactionClient, 'system_settings'>,
+    branchId: string | null = null,
+) {
+    const { items } = await readSharedAssetSetting<AssetCategoryPolicy>(
+        tx,
+        SHARED_ASSET_SETTING_KEYS.categories,
+        'categories',
+        branchId,
+    );
+    return items;
 }
 
 export async function applyAssetCategoryPolicy(

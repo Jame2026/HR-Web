@@ -1,4 +1,5 @@
 import { getAssetAccess } from '../../it-management/assets/services/it-asset-access.js';
+import { canAccessEmployeeInOrg } from '../../it-management/assets/services/asset-org-scope.js';
 import { routeParam } from '../../../utils/route-param.js';
 import { Request, Response, NextFunction } from 'express';
 import { z } from 'zod';
@@ -133,7 +134,7 @@ export class EmployeeController extends BaseController {
       if (!access.global && !access.hasModule) throw new ForbiddenError('Employee management access is required');
       if (query.data.branchId) assertRecordAccess(access, { branchId: query.data.branchId }, { allowOwn: false });
       const branchId = query.data.branchId || (access.global ? null : access.branchId);
-      return this.ok(res, await this.service.listAssetCatalog(branchId, access.global));
+      return this.ok(res, await this.service.listAssetCatalog(branchId, access.global, assetAccess.orgScope));
     } catch (error) { next(error); }
   };
 
@@ -144,10 +145,12 @@ export class EmployeeController extends BaseController {
       const assetAccess = await getAssetAccess(req);
       if (assetAccess.employeeOnly && assetAccess.employeeId !== id.data) throw new ForbiddenError('Employees can only view their assigned assets');
       const employee = await this.service.getEmployeeById(id.data);
+      if (assetAccess.scopedByOrg && assetAccess.employeeId !== id.data && !canAccessEmployeeInOrg(assetAccess.orgScope, employee))
+        throw new ForbiddenError('You can only view assets within your department or division');
       const access = await getModuleAccess(req, 'employees');
       assertRecordAccess(access, { employeeId: id.data, branchId: employee.branch_id ?? null }, { allowOwn: true });
       return this.ok(res, await this.service.listEmployeeAssets(id.data, (branchId) =>
-        !assetAccess.employeeOnly && canAccessRecord(assetAccess, { branchId }, { allowOwn: false }),
+        !assetAccess.employeeOnly && !assetAccess.isChairperson && canAccessRecord(assetAccess, { branchId }, { allowOwn: false }) && canAccessEmployeeInOrg(assetAccess.orgScope, employee),
       ));
     } catch (error) { next(error); }
   };

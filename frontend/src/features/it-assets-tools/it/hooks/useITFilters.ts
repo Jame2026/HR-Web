@@ -39,6 +39,8 @@ export function useITFilters(
                 else next.delete("action");
                 next.delete("from");
                 next.delete("detail");
+                next.delete("form");
+                next.delete("assetId");
                 return next;
             });
         },

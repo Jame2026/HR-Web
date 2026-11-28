@@ -3,6 +3,7 @@ export interface Employee {
     first_name: string;
     last_name: string;
     department: string;
+    division?: string | null;
     role?: string;
     avatar_url?: string | null;
     employee_code?: string | null;
@@ -14,7 +15,17 @@ export interface Employee {
     status?: string;
     branch_id?: string | null;
     line_manager?: string | null;
+    reports_to?: string | null;
+    head_of_department_id?: string | null;
     work_locations?: { name: string } | null;
+}
+
+export interface ITAssetAccessScope {
+    tier: 'all' | 'branch' | 'department_division';
+    canManage: boolean;
+    canManageSettings: boolean;
+    departments: string[];
+    divisions: string[];
 }
 
 export interface AssetRecordInfo {
@@ -74,6 +85,7 @@ export interface ITAsset {
         first_name: string;
         last_name: string;
         department?: string;
+        division?: string | null;
         avatar_url?: string | null;
     } | null;
     branches?: { id?: string; name: string } | null;
@@ -120,6 +132,7 @@ export interface AssetFormState {
     status: string;
     serial_number: string;
     photo_url?: string | null;
+    document_url?: string | null;
     attachments?: Array<{ name: string; url: string; size?: number; type?: string; key?: string }>;
 }
 

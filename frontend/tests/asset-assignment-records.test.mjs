@@ -84,6 +84,22 @@ test('deleting a return display record preserves completed assignment state', as
     assert.equal(rows[0].currentAsset, undefined);
 });
 
+test('registered assets show the latest effective return date from visible return records', async () => {
+    const { latestAssetReturnDates } = await recordsModule;
+    const dates = latestAssetReturnDates([
+        assigned(),
+        returned,
+        { ...returned, id: 'r2', metadata: { effective_date: '2026-01-09' } },
+        correction('edit', 'r1', 'r1', { effective_date: '2026-01-07' }),
+        correction('delete', 'r2', 'r2', {}, 'Record Deleted'),
+        { ...returned, id: 'r3', entity_id: 'other-asset', metadata: null },
+        { ...assigned(), id: 'a2', entity_id: 'never-returned' },
+    ]);
+    assert.equal(dates.get('asset'), '2026-01-07');
+    assert.equal(dates.get('other-asset'), '2026-01-05');
+    assert.equal(dates.has('never-returned'), false);
+});
+
 test('same-employee reassignment connects Return only to the open cycle', async () => {
     const { buildAssignmentRecords } = await recordsModule;
     const rows = buildAssignmentRecords(

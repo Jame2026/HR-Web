@@ -27,7 +27,6 @@ interface CategoryTypesSettingsProps {
     ready: boolean;
     onReload: () => Promise<void>;
     onSave: (types: AssetCategoryType[]) => Promise<boolean>;
-    onBack: () => void;
 }
 
 export function CategoryTypesSettings({
@@ -39,7 +38,6 @@ export function CategoryTypesSettings({
     ready,
     onReload,
     onSave,
-    onBack,
 }: CategoryTypesSettingsProps) {
     const $ui = useUiText();
     const [selection, setSelection] = useState<string[]>([]);
@@ -102,117 +100,110 @@ export function CategoryTypesSettings({
 
     return (
         <div className="min-w-0 w-full space-y-4">
-            <div className="flex items-center justify-between gap-3">
-                <h2 className="text-xl font-medium">{$ui('Category Types')}</h2>
-                <button
-                    type="button"
-                    disabled={saving}
-                    onClick={onBack}
-                    className="inline-flex items-center gap-2 rounded border border-input bg-white px-3 py-2 text-xs font-medium hover:bg-accent"
-                >
-                    <i className="ri-arrow-left-line" aria-hidden="true" />
-                    {$ui('Back')}
-                </button>
-            </div>
-            <div className="relative min-w-0 w-full overflow-hidden rounded-lg border border-border bg-white p-4 space-y-4">
-                <div className="flex items-center gap-3">
-                    <h3 className="text-xs font-medium text-primary">{$ui('CATEGORY TYPE INFO')}</h3>
-                    {canManage && (
-                        <button
-                            type="button"
-                            disabled={disabled}
-                            onClick={() => setModal({ item: null })}
-                            className="inline-flex items-center gap-2 rounded border border-primary/30 px-3 py-2 text-xs font-medium text-primary hover:bg-primary/5 disabled:opacity-50"
-                        >
-                            <i className="ri-add-circle-line" aria-hidden="true" />
-                            {$ui('Add Category Type')}
-                        </button>
-                    )}
-                </div>
-                <div className="flex items-center gap-3">
-                    <div className="shrink-0">
-                        <label htmlFor="category-type-filter" className="sr-only">
-                            {$ui('Filter by status')}
-                        </label>
-                        <AssetSelect
-                            id="category-type-filter"
-                            value={status}
-                            onChange={(event) => setStatus(event.target.value)}
-                            className="h-9 rounded-full border border-primary/30 bg-white px-3 text-xs text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                        >
-                            <option value="all">{$ui('All Statuses')}</option>
-                            <option value="Active">{$ui('Active')}</option>
-                            <option value="Inactive">{$ui('Inactive')}</option>
-                        </AssetSelect>
-                    </div>
-                    <div className="relative min-w-0 max-w-xs flex-1">
-                        <label htmlFor="category-type-search" className="sr-only">
-                            {$ui('Search category types')}
-                        </label>
-                        <input
-                            id="category-type-search"
-                            value={search}
-                            onChange={(event) => setSearch(event.target.value)}
-                            placeholder={$ui('Search...')}
-                            className="h-10 w-full rounded border border-input bg-white pl-3 pr-10 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                        />
-                        {search ? (
-                            <AssetSearchClear
-                                onClear={() => {
-                                    setSearch('');
-                                }}
-                                className="absolute right-1 top-1/2 -translate-y-1/2"
-                            />
-                        ) : (
-                            <i
-                                className="ri-search-line absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground"
-                                aria-hidden="true"
-                            />
-                        )}
-                    </div>
-                </div>
-                <div className="flex flex-wrap items-center gap-2">
-                    {canManage && <AssetSettingsImport current={types} columns="Name, Remark, Status"
-                        mapRow={mapNamedAssetSetting} onSave={onSave} disabled={disabled} />}
-                    <AssetExportMenu disabled={!filtered.length || loading} onExport={(format) => exportAssetRows(
-                        (selected.length ? filtered.filter((type) => selected.includes(type.id)) : filtered)
-                            .map((type) => ({ Name: type.name, Remark: type.remark, Status: type.status })),
-                        "asset_category_types", format,
-                    )} />
-                </div>
-                {loading && (
-                    <p role="status" className="text-xs text-muted-foreground">
-                        {$ui('Loading...')}
-                    </p>
-                )}
-                {error && (
-                    <div role="alert" className="flex items-center gap-2 text-xs text-destructive">
-                        {$ui('Failed to load category types.')}
-                        <button type="button" onClick={() => void onReload()} className="underline">
-                            {$ui('Retry')}
-                        </button>
-                    </div>
-                )}
-                {canManage && selected.length > 0 && (
-                    <button type="button" disabled={disabled} onClick={() => void remove(selected)}
-                        className="rounded border border-destructive/30 px-3 py-2 text-sm text-destructive disabled:opacity-50">
-                        {$ui('Delete Selected ({{value0}})', { value0: selected.length })}
+            <div className="flex items-center justify-between pt-1">
+                <h2 className="text-base font-medium text-foreground tracking-tight">{$ui('Category Types')}</h2>
+                {canManage && (
+                    <button
+                        type="button"
+                        disabled={disabled}
+                        onClick={() => setModal({ item: null })}
+                        className="inline-flex items-center gap-1.5 px-3 py-1 rounded border border-primary/30 bg-white hover:bg-primary/5 text-primary text-xs font-medium transition-all shadow-none cursor-pointer disabled:opacity-50"
+                    >
+                        <i className="ri-add-circle-line text-xs" aria-hidden="true" />
+                        {$ui('Add Category Type')}
                     </button>
                 )}
-                <div className="min-w-0 max-w-full overflow-x-auto">
-                    <table className="w-full text-left text-xs">
+            </div>
+            {loading && (
+                <p role="status" className="text-xs text-muted-foreground">
+                    {$ui('Loading...')}
+                </p>
+            )}
+            {error && (
+                <div role="alert" className="flex items-center gap-2 text-xs text-destructive">
+                    {$ui('Failed to load category types.')}
+                    <button type="button" onClick={() => void onReload()} className="underline">
+                        {$ui('Retry')}
+                    </button>
+                </div>
+            )}
+            <section className="asset-directory" aria-label={$ui('Category Types')}>
+                <div className="asset-directory-toolbar flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2.5">
+                        <div className="w-36 shrink-0">
+                            <label htmlFor="category-type-filter" className="sr-only">
+                                {$ui('Filter by status')}
+                            </label>
+                            <AssetSelect
+                                id="category-type-filter"
+                                value={status}
+                                onChange={(event) => setStatus(event.target.value)}
+                                className="asset-toolbar-select w-full"
+                            >
+                                <option value="all">{$ui('All Statuses')}</option>
+                                <option value="Active">{$ui('Active')}</option>
+                                <option value="Inactive">{$ui('Inactive')}</option>
+                            </AssetSelect>
+                        </div>
+                        <div className="asset-search">
+                            <label htmlFor="category-type-search" className="sr-only">
+                                {$ui('Search category types')}
+                            </label>
+                            <input
+                                id="category-type-search"
+                                value={search}
+                                onChange={(event) => setSearch(event.target.value)}
+                                placeholder={$ui('Search...')}
+                                className="asset-search-input"
+                            />
+                            {search && (
+                                <AssetSearchClear
+                                    onClear={() => {
+                                        setSearch('');
+                                    }}
+                                    className="asset-search-clear"
+                                />
+                            )}
+                            <span aria-hidden="true" className="asset-search-submit">
+                                <i className="ri-search-line" />
+                            </span>
+                        </div>
+                    </div>
+                    <div className="asset-directory-tools flex flex-wrap items-center gap-2">
+                        {canManage && selected.length > 0 && (
+                            <button
+                                type="button"
+                                disabled={disabled}
+                                onClick={() => void remove(selected)}
+                                className="inline-flex h-9 items-center gap-1.5 rounded-lg border !border-destructive/40 px-3 text-xs font-medium !text-destructive hover:!bg-destructive/5 disabled:opacity-50"
+                            >
+                                <i className="ri-delete-bin-line" aria-hidden="true" />
+                                {$ui('Delete Selected ({{value0}})', { value0: selected.length })}
+                            </button>
+                        )}
+                        {canManage && <AssetSettingsImport current={types} columns="Name, Remark, Status"
+                            mapRow={mapNamedAssetSetting} onSave={onSave} disabled={disabled} />}
+                        <AssetExportMenu disabled={!filtered.length || loading} onExport={(format) => exportAssetRows(
+                            (selected.length ? filtered.filter((type) => selected.includes(type.id)) : filtered)
+                                .map((type) => ({ Name: type.name, Remark: type.remark, Status: type.status })),
+                            "asset_category_types", format,
+                        )} />
+                    </div>
+                </div>
+                <div className="asset-directory-scroll">
+                    <table className="asset-directory-table w-full text-left text-xs">
                         <thead>
                             <tr className="border-b border-border text-muted-foreground">
-                                {canManage && <th scope="col" className="w-10 px-3">
+                                {canManage && <th scope="col" className="w-10 px-4">
                                     <Checkbox aria-label={$ui('Select all on this page')} disabled={disabled || !filtered.length}
                                         checked={allChecked || (selected.length ? 'indeterminate' : false)}
                                         onCheckedChange={() => setSelection(allChecked ? [] : visibleIds)} />
                                 </th>}
-                                <th className="w-12 px-3 py-3 font-medium">{$ui('No.')}</th>
-                                <th className="px-3 py-3 font-medium">{$ui('Name')}</th>
-                                <th className="px-3 py-3 font-medium">{$ui('Remark')}</th>
-                                <th className="w-28 px-3 py-3 font-medium">{$ui('Status')}</th>
-                                <th className="relative w-14 px-3 py-3">
+                                <th className="w-12 px-4 py-3 font-medium">{$ui('No.')}</th>
+                                <th className="px-4 py-3 font-medium">{$ui('Name')}</th>
+                                <th className="px-4 py-3 font-medium">{$ui('Remark')}</th>
+                                <th className="w-28 px-4 py-3 font-medium">{$ui('Status')}</th>
+                                <th className="relative w-14 px-4 py-3">
                                     <span className="sr-only">{$ui('Actions')}</span>
                                 </th>
                             </tr>
@@ -220,26 +211,26 @@ export function CategoryTypesSettings({
                         <tbody>
                             {filtered.map((type, index) => (
                                 <tr key={type.id} className="border-b border-border last:border-b-0 hover:bg-accent/40">
-                                    {canManage && <td className="px-3">
+                                    {canManage && <td className="px-4">
                                         <Checkbox aria-label={$ui('Select {{value0}}', { value0: type.name })} disabled={disabled}
                                             checked={selected.includes(type.id)}
                                             onCheckedChange={(checked) => setSelection((current) =>
                                                 checked ? [...current, type.id] : current.filter((id) => id !== type.id),
                                             )} />
                                     </td>}
-                                    <td className="px-3 py-3">{index + 1}</td>
-                                    <td className="min-w-40 px-3 py-3 font-medium">{type.name}</td>
-                                    <td className="min-w-40 px-3 py-3 whitespace-pre-wrap break-words">
+                                    <td className="px-4 py-3">{index + 1}</td>
+                                    <td className="min-w-40 px-4 py-3 font-medium">{type.name}</td>
+                                    <td className="min-w-40 px-4 py-3 whitespace-pre-wrap break-words">
                                         {type.remark || '—'}
                                     </td>
-                                    <td className="px-3 py-3">
+                                    <td className="px-4 py-3">
                                         <span
                                             className={`inline-flex rounded-full border px-2 py-0.5 text-[11px] ${type.status === 'Active' ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : 'border-border bg-muted text-muted-foreground'}`}
                                         >
                                             {$ui(type.status)}
                                         </span>
                                     </td>
-                                    <td className="px-3 py-3 text-right">
+                                    <td className="px-4 py-3 text-right">
                                         <DropdownMenu>
                                             <DropdownMenuTrigger asChild>
                                                 <button
@@ -297,7 +288,7 @@ export function CategoryTypesSettings({
                             ))}
                             {ready && !filtered.length && (
                                 <tr>
-                                    <td colSpan={canManage ? 6 : 5} className="px-3 py-8 text-center text-muted-foreground">
+                                    <td colSpan={canManage ? 6 : 5} className="px-4 py-8 text-center text-muted-foreground">
                                         {$ui('No category types found')}
                                     </td>
                                 </tr>
@@ -305,7 +296,7 @@ export function CategoryTypesSettings({
                         </tbody>
                     </table>
                 </div>
-            </div>
+            </section>
             {modal && (
                 <CategoryTypeModal
                     item={modal.item}

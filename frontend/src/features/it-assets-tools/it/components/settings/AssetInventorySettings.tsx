@@ -1,6 +1,5 @@
 import { AssetSettingsImport, mapNamedAssetSetting } from "../shared/AssetSettingsImport";
 import { useSearchParams } from "react-router-dom";
-import { AssetSearchClear } from '@/features/it-assets-tools/it/components/shared/AssetSearchClear';
 import { useUiText as useAppUiText } from '@/hooks/useUiText';
 import React, { memo, useState } from 'react';
 import { AssetApprovalSettings } from './AssetApprovalSettings';
@@ -18,6 +17,20 @@ const settingLabels = {
     brands: { title: 'Brand', add: 'Add Brand' },
 };
 
+const SETTINGS_TABS = [
+    ['business-units', 'Business Unit (BU)'],
+    ['locations', 'Locations'],
+    ['conditions', 'Condition'],
+    ['purposes', 'Use For'],
+    ['brands', 'Brand'],
+    ['category', 'Category'],
+    ['types', 'Category Type'],
+    ['tagging', 'Tagging'],
+    ['approvers', 'Approvers'],
+] as const;
+const BRANCH_SCOPED_TABS = new Set(['locations', 'tagging', 'approvers']);
+const INVENTORY_TABS = new Set(['locations', 'conditions', 'purposes', 'brands']);
+
 export const AssetInventorySettings: React.FC<AssetInventorySettingsProps> = memo(function AssetInventorySettings({
     onBack,
     canManage = true,
@@ -27,37 +40,20 @@ export const AssetInventorySettings: React.FC<AssetInventorySettingsProps> = mem
     renderCategorySettings,
 }) {
     const [params, setParams] = useSearchParams();
-    const [section, setSection] = useState<CategorySettingsSection | SettingsTabType | "approvers" | "business-units">(initialSection ?? (branchId || !businessUnitSettings ? "locations" : "business-units"));
+    const resolvedSection = initialSection ?? (branchId ? "locations" : businessUnitSettings ? "business-units" : "conditions");
+    const [section, setSection] = useState<CategorySettingsSection | SettingsTabType | "approvers" | "business-units">(resolvedSection);
     const $ui = useAppUiText();
     const {
-        activeTab,
-        handleTabChange,
-        searchQuery,
-        setSearchQuery,
-        statusFilter,
-        setStatusFilter,
-        showStatusMenu,
-        setShowStatusMenu,
-        isModalOpen,
-        setIsModalOpen,
-        formName,
-        setFormName,
-        formRemark,
-        setFormRemark,
-        handleOpenAdd,
-        handleOpenEdit,
-        handleDelete,
-        importSettings,
-        settingItems,
-        handleSave,
-        currentItems,
-        loading,
-        saving,
-        loadError,
-        reload,
-        ready,
-        canManageLocations,
-    } = useInventorySettings(canManage);
+        activeTab, handleTabChange, searchQuery, setSearchQuery, statusFilter, setStatusFilter,
+        isModalOpen, setIsModalOpen, formName, setFormName,
+        formRemark, setFormRemark, handleOpenAdd, handleOpenEdit, handleDelete, importSettings,
+        settingItems, handleSave, currentItems, loading, saving, loadError, reload, ready, canManageLocations,
+    } = useInventorySettings(
+        canManage,
+        INVENTORY_TABS.has(resolvedSection)
+            ? (resolvedSection as SettingsTabType)
+            : branchId ? 'locations' : 'conditions',
+    );
 
     return (
         <div className="space-y-4 select-none">
@@ -75,24 +71,14 @@ export const AssetInventorySettings: React.FC<AssetInventorySettingsProps> = mem
             </div>
 
             <nav aria-label={$ui('Setting')} className="flex flex-wrap items-center gap-x-6 gap-y-2 border-b border-border text-xs font-medium">
-                {([
-                    ['business-units', 'Business Unit (BU)'],
-                    ['locations', 'Locations'],
-                    ['conditions', 'Condition'],
-                    ['purposes', 'Use For'],
-                    ['brands', 'Brand'],
-                    ['category', 'Category'],
-                    ['types', 'Category Type'],
-                    ['tagging', 'Tagging'],
-                    ['approvers', 'Approvers'],
-                ] as const).filter(([key]) => key === "business-units" ? Boolean(businessUnitSettings) : Boolean(branchId)).map(([key, label]) => (
+                {SETTINGS_TABS.filter(([key]) =>
+                    key === "business-units" ? Boolean(businessUnitSettings) : !BRANCH_SCOPED_TABS.has(key) || Boolean(branchId),
+                ).map(([key, label]) => (
                     <button
                         key={key}
                         type="button"
                         onClick={() => {
-                            if (key === 'locations' || key === 'conditions' || key === 'purposes' || key === 'brands') {
-                                if (!handleTabChange(key)) return;
-                            }
+                            if (INVENTORY_TABS.has(key) && !handleTabChange(key as SettingsTabType)) return;
                             setSection(key);
                             if (params.has("detail")) setParams((current) => {
                                 const next = new URLSearchParams(current);
@@ -110,7 +96,7 @@ export const AssetInventorySettings: React.FC<AssetInventorySettingsProps> = mem
             </nav>
 
             {section === 'business-units' ? businessUnitSettings : section === 'category' || section === 'types' || section === 'tagging' ? (
-                renderCategorySettings(section, setSection)
+                renderCategorySettings(section)
             ) : section === 'approvers' ? (
                 branchId ? (
                     <AssetApprovalSettings key={branchId} branchId={branchId} />
@@ -139,60 +125,6 @@ export const AssetInventorySettings: React.FC<AssetInventorySettingsProps> = mem
                         )}
                     </div>
 
-                    {/* Filter Toolbar */}
-                    <div className="flex items-center gap-3">
-                        {/* Status Pill */}
-                        <div className="relative shrink-0">
-                            <button
-                                type="button"
-                                aria-expanded={showStatusMenu}
-                                onClick={() => setShowStatusMenu((prev) => !prev)}
-                                className="inline-flex items-center gap-1.5 px-3 py-1 rounded border border-primary/30 bg-white hover:bg-primary/5 text-primary text-xs font-medium transition-all shadow-none cursor-pointer h-7"
-                            >
-                                <span>{$ui('Status')}</span>
-                                <i className="ri-arrow-down-s-line text-xs" />
-                            </button>
-
-                            {showStatusMenu && (
-                                <div className="absolute left-0 mt-1 w-36 bg-white rounded-md shadow-xl border border-border py-1 z-40 animate-in fade-in zoom-in-95 duration-100 text-xs">
-                                    {(['all', 'Active', 'Inactive'] as const).filter(([key]) => key === "business-units" ? Boolean(businessUnitSettings) : Boolean(branchId)).map((st) => (
-                                        <button
-                                            key={st}
-                                            type="button"
-                                            onClick={() => {
-                                                setStatusFilter(st);
-                                                setShowStatusMenu(false);
-                                            }}
-                                            className={`w-full px-3 py-1.5 text-left flex items-center justify-between font-medium ${
-                                                statusFilter === st
-                                                    ? 'bg-muted text-primary font-medium'
-                                                    : 'text-foreground hover:bg-accent'
-                                            }`}
-                                        >
-                                            <span>{st === 'all' ? $ui('All Statuses') : st}</span>
-                                            {statusFilter === st && <i className="ri-check-line text-primary" />}
-                                        </button>
-                                    ))}
-                                </div>
-                            )}
-                        </div>
-                        {/* Search */}
-                        <div className="flex items-center rounded-sm border border-input focus-within:border-primary bg-white overflow-hidden shadow-none min-w-0 max-w-xs flex-1 transition-colors asset-search h-10">
-                            <input
-                                type="text"
-                                value={searchQuery}
-                                onChange={(e) => setSearchQuery(e.target.value)}
-                                placeholder={$ui('Search...')}
-                                aria-label={$ui('Search')}
-                                className="min-w-0 flex-1 px-3 py-1 text-xs text-foreground placeholder-slate-400 focus:outline-none bg-transparent"
-                            />
-                            {searchQuery && <AssetSearchClear onClear={() => setSearchQuery('')} />}
-                            <div className="bg-primary text-primary-foreground px-3 h-full flex items-center justify-center">
-                                <i className="ri-search-line text-xs" />
-                            </div>
-                        </div>
-                    </div>
-
                     {loading && (
                         <p role="status" className="text-xs text-muted-foreground">
                             {$ui('Loading...')}
@@ -211,10 +143,6 @@ export const AssetInventorySettings: React.FC<AssetInventorySettingsProps> = mem
                             </button>
                         </div>
                     )}
-                    {canManage && activeTab !== 'locations' && (
-                        <AssetSettingsImport key={`import-${activeTab}`} current={settingItems} columns="Name, Remark, Status"
-                            mapRow={mapNamedAssetSetting} onSave={importSettings} disabled={!ready || saving} />
-                    )}
                     {/* Table */}
                     <InventorySettingsTable
                         key={`table-${activeTab}`}
@@ -225,6 +153,22 @@ export const AssetInventorySettings: React.FC<AssetInventorySettingsProps> = mem
                         ready={ready}
                         onEdit={handleOpenEdit}
                         onDelete={handleDelete}
+                        searchQuery={searchQuery}
+                        onSearchChange={setSearchQuery}
+                        statusFilter={statusFilter}
+                        onStatusChange={setStatusFilter}
+                        importControl={
+                            canManage && activeTab !== 'locations' ? (
+                                <AssetSettingsImport
+                                    key={`import-${activeTab}`}
+                                    current={settingItems}
+                                    columns="Name, Remark, Status"
+                                    mapRow={mapNamedAssetSetting}
+                                    onSave={importSettings}
+                                    disabled={!ready || saving}
+                                />
+                            ) : undefined
+                        }
                     />
 
                     {/* Add / Edit Modal */}

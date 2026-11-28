@@ -9,7 +9,7 @@ import { toast } from '@/components/Toast';
 import type { AssetBrandSettings, AssetConditionSettings, AssetPurposeSettings } from '../../hooks/useAssetFormOptions';
 import type { SettingsTabType } from './types';
 
-export function useInventorySettings(canManage: boolean) {
+export function useInventorySettings(canManage: boolean, initialTab: SettingsTabType = 'locations') {
     const { targetBranch, isPartnerBranchBlocked } = useBranchScope();
     const { can } = usePermissions();
     const branchId = !isPartnerBranchBlocked ? targetBranch : null;
@@ -18,10 +18,11 @@ export function useInventorySettings(canManage: boolean) {
     const requestNumber = useRef(0);
     const pending = useRef(false);
     const [loadedBranch, setLoadedBranch] = useState<string | null>(null);
+    const [sharedLoaded, setSharedLoaded] = useState(false);
     const [loading, setLoading] = useState(false);
     const [saving, setSaving] = useState(false);
     const [loadError, setLoadError] = useState(false);
-    const [activeTab, setActiveTab] = useState<SettingsTabType>('locations');
+    const [activeTab, setActiveTab] = useState<SettingsTabType>(initialTab);
     const canManageLocations = canManage && can('branches');
     const canWrite = activeTab === 'locations' ? canManageLocations : canManage;
     const [locations, setLocations] = useState<AssetLocation[]>([]);
@@ -30,7 +31,6 @@ export function useInventorySettings(canManage: boolean) {
     const [brandConfig, setBrandConfig] = useState<AssetBrandSettings>({ version: null, brands: [] });
     const [searchQuery, setSearchQuery] = useState('');
     const [statusFilter, setStatusFilter] = useState<'all' | 'Active' | 'Inactive'>('all');
-    const [showStatusMenu, setShowStatusMenu] = useState(false);
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [editingId, setEditingId] = useState<string | null>(null);
     const [formName, setFormName] = useState('');
@@ -42,40 +42,46 @@ export function useInventorySettings(canManage: boolean) {
         setConfig({ version: null, conditions: [] });
         setPurposeConfig({ version: null, purposes: [] });
         setBrandConfig({ version: null, brands: [] });
+        setSharedLoaded(false);
         setLoadError(false);
-        setLoading(!!branchId);
-        if (!branchId) return;
+        setLoading(!isPartnerBranchBlocked);
+        if (isPartnerBranchBlocked) return;
         try {
-            const query = new URLSearchParams({ branchId });
+            const sitesPromise = branchId
+                ? api.get<Array<{ id: string; name: string; description?: string; branch_id: string }>>(
+                      `/reference/work-locations?${new URLSearchParams({ branchId })}`,
+                  )
+                : Promise.resolve([]);
             const [sites, settings, purposeSettings, brandSettings] = await Promise.all([
-                api.get<Array<{ id: string; name: string; description?: string; branch_id: string }>>(
-                    `/reference/work-locations?${query}`,
-                ),
-                api.get<AssetConditionSettings>(`/it/assets/conditions?${query}`),
-                api.get<AssetPurposeSettings>(`/it/assets/purposes?${query}`),
-                api.get<AssetBrandSettings>(`/it/assets/brands?${query}`),
+                sitesPromise,
+                api.get<AssetConditionSettings>('/it/assets/conditions'),
+                api.get<AssetPurposeSettings>('/it/assets/purposes'),
+                api.get<AssetBrandSettings>('/it/assets/brands'),
             ]);
             if (request !== requestNumber.current || scope.current !== branchId) return;
             setLocations(
-                sites
-                    .filter((site) => site.branch_id === branchId)
-                    .map((site) => ({
-                        id: site.id,
-                        name: site.name,
-                        remark: site.description || '',
-                        status: 'Active',
-                    })),
+                branchId
+                    ? sites
+                          .filter((site) => site.branch_id === branchId)
+                          .map((site) => ({
+                              id: site.id,
+                              name: site.name,
+                              remark: site.description || '',
+                              status: 'Active',
+                          }))
+                    : [],
             );
             setConfig(settings);
             setPurposeConfig(purposeSettings);
             setBrandConfig(brandSettings);
+            setSharedLoaded(true);
             setLoadedBranch(branchId);
         } catch {
             if (request === requestNumber.current && scope.current === branchId) setLoadError(true);
         } finally {
             if (request === requestNumber.current) setLoading(false);
         }
-    }, [branchId]);
+    }, [branchId, isPartnerBranchBlocked]);
 
     const cancelPending = useCallback(() => {
         requestNumber.current++;
@@ -86,7 +92,11 @@ export function useInventorySettings(canManage: boolean) {
         return cancelPending;
     }, [reload, cancelPending]);
 
-    const ready = !!branchId && loadedBranch === branchId && !loading && !loadError;
+    const ready =
+        !isPartnerBranchBlocked &&
+        !loading &&
+        !loadError &&
+        (activeTab === 'locations' ? !!branchId && loadedBranch === branchId : sharedLoaded);
     const handleTabChange = (tab: SettingsTabType) => {
         if (pending.current) return false;
         setActiveTab(tab);
@@ -118,21 +128,18 @@ export function useInventorySettings(canManage: boolean) {
     const saveItems = async (items: AssetConditionItem[]) => {
         if (activeTab === 'purposes') {
             const saved = await api.put<AssetPurposeSettings>('/it/assets/purposes', {
-                branch_id: branchId,
                 version: purposeConfig.version,
                 purposes: items,
             });
             if (scope.current === branchId) setPurposeConfig(saved);
         } else if (activeTab === 'brands') {
             const saved = await api.put<AssetBrandSettings>('/it/assets/brands', {
-                branch_id: branchId,
                 version: brandConfig.version,
                 brands: items,
             });
             if (scope.current === branchId) setBrandConfig(saved);
         } else {
             const saved = await api.put<AssetConditionSettings>('/it/assets/conditions', {
-                branch_id: branchId,
                 version: config.version,
                 conditions: items,
             });
@@ -254,8 +261,6 @@ export function useInventorySettings(canManage: boolean) {
         setSearchQuery,
         statusFilter,
         setStatusFilter,
-        showStatusMenu,
-        setShowStatusMenu,
         isModalOpen,
         setIsModalOpen,
         formName,

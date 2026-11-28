@@ -152,7 +152,7 @@ export function ImportAssetsDialog({ branchId, branchName, assets, categories, o
                                 <table className="w-full text-left text-sm">
                                     <thead className="bg-muted">
                                         <tr>
-                                            {['Name', 'Tag #', 'Category', 'Quantity', 'Status'].map((label) => (
+                                            {['Asset Model', 'Tag #', 'Category', 'Quantity', 'Status'].map((label) => (
                                                 <th key={label} className="p-2">
                                                     {$ui(label)}
                                                 </th>

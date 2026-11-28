@@ -3,9 +3,10 @@ import { Prisma, type it_assets } from '@prisma/client';
 import { prisma } from '../../../../config/database.js';
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../../../../utils/http-error.js';
 import { effectiveRecordDate, resolveAssetRecord } from './asset-record-state.js';
-import { applyAssetCategoryPolicy } from './asset-category-policy.js';
+import { assetCategoriesFor, applyAssetCategoryPolicy } from './asset-category-policy.js';
 import { nextAssetTag } from './asset-tagging.js';
 import { validateAssetBrand, validateAssetPurpose } from './asset-purpose-policy.js';
+import { type AssetOrgScope, canAccessAssetInOrg } from './asset-org-scope.js';
 
 type Tx = Prisma.TransactionClient;
 type Input = Record<string, unknown>;
@@ -19,12 +20,25 @@ export interface AssetRecordInfo {
 }
 
 export class ItAssetService {
-    async receiveApprovedPurchase(tx: Tx, branchId: string, category: string, assets: Input[], actor: string) {
+    async receiveApprovedPurchase(
+        tx: Tx,
+        branchId: string,
+        category: string,
+        assets: Input[],
+        actor: string,
+    ) {
         const ids: string[] = [];
         for (const asset of assets) {
             const created = await this.createInTransaction(
                 tx,
-                { ...asset, branch_id: branchId, category, employee_id: null, status: 'inventory', quantity: 1 },
+                {
+                    ...asset,
+                    branch_id: branchId,
+                    category,
+                    employee_id: null,
+                    status: 'inventory',
+                    quantity: 1,
+                },
                 actor,
             );
             ids.push(created.id);
@@ -210,6 +224,7 @@ export class ItAssetService {
                         last_name: true,
                         employee_code: true,
                         department: true,
+                        division: true,
                         position: true,
                         avatar_url: true,
                     },
@@ -222,20 +237,48 @@ export class ItAssetService {
         return { ...asset, assignment: personal.find((row) => row.id === asset.id)?.assignment ?? null };
     }
     async getEmployeeBranchId(employeeId: string) {
+        return (await this.getEmployeeScope(employeeId)).branch_id;
+    }
+    async getEmployeeScope(employeeId: string) {
         const employee = await prisma.employees.findFirst({
             where: { id: employeeId, deleted_at: null },
-            select: { branch_id: true },
+            select: {
+                id: true,
+                branch_id: true,
+                department: true,
+                division: true,
+                reports_to: true,
+                head_of_department_id: true,
+            },
         });
         if (!employee) throw new NotFoundError('Employee not found');
-        return employee.branch_id;
+        return employee;
     }
     async getScope(id: string) {
         const asset = await prisma.it_assets.findFirst({
             where: { id, deleted_at: null },
-            select: { branch_id: true, employee_id: true },
+            select: {
+                branch_id: true,
+                employee_id: true,
+                employees: {
+                    select: {
+                        id: true,
+                        branch_id: true,
+                        department: true,
+                        division: true,
+                        reports_to: true,
+                        head_of_department_id: true,
+                    },
+                },
+            },
         });
         if (!asset) throw new NotFoundError('IT asset not found');
-        return { branchId: asset.branch_id, employeeId: asset.employee_id };
+        return {
+            branchId: asset.branch_id,
+            employeeId: asset.employee_id,
+            employee_id: asset.employee_id,
+            employees: asset.employees ?? null,
+        };
     }
     assertAssignmentBranch(assetBranchId: string | null, employeeBranchId: string | null) {
         if (assetBranchId && assetBranchId !== employeeBranchId) {
@@ -318,13 +361,7 @@ export class ItAssetService {
         if (action === 'Returned' && assignedDate && effectiveDate < assignedDate) {
             throw new ValidationError('Return date cannot be before the assignment date');
         }
-        const categorySetting = asset.branch_id
-            ? await tx.system_settings.findUnique({ where: { key: `it_asset_categories:${asset.branch_id}` } })
-            : null;
-        const categories = categorySetting?.value
-            ? (JSON.parse(categorySetting.value) as { categories?: Array<{ name: string; subType?: string }> })
-                  .categories
-            : [];
+        const categories = await assetCategoriesFor(tx, asset.branch_id);
         const categoryType = categories?.find((category) => category.name === asset.category)?.subType;
         return tx.audit_logs.create({
             data: {
@@ -408,6 +445,7 @@ export class ItAssetService {
         branchId: string | null,
         actor: string,
         includeUnscoped = false,
+        orgScope?: AssetOrgScope,
     ) {
         const uniqueTags = [...new Set(tags)];
         return prisma.$transaction(async (tx) => {
@@ -428,6 +466,8 @@ export class ItAssetService {
                 throw new ConflictError('Some asset tags are missing, ambiguous, or outside the employee branch');
             }
             for (const asset of assets) {
+                if (orgScope?.restricted && !canAccessAssetInOrg(orgScope, asset))
+                    throw new ForbiddenError('You can only assign assets within your department or division');
                 if (asset.employee_id || asset.status !== 'inventory')
                     throw new ConflictError('Only unassigned inventory assets can be assigned');
                 const updated = await this.change(tx, asset, {

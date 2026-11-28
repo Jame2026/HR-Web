@@ -44,7 +44,7 @@ export const AssetCard = memo(function AssetCard({
                         </div>
                         <div className="min-w-0">
                             <h4 className="font-medium text-xs text-foreground group-hover:text-primary transition-colors truncate">
-                                {asset.name}
+                                {asset.branch_model?.trim() || asset.name}
                             </h4>
                             <p className="text-[11px] font-normal text-muted-foreground font-mono">{asset.asset_tag}</p>
                         </div>

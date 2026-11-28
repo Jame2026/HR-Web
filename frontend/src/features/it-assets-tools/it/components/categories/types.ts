@@ -40,6 +40,7 @@ export type SubTabType = "category" | "setting";
 import type { AssetCategoryCardConfig } from "../../constants";
 
 export interface AssetCategoriesTabContentProps {
+    branchId?: string | null;
     categories: AssetCategoryCardConfig[];
     onSaveCategories: (categories: AssetCategoryCardConfig[], tagging?: AssetTaggingUpdate) => Promise<boolean>;
     assets: ITAsset[];

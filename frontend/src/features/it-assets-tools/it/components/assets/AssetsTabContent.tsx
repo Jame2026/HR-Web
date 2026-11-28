@@ -9,7 +9,8 @@ import { AssetsTableView } from './AssetsTableView';
 
 interface AssetsTabContentProps {
     assets: ITAsset[];
-    dateColumnLabel: 'Date' | 'Purchase Date';
+    registeredAssets: boolean;
+    returnDates?: ReadonlyMap<string, string>;
     requests?: AssetWorkflowRequest[];
     pendingPurchases?: AssetWorkflowRequest[];
     onOpenRequest?: (id: string) => void;
@@ -27,7 +28,8 @@ interface AssetsTabContentProps {
 
 export const AssetsTabContent = memo(function AssetsTabContent({
     assets,
-    dateColumnLabel,
+    registeredAssets,
+    returnDates,
     requests = [],
     pendingPurchases = [],
     onOpenRequest,
@@ -47,8 +49,10 @@ export const AssetsTabContent = memo(function AssetsTabContent({
         <div>
             {viewMode === 'table' ? (
                 <AssetsTableView
+                    key={registeredAssets ? 'register' : 'inventory'}
                     assets={assets}
-                    dateColumnLabel={dateColumnLabel}
+                    registeredAssets={registeredAssets}
+                    returnDates={returnDates}
                     requests={requests}
                     pendingPurchases={pendingPurchases}
                     onOpenRequest={onOpenRequest}

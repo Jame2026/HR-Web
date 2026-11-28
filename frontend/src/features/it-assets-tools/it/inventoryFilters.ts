@@ -53,6 +53,7 @@ export function filterInventory(
         return (
             !query ||
             [
+                asset.branch_model,
                 asset.name,
                 asset.asset_tag,
                 asset.type,

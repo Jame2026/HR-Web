@@ -10,7 +10,7 @@ import { AssetSelect } from '@/features/it-assets-tools/it/components/shared/Ass
 import { useEffect, useState } from 'react';
 import { api } from '@/shared/lib/apiClient';
 import { useUiText } from '@/hooks/useUiText';
-import type { Branch, ITAsset } from '../../types';
+import type { Branch, ITAsset, ITAssetAccessScope } from '../../types';
 import { AssetWorkflowForm } from './AssetWorkflowForm';
 import { AssetRequestDecision } from './AssetRequestDecision';
 import { actionLabel, statusLabel, type AssetWorkflowRequest } from './workflowTypes';
@@ -21,6 +21,7 @@ export function AssetRequests({
     onChanged,
     assets = [],
     branches = [],
+    accessScope,
     initialAction,
     onActionClosed,
     showCreateActions = true,
@@ -31,6 +32,7 @@ export function AssetRequests({
     onChanged?: () => Promise<void>;
     assets?: ITAsset[];
     branches?: Branch[];
+    accessScope?: ITAssetAccessScope;
     showCreateActions?: boolean;
     initialAction?: { kind: 'purchase' | 'repair'; assetId?: string } | null;
     onActionClosed?: () => void;
@@ -297,6 +299,7 @@ export function AssetRequests({
                     branchId={branchId}
                     assets={assets}
                     branches={branches}
+                    accessScope={accessScope}
                     kind={create.kind}
                     assetId={create.assetId}
                     onClose={closeCreate}

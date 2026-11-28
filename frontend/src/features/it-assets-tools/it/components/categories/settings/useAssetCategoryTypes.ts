@@ -11,14 +11,14 @@ interface CategoryTypeConfig {
 }
 
 export function useAssetCategoryTypes(canManage: boolean) {
-    const { targetBranch, isPartnerBranchBlocked } = useBranchScope();
-    const branchId = isPartnerBranchBlocked ? null : targetBranch;
-    const scope = useRef(branchId);
-    scope.current = branchId;
+    const { isPartnerBranchBlocked } = useBranchScope();
+    const active = !isPartnerBranchBlocked;
+    const scope = useRef(active);
+    scope.current = active;
     const requests = useRef(0);
     const pending = useRef(false);
-    const [config, setConfig] = useState<CategoryTypeConfig & { branchId: string | null }>({
-        branchId: null,
+    const [config, setConfig] = useState<CategoryTypeConfig & { loaded: boolean }>({
+        loaded: false,
         version: null,
         types: [],
     });
@@ -29,22 +29,20 @@ export function useAssetCategoryTypes(canManage: boolean) {
     const reload = useCallback(async () => {
         const request = ++requests.current;
         setError(false);
-        setLoading(!!branchId);
-        if (!branchId) {
-            setConfig({ branchId: null, version: null, types: [] });
+        setLoading(active);
+        if (!active) {
+            setConfig({ loaded: false, version: null, types: [] });
             return;
         }
         try {
-            const data = await api.get<CategoryTypeConfig>(
-                `/it/assets/category-types?${new URLSearchParams({ branchId })}`,
-            );
-            if (request === requests.current && scope.current === branchId) setConfig({ ...data, branchId });
+            const data = await api.get<CategoryTypeConfig>("/it/assets/category-types");
+            if (request === requests.current && scope.current) setConfig({ ...data, loaded: true });
         } catch {
-            if (request === requests.current && scope.current === branchId) setError(true);
+            if (request === requests.current && scope.current) setError(true);
         } finally {
             if (request === requests.current) setLoading(false);
         }
-    }, [branchId]);
+    }, [active]);
     const cancelPending = useCallback(() => {
         requests.current++;
     }, []);
@@ -53,19 +51,18 @@ export function useAssetCategoryTypes(canManage: boolean) {
         return cancelPending;
     }, [reload, cancelPending]);
 
-    const ready = !!branchId && config.branchId === branchId && !loading && !error;
+    const ready = active && config.loaded && !loading && !error;
     const save = async (types: AssetCategoryType[]) => {
         if (!canManage || !ready || pending.current) return false;
         pending.current = true;
         setSaving(true);
         try {
             const data = await api.put<CategoryTypeConfig>("/it/assets/category-types", {
-                branch_id: branchId,
                 version: config.version,
                 types,
             });
-            if (scope.current !== branchId) return false;
-            setConfig({ ...data, branchId });
+            if (!scope.current) return false;
+            setConfig({ ...data, loaded: true });
             toast(uiText("Saved"), uiText("Category types saved successfully."), "success");
             return true;
         } catch (error) {
@@ -74,12 +71,12 @@ export function useAssetCategoryTypes(canManage: boolean) {
                 error instanceof Error ? error.message : uiText("Failed to save category types"),
                 "error",
             );
-            if (scope.current === branchId) await reload();
+            if (scope.current) await reload();
             return false;
         } finally {
             pending.current = false;
             setSaving(false);
         }
     };
-    return { types: ready ? config.types : [], loading, saving, error, ready, reload, save, branchId };
+    return { types: ready ? config.types : [], loading, saving, error, ready, reload, save };
 }

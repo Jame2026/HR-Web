@@ -8,7 +8,7 @@ import { formatAssetDate } from '../../assetDates';
 
 export type AssetDetailsRecord = Pick<ITAsset, 'id' | 'name' | 'status'> &
     Partial<Omit<ITAsset, 'id' | 'name' | 'status' | 'employees'>> & {
-        employees?: { first_name: string; last_name: string } | null;
+        employees?: { first_name: string; last_name: string; department?: string | null; division?: string | null } | null;
         return_record?: {
             returned_at?: string | null;
             returned_by?: string | null;
@@ -32,13 +32,16 @@ export function AssetDetails({ asset: storedAsset, onClose, personal = false, em
     const $ui = useUiText();
     const photoUrl = useStorageImage(storedAsset.photo_url);
     const asset = { ...storedAsset, photo_url: photoUrl };
+    const model = asset.branch_model?.trim() || asset.name;
     const fields = [
-        ['Asset Name', asset.name],
+        ['Asset Model', model],
         ['Category', asset.category],
         ['Type', asset.type],
         ['Asset Tag ID', asset.asset_tag],
         ['Serial Number', asset.serial_number],
         ['Business Unit (BU)', asset.branches?.name],
+        ['Department', asset.employees?.department],
+        ['Division', asset.employees?.division],
         ['Physical Location / Branch', asset.site],
         [
             'Assigned To',
@@ -48,7 +51,6 @@ export function AssetDetails({ asset: storedAsset, onClose, personal = false, em
         ['Condition', asset.condition],
         ['Use For', asset.use_for],
         ['Brand', asset.brand],
-        ['Model', asset.branch_model],
         ['Vendor / Supplier', asset.vendor_supplier],
         [
             'Asset Cost',
@@ -78,11 +80,11 @@ export function AssetDetails({ asset: storedAsset, onClose, personal = false, em
         ['Remark', asset.return_record?.remark],
     ];
     return (
-        <AssetDetailPage title={`${$ui('View Details')} · ${asset.name}`} onBack={onClose}>
+        <AssetDetailPage title={`${$ui('View Details')} · ${model}`} onBack={onClose}>
             {asset.photo_url && (
                 <img
                     src={asset.photo_url}
-                    alt={asset.name}
+                    alt={model}
                     className="h-32 w-32 rounded-lg border border-border object-cover"
                 />
             )}

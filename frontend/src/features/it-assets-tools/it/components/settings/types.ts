@@ -6,7 +6,7 @@ export type SettingsTabType = 'locations' | 'conditions' | 'purposes' | 'brands'
 
 export interface AssetInventorySettingsProps {
     initialSection?: CategorySettingsSection;
-    renderCategorySettings: (section: CategorySettingsSection, selectSection: (section: CategorySettingsSection) => void) => ReactNode;
+    renderCategorySettings: (section: CategorySettingsSection) => ReactNode;
     businessUnitSettings?: ReactNode;
     onBack: () => void;
     canManage?: boolean;

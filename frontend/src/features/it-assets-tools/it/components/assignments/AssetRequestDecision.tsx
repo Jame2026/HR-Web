@@ -263,9 +263,8 @@ export function AssetRequestDecision({
                                         )}
                                     </p>
                                     <label className="block text-sm">
-                                        {$ui('Asset Name')}
+                                        {$ui('Asset Model')}
                                         <input
-                                            aria-label={$ui('Received asset name')}
                                             required
                                             maxLength={255}
                                             value={name}

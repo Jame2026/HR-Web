@@ -1,14 +1,16 @@
 import { useAssetDetail } from "./hooks/useAssetDetail";
 import { AssetDetails } from "./components/assets/AssetDetails";
+import { AssetFormPage } from "./components/assets/AssetFormPage";
 import type { AssetNavigationAction } from "./assetNavigationItems";
 import { uiText as appUiText } from "@/i18n/ui-text";
 import { useBranchScope } from "@/context/BranchContext";
 import { usePermissions } from "@/features/auth";
 import { AssetBusinessUnitSettings } from "./components/settings/AssetBusinessUnitSettings";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useLocation, useSearchParams } from "react-router-dom";
 import { useInventoryRequests } from "./hooks/useInventoryRequests";
 import { pendingInventoryPurchases } from "./inventoryRequests";
+import { latestAssetReturnDates } from "./components/assignments/assignmentRecords";
 import { AssetWorkflowForm } from "./components/assignments/AssetWorkflowForm";
 import { ITHeader } from "./components/ITHeader";
 import { ITTabsBar } from "./components/ITTabsBar";
@@ -45,11 +47,15 @@ export default function ITManagement() {
     const usesAssetSidebar = pathname === "/assets" || pathname === "/assets/";
     const branchScope = useBranchScope();
     const { can, role, loading: permissionsLoading } = usePermissions();
-    const canCreateBusinessUnit = it.canManage && !permissionsLoading && can("branches") &&
+    const canCreateBusinessUnit = it.canManageSettings && !permissionsLoading && can("branches") &&
         !!role && !role.branch_id;
     const [params, setParams] = useSearchParams();
     const assetAction = params.get("action");
     const registerList = it.tab === "assets" && assetAction === "register";
+    const returnDates = useMemo(
+        () => registerList && it.assetViewMode === "table" ? latestAssetReturnDates(it.history) : undefined,
+        [registerList, it.assetViewMode, it.history],
+    );
     const assignmentList = assetAction === "assign" ? "Assigned" : assetAction === "return" ? "Returned" : undefined;
     const [requestRevision, setRequestRevision] = useState(0);
     const inventoryRequests = useInventoryRequests(it.targetBranch, it.canManage, requestRevision);
@@ -186,6 +192,20 @@ export default function ITManagement() {
         </div>
     );
 
+    if ((it.tab === "settings" || it.tab === "categories") && !it.canManageSettings) {
+        return (
+            <div data-asset-ui="" className="space-y-4 p-4 sm:p-5 lg:p-6">
+                {assetNavigation}
+                <div role="alert" className="rounded-lg border border-border bg-white p-6 space-y-2">
+                    <h2 className="text-base font-semibold text-foreground">{appUiText("Access Denied")}</h2>
+                    <p className="text-sm text-muted-foreground">
+                        {appUiText("Please contact your HR Administrator or System Administrator to grant access.")}
+                    </p>
+                </div>
+            </div>
+        );
+    }
+
     if (isAssetModuleTab && ((!it.targetBranch && !(it.tab === "settings" && canCreateBusinessUnit)) || it.loadError))
         return (
             <div data-asset-ui="" className="space-y-4 p-4 sm:p-5 lg:p-6">
@@ -216,6 +236,28 @@ export default function ITManagement() {
             </div>
         );
 
+    if (it.canManage && it.assetModal) {
+        return (
+            <div data-asset-ui="" className="w-full space-y-4 p-4 sm:p-5 lg:p-6">
+                {assetNavigation}
+                <div key={it.editingAsset?.id ?? "create-asset"} className="asset-page-enter">
+                    <AssetFormPage
+                        categories={it.categories}
+                        onClose={() => it.setAssetModal(false)}
+                        editingAsset={it.editingAsset}
+                        assetForm={it.assetForm}
+                        setAssetForm={it.setAssetForm}
+                        saving={it.savingAsset}
+                        branches={it.branches}
+                        activeBranchId={it.targetBranch || it.userBranchId || activeBranch?.id || null}
+                        activeBranchName={activeBranchName || null}
+                        onSubmit={it.editingAsset ? it.handleSaveAssetEdit : it.handleCreateAsset}
+                    />
+                </div>
+            </div>
+        );
+    }
+
     const detailAsset = it.assets.find((asset) => asset.id === inventoryDetail.id);
     const isInventoryView = it.tab === "assets" && !requestKind;
     if (isInventoryView && it.canManage && detailAsset) {
@@ -241,7 +283,7 @@ export default function ITManagement() {
                     onOpenAssetModal={() => {
                         it.openCreateAsset();
                     }}
-                    onOpenSettings={() => handleSelectTab("settings")}
+                    onOpenSettings={it.canManageSettings ? () => handleSelectTab("settings") : undefined}
                     tab={it.tab}
                 />
             )}
@@ -253,7 +295,7 @@ export default function ITManagement() {
                     onOpenAssetModal={() => {
                         it.openCreateAsset();
                     }}
-                    onOpenSettings={() => {
+                    onOpenSettings={it.canManageSettings ? () => {
                         if (!registerList) return handleSelectTab("settings");
                         setParams((current) => {
                             const next = new URLSearchParams(current);
@@ -262,7 +304,7 @@ export default function ITManagement() {
                             next.set("from", "register");
                             return next;
                         });
-                    }}
+                    } : undefined}
                     tab={it.tab}
                 />
             )}
@@ -292,7 +334,7 @@ export default function ITManagement() {
                 key={it.tab}
                 className={`w-full ${isInventoryView ? "" : slideDirection === "next" ? "animate-cover-next" : "animate-cover-prev"}`}
             >
-                {(it.tab === "settings" || it.tab === "categories") && (
+                {it.canManageSettings && (it.tab === "settings" || it.tab === "categories") && (
                     <AssetInventorySettings
                         key={it.targetBranch}
                         branchId={it.targetBranch}
@@ -316,19 +358,19 @@ export default function ITManagement() {
                                 }}
                             />
                         ) : undefined}
-                        canManage={it.canManage}
+                        canManage={it.canManageSettings}
                         initialSection={
                             params.get("detail")?.startsWith("category-type:") ? "types" :
                             it.tab === "categories" || params.get("detail")?.startsWith("category:") ? "category" : undefined
                         }
-                        renderCategorySettings={(section, onSelectSection) => (
+                        renderCategorySettings={(section) => (
                             <AssetCategoriesTabContent
+                                branchId={it.targetBranch}
                                 section={section}
-                                onSelectSection={onSelectSection}
                                 categories={it.categories}
                                 onSaveCategories={it.saveCategories}
                                 assets={it.assets}
-                                canManage={it.canManage}
+                                canManage={it.canManageSettings}
                                 onSelectCategory={(categoryName) => {
                                     it.setAssetSearch(categoryName);
                                     handleSelectTab("assets");
@@ -388,7 +430,8 @@ export default function ITManagement() {
                             </p>
                         )}
                         <AssetsTabContent
-                            dateColumnLabel={registerList ? 'Date' : 'Purchase Date'}
+                            registeredAssets={registerList}
+                            returnDates={returnDates}
                             requests={inventoryRequests.rows}
                             pendingPurchases={registerList ? [] : pendingPurchases}
                             onOpenRequest={openRequest}
@@ -423,6 +466,7 @@ export default function ITManagement() {
                         management
                         assets={it.assets}
                         branches={it.branches}
+                        accessScope={it.accessScope}
                         onChanged={requestChanged}
                         showCreateActions={!!requestKind && it.canManage}
                     />
@@ -486,6 +530,7 @@ export default function ITManagement() {
                     branchId={it.targetBranch}
                     assets={it.assets}
                     branches={it.branches}
+                    accessScope={it.accessScope}
                     kind="repair"
                     assetId={repairAssetId}
                     onClose={() => setRepairAssetId(null)}
@@ -500,19 +545,6 @@ export default function ITManagement() {
             />
 
             <ITModalsContainer
-                categories={it.categories}
-                assetModal={it.assetModal}
-                setAssetModal={it.setAssetModal}
-                editingAsset={it.editingAsset}
-                setEditingAsset={it.setEditingAsset}
-                assetForm={it.assetForm}
-                setAssetForm={it.setAssetForm}
-                savingAsset={it.savingAsset}
-                branches={it.branches}
-                activeBranchId={it.targetBranch || it.userBranchId || activeBranch?.id || null}
-                activeBranchName={activeBranchName || null}
-                handleSaveAssetEdit={it.handleSaveAssetEdit}
-                handleCreateAsset={it.handleCreateAsset}
                 ticketModal={it.ticketModal}
                 setTicketModal={it.setTicketModal}
                 ticketForm={it.ticketForm}

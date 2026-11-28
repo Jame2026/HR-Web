@@ -1,9 +1,13 @@
+import {
+    readSharedAssetSetting,
+    writeSharedAssetSetting,
+} from '../services/shared-asset-settings.js';
 import { randomUUID } from 'node:crypto';
 import type { Request, Response, NextFunction } from 'express';
 import { z } from 'zod';
 import { Prisma } from '@prisma/client';
 import { prisma } from '../../../../config/database.js';
-import { requireAssetManagement } from '../services/it-asset-access.js';
+import { requireAssetRead, requireAssetSettingsWrite } from '../services/it-asset-access.js';
 import { canAccessRecord } from '../../../../services/module-access-policy.js';
 import { ConflictError, ForbiddenError, ValidationError } from '../../../../utils/http-error.js';
 
@@ -15,8 +19,13 @@ const option = z
         status: z.enum(['Active', 'Inactive']),
     })
     .strict();
-function assetOptions(storageKey: string, listKey: 'purposes' | 'models' | 'brands', label: string) {
-    const settings = z.object({ branch_id: z.uuid(), version: z.string().nullable() }).strict();
+function assetOptions(storageKey: string, listKey: 'purposes' | 'models' | 'brands', label: string, shared = false) {
+    const settings = z
+        .object({
+            branch_id: shared ? z.uuid().nullable().optional() : z.uuid(),
+            version: z.string().nullable(),
+        })
+        .strict();
     const options = z.array(option).max(500);
     const unique = (items: z.infer<typeof options>) =>
         new Set(items.map((item) => item.id)).size === items.length &&
@@ -27,18 +36,27 @@ function assetOptions(storageKey: string, listKey: 'purposes' | 'models' | 'bran
         models: settings.extend({ models: options }).transform(({ models, ...input }) => ({ ...input, items: models })),
         brands: settings.extend({ brands: options }).transform(({ brands, ...input }) => ({ ...input, items: brands })),
     };
-    const query = z.object({ branchId: z.uuid() }).strict();
+    const query = z.object({ branchId: shared ? z.uuid().optional() : z.uuid() }).strict();
     const conflict = () => new ConflictError(`${label} options changed. Reload before saving`);
 
     return async function (req: Request, res: Response, next: NextFunction) {
         try {
             const input = req.method === 'PUT' ? schemas[listKey].parse(req.body) : null;
-            const branchId = input?.branch_id ?? query.parse(req.query).branchId;
-            const access = await requireAssetManagement(req);
-            if (!canAccessRecord(access, { branchId }, { allowOwn: false })) throw new ForbiddenError();
-            const key = `${storageKey}:${branchId}`;
+            const branchId = input ? (input.branch_id ?? null) : (query.parse(req.query).branchId ?? null);
+            const access = input ? await requireAssetSettingsWrite(req) : await requireAssetRead(req);
+            if (!shared && (!branchId || !canAccessRecord(access, { branchId }, { allowOwn: false })))
+                throw new ForbiddenError();
             if (!input) {
-                const current = await prisma.system_settings.findUnique({ where: { key } });
+                if (shared) {
+                    const current = await readSharedAssetSetting<z.infer<typeof option>>(
+                        prisma,
+                        storageKey,
+                        listKey,
+                        branchId,
+                    );
+                    return res.json({ success: true, data: { version: current.version, [listKey]: current.items ?? [] } });
+                }
+                const current = await prisma.system_settings.findUnique({ where: { key: `${storageKey}:${branchId}` } });
                 const config = current?.value ? JSON.parse(current.value) : { version: null, [listKey]: [] };
                 return res.json({ success: true, data: config });
             }
@@ -46,6 +64,23 @@ function assetOptions(storageKey: string, listKey: 'purposes' | 'models' | 'bran
             if (!unique(items)) throw new ValidationError(duplicateMessage);
             const result = await prisma.$transaction(
                 async (tx) => {
+                    if (shared) {
+                        const current = await readSharedAssetSetting<z.infer<typeof option>>(
+                            tx,
+                            storageKey,
+                            listKey,
+                            branchId,
+                        );
+                        return writeSharedAssetSetting(tx, {
+                            baseKey: storageKey,
+                            listKey,
+                            expectedVersion: input.version,
+                            items,
+                            conflictMessage: `${label} options changed. Reload before saving`,
+                            current,
+                        });
+                    }
+                    const key = `${storageKey}:${branchId}`;
                     const current = await tx.system_settings.findUnique({ where: { key } });
                     const version = current?.value ? JSON.parse(current.value).version : null;
                     if (version !== input.version) throw conflict();
@@ -73,6 +108,6 @@ function assetOptions(storageKey: string, listKey: 'purposes' | 'models' | 'bran
     };
 }
 
-export const assetPurposes = assetOptions('it_asset_purposes', 'purposes', 'Use For');
+export const assetPurposes = assetOptions('it_asset_purposes', 'purposes', 'Use For', true);
 export const assetBranchModels = assetOptions('it_asset_branch_models', 'models', 'Model');
-export const assetBrands = assetOptions('it_asset_brands', 'brands', 'Brand');
+export const assetBrands = assetOptions('it_asset_brands', 'brands', 'Brand', true);

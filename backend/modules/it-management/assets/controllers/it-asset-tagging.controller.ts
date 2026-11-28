@@ -3,7 +3,7 @@ import type { Request, Response, NextFunction } from "express";
 import { z } from "zod";
 import { Prisma } from "@prisma/client";
 import { prisma } from "../../../../config/database.js";
-import { requireAssetManagement } from "../services/it-asset-access.js";
+import { requireAssetRead, requireAssetSettingsWrite } from "../services/it-asset-access.js";
 import { canAccessRecord } from "../../../../services/module-access-policy.js";
 import { ConflictError, ForbiddenError, ValidationError } from "../../../../utils/http-error.js";
 import {
@@ -24,9 +24,10 @@ const writeSchema = z
 
 export async function assetTagging(req: Request, res: Response, next: NextFunction) {
     try {
-        const input = req.method === "PUT" ? writeSchema.parse(req.body) : readSchema.parse(req.query);
+        const write = req.method === "PUT";
+        const input = write ? writeSchema.parse(req.body) : readSchema.parse(req.query);
         const branchId = "branch_id" in input ? input.branch_id : input.branchId;
-        const access = await requireAssetManagement(req);
+        const access = write ? await requireAssetSettingsWrite(req) : await requireAssetRead(req);
         if (!canAccessRecord(access, { branchId }, { allowOwn: false })) throw new ForbiddenError();
         const result = await prisma.$transaction(
             async (tx) => {

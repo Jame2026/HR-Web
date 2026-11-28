@@ -15,11 +15,13 @@ function load(relative) {
     new Function('exports', 'require', code)(exports, (name) =>
         name === '@/features/it-assets-tools/it/components/shared/AssetSelect'
             ? { AssetSelect: 'select' }
-            : name === '@/hooks/useUiText'
-              ? { useUiText: () => (text) => text }
-              : name.startsWith('.')
-                ? load(new URL(name + '.ts', new URL(relative, import.meta.url)).href)
-                : require(name),
+            : name === '@/components/common/DatePickerDMY'
+              ? { DatePickerDMY: 'input' }
+              : name === '@/hooks/useUiText'
+                ? { useUiText: () => (text) => text }
+                : name.startsWith('.')
+                  ? load(new URL(name + '.ts', new URL(relative, import.meta.url)).href)
+                  : require(name),
     );
     return exports;
 }
@@ -83,39 +85,67 @@ function find(tree, id) {
     }
 }
 
-test('reference form renders every inventory field in the requested groups with saved values', () => {
-    const { props } = fixture();
+test('reference form renders all core identification fields in one section in requested order', () => {
+    const { props } = fixture({ brand: 'Dell', branch_model: 'Latitude 5430', specs: '16GB RAM' });
     const markup = renderToStaticMarkup(React.createElement(AssetModalFormFields, props));
     for (const label of [
         'Asset Identification',
         'Financial &amp; Lifecycle',
-        'Asset Timing',
-        'Responsibility &amp; Location',
         'Business Unit (BU)',
-        'Type',
+        'Brand',
+        'Model',
         'Serial Number',
-        'Category',
         'Use For',
+        'Specs',
+        'Category',
+        'Type',
+        'Asset Tag ID',
+        'Physical Location / Branch',
+        'Condition',
+        'Status',
+        'Accessory',
         'Lifecycle Period',
         'Vendor / Supplier',
         'Asset Cost',
         'Warranty Period',
         'Warranty From',
         'Warranty To',
-        'Asset Name',
-        'Asset Tag ID',
-        'Physical Location / Branch',
-        'Condition',
-        'Remark',
     ])
         assert.ok(markup.includes(label), label);
+    assert.ok(!markup.includes('Responsibility &amp; Location'));
+    assert.ok(!markup.includes('for="asset-name"'));
+    assert.equal(find(AssetModalFormFields(props), 'asset-model').props.required, true);
+    const orderedIds = [
+        'for="asset-branch"',
+        'for="asset-brand"',
+        'for="asset-model"',
+        'for="asset-serial-number"',
+        'for="asset-use-for"',
+        'for="asset-specs"',
+        'for="asset-category"',
+        'for="asset-type"',
+        'for="asset-tag"',
+        'for="asset-site"',
+        'for="asset-condition"',
+        'for="asset-status"',
+        'for="asset-description"',
+    ];
+    let lastIndex = -1;
+    for (const marker of orderedIds) {
+        const index = markup.indexOf(marker);
+        assert.ok(index > lastIndex, `${marker} should appear after previous field`);
+        lastIndex = index;
+    }
+    const financialIndex = markup.indexOf('Financial &amp; Lifecycle');
+    assert.ok(lastIndex < financialIndex, 'all main fields should be in one section before Financial & Lifecycle');
     for (const value of [
         '25E2B0656DF2',
         'NYU-987-012',
         'cc computer',
         '2026-10-01',
         '2027-10-01',
-        'Dell Inspiron',
+        'Latitude 5430',
+        '16GB RAM',
         'Laptop + Charger + Mouse + Pad + Bag',
     ])
         assert.ok(markup.includes(value), value);
@@ -252,7 +282,7 @@ test('12 months is one calendar year in add and edit asset forms', () => {
         assert.equal(data.getForm().warranty_years, 1);
         find(render(), 'asset-warranty-months').props.onChange({ target: { value: '24' } });
         assert.equal(data.getForm().warranty_to, '2028-11-01');
-        find(render(), 'asset-warranty-from').props.onChange({ target: { value: '2027-12-15' } });
+        find(render(), 'asset-warranty-from').props.onChange('2027-12-15');
         assert.equal(data.getForm().warranty_to, '2029-12-15');
         assert.equal(data.getForm().warranty_months, '24');
         assert.equal(data.getForm().lifecycle_years, 10);
@@ -264,9 +294,9 @@ test('short warranties use months instead of multiplying the input by years', ()
     find(render(), 'asset-warranty-months').props.onChange({ target: { value: '3' } });
     assert.equal(data.getForm().warranty_to, '2026-08-12');
     assert.equal(data.getForm().warranty_years, 0);
-    find(render(), 'asset-warranty-to').props.onChange({ target: { value: '2026-11-12' } });
+    find(render(), 'asset-warranty-to').props.onChange('2026-11-12');
     assert.equal(data.getForm().warranty_months, 6);
-    find(render(), 'asset-warranty-to').props.onChange({ target: { value: '2026-11-20' } });
+    find(render(), 'asset-warranty-to').props.onChange('2026-11-20');
     assert.equal(data.getForm().warranty_months, 6);
     assert.equal(data.getForm().warranty_to, '2026-11-20');
 });
@@ -382,7 +412,6 @@ test('inventory, purchase and repair share the same asset controls with action-s
         'asset-warranty-months',
         'asset-warranty-from',
         'asset-warranty-to',
-        'asset-name',
         'asset-tag',
         'asset-site',
         'asset-condition',
@@ -390,6 +419,9 @@ test('inventory, purchase and repair share the same asset controls with action-s
     ];
     const trees = modes.map((mode) => AssetModalFormFields({ ...props, mode, branchLocked: mode !== 'inventory' }));
     for (const tree of trees) for (const id of controls) assert.ok(find(tree, id), id);
+    assert.equal(find(trees[0], 'asset-name'), undefined);
+    assert.ok(find(trees[1], 'asset-name'));
+    assert.ok(find(trees[2], 'asset-name'));
     assert.equal(find(trees[0], 'asset-serial-number').props.required, true);
     assert.equal(find(trees[1], 'asset-serial-number').props.required, false);
     assert.equal(find(trees[1], 'asset-price').props.required, true);
@@ -442,4 +474,78 @@ test('shared purchase fields serialize without inventory assignment or branch mu
     assert.equal(repair.price, '');
     assert.equal(repair.vendor_supplier, '');
     assert.equal(original.price, 500);
+});
+
+test('asset create and edit render as a dedicated page rather than a dialog modal', () => {
+    const pageSource = readFileSync(new URL('../src/features/it-assets-tools/it/page.tsx', import.meta.url), 'utf8');
+    const formPageSource = readFileSync(
+        new URL('../src/features/it-assets-tools/it/components/assets/AssetFormPage.tsx', import.meta.url),
+        'utf8',
+    );
+    const modalsSource = readFileSync(
+        new URL('../src/features/it-assets-tools/it/components/modals/ITModalsContainer.tsx', import.meta.url),
+        'utf8',
+    );
+    assert.match(pageSource, /<AssetFormPage/);
+    assert.match(formPageSource, /editingAsset \? \$ui\("Edit Asset"\) : \$ui\("Register Asset"\)/);
+    assert.match(formPageSource, /asset-inventory-page/);
+    assert.doesNotMatch(formPageSource, /DialogContent/);
+    assert.doesNotMatch(modalsSource, /AssetModal/);
+});
+
+test('shared asset settings work globally across business units while Locations, Tagging, and Approvers stay branch-scoped', () => {
+    const settingsSource = readFileSync(
+        new URL('../src/features/it-assets-tools/it/components/settings/AssetInventorySettings.tsx', import.meta.url),
+        'utf8',
+    );
+    const settingsHookSource = readFileSync(
+        new URL('../src/features/it-assets-tools/it/components/settings/useInventorySettings.ts', import.meta.url),
+        'utf8',
+    );
+    const categoryTypesHookSource = readFileSync(
+        new URL('../src/features/it-assets-tools/it/components/categories/settings/useAssetCategoryTypes.ts', import.meta.url),
+        'utf8',
+    );
+    const formOptionsSource = readFileSync(
+        new URL('../src/features/it-assets-tools/it/hooks/useAssetFormOptions.ts', import.meta.url),
+        'utf8',
+    );
+    const categoriesTabSource = readFileSync(
+        new URL('../src/features/it-assets-tools/it/components/categories/AssetCategoriesTabContent.tsx', import.meta.url),
+        'utf8',
+    );
+
+    assert.match(settingsSource, /BRANCH_SCOPED_TABS = new Set\(\['locations', 'tagging', 'approvers'\]\)/);
+    assert.match(settingsSource, /!BRANCH_SCOPED_TABS\.has\(key\) \|\| Boolean\(branchId\)/);
+    assert.match(settingsHookSource, /api\.get<AssetConditionSettings>\('\/it\/assets\/conditions'\)/);
+    assert.match(settingsHookSource, /api\.get<AssetPurposeSettings>\('\/it\/assets\/purposes'\)/);
+    assert.match(settingsHookSource, /api\.get<AssetBrandSettings>\('\/it\/assets\/brands'\)/);
+    assert.match(categoryTypesHookSource, /api\.get<CategoryTypeConfig>\("\/it\/assets\/category-types"\)/);
+    assert.match(formOptionsSource, /api\.get<AssetConditionSettings>\("\/it\/assets\/conditions"\)/);
+    assert.match(formOptionsSource, /\/reference\/work-locations\?/);
+    assert.match(categoriesTabSource, /<AssetSettingView[\s\S]*branchId=\{branchId\}/);
+});
+
+test('IT asset role scoping restricts Settings UI to admins and reads org fields from assigned employee', () => {
+    const pageSource = readFileSync(new URL('../src/features/it-assets-tools/it/page.tsx', import.meta.url), 'utf8');
+    const hookSource = readFileSync(new URL('../src/features/it-assets-tools/it/hooks/useITManagement.ts', import.meta.url), 'utf8');
+    const formPageSource = readFileSync(new URL('../src/features/it-assets-tools/it/components/assets/AssetFormPage.tsx', import.meta.url), 'utf8');
+    const detailsSource = readFileSync(new URL('../src/features/it-assets-tools/it/components/assets/AssetDetails.tsx', import.meta.url), 'utf8');
+    const workflowFormSource = readFileSync(new URL('../src/features/it-assets-tools/it/components/assignments/AssetWorkflowForm.tsx', import.meta.url), 'utf8');
+    const presetsSource = readFileSync(new URL('../src/features/system-admin-audit/admin/constants/categoryPresets.ts', import.meta.url), 'utf8');
+    const sidebarSource = readFileSync(new URL('../src/components/layout/Sidebar.tsx', import.meta.url), 'utf8');
+
+    assert.match(presetsSource, /line_manager:[\s\S]*?"it-management"/);
+    assert.match(hookSource, /canManageSettings = canManage && !isLineManager && data\.accessScope\.canManageSettings/);
+    assert.match(hookSource, /!isChairperson/);
+    assert.match(sidebarSource, /!isChairperson/);
+    assert.match(pageSource, /onOpenSettings=\{it\.canManageSettings \?/);
+    assert.match(pageSource, /\(it\.tab === "settings" \|\| it\.tab === "categories"\) && !it\.canManageSettings/);
+    assert.match(pageSource, /Access Denied/);
+    assert.match(pageSource, /it\.canManageSettings && \(it\.tab === "settings" \|\| it\.tab === "categories"\)/);
+    assert.doesNotMatch(formPageSource, /AssetOrgFields/);
+    assert.match(detailsSource, /\['Department', asset\.employees\?\.department\]/);
+    assert.match(detailsSource, /\['Division', asset\.employees\?\.division\]/);
+    assert.match(workflowFormSource, /scopedOrgOptions/);
+    assert.match(workflowFormSource, /departmentOptions/);
 });

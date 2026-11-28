@@ -8,6 +8,12 @@ import { prisma } from '../../../../config/database.js';
 import { ForbiddenError, NotFoundError, ConflictError, ValidationError } from '../../../../utils/http-error.js';
 import { canAccessRecord } from '../../../../services/module-access-policy.js';
 import { getAssetAccess, requireAssetManagement } from '../services/it-asset-access.js';
+import {
+    type AssetOrgScope,
+    canAccessAssetInOrg,
+    normalizeOrgName,
+    trimNullableOrg,
+} from '../services/asset-org-scope.js';
 import { assetCategoriesFor, categoryFlag } from '../services/asset-category-policy.js';
 import { assetCategoryId } from '../services/asset-category-membership.js';
 import { activeAssetApprover } from '../services/asset-approval-settings.js';
@@ -268,6 +274,25 @@ export async function assetRequestOptions(req: Request, res: Response, next: Nex
     }
 }
 
+function requestMatchesOrgName(scope: AssetOrgScope, value?: string | null) {
+    const norm = normalizeOrgName(value);
+    return Boolean(norm && (scope.departments.has(norm) || scope.divisions.has(norm)));
+}
+
+async function canAccessWorkflowRequestInOrg(tx: Tx, scope: AssetOrgScope, row: AssetWorkflowRequest) {
+    if (!scope.restricted) return true;
+    if (requestMatchesOrgName(scope, row.requested_for)) return true;
+    if (!row.asset_id) return false;
+    const asset = await tx.it_assets.findFirst({
+        where: { id: row.asset_id, deleted_at: null },
+        select: {
+            employee_id: true,
+            employees: { select: { id: true, department: true, division: true, reports_to: true, head_of_department_id: true } },
+        },
+    });
+    return Boolean(asset && canAccessAssetInOrg(scope, asset, asset.employees));
+}
+
 export async function assetRequests(req: Request, res: Response, next: NextFunction) {
     try {
         const query = z
@@ -276,7 +301,7 @@ export async function assetRequests(req: Request, res: Response, next: NextFunct
             .parse(req.query);
         const access = await getAssetAccess(req);
         if (access.employeeOnly) throw new ForbiddenError('Employees have view-only asset access');
-        const manager = !access.employeeOnly && access.hasModule;
+        const manager = !access.employeeOnly && !access.isChairperson && access.hasModule;
         if (req.method === 'GET') {
             if (
                 query.scope === 'management' &&
@@ -296,20 +321,39 @@ export async function assetRequests(req: Request, res: Response, next: NextFunct
                               ],
                           },
             });
+            let scopedAssetIds: Set<string> | null = null;
+            if (access.scopedByOrg && query.branchId) {
+                const branchAssets = await prisma.it_assets.findMany({
+                    where: { branch_id: query.branchId, deleted_at: null },
+                    select: {
+                        id: true,
+                        employee_id: true,
+                        employees: { select: { id: true, department: true, division: true, reports_to: true, head_of_department_id: true } },
+                    },
+                });
+                scopedAssetIds = new Set(
+                    branchAssets.filter((asset) => canAccessAssetInOrg(access.orgScope, asset, asset.employees)).map((a) => a.id),
+                );
+            }
+            const inOrg = (row: AssetWorkflowRequest) =>
+                !access.scopedByOrg ||
+                requestMatchesOrgName(access.orgScope, row.requested_for) ||
+                Boolean(row.asset_id && scopedAssetIds?.has(row.asset_id));
             const rows = records
                 .map((record) => JSON.parse(record.value) as AssetWorkflowRequest)
                 .filter(
                     (row) =>
-                        query.scope === 'management' ||
-                        row.created_by === req.user!.id ||
-                        row.bu_user_id === req.user!.id ||
-                        row.finance_user_id === req.user!.id,
+                        query.scope === 'management'
+                            ? inOrg(row) || row.created_by === req.user!.id
+                            : row.created_by === req.user!.id ||
+                              row.bu_user_id === req.user!.id ||
+                              row.finance_user_id === req.user!.id,
                 );
             const permitted = rows.map((row) =>
                 view(
                     row,
                     req.user!.id,
-                    manager && canAccessRecord(access, { branchId: row.branch_id }, { allowOwn: false }),
+                    manager && canAccessRecord(access, { branchId: row.branch_id }, { allowOwn: false }) && inOrg(row),
                 ),
             );
             res.json({ success: true, data: permitted.sort((a, b) => b.created_at.localeCompare(a.created_at)) });
@@ -348,16 +392,34 @@ export async function assetRequests(req: Request, res: Response, next: NextFunct
                 const categories = await assetCategoriesFor(tx, input.branch_id);
                 let categoryId = input.category_id;
                 let assetDetails: Partial<AssetWorkflowRequest> = {};
+                let requestedFor = trimNullableOrg(input.requested_for);
+                if (input.kind === 'purchase' && access.scopedByOrg) {
+                    if (!access.orgScope.departments.size && !access.orgScope.divisions.size)
+                        throw new ForbiddenError('Assign your department or division before submitting requests');
+                    if (requestedFor && !requestMatchesOrgName(access.orgScope, requestedFor))
+                        throw new ForbiddenError('You can only request purchases within your department or division');
+                    if (!requestedFor && access.orgScope.departmentNames.length === 1)
+                        requestedFor = access.orgScope.departmentNames[0];
+                    else if (!requestedFor && !access.orgScope.departmentNames.length && access.orgScope.divisionNames.length === 1)
+                        requestedFor = access.orgScope.divisionNames[0];
+                }
                 if (input.kind === 'repair') {
                     if (!input.asset_id || input.quantity !== 1)
                         throw new ValidationError('Select one existing asset for repair');
                     const current = await tx.it_assets.findFirst({
                         where: { id: input.asset_id, branch_id: input.branch_id, deleted_at: null },
+                        include: {
+                            employees: {
+                                select: { id: true, department: true, division: true, reports_to: true, head_of_department_id: true },
+                            },
+                        },
                     });
                     if (!current || ['retired', 'maintenance'].includes(current.status))
                         throw new ValidationError(
                             'Select an existing asset that is not retired or already under repair in this business unit',
                         );
+                    if (access.scopedByOrg && !canAccessAssetInOrg(access.orgScope, current, current.employees))
+                        throw new ForbiddenError('You can only request repairs for assets in your department or division');
                     categoryId = assetCategoryId(current, categories ?? []);
                     const holder = current.employee_id
                         ? await tx.employees.findFirst({ where: { id: current.employee_id, deleted_at: null } })
@@ -448,7 +510,7 @@ export async function assetRequests(req: Request, res: Response, next: NextFunct
                         ? {
                               asset_name: input.asset_name,
                               specifications: input.specifications,
-                              requested_for: input.requested_for || null,
+                              requested_for: requestedFor || null,
                               ...(input.asset_details ? { asset_details: input.asset_details } : {}),
                           }
                         : {}),
@@ -515,7 +577,10 @@ export async function decideAssetRequest(req: Request, res: Response, next: Next
                 if (!record) throw new NotFoundError('Asset request not found');
                 const row = JSON.parse(record.value) as AssetWorkflowRequest;
                 const manager =
-                    access.hasModule && canAccessRecord(access, { branchId: row.branch_id }, { allowOwn: false });
+                    access.hasModule &&
+                    !access.isChairperson &&
+                    canAccessRecord(access, { branchId: row.branch_id }, { allowOwn: false }) &&
+                    (!access.scopedByOrg || (await canAccessWorkflowRequestInOrg(tx, access.orgScope, row)));
                 if (!row.kind)
                     throw new ValidationError(
                         'Legacy stock requests are read-only; create a purchase or repair request',

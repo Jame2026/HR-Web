@@ -1,5 +1,6 @@
 import type { Request, Response, NextFunction } from 'express';
-import { requireAssetManagement } from '../services/it-asset-access.js';
+import { requireAssetManagement, requireAssetRead } from '../services/it-asset-access.js';
+import { canAccessAssetInOrg, canAccessEmployeeInOrg } from '../services/asset-org-scope.js';
 import { canAccessRecord } from '../../../../services/module-access-policy.js';
 import { itAssetService } from '../services/it-asset.service.js';
 import { ForbiddenError } from '../../../../utils/http-error.js';
@@ -32,9 +33,10 @@ export class ItAssetController {
     async details(req: Request, res: Response, next: NextFunction) {
         try {
             const id = z.uuid().parse(req.params.id);
-            const access = await requireAssetManagement(req);
+            const access = await requireAssetRead(req);
             const scope = await itAssetService.getScope(id);
-            if (!canAccessRecord(access, { branchId: scope.branchId })) throw new ForbiddenError();
+            if (!canAccessRecord(access, { branchId: scope.branchId }) || !canAccessAssetInOrg(access.orgScope, scope))
+                throw new ForbiddenError();
             const data = await itAssetService.details(id);
             if (!canAccessRecord(access, { branchId: data.branch_id })) throw new ForbiddenError();
             res.json({ success: true, data });
@@ -46,15 +48,20 @@ export class ItAssetController {
         try {
             const input = returning ? batchReturnSchema.parse(req.body) : batchAssignmentSchema.parse(req.body);
             const access = await requireAssetManagement(req);
-            const employeeBranchId =
-                'assignments' in input ? await itAssetService.getEmployeeBranchId(input.employee_id) : null;
-            if ('assignments' in input && !canAccessRecord(access, { branchId: employeeBranchId }))
+            const targetEmployee = 'assignments' in input ? await itAssetService.getEmployeeScope(input.employee_id) : null;
+            const employeeBranchId = targetEmployee?.branch_id ?? null;
+            if (
+                'assignments' in input &&
+                (!canAccessRecord(access, { branchId: employeeBranchId }) ||
+                    !canAccessEmployeeInOrg(access.orgScope, targetEmployee))
+            )
                 throw new ForbiddenError();
             const items = 'assignments' in input ? input.assignments : input.assets;
             const scopes = new Map<string, string | null>();
             for (const item of items) {
                 const current = await itAssetService.getScope(item.asset_id);
-                if (!canAccessRecord(access, { branchId: current.branchId })) throw new ForbiddenError();
+                if (!canAccessRecord(access, { branchId: current.branchId }) || !canAccessAssetInOrg(access.orgScope, current))
+                    throw new ForbiddenError();
                 if ('assignments' in input) itAssetService.assertAssignmentBranch(current.branchId, employeeBranchId);
                 scopes.set(item.asset_id, current.branchId);
             }
@@ -92,13 +99,15 @@ export class ItAssetController {
             const access = await requireAssetManagement(req);
             const { asset_id, employee_id, ...record } = input.data;
             const current = await itAssetService.getScope(asset_id);
-            const employeeBranchId = await itAssetService.getEmployeeBranchId(employee_id);
+            const targetEmployee = await itAssetService.getEmployeeScope(employee_id);
             if (
                 !canAccessRecord(access, { branchId: current.branchId }) ||
-                !canAccessRecord(access, { branchId: employeeBranchId })
+                !canAccessRecord(access, { branchId: targetEmployee.branch_id }) ||
+                !canAccessAssetInOrg(access.orgScope, current) ||
+                !canAccessEmployeeInOrg(access.orgScope, targetEmployee)
             )
                 throw new ForbiddenError();
-            itAssetService.assertAssignmentBranch(current.branchId, employeeBranchId);
+            itAssetService.assertAssignmentBranch(current.branchId, targetEmployee.branch_id);
             res.json({
                 success: true,
                 data: await itAssetService.update(
@@ -145,8 +154,13 @@ export class ItAssetController {
             if (!input.success)
                 return res.status(400).json({ success: false, message: 'Invalid asset assignment request' });
             const access = await requireAssetManagement(req);
-            const employeeBranchId = await itAssetService.getEmployeeBranchId(input.data.employee_id);
-            if (!canAccessRecord(access, { branchId: employeeBranchId })) throw new ForbiddenError();
+            const targetEmployee = await itAssetService.getEmployeeScope(input.data.employee_id);
+            const employeeBranchId = targetEmployee.branch_id;
+            if (
+                !canAccessRecord(access, { branchId: employeeBranchId }) ||
+                !canAccessEmployeeInOrg(access.orgScope, targetEmployee)
+            )
+                throw new ForbiddenError();
             return res.json({
                 success: true,
                 data: await itAssetService.assignByTags(
@@ -155,6 +169,7 @@ export class ItAssetController {
                     employeeBranchId,
                     req.user?.email || req.user!.id,
                     access.global,
+                    access.orgScope,
                 ),
             });
         } catch (error) {
@@ -165,10 +180,16 @@ export class ItAssetController {
         try {
             const access = await requireAssetManagement(req);
             if (!canAccessRecord(access, { branchId: req.body.branch_id })) throw new ForbiddenError();
-            if (req.body.employee_id) {
-                const employeeBranchId = await itAssetService.getEmployeeBranchId(req.body.employee_id);
-                if (!canAccessRecord(access, { branchId: employeeBranchId })) throw new ForbiddenError();
-                itAssetService.assertAssignmentBranch(req.body.branch_id ?? null, employeeBranchId);
+            const targetEmployee = req.body.employee_id
+                ? await itAssetService.getEmployeeScope(req.body.employee_id)
+                : null;
+            if (targetEmployee) {
+                if (
+                    !canAccessRecord(access, { branchId: targetEmployee.branch_id }) ||
+                    !canAccessEmployeeInOrg(access.orgScope, targetEmployee)
+                )
+                    throw new ForbiddenError();
+                itAssetService.assertAssignmentBranch(req.body.branch_id ?? null, targetEmployee.branch_id);
             }
             res.status(201).json({
                 success: true,
@@ -188,13 +209,18 @@ export class ItAssetController {
             const nextEmployeeId = Object.hasOwn(req.body, 'employee_id') ? req.body.employee_id : current.employeeId;
             if (
                 !canAccessRecord(access, { branchId: current.branchId }) ||
-                !canAccessRecord(access, { branchId: nextBranchId ?? null })
+                !canAccessRecord(access, { branchId: nextBranchId ?? null }) ||
+                !canAccessAssetInOrg(access.orgScope, current)
             )
                 throw new ForbiddenError();
-            if (nextEmployeeId) {
-                const employeeBranchId = await itAssetService.getEmployeeBranchId(nextEmployeeId);
-                if (!canAccessRecord(access, { branchId: employeeBranchId })) throw new ForbiddenError();
-                itAssetService.assertAssignmentBranch(nextBranchId ?? null, employeeBranchId);
+            const targetEmployee = nextEmployeeId ? await itAssetService.getEmployeeScope(nextEmployeeId) : null;
+            if (targetEmployee) {
+                if (
+                    !canAccessRecord(access, { branchId: targetEmployee.branch_id }) ||
+                    !canAccessEmployeeInOrg(access.orgScope, targetEmployee)
+                )
+                    throw new ForbiddenError();
+                itAssetService.assertAssignmentBranch(nextBranchId ?? null, targetEmployee.branch_id);
             }
             res.json({
                 success: true,
@@ -227,7 +253,8 @@ export class ItAssetController {
             const id = req.params.id as string;
             const access = await requireAssetManagement(req);
             const current = await itAssetService.getScope(id);
-            if (!canAccessRecord(access, { branchId: current.branchId })) throw new ForbiddenError();
+            if (!canAccessRecord(access, { branchId: current.branchId }) || !canAccessAssetInOrg(access.orgScope, current))
+                throw new ForbiddenError();
             const { expected_employee_id, ...record } = input.data;
             res.json({
                 success: true,
@@ -247,7 +274,8 @@ export class ItAssetController {
         try {
             const access = await requireAssetManagement(req);
             const current = await itAssetService.getScope(req.params.id as string);
-            if (!canAccessRecord(access, { branchId: current.branchId })) throw new ForbiddenError();
+            if (!canAccessRecord(access, { branchId: current.branchId }) || !canAccessAssetInOrg(access.orgScope, current))
+                throw new ForbiddenError();
             res.json({
                 success: true,
                 data: await itAssetService.remove(

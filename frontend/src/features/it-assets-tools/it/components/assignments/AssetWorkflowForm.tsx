@@ -1,10 +1,10 @@
 import { AssetSelect } from '@/features/it-assets-tools/it/components/shared/AssetSelect';
 import { SearchableSelect } from '@/components/SearchableSelect';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { api } from '@/shared/lib/apiClient';
 import { useUiText } from '@/hooks/useUiText';
 import { uploadFileToS3 } from '@/lib/s3-storage';
-import type { AssetFormState, Branch, ITAsset } from '../../types';
+import type { AssetFormState, Branch, ITAsset, ITAssetAccessScope } from '../../types';
 import { Dialog, DialogContent, DialogTitle } from '@/shared/components/ui/dialog';
 import { AssetModalFormFields } from '../modals/AssetModalFormFields';
 import { AssetModalAdditionalFields } from '../modals/AssetModalAdditionalFields';
@@ -19,6 +19,7 @@ export function AssetWorkflowForm({
     branchId,
     assets,
     branches = [],
+    accessScope,
     assetId = '',
     onClose,
     onSaved,
@@ -27,6 +28,7 @@ export function AssetWorkflowForm({
     branchId: string;
     assets: ITAsset[];
     branches?: Branch[];
+    accessScope?: ITAssetAccessScope;
     assetId?: string;
     onClose: () => void;
     onSaved: () => Promise<void>;
@@ -42,10 +44,31 @@ export function AssetWorkflowForm({
             : { ...INITIAL_ASSET_FORM, branch_id: branchId, purchase_date: '', price: '' },
     );
     const selectedBranchId = form.branch_id;
+    const isScoped = accessScope?.tier === 'department_division';
+    const scopedOrgOptions = useMemo(() => {
+        if (!isScoped) return [];
+        const seen = new Set<string>();
+        const items: string[] = [];
+        for (const name of [...(accessScope?.departments || []), ...(accessScope?.divisions || [])]) {
+            const clean = name.trim();
+            if (!clean || seen.has(clean.toLowerCase())) continue;
+            seen.add(clean.toLowerCase());
+            items.push(clean);
+        }
+        return items;
+    }, [isScoped, accessScope?.departments, accessScope?.divisions]);
+    const defaultScopedTarget = isScoped
+        ? accessScope?.departments.length === 1
+            ? accessScope.departments[0]
+            : !accessScope?.departments.length && accessScope?.divisions.length === 1
+              ? accessScope.divisions[0]
+              : ''
+        : '';
+
     const [loadedBranchId, setLoadedBranchId] = useState<string | null>(null);
     const [reason, setReason] = useState(''),
         [date, setDate] = useState('');
-    const [requestedFor, setRequestedFor] = useState(''),
+    const [requestedFor, setRequestedFor] = useState(defaultScopedTarget),
         [repairWork, setRepairWork] = useState(''),
         [repairAccessories, setRepairAccessories] = useState('');
     const [departments, setDepartments] = useState<Array<{ id: string; name: string; status: string }>>([]);
@@ -80,7 +103,7 @@ export function AssetWorkflowForm({
         setCategories([]);
         setContext({ business_unit: '', requester: '' });
         setError('');
-        setRequestedFor('');
+        setRequestedFor(defaultScopedTarget);
         setDepartments([]);
         Promise.all([
             api.get<{
@@ -90,7 +113,7 @@ export function AssetWorkflowForm({
                 business_unit?: string;
                 requester?: string;
             }>(`/it/assets/request-options?branchId=${encodeURIComponent(selectedBranchId)}`),
-            kind === 'purchase'
+            kind === 'purchase' && !isScoped
                 ? api.get<Array<{ id: string; name: string; status: string }>>('/reference/departments')
                 : Promise.resolve([]),
         ])
@@ -113,7 +136,8 @@ export function AssetWorkflowForm({
         return () => {
             cancelled = true;
         };
-    }, [selectedBranchId, kind]);
+    }, [selectedBranchId, kind, isScoped, defaultScopedTarget]);
+    const departmentOptions = isScoped ? scopedOrgOptions : departments.map((department) => department.name);
     const branchReady = loadedBranchId === selectedBranchId && !loading;
     const branchOptions =
         !selectedBranchId || branches.some((branch) => branch.id === selectedBranchId)
@@ -340,17 +364,17 @@ export function AssetWorkflowForm({
                                                 id="request-department"
                                                 value={requestedFor}
                                                 onChange={setRequestedFor}
-                                                showClear
+                                                showClear={!isScoped || departmentOptions.length > 1}
                                                 disabled={loading || saving || uploading}
                                                 placeholder={$ui('Select department...')}
                                                 searchPlaceholder={$ui('Search departments...')}
                                                 buttonClassName="min-h-10 !text-sm"
-                                                options={departments.map((department) => ({
-                                                    value: department.name,
-                                                    label: department.name,
+                                                options={departmentOptions.map((name) => ({
+                                                    value: name,
+                                                    label: name,
                                                 }))}
                                             />
-                                            {!loading && !departments.length && (
+                                            {!loading && !departmentOptions.length && (
                                                 <span className="block text-xs text-muted-foreground">
                                                     {$ui('No departments found.')}
                                                 </span>

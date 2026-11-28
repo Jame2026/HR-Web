@@ -19,8 +19,9 @@ import { AssetCategoryDetails } from "./AssetCategoryDetails";
 
 export type { AssetCategoriesTabContentProps };
 
-export const AssetCategoriesTabContent: React.FC<AssetCategoriesTabContentProps & { section: CategorySettingsSection; onSelectSection: (section: CategorySettingsSection) => void }> = memo(
+export const AssetCategoriesTabContent: React.FC<AssetCategoriesTabContentProps & { section: CategorySettingsSection }> = memo(
     function AssetCategoriesTabContent({
+        branchId = null,
         assets,
         categories,
         onSaveCategories,
@@ -28,7 +29,6 @@ export const AssetCategoriesTabContent: React.FC<AssetCategoriesTabContentProps 
         onSelectCategory,
         onOpenAssetModalForCategory,
         section,
-        onSelectSection,
     }) {
         const tx = useUiText();
         const [selectedIds, setSelectedIds] = useState<string[]>([]);
@@ -68,7 +68,6 @@ export const AssetCategoriesTabContent: React.FC<AssetCategoriesTabContentProps 
         if (section === "types")
             return (
                 <CategoryTypesSettings
-                    key={typeOptions.branchId}
                     types={typeOptions.types}
                     canManage={canManage}
                     loading={typeOptions.loading}
@@ -77,7 +76,6 @@ export const AssetCategoriesTabContent: React.FC<AssetCategoriesTabContentProps 
                     ready={typeOptions.ready}
                     onReload={typeOptions.reload}
                     onSave={typeOptions.save}
-                    onBack={() => onSelectSection("category")}
                 />
             );
 
@@ -107,47 +105,50 @@ export const AssetCategoriesTabContent: React.FC<AssetCategoriesTabContentProps 
                                     setFeatureFilter={(value) => { setFeatureFilter(value); setSelectedIds([]); }}
                                     statusFilter={statusFilter}
                                     setStatusFilter={(value) => { setStatusFilter(value); setSelectedIds([]); }}
+                                    actions={
+                                        <>
+                                            {canManage && selectedVisibleIds.length > 0 && (
+                                                <button
+                                                    type="button"
+                                                    disabled={deletingCategories}
+                                                    onClick={() => void deleteCategories(selectedVisibleIds)}
+                                                    className="inline-flex h-9 items-center gap-1.5 rounded-lg border !border-destructive/40 px-3 text-xs font-medium !text-destructive hover:!bg-destructive/5 disabled:opacity-50"
+                                                >
+                                                    <i className="ri-delete-bin-line" aria-hidden="true" />
+                                                    {tx("Delete Selected ({{value0}})", { value0: selectedVisibleIds.length })}
+                                                </button>
+                                            )}
+                                            {canManage && <AssetSettingsImport current={categoriesList}
+                                                columns="Category, Type, Tag, Status, Features" disabled={!typeOptions.ready || deletingCategories}
+                                                mapRow={(row) => {
+                                                    const name = readAssetImportText(row, "Category");
+                                                    const type = readAssetImportText(row, "Type");
+                                                    const matchedType = typeOptions.types.find((item) => item.name.toLowerCase() === type.toLowerCase() && item.status === "Active");
+                                                    if (!matchedType) throw new Error(tx("Select category type"));
+                                                    const badges = readAssetImportText(row, "Features").split(",").map((badge) => badge.trim()).filter(Boolean);
+                                                    return {
+                                                        id: crypto.randomUUID(),
+                                                        name,
+                                                        subType: matchedType.name,
+                                                        tag: readAssetImportText(row, "Tag"),
+                                                        status: readAssetImportStatus(row),
+                                                        trackingBadges: badges,
+                                                        keywords: [name.toLowerCase(), type.toLowerCase()],
+                                                    };
+                                                }}
+                                                onSave={saveCategories} />}
+                                            <AssetExportMenu disabled={!filteredCards.length} onExport={(format) => exportAssetRows(
+                                                (selectedVisibleIds.length ? filteredCards.filter((card) => selectedVisibleIds.includes(card.id)) : filteredCards)
+                                                    .map((card) => ({
+                                                        Category: card.name, Type: card.subType, Tag: card.tag, Status: card.status,
+                                                        Features: card.trackingBadges?.join(', '),
+                                                        Stock: card.metrics.total, Assigned: card.metrics.assigned, Available: card.metrics.available,
+                                                    })),
+                                                "asset_categories", format,
+                                            )} />
+                                        </>
+                                    }
                                 />
-                                <div className="mt-3 flex flex-wrap items-center gap-2">
-                                    {canManage && <AssetSettingsImport current={categoriesList}
-                                        columns="Category, Type, Tag, Status, Features" disabled={!typeOptions.ready || deletingCategories}
-                                        mapRow={(row) => {
-                                            const name = readAssetImportText(row, "Category");
-                                            const type = readAssetImportText(row, "Type");
-                                            const matchedType = typeOptions.types.find((item) => item.name.toLowerCase() === type.toLowerCase() && item.status === "Active");
-                                            if (!matchedType) throw new Error(tx("Select category type"));
-                                            const badges = readAssetImportText(row, "Features").split(",").map((badge) => badge.trim()).filter(Boolean);
-                                            return {
-                                                id: crypto.randomUUID(),
-                                                name,
-                                                subType: matchedType.name,
-                                                tag: readAssetImportText(row, "Tag"),
-                                                status: readAssetImportStatus(row),
-                                                trackingBadges: badges,
-                                                keywords: [name.toLowerCase(), type.toLowerCase()],
-                                            };
-                                        }}
-                                        onSave={saveCategories} />}
-                                    <AssetExportMenu disabled={!filteredCards.length} onExport={(format) => exportAssetRows(
-                                        (selectedVisibleIds.length ? filteredCards.filter((card) => selectedVisibleIds.includes(card.id)) : filteredCards)
-                                            .map((card) => ({
-                                                Category: card.name, Type: card.subType, Tag: card.tag, Status: card.status,
-                                                Features: card.trackingBadges?.join(', '),
-                                                Stock: card.metrics.total, Assigned: card.metrics.assigned, Available: card.metrics.available,
-                                            })),
-                                        "asset_categories", format,
-                                    )} />
-                                </div>
-                                {canManage && selectedVisibleIds.length > 0 && (
-                                    <button
-                                        type="button"
-                                        disabled={deletingCategories}
-                                        onClick={() => void deleteCategories(selectedVisibleIds)}
-                                        className="mt-3 rounded-lg border border-destructive/30 px-3 py-2 text-sm font-medium text-destructive hover:bg-destructive/5 disabled:opacity-50"
-                                    >
-                                        {tx("Delete Selected ({{value0}})", { value0: selectedVisibleIds.length })}
-                                    </button>
-                                )}
                             </div>
                             <div className="asset-directory-scroll">
                                 <table className="asset-directory-table w-full min-w-[760px] text-left">
@@ -208,8 +209,8 @@ export const AssetCategoriesTabContent: React.FC<AssetCategoriesTabContentProps 
                     </div>
                 ) : (
                     <AssetSettingView
-                        key={typeOptions.branchId}
-                        branchId={typeOptions.branchId}
+                        key={branchId || "none"}
+                        branchId={branchId}
                         canManage={canManage}
                         categories={categoriesList}
                         onUpdateCategoryTags={(tagsMap, tagging) => {

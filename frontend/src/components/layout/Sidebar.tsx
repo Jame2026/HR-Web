@@ -33,13 +33,13 @@ export default function Sidebar() {
   const { employee } = useMyEmployee();
   const avatarUrl = useStorageImage(employee?.avatar_url);
   const navigate = useNavigate();
-  const { can, isAdmin, isBranchAdmin, isEmployee, role, loading: permissionsLoading } = usePermissions();
+  const { can, isAdmin, isBranchAdmin, isChairperson, isEmployee, loading: permissionsLoading } = usePermissions();
   const canOpenRecycleBin = isAdmin || isBranchAdmin || isBootstrapAdminEmail(user?.email);
   const [signingOut, setSigningOut] = useState(false);
   const { hovered, ...hoverHandlers } = useSidebarHover();
 
   const showAssetGroup = !isEmployee && can("assets");
-  const canManageAssets = !permissionsLoading && (isAdmin || (!!role && role.name !== "Chairman"));
+  const canManageAssets = !permissionsLoading && !isEmployee && !isChairperson && can("assets");
   const assetGroup = getAssetGroup(canManageAssets);
   const visibleGroups = navGroups
     .map((g) => ({

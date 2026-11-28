@@ -47,7 +47,8 @@ export function parseAssetImport(
 ) {
     const errors: string[] = [];
     const headers = (data[0] || []).map(headerKey);
-    if (!headers.includes('name')) errors.push('The file needs a Name or Asset Name column.');
+    if (!headers.includes('model') && !headers.includes('name'))
+        errors.push('The file needs a Model column or a legacy Name column.');
     const nonempty = headers.filter(Boolean);
     if (new Set(nonempty).size !== nonempty.length) errors.push('Column names must be unique.');
     const rows = data
@@ -76,7 +77,9 @@ export function parseAssetImport(
         };
         for (const [header, limit] of Object.entries(limits))
             if (text(header).length > limit) report(`${header} must be ${limit} characters or fewer.`);
-        if (!text('name')) report('Name is required.');
+        const model = text('model');
+        const name = model || text('name');
+        if (!name) report('Model is required.');
         const tag = text('asset tag');
         if (tag && seen.has(tag.toLowerCase())) report(`Asset tag "${tag}" is already used.`);
         if (tag) seen.add(tag.toLowerCase());
@@ -148,7 +151,6 @@ export function parseAssetImport(
         if (warrantyFrom && warrantyTo && warrantyTo < warrantyFrom)
             report('Warranty To cannot be before Warranty From.');
         const brand = text('brand');
-        const model = text('model');
         const specs = text('specs');
         return {
             ...(brand ? { brand } : {}),
@@ -158,7 +160,7 @@ export function parseAssetImport(
             warranty_years: warrantyYears,
             warranty_from: warrantyFrom || null,
             warranty_to: warrantyTo || null,
-            name: text('name'),
+            name,
             asset_tag: tag || null,
             category: text('category') || null,
             type: text('type') || 'Other',
@@ -178,7 +180,7 @@ export function parseAssetImport(
 }
 
 export const ASSET_IMPORT_HEADERS = [
-    'Name',
+    'Model',
     'Asset Tag',
     'Category',
     'Type',
@@ -195,6 +197,5 @@ export const ASSET_IMPORT_HEADERS = [
     'Warranty From',
     'Warranty To',
     'Brand',
-    'Model',
     'Specs',
 ];

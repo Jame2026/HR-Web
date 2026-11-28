@@ -77,12 +77,64 @@ describe.each(['/api', '/api/v1'])('%s dynamic asset options', prefix => {
     await save([], edited.body.data.version).expect(200);
     expect((await read().expect(200)).body.data.purposes).toEqual([]);
   });
-  test('Use For settings require management access in the requested business unit', async () => {
-    await request(app).get(`${prefix}/it/assets/purposes?branchId=${branchId}`).expect(401);
+  test('Use For and Brand settings are shared across business units for asset managers and reject unauthorized users', async () => {
+    await request(app).get(`${prefix}/it/assets/purposes`).expect(401);
     await request(app).put(`${prefix}/it/assets/purposes`).send({}).expect(401);
-    const foreign = randomUUID();
-    await call('get', `/purposes?branchId=${foreign}`).expect(403);
-    await call('put', '/purposes', { branch_id: foreign, version: null, purposes: [purpose] }).expect(403);
+    const otherBranch = randomUUID();
+    const otherUser = randomUUID();
+    store.tables.branches.push({ id: otherBranch, name: 'PINEX', deleted_at: null });
+    store.tables.employees.push({ id: otherUser, email: 'bu2@example.invalid', branch_id: otherBranch, role: 'STAFF', deleted_at: null, status: 'active' });
+    store.tables.user_role_assignments.push({
+      user_id: otherUser,
+      email: 'bu2@example.invalid',
+      deleted_at: null,
+      app_roles: { name: 'IT Manager', branch_id: otherBranch, is_admin: false, allowed_modules: ['it-management'] },
+    });
+    const otherToken = (await tokenService.createSession({ id: otherUser, email: 'bu2@example.invalid' })).accessToken;
+    const brand = { id: 'dell', name: 'Dell', remark: 'Global brand', status: 'Active' };
+
+    const savedPurpose = await save([purpose]).expect(200);
+    const savedBrand = await call('put', '/brands', { version: null, brands: [brand] }).expect(200);
+    expect((await request(app).get(`${prefix}/it/assets/purposes?branchId=${otherBranch}`).auth(otherToken, { type: 'bearer' }).expect(200)).body.data.purposes).toEqual([purpose]);
+    expect((await request(app).get(`${prefix}/it/assets/brands`).auth(otherToken, { type: 'bearer' }).expect(200)).body.data.brands).toEqual([brand]);
+
+    const bu2Asset = await request(app).post(`${prefix}/it/assets`).auth(otherToken, { type: 'bearer' }).send({
+      branch_id: otherBranch,
+      category: 'Laptop',
+      name: 'BU2 Laptop',
+      use_for: purpose.name,
+      brand: brand.name,
+    }).expect(201);
+    expect(bu2Asset.body.data).toMatchObject({ use_for: purpose.name, brand: brand.name });
+
+    const employeeUser = randomUUID();
+    store.tables.user_role_assignments.push({
+      user_id: employeeUser,
+      email: 'emp@example.invalid',
+      deleted_at: null,
+      app_roles: { name: 'Employee', category: 'employee', branch_id: otherBranch, is_admin: false, allowed_modules: ['it-management'] },
+    });
+    const empToken = (await tokenService.createSession({ id: employeeUser, email: 'emp@example.invalid' })).accessToken;
+    await request(app).get(`${prefix}/it/assets/purposes`).auth(empToken, { type: 'bearer' }).expect(403);
+    await request(app).put(`${prefix}/it/assets/brands`).auth(empToken, { type: 'bearer' }).send({ version: savedBrand.body.data.version, brands: [] }).expect(403);
+
+    expect(savedPurpose.body.data.purposes).toEqual([purpose]);
+  });
+
+  test('legacy branch-scoped settings merge cleanly across all business units before first shared save', async () => {
+    const bu2 = randomUUID();
+    store.tables.system_settings.push(
+      { key: `it_asset_purposes:${branchId}`, value: JSON.stringify({ version: 'v-bu1', purposes: [{ id: 'p1', name: 'Office Work', status: 'Active' }] }) },
+      { key: `it_asset_purposes:${bu2}`, value: JSON.stringify({ version: 'v-bu2', purposes: [{ id: 'p2', name: 'Field Work', status: 'Active' }, { id: 'p1-dup', name: 'Office Work', status: 'Active' }] }) },
+    );
+    const loaded = await call('get', '/purposes').expect(200);
+    expect(loaded.body.data.purposes.map(item => item.name).sort()).toEqual(['Field Work', 'Office Work']);
+    const saved = await call('put', '/purposes', {
+      version: loaded.body.data.version,
+      purposes: [...loaded.body.data.purposes, { id: 'p3', name: 'Shared Lab', status: 'Active' }],
+    }).expect(200);
+    expect(saved.body.data.purposes).toHaveLength(3);
+    expect(store.tables.system_settings.some(row => row.key === 'it_asset_purposes')).toBe(true);
   });
   test('duplicate names, blank values and stale versions cannot overwrite saved options', async () => {
     await save([purpose, { ...purpose, id: 'another', name: 'CUSTOM PURPOSE' }]).expect(400);

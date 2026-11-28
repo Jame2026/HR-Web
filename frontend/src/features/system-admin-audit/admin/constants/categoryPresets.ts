@@ -85,6 +85,7 @@ export const CATEGORY_PRESETS: Record<string, CategoryPreset> = {
     allowed_modules: [
       "dashboard",
       "employees",
+      "it-management",
       "attendance",
       "leave",
       "leave-calendar",

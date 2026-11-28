@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { api } from "@/shared/lib/apiClient";
 import { useBranchScope } from "@/context/BranchContext";
-import type { ITAsset, ITTicket, Employee, Branch, AssetHistoryEvent } from "../types";
+import type { ITAsset, ITTicket, Employee, Branch, AssetHistoryEvent, ITAssetAccessScope } from "../types";
 
 import { STANDARD_ASSET_CATEGORIES, type AssetCategoryCardConfig } from "../constants";
 import { toast } from "@/components/Toast";
@@ -15,6 +15,7 @@ interface ITManagementDataResponse {
     tickets: ITTicket[];
     employees: Employee[];
     branches: Branch[];
+    accessScope?: ITAssetAccessScope;
 }
 
 export function useITData() {
@@ -25,7 +26,7 @@ export function useITData() {
         targetBranch: selectedBranch,
         isPartnerBranchBlocked,
     } = useBranchScope();
-    // Asset settings are BU-specific. Use the administrator's own BU when the global selector is "All Branches".
+    // Target branch scopes BU-specific inventory, staff and tagging; asset catalogs remain shared across BUs.
     const targetBranch = selectedBranch || (isSuperAdmin ? userBranchId : null);
 
     const scope = useRef(targetBranch);
@@ -41,6 +42,14 @@ export function useITData() {
     const [tickets, setTickets] = useState<ITTicket[]>([]);
     const [employees, setEmployees] = useState<Employee[]>([]);
     const [branches, setBranches] = useState<Branch[]>([]);
+    const defaultScope = useCallback((): ITAssetAccessScope => ({
+        tier: isSuperAdmin ? "all" : "branch",
+        canManage: true,
+        canManageSettings: isSuperAdmin || isBranchAdmin,
+        departments: [],
+        divisions: [],
+    }), [isSuperAdmin, isBranchAdmin]);
+    const [accessScope, setAccessScope] = useState<ITAssetAccessScope>(defaultScope);
     const [loading, setLoading] = useState(true);
     const [loadError, setLoadError] = useState("");
 
@@ -56,22 +65,25 @@ export function useITData() {
             if (scope.current !== targetBranch || request !== requestNumber.current) return;
             setLoadError("");
             setBranches(data.branches);
-            if (isPartnerBranchBlocked || !targetBranch) {
+            const scopeKey = targetBranch || "__global__";
+            if (isPartnerBranchBlocked) {
                 setHistory([]);
                 setCategories([]);
                 setCategoryVersion(null);
                 setAssets([]);
                 setTickets([]);
                 setEmployees([]);
+                setAccessScope(defaultScope());
             } else {
-                setHistory(data.history ?? []);
-                if (revision === categoryRevision.current && !categorySaving.current.has(targetBranch)) {
+                if (revision === categoryRevision.current && !categorySaving.current.has(scopeKey)) {
                     setCategories(data.categories ?? STANDARD_ASSET_CATEGORIES);
                     setCategoryVersion(data.categoryVersion ?? null);
                 }
-                setAssets(data.assets);
-                setTickets(data.tickets);
-                setEmployees(data.employees);
+                if (data.accessScope) setAccessScope(data.accessScope);
+                setHistory(targetBranch ? (data.history ?? []) : []);
+                setAssets(targetBranch ? data.assets : []);
+                setTickets(targetBranch ? data.tickets : []);
+                setEmployees(targetBranch ? data.employees : []);
             }
         } catch (err) {
             console.error("Failed to load IT data:", err);
@@ -83,7 +95,7 @@ export function useITData() {
                 setLoadedBranch(targetBranch);
             }
         }
-    }, [isPartnerBranchBlocked, targetBranch]);
+    }, [isPartnerBranchBlocked, targetBranch, defaultScope]);
 
     useEffect(() => {
         setLoading(true);
@@ -101,15 +113,17 @@ export function useITData() {
 
     const saveCategories = useCallback(
         async (next: AssetCategoryCardConfig[], tagging?: AssetTaggingUpdate) => {
-            if (!targetBranch || isPartnerBranchBlocked || categorySaving.current.has(targetBranch)) return false;
-            categorySaving.current.add(targetBranch);
+            const scopeKey = targetBranch || "__global__";
+            if (isPartnerBranchBlocked || (tagging && !targetBranch) || categorySaving.current.has(scopeKey))
+                return false;
+            categorySaving.current.add(scopeKey);
             categoryRevision.current++;
             try {
                 // Persist the displayed defaults first so their stable IDs can drive the first rename too.
                 let version = categoryVersion;
                 if (version === null) {
                     const baseline = await api.put<{ version: string }>("/it/assets/categories", {
-                        branch_id: targetBranch,
+                        ...(targetBranch ? { branch_id: targetBranch } : {}),
                         version: null,
                         categories,
                     });
@@ -120,7 +134,7 @@ export function useITData() {
                 const saved = await api.put<{ categories: AssetCategoryCardConfig[]; version: string }>(
                     "/it/assets/categories",
                     {
-                        branch_id: targetBranch,
+                        ...(targetBranch ? { branch_id: targetBranch } : {}),
                         version,
                         categories: next,
                         ...(tagging ? { tagging } : {}),
@@ -135,7 +149,7 @@ export function useITData() {
                 toast("Error", error instanceof Error ? error.message : "Failed to save categories", "error");
                 return false;
             } finally {
-                categorySaving.current.delete(targetBranch);
+                categorySaving.current.delete(scopeKey);
             }
         },
         [targetBranch, isPartnerBranchBlocked, categoryVersion, categories, loadData],
@@ -157,6 +171,7 @@ export function useITData() {
         setTickets,
         employees,
         branches,
+        accessScope,
         loading: loading || loadedBranch !== targetBranch,
         loadData,
     };

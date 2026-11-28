@@ -1,12 +1,14 @@
 import { prisma } from '../../../config/database.js';
 import { itAssetService } from '../../it-management/assets/services/it-asset.service.js';
+import { type AssetOrgScope, canAccessAssetInOrg } from '../../it-management/assets/services/asset-org-scope.js';
 
-export function listAssetCatalog(branchId?: string | null, includeUnscoped = false) {
-    return prisma.it_assets.findMany({
+export async function listAssetCatalog(branchId?: string | null, includeUnscoped = false, orgScope?: AssetOrgScope) {
+    const rows = await prisma.it_assets.findMany({
       where: { deleted_at: null, employee_id: null, status: 'inventory', ...(branchId ? includeUnscoped ? { OR: [{ branch_id: branchId }, { branch_id: null }] } : { branch_id: branchId } : includeUnscoped ? {} : { branch_id: null }) },
-      select: { id: true, name: true, asset_tag: true, type: true, category: true, status: true, serial_number: true, branch_id: true, branches: { select: { id: true, name: true } } },
+      select: { id: true, name: true, asset_tag: true, type: true, category: true, status: true, serial_number: true, branch_id: true, employee_id: true, branches: { select: { id: true, name: true } } },
       orderBy: { name: 'asc' },
     });
+    return orgScope?.restricted ? rows.filter((row) => canAccessAssetInOrg(orgScope, row)) : rows;
   }
 
 export async function listEmployeeAssets(
