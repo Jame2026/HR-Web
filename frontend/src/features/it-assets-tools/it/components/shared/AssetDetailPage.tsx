@@ -22,7 +22,7 @@ export function AssetDetailPage({ title, onBack, children, actions }: {
                     {tx("Back")}
                 </button>
             </header>
-            <div className="asset-directory space-y-5 border border-border bg-card p-5 sm:p-6">{children}</div>
+            <div className="asset-directory space-y-5 rounded-xl border border-border bg-card p-5 sm:p-6">{children}</div>
             {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
         </section>
     );
