@@ -229,8 +229,7 @@ export default function ITManagement() {
 
     if (it.canManage && it.assetModal) {
         return (
-            <div data-asset-ui="" className="w-full space-y-4 p-4 sm:p-5 lg:p-6">
-                {assetNavigation}
+            <div data-asset-ui="" className="min-h-full w-full bg-background">
                 <div key={it.editingAsset?.id ?? "create-asset"} className="asset-page-enter">
                     <AssetFormPage
                         categories={it.categories}

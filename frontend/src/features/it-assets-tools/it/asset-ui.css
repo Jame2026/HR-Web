@@ -695,9 +695,94 @@
 .asset-inventory-full {
     grid-column: 1 / -1;
 }
-.asset-inventory-page .asset-inventory-sections > section + section {
-    border-top: 1px solid hsl(var(--border));
-    padding-top: 20px;
+.asset-editor-layout {
+    display: grid;
+    min-width: 0;
+    gap: 24px;
+    align-items: start;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+.asset-editor-attachments {
+    min-width: 0;
+    max-width: 260px;
+}
+.asset-editor-attachments .asset-photo-section {
+    min-width: 0;
+    padding: 16px;
+    border: 1px solid hsl(var(--border));
+    border-radius: 12px;
+}
+.asset-editor-attachments :is(.asset-photo-picker, .asset-photo-uploaded) {
+    flex-direction: column;
+    gap: 10px;
+    padding: 12px;
+    text-align: center;
+}
+.asset-editor-attachments .asset-photo-actions {
+    justify-content: center;
+}
+.asset-editor-attachments .asset-photo-preview {
+    width: min(100%, 144px);
+    height: auto;
+    aspect-ratio: 1;
+}
+.asset-editor-section-link {
+    border-bottom: 2px solid hsl(var(--primary));
+    padding-block: 8px;
+    color: hsl(var(--primary));
+}
+.asset-inventory-page .asset-inventory-sections {
+    max-width: 620px;
+}
+.asset-inventory-page .asset-inventory-sections h3 {
+    color: hsl(var(--primary));
+    scroll-margin-top: 6rem;
+}
+.asset-inventory-page .asset-inventory-grid.asset-inventory-thirds {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+}
+.asset-inventory-page .asset-inventory-grid > .asset-inventory-wide {
+    grid-column: auto;
+}
+.asset-inventory-page .asset-inventory-field > label {
+    color: hsl(var(--foreground));
+    font-size: 12px;
+}
+.asset-inventory-page .asset-inventory-field :is(input:not([type="checkbox"]), .asset-select-trigger) {
+    min-height: 34px;
+    height: 34px;
+    padding-block: 4px;
+    font-size: 12px;
+}
+.asset-inventory-page .asset-inventory-location > button {
+    height: 34px;
+}
+@media (min-width: 640px) {
+    .asset-inventory-page .asset-inventory-field {
+        display: grid;
+        grid-template-columns: minmax(0, 170px) minmax(0, 1fr);
+        align-items: start;
+        gap: 16px;
+    }
+    .asset-inventory-page .asset-inventory-field > label {
+        padding-top: 8px;
+        text-align: right;
+    }
+    .asset-inventory-page .asset-inventory-sections > section > .asset-inventory-hint {
+        margin-inline-start: 186px;
+    }
+}
+@media (min-width: 1024px) {
+    .asset-editor-layout {
+        grid-template-columns: minmax(220px, 260px) minmax(0, 1fr);
+        gap: clamp(24px, 4vw, 60px);
+    }
+    .asset-editor-attachments {
+        padding-top: 16px;
+    }
 }
 .asset-inventory-field {
     display: flex;
@@ -747,11 +832,6 @@
     margin-top: 8px;
     font-size: 12px;
     color: #64748b;
-}
-@media (min-width: 640px) and (max-width: 1023px) {
-    .asset-inventory-page .asset-inventory-grid.asset-inventory-thirds {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
 }
 @media (max-width: 639px) {
     .asset-inventory-grid,

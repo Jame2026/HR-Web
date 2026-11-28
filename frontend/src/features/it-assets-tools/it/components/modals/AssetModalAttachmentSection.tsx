@@ -13,7 +13,7 @@ interface AssetPhotoSubsectionProps {
     onRemove: () => void;
 }
 
-const AssetPhotoSubsection: React.FC<AssetPhotoSubsectionProps> = ({
+export const AssetPhotoSubsection: React.FC<AssetPhotoSubsectionProps> = ({
     photoUrl,
     photoName,
     uploading,
@@ -111,7 +111,7 @@ interface AssetDocumentSubsectionProps {
     onRemove: () => void;
 }
 
-const AssetDocumentSubsection: React.FC<AssetDocumentSubsectionProps> = ({
+export const AssetDocumentSubsection: React.FC<AssetDocumentSubsectionProps> = ({
     documentUrl,
     documentName,
     uploading,
@@ -193,50 +193,3 @@ const AssetDocumentSubsection: React.FC<AssetDocumentSubsectionProps> = ({
         </section>
     );
 };
-
-// --- Combined wrapper (kept for backward-compat; now renders both sub-sections) ---
-
-interface AssetModalAttachmentSectionProps {
-    photoUrl?: string | null;
-    photoName?: string | null;
-    documentUrl?: string | null;
-    documentName?: string | null;
-    uploadingPhoto: boolean;
-    uploadingDocument?: boolean;
-    onPhotoSelect: (e: React.ChangeEvent<HTMLInputElement>) => void;
-    onRemovePhoto: () => void;
-    onDocumentSelect?: (e: React.ChangeEvent<HTMLInputElement>) => void;
-    onRemoveDocument?: () => void;
-}
-
-export const AssetModalAttachmentSection: React.FC<AssetModalAttachmentSectionProps> = ({
-    photoUrl,
-    photoName,
-    documentUrl,
-    documentName,
-    uploadingPhoto,
-    uploadingDocument,
-    onPhotoSelect,
-    onRemovePhoto,
-    onDocumentSelect,
-    onRemoveDocument,
-}) => (
-    <>
-        <AssetPhotoSubsection
-            photoUrl={photoUrl}
-            photoName={photoName}
-            uploading={uploadingPhoto}
-            onSelect={onPhotoSelect}
-            onRemove={onRemovePhoto}
-        />
-        {onDocumentSelect && onRemoveDocument && (
-            <AssetDocumentSubsection
-                documentUrl={documentUrl}
-                documentName={documentName}
-                uploading={!!uploadingDocument}
-                onSelect={onDocumentSelect}
-                onRemove={onRemoveDocument}
-            />
-        )}
-    </>
-);

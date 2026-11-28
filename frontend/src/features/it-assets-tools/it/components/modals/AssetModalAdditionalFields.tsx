@@ -2,7 +2,7 @@ import { AssetSelect } from '@/features/it-assets-tools/it/components/shared/Ass
 import type { Dispatch, SetStateAction } from 'react';
 import { useUiText } from '@/hooks/useUiText';
 import type { AssetFormState, ITAsset, Employee } from '../../types';
-import { AssetModalAttachmentSection } from './AssetModalAttachmentSection';
+import { AssetPhotoSubsection } from './AssetModalAttachmentSection';
 export function AssetModalAdditionalFields({
     assetForm,
     setAssetForm,
@@ -26,12 +26,12 @@ export function AssetModalAdditionalFields({
 }) {
     const $ui = useUiText();
     const attachment = (
-        <AssetModalAttachmentSection
+        <AssetPhotoSubsection
             photoUrl={assetForm.photo_url}
             photoName={assetForm.attachments?.find((attachment) => attachment.url === assetForm.photo_url)?.name}
-            uploadingPhoto={uploadingPhoto}
-            onPhotoSelect={handlePhotoSelect}
-            onRemovePhoto={handleRemovePhoto}
+            uploading={uploadingPhoto}
+            onSelect={handlePhotoSelect}
+            onRemove={handleRemovePhoto}
         />
     );
     if (mode === 'inventory' && !editingAsset) return attachment;

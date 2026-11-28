@@ -7,7 +7,7 @@ import { useAssetTagPreview } from "../../hooks/useAssetTagPreview";
 import { uploadFileToS3 } from "@/lib/s3-storage";
 import { toast } from "@/components/Toast";
 import { AssetModalFormFields } from "../modals/AssetModalFormFields";
-import { AssetModalAttachmentSection } from "../modals/AssetModalAttachmentSection";
+import { AssetDocumentSubsection, AssetPhotoSubsection } from "../modals/AssetModalAttachmentSection";
 import { STANDARD_ASSET_CATEGORIES, type AssetCategoryCardConfig } from "../../constants";
 import { api } from "@/shared/lib/apiClient";
 import { assetCategoryId } from "../categories/tab/assetCategoryMembership";
@@ -126,16 +126,16 @@ export const AssetFormPage = memo(function AssetFormPage({
     const submitDisabled = saving || uploadingPhoto || uploadingDocument || loadingOptions || loadingCategories || categoryError || !!optionsError || !selectedBranchId;
 
     return (
-        <section className="min-w-0 space-y-4">
-            <header className="flex flex-wrap items-center justify-between gap-3">
-                <h1 ref={headingRef} tabIndex={-1} className="asset-directory-heading text-2xl font-semibold focus:outline-none">
+        <section className="asset-inventory-page min-w-0 bg-background">
+            <header className="flex items-center justify-between gap-3 border-b border-border px-4 py-3.5 sm:px-8">
+                <h1 ref={headingRef} tabIndex={-1} className="text-base font-normal tracking-tight text-foreground focus:outline-none sm:text-lg">
                     {title}
                 </h1>
                 <button
                     type="button"
-                    disabled={saving || uploadingPhoto}
+                    disabled={saving || uploadingPhoto || uploadingDocument}
                     onClick={onClose}
-                    className="inline-flex items-center gap-2 rounded-lg border border-input bg-card px-4 py-2 text-sm hover:bg-muted disabled:opacity-50"
+                    className="inline-flex items-center gap-1.5 rounded border border-input bg-muted px-3 py-1.5 text-xs font-medium hover:bg-accent disabled:opacity-50"
                 >
                     <i className="ri-arrow-left-line" aria-hidden="true" />
                     {$ui("Back")}
@@ -145,67 +145,81 @@ export const AssetFormPage = memo(function AssetFormPage({
             <form
                 onSubmit={onSubmit}
                 aria-busy={saving || uploadingPhoto || uploadingDocument}
-                className="asset-directory asset-inventory-page space-y-6 rounded-xl border border-border bg-card p-5 sm:p-6"
+                className="px-4 py-5 sm:p-8"
             >
-                <fieldset disabled={saving || uploadingPhoto || uploadingDocument} className="asset-inventory-fieldset space-y-6">
-                    {(optionsError || categoryError) && (
-                        <p role="alert" className="text-xs text-destructive">
-                            {$ui("Failed to load asset options. Refresh to try again.")}{" "}
-                            <button type="button" onClick={() => { void refresh(); setCategoryReload((v) => v + 1); }} className="underline">
-                                {$ui("Retry")}
+                <fieldset disabled={saving || uploadingPhoto || uploadingDocument} className="asset-editor-layout">
+                    <div className="asset-editor-attachments">
+                        <AssetPhotoSubsection
+                            photoUrl={assetForm.photo_url}
+                            photoName={assetForm.attachments?.find((a) => a.url === assetForm.photo_url)?.name}
+                            uploading={uploadingPhoto}
+                            onSelect={handlePhotoSelect}
+                            onRemove={handleRemovePhoto}
+                        />
+                    </div>
+
+                    <div className="min-w-0 space-y-4">
+                        <nav aria-label={title} className="flex flex-wrap items-center gap-x-6 border-b border-border text-xs font-medium">
+                            <a href="#asset-identification-heading" className="asset-editor-section-link">
+                                {$ui("Asset Identification")}
+                            </a>
+                        </nav>
+                        {(optionsError || categoryError) && (
+                            <p role="alert" className="text-xs text-destructive">
+                                {$ui("Failed to load asset options. Refresh to try again.")}{" "}
+                                <button type="button" onClick={() => { void refresh(); setCategoryReload((v) => v + 1); }} className="underline">
+                                    {$ui("Retry")}
+                                </button>
+                            </p>
+                        )}
+                        <AssetModalFormFields
+                            categories={currentCategories}
+                            assetForm={assetForm}
+                            setAssetForm={setAssetForm}
+                            branches={branches}
+                            conditions={conditions}
+                            purposes={purposes}
+                            brands={brands}
+                            existingPurpose={scopedMatch ? (editingAsset?.use_for ?? undefined) : undefined}
+                            existingCondition={scopedMatch ? editingAsset?.condition : undefined}
+                            existingSite={scopedMatch ? (editingAsset?.site ?? undefined) : undefined}
+                            workSites={workSites}
+                            activeBranchName={activeBranchName}
+                            onRefreshSites={() => void refresh()}
+                            refreshingSites={loadingOptions}
+                            branchLocked={!!editingAsset?.employee_id}
+                            editing={!!editingAsset}
+                            tagPreview={tagPreview}
+                        />
+                        <div className="max-w-[620px]">
+                            <AssetDocumentSubsection
+                                documentUrl={assetForm.document_url}
+                                documentName={assetForm.attachments?.find((a) => a.url === assetForm.document_url)?.name}
+                                uploading={uploadingDocument}
+                                onSelect={handleDocumentSelect}
+                                onRemove={handleRemoveDocument}
+                            />
+                        </div>
+                        <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border pt-4">
+                            <button
+                                type="button"
+                                onClick={onClose}
+                                disabled={saving || uploadingPhoto || uploadingDocument}
+                                className="inline-flex h-10 items-center gap-1.5 rounded-[5px] border border-input bg-white px-4 text-sm font-medium text-foreground hover:bg-accent disabled:opacity-50"
+                            >
+                                {$ui("Cancel")}
                             </button>
-                        </p>
-                    )}
-                    <AssetModalFormFields
-                        categories={currentCategories}
-                        assetForm={assetForm}
-                        setAssetForm={setAssetForm}
-                        branches={branches}
-                        conditions={conditions}
-                        purposes={purposes}
-                        brands={brands}
-                        existingPurpose={scopedMatch ? (editingAsset?.use_for ?? undefined) : undefined}
-                        existingCondition={scopedMatch ? editingAsset?.condition : undefined}
-                        existingSite={scopedMatch ? (editingAsset?.site ?? undefined) : undefined}
-                        workSites={workSites}
-                        activeBranchName={activeBranchName}
-                        onRefreshSites={() => void refresh()}
-                        refreshingSites={loadingOptions}
-                        branchLocked={!!editingAsset?.employee_id}
-                        editing={!!editingAsset}
-                        tagPreview={tagPreview}
-                    />
-                    <AssetModalAttachmentSection
-                        photoUrl={assetForm.photo_url}
-                        photoName={assetForm.attachments?.find((a) => a.url === assetForm.photo_url)?.name}
-                        documentUrl={assetForm.document_url}
-                        documentName={assetForm.attachments?.find((a) => a.url === assetForm.document_url)?.name}
-                        uploadingPhoto={uploadingPhoto}
-                        uploadingDocument={uploadingDocument}
-                        onPhotoSelect={handlePhotoSelect}
-                        onRemovePhoto={handleRemovePhoto}
-                        onDocumentSelect={handleDocumentSelect}
-                        onRemoveDocument={handleRemoveDocument}
-                    />
+                            <button
+                                type="submit"
+                                disabled={submitDisabled}
+                                className="inline-flex h-10 items-center gap-1.5 rounded-[5px] bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
+                            >
+                                {saving && <i className="ri-loader-4-line animate-spin" aria-hidden="true" />}
+                                <span>{$ui("Save")}</span>
+                            </button>
+                        </div>
+                    </div>
                 </fieldset>
-                <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border pt-5">
-                    <button
-                        type="button"
-                        onClick={onClose}
-                        disabled={saving || uploadingPhoto || uploadingDocument}
-                        className="inline-flex h-10 items-center gap-1.5 rounded-[5px] border border-input bg-white px-4 text-sm font-medium text-foreground hover:bg-accent disabled:opacity-50"
-                    >
-                        {$ui("Cancel")}
-                    </button>
-                    <button
-                        type="submit"
-                        disabled={submitDisabled}
-                        className="inline-flex h-10 items-center gap-1.5 rounded-[5px] bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
-                    >
-                        {saving && <i className="ri-loader-4-line animate-spin" aria-hidden="true" />}
-                        <span>{$ui("Save")}</span>
-                    </button>
-                </div>
             </form>
         </section>
     );
