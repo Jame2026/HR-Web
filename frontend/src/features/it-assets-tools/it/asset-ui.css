@@ -730,12 +730,12 @@ div:has(> .app-content [data-asset-editor]),
 .asset-editor-photo {
     display: grid;
     grid-template: minmax(0, 1fr) / minmax(0, 1fr);
-    width: min(100%, 160px);
-    aspect-ratio: 1;
+    width: 100%;
+    aspect-ratio: 4 / 3;
     place-items: center;
     overflow: hidden;
     border: 1px solid hsl(var(--border));
-    border-radius: 50%;
+    border-radius: 10px;
     background: hsl(var(--muted));
     color: hsl(var(--muted-foreground));
     font-size: 48px;
