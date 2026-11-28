@@ -127,7 +127,7 @@ export const AssetFormPage = memo(function AssetFormPage({
 
     return (
         <section className="asset-inventory-page min-w-0 bg-background">
-            <header className="flex items-center justify-between gap-3 border-b border-border px-4 py-3.5 sm:px-8">
+            <header className="asset-editor-header flex items-center justify-between gap-3 border-b border-border bg-card px-4 py-3.5 sm:px-8">
                 <h1 ref={headingRef} tabIndex={-1} className="text-base font-normal tracking-tight text-foreground focus:outline-none sm:text-lg">
                     {title}
                 </h1>

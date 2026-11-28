@@ -695,6 +695,25 @@
 .asset-inventory-full {
     grid-column: 1 / -1;
 }
+/* Clip horizontal overflow without creating a scroll container for the sticky editor. */
+html:has([data-asset-editor]),
+body:has([data-asset-editor]),
+div:has(> .app-content [data-asset-editor]),
+.app-content:has([data-asset-editor]),
+.app-main-body:has([data-asset-editor]),
+.app-main-body > div:has(> [data-asset-editor]) {
+    overflow-x: clip;
+}
+[data-asset-editor] {
+    --asset-editor-top: calc(5rem + 1px + env(safe-area-inset-top, 0px));
+    --asset-editor-header-height: 64px;
+}
+.asset-editor-header {
+    position: sticky;
+    top: var(--asset-editor-top);
+    z-index: 30;
+    min-height: var(--asset-editor-header-height);
+}
 .asset-editor-layout {
     display: grid;
     min-width: 0;
@@ -738,7 +757,7 @@
 }
 .asset-inventory-page .asset-inventory-sections h3 {
     color: hsl(var(--primary));
-    scroll-margin-top: 6rem;
+    scroll-margin-top: calc(var(--asset-editor-top) + var(--asset-editor-header-height) + 16px);
 }
 .asset-inventory-page .asset-inventory-grid.asset-inventory-thirds {
     grid-template-columns: minmax(0, 1fr);
@@ -782,6 +801,14 @@
     }
     .asset-editor-attachments {
         padding-top: 16px;
+    }
+}
+@media (min-width: 1024px) and (min-height: 540px) {
+    .asset-editor-attachments {
+        position: sticky;
+        top: calc(var(--asset-editor-top) + var(--asset-editor-header-height) + 16px);
+        max-height: calc(100dvh - var(--asset-editor-top) - var(--asset-editor-header-height) - 32px);
+        overflow-y: auto;
     }
 }
 .asset-inventory-field {

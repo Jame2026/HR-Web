@@ -229,21 +229,20 @@ export default function ITManagement() {
 
     if (it.canManage && it.assetModal) {
         return (
-            <div data-asset-ui="" className="min-h-full w-full bg-background">
-                <div key={it.editingAsset?.id ?? "create-asset"} className="asset-page-enter">
-                    <AssetFormPage
-                        categories={it.categories}
-                        onClose={() => it.setAssetModal(false)}
-                        editingAsset={it.editingAsset}
-                        assetForm={it.assetForm}
-                        setAssetForm={it.setAssetForm}
-                        saving={it.savingAsset}
-                        branches={it.branches}
-                        activeBranchId={it.targetBranch || it.userBranchId || activeBranch?.id || null}
-                        activeBranchName={activeBranchName || null}
-                        onSubmit={it.editingAsset ? it.handleSaveAssetEdit : it.handleCreateAsset}
-                    />
-                </div>
+            <div data-asset-ui="" data-asset-editor="" className="min-h-full w-full bg-background">
+                <AssetFormPage
+                    key={it.editingAsset?.id ?? "create-asset"}
+                    categories={it.categories}
+                    onClose={() => it.setAssetModal(false)}
+                    editingAsset={it.editingAsset}
+                    assetForm={it.assetForm}
+                    setAssetForm={it.setAssetForm}
+                    saving={it.savingAsset}
+                    branches={it.branches}
+                    activeBranchId={it.targetBranch || it.userBranchId || activeBranch?.id || null}
+                    activeBranchName={activeBranchName || null}
+                    onSubmit={it.editingAsset ? it.handleSaveAssetEdit : it.handleCreateAsset}
+                />
             </div>
         );
     }
