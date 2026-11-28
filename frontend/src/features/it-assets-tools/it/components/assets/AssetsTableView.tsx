@@ -16,6 +16,7 @@ import { ASSET_STATUS_CONFIG } from '../../constants';
 
 interface AssetsTableViewProps {
     assets: ITAsset[];
+    dateColumnLabel: 'Date' | 'Purchase Date';
     requests?: AssetWorkflowRequest[];
     pendingPurchases?: AssetWorkflowRequest[];
     onOpenRequest?: (id: string) => void;
@@ -33,6 +34,7 @@ type SortField = 'category' | 'name' | 'purchase_date' | 'description' | 'condit
 
 export const AssetsTableView = memo(function AssetsTableView({
     assets,
+    dateColumnLabel,
     requests = [],
     pendingPurchases = [],
     onOpenRequest,
@@ -150,7 +152,7 @@ export const AssetsTableView = memo(function AssetsTableView({
                             className="px-4 py-3 cursor-pointer hover:bg-accent transition-colors font-medium"
                         >
                             <div className="flex items-center gap-1.5">
-                                <span className="text-foreground font-medium">{$ui('Purchase Date')}</span>
+                                <span className="text-foreground font-medium">{$ui(dateColumnLabel)}</span>
                                 <i className="ri-arrow-up-down-line text-muted-foreground text-[11px]" />
                             </div>
                         </th>

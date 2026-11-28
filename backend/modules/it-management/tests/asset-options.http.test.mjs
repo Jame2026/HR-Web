@@ -31,6 +31,43 @@ describe.each(['/api', '/api/v1'])('%s dynamic asset options', prefix => {
   const read = () => call('get', `/purposes?branchId=${branchId}`);
   const create = (overrides = {}) => call('post', '', { branch_id: branchId, category: 'Laptop', name: 'Unit', ...overrides });
 
+  test('Model accepts free text while Brand still uses saved options', async () => {
+    const brand = { ...purpose, name: 'Dell' };
+    const saveBrands = (brands, version = null) => call('put', '/brands', { branch_id: branchId, version, brands });
+    const models = [{ ...purpose, name: 'Precision 3591' }];
+    const saveModels = (models, version = null) =>
+      call('put', '/branch-models', { branch_id: branchId, version, models });
+    const readModels = () => call('get', `/branch-models?branchId=${branchId}`);
+    await call('get', `/branch-models?branchId=${randomUUID()}`).expect(403);
+    expect((await readModels().expect(200)).body.data.models).toEqual([]);
+    await create({ branch_model: models[0].name }).expect(201);
+    await create({ brand: brand.name }).expect(400);
+    const savedBrands = await saveBrands([brand]).expect(200);
+    expect((await call('get', `/brands?branchId=${branchId}`).expect(200)).body.data.brands).toEqual([brand]);
+    const saved = await saveModels(models).expect(200);
+    expect((await readModels().expect(200)).body.data.models).toEqual(models);
+
+    const specs = 'Intel Core Ultra 7\n32 GB RAM';
+    const model = 'Latitude 7450';
+    const created = await create({ brand: brand.name, branch_model: `  ${model}  `, specs }).expect(201);
+    const assetPath = `/${created.body.data.id}`;
+    expect((await call('get', `${assetPath}/details`).expect(200)).body.data).toMatchObject({
+      brand: brand.name,
+      branch_model: model,
+      specs,
+    });
+    const renamed = await saveModels([{ ...models[0], name: 'Precision' }], saved.body.data.version).expect(200);
+    await saveModels([], saved.body.data.version).expect(409);
+    await saveModels([], renamed.body.data.version).expect(200);
+    await create({ branch_model: models[0].name }).expect(201);
+    await saveBrands([], savedBrands.body.data.version).expect(200);
+    await create({ brand: brand.name }).expect(400);
+    const updated = await call('put', assetPath, { brand: brand.name, branch_model: 'Latitude 7650', specs: '16 GB RAM' }).expect(200);
+    expect(updated.body.data).toMatchObject({ brand: brand.name, branch_model: 'Latitude 7650', specs: '16 GB RAM' });
+    const cleared = await call('put', assetPath, { brand: null, branch_model: null, specs: null }).expect(200);
+    expect(cleared.body.data).toMatchObject({ brand: null, branch_model: null, specs: null });
+  });
+
   test('Use For has no built-in options and CRUD persists names, remarks and deletions', async () => {
     expect((await read().expect(200)).body.data).toEqual({ version: null, purposes: [] });
     const added = await save([purpose]).expect(200);

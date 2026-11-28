@@ -5,7 +5,7 @@ import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '.
 import { effectiveRecordDate, resolveAssetRecord } from './asset-record-state.js';
 import { applyAssetCategoryPolicy } from './asset-category-policy.js';
 import { nextAssetTag } from './asset-tagging.js';
-import { validateAssetPurpose } from './asset-purpose-policy.js';
+import { validateAssetBrand, validateAssetPurpose } from './asset-purpose-policy.js';
 
 type Tx = Prisma.TransactionClient;
 type Input = Record<string, unknown>;
@@ -98,6 +98,9 @@ export class ItAssetService {
                     category: text('asset_category'),
                     type: text('asset_category_type'),
                     serial_number: text('serial_number'),
+                    brand: text('brand'),
+                    branch_model: text('branch_model'),
+                    specs: text('specs'),
                     condition: text('condition'),
                     site: text('site'),
                     status: 'returned',
@@ -130,6 +133,9 @@ export class ItAssetService {
                 site: true,
                 photo_url: true,
                 use_for: true,
+                brand: true,
+                branch_model: true,
+                specs: true,
                 description: true,
                 warranty_from: true,
                 warranty_to: true,
@@ -346,6 +352,9 @@ export class ItAssetService {
                     asset_category: asset.category,
                     remark: record.remark ?? asset.description ?? null,
                     serial_number: asset.serial_number,
+                    brand: asset.brand,
+                    branch_model: asset.branch_model,
+                    specs: asset.specs,
                     asset_category_type: categoryType ?? null,
                     effective_date: effectiveDate,
                     ...(action === 'Assigned' && record.assign_for
@@ -498,6 +507,7 @@ export class ItAssetService {
         if ((employeeId && status !== 'active') || (!employeeId && status === 'active'))
             throw new ValidationError('Active assets must have an assigned employee');
         const branchId = (data.branch_id ?? employee?.branch_id ?? null) as string | null;
+        await validateAssetBrand(tx, { ...data, branch_id: branchId });
         const tag = policy.tagging
             ? (data.asset_tag as string | undefined)?.trim() ||
               (branchId ? await nextAssetTag(tx, branchId, String(data.category || ''), true) : `AST-${randomUUID()}`)
@@ -544,6 +554,7 @@ export class ItAssetService {
         const existing = await tx.it_assets.findFirst({ where: { id, deleted_at: null } });
         if (!existing) throw new NotFoundError('IT asset not found');
         await validateAssetPurpose(tx, data, existing);
+        await validateAssetBrand(tx, data, existing);
         this.validateWarranty({ ...existing, ...data });
         if (Object.hasOwn(data, 'quantity') && data.quantity !== 1)
             throw new ValidationError('Add new units through Create Asset Inventory');

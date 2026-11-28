@@ -388,6 +388,7 @@ export default function ITManagement() {
                             </p>
                         )}
                         <AssetsTabContent
+                            dateColumnLabel={registerList ? 'Date' : 'Purchase Date'}
                             requests={inventoryRequests.rows}
                             pendingPurchases={registerList ? [] : pendingPurchases}
                             onOpenRequest={openRequest}
@@ -507,7 +508,6 @@ export default function ITManagement() {
                 assetForm={it.assetForm}
                 setAssetForm={it.setAssetForm}
                 savingAsset={it.savingAsset}
-                employees={it.employees}
                 branches={it.branches}
                 activeBranchId={it.targetBranch || it.userBranchId || activeBranch?.id || null}
                 activeBranchName={activeBranchName || null}

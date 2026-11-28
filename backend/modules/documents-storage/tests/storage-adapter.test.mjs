@@ -17,6 +17,7 @@ jest.unstable_mockModule('@aws-sdk/client-s3', () => ({
   PutObjectCommand: MockCommand,
   DeleteObjectCommand: MockCommand,
   GetObjectCommand: MockCommand,
+  HeadObjectCommand: MockCommand,
 }));
 jest.unstable_mockModule('@aws-sdk/s3-request-presigner', () => ({ getSignedUrl: signedUrls }));
 jest.unstable_mockModule('../../../config/env.js', () => ({ env }));
@@ -45,6 +46,16 @@ describe('shared storage adapter', () => {
     expect(signedUrls).toHaveBeenCalledWith(expect.any(MockS3Client),
       expect.objectContaining({ input: expect.objectContaining({ Bucket: env.S3_BUCKET, Key: 'employees/123/resumes/cv.pdf' }) }),
       { expiresIn: 600 });
+  });
+
+  test('requires the avatar owner metadata header on signed uploads', async () => {
+    const service = new StorageService();
+    const key = 'public/avatars/staff--00185/photo.jpg';
+    const result = await service.createUploadUrl(key, 'image/jpeg', { 'avatar-owner': 'account-id' });
+    expect(result.headers).toEqual({ 'x-amz-meta-avatar-owner': 'account-id' });
+    expect(signedUrls).toHaveBeenCalledWith(expect.any(MockS3Client),
+      expect.objectContaining({ input: expect.objectContaining({ Metadata: { 'avatar-owner': 'account-id' } }) }),
+      { expiresIn: 300, unhoistableHeaders: new Set(['x-amz-meta-avatar-owner']) });
   });
 
   test('deletes the selected key using the internal endpoint client', async () => {

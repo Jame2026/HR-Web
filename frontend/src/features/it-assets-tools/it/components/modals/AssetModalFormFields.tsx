@@ -17,6 +17,7 @@ interface Props {
     existingCondition?: string;
     existingPurpose?: string;
     purposes?: AssetConditionItem[];
+    brands?: AssetConditionItem[];
     existingSite?: string;
     workSites?: Array<{ id: string; name: string; branch_id: string | null }>;
     activeBranchName?: string | null;
@@ -37,6 +38,7 @@ export function AssetModalFormFields({
     existingCondition,
     existingPurpose,
     purposes = [],
+    brands = [],
     existingSite,
     workSites = [],
     onRefreshSites,
@@ -70,7 +72,7 @@ export function AssetModalFormFields({
             {control}
         </div>
     );
-    const text = (id: string, label: string, key: keyof AssetFormState, maxLength = 255, required = false) =>
+    const text = (id: string, label: string, key: keyof AssetFormState, maxLength = 255, required = false, wide = false) =>
         field(
             id,
             label,
@@ -82,7 +84,7 @@ export function AssetModalFormFields({
                 maxLength={maxLength}
                 required={required}
             />,
-            false,
+            wide,
             required,
         );
     const years = (id: string, label: string, key: 'lifecycle_years', max: number) =>
@@ -128,6 +130,7 @@ export function AssetModalFormFields({
                                     category: '',
                                     type: '',
                                     use_for: '',
+                                    brand: '',
                                     quantity: 1,
                                     site: '',
                                     condition: '',
@@ -165,6 +168,7 @@ export function AssetModalFormFields({
                                 </option>
                             ))}
                         </AssetSelect>,
+                        inventory && !policy.serial,
                     )}
                     {policy.serial &&
                         text(
@@ -213,6 +217,26 @@ export function AssetModalFormFields({
                         true,
                     )}
                     {field('asset-type', 'Type', <input id="asset-type" readOnly value={categoryType} />, true)}
+                    {inventory && field(
+                        'asset-brand',
+                        'Brand',
+                        <AssetSelect
+                            id="asset-brand"
+                            disabled={refreshingSites || !form.branch_id}
+                            value={form.brand}
+                            onChange={(event) => set('brand', event.target.value)}
+                        >
+                            <option value="">{$ui('Select brand')}</option>
+                            {form.brand && !brands.some((brand) => brand.name === form.brand) && (
+                                <option value={form.brand}>{form.brand}</option>
+                            )}
+                            {brands.map((brand) => (
+                                <option key={brand.id} value={brand.name}>{brand.name}</option>
+                            ))}
+                        </AssetSelect>,
+                        true,
+                    )}
+                    {inventory && text('asset-model', 'Model', 'branch_model', 255, false, true)}
                     {(!editing || !inventory) &&
                         policy.quantity &&
                         field(
@@ -477,6 +501,21 @@ export function AssetModalFormFields({
                         mode === 'purchase',
                     )}
                 </div>
+                {inventory && (
+                    <div className="mt-3.5">
+                        {field(
+                            'asset-specs',
+                            'Specs',
+                            <textarea
+                                id="asset-specs"
+                                maxLength={2000}
+                                rows={3}
+                                value={form.specs}
+                                onChange={(event) => set('specs', event.target.value)}
+                            />,
+                        )}
+                    </div>
+                )}
                 {!refreshingSites && !conditions.length && (
                     <p className="asset-inventory-hint">
                         {$ui('No active conditions. Add a condition in Asset Inventory settings.')}

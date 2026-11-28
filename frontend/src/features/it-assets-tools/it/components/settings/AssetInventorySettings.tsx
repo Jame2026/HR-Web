@@ -11,6 +11,13 @@ import { InventorySettingsModal } from './InventorySettingsModal';
 
 export type { AssetInventorySettingsProps };
 
+const settingLabels = {
+    locations: { title: 'LOCATION INFO', add: 'Add Location' },
+    conditions: { title: 'CONDITION INFO', add: 'Add Condition' },
+    purposes: { title: 'Use For', add: 'Add Use For' },
+    brands: { title: 'Brand', add: 'Add Brand' },
+};
+
 export const AssetInventorySettings: React.FC<AssetInventorySettingsProps> = memo(function AssetInventorySettings({
     onBack,
     canManage = true,
@@ -73,6 +80,7 @@ export const AssetInventorySettings: React.FC<AssetInventorySettingsProps> = mem
                     ['locations', 'Locations'],
                     ['conditions', 'Condition'],
                     ['purposes', 'Use For'],
+                    ['brands', 'Brand'],
                     ['category', 'Category'],
                     ['types', 'Category Type'],
                     ['tagging', 'Tagging'],
@@ -82,6 +90,9 @@ export const AssetInventorySettings: React.FC<AssetInventorySettingsProps> = mem
                         key={key}
                         type="button"
                         onClick={() => {
+                            if (key === 'locations' || key === 'conditions' || key === 'purposes' || key === 'brands') {
+                                if (!handleTabChange(key)) return;
+                            }
                             setSection(key);
                             if (params.has("detail")) setParams((current) => {
                                 const next = new URLSearchParams(current);
@@ -89,7 +100,6 @@ export const AssetInventorySettings: React.FC<AssetInventorySettingsProps> = mem
                                 return next;
                             }, { replace: true });
                             setIsModalOpen(false);
-                            if (key === 'locations' || key === 'conditions' || key === 'purposes') handleTabChange(key);
                         }}
                         aria-current={section === key ? 'page' : undefined}
                         className={`pb-2 cursor-pointer ${section === key ? 'border-b-2 border-primary text-primary' : 'text-muted-foreground hover:text-foreground'}`}
@@ -114,11 +124,7 @@ export const AssetInventorySettings: React.FC<AssetInventorySettingsProps> = mem
                     {/* Section Header: LOCATION INFO / CONDITION INFO */}
                     <div className="flex items-center justify-between pt-2">
                         <h2 className="text-xs font-medium text-primary tracking-normal">
-                            {activeTab === 'locations'
-                                ? $ui('LOCATION INFO')
-                                : activeTab === 'purposes'
-                                  ? $ui('Use For')
-                                  : $ui('CONDITION INFO')}
+                            {$ui(settingLabels[activeTab].title)}
                         </h2>
                         {canManage && (activeTab !== 'locations' || canManageLocations) && (
                             <button
@@ -128,38 +134,18 @@ export const AssetInventorySettings: React.FC<AssetInventorySettingsProps> = mem
                                 className="inline-flex items-center gap-1.5 px-3 py-1 rounded border border-primary/30 bg-white hover:bg-primary/5 text-primary text-xs font-medium transition-all shadow-none cursor-pointer"
                             >
                                 <i className="ri-add-circle-line text-xs" />
-                                <span>
-                                    {activeTab === 'locations'
-                                        ? $ui('Add Location')
-                                        : activeTab === 'purposes'
-                                          ? $ui('Add Use For')
-                                          : $ui('Add Condition')}
-                                </span>
+                                <span>{$ui(settingLabels[activeTab].add)}</span>
                             </button>
                         )}
                     </div>
 
                     {/* Filter Toolbar */}
-                    <div className="flex items-center justify-between gap-3">
-                        {/* Search */}
-                        <div className="flex items-center rounded-sm border border-input focus-within:border-primary bg-white overflow-hidden shadow-none max-w-xs w-full transition-colors asset-search h-10">
-                            <input
-                                type="text"
-                                value={searchQuery}
-                                onChange={(e) => setSearchQuery(e.target.value)}
-                                placeholder={$ui('Search...')}
-                                className="flex-1 px-3 py-1 text-xs text-foreground placeholder-slate-400 focus:outline-none bg-transparent"
-                            />
-                            {searchQuery && <AssetSearchClear onClear={() => setSearchQuery('')} />}
-                            <div className="bg-primary text-primary-foreground px-3 h-full flex items-center justify-center">
-                                <i className="ri-search-line text-xs" />
-                            </div>
-                        </div>
-
+                    <div className="flex items-center gap-3">
                         {/* Status Pill */}
-                        <div className="relative">
+                        <div className="relative shrink-0">
                             <button
                                 type="button"
+                                aria-expanded={showStatusMenu}
                                 onClick={() => setShowStatusMenu((prev) => !prev)}
                                 className="inline-flex items-center gap-1.5 px-3 py-1 rounded border border-primary/30 bg-white hover:bg-primary/5 text-primary text-xs font-medium transition-all shadow-none cursor-pointer h-7"
                             >
@@ -168,7 +154,7 @@ export const AssetInventorySettings: React.FC<AssetInventorySettingsProps> = mem
                             </button>
 
                             {showStatusMenu && (
-                                <div className="absolute right-0 mt-1 w-36 bg-white rounded-md shadow-xl border border-border py-1 z-40 animate-in fade-in zoom-in-95 duration-100 text-xs">
+                                <div className="absolute left-0 mt-1 w-36 bg-white rounded-md shadow-xl border border-border py-1 z-40 animate-in fade-in zoom-in-95 duration-100 text-xs">
                                     {(['all', 'Active', 'Inactive'] as const).filter(([key]) => key === "business-units" ? Boolean(businessUnitSettings) : Boolean(branchId)).map((st) => (
                                         <button
                                             key={st}
@@ -189,6 +175,21 @@ export const AssetInventorySettings: React.FC<AssetInventorySettingsProps> = mem
                                     ))}
                                 </div>
                             )}
+                        </div>
+                        {/* Search */}
+                        <div className="flex items-center rounded-sm border border-input focus-within:border-primary bg-white overflow-hidden shadow-none min-w-0 max-w-xs flex-1 transition-colors asset-search h-10">
+                            <input
+                                type="text"
+                                value={searchQuery}
+                                onChange={(e) => setSearchQuery(e.target.value)}
+                                placeholder={$ui('Search...')}
+                                aria-label={$ui('Search')}
+                                className="min-w-0 flex-1 px-3 py-1 text-xs text-foreground placeholder-slate-400 focus:outline-none bg-transparent"
+                            />
+                            {searchQuery && <AssetSearchClear onClear={() => setSearchQuery('')} />}
+                            <div className="bg-primary text-primary-foreground px-3 h-full flex items-center justify-center">
+                                <i className="ri-search-line text-xs" />
+                            </div>
                         </div>
                     </div>
 
@@ -211,12 +212,12 @@ export const AssetInventorySettings: React.FC<AssetInventorySettingsProps> = mem
                         </div>
                     )}
                     {canManage && activeTab !== 'locations' && (
-                        <AssetSettingsImport key={activeTab} current={settingItems} columns="Name, Remark, Status"
+                        <AssetSettingsImport key={`import-${activeTab}`} current={settingItems} columns="Name, Remark, Status"
                             mapRow={mapNamedAssetSetting} onSave={importSettings} disabled={!ready || saving} />
                     )}
                     {/* Table */}
                     <InventorySettingsTable
-                        key={activeTab}
+                        key={`table-${activeTab}`}
                         saving={saving}
                         items={currentItems}
                         activeTab={activeTab}

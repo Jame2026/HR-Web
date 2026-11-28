@@ -33,8 +33,10 @@ export function createStorageId(): string {
   return Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
-async function getUploadUrl(key: string, contentType: string): Promise<{ uploadUrl: string; publicUrl: string }> {
-  return api.post<{ uploadUrl: string; publicUrl: string }>("/storage/upload-url", { key, contentType });
+async function getUploadUrl(key: string, contentType: string) {
+  return api.post<{ uploadUrl: string; publicUrl: string; key: string; headers?: Record<string, string> }>(
+    "/storage/upload-url", { key, contentType }
+  );
 }
 
 export async function deleteS3File(key: string): Promise<void> {
@@ -91,13 +93,13 @@ export async function uploadFileToS3(
   const key = `${getStorageFolder(uploadFile, folder)}/${createStorageId()}_${storedName}`;
 
   onProgress?.(15);
-  const { uploadUrl, publicUrl } = await getUploadUrl(key, uploadFile.type || "application/octet-stream");
+  const { uploadUrl, publicUrl, key: storedKey, headers } = await getUploadUrl(key, uploadFile.type || "application/octet-stream");
   onProgress?.(45);
 
   const res = await fetch(uploadUrl, {
     method: "PUT",
     body: uploadFile,
-    headers: { "Content-Type": uploadFile.type || "application/octet-stream", "If-None-Match": "*" },
+    headers: { "Content-Type": uploadFile.type || "application/octet-stream", "If-None-Match": "*", ...headers },
   });
   if (!res.ok) throw new Error("Failed to upload file to AWS S3");
 
@@ -107,7 +109,7 @@ export async function uploadFileToS3(
     name: file.name,
     size: file.size,
     type: uploadFile.type || "application/octet-stream",
-    key,
+    key: storedKey,
   };
 }
 
@@ -153,13 +155,13 @@ export async function uploadMediaToS3(
   const key = `${getStorageFolder(uploadFile, folder)}/${createStorageId()}.${isImage ? "jpg" : ext}`;
 
   onProgress?.(10);
-  const { uploadUrl, publicUrl } = await getUploadUrl(key, uploadFile.type || "application/octet-stream");
+  const { uploadUrl, publicUrl, headers } = await getUploadUrl(key, uploadFile.type || "application/octet-stream");
   onProgress?.(40);
 
   const res = await fetch(uploadUrl, {
     method: "PUT",
     body: uploadFile,
-    headers: { "Content-Type": uploadFile.type || "application/octet-stream", "If-None-Match": "*" },
+    headers: { "Content-Type": uploadFile.type || "application/octet-stream", "If-None-Match": "*", ...headers },
   });
   if (!res.ok) throw new Error("Failed to upload file to S3");
 

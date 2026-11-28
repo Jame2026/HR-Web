@@ -5,7 +5,7 @@ const pending = new Map<string, Promise<string>>();
 
 export function resolveStorageImage(url: string): Promise<string> {
   // Blob and third-party images can still be rendered directly.
-  if (!/^https?:\/\//i.test(url) || !/\/(?:avatars|public|private)\//.test(url)) return Promise.resolve(url);
+  if (!/^https?:\/\//i.test(url) || !/\/(?:avatars|documents|public|private)\//.test(url)) return Promise.resolve(url);
   const existing = pending.get(url);
   if (existing) return existing;
   const request = api.post<{ downloadUrl: string }>("/storage/download-url", { url })

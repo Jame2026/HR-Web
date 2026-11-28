@@ -1,3 +1,5 @@
+import { AssetAttachmentLink } from "../shared/AssetAttachmentLink";
+import { useStorageImage } from "@/hooks/useStorageImage";
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React, { useId, useRef, useState } from "react";
 
@@ -21,6 +23,7 @@ export const AssetModalAttachmentSection: React.FC<AssetModalAttachmentSectionPr
     const id = useId();
     const [failedUrl, setFailedUrl] = useState<string | null>(null);
     const isPdf = /\.pdf(?:[?#]|$)/i.test(photoUrl || "") || /\.pdf$/i.test(attachmentName || "");
+    const previewUrl = useStorageImage(isPdf ? null : photoUrl);
     return (
         <section className="asset-photo-section" aria-labelledby={id} aria-busy={uploadingPhoto}>
             <div className="asset-photo-heading">
@@ -41,24 +44,22 @@ export const AssetModalAttachmentSection: React.FC<AssetModalAttachmentSectionPr
             />
             {photoUrl ? (
                 <div className="asset-photo-uploaded">
-                    <a
+                    <AssetAttachmentLink
                         href={photoUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
                         className="asset-photo-preview"
                         aria-label={$ui("View attachment")}
                     >
-                        {!isPdf && failedUrl !== photoUrl ? (
-                            <img src={photoUrl} alt={$ui("Asset Photo")} onError={() => setFailedUrl(photoUrl)} />
+                        {previewUrl && failedUrl !== previewUrl ? (
+                            <img src={previewUrl} alt={$ui("Asset Photo")} onError={() => setFailedUrl(previewUrl)} />
                         ) : (
                             <i className={isPdf ? "ri-file-pdf-2-line" : "ri-image-line"} aria-hidden="true" />
                         )}
-                    </a>
+                    </AssetAttachmentLink>
                     <div className="asset-photo-info">
                         <p title={attachmentName || undefined}>{attachmentName || $ui("Asset Attachment")}</p>
-                        <a href={photoUrl} target="_blank" rel="noopener noreferrer">
+                        <AssetAttachmentLink href={photoUrl}>
                             {$ui("View attachment")} <i className="ri-external-link-line" aria-hidden="true" />
-                        </a>
+                        </AssetAttachmentLink>
                         <div className="asset-photo-actions">
                             <button
                                 type="button"

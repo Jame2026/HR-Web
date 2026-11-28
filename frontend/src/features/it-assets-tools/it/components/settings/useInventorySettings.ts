@@ -6,7 +6,7 @@ import { useBranchScope } from '@/context/BranchContext';
 import { usePermissions } from '@/features/auth';
 import { api } from '@/shared/lib/apiClient';
 import { toast } from '@/components/Toast';
-import type { AssetConditionSettings, AssetPurposeSettings } from '../../hooks/useAssetFormOptions';
+import type { AssetBrandSettings, AssetConditionSettings, AssetPurposeSettings } from '../../hooks/useAssetFormOptions';
 import type { SettingsTabType } from './types';
 
 export function useInventorySettings(canManage: boolean) {
@@ -27,6 +27,7 @@ export function useInventorySettings(canManage: boolean) {
     const [locations, setLocations] = useState<AssetLocation[]>([]);
     const [config, setConfig] = useState<AssetConditionSettings>({ version: null, conditions: [] });
     const [purposeConfig, setPurposeConfig] = useState<AssetPurposeSettings>({ version: null, purposes: [] });
+    const [brandConfig, setBrandConfig] = useState<AssetBrandSettings>({ version: null, brands: [] });
     const [searchQuery, setSearchQuery] = useState('');
     const [statusFilter, setStatusFilter] = useState<'all' | 'Active' | 'Inactive'>('all');
     const [showStatusMenu, setShowStatusMenu] = useState(false);
@@ -40,17 +41,19 @@ export function useInventorySettings(canManage: boolean) {
         setLocations([]);
         setConfig({ version: null, conditions: [] });
         setPurposeConfig({ version: null, purposes: [] });
+        setBrandConfig({ version: null, brands: [] });
         setLoadError(false);
         setLoading(!!branchId);
         if (!branchId) return;
         try {
             const query = new URLSearchParams({ branchId });
-            const [sites, settings, purposeSettings] = await Promise.all([
+            const [sites, settings, purposeSettings, brandSettings] = await Promise.all([
                 api.get<Array<{ id: string; name: string; description?: string; branch_id: string }>>(
                     `/reference/work-locations?${query}`,
                 ),
                 api.get<AssetConditionSettings>(`/it/assets/conditions?${query}`),
                 api.get<AssetPurposeSettings>(`/it/assets/purposes?${query}`),
+                api.get<AssetBrandSettings>(`/it/assets/brands?${query}`),
             ]);
             if (request !== requestNumber.current || scope.current !== branchId) return;
             setLocations(
@@ -65,6 +68,7 @@ export function useInventorySettings(canManage: boolean) {
             );
             setConfig(settings);
             setPurposeConfig(purposeSettings);
+            setBrandConfig(brandSettings);
             setLoadedBranch(branchId);
         } catch {
             if (request === requestNumber.current && scope.current === branchId) setLoadError(true);
@@ -84,11 +88,12 @@ export function useInventorySettings(canManage: boolean) {
 
     const ready = !!branchId && loadedBranch === branchId && !loading && !loadError;
     const handleTabChange = (tab: SettingsTabType) => {
-        if (pending.current) return;
+        if (pending.current) return false;
         setActiveTab(tab);
         setSearchQuery('');
         setStatusFilter('all');
         setIsModalOpen(false);
+        return true;
     };
     const handleOpenAdd = () => {
         if (!ready || !canWrite || pending.current) return;
@@ -104,7 +109,12 @@ export function useInventorySettings(canManage: boolean) {
         setFormRemark(item.remark || '');
         setIsModalOpen(true);
     };
-    const settingItems = activeTab === 'purposes' ? purposeConfig.purposes : config.conditions;
+    const settingItems = {
+        conditions: config.conditions,
+        purposes: purposeConfig.purposes,
+        brands: brandConfig.brands,
+    };
+    const currentSettings = activeTab === 'locations' ? [] : settingItems[activeTab];
     const saveItems = async (items: AssetConditionItem[]) => {
         if (activeTab === 'purposes') {
             const saved = await api.put<AssetPurposeSettings>('/it/assets/purposes', {
@@ -113,6 +123,13 @@ export function useInventorySettings(canManage: boolean) {
                 purposes: items,
             });
             if (scope.current === branchId) setPurposeConfig(saved);
+        } else if (activeTab === 'brands') {
+            const saved = await api.put<AssetBrandSettings>('/it/assets/brands', {
+                branch_id: branchId,
+                version: brandConfig.version,
+                brands: items,
+            });
+            if (scope.current === branchId) setBrandConfig(saved);
         } else {
             const saved = await api.put<AssetConditionSettings>('/it/assets/conditions', {
                 branch_id: branchId,
@@ -145,7 +162,7 @@ export function useInventorySettings(canManage: boolean) {
                 }
             } else {
                 const selected = new Set(ids);
-                await saveItems(settingItems.filter((item) => !selected.has(item.id)));
+                await saveItems(currentSettings.filter((item) => !selected.has(item.id)));
             }
             if (scope.current !== branchId) return false;
             await reload();
@@ -195,12 +212,12 @@ export function useInventorySettings(canManage: boolean) {
                     id: editingId || crypto.randomUUID(),
                     name: formName.trim(),
                     remark: formRemark.trim(),
-                    status: settingItems.find((item) => item.id === editingId)?.status || 'Active',
+                    status: currentSettings.find((item) => item.id === editingId)?.status || 'Active',
                 };
                 await saveItems(
                     editingId
-                        ? settingItems.map((existing) => (existing.id === editingId ? item : existing))
-                        : [...settingItems, item],
+                        ? currentSettings.map((existing) => (existing.id === editingId ? item : existing))
+                        : [...currentSettings, item],
                 );
             }
             if (scope.current !== branchId) return;
@@ -222,7 +239,7 @@ export function useInventorySettings(canManage: boolean) {
     const query = searchQuery.trim().toLowerCase();
     const currentItems = !ready
         ? []
-        : (activeTab === 'locations' ? locations : settingItems).filter(
+        : (activeTab === 'locations' ? locations : currentSettings).filter(
               (item) =>
                   (statusFilter === 'all' || item.status === statusFilter) &&
                   (!query ||
@@ -249,7 +266,7 @@ export function useInventorySettings(canManage: boolean) {
         handleOpenEdit,
         handleDelete,
         importSettings,
-        settingItems,
+        settingItems: currentSettings,
         handleSave,
         currentItems,
         loading,

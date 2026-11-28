@@ -29,9 +29,14 @@ export const InventorySettingsModal = memo(function InventorySettingsModal({
     const $ui = useAppUiText();
     if (!isOpen || typeof document === "undefined") return null;
 
-    const title = activeTab === "locations" ? "Location" : activeTab === "purposes" ? "Use For" : "Condition";
+    const title = {
+        locations: "Location",
+        conditions: "Condition",
+        purposes: "Use For",
+        brands: "Brand",
+    }[activeTab];
     const nameLabel =
-        activeTab === "locations" ? "Location Name" : activeTab === "purposes" ? "Name" : "Condition Name";
+        activeTab === "locations" ? "Location Name" : activeTab === "conditions" ? "Condition Name" : "Name";
 
     return (
         <Dialog
@@ -60,7 +65,7 @@ export const InventorySettingsModal = memo(function InventorySettingsModal({
                                     type="text"
                                     required
                                     disabled={saving}
-                                    maxLength={activeTab === "purposes" ? 255 : 100}
+                                    maxLength={activeTab === "locations" || activeTab === "conditions" ? 100 : 255}
                                     value={formName}
                                     onChange={(e) => setFormName(e.target.value)}
                                     placeholder={$ui(nameLabel)}

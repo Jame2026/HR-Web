@@ -2,13 +2,13 @@ import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { uiText as appUiText } from "@/i18n/ui-text";
 import React, { useState, useEffect, useMemo, memo } from "react";
 import { Dialog, DialogContent, DialogTitle } from "@/shared/components/ui/dialog";
-import type { ITAsset, AssetFormState, Employee, Branch } from "../../types";
+import type { ITAsset, AssetFormState, Branch } from "../../types";
 import { useAssetFormOptions } from "../../hooks/useAssetFormOptions";
 import { useAssetTagPreview } from "../../hooks/useAssetTagPreview";
 import { uploadFileToS3 } from "@/lib/s3-storage";
 import { toast } from "@/components/Toast";
 import { AssetModalFormFields } from "./AssetModalFormFields";
-import { AssetModalAdditionalFields } from "./AssetModalAdditionalFields";
+import { AssetModalAttachmentSection } from "./AssetModalAttachmentSection";
 
 import { STANDARD_ASSET_CATEGORIES, type AssetCategoryCardConfig } from "../../constants";
 import { api } from "@/shared/lib/apiClient";
@@ -22,7 +22,6 @@ interface AssetModalProps {
     assetForm: AssetFormState;
     setAssetForm: React.Dispatch<React.SetStateAction<AssetFormState>>;
     saving: boolean;
-    employees: Employee[];
     branches: Branch[];
     activeBranchId?: string | null;
     activeBranchName?: string | null;
@@ -37,7 +36,6 @@ export const AssetModal = memo(function AssetModal({
     assetForm,
     setAssetForm,
     saving,
-    employees,
     branches,
     activeBranchId,
     activeBranchName,
@@ -59,11 +57,12 @@ export const AssetModal = memo(function AssetModal({
     const {
         conditions,
         purposes,
+        brands,
         workSites,
         loading: loadingOptions,
         error: optionsError,
         refresh,
-    } = useAssetFormOptions(isOpen, selectedBranchId);
+    } = useAssetFormOptions(isOpen, selectedBranchId, true);
     const foreignBranch = selectedBranchId !== activeBranchId;
     const tagPreview = useAssetTagPreview(
         isOpen && !editingAsset && !!assetForm.category,
@@ -206,6 +205,7 @@ export const AssetModal = memo(function AssetModal({
                                 branches={branches}
                                 conditions={conditions}
                                 purposes={purposes}
+                                brands={brands}
                                 existingPurpose={
                                     editingAsset?.branch_id === selectedBranchId
                                         ? (editingAsset.use_for ?? undefined)
@@ -228,15 +228,12 @@ export const AssetModal = memo(function AssetModal({
                                 tagPreview={tagPreview}
                             />
 
-                            <AssetModalAdditionalFields
-                                assetForm={assetForm}
-                                setAssetForm={setAssetForm}
-                                employees={employees}
-                                editingAsset={editingAsset}
-                                activeBranchId={activeBranchId}
+                            <AssetModalAttachmentSection
+                                photoUrl={assetForm.photo_url}
+                                attachmentName={assetForm.attachments?.[0]?.name}
                                 uploadingPhoto={uploadingPhoto}
-                                handlePhotoSelect={handlePhotoSelect}
-                                handleRemovePhoto={handleRemovePhoto}
+                                onPhotoSelect={handlePhotoSelect}
+                                onRemovePhoto={handleRemovePhoto}
                             />
                         </fieldset>
                     </div>

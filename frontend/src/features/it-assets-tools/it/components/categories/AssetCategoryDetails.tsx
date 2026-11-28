@@ -1,3 +1,4 @@
+import { AssetAttachmentLink } from "../shared/AssetAttachmentLink";
 import { useStorageImage } from "@/hooks/useStorageImage";
 import { AssetDetailPage } from "../shared/AssetDetailPage";
 import { useUiText } from '@/hooks/useUiText';
@@ -84,16 +85,14 @@ export function AssetCategoryDetails({
                     <ul className="space-y-2">
                         {category.attachments.map((attachment, index) => (
                             <li key={`${attachment.url}-${index}`}>
-                                <a
+                                <AssetAttachmentLink
                                     href={attachment.url}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
                                     className="inline-flex max-w-full items-start gap-2 text-sm text-primary hover:underline"
                                 >
                                     <i className="ri-file-text-line shrink-0" aria-hidden="true" />
                                     <span className="break-all">{attachment.name}</span>
                                     <i className="ri-external-link-line shrink-0" aria-hidden="true" />
-                                </a>
+                                </AssetAttachmentLink>
                             </li>
                         ))}
                     </ul>

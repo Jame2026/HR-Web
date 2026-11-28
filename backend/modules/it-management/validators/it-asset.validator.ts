@@ -3,6 +3,9 @@ import { z } from 'zod';
 export const itAssetSchema = z
     .object({
         quantity: z.number().int().min(1).max(100).optional(),
+        brand: z.string().trim().min(1).max(255).nullable().optional(),
+        branch_model: z.string().trim().min(1).max(255).nullable().optional(),
+        specs: z.string().trim().max(2000).nullable().optional(),
         use_for: z.string().trim().max(255).nullable().optional(),
         lifecycle_years: z.number().int().min(0).max(200).nullable().optional(),
         vendor_supplier: z.string().trim().max(255).nullable().optional(),

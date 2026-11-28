@@ -27,7 +27,7 @@ export const InventorySettingsTable = memo(function InventorySettingsTable({
 }: InventorySettingsTableProps) {
     const $ui = useAppUiText();
     const nameColumnTitle =
-        activeTab === "locations" ? "Location Name" : activeTab === "purposes" ? "Name" : "Condition Name";
+        activeTab === "locations" ? "Location Name" : activeTab === "conditions" ? "Condition Name" : "Name";
 
     const [selection, setSelection] = useState<string[]>([]);
     const visibleIds = items.map((item) => item.id);

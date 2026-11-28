@@ -7,7 +7,7 @@ import { requireAssetManagement } from '../services/it-asset-access.js';
 import { canAccessRecord } from '../../../../services/module-access-policy.js';
 import { ConflictError, ForbiddenError, ValidationError } from '../../../../utils/http-error.js';
 
-const purpose = z
+const option = z
     .object({
         id: z.string().min(1).max(100),
         name: z.string().trim().min(1).max(255),
@@ -15,56 +15,64 @@ const purpose = z
         status: z.enum(['Active', 'Inactive']),
     })
     .strict();
-const writeSchema = z
-    .object({
-        branch_id: z.uuid(),
-        version: z.string().nullable(),
-        purposes: z.array(purpose).max(500),
-    })
-    .strict()
-    .refine(
-        (input) =>
-            new Set(input.purposes.map((item) => item.id)).size === input.purposes.length &&
-            new Set(input.purposes.map((item) => item.name.toLowerCase())).size === input.purposes.length,
-        { message: 'Use For names and IDs must be unique' },
-    );
+function assetOptions(storageKey: string, listKey: 'purposes' | 'models' | 'brands', label: string) {
+    const settings = z.object({ branch_id: z.uuid(), version: z.string().nullable() }).strict();
+    const options = z.array(option).max(500);
+    const unique = (items: z.infer<typeof options>) =>
+        new Set(items.map((item) => item.id)).size === items.length &&
+        new Set(items.map((item) => item.name.toLowerCase())).size === items.length;
+    const duplicateMessage = `${label} names and IDs must be unique`;
+    const schemas = {
+        purposes: settings.extend({ purposes: options }).transform(({ purposes, ...input }) => ({ ...input, items: purposes })),
+        models: settings.extend({ models: options }).transform(({ models, ...input }) => ({ ...input, items: models })),
+        brands: settings.extend({ brands: options }).transform(({ brands, ...input }) => ({ ...input, items: brands })),
+    };
+    const query = z.object({ branchId: z.uuid() }).strict();
+    const conflict = () => new ConflictError(`${label} options changed. Reload before saving`);
 
-export async function assetPurposes(req: Request, res: Response, next: NextFunction) {
-    try {
-        const input =
-            req.method === 'PUT'
-                ? writeSchema.parse(req.body)
-                : z.object({ branchId: z.uuid() }).strict().parse(req.query);
-        const branchId = 'branch_id' in input ? input.branch_id : input.branchId;
-        const access = await requireAssetManagement(req);
-        if (!canAccessRecord(access, { branchId }, { allowOwn: false })) throw new ForbiddenError();
-        const key = `it_asset_purposes:${branchId}`;
-        const result = await prisma.$transaction(
-            async (tx) => {
-                const current = await tx.system_settings.findUnique({ where: { key } });
-                const config = current?.value ? JSON.parse(current.value) : { version: null, purposes: [] };
-                if (!('purposes' in input)) return config;
-                if (config.version !== input.version)
-                    throw new ConflictError('Use For options changed. Reload before saving');
-                const updated = { version: randomUUID(), purposes: input.purposes };
-                const value = JSON.stringify(updated);
-                if (current) {
-                    const saved = await tx.system_settings.updateMany({
-                        where: { key, value: current.value },
-                        data: { value, updated_at: new Date() },
-                    });
-                    if (saved.count !== 1) throw new ConflictError('Use For options changed. Reload before saving');
-                } else {
-                    await tx.system_settings.create({ data: { key, value, type: 'json' } });
-                }
-                return updated;
-            },
-            { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
-        );
-        res.json({ success: true, data: result });
-    } catch (error) {
-        if (error instanceof Prisma.PrismaClientKnownRequestError && ['P2002', 'P2034'].includes(error.code))
-            return next(new ConflictError('Use For options changed. Reload before saving'));
-        next(error instanceof z.ZodError ? new ValidationError('Invalid Use For settings', error.flatten()) : error);
-    }
+    return async function (req: Request, res: Response, next: NextFunction) {
+        try {
+            const input = req.method === 'PUT' ? schemas[listKey].parse(req.body) : null;
+            const branchId = input?.branch_id ?? query.parse(req.query).branchId;
+            const access = await requireAssetManagement(req);
+            if (!canAccessRecord(access, { branchId }, { allowOwn: false })) throw new ForbiddenError();
+            const key = `${storageKey}:${branchId}`;
+            if (!input) {
+                const current = await prisma.system_settings.findUnique({ where: { key } });
+                const config = current?.value ? JSON.parse(current.value) : { version: null, [listKey]: [] };
+                return res.json({ success: true, data: config });
+            }
+            const { items } = input;
+            if (!unique(items)) throw new ValidationError(duplicateMessage);
+            const result = await prisma.$transaction(
+                async (tx) => {
+                    const current = await tx.system_settings.findUnique({ where: { key } });
+                    const version = current?.value ? JSON.parse(current.value).version : null;
+                    if (version !== input.version) throw conflict();
+                    const updated = { version: randomUUID(), [listKey]: items };
+                    const value = JSON.stringify(updated);
+                    if (current) {
+                        const saved = await tx.system_settings.updateMany({
+                            where: { key, value: current.value },
+                            data: { value, updated_at: new Date() },
+                        });
+                        if (saved.count !== 1) throw conflict();
+                    } else {
+                        await tx.system_settings.create({ data: { key, value, type: 'json' } });
+                    }
+                    return updated;
+                },
+                { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+            );
+            res.json({ success: true, data: result });
+        } catch (error) {
+            if (error instanceof Prisma.PrismaClientKnownRequestError && ['P2002', 'P2034'].includes(error.code))
+                return next(conflict());
+            next(error instanceof z.ZodError ? new ValidationError(`Invalid ${label} settings`, error.flatten()) : error);
+        }
+    };
 }
+
+export const assetPurposes = assetOptions('it_asset_purposes', 'purposes', 'Use For');
+export const assetBranchModels = assetOptions('it_asset_branch_models', 'models', 'Model');
+export const assetBrands = assetOptions('it_asset_brands', 'brands', 'Brand');

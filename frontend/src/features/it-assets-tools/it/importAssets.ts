@@ -10,6 +10,9 @@ export interface AssetImportRow {
     category: string | null;
     type: string;
     serial_number: string | null;
+    brand?: string;
+    branch_model?: string;
+    specs?: string;
     purchase_date: string | null;
     description: string | null;
     condition: string | null;
@@ -30,6 +33,7 @@ const aliases: Record<string, string> = {
     tag: 'asset tag',
     'tag number': 'asset tag',
     serial: 'serial number',
+    'branch model': 'model',
     'price currency': 'currency',
     location: 'site',
 };
@@ -63,6 +67,9 @@ export function parseAssetImport(
             category: 100,
             type: 100,
             'serial number': 255,
+            brand: 255,
+            model: 255,
+            specs: 2000,
             condition: 100,
             currency: 10,
             site: 255,
@@ -140,7 +147,13 @@ export function parseAssetImport(
                 report('Warranty dates must use valid YYYY-MM-DD dates.');
         if (warrantyFrom && warrantyTo && warrantyTo < warrantyFrom)
             report('Warranty To cannot be before Warranty From.');
+        const brand = text('brand');
+        const model = text('model');
+        const specs = text('specs');
         return {
+            ...(brand ? { brand } : {}),
+            ...(model ? { branch_model: model } : {}),
+            ...(specs ? { specs } : {}),
             quantity,
             warranty_years: warrantyYears,
             warranty_from: warrantyFrom || null,
@@ -181,4 +194,7 @@ export const ASSET_IMPORT_HEADERS = [
     'Warranty Year',
     'Warranty From',
     'Warranty To',
+    'Brand',
+    'Model',
+    'Specs',
 ];

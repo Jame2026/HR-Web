@@ -56,6 +56,9 @@ export const ASSET_STATUS_CONFIG: Record<
 export const INITIAL_ASSET_FORM: AssetFormState = {
     quantity: 1,
     use_for: "",
+    brand: "",
+    branch_model: "",
+    specs: "",
     lifecycle_years: "",
     vendor_supplier: "",
     warranty_years: "",

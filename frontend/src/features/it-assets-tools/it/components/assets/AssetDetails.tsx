@@ -1,3 +1,4 @@
+import { AssetAttachmentLink } from "../shared/AssetAttachmentLink";
 import { useStorageImage } from "@/hooks/useStorageImage";
 import { AssetDetailPage } from "../shared/AssetDetailPage";
 import { useUiText } from '@/hooks/useUiText';
@@ -46,6 +47,8 @@ export function AssetDetails({ asset: storedAsset, onClose, personal = false, em
         ['Status', $ui(asset.return_record ? 'Returned' : ASSET_STATUS_CONFIG[asset.status]?.label || asset.status)],
         ['Condition', asset.condition],
         ['Use For', asset.use_for],
+        ['Brand', asset.brand],
+        ['Model', asset.branch_model],
         ['Vendor / Supplier', asset.vendor_supplier],
         [
             'Asset Cost',
@@ -57,6 +60,7 @@ export function AssetDetails({ asset: storedAsset, onClose, personal = false, em
         ['Warranty From', formatAssetDate(asset.warranty_from)],
         ['Warranty To', formatAssetDate(asset.warranty_to)],
         ['Accessory', asset.description],
+        ['Specs', asset.specs],
     ];
     const managementFields = ['Vendor / Supplier', 'Asset Cost', 'Lifecycle Period', 'Purchase Date'];
     const assignment = asset.assignment;
@@ -138,15 +142,13 @@ export function AssetDetails({ asset: storedAsset, onClose, personal = false, em
                 <section className="space-y-2 border-t border-border pt-4">
                     <h3 className="text-sm font-medium">{$ui('Attachments')}</h3>
                     {asset.attachments.map((item, index) => (
-                        <a
+                        <AssetAttachmentLink
                             key={`${item.url}-${index}`}
                             href={item.url}
-                            target="_blank"
-                            rel="noopener noreferrer"
                             className="block break-words text-sm text-primary underline"
                         >
                             {item.name}
-                        </a>
+                        </AssetAttachmentLink>
                     ))}
                 </section>
             )}

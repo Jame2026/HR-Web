@@ -115,7 +115,7 @@ export function CategoryTypesSettings({
                 </button>
             </div>
             <div className="relative min-w-0 w-full overflow-hidden rounded-lg border border-border bg-white p-4 space-y-4">
-                <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-3">
                     <h3 className="text-xs font-medium text-primary">{$ui('CATEGORY TYPE INFO')}</h3>
                     {canManage && (
                         <button
@@ -129,8 +129,23 @@ export function CategoryTypesSettings({
                         </button>
                     )}
                 </div>
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div className="relative w-full sm:max-w-xs">
+                <div className="flex items-center gap-3">
+                    <div className="shrink-0">
+                        <label htmlFor="category-type-filter" className="sr-only">
+                            {$ui('Filter by status')}
+                        </label>
+                        <AssetSelect
+                            id="category-type-filter"
+                            value={status}
+                            onChange={(event) => setStatus(event.target.value)}
+                            className="h-9 rounded-full border border-primary/30 bg-white px-3 text-xs text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        >
+                            <option value="all">{$ui('All Statuses')}</option>
+                            <option value="Active">{$ui('Active')}</option>
+                            <option value="Inactive">{$ui('Inactive')}</option>
+                        </AssetSelect>
+                    </div>
+                    <div className="relative min-w-0 max-w-xs flex-1">
                         <label htmlFor="category-type-search" className="sr-only">
                             {$ui('Search category types')}
                         </label>
@@ -139,7 +154,7 @@ export function CategoryTypesSettings({
                             value={search}
                             onChange={(event) => setSearch(event.target.value)}
                             placeholder={$ui('Search...')}
-                            className="h-10 w-full rounded border border-input bg-white pl-3 pr-20 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                            className="h-10 w-full rounded border border-input bg-white pl-3 pr-10 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                         />
                         {search ? (
                             <AssetSearchClear
@@ -154,21 +169,6 @@ export function CategoryTypesSettings({
                                 aria-hidden="true"
                             />
                         )}
-                    </div>
-                    <div>
-                        <label htmlFor="category-type-filter" className="sr-only">
-                            {$ui('Filter by status')}
-                        </label>
-                        <AssetSelect
-                            id="category-type-filter"
-                            value={status}
-                            onChange={(event) => setStatus(event.target.value)}
-                            className="h-9 rounded-full border border-primary/30 bg-white px-3 text-xs text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                        >
-                            <option value="all">{$ui('All Statuses')}</option>
-                            <option value="Active">{$ui('Active')}</option>
-                            <option value="Inactive">{$ui('Inactive')}</option>
-                        </AssetSelect>
                     </div>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">

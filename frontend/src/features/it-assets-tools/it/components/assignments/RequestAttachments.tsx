@@ -1,3 +1,4 @@
+import { AssetAttachmentLink } from "../shared/AssetAttachmentLink";
 import { useId, useRef } from 'react';
 import { useUiText } from '@/hooks/useUiText';
 
@@ -73,10 +74,10 @@ export function RequestAttachments({ attachments, disabled, uploading, progress,
                             <span className="request-attachments-file-icon" aria-hidden="true">
                                 <i className="ri-file-text-line" />
                             </span>
-                            <a href={item.url} target="_blank" rel="noopener noreferrer" title={item.name}>
+                            <AssetAttachmentLink href={item.url} title={item.name}>
                                 {item.name}
                                 <i className="ri-external-link-line" aria-hidden="true" />
-                            </a>
+                            </AssetAttachmentLink>
                             <button
                                 type="button"
                                 disabled={disabled}

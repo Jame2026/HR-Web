@@ -1,3 +1,4 @@
+import { AssetAttachmentLink } from "../shared/AssetAttachmentLink";
 import { AssetDetailPage } from "../shared/AssetDetailPage";
 import { AssetRequestAction } from '../../assetRequestEnums';
 import { useUiText } from '@/hooks/useUiText';
@@ -92,15 +93,13 @@ export function AssetRequestDetails({
                 </p>
             )}
             {row.attachments?.map((item, index) => (
-                <a
+                <AssetAttachmentLink
                     key={index}
                     href={item.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
                     className="block text-primary underline"
                 >
                     {item.name}
-                </a>
+                </AssetAttachmentLink>
             ))}
             <ol className="space-y-2">
                 {row.history?.map((event, index) => (

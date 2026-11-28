@@ -202,13 +202,19 @@ test('Excel export handles nullable types and retains fields needed to import un
         },
     };
     const exporter = await loadTs(`${feature}exports/exportITAssetsXLSX.ts`, { xlsx });
-    assert.equal(await exporter.exportITAssetsXLSX([{ ...assets[0], type: null, asset_tag: null, price: 45.5 }]), true);
+    const asset = { ...assets[0], type: null, asset_tag: null, price: 45.5, brand: 'Dell', branch_model: 'Precision' };
+    assert.equal(await exporter.exportITAssetsXLSX([asset]), true);
     assert.equal(downloaded.rows[0].Type, 'OTHER');
     assert.equal(downloaded.rows[0]['Purchase Date'], '2026-11-26');
     assert.equal(downloaded.rows[0].Category, 'Custom laptops');
     const parsed = importer.parseAssetImport([Object.keys(downloaded.rows[0]), Object.values(downloaded.rows[0])]);
     assert.deepEqual(parsed.errors, []);
     assert.equal(parsed.assets[0].price, 45.5);
+    assert.equal(parsed.assets[0].brand, 'Dell');
+    assert.equal(parsed.assets[0].branch_model, 'Precision');
+    const legacy = importer.parseAssetImport([['Name', 'Branch Model'], ['Laptop', 'Precision']]);
+    assert.deepEqual(legacy.errors, []);
+    assert.equal(legacy.assets[0].branch_model, 'Precision');
 });
 
 test('category membership prefers exact names and consistently includes legacy prefixes and types', async () => {

@@ -14,7 +14,6 @@ interface ITModalsContainerProps {
     assetForm: AssetFormState;
     setAssetForm: React.Dispatch<React.SetStateAction<AssetFormState>>;
     savingAsset: boolean;
-    employees: any[];
     branches: any[];
     activeBranchId?: string | null;
     activeBranchName?: string | null;
@@ -43,7 +42,6 @@ export const ITModalsContainer = memo(function ITModalsContainer(props: ITModals
                 assetForm={props.assetForm}
                 setAssetForm={props.setAssetForm}
                 saving={props.savingAsset}
-                employees={props.employees}
                 branches={props.branches}
                 activeBranchId={props.activeBranchId}
                 activeBranchName={props.activeBranchName}

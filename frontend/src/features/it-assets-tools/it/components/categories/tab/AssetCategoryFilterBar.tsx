@@ -22,9 +22,24 @@ export const AssetCategoryFilterBar = memo(function AssetCategoryFilterBar({
 }: AssetCategoryFilterBarProps) {
     const $ui = useAppUiText();
     return (
-        <div className="flex flex-wrap items-center justify-between gap-3">
-            {/* Search Box with blue search button attached on right */}
-            <div className="flex rounded-sm overflow-hidden border border-input bg-white max-w-sm w-full shadow-none focus-within:border-primary asset-search h-10">
+        <div className="flex flex-wrap items-center gap-3">
+            {/* Status */}
+            <div className="relative shrink-0">
+                <AssetSelect
+                    aria-label={$ui('Status')}
+                    value={statusFilter}
+                    onChange={(e) => setStatusFilter(e.target.value)}
+                    className="asset-toolbar-select appearance-none px-3 py-1.5 pr-8 asset-toolbar-select rounded border border-input text-xs text-foreground bg-white hover:border-slate-400 focus:outline-none focus:border-primary cursor-pointer shadow-none"
+                >
+                    <option value="All">{$ui('Status')}</option>
+                    <option value="Active">{$ui('Active')}</option>
+                    <option value="Inactive">{$ui('Inactive')}</option>
+                </AssetSelect>
+                <i className="ri-arrow-down-s-line text-muted-foreground text-xs absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            </div>
+
+            {/* Search */}
+            <div className="flex rounded-sm overflow-hidden border border-input bg-white min-w-0 max-w-sm flex-1 shadow-none focus-within:border-primary asset-search h-10">
                 <input
                     type="text"
                     value={searchQuery}
@@ -42,9 +57,7 @@ export const AssetCategoryFilterBar = memo(function AssetCategoryFilterBar({
                 )}
             </div>
 
-            {/* Filter Pills */}
-            <div className="flex items-center gap-2">
-                {/* Features Filter Pill */}
+            <div className="ml-auto flex w-full items-center gap-2 sm:w-auto">
                 <div className="relative">
                     <AssetSelect
                         aria-label={$ui('Features')}
@@ -58,21 +71,6 @@ export const AssetCategoryFilterBar = memo(function AssetCategoryFilterBar({
                         <option value="Track Tagging">{$ui('Track Tagging')}</option>
                         <option value="Allow Request">{$ui('Allow Request')}</option>
                         <option value="Manage Quantity">{$ui('Manage Quantity')}</option>
-                    </AssetSelect>
-                    <i className="ri-arrow-down-s-line text-muted-foreground text-xs absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                </div>
-
-                {/* Status Filter Pill */}
-                <div className="relative">
-                    <AssetSelect
-                        aria-label={$ui('Status')}
-                        value={statusFilter}
-                        onChange={(e) => setStatusFilter(e.target.value)}
-                        className="asset-toolbar-select appearance-none px-3 py-1.5 pr-8 asset-toolbar-select rounded border border-input text-xs text-foreground bg-white hover:border-slate-400 focus:outline-none focus:border-primary cursor-pointer shadow-none"
-                    >
-                        <option value="All">{$ui('Status')}</option>
-                        <option value="Active">{$ui('Active')}</option>
-                        <option value="Inactive">{$ui('Inactive')}</option>
                     </AssetSelect>
                     <i className="ri-arrow-down-s-line text-muted-foreground text-xs absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                 </div>

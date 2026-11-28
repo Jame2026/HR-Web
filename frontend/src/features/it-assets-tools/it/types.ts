@@ -43,6 +43,9 @@ export interface Branch {
 
 export interface ITAsset {
     use_for?: string | null;
+    brand?: string | null;
+    branch_model?: string | null;
+    specs?: string | null;
     lifecycle_years?: number | null;
     vendor_supplier?: string | null;
     warranty_years?: number | null;
@@ -93,6 +96,9 @@ export interface ITTicket {
 export interface AssetFormState {
     quantity: number | string;
     use_for: string;
+    brand: string;
+    branch_model: string;
+    specs: string;
     lifecycle_years: number | string;
     vendor_supplier: string;
     warranty_years: number | string;

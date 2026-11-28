@@ -1996,6 +1996,9 @@ model it_asset_approval_settings {
 }
 
 model it_assets {
+  brand          String?
+  branch_model   String?
+  specs          String?
   use_for        String?
   lifecycle_years Int?
   vendor_supplier String?
