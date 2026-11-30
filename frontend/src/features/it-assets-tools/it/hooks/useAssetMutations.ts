@@ -5,6 +5,7 @@ import { useSearchParams } from "react-router-dom";
 import { api } from "@/shared/lib/apiClient";
 import { toast } from "@/components/Toast";
 import type {
+    AssetRecordEdit,
     ITAsset,
     AssetFormState,
     AssetRecordInfo,
@@ -410,7 +411,7 @@ export function useAssetMutations({
     );
 
     const handleChangeAssetRecord = useCallback(
-        async (id: string, revision: string, values?: { date: string; remark: string }) => {
+        async (id: string, revision: string, values?: AssetRecordEdit) => {
             if (!canManage || mutationPending.current) return false;
             mutationPending.current = true;
             try {

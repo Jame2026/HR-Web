@@ -39,6 +39,12 @@ export function buildAssignmentRecords(
     employees: Employee[],
 ): AssignmentRecord[] {
     const sources = history.filter((event) => event.action === "Assigned" || event.action === "Returned");
+    // Returns replaced by an edit (reverted) no longer close their assignment cycle.
+    const revertedIds = new Set(
+        history
+            .filter((event) => event.action === "Record Deleted" && event.metadata?.reverted === true)
+            .map((event) => event.metadata.record_id as string),
+    );
     const records: AssignmentRecord[] = sources.map((source) => {
         let metadata = { ...source.metadata };
         let revision = source.id;
@@ -63,7 +69,10 @@ export function buildAssignmentRecords(
             source.action === "Assigned" &&
             !!metadata.assignment_id &&
             sources.some(
-                (event) => event.action === "Returned" && event.metadata?.assignment_id === metadata.assignment_id,
+                (event) =>
+                    event.action === "Returned" &&
+                    !revertedIds.has(event.id) &&
+                    event.metadata?.assignment_id === metadata.assignment_id,
             );
         const currentAsset =
             source.action === "Assigned" && !returned && asset?.employee_id === metadata.employee_id

@@ -14,11 +14,11 @@ import {
 } from '@/shared/components/ui/dropdown-menu';
 import { Popover, PopoverTrigger, PopoverContent } from '@/shared/components/ui/popover';
 import { toast } from '@/components/Toast';
-import type { ITAsset, AssetHistoryEvent, Employee, AssetBatchAssignment, AssetBatchReturn } from '../../types';
+import type { AssetRecordEdit, ITAsset, AssetHistoryEvent, Employee, AssetBatchAssignment, AssetBatchReturn } from '../../types';
 import { exportAssetRows, type AssetExportFormat } from '../../exportUtils';
 import { AssetAssignmentForm } from './AssetAssignmentForm';
 import { AssignmentRecordDetail } from './AssignmentRecordDetail';
-import { AssignmentRecordEditModal } from './AssignmentRecordEditModal';
+import { AssignmentRecordEditForm } from './AssignmentRecordEditForm';
 import {
     buildAssignmentRecords,
     formatRecordDate,
@@ -34,7 +34,7 @@ interface AssetAssignmentsTabContentProps {
     onSaveBatch: (mode: 'assign' | 'return', body: AssetBatchAssignment | AssetBatchReturn) => Promise<boolean>;
     canManage?: boolean;
     listTab?: AssignmentTab;
-    onChangeRecord: (id: string, revision: string, values?: { date: string; remark: string }) => Promise<boolean>;
+    onChangeRecord: (id: string, revision: string, values?: AssetRecordEdit) => Promise<boolean>;
 }
 
 type SortKey = 'employeeName' | 'date' | 'remark' | 'status';
@@ -101,7 +101,7 @@ export function AssetAssignmentsTabContent({
         record.status !== 'Assigned' &&
         (record.kind === 'Returned' || record.status === 'Full Return');
     const sortable = (key: SortKey) => setSort((current) => ({ key, asc: current.key === key ? !current.asc : true }));
-    const change = async (record: AssignmentRecord, values?: { date: string; remark: string }) => {
+    const change = async (record: AssignmentRecord, values?: AssetRecordEdit) => {
         if (!canManage || !record.sourceId || pending.current) return false;
         pending.current = true;
         setBusy(true);
@@ -199,6 +199,18 @@ export function AssetAssignmentsTabContent({
                     setSelected([]);
                 }}
                 onSave={onSaveBatch}
+            />
+        );
+    if (canManage && editing)
+        return (
+            <AssignmentRecordEditForm
+                key={editing.id}
+                record={editing}
+                records={records}
+                assets={assets}
+                employees={employees}
+                onClose={() => setEditing(null)}
+                onSave={change}
             />
         );
     if (detail) return (
@@ -696,14 +708,6 @@ export function AssetAssignmentsTabContent({
                     </table>
                 </div>
             </section>
-            {canManage && editing && (
-                <AssignmentRecordEditModal
-                    key={editing.id}
-                    record={editing}
-                    onClose={() => setEditing(null)}
-                    onSave={change}
-                />
-            )}
         </div>
     );
 }

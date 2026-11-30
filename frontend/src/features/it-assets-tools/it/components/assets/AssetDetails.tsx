@@ -59,38 +59,39 @@ export function AssetDetails({ asset, onClose, personal = false, employee }: {
         ['Brand', asset.brand],
         ['Asset Model', model],
     ];
+    // Sections and field order mirror the Register Asset form.
     const identityFields = [
+        ['Business Unit (BU)', asset.branches?.name],
+        ['Brand', asset.brand],
+        ['Asset Model', model],
+        ['Serial Number', asset.serial_number],
+        ['Use For', asset.use_for],
+        ['Specs', asset.specs],
         ['Category', asset.category],
         ['Type', asset.type],
         ['Asset Tag ID', asset.asset_tag],
-        ['Serial Number', asset.serial_number],
-        ['Condition', asset.condition ? $ui(asset.condition) : null],
-        ['Use For', asset.use_for],
-        ['Accessory', asset.description],
-        ['Specs', asset.specs],
-        // In the employee profile the photo has no caption, so brand and model join the field list.
-        ...(employee ? summaryFields : []),
-    ];
-    const locationFields = [
-        ['Business Unit (BU)', asset.branches?.name],
-        ['Department', asset.employees?.department],
-        ['Division', asset.employees?.division],
         ['Physical Location / Branch', asset.site],
+        ['Condition', asset.condition ? $ui(asset.condition) : null],
+        ['Status', $ui(asset.return_record ? 'Returned' : ASSET_STATUS_CONFIG[asset.status]?.label || asset.status)],
         [
             'Assigned To',
             asset.employees ? `${asset.employees.last_name} ${asset.employees.first_name}` : $ui(personal ? 'You' : 'Unassigned'),
         ],
-        ['Status', $ui(asset.return_record ? 'Returned' : ASSET_STATUS_CONFIG[asset.status]?.label || asset.status)],
+        ...(employee ? [] : [
+            ['Department', asset.employees?.department],
+            ['Division', asset.employees?.division],
+        ]),
+        ['Accessory', asset.description],
     ];
     const purchaseFields = [
+        ['Lifecycle Period', asset.lifecycle_years == null ? null : `${asset.lifecycle_years} ${$ui('years')}`],
         ['Vendor / Supplier', asset.vendor_supplier],
         [
             'Asset Cost',
             asset.price == null ? null : `${asset.price_currency || 'USD'} ${Number(asset.price).toFixed(2)}`,
         ],
-        ['Lifecycle Period', asset.lifecycle_years == null ? null : `${asset.lifecycle_years} ${$ui('years')}`],
         ['Purchase Date', formatAssetDate(asset.purchase_date)],
-        ['Warranty Year', asset.warranty_years == null ? null : String(asset.warranty_years)],
+        ['Warranty Period', asset.warranty_years == null ? null : `${asset.warranty_years} ${$ui('years')}`],
         ['Warranty From', formatAssetDate(asset.warranty_from)],
         ['Warranty To', formatAssetDate(asset.warranty_to)],
     ];
@@ -108,6 +109,14 @@ export function AssetDetails({ asset, onClose, personal = false, employee }: {
         </dl>
     );
     const sectionTitle = 'asset-detail-section-title uppercase text-primary';
+    // Employee profile keeps the Register Asset sections even when the API withholds management data.
+    const restricted = !!employee && personal;
+    const restrictedNote = (
+        <p className="flex items-start gap-2 rounded-lg border border-dashed border-border bg-muted/40 px-3 py-2 text-[12px] text-muted-foreground">
+            <i className="ri-lock-line mt-px" aria-hidden="true" />
+            {$ui('Only asset managers for this business unit can view these details.')}
+        </p>
+    );
     const assignment = asset.assignment;
     const assignmentFields = [
         ['Assigned On', formatAssetDate(assignment?.assigned_at)],
@@ -142,9 +151,9 @@ export function AssetDetails({ asset, onClose, personal = false, employee }: {
         </aside>
     );
 
-    // Inside the employee profile the page is already narrow, so the photo sits in the info card instead of a side column.
+    // Inside the employee profile the page is already narrow, so the photo sits above the field rows instead of a side column.
     const inlinePhoto = employee ? (
-        <div className="relative grid aspect-[4/3] w-full max-w-[220px] flex-none place-items-center overflow-hidden rounded-lg border border-border bg-muted">
+        <div className="relative grid aspect-[4/3] w-full max-w-[200px] place-items-center overflow-hidden rounded-lg border border-border bg-muted">
             {photoUrl ? (
                 <img src={photoUrl} alt={model} className="absolute inset-0 size-full object-contain" />
             ) : (
@@ -156,74 +165,51 @@ export function AssetDetails({ asset, onClose, personal = false, employee }: {
     return (
         <AssetDetailPage title={`${$ui('View Details')} · ${model}`} onBack={onClose} summary={employee ? null : summary}>
             <section className="space-y-3">
-                <h2 className={sectionTitle}>{$ui('Asset Information')}</h2>
-                <div className={inlinePhoto ? 'flex flex-col gap-5 sm:flex-row sm:items-start' : undefined}>
+                <h2 className={sectionTitle}>{$ui('Asset Identification')}</h2>
                 {inlinePhoto}
                 {fieldList(identityFields)}
-                </div>
-            </section>
-            <section className="space-y-3 border-t border-border pt-4">
-                <h2 className={sectionTitle}>{$ui('Location & Assignment')}</h2>
-                {fieldList(locationFields)}
             </section>
             {visible(purchaseFields).length > 0 && (
                 <section className="space-y-3 border-t border-border pt-4">
-                    <h2 className={sectionTitle}>{$ui(personal ? 'Warranty' : 'Purchase & Warranty')}</h2>
+                    <h2 className={sectionTitle}>{$ui(personal && !employee ? 'Warranty' : 'Financial & Lifecycle')}</h2>
+                    {restricted && restrictedNote}
                     {fieldList(purchaseFields)}
                 </section>
             )}
             {employee && (
                 <section className="space-y-3 border-t border-border pt-4">
                     <h2 className={sectionTitle}>{$ui('Employee Info')}</h2>
-                    <dl className="grid gap-3 sm:grid-cols-2">
-                        {[
-                            ['Employee Name', employee.name],
-                            ['Employee Code', employee.code],
-                            ['Position', employee.position],
-                            ['Department', employee.department],
-                        ].map(([label, value]) => (
-                            <div key={label}>
-                                <dt className="text-xs text-muted-foreground">{$ui(label || '')}</dt>
-                                <dd className="mt-1 text-sm">{value || '—'}</dd>
-                            </div>
-                        ))}
-                    </dl>
+                    {fieldList([
+                        ['Employee Name', employee.name],
+                        ['Employee Code', employee.code],
+                        ['Position', employee.position],
+                        ['Department', employee.department],
+                    ])}
                 </section>
             )}
             {(assignment || (!asset.return_record && personal)) && (
                 <section className="space-y-3 border-t border-border pt-4">
                     <h2 className={sectionTitle}>{$ui('Assignment Details')}</h2>
-                    <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
-                        {assignmentFields.map(([label, value]) => (
-                            <div key={label}>
-                                <dt className="text-xs text-muted-foreground">{$ui(label)}</dt>
-                                <dd className="mt-1 whitespace-pre-wrap break-words text-sm">{value || '—'}</dd>
-                            </div>
-                        ))}
-                    </dl>
+                    {fieldList(assignmentFields)}
                 </section>
             )}
             {asset.return_record && (
                 <section className="space-y-3 border-t border-border pt-4">
                     <h2 className={sectionTitle}>{$ui('Asset Returned')}</h2>
-                    <dl className="grid gap-3 sm:grid-cols-2">
-                        {returnFields.map(([label, value]) => (
-                            <div key={label}>
-                                <dt className="text-xs text-muted-foreground">{$ui(label || '')}</dt>
-                                <dd className="mt-1 whitespace-pre-wrap break-words text-sm">{value || '—'}</dd>
-                            </div>
-                        ))}
-                    </dl>
+                    {fieldList(returnFields)}
                 </section>
             )}
-            {!personal && !!asset.attachments?.length && (
+            {(!personal || restricted) && (
                 <section className="space-y-3 border-t border-border pt-4">
                     <div className="flex items-center gap-2">
-                        <h2 className={sectionTitle}>{$ui('Attachments')}</h2>
+                        <h2 className={sectionTitle}>{$ui('Document / Attachment')}</h2>
                         <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
-                            {asset.attachments.length}
+                            {restricted ? '—' : asset.attachments?.length ?? 0}
                         </span>
                     </div>
+                    {restricted ? restrictedNote : !asset.attachments?.length ? (
+                        <p className="text-[13px] text-muted-foreground">{$ui('No attachments')}</p>
+                    ) : (
                     <ul className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
                         {asset.attachments.map((item, index) => {
                             const meta = attachmentMeta(item.name, item.type);
@@ -252,6 +238,7 @@ export function AssetDetails({ asset, onClose, personal = false, employee }: {
                             );
                         })}
                     </ul>
+                    )}
                 </section>
             )}
         </AssetDetailPage>

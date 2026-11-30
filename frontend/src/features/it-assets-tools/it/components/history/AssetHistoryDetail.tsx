@@ -4,6 +4,7 @@ import { useStorageImage } from "@/hooks/useStorageImage";
 import { formatRecordDate } from "../assignments/assignmentRecords";
 import { historyActionLabel, type AssetHistoryRow } from "./assetHistoryRows";
 import { ASSET_STATUS_CONFIG } from "../../constants";
+import { formatAssetDate } from "../../assetDates";
 import type { ITAsset } from "../../types";
 import "../../asset-ui.css";
 
@@ -40,7 +41,6 @@ export function AssetHistoryDetail({ row, asset, onClose }: { row: AssetHistoryR
     const model = asset?.branch_model?.trim() || row.name;
     const lifecycle = row.action === "Assigned" || row.action === "Returned";
     const currentHolder = asset?.employees ? `${asset.employees.last_name} ${asset.employees.first_name}` : asset ? $ui("Unassigned") : null;
-    const employeeLabel = row.employee && row.employeeCode ? `${row.employee} (${row.employeeCode})` : row.employee;
 
     const activityFields: Field[] = [
         ["Activity", $ui(historyActionLabel(row.action))],
@@ -49,22 +49,37 @@ export function AssetHistoryDetail({ row, asset, onClose }: { row: AssetHistoryR
         ["Performed By", row.actor],
         ["Recorded At", new Date(row.timestamp).toLocaleString()],
     ];
+    // Asset sections mirror the Register Asset form; values recorded on the event win over current asset data.
     const assetFields: Field[] = [
-        ["Asset Model", model],
-        ["Brand", asset?.brand],
-        ["Category", row.category],
-        ["Category Type", row.categoryType],
-        ["Asset Tag ID", row.tag],
-        ["Serial Number", row.serialNumber],
-        ["Condition", row.condition ? $ui(row.condition) : null],
-        ["Physical Location / Branch", row.site],
         ["Business Unit (BU)", asset?.branches?.name],
+        ["Brand", asset?.brand],
+        ["Asset Model", model],
+        ["Serial Number", row.serialNumber],
         ["Use For", asset?.use_for],
+        ["Specs", asset?.specs],
+        ["Category", row.category],
+        ["Type", row.categoryType],
+        ["Asset Tag ID", row.tag],
+        ["Physical Location / Branch", row.site],
+        ["Condition", row.condition ? $ui(row.condition) : null],
+        ["Current Status", asset ? $ui(ASSET_STATUS_CONFIG[asset.status]?.label || asset.status) : $ui("Asset no longer available")],
+        ["Currently Assigned To", currentHolder],
+        ["Accessory", asset?.description],
+    ];
+    const financialFields: Field[] = [
+        ["Lifecycle Period", asset?.lifecycle_years == null ? null : `${asset.lifecycle_years} ${$ui("years")}`],
+        ["Vendor / Supplier", asset?.vendor_supplier],
+        ["Asset Cost", asset?.price == null ? null : `${asset.price_currency || "USD"} ${Number(asset.price).toFixed(2)}`],
+        ["Purchase Date", formatAssetDate(asset?.purchase_date)],
+        ["Warranty Period", asset?.warranty_years == null ? null : `${asset.warranty_years} ${$ui("years")}`],
+        ["Warranty From", formatAssetDate(asset?.warranty_from)],
+        ["Warranty To", formatAssetDate(asset?.warranty_to)],
     ];
     const employeeFields: Field[] = [
-        ["Employee Name", employeeLabel],
-        ["Department", row.department],
+        ["Employee Name", row.employee],
+        ["Employee Code", row.employeeCode],
         ["Position", row.position],
+        ["Department", row.department],
         ...(lifecycle
             ? ([
                   ["Assigned On", row.assignedDate ? formatRecordDate(row.assignedDate) : null],
@@ -72,13 +87,6 @@ export function AssetHistoryDetail({ row, asset, onClose }: { row: AssetHistoryR
                   ["Return Due", row.toDateNever ? $ui("No end date") : row.toDate ? formatRecordDate(row.toDate) : null],
               ] satisfies Field[])
             : []),
-    ];
-    const currentFields: Field[] = [
-        ["Status", asset ? $ui(ASSET_STATUS_CONFIG[asset.status]?.label || asset.status) : $ui("Asset no longer available")],
-        ["Assigned To", currentHolder],
-        ["Department", asset?.employees?.department],
-        ["Condition", asset?.condition ? $ui(asset.condition) : null],
-        ["Physical Location / Branch", asset?.site],
     ];
 
     const summary = (
@@ -116,16 +124,16 @@ export function AssetHistoryDetail({ row, asset, onClose }: { row: AssetHistoryR
         <AssetDetailPage title={$ui("Asset History Details")} onBack={onClose} summary={summary}>
             <FieldSection title="Activity" fields={activityFields} />
             <div className="border-t border-border pt-4">
-                <FieldSection title="Asset Information" fields={assetFields} />
+                <FieldSection title="Asset Identification" fields={assetFields} />
+            </div>
+            <div className="border-t border-border pt-4">
+                <FieldSection title="Financial & Lifecycle" fields={financialFields} />
             </div>
             {(row.employee || lifecycle) && (
                 <div className="border-t border-border pt-4">
-                    <FieldSection title={row.action === "Returned" ? "Returned By" : "Assigned Employee"} fields={employeeFields} />
+                    <FieldSection title="Employee Info" fields={employeeFields} />
                 </div>
             )}
-            <div className="border-t border-border pt-4">
-                <FieldSection title="Current Status" fields={currentFields} />
-            </div>
             <section className="space-y-3 border-t border-border pt-4">
                 <h2 className="asset-detail-section-title uppercase text-primary">{$ui("Remark")}</h2>
                 <p className="whitespace-pre-wrap break-words text-[13px]">{row.remark || "—"}</p>

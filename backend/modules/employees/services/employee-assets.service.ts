@@ -24,7 +24,8 @@ export async function listEmployeeAssets(
 
   const [inventory, branches] = await Promise.all([
     assetIds.length ? prisma.it_assets.findMany({
-      where: { id: { in: assetIds }, deleted_at: null },
+      // Deleted assets are included so past returns still show the asset's recorded details.
+      where: { id: { in: assetIds } },
       select: {
         id: true, branch_id: true, employee_id: true, use_for: true, description: true,
         vendor_supplier: true, lifecycle_years: true, warranty_years: true, warranty_from: true,
@@ -62,7 +63,8 @@ export async function listEmployeeAssets(
     }),
     ...returned.map(({ branch_id, ...record }) => {
       const asset = record.asset_id ? inventoryById.get(record.asset_id) : undefined;
-      const management = !!asset && asset.branch_id === branch_id && canViewManagement(asset.branch_id);
+      // Permission is checked against the asset's current business unit, which owns these details.
+      const management = !!asset && canViewManagement(asset.branch_id);
       return {
         ...record, management,
         branches: branch_id ? branchesById.get(branch_id) ?? null : null,

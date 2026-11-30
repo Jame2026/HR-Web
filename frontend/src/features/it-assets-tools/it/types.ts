@@ -241,6 +241,7 @@ export interface AssetHistoryEvent {
         assignment_id?: string;
         assigned_at?: string | null;
         effective_date?: string;
+        reverted?: boolean;
         assign_for?: string | null;
         to_date_never?: boolean | null;
         to_date?: string | null;
@@ -259,4 +260,15 @@ export interface AssetHistoryEvent {
         previous_revision?: string;
         record_action?: string;
     } | null;
+}
+
+/** Values sent when editing an assignment/return record; a new employee or asset replaces the record. */
+export interface AssetRecordEdit {
+    date: string;
+    remark: string;
+    employee_id?: string;
+    asset_id?: string;
+    assign_for?: "Full Day" | "Half Day" | "Hourly";
+    to_date_never?: boolean;
+    to_date?: string | null;
 }
