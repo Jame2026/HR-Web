@@ -501,6 +501,7 @@ export default function ITManagement() {
                         history={it.history}
                         assets={it.assets}
                         categories={it.categories}
+                        employees={it.employees}
                     />
                 )}
 

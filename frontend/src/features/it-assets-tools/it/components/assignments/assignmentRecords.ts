@@ -1,4 +1,5 @@
 import type { AssetHistoryEvent, Employee, ITAsset } from "../../types";
+import { personName } from "../../itUtils";
 
 export type AssignmentTab = "Assigned" | "Returned";
 export interface AssignmentRecord {
@@ -89,7 +90,8 @@ export function buildAssignmentRecords(
             assetTag: metadata.asset_tag || asset?.asset_tag || "—",
             category: metadata.asset_category || asset?.category || "",
             employeeId: metadata.employee_id || "",
-            employeeName: metadata.employee_name || (employee ? `${employee.last_name} ${employee.first_name}` : "—"),
+            // Current display name wins so older records follow renames; the saved snapshot covers former staff.
+            employeeName: (employee && personName(employee)) || metadata.employee_name || "—",
             employeeCode: metadata.employee_code || employee?.employee_code || "",
             department: metadata.department || employee?.department || "",
             position: metadata.position || employee?.position || "",
@@ -139,11 +141,7 @@ export function buildAssignmentRecords(
             assetTag: asset.asset_tag,
             category: asset.category || "",
             employeeId: asset.employee_id!,
-            employeeName: employee
-                ? `${employee.last_name} ${employee.first_name}`
-                : asset.employees
-                  ? `${asset.employees.last_name} ${asset.employees.first_name}`
-                  : "—",
+            employeeName: personName(employee) || personName(asset.employees) || "—",
             employeeCode: employee?.employee_code || "",
             department: employee?.department || asset.employees?.department || "",
             position: employee?.position || "",
@@ -202,8 +200,7 @@ export function canReceiveAssets(employee: Pick<Employee, "status">) {
 
 /** Name shown in pickers and cards: display name first (as the Leave form does), then "Last First". */
 export function employeeDisplayName(employee: Pick<Employee, "first_name" | "last_name" | "display_name">) {
-    const display = employee.display_name?.replace(/\s+/g, " ").trim();
-    return display || `${employee.last_name ?? ""} ${employee.first_name ?? ""}`.replace(/\s+/g, " ").trim();
+    return personName(employee);
 }
 
 /** Picker option: display name as the label; the legal name stays searchable in the sub-label. */

@@ -1,4 +1,5 @@
-import type { AssetHistoryEvent, ITAsset } from "../../types";
+import type { AssetHistoryEvent, Employee, ITAsset } from "../../types";
+import { personName } from "../../itUtils";
 import type { AssetCategoryCardConfig } from "../../constants";
 
 export type HistorySearchField = "name" | "category" | "tag" | "serialNumber";
@@ -52,8 +53,10 @@ export function buildAssetHistoryRows(
     history: AssetHistoryEvent[],
     assets: ITAsset[],
     categories: AssetCategoryCardConfig[],
+    employees: Employee[] = [],
 ): AssetHistoryRow[] {
     const events = new Map(history.map((event) => [event.id, event]));
+    const employeeMap = new Map(employees.map((employee) => [employee.id, employee]));
     const assetMap = new Map(assets.map((asset) => [asset.id, asset]));
     return history.map((event) => {
         const source = event.metadata?.record_id ? events.get(event.metadata.record_id) : undefined;
@@ -100,7 +103,8 @@ export function buildAssetHistoryRows(
             remark:
                 event.action === "Record Deleted" ? event.description || "" : field("remark", event.description || ""),
             actor: event.actor_name || "",
-            employee: field("employee_name"),
+            // Current display name for known staff; the saved snapshot for everyone else.
+            employee: personName(employeeMap.get(field("employee_id"))) || field("employee_name"),
             description: event.description || "",
             assetId: source?.entity_id || event.entity_id,
             employeeCode: field("employee_code"),

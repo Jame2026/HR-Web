@@ -6,6 +6,7 @@ import { historyActionLabel, type AssetHistoryRow } from "./assetHistoryRows";
 import { ASSET_STATUS_CONFIG } from "../../constants";
 import { formatAssetDate } from "../../assetDates";
 import type { ITAsset } from "../../types";
+import { personName } from "../../itUtils";
 import "../../asset-ui.css";
 
 const ACTION_TONE: Record<string, string> = {
@@ -40,7 +41,7 @@ export function AssetHistoryDetail({ row, asset, onClose }: { row: AssetHistoryR
     const photoUrl = useStorageImage(asset?.photo_url);
     const model = asset?.branch_model?.trim() || row.name;
     const lifecycle = row.action === "Assigned" || row.action === "Returned";
-    const currentHolder = asset?.employees ? `${asset.employees.last_name} ${asset.employees.first_name}` : asset ? $ui("Unassigned") : null;
+    const currentHolder = asset?.employees ? personName(asset.employees) : asset ? $ui("Unassigned") : null;
 
     const activityFields: Field[] = [
         ["Activity", $ui(historyActionLabel(row.action))],

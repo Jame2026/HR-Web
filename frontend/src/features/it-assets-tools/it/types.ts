@@ -91,6 +91,7 @@ export interface ITAsset {
         id: string;
         first_name: string;
         last_name: string;
+        display_name?: string | null;
         department?: string;
         division?: string | null;
         avatar_url?: string | null;

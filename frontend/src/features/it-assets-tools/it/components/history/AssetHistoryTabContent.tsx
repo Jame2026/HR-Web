@@ -9,7 +9,7 @@ import {
     DropdownMenuItem,
     DropdownMenuTrigger,
 } from "@/shared/components/ui/dropdown-menu";
-import type { AssetHistoryEvent, ITAsset } from "../../types";
+import type { AssetHistoryEvent, Employee, ITAsset } from "../../types";
 import type { AssetCategoryCardConfig } from "../../constants";
 import { exportAssetRows, type AssetExportFormat } from "../../exportUtils";
 import { formatRecordDate } from "../assignments/assignmentRecords";
@@ -25,6 +25,7 @@ import {
 interface AssetHistoryTabContentProps {
     history: AssetHistoryEvent[];
     assets: ITAsset[];
+    employees?: Employee[];
     categories: AssetCategoryCardConfig[];
 }
 type SortField = "date" | "category" | "name" | "condition" | "remark";
@@ -36,9 +37,9 @@ const COLUMNS: [SortField, string][] = [
     ["remark", "Remark"],
 ];
 
-export function AssetHistoryTabContent({ history, assets, categories }: AssetHistoryTabContentProps) {
+export function AssetHistoryTabContent({ history, assets, categories, employees = [] }: AssetHistoryTabContentProps) {
     const $ui = useUiText();
-    const rows = useMemo(() => buildAssetHistoryRows(history, assets, categories), [history, assets, categories]);
+    const rows = useMemo(() => buildAssetHistoryRows(history, assets, categories, employees), [history, assets, categories, employees]);
     const [searchField, setSearchField] = useState<HistorySearchField>("name");
     const [searchInput, setSearchInput] = useState("");
     const [search, setSearch] = useState("");

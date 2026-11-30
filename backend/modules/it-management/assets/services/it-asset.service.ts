@@ -380,7 +380,10 @@ export class ItAssetService {
                     asset_name: asset.name,
                     asset_tag: asset.asset_tag,
                     employee_id: employeeId,
-                    employee_name: employee ? `${employee.last_name} ${employee.first_name}` : null,
+                    // Display name first, as the Leave form shows it.
+                    employee_name: employee
+                        ? employee.display_name?.replace(/\s+/g, ' ').trim() || `${employee.last_name} ${employee.first_name}`
+                        : null,
                     department: employee?.department ?? null,
                     condition: asset.condition,
                     employee_code: employee?.employee_code ?? null,

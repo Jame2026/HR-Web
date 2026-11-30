@@ -5,6 +5,7 @@ import { useUiText } from '@/hooks/useUiText';
 import type { ITAsset } from '../../types';
 import { ASSET_STATUS_CONFIG } from '../../constants';
 import { formatAssetDate } from '../../assetDates';
+import { personName } from '../../itUtils';
 import { useRef, useState } from 'react';
 import { uploadFileToS3 } from '@/lib/s3-storage';
 import { toast } from '@/components/Toast';
@@ -15,7 +16,7 @@ type Attachment = NonNullable<ITAsset['attachments']>[number];
 
 export type AssetDetailsRecord = Pick<ITAsset, 'id' | 'name' | 'status'> &
     Partial<Omit<ITAsset, 'id' | 'name' | 'status' | 'employees'>> & {
-        employees?: { first_name: string; last_name: string; department?: string | null; division?: string | null } | null;
+        employees?: { first_name: string; last_name: string; display_name?: string | null; department?: string | null; division?: string | null } | null;
         return_record?: {
             returned_at?: string | null;
             returned_by?: string | null;
@@ -109,7 +110,7 @@ export function AssetDetails({ asset, onClose, personal = false, employee, onAtt
         ['Status', $ui(asset.return_record ? 'Returned' : ASSET_STATUS_CONFIG[asset.status]?.label || asset.status)],
         [
             'Assigned To',
-            asset.employees ? `${asset.employees.last_name} ${asset.employees.first_name}` : $ui(personal ? 'You' : 'Unassigned'),
+            asset.employees ? personName(asset.employees) : $ui(personal ? 'You' : 'Unassigned'),
         ],
         ...(employee ? [] : [
             ['Department', asset.employees?.department],

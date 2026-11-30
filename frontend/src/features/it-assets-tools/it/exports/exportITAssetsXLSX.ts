@@ -1,4 +1,5 @@
 import type { ITAsset } from "../types";
+import { personName } from "../itUtils";
 
 const getXLSX = async () => {
     return await import("xlsx");
@@ -8,7 +9,7 @@ export async function exportITAssetsXLSX(assets: ITAsset[]): Promise<boolean> {
     const data =
         assets.length > 0
             ? assets.map((a) => {
-                  const empName = a.employees ? `${a.employees.last_name} ${a.employees.first_name}` : "Unassigned";
+                  const empName = a.employees ? personName(a.employees) : "Unassigned";
                   const dept = a.employees?.department || "—";
 
                   return {
