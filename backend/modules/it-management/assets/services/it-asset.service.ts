@@ -3,6 +3,7 @@ import { Prisma, type audit_logs, type it_assets } from '@prisma/client';
 import { prisma } from '../../../../config/database.js';
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../../../../utils/http-error.js';
 import { effectiveRecordDate, isRevertedRecord, resolveAssetRecord } from './asset-record-state.js';
+import { resolveActorNames } from './asset-actor-names.js';
 import { assetCategoriesFor, applyAssetCategoryPolicy } from './asset-category-policy.js';
 import { nextAssetTag } from './asset-tagging.js';
 import { validateAssetBrand, validateAssetPurpose } from './asset-purpose-policy.js';
@@ -127,8 +128,14 @@ export class ItAssetService {
                 };
             }),
         );
-        return records
-            .filter((record) => record !== null)
+        const visible = records.filter((record) => record !== null);
+        // Show who received the return by name, not by their login email.
+        const actors = await resolveActorNames(prisma, visible.map((record) => record.return_record.returned_by));
+        return visible
+            .map((record) => {
+                const name = record.return_record.returned_by && actors.get(record.return_record.returned_by);
+                return name ? { ...record, return_record: { ...record.return_record, returned_by: name } } : record;
+            })
             .sort((a, b) => b.return_record.returned_at.localeCompare(a.return_record.returned_at));
     }
     async listMine(employeeId?: string) {
@@ -179,6 +186,7 @@ export class ItAssetService {
         const resolved = await Promise.all(
             events.map(async (event) => ({ event, ...(await resolveAssetRecord(prisma, event)) })),
         );
+        const actors = await resolveActorNames(prisma, events.map((event) => event.actor_name));
         return assets.map((asset) => {
             // Display deletion does not undo a completed handover or reopen an old cycle.
             const history = resolved.filter((record) => record.event.entity_id === asset.id);
@@ -203,7 +211,7 @@ export class ItAssetService {
                 ...asset,
                 assignment: current
                     ? {
-                          assigned_by: current.event.actor_name,
+                          assigned_by: (current.event.actor_name && actors.get(current.event.actor_name)) || current.event.actor_name,
                           assigned_at: effectiveRecordDate(current.event, current.metadata),
                           assign_for: text('assign_for'),
                           to_date: text('to_date'),

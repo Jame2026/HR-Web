@@ -83,7 +83,7 @@ export default function ITManagement() {
             return next;
         });
     };
-    const closeRepairForm = () => {
+    const closeRequestForm = () => {
         setParams((current) => {
             const next = new URLSearchParams(current);
             next.delete("form");
@@ -277,7 +277,22 @@ export default function ITManagement() {
                 accessScope={it.accessScope}
                 kind="repair"
                 assetId={assetId}
-                onClose={closeRepairForm}
+                onClose={closeRequestForm}
+                onSaved={requestChanged}
+            />
+        );
+    }
+
+    if (it.canManage && it.targetBranch && (it.tab === "requests" || requestKind === "purchase") && params.get("form") === "purchase") {
+        return (
+            <AssetWorkflowForm
+                key={`${it.targetBranch}-purchase`}
+                branchId={it.targetBranch}
+                assets={it.assets}
+                branches={it.branches}
+                accessScope={it.accessScope}
+                kind="purchase"
+                onClose={closeRequestForm}
                 onSaved={requestChanged}
             />
         );
