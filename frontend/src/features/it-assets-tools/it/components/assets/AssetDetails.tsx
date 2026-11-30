@@ -55,9 +55,13 @@ export function AssetDetails({ asset, onClose, personal = false, employee }: {
     const $ui = useUiText();
     const photoUrl = useStorageImage(asset.photo_url);
     const model = asset.branch_model?.trim() || asset.name;
+    const cost = asset.price == null ? null : `${asset.price_currency || 'USD'} ${Number(asset.price).toFixed(2)}`;
+    const join = (...values: (string | null | undefined)[]) => values.map((value) => value?.trim()).filter(Boolean).join(' · ');
+    // Photo card summary: paired fields share a row; cost stays hidden in the personal view.
     const summaryFields = [
-        ['Brand', asset.brand],
-        ['Asset Model', model],
+        ['Asset Model · Brand', join(model, asset.brand)],
+        ['Serial Number', asset.serial_number],
+        personal ? ['Use For', asset.use_for] : ['Asset Cost · Use For', join(cost, asset.use_for)],
     ];
     // Sections and field order mirror the Register Asset form.
     const identityFields = [
@@ -88,7 +92,7 @@ export function AssetDetails({ asset, onClose, personal = false, employee }: {
         ['Vendor / Supplier', asset.vendor_supplier],
         [
             'Asset Cost',
-            asset.price == null ? null : `${asset.price_currency || 'USD'} ${Number(asset.price).toFixed(2)}`,
+            cost,
         ],
         ['Purchase Date', formatAssetDate(asset.purchase_date)],
         ['Warranty Period', asset.warranty_years == null ? null : `${asset.warranty_years} ${$ui('years')}`],
@@ -143,7 +147,9 @@ export function AssetDetails({ asset, onClose, personal = false, employee }: {
             <dl className="mt-4 space-y-3 text-center">
                 {summaryFields.map(([label, value]) => (
                     <div key={label}>
-                        <dt className="text-xs text-muted-foreground">{$ui(label)}</dt>
+                        <dt className="sr-only">
+                            {label!.split(' · ').map((part) => $ui(part)).join(' · ')}
+                        </dt>
                         <dd className="mt-0.5 break-words text-sm font-medium">{value || '—'}</dd>
                     </div>
                 ))}
