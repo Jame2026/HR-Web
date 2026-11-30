@@ -330,17 +330,19 @@ export function AssetWorkflowForm({
                     onRefreshSites={() => void options.refresh()}
                     refreshingSites={options.loading}
                 />
-                <AssetModalAdditionalFields
-                    assetForm={form}
-                    setAssetForm={setForm}
-                    employees={[]}
-                    editingAsset={repairAsset || null}
-                    activeBranchId={selectedBranchId}
-                    mode={kind}
-                    uploadingPhoto={uploading}
-                    handlePhotoSelect={(event) => void upload(event.target.files?.[0], true)}
-                    handleRemovePhoto={removePhoto}
-                />
+                {!repair && (
+                    <AssetModalAdditionalFields
+                        assetForm={form}
+                        setAssetForm={setForm}
+                        employees={[]}
+                        editingAsset={null}
+                        activeBranchId={selectedBranchId}
+                        mode="purchase"
+                        uploadingPhoto={uploading}
+                        handlePhotoSelect={(event) => void upload(event.target.files?.[0], true)}
+                        handleRemovePhoto={removePhoto}
+                    />
+                )}
                 <section className="mt-4 space-y-3 border-t border-border pt-4">
                     <h3 className="text-sm font-medium">{$ui('Request Details')}</h3>
                     <div className="grid gap-3 sm:grid-cols-2">
