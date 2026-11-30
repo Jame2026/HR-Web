@@ -360,6 +360,10 @@ export default function ITManagement() {
                                     if (branchScope.isSuperAdmin || branchScope.isHrDivision) branchScope.setSelectedBranchId(id);
                                     else void it.loadData();
                                 }}
+                                onChanged={() => {
+                                    void branchScope.refreshBranches();
+                                    void it.loadData();
+                                }}
                             />
                         ) : undefined}
                         canManage={it.canManageSettings}

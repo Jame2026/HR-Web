@@ -1,4 +1,5 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
+import { AssetSectionAction, AssetSectionHeader } from "../../shared/AssetSectionHeader";
 import { memo } from "react";
 import type { AssetCategoryCardConfig } from "../../../constants";
 import type { AssetSettingData } from "../types";
@@ -23,20 +24,12 @@ export const AssetSettingOverview = memo(function AssetSettingOverview({
     return (
         <div className="space-y-4">
             {/* Top Row: Title & Action Button */}
-            <div className="flex items-center justify-between pt-2">
-                <h2 className="text-xl font-normal text-foreground tracking-tight">{$ui("Asset Setting")}</h2>
-
-                {canManage && (
-                    <button
-                        type="button"
-                        onClick={onStartEdit}
-                        className="px-4 py-2 rounded-md bg-primary hover:bg-primary text-primary-foreground text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer shadow-none"
-                    >
-                        <i className="ri-edit-box-line text-sm" />
-                        <span>{$ui("Edit Asset Setting")}</span>
-                    </button>
+            <AssetSectionHeader
+                title={$ui("Asset Setting")}
+                action={canManage && (
+                    <AssetSectionAction icon="ri-edit-box-line" label={$ui("Edit Asset Setting")} onClick={onStartEdit} />
                 )}
-            </div>
+            />
 
             {/* Setting Content Area */}
             {!isConfigured ? (

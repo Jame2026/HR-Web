@@ -7,14 +7,15 @@ import type { AssetInventorySettingsProps, CategorySettingsSection, SettingsTabT
 import { useInventorySettings } from './useInventorySettings';
 import { InventorySettingsTable } from './InventorySettingsTable';
 import { InventorySettingsModal } from './InventorySettingsModal';
+import { AssetSectionAction, AssetSectionHeader } from "../shared/AssetSectionHeader";
 
 export type { AssetInventorySettingsProps };
 
 const settingLabels = {
-    locations: { title: 'LOCATION INFO', add: 'Add Location' },
-    conditions: { title: 'CONDITION INFO', add: 'Add Condition' },
-    purposes: { title: 'Use For', add: 'Add Use For' },
-    brands: { title: 'Brand', add: 'Add Brand' },
+    locations: { title: 'Asset Location', add: 'Create Location' },
+    conditions: { title: 'Asset Condition', add: 'Create Condition' },
+    purposes: { title: 'Use For', add: 'Create Use For' },
+    brands: { title: 'Asset Brand', add: 'Create Brand' },
 };
 
 const SETTINGS_TABS = [
@@ -40,7 +41,7 @@ export const AssetInventorySettings: React.FC<AssetInventorySettingsProps> = mem
     renderCategorySettings,
 }) {
     const [params, setParams] = useSearchParams();
-    const resolvedSection = initialSection ?? (branchId ? "locations" : businessUnitSettings ? "business-units" : "conditions");
+    const resolvedSection = initialSection ?? (businessUnitSettings ? "business-units" : branchId ? "locations" : "conditions");
     const [section, setSection] = useState<CategorySettingsSection | SettingsTabType | "approvers" | "business-units">(resolvedSection);
     const $ui = useAppUiText();
     const {
@@ -108,22 +109,16 @@ export const AssetInventorySettings: React.FC<AssetInventorySettingsProps> = mem
             ) : (
                 <>
                     {/* Section Header: LOCATION INFO / CONDITION INFO */}
-                    <div className="flex items-center justify-between pt-2">
-                        <h2 className="text-xs font-medium text-primary tracking-normal">
-                            {$ui(settingLabels[activeTab].title)}
-                        </h2>
-                        {canManage && (activeTab !== 'locations' || canManageLocations) && (
-                            <button
-                                type="button"
+                    <AssetSectionHeader
+                        title={$ui(settingLabels[activeTab].title)}
+                        action={canManage && (activeTab !== 'locations' || canManageLocations) && (
+                            <AssetSectionAction
+                                label={$ui(settingLabels[activeTab].add)}
                                 onClick={handleOpenAdd}
                                 disabled={!ready || saving}
-                                className="inline-flex items-center gap-1.5 px-3 py-1 rounded border border-primary/30 bg-white hover:bg-primary/5 text-primary text-xs font-medium transition-all shadow-none cursor-pointer"
-                            >
-                                <i className="ri-add-circle-line text-xs" />
-                                <span>{$ui(settingLabels[activeTab].add)}</span>
-                            </button>
+                            />
                         )}
-                    </div>
+                    />
 
                     {loading && (
                         <p role="status" className="text-xs text-muted-foreground">

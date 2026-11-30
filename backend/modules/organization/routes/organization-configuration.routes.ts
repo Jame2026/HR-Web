@@ -148,14 +148,15 @@ export const createOrganizationBranch: RequestHandler = async (req, res, next) =
   } catch (error) { next(error); }
 };
 router.post('/branches', createOrganizationBranch);
-router.put('/branches/:id', async (req, res, next) => {
+export const updateOrganizationBranch: RequestHandler = async (req, res, next) => {
   try {
     const id = parse(uuid, req.params.id); const input = parse(branchPatch, req.body);
     const result = await mutate(req, `Update branch ${id}`, input, 'updated', async (tx) => { await branch(tx, id); return writeBranch(tx, input, id); });
     res.json({ success: true, data: result });
   } catch (error) { next(error); }
-});
-router.delete('/branches/:id', async (req, res, next) => {
+};
+router.put('/branches/:id', updateOrganizationBranch);
+export const deleteOrganizationBranch: RequestHandler = async (req, res, next) => {
   try {
     const id = parse(uuid, req.params.id);
     const result = await mutate(req, `Delete branch ${id}`, {}, 'deleted', async (tx) => {
@@ -165,7 +166,8 @@ router.delete('/branches/:id', async (req, res, next) => {
     });
     res.json({ success: true, data: result });
   } catch (error) { next(error); }
-});
+};
+router.delete('/branches/:id', deleteOrganizationBranch);
 router.get('/branches/:id/schedule', async (req, res, next) => {
   try {
     const id = parse(uuid, req.params.id); const access = await requireModuleAccess(req, 'branches');

@@ -4,6 +4,7 @@ import { AssetSearchClear } from '@/features/it-assets-tools/it/components/share
 import { AssetSelect } from '@/features/it-assets-tools/it/components/shared/AssetSelect';
 import { confirmAction } from '@/shared/components/ui/confirmation';
 import { useUiText } from '@/hooks/useUiText';
+import { useStorageImages } from '@/hooks/useStorageImage';
 import { useMemo, useRef, useState } from 'react';
 import {
     DropdownMenu,
@@ -49,6 +50,22 @@ export function AssetAssignmentsTabContent({
 }: AssetAssignmentsTabContentProps) {
     const $ui = useUiText();
     const records = useMemo(() => buildAssignmentRecords(assets, history, employees), [assets, history, employees]);
+    const assetById = useMemo(() => new Map(assets.map((asset) => [asset.id, asset])), [assets]);
+    const photoUrls = useMemo(() => assets.flatMap((asset) => (asset.photo_url ? [asset.photo_url] : [])), [assets]);
+    const imageUrls = useStorageImages(photoUrls);
+    const assetInfo = (record: AssignmentRecord) => {
+        const asset = assetById.get(record.assetId);
+        return {
+            model: asset?.branch_model?.trim() || record.assetName,
+            photo: asset?.photo_url ? imageUrls.get(asset.photo_url) : undefined,
+            businessUnit: asset?.branches?.name || '',
+            useFor: asset?.use_for || '',
+            serialNumber: asset?.serial_number || '',
+            cost: asset?.price == null ? '' : `${asset.price_currency || 'USD'} ${Number(asset.price).toFixed(2)}`,
+            location: record.site || asset?.site || '',
+            condition: record.condition || asset?.condition || '',
+        };
+    };
     const [tab, setTab] = useState<AssignmentTab>(listTab ?? 'Assigned');
     const [search, setSearch] = useState('');
     const [status, setStatus] = useState('all');
@@ -72,7 +89,7 @@ export function AssetAssignmentsTabContent({
                 (!from || (!!record.date && record.date >= from)) &&
                 (!to || (!!record.date && record.date <= to)) &&
                 (!query ||
-                    [record.employeeName, record.employeeCode, record.assetName, record.assetTag, record.remark].some(
+                    [record.employeeName, record.employeeCode, record.assetName, record.assetTag, record.remark, assetInfo(record).serialNumber, assetInfo(record).model].some(
                         (value) => value.toLowerCase().includes(query),
                     )),
         )
@@ -145,16 +162,25 @@ export function AssetAssignmentsTabContent({
     };
     const exportRows = (rows: AssignmentRecord[], format: AssetExportFormat) =>
         exportAssetRows(
-            rows.map((record) => ({
+            rows.map((record) => {
+                const info = assetInfo(record);
+                return {
                 employee_name: record.employeeName,
                 employee_code: record.employeeCode,
                 date: record.date || null,
                 item_count: 1,
-                asset_name: record.assetName,
+                asset_model: info.model,
                 asset_tag: record.assetTag,
+                business_unit: info.businessUnit,
+                use_for: info.useFor,
+                serial_number: info.serialNumber,
+                asset_cost: info.cost,
+                location: info.location,
+                condition: info.condition,
                 remark: record.remark,
                 status: record.status,
-            })),
+                };
+            }),
             tab === 'Assigned' ? 'asset_assignments' : 'asset_returns',
             format,
         );
@@ -510,7 +536,10 @@ export function AssetAssignmentsTabContent({
                                         </button>
                                     </th>
                                 ))}
-                                <th className="px-3 py-3 font-medium">{$ui('Item Count')}</th>
+                                {['Asset Model', 'Business Unit (BU)', 'Use For', 'Serial Number', 'Asset Cost', 'Location', 'Condition'].map((label) => (
+                                    <th key={label} className="whitespace-nowrap px-3 py-3 font-medium">{$ui(label)}</th>
+                                ))}
+                                <th className="whitespace-nowrap px-3 py-3 font-medium">{$ui('Item Count')}</th>
                                 <th
                                     aria-sort={sort.key === 'remark' ? (sort.asc ? 'ascending' : 'descending') : 'none'}
                                     className="px-3 py-3 font-medium"
@@ -526,7 +555,9 @@ export function AssetAssignmentsTabContent({
                             </tr>
                         </thead>
                         <tbody>
-                            {filtered.map((record, index) => (
+                            {filtered.map((record, index) => {
+                                const info = assetInfo(record);
+                                return (
                                 <tr
                                     key={record.id}
                                     className="border-b border-border last:border-b-0 hover:bg-accent/40"
@@ -562,10 +593,31 @@ export function AssetAssignmentsTabContent({
                                         )}
                                     </td>
                                     <td className="whitespace-nowrap px-3 py-3">{formatRecordDate(record.date)}</td>
+                                    <td className="min-w-40 max-w-[220px] px-3 py-3">
+                                        <div className="flex min-w-0 items-center gap-2">
+                                            {info.photo ? (
+                                                <img src={info.photo} alt="" className="size-6 shrink-0 rounded-xs border border-border object-cover" />
+                                            ) : (
+                                                <span className="grid size-6 shrink-0 place-items-center rounded-xs border border-border bg-muted text-muted-foreground" aria-hidden="true">
+                                                    <i className="ri-computer-line text-xs" />
+                                                </span>
+                                            )}
+                                            <span className="truncate font-medium" title={info.model}>{info.model}</span>
+                                        </div>
+                                    </td>
+                                    <td className="min-w-36 px-3 py-3">{info.businessUnit || '—'}</td>
+                                    <td className="px-3 py-3">{info.useFor || '—'}</td>
+                                    <td className="whitespace-nowrap px-3 py-3">{info.serialNumber || '—'}</td>
+                                    <td className="whitespace-nowrap px-3 py-3 tabular-nums">{info.cost || '—'}</td>
+                                    <td className="px-3 py-3">{info.location || '—'}</td>
+                                    <td className="whitespace-nowrap px-3 py-3">
+                                        <span className="inline-flex items-center rounded-full border border-border bg-muted px-2 py-0.5 text-[11px] font-medium text-foreground">
+                                            {info.condition ? $ui(info.condition) : '—'}
+                                        </span>
+                                    </td>
                                     <td className="px-3 py-3">1</td>
                                     <td className="min-w-48 max-w-lg px-3 py-3">
                                         <p className="whitespace-pre-wrap break-words">{record.remark || '—'}</p>
-                                        <p className="mt-1 text-xs text-muted-foreground">{record.assetName}</p>
                                     </td>
                                     <td className="px-3 py-3">
                                         <div className="flex flex-col items-start gap-1">
@@ -628,11 +680,12 @@ export function AssetAssignmentsTabContent({
                                         </DropdownMenu>
                                     </td>
                                 </tr>
-                            ))}
+                                );
+                            })}
                             {!filtered.length && (
                                 <tr>
                                     <td
-                                        colSpan={canManage ? 8 : 7}
+                                        colSpan={canManage ? 15 : 14}
                                         className="px-3 py-8 text-center text-muted-foreground"
                                     >
                                         {$ui('No records found')}
