@@ -38,6 +38,14 @@ export interface AssetHistoryRow {
     actor: string;
     employee: string;
     description: string;
+    assetId: string;
+    employeeCode: string;
+    department: string;
+    position: string;
+    assignedDate: string;
+    assignFor: string;
+    toDate: string;
+    toDateNever: boolean;
 }
 
 export function buildAssetHistoryRows(
@@ -94,6 +102,14 @@ export function buildAssetHistoryRows(
             actor: event.actor_name || "",
             employee: field("employee_name"),
             description: event.description || "",
+            assetId: source?.entity_id || event.entity_id,
+            employeeCode: field("employee_code"),
+            department: field("department"),
+            position: field("position"),
+            assignedDate: field("assigned_at").slice(0, 10),
+            assignFor: field("assign_for"),
+            toDate: field("to_date").slice(0, 10),
+            toDateNever: metadata.to_date_never === true,
         };
     });
 }

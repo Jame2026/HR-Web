@@ -59,11 +59,19 @@ export function AssetDetails({ asset, onClose, personal = false, employee }: {
         ['Brand', asset.brand],
         ['Asset Model', model],
     ];
-    const fields = [
+    const identityFields = [
         ['Category', asset.category],
         ['Type', asset.type],
         ['Asset Tag ID', asset.asset_tag],
         ['Serial Number', asset.serial_number],
+        ['Condition', asset.condition ? $ui(asset.condition) : null],
+        ['Use For', asset.use_for],
+        ['Accessory', asset.description],
+        ['Specs', asset.specs],
+        // In the employee profile the photo has no caption, so brand and model join the field list.
+        ...(employee ? summaryFields : []),
+    ];
+    const locationFields = [
         ['Business Unit (BU)', asset.branches?.name],
         ['Department', asset.employees?.department],
         ['Division', asset.employees?.division],
@@ -73,8 +81,8 @@ export function AssetDetails({ asset, onClose, personal = false, employee }: {
             asset.employees ? `${asset.employees.last_name} ${asset.employees.first_name}` : $ui(personal ? 'You' : 'Unassigned'),
         ],
         ['Status', $ui(asset.return_record ? 'Returned' : ASSET_STATUS_CONFIG[asset.status]?.label || asset.status)],
-        ['Condition', asset.condition ? $ui(asset.condition) : null],
-        ['Use For', asset.use_for],
+    ];
+    const purchaseFields = [
         ['Vendor / Supplier', asset.vendor_supplier],
         [
             'Asset Cost',
@@ -85,10 +93,21 @@ export function AssetDetails({ asset, onClose, personal = false, employee }: {
         ['Warranty Year', asset.warranty_years == null ? null : String(asset.warranty_years)],
         ['Warranty From', formatAssetDate(asset.warranty_from)],
         ['Warranty To', formatAssetDate(asset.warranty_to)],
-        ['Accessory', asset.description],
-        ['Specs', asset.specs],
     ];
     const managementFields = ['Vendor / Supplier', 'Asset Cost', 'Lifecycle Period', 'Purchase Date'];
+    const visible = (fields: (string | null | undefined)[][]) =>
+        fields.filter(([label]) => (!personal || !managementFields.includes(label || '')) && (!employee || label !== 'Assigned To'));
+    const fieldList = (fields: (string | null | undefined)[][]) => (
+        <dl className="min-w-0 flex-1 space-y-2">
+            {visible(fields).map(([label, value]) => (
+                <div key={label} className="grid min-w-0 gap-x-5 gap-y-0.5 text-[13px] sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+                    <dt className="text-muted-foreground">{label && $ui(label)}</dt>
+                    <dd className="min-w-0 whitespace-pre-wrap break-words">{value || '—'}</dd>
+                </div>
+            ))}
+        </dl>
+    );
+    const sectionTitle = 'asset-detail-section-title uppercase text-primary';
     const assignment = asset.assignment;
     const assignmentFields = [
         ['Assigned On', formatAssetDate(assignment?.assigned_at)],
@@ -123,22 +142,39 @@ export function AssetDetails({ asset, onClose, personal = false, employee }: {
         </aside>
     );
 
+    // Inside the employee profile the page is already narrow, so the photo sits in the info card instead of a side column.
+    const inlinePhoto = employee ? (
+        <div className="relative grid aspect-[4/3] w-full max-w-[220px] flex-none place-items-center overflow-hidden rounded-lg border border-border bg-muted">
+            {photoUrl ? (
+                <img src={photoUrl} alt={model} className="absolute inset-0 size-full object-contain" />
+            ) : (
+                <i className="ri-image-line text-3xl text-muted-foreground" aria-hidden="true" />
+            )}
+        </div>
+    ) : null;
+
     return (
-        <AssetDetailPage title={`${$ui('View Details')} · ${model}`} onBack={onClose} summary={summary}>
+        <AssetDetailPage title={`${$ui('View Details')} · ${model}`} onBack={onClose} summary={employee ? null : summary}>
             <section className="space-y-3">
-                <h2 className="asset-detail-section-title uppercase text-primary">{$ui('Asset Information')}</h2>
-                <dl className="space-y-2">
-                    {fields.filter(([label]) => (!personal || !managementFields.includes(label)) && (!employee || label !== 'Assigned To')).map(([label, value]) => (
-                        <div key={label} className="grid min-w-0 gap-x-5 gap-y-0.5 text-[13px] sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-                            <dt className="text-muted-foreground">{label && $ui(label)}</dt>
-                            <dd className="min-w-0 whitespace-pre-wrap break-words">{value || '—'}</dd>
-                        </div>
-                    ))}
-                </dl>
+                <h2 className={sectionTitle}>{$ui('Asset Information')}</h2>
+                <div className={inlinePhoto ? 'flex flex-col gap-5 sm:flex-row sm:items-start' : undefined}>
+                {inlinePhoto}
+                {fieldList(identityFields)}
+                </div>
             </section>
+            <section className="space-y-3 border-t border-border pt-4">
+                <h2 className={sectionTitle}>{$ui('Location & Assignment')}</h2>
+                {fieldList(locationFields)}
+            </section>
+            {visible(purchaseFields).length > 0 && (
+                <section className="space-y-3 border-t border-border pt-4">
+                    <h2 className={sectionTitle}>{$ui(personal ? 'Warranty' : 'Purchase & Warranty')}</h2>
+                    {fieldList(purchaseFields)}
+                </section>
+            )}
             {employee && (
                 <section className="space-y-3 border-t border-border pt-4">
-                    <h3 className="text-sm font-medium">{$ui('Employee Info')}</h3>
+                    <h2 className={sectionTitle}>{$ui('Employee Info')}</h2>
                     <dl className="grid gap-3 sm:grid-cols-2">
                         {[
                             ['Employee Name', employee.name],
@@ -156,7 +192,7 @@ export function AssetDetails({ asset, onClose, personal = false, employee }: {
             )}
             {(assignment || (!asset.return_record && personal)) && (
                 <section className="space-y-3 border-t border-border pt-4">
-                    <h3 className="text-sm font-medium">{$ui('Assignment Details')}</h3>
+                    <h2 className={sectionTitle}>{$ui('Assignment Details')}</h2>
                     <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
                         {assignmentFields.map(([label, value]) => (
                             <div key={label}>
@@ -169,7 +205,7 @@ export function AssetDetails({ asset, onClose, personal = false, employee }: {
             )}
             {asset.return_record && (
                 <section className="space-y-3 border-t border-border pt-4">
-                    <h3 className="text-sm font-medium">{$ui('Asset Returned')}</h3>
+                    <h2 className={sectionTitle}>{$ui('Asset Returned')}</h2>
                     <dl className="grid gap-3 sm:grid-cols-2">
                         {returnFields.map(([label, value]) => (
                             <div key={label}>
@@ -183,7 +219,7 @@ export function AssetDetails({ asset, onClose, personal = false, employee }: {
             {!personal && !!asset.attachments?.length && (
                 <section className="space-y-3 border-t border-border pt-4">
                     <div className="flex items-center gap-2">
-                        <h3 className="asset-detail-section-title uppercase text-primary">{$ui('Attachments')}</h3>
+                        <h2 className={sectionTitle}>{$ui('Attachments')}</h2>
                         <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
                             {asset.attachments.length}
                         </span>

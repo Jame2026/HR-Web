@@ -96,7 +96,7 @@ export function AssetHistoryTabContent({ history, assets, categories }: AssetHis
             "asset_history",
             format,
         );
-    if (detail) return <AssetHistoryDetail row={detail} onClose={closeDetail} />;
+    if (detail) return <AssetHistoryDetail row={detail} asset={assets.find((asset) => asset.id === detail.assetId)} onClose={closeDetail} />;
 
     return (
         <div className="min-w-0 w-full space-y-4">
