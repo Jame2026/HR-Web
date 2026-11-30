@@ -173,7 +173,15 @@ export function latestAssetLifecycleDates(history: AssetHistoryEvent[]) {
         const dates = kind === "Assigned" ? assigned : returned;
         if (!dates.has(assetId)) dates.set(assetId, date);
     }
-    return { assigned, returned };
+    // Latest repair start ("Maintenance" event) per asset.
+    const repair = new Map<string, string>();
+    for (const event of history) {
+        if (event.action !== "Maintenance") continue;
+        const date = event.metadata?.effective_date || event.created_at.slice(0, 10);
+        const current = repair.get(event.entity_id);
+        if (!current || date > current) repair.set(event.entity_id, date);
+    }
+    return { assigned, returned, repair };
 }
 
 export function formatRecordDate(date: string) {

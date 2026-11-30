@@ -356,7 +356,7 @@ export function AssetModalFormFields({
                             onChange={(event) => set('status', event.target.value)}
                         >
                             {!!form.employee_id && <option value="active">{$ui('Assigned')}</option>}
-                            <option value="inventory">{$ui('In Stock / Ready')}</option>
+                            <option value="inventory">{$ui('In Stock')}</option>
                             <option value="maintenance">{$ui('Under Repair')}</option>
                             <option value="retired">{$ui('Retired / Decommissioned')}</option>
                         </AssetSelect>,
