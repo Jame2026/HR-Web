@@ -26,6 +26,28 @@ export type AssetDetailsRecord = Pick<ITAsset, 'id' | 'name' | 'status'> &
         } | null;
     };
 
+function attachmentMeta(name: string, type?: string) {
+    const ext = name.split('.').pop()?.toLowerCase() || '';
+    if (type?.startsWith('image/') || /^(jpe?g|png|gif|webp|bmp|svg|heic)$/.test(ext))
+        return { icon: 'ri-image-line', tone: 'bg-sky-500/10 text-sky-600 dark:text-sky-400' };
+    if (type === 'application/pdf' || ext === 'pdf')
+        return { icon: 'ri-file-pdf-2-line', tone: 'bg-red-500/10 text-red-600 dark:text-red-400' };
+    if (/^(docx?|odt|rtf)$/.test(ext))
+        return { icon: 'ri-file-word-2-line', tone: 'bg-blue-500/10 text-blue-600 dark:text-blue-400' };
+    if (/^(xlsx?|csv|ods)$/.test(ext))
+        return { icon: 'ri-file-excel-2-line', tone: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400' };
+    if (/^(zip|rar|7z|tar|gz)$/.test(ext))
+        return { icon: 'ri-file-zip-line', tone: 'bg-amber-500/10 text-amber-600 dark:text-amber-400' };
+    return { icon: 'ri-file-text-line', tone: 'bg-muted text-muted-foreground' };
+}
+
+function formatFileSize(size?: number) {
+    if (!size) return null;
+    if (size < 1024) return `${size} B`;
+    if (size < 1024 * 1024) return `${(size / 1024).toFixed(1)} KB`;
+    return `${(size / 1024 / 1024).toFixed(1)} MB`;
+}
+
 export function AssetDetails({ asset, onClose, personal = false, employee }: {
     asset: AssetDetailsRecord; onClose: () => void; personal?: boolean;
     employee?: { name: string; code?: string | null; position?: string | null; department?: string | null };
@@ -159,17 +181,41 @@ export function AssetDetails({ asset, onClose, personal = false, employee }: {
                 </section>
             )}
             {!personal && !!asset.attachments?.length && (
-                <section className="space-y-2 border-t border-border pt-4">
-                    <h3 className="text-sm font-medium">{$ui('Attachments')}</h3>
-                    {asset.attachments.map((item, index) => (
-                        <AssetAttachmentLink
-                            key={`${item.url}-${index}`}
-                            href={item.url}
-                            className="block break-words text-sm text-primary underline"
-                        >
-                            {item.name}
-                        </AssetAttachmentLink>
-                    ))}
+                <section className="space-y-3 border-t border-border pt-4">
+                    <div className="flex items-center gap-2">
+                        <h3 className="asset-detail-section-title uppercase text-primary">{$ui('Attachments')}</h3>
+                        <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
+                            {asset.attachments.length}
+                        </span>
+                    </div>
+                    <ul className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+                        {asset.attachments.map((item, index) => {
+                            const meta = attachmentMeta(item.name, item.type);
+                            const ext = item.name.includes('.') ? item.name.split('.').pop()?.toUpperCase() : null;
+                            return (
+                                <li key={`${item.url}-${index}`} className="min-w-0">
+                                    <AssetAttachmentLink
+                                        href={item.url}
+                                        title={item.name}
+                                        className="group flex min-w-0 items-center gap-3 rounded-lg border border-border bg-card p-2.5 transition-colors hover:border-primary/40 hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                    >
+                                        <span className={`grid size-10 flex-none place-items-center rounded-md text-xl ${meta.tone}`} aria-hidden="true">
+                                            <i className={meta.icon} />
+                                        </span>
+                                        <span className="min-w-0 flex-1">
+                                            <span className="block truncate text-[13px] font-medium text-foreground group-hover:text-primary">
+                                                {item.name}
+                                            </span>
+                                            <span className="block text-[11px] text-muted-foreground">
+                                                {[ext, formatFileSize(item.size)].filter(Boolean).join(' · ') || $ui('File')}
+                                            </span>
+                                        </span>
+                                        <i className="ri-external-link-line flex-none text-base text-muted-foreground group-hover:text-primary" aria-hidden="true" />
+                                    </AssetAttachmentLink>
+                                </li>
+                            );
+                        })}
+                    </ul>
                 </section>
             )}
         </AssetDetailPage>
