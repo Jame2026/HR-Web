@@ -726,14 +726,15 @@ describe.each(['/api', '/api/v1'])('%s category feature policies', prefix => {
     return category;
   };
   const create = (data = {}) => call('post', '', { name: 'Office unit', branch_id: branchId, category: 'Equipment', ...data });
-  test('tracking-disabled categories reject serial, warranty and tag inputs and never generate a tag', async () => {
+  test('tracking-disabled categories reject serial and tag inputs, keep warranty optional and never generate a tag', async () => {
     config();
-    for (const values of [{ serial_number: 'S1' }, { warranty_years: 1 }, { asset_tag: 'TAG' }]) await create(values).expect(400);
+    for (const values of [{ serial_number: 'S1' }, { asset_tag: 'TAG' }]) await create(values).expect(400);
     const saved = await create().expect(201);
     expect(saved.body.data.asset_tag).toBeNull();
     await call('put', `/${saved.body.data.id}`, { serial_number: 'S2' }).expect(400);
     await call('put', `/${saved.body.data.id}`, { asset_tag: 'NEW-TAG' }).expect(400);
-    await call('put', `/${saved.body.data.id}`, { warranty_from: '2026-01-01' }).expect(400);
+    // Warranty is optional (never rejected) when the category does not track it.
+    await call('put', `/${saved.body.data.id}`, { warranty_years: 1, warranty_from: '2026-01-01', warranty_to: '2026-12-31' }).expect(200);
     await call('put', `/${saved.body.data.id}`, { name: 'Renamed' }).expect(200);
   });
   test('enabled tracking requires serial and warranty values, generates tags and checks imports too', async () => {

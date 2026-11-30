@@ -1,5 +1,4 @@
 import type { AssetHistoryEvent, Employee, ITAsset } from "../../types";
-import { personName } from "../../itUtils";
 import type { AssetCategoryCardConfig } from "../../constants";
 
 export type HistorySearchField = "name" | "category" | "tag" | "serialNumber";
@@ -103,8 +102,10 @@ export function buildAssetHistoryRows(
             remark:
                 event.action === "Record Deleted" ? event.description || "" : field("remark", event.description || ""),
             actor: event.actor_name || "",
-            // Current display name for known staff; the saved snapshot for everyone else.
-            employee: personName(employeeMap.get(field("employee_id"))) || field("employee_name"),
+            // Saved name, unless the employee now has an explicit display name (as the Leave form shows).
+            employee:
+                employeeMap.get(field("employee_id"))?.display_name?.replace(/\s+/g, " ").trim() ||
+                field("employee_name"),
             description: event.description || "",
             assetId: source?.entity_id || event.entity_id,
             employeeCode: field("employee_code"),

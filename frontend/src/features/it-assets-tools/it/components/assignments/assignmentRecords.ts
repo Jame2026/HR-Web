@@ -1,5 +1,4 @@
 import type { AssetHistoryEvent, Employee, ITAsset } from "../../types";
-import { personName } from "../../itUtils";
 
 export type AssignmentTab = "Assigned" | "Returned";
 export interface AssignmentRecord {
@@ -90,8 +89,12 @@ export function buildAssignmentRecords(
             assetTag: metadata.asset_tag || asset?.asset_tag || "—",
             category: metadata.asset_category || asset?.category || "",
             employeeId: metadata.employee_id || "",
-            // Current display name wins so older records follow renames; the saved snapshot covers former staff.
-            employeeName: (employee && personName(employee)) || metadata.employee_name || "—",
+            // Records keep their saved name; only an explicit display name (as the Leave form shows) replaces it.
+            employeeName:
+                employee?.display_name?.replace(/\s+/g, " ").trim() ||
+                metadata.employee_name ||
+                personName(employee) ||
+                "—",
             employeeCode: metadata.employee_code || employee?.employee_code || "",
             department: metadata.department || employee?.department || "",
             position: metadata.position || employee?.position || "",
@@ -201,6 +204,16 @@ export function canReceiveAssets(employee: Pick<Employee, "status">) {
 /** Name shown in pickers and cards: display name first (as the Leave form does), then "Last First". */
 export function employeeDisplayName(employee: Pick<Employee, "first_name" | "last_name" | "display_name">) {
     return personName(employee);
+}
+
+/**
+ * Person name as shown across HR (Leave form): display name first, then "Last First".
+ * Lives here (no runtime imports) so this module stays self-contained; itUtils re-exports it.
+ */
+export function personName(person?: { first_name?: string | null; last_name?: string | null; display_name?: string | null } | null): string {
+    if (!person) return "";
+    const display = person.display_name?.replace(/\s+/g, " ").trim();
+    return display || `${person.last_name ?? ""} ${person.first_name ?? ""}`.replace(/\s+/g, " ").trim();
 }
 
 /** Picker option: display name as the label; the legal name stays searchable in the sub-label. */

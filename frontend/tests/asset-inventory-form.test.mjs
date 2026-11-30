@@ -222,7 +222,8 @@ test('category switches hide disabled tracking fields and expose quantity only w
     };
     const tree = AssetModalFormFields(props);
     assert.equal(find(tree, 'asset-serial-number'), undefined);
-    assert.equal(find(tree, 'asset-warranty-from'), undefined);
+    // Warranty always shows (same form for create/edit); a category that does not track it only makes it optional.
+    assert.equal(find(tree, 'asset-warranty-months').props.required, false);
     assert.equal(find(tree, 'asset-tag'), undefined);
     assert.equal(find(tree, 'asset-quantity').props.max, 100);
     const editing = AssetModalFormFields({ ...props, editing: true });
@@ -244,7 +245,8 @@ test('explicit disabled switches override stale category display badges', () => 
     };
     const markup = renderToStaticMarkup(React.createElement(AssetModalFormFields, props));
     assert.ok(!markup.includes('asset-serial-number'));
-    assert.ok(!markup.includes('asset-warranty-from'));
+    assert.ok(markup.includes('id="asset-warranty-months"'));
+    assert.ok(!/<input[^>]*id="asset-warranty-months"[^>]*required/.test(markup));
     assert.ok(!markup.includes('id="asset-tag"'));
 });
 
@@ -272,18 +274,19 @@ test('asset tags stay editable and independent of category changes', () => {
     assert.equal(bulk.props.disabled, true);
 });
 
+// HR policy: warranty end dates are inclusive, so N months end one day before the same date N months later.
 test('12 months is one calendar year in add and edit asset forms', () => {
     for (const editing of [false, true]) {
         const data = fixture({ warranty_months: '', warranty_years: '', warranty_from: '2026-11-01', warranty_to: '' });
         const render = () => AssetModalFormFields({ ...data.props, assetForm: data.getForm(), editing });
         find(render(), 'asset-warranty-months').props.onChange({ target: { value: '12' } });
-        assert.equal(data.getForm().warranty_to, '2027-11-01');
+        assert.equal(data.getForm().warranty_to, '2027-10-31');
         assert.equal(data.getForm().warranty_months, '12');
         assert.equal(data.getForm().warranty_years, 1);
         find(render(), 'asset-warranty-months').props.onChange({ target: { value: '24' } });
-        assert.equal(data.getForm().warranty_to, '2028-11-01');
+        assert.equal(data.getForm().warranty_to, '2028-10-31');
         find(render(), 'asset-warranty-from').props.onChange('2027-12-15');
-        assert.equal(data.getForm().warranty_to, '2029-12-15');
+        assert.equal(data.getForm().warranty_to, '2029-12-14');
         assert.equal(data.getForm().warranty_months, '24');
         assert.equal(data.getForm().lifecycle_years, 10);
     }
@@ -292,7 +295,7 @@ test('short warranties use months instead of multiplying the input by years', ()
     const data = fixture({ warranty_months: '', warranty_years: '', warranty_from: '2026-05-12', warranty_to: '' });
     const render = () => AssetModalFormFields({ ...data.props, assetForm: data.getForm() });
     find(render(), 'asset-warranty-months').props.onChange({ target: { value: '3' } });
-    assert.equal(data.getForm().warranty_to, '2026-08-12');
+    assert.equal(data.getForm().warranty_to, '2026-08-11');
     assert.equal(data.getForm().warranty_years, 0);
     find(render(), 'asset-warranty-to').props.onChange('2026-11-12');
     assert.equal(data.getForm().warranty_months, 6);
@@ -345,10 +348,10 @@ test('empty fields, date-first entry, invalid values and end-first entry remain 
     const base = { warranty_from: '', warranty_to: '', warranty_months: '', warranty_years: '' };
     const duration = updateWarrantyDates(base, 'warranty_months', '12', new Date('2026-11-26T10:00:00+07:00'));
     assert.equal(duration.warranty_from, '2026-11-26');
-    assert.equal(duration.warranty_to, '2027-11-26');
-    assert.equal(updateWarrantyDates(duration, 'warranty_from', '2026-01-31').warranty_to, '2027-01-31');
+    assert.equal(duration.warranty_to, '2027-11-25');
+    assert.equal(updateWarrantyDates(duration, 'warranty_from', '2026-01-31').warranty_to, '2027-01-30');
     assert.equal(
-        updateWarrantyDates({ ...duration, warranty_from: '' }, 'warranty_to', '2027-05-12').warranty_from,
+        updateWarrantyDates({ ...duration, warranty_from: '' }, 'warranty_to', '2027-05-11').warranty_from,
         '2026-05-12',
     );
     assert.equal(
@@ -382,17 +385,17 @@ test('entering warranty months fills both empty dates using today in Cambodia', 
     const now = new Date('2026-11-25T18:00:00Z');
     assert.deepEqual(updateWarrantyDates(empty, 'warranty_months', '12', now), {
         warranty_from: '2026-11-26',
-        warranty_to: '2027-11-26',
+        warranty_to: '2027-11-25',
         warranty_months: '12',
         warranty_years: 1,
     });
-    assert.equal(updateWarrantyDates(empty, 'warranty_months', '3', now).warranty_to, '2027-02-26');
+    assert.equal(updateWarrantyDates(empty, 'warranty_months', '3', now).warranty_to, '2027-02-25');
     assert.equal(updateWarrantyDates(empty, 'warranty_months', '0', now).warranty_to, '2026-11-26');
     for (const invalid of ['', '-1', '1.5', '1201']) {
         assert.equal(updateWarrantyDates(empty, 'warranty_months', invalid, now).warranty_from, '');
     }
     const chosen = { ...empty, warranty_from: '2026-05-12' };
-    assert.equal(updateWarrantyDates(chosen, 'warranty_months', '12', now).warranty_to, '2027-05-12');
+    assert.equal(updateWarrantyDates(chosen, 'warranty_months', '12', now).warranty_to, '2027-05-11');
 });
 
 test('inventory, purchase and repair share the same asset controls with action-specific validation', () => {
