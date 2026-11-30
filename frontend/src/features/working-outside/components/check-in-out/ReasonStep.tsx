@@ -2,17 +2,18 @@ import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { MAX_REASON_LENGTH, REASON_SUGGESTIONS } from "../../shared/checkInFlow";
 
 interface ReasonStepProps {
+  checkout?: boolean;
   reason: string;
   onChange: (reason: string) => void;
   error: string | null;
 }
 
-export function ReasonStep({ reason, onChange, error }: ReasonStepProps) {
+export function ReasonStep({ checkout = false, reason, onChange, error }: ReasonStepProps) {
   const $ui = useAppUiText();
   return (
     <div className="space-y-4">
       <div>
-        <h2 className="text-base font-bold text-foreground">{$ui("Reason for Working Outside")}</h2>
+        <h2 className="text-base font-bold text-foreground">{$ui(checkout ? "Reason for Checking Out Outside" : "Reason for Working Outside")}</h2>
         <p className="mt-1 text-xs text-muted-foreground">{$ui("Provide a clear reason for the outside-work activity.")}</p>
       </div>
 

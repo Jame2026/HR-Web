@@ -2,8 +2,7 @@ import dotenv from 'dotenv';
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
 
-// Runtime-provided variables take precedence; local development configuration
-// is read only from this service's `.env` file.
+// Runtime-provided variables take precedence, followed by the service and workspace .env files.
 const serverRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 dotenv.config({ path: [resolve(serverRoot, '.env'), resolve(serverRoot, '..', '.env')] });
 
@@ -41,13 +40,33 @@ function databaseUrlFromParts(): string | undefined {
 const databaseUrl = required('DATABASE_URL', databaseUrlFromParts() || process.env.DATABASE_URL);
 process.env.DATABASE_URL = databaseUrl;
 const directUrl = process.env.DIRECT_URL || databaseUrl;
-// Accept the AWS names used by existing installations and server/.env.example.
-const s3Bucket = process.env.S3_BUCKET || process.env.AWS_S3_BUCKET || '';
-const s3Region = process.env.S3_REGION || process.env.AWS_S3_REGION || process.env.AWS_REGION || 'us-east-1';
-const s3Endpoint = process.env.S3_ENDPOINT || '';
-const s3PublicEndpoint = process.env.S3_PUBLIC_ENDPOINT || s3Endpoint;
-const s3PublicUrl = process.env.S3_PUBLIC_URL || (
-  s3Bucket && !s3Endpoint && !s3PublicEndpoint ? `https://${s3Bucket}.s3.${s3Region}.amazonaws.com` : ''
+function minioEndpoint(value?: string): string {
+  const endpoint = value?.trim();
+  if (!endpoint) return '';
+  if (/^https?:\/\//i.test(endpoint)) return withoutTrailingSlashes(endpoint);
+  const scheme = process.env.MINIO_USE_SSL?.toLowerCase() === 'true' ? 'https' : 'http';
+  const url = new URL(`${scheme}://${endpoint}`);
+  if (!url.port && process.env.MINIO_PORT) url.port = process.env.MINIO_PORT;
+  return withoutTrailingSlashes(url.href);
+}
+
+// A provider's bucket and credentials must be resolved together so a legacy
+// AWS credential never gets used to sign requests against a MinIO endpoint.
+const useMinio = !process.env.S3_ENDPOINT && !process.env.S3_BUCKET &&
+  Boolean(process.env.MINIO_ENDPOINT || process.env.MINIO_BUCKET);
+const s3Endpoint = process.env.S3_ENDPOINT ||
+  (useMinio ? minioEndpoint(process.env.MINIO_ENDPOINT) : process.env.AWS_S3_ENDPOINT) || '';
+const s3Bucket = useMinio
+  ? (s3Endpoint ? process.env.MINIO_BUCKET || '' : '')
+  : process.env.S3_BUCKET || process.env.AWS_S3_BUCKET || process.env.AWS_BUCKET || '';
+const s3Region = process.env.S3_REGION ||
+  (useMinio ? process.env.MINIO_REGION : process.env.AWS_S3_REGION || process.env.AWS_REGION) || 'us-east-1';
+const s3PublicEndpoint = withoutTrailingSlashes(process.env.S3_PUBLIC_ENDPOINT ||
+  (useMinio ? minioEndpoint(process.env.MINIO_PUBLIC_ENDPOINT) : '') || s3Endpoint);
+const s3PublicUrl = process.env.S3_PUBLIC_URL || (useMinio ? process.env.MINIO_PUBLIC_URL : '') || (
+  !s3Bucket ? '' : s3PublicEndpoint
+    ? `${s3PublicEndpoint}/${s3Bucket}`
+    : `https://${s3Bucket}.s3.${s3Region}.amazonaws.com`
 );
 
 export const env = {
@@ -75,14 +94,17 @@ export const env = {
   // S3-compatible object storage replaces the legacy upload/delete edge functions.
   // S3_ENDPOINT is used for server-side operations; S3_PUBLIC_ENDPOINT is used
   // for presigning so browsers receive URLs they can actually reach (the compose
-  // network name is not resolvable outside Docker). Leave unset to disable storage.
+  // network name is not resolvable outside Docker). MinIO deployments can use
+  // MINIO_ENDPOINT, MINIO_BUCKET, MINIO_ACCESS_KEY, and MINIO_SECRET_KEY.
   S3_ENDPOINT: s3Endpoint,
   S3_PUBLIC_ENDPOINT: s3PublicEndpoint,
   S3_REGION: s3Region,
-  S3_ACCESS_KEY_ID: process.env.S3_ACCESS_KEY_ID || process.env.AWS_ACCESS_KEY_ID || '',
-  S3_SECRET_ACCESS_KEY: process.env.S3_SECRET_ACCESS_KEY || process.env.AWS_SECRET_ACCESS_KEY || '',
+  S3_ACCESS_KEY_ID: (useMinio ? process.env.MINIO_ACCESS_KEY : process.env.S3_ACCESS_KEY_ID || process.env.AWS_ACCESS_KEY_ID) || '',
+  S3_SECRET_ACCESS_KEY: (useMinio ? process.env.MINIO_SECRET_KEY : process.env.S3_SECRET_ACCESS_KEY || process.env.AWS_SECRET_ACCESS_KEY) || '',
   S3_BUCKET: s3Bucket,
   S3_PUBLIC_URL: withoutTrailingSlashes(s3PublicUrl),
+  S3_AVATAR_PREFIX: useMinio ? `${process.env.MINIO_PUBLIC_PREFIX?.trim() || 'public'}/avatars/` : '',
+  S3_ASSET_PHOTO_PREFIX: useMinio ? `${process.env.MINIO_PUBLIC_PREFIX?.trim() || 'public'}/it-assets/` : '',
   S3_UPLOAD_URL_TTL_SECONDS: Number(process.env.S3_UPLOAD_URL_TTL_SECONDS) || 300,
   S3_DOWNLOAD_URL_TTL_SECONDS: Number(process.env.S3_DOWNLOAD_URL_TTL_SECONDS) || 300,
 };

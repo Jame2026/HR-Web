@@ -1,9 +1,54 @@
 import { z } from 'zod';
 
-export const itAssetSchema = z.object({
-  name: z.string().trim().min(1).max(255), asset_tag: z.string().max(100).nullable().optional(), type: z.string().max(100).nullable().optional(),
-  category: z.string().max(100).nullable().optional(), purchase_date: z.iso.date().nullable().optional(), description: z.string().nullable().optional(),
-  condition: z.string().max(100).nullable().optional(), price: z.number().min(0).nullable().optional(), price_currency: z.string().max(10).nullable().optional(),
-  site: z.string().max(255).nullable().optional(), serial_number: z.string().max(255).nullable().optional(), branch_id: z.uuid().nullable().optional(),
-  employee_id: z.uuid().nullable().optional(), status: z.enum(['inventory', 'active', 'maintenance', 'retired']).optional(), photo_url: z.string().nullable().optional(), attachments: z.array(z.unknown()).optional(),
-}).strict();
+export const itAssetSchema = z
+    .object({
+        quantity: z.number().int().min(1).max(100).optional(),
+        brand: z.string().trim().min(1).max(255).nullable().optional(),
+        branch_model: z.string().trim().min(1).max(255).nullable().optional(),
+        specs: z.string().trim().max(2000).nullable().optional(),
+        use_for: z.string().trim().max(255).nullable().optional(),
+        lifecycle_years: z.number().int().min(0).max(200).nullable().optional(),
+        vendor_supplier: z.string().trim().max(255).nullable().optional(),
+        warranty_years: z.number().int().min(0).max(100).nullable().optional(),
+        warranty_from: z.iso.date().nullable().optional(),
+        warranty_to: z.iso.date().nullable().optional(),
+        name: z.string().trim().min(1).max(255),
+        asset_tag: z.string().max(100).nullable().optional(),
+        type: z.string().max(255).nullable().optional(),
+        category: z.string().max(100).nullable().optional(),
+        purchase_date: z.iso.date().nullable().optional(),
+        description: z.string().nullable().optional(),
+        condition: z.string().max(100).nullable().optional(),
+        price: z.number().min(0).nullable().optional(),
+        price_currency: z.string().max(10).nullable().optional(),
+        site: z.string().max(255).nullable().optional(),
+        serial_number: z.string().max(255).nullable().optional(),
+        branch_id: z.uuid().nullable().optional(),
+        employee_id: z.uuid().nullable().optional(),
+        status: z.enum(['inventory', 'active', 'maintenance', 'retired']).optional(),
+        photo_url: z.string().nullable().optional(),
+        attachments: z.array(z.unknown()).optional(),
+    })
+    .strict();
+
+export const assetImportSchema = z
+    .object({
+        branch_id: z.uuid(),
+        assets: z
+            .array(
+                itAssetSchema.omit({ branch_id: true, employee_id: true }).extend({
+                    status: z.enum(['inventory', 'maintenance', 'retired']).default('inventory'),
+                    price: z.number().min(0).max(9999999999.99).nullable().optional(),
+                }),
+            )
+            .min(1)
+            .max(100),
+    })
+    .strict()
+    .refine(
+        (input) => {
+            const tags = input.assets.map((asset) => asset.asset_tag?.trim().toLowerCase()).filter(Boolean);
+            return new Set(tags).size === tags.length;
+        },
+        { message: 'Asset tags must be unique within the import', path: ['assets'] },
+    );

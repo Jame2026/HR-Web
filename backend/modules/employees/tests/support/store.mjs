@@ -16,6 +16,7 @@ export function createStore() {
   const scalar = (value, condition) => {
     if (condition instanceof Date) return value instanceof Date && value.getTime() === condition.getTime();
     if (condition === null || typeof condition !== 'object') return value === condition;
+    if (Array.isArray(condition.path)) value = condition.path.reduce((item, key) => item?.[key], value);
     const norm = v => condition.mode === 'insensitive' && typeof v === 'string' ? v.toLowerCase() : v;
     if ('equals' in condition && norm(value) !== norm(condition.equals)) return false;
     if ('not' in condition && scalar(value, condition.not)) return false;
@@ -31,13 +32,19 @@ export function createStore() {
   const matches = (row, where = {}) => Object.entries(where).every(([key, value]) => {
     if (key === 'OR') return value.some(part => matches(row, part));
     if (key === 'AND') return (Array.isArray(value) ? value : [value]).every(part => matches(row, part));
+    if (key === 'employees_working_outside_employee_idToemployees' && row.employee_id) return matches(tables.employees.find(employee => employee.id === row.employee_id) ?? {}, value);
     if (key === 'employees' && row.employee_id) return matches(tables.employees.find(employee => employee.id === row.employee_id) ?? {}, value);
     return scalar(row[key], value);
   });
   const result = (row, args) => {
     if (!row) return null;
     const copy = clone(row);
-    if (args.include?.employees && row.employee_id) copy.employees = clone(tables.employees.find(employee => employee.id === row.employee_id));
+    if (args.include?.employees_working_outside_employee_idToemployees && row.employee_id) copy.employees_working_outside_employee_idToemployees = clone(tables.employees.find(employee => employee.id === row.employee_id));
+    if ((args.include?.employees || args.select?.employees) && row.employee_id) {
+      const emp = tables.employees.find(employee => employee.id === row.employee_id);
+      const empSelect = args.select?.employees?.select || args.include?.employees?.select;
+      copy.employees = emp ? (empSelect ? result(emp, { select: empSelect }) : clone(emp)) : null;
+    }
     if (args.include?.employee_movements && row.id) {
       const relation = args.include.employee_movements === true ? {} : args.include.employee_movements;
       let movements = tables.employee_movements.filter(movement => movement.employee_id === row.id && matches(movement, relation.where));
@@ -50,7 +57,7 @@ export function createStore() {
     return copy;
   };
   const prisma = {};
-  for (const name of ['employees', 'employee_movements', 'work_locations', 'user_sessions', 'users', 'user_role_assignments', 'app_roles', 'system_settings', 'employee_settings', 'employee_field_settings', 'employee_rate_items', 'audit_logs', 'candidates', 'shift_assignments', 'attendance_records', 'interviews', 'leave_requests', 'payroll_records', 'it_assets', 'it_tickets', 'branches', 'meeting_rooms', 'room_bookings', 'training_courses', 'training_enrollments', 'notifications', 'fcm_tokens', 'announcements', 'announcement_acknowledgements', 'departments', 'tools', 'tool_assignments', 'tool_usages']) {
+  for (const name of ['employees', 'employee_movements', 'work_locations', 'user_sessions', 'users', 'user_role_assignments', 'app_roles', 'system_settings', 'employee_settings', 'employee_field_settings', 'employee_rate_items', 'audit_logs', 'candidates', 'shift_assignments', 'attendance_records', 'interviews', 'leave_requests', 'payroll_records', 'it_assets', 'it_asset_requests', 'it_asset_approval_settings', 'it_tickets', 'working_outside', 'branches', 'meeting_rooms', 'room_bookings', 'training_courses', 'training_enrollments', 'notifications', 'fcm_tokens', 'announcements', 'announcement_acknowledgements', 'departments', 'divisions', 'tools', 'tool_assignments', 'tool_usages']) {
     tables[name] = [];
     const rows = () => tables[name];
     const find = args => rows().find(row => matches(row, args.where));

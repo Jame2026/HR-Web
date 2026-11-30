@@ -1,3 +1,4 @@
+import { useStorageImage } from "@/hooks/useStorageImage";
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo, useRef, useState } from "react";
 import type { Employee } from "../../types";
@@ -19,6 +20,7 @@ export const EmployeeDetailSidebar = memo(function EmployeeDetailSidebar({
   onUploadAvatar,
 }: EmployeeDetailSidebarProps) {
   const $ui = useAppUiText();
+  const avatarUrl = useStorageImage(employee.avatar_url);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [showPhotoPreview, setShowPhotoPreview] = useState(false);
   const fullName = formatKhmerFullName(employee);
@@ -73,7 +75,7 @@ export const EmployeeDetailSidebar = memo(function EmployeeDetailSidebar({
           >
             {employee.avatar_url ? (
               <img
-                src={employee.avatar_url}
+                src={avatarUrl}
                 alt={fullName}
                 className="w-full h-full object-cover"
               />
@@ -121,7 +123,7 @@ export const EmployeeDetailSidebar = memo(function EmployeeDetailSidebar({
               <i className="ri-close-line" />
             </button>
             <img
-              src={employee.avatar_url}
+              src={avatarUrl}
               alt={fullName}
               className="max-w-full max-h-full object-contain rounded-xl shadow-2xl"
               onClick={(event) => event.stopPropagation()}

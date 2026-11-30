@@ -1,4 +1,5 @@
 import { Request, Response, NextFunction } from 'express';
+import { cacheService } from '../../../services/cache.service.js';
 import { BaseController } from '../../../controllers/base.controller.js';
 import { WorkingOutsideService, workingOutsideService } from '../services/working-outside.service.js';
 import type { ListOutsideQuery, CreateOutsideDTO, CheckInDTO, CheckOutDTO } from '../validators/working-outside.validator.js';
@@ -25,6 +26,8 @@ export class WorkingOutsideController extends BaseController {
   checkIn = async (req: Request, res: Response, next: NextFunction) => {
     try {
       const data = await this.service.checkIn(req, req.body as CheckInDTO);
+      cacheService.invalidatePrefix('attendance:');
+      cacheService.invalidatePrefix('http:');
       return this.ok(res, data);
     } catch (e) { next(e); }
   };
@@ -32,6 +35,8 @@ export class WorkingOutsideController extends BaseController {
   checkOut = async (req: Request, res: Response, next: NextFunction) => {
     try {
       const data = await this.service.checkOut(req, req.body as CheckOutDTO);
+      cacheService.invalidatePrefix('attendance:');
+      cacheService.invalidatePrefix('http:');
       return this.ok(res, data);
     } catch (e) { next(e); }
   };

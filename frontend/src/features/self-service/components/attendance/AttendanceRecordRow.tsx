@@ -1,3 +1,4 @@
+import { OutsideCheckoutChip } from "@/features/attendance-scheduling/attendance-logs/components/OutsideCheckoutChip";
 import { getUiLocale } from "@/i18n/locale";
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
@@ -85,6 +86,7 @@ export const AttendanceRecordRow = memo(function AttendanceRecordRow({ record: r
           <span className="font-semibold text-foreground tabular-nums">
             {$ui(formatTime(r.clock_out))}
           </span>
+          <OutsideCheckoutChip record={r} />
           {r.clock_out && (r.early_leave_minutes || 0) > 0 && !cleanNote && (
             <span className="mt-0.5 block text-[10.5px] text-muted-foreground">{$ui("Early check out")}</span>
           )}
@@ -138,6 +140,7 @@ export const AttendanceRecordRow = memo(function AttendanceRecordRow({ record: r
           <div>
             <span className="text-[10px] text-muted-foreground uppercase font-semibold block">{$ui("Out")}</span>
             <span className="font-semibold text-foreground tabular-nums">{$ui(formatTime(r.clock_out))}</span>
+            <OutsideCheckoutChip record={r} />
           </div>
           <div className="text-slate-300 dark:text-foreground text-sm">|</div>
           <div className="text-right">

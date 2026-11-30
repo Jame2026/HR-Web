@@ -1,3 +1,4 @@
+import { useStorageImage } from "@/hooks/useStorageImage";
 import { useUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import { Link } from "react-router-dom";
@@ -16,6 +17,7 @@ export const EmployeeInfoCell = memo(function EmployeeInfoCell({
   employeeCode,
 }: EmployeeInfoCellProps) {
   const tx = useUiText();
+  const avatarUrl = useStorageImage(e.avatar_url);
   const initials = [e.first_name?.[0], e.last_name?.[0]].filter(Boolean).join("").toUpperCase() || "?";
 
   return (
@@ -23,7 +25,7 @@ export const EmployeeInfoCell = memo(function EmployeeInfoCell({
       <Link to={`/employees/${e.id}`} className="flex items-center gap-2.5 group">
         <div className="w-10 h-10 rounded-full overflow-hidden bg-muted text-foreground border border-border shrink-0 flex items-center justify-center font-bold text-[11px]">
           {e.avatar_url ? (
-            <img src={e.avatar_url} alt="" className="w-full h-full object-cover" />
+            <img src={avatarUrl} alt="" className="w-full h-full object-cover" />
           ) : (
             <DefaultAvatarSvg />
           )}

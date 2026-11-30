@@ -12,6 +12,7 @@ export function getNotificationTarget(
   title?: string | null,
   message?: string | null
 ): { path: string; module: string } | null {
+  if (source === 'system' && title?.toLowerCase().startsWith('asset request:')) return { path: `/assets?view=approvals${entityId ? `&highlight=${encodeURIComponent(entityId)}` : ''}`, module: 'asset-requests' };
   const highlight = entityId ? `?highlight=${entityId}` : "";
   const text = `${title || ""} ${message || ""}`.toLowerCase();
 

@@ -77,7 +77,7 @@ export const AssetBookingTable = memo(function AssetBookingTable({
                 />
               </th>
               <th className="py-2.5 px-3 w-12 text-center">{$ui("No.")}</th>
-              <th className="py-2.5 px-4 w-1/3">{$ui("Asset")}</th>
+              <th className="py-2.5 px-4 w-1/3">{$ui("Asset Model")}</th>
               <th className="py-2.5 px-4">{$ui("Assign Date")}</th>
               <th className="py-2.5 px-4">{$ui("Remark")}</th>
               <th className="py-2.5 px-4 w-28">{$ui("Status")}</th>

@@ -63,8 +63,17 @@ export const DatePickerDMY = memo(function DatePickerDMY({
   };
 
   const [text, setText] = useState(() => isoToDmy(value));
+  const textInputRef = useRef<HTMLInputElement>(null);
   const hiddenInputRef = useRef<HTMLInputElement>(null);
   const usingCurrentDateTemplateRef = useRef(false);
+
+  useEffect(() => {
+    const picker = hiddenInputRef.current;
+    if (!picker) return;
+    textInputRef.current?.setCustomValidity(
+      picker.validity.rangeUnderflow || picker.validity.rangeOverflow ? picker.validationMessage : "",
+    );
+  }, [value, min, max]);
 
   useEffect(() => {
     setText(isoToDmy(value));
@@ -188,6 +197,7 @@ export const DatePickerDMY = memo(function DatePickerDMY({
   return (
     <div className="relative inline-flex items-center w-full">
       <input
+        ref={textInputRef}
         type="tel"
         inputMode="numeric"
         pattern="[0-9\/]*"

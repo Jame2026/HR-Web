@@ -4,13 +4,13 @@ import { fileURLToPath } from "node:url";
 import test from "node:test";
 import ts from "typescript";
 
-function loadTs(path) {
+function loadTs(path, mocks = {}) {
   const file = fileURLToPath(new URL(`../src/${path}`, import.meta.url));
   const compiled = ts.transpileModule(readFileSync(file, "utf8"), {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
   }).outputText;
   const exports = {};
-  new Function("exports", "require", compiled)(exports, () => ({}));
+  new Function("exports", "require", compiled)(exports, name => mocks[name] ?? {});
   return exports;
 }
 
@@ -120,9 +120,10 @@ test("the check-in modal uses a three-step indicator and the required controls",
   const labels = read("features/working-outside/components/check-in-out/StepProgress.tsx");
   assert.match(modal, /const STEP_LABELS: \[string, string, string\] = \["GPS Location", "Reason", "Upload & Confirm"\]/);
   assert.match(modal, /<StepProgress current=\{step\} labels=\{STEP_LABELS\} \/>/);
-  for (const control of ["Cancel", "Continue", "Back", "Confirm Check In"]) {
+  for (const control of ["Cancel", "Continue", "Back"]) {
     assert.ok(modal.includes(`$ui("${control}")`), `missing ${control} control`);
   }
+  assert.match(modal, /checkout \? "Confirm Check Out" : "Confirm Check In"/);
   // Centered on desktop, full-screen on mobile.
   assert.match(modal, /sm:items-center/);
   assert.match(modal, /h-full w-full[\s\S]*sm:h-auto[\s\S]*sm:max-w-2xl/);
@@ -139,7 +140,7 @@ test("the attachment dropzone advertises the allowed formats and enforces them",
   assert.match(dropzone, /\$ui\("PDF, DOCX, XLSX, PNG, JPG - Max 10MB"\)/);
 });
 
-// 7 & 8: only the working-outside endpoints are touched; normal attendance is untouched.
+// The frontend uses outside-work endpoints; the backend synchronizes daily attendance.
 test("check-in and check-out call only the working-outside endpoints", () => {
   const service = read("features/working-outside/services/outsideWorkService.ts");
   const hook = read("features/working-outside/hooks/useOutsideCheckInOut.ts");
@@ -154,8 +155,8 @@ test("check-in and check-out call only the working-outside endpoints", () => {
   }
 });
 
-// 9. Normal Attendance buttons and code remain unchanged.
-test("normal attendance check-in/out code is not modified by this feature", () => {
+// The outside-work client does not directly write daily attendance.
+test("the outside-work client leaves daily attendance synchronization to the backend", () => {
   const files = [
     "features/working-outside/hooks/useOutsideCheckInOut.ts",
     "features/working-outside/hooks/useOutsideGpsCapture.ts",
@@ -172,7 +173,7 @@ test("normal attendance check-in/out code is not modified by this feature", () =
 test("the page derives Check In vs Check Out from the fetched active session", () => {
   const actions = read("features/working-outside/components/WorkingOutsideCheckInActions.tsx");
   assert.match(actions, /const checkOutRecord = activeRecord \?\? \(record && record\.work_status === "checked_in" \? record : null\)/);
-  assert.match(actions, /checkOutRecord \? \(/);
+  assert.match(actions, /canCheckOut \? \(/);
   assert.match(actions, /\$ui\("Check Out"\)/);
   assert.match(actions, /\$ui\("Check In"\)/);
 
@@ -184,7 +185,6 @@ test("the page derives Check In vs Check Out from the fetched active session", (
 test("the modals are responsive and scroll internally on small screens", () => {
   for (const path of [
     "features/working-outside/components/check-in-out/WorkingOutsideCheckInModal.tsx",
-    "features/working-outside/components/check-in-out/WorkingOutsideCheckOutModal.tsx",
   ]) {
     const source = read(path);
     assert.match(source, /fixed inset-0 z-\[70\]/, `${path} must sit above other layers`);
@@ -206,5 +206,65 @@ test("a failed request surfaces an error and leaves the modal open", () => {
   // Success only runs after a record comes back.
   assert.match(modal, /if \(!record\) return;[\s\S]*?showToast\("success"/);
   const outModal = read("features/working-outside/components/check-in-out/WorkingOutsideCheckOutModal.tsx");
-  assert.match(outModal, /if \(!record\) return;[\s\S]*?showToast\("success"/);
+  assert.match(outModal, /<WorkingOutsideCheckInModal checkout/);
+});
+
+
+test("guided check-in sends the normalized reason, GPS and uploaded evidence through the service", async () => {
+  const calls = [], uploads = [];
+  const service = loadTs("features/working-outside/services/outsideWorkService.ts", {
+    "@/shared/lib/apiClient": { api: { post: async (path, payload) => { calls.push({ path, payload }); return { id: 'session', title: payload.reason }; } } },
+    "@/features/missions": { parseMissionRecord: value => value },
+  });
+  const hookModule = loadTs("features/working-outside/hooks/useOutsideCheckInOut.ts", {
+    react: { useState: initial => [initial, () => {}], useRef: value => ({ current: value }), useCallback: callback => callback },
+    "@/lib/s3-storage": { uploadFileToS3: async (file, folder) => { uploads.push({ file, folder }); return { url: 'https://files.example.com/evidence.pdf' }; } },
+    "../services/outsideWorkService": service,
+    "../shared/checkInFlow": flow,
+  });
+  const mutations = hookModule.useOutsideCheckInOut();
+  const result = await mutations.checkIn({ location: goodLocation, reason: '  Customer   support \n ', attachment: pdfFile, employeeCode: 'EMP-01' });
+  assert.equal(result.title, 'Customer support');
+  assert.equal(uploads.length, 1);
+  assert.equal(uploads[0].folder, 'working-outside/check-in');
+  assert.deepEqual(calls[0], { path: '/working-outside/check-in', payload: {
+    employee_code: 'EMP-01', reason: 'Customer support', latitude: goodLocation.lat, longitude: goodLocation.lng,
+    accuracy_m: goodLocation.accuracy, address: goodLocation.address, image_url: null, media_urls: ['https://files.example.com/evidence.pdf'],
+  } });
+  await mutations.checkOut({ location: goodLocation, recordId: 'session' });
+  assert.equal(calls[1].path, '/working-outside/check-out');
+  assert.equal(calls[1].payload.record_id, 'session');
+  assert.equal(Object.hasOwn(calls[1].payload, 'finish_day'), false, 'mobile checkout continues to end only the outside session');
+});
+
+test("working outside notices and confirmations do not promise unchanged attendance", () => {
+  for (const path of ['features/working-outside/page.tsx', 'features/working-outside/components/check-in-out/ConfirmStep.tsx', 'features/working-outside/components/check-in-out/WorkingOutsideCheckOutModal.tsx']) {
+    assert.doesNotMatch(read(path), /Normal Attendance is not affected|does not change my Normal Attendance/);
+  }
+});
+
+
+test("direct outside checkout uploads evidence and sends reason without a second check-in or client-owned identity", async () => {
+ const calls=[], uploads=[];
+ const service=loadTs('features/working-outside/services/outsideWorkService.ts', {
+  '@/shared/lib/apiClient': { api: { post: async(path,payload)=>{calls.push({path,payload});return {record:{id:'office-day'}};} } },
+  '@/features/missions': {parseMissionRecord:value=>value},
+ });
+ const {useOutsideCheckInOut}=loadTs('features/working-outside/hooks/useOutsideCheckInOut.ts', {
+  react:{useState:initial=>[initial,()=>{}],useRef:value=>({current:value}),useCallback:callback=>callback},
+  '@/lib/s3-storage':{uploadFileToS3:async(file,folder)=>{uploads.push(folder);return {url:'https://files.example.com/checkout.pdf'};}},
+  '../services/outsideWorkService':service,'../shared/checkInFlow':flow,
+ });
+ const result=await useOutsideCheckInOut().finishDayOutside({location:goodLocation,reason:'  Client   visit complete  ',attachment:pdfFile,earlyReason:'  Approved appointment  '});
+ assert.equal(result.record.id,'office-day');assert.deepEqual(uploads,['working-outside/check-out']);
+ assert.deepEqual(calls,[{path:'/attendance/outside-check-out',payload:{latitude:goodLocation.lat,longitude:goodLocation.lng,accuracy:goodLocation.accuracy,address:goodLocation.address,reason:'Client visit complete',earlyReason:'Approved appointment',attachment:{name:'evidence.pdf',url:'https://files.example.com/checkout.pdf'}}}]);
+});
+
+test("outside checkout indicator uses the recorded checkout location and safely exposes evidence", () => {
+ const {outsideCheckoutDetails}=loadTs('features/attendance-scheduling/attendance-logs/outsideCheckoutDetails.ts');
+ assert.equal(outsideCheckoutDetails({clock_out:null,notes:'[Checkout location] Outside'}),null);
+ assert.equal(outsideCheckoutDetails({clock_out:'17:00',notes:'[Work location] Outside\n[Checkout location] Office'}),null);
+ const info=outsideCheckoutDetails({clock_out:'17:00',notes:'[Checkout location] Outside\nOutside checkout reason: Client visit\nOutside checkout location: Phnom Penh\nOutside checkout evidence: https://files.example.com/proof.pdf\nOutside checkout attachment: proof.pdf'});
+ assert.deepEqual(info,{reason:'Client visit',location:'Phnom Penh',evidence:'https://files.example.com/proof.pdf',attachment:'proof.pdf'});
+ assert.equal(outsideCheckoutDetails({clock_out:'17:00',notes:'[Checkout location] Outside\nOutside checkout evidence: javascript:alert(1)'}).evidence,'');
 });

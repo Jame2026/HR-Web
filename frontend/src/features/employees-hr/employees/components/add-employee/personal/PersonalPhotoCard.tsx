@@ -1,4 +1,5 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
+import { useStorageImage } from "@/hooks/useStorageImage";
 import { uiText as appUiText } from "@/i18n/ui-text";
 import { memo, useRef, useState, useCallback } from "react";
 import { uploadMediaToS3 } from "@/lib/s3-storage";
@@ -16,6 +17,8 @@ export const PersonalPhotoCard = memo(function PersonalPhotoCard({
   const [isCameraOpen, setIsCameraOpen] = useState(false);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const [isDragOver, setIsDragOver] = useState(false);
+  const avatarUrl = useStorageImage(form.avatar_url);
+  const [failedAvatarUrl, setFailedAvatarUrl] = useState<string>();
 
   const processAndUploadFile = useCallback(
     async (file: File) => {
@@ -72,11 +75,16 @@ export const PersonalPhotoCard = memo(function PersonalPhotoCard({
 
         {form.avatar_url ? (
           <>
-            <img
-              src={form.avatar_url}
-              alt={$ui("Employee Profile")}
-              className="w-full h-full object-cover"
-            />
+            {avatarUrl && avatarUrl !== failedAvatarUrl ? (
+              <img
+                src={avatarUrl}
+                alt={$ui("Employee Profile")}
+                className="w-full h-full object-cover"
+                onError={() => setFailedAvatarUrl(avatarUrl)}
+              />
+            ) : (
+              <DefaultAvatarSvg />
+            )}
             <button
               type="button"
               onClick={(e) => {

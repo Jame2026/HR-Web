@@ -30,7 +30,7 @@ export const AssignAssetTable = memo(function AssignAssetTable({
               />
             </th>
             <th className="py-2.5 px-3 w-12 text-center">{$ui("No.")}</th>
-            <th className="py-2.5 px-3">{$ui("Asset")}</th>
+            <th className="py-2.5 px-3">{$ui("Asset Model")}</th>
             <th className="py-2.5 px-3">{$ui("Asset Category")}</th>
             <th className="py-2.5 px-3 w-28">{$ui("Tag")}</th>
           </tr>

@@ -2,7 +2,7 @@ import { Router, type Request } from 'express';
 import { overtimeRoutes } from './overtime.routes.js';
 import { attendanceController } from '../controllers/attendance.controller.js';
 import { validateBody } from '../../../middleware/validation.middleware.js';
-import { CheckInSchema, AttendanceRecordCreateSchema, AttendanceRecordUpdateSchema } from '../validators/attendance.validator.js';
+import { CheckInSchema, CheckOutSchema, OutsideCheckOutSchema, AttendanceRecordCreateSchema, AttendanceRecordUpdateSchema } from '../validators/attendance.validator.js';
 import { authenticate } from '../../../shared/middleware/auth.middleware.js';
 import { attendanceOperationsService } from '../services/attendance-operations.service.js';
 import { z } from 'zod';
@@ -53,9 +53,20 @@ router.post('/check-in', validateBody(CheckInSchema), async (req, res, next) => 
     res.status(201).json({ success: true, data: result });
   } catch (error) { next(error); }
 });
-router.post('/check-out', validateBody(CheckInSchema), async (req, res, next) => {
+router.post('/check-out', validateBody(CheckOutSchema), async (req, res, next) => {
   try {
     const result = await selfAttendance.checkOut(selfEmployeeId(req), req.body);
+    clockedIn();
+    res.json({ success: true, data: result });
+  } catch (error) { next(error); }
+});
+router.get('/outside-check-out/context', async (req, res, next) => {
+  try { res.json({ success: true, data: await selfAttendance.outsideCheckoutContext(selfEmployeeId(req)) }); }
+  catch (error) { next(error); }
+});
+router.post('/outside-check-out', validateBody(OutsideCheckOutSchema), async (req, res, next) => {
+  try {
+    const result = await selfAttendance.outsideCheckOut(selfEmployeeId(req), req.body);
     clockedIn();
     res.json({ success: true, data: result });
   } catch (error) { next(error); }

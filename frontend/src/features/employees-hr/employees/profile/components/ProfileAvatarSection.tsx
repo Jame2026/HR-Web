@@ -1,3 +1,4 @@
+import { useStorageImage } from "@/hooks/useStorageImage";
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import { isPhoneSyntheticEmail, syntheticEmailToPhone, formatDisplayPhone } from "@/lib/phoneUtils";
@@ -20,7 +21,7 @@ interface ProfileAvatarSectionProps {
 }
 
 export const ProfileAvatarSection = memo(function ProfileAvatarSection({
-  avatarUrl,
+  avatarUrl: storedAvatarUrl,
   displayName,
   email,
   initials,
@@ -36,6 +37,7 @@ export const ProfileAvatarSection = memo(function ProfileAvatarSection({
   department,
 }: ProfileAvatarSectionProps) {
   const $ui = useAppUiText();
+  const avatarUrl = useStorageImage(storedAvatarUrl);
   const isPhone = isPhoneSyntheticEmail(email);
   const displayContact = isPhone ? formatDisplayPhone(syntheticEmailToPhone(email)) : email;
 
@@ -141,7 +143,7 @@ export const ProfileAvatarSection = memo(function ProfileAvatarSection({
                 className="flex items-center gap-2.5 w-full px-4 py-2.5 text-[12px] font-medium text-foreground hover:bg-accent transition-colors cursor-pointer"
               >
                 <i className="ri-upload-2-line text-sm text-primary" />{$ui("Upload new photo")}</button>
-              {avatarUrl && (
+              {storedAvatarUrl && (
                 <button
                   onClick={() => {
                     setEditMenuOpen(false);
@@ -151,7 +153,7 @@ export const ProfileAvatarSection = memo(function ProfileAvatarSection({
                 >
                   <i className="ri-crop-line text-sm text-muted-foreground" />{$ui("Re-crop current photo")}</button>
               )}
-              {avatarUrl && (
+              {storedAvatarUrl && (
                 <button
                   onClick={() => {
                     setEditMenuOpen(false);

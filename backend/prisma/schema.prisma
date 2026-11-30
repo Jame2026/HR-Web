@@ -1971,7 +1971,40 @@ model interviews {
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model it_asset_requests {
+  id          String   @id @db.Uuid
+  branch_id   String   @db.Uuid
+  employee_id String?  @db.Uuid
+  value       String
+  created_at  DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([branch_id])
+  @@index([employee_id])
+  @@schema("public")
+}
+
+model it_asset_approval_settings {
+  approval_mode   String   @default("AND") @db.VarChar(3)
+  branch_id       String   @id @db.Uuid
+  bu_user_id      String   @db.Uuid
+  finance_user_id String   @db.Uuid
+  revision        String   @db.Uuid
+  updated_by      String   @db.Uuid
+  updated_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@schema("public")
+}
+
 model it_assets {
+  brand          String?
+  branch_model   String?
+  specs          String?
+  use_for        String?
+  lifecycle_years Int?
+  vendor_supplier String?
+  warranty_years Int?
+  warranty_from  DateTime?  @db.Date
+  warranty_to    DateTime?  @db.Date
   id             String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   name           String
   asset_tag      String?

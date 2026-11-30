@@ -3,64 +3,110 @@ import { api } from "@/shared/lib/apiClient";
 import type { AssetConditionItem } from "../types";
 
 export interface AssetWorkSite {
-  id: string;
-  name: string;
-  branch_id: string | null;
+    id: string;
+    name: string;
+    branch_id: string | null;
 }
 
 export interface AssetConditionSettings {
-  version: string | null;
-  conditions: AssetConditionItem[];
+    version: string | null;
+    conditions: AssetConditionItem[];
+}
+
+export interface AssetPurposeSettings {
+    version: string | null;
+    purposes: AssetConditionItem[];
+}
+
+export interface AssetBrandSettings {
+    version: string | null;
+    brands: AssetConditionItem[];
 }
 
 /** Fetch only saved options for the current business unit, including on refresh. */
-export function useAssetFormOptions(isOpen: boolean, branchId: string) {
-  const requestNumber = useRef(0);
-  const [options, setOptions] = useState<{
-    branchId: string;
-    conditions: AssetConditionItem[];
-    sites: AssetWorkSite[];
-    loading: boolean;
-    error: string | null;
-  }>({ branchId: "", conditions: [], sites: [], loading: false, error: null });
-
-  const refresh = useCallback(async () => {
-    const request = ++requestNumber.current;
-    setOptions({ branchId, conditions: [], sites: [], loading: !!branchId, error: null });
-    if (!branchId) return;
-    try {
-      const query = new URLSearchParams({ branchId });
-      const [config, sites] = await Promise.all([
-        api.get<AssetConditionSettings>(`/it/assets/conditions?${query}`),
-        api.get<AssetWorkSite[]>(`/reference/work-locations?${query}`),
-      ]);
-      if (request !== requestNumber.current) return;
-      setOptions({
-        branchId,
-        conditions: config.conditions.filter(item => item.status === "Active"),
-        sites: sites.filter(site => site.branch_id === branchId),
+export function useAssetFormOptions(isOpen: boolean, branchId: string, includeBrands = false) {
+    const requestNumber = useRef(0);
+    const [options, setOptions] = useState<{
+        branchId: string;
+        sharedLoaded: boolean;
+        conditions: AssetConditionItem[];
+        purposes: AssetConditionItem[];
+        brands: AssetConditionItem[];
+        sites: AssetWorkSite[];
+        loading: boolean;
+        error: string | null;
+    }>({
+        branchId: "",
+        sharedLoaded: false,
+        conditions: [],
+        purposes: [],
+        brands: [],
+        sites: [],
         loading: false,
         error: null,
-      });
-    } catch (error) {
-      if (request !== requestNumber.current) return;
-      setOptions({ branchId, conditions: [], sites: [], loading: false,
-        error: error instanceof Error ? error.message : "Failed to load asset options" });
-    }
-  }, [branchId]);
+    });
 
-  const cancelPending = useCallback(() => { requestNumber.current++; }, []);
-  useEffect(() => {
-    if (isOpen) void refresh();
-    return cancelPending;
-  }, [isOpen, refresh, cancelPending]);
+    const refresh = useCallback(async () => {
+        const request = ++requestNumber.current;
+        setOptions((previous) => ({
+            ...previous,
+            branchId,
+            sites: previous.branchId === branchId ? previous.sites : [],
+            loading: true,
+            error: null,
+        }));
+        try {
+            const sitePromise = branchId
+                ? api.get<AssetWorkSite[]>(`/reference/work-locations?${new URLSearchParams({ branchId })}`)
+                : Promise.resolve<AssetWorkSite[]>([]);
+            const [config, sites, purposeConfig, brandConfig] = await Promise.all([
+                api.get<AssetConditionSettings>("/it/assets/conditions"),
+                sitePromise,
+                api.get<AssetPurposeSettings>("/it/assets/purposes"),
+                includeBrands ? api.get<AssetBrandSettings>("/it/assets/brands") : Promise.resolve(null),
+            ]);
+            if (request !== requestNumber.current) return;
+            setOptions({
+                branchId,
+                sharedLoaded: true,
+                conditions: config.conditions.filter((item) => item.status === "Active"),
+                purposes: purposeConfig.purposes.filter((item) => item.status === "Active"),
+                brands: brandConfig?.brands.filter((item) => item.status === "Active") ?? [],
+                sites: branchId ? sites.filter((site) => site.branch_id === branchId) : [],
+                loading: false,
+                error: null,
+            });
+        } catch (error) {
+            if (request !== requestNumber.current) return;
+            setOptions({
+                branchId,
+                sharedLoaded: false,
+                conditions: [],
+                purposes: [],
+                brands: [],
+                sites: [],
+                loading: false,
+                error: error instanceof Error ? error.message : "Failed to load asset options",
+            });
+        }
+    }, [branchId, includeBrands]);
 
-  const current = options.branchId === branchId;
-  return {
-    conditions: current ? options.conditions : [],
-    workSites: current ? options.sites : [],
-    loading: !!branchId && (!current || options.loading),
-    error: current ? options.error : null,
-    refresh,
-  };
+    const cancelPending = useCallback(() => {
+        requestNumber.current++;
+    }, []);
+    useEffect(() => {
+        if (isOpen) void refresh();
+        return cancelPending;
+    }, [isOpen, refresh, cancelPending]);
+
+    const currentBranch = options.branchId === branchId;
+    return {
+        conditions: options.sharedLoaded ? options.conditions : [],
+        purposes: options.sharedLoaded ? options.purposes : [],
+        brands: options.sharedLoaded ? options.brands : [],
+        workSites: currentBranch ? options.sites : [],
+        loading: options.loading || !options.sharedLoaded || (!!branchId && !currentBranch),
+        error: currentBranch ? options.error : null,
+        refresh,
+    };
 }

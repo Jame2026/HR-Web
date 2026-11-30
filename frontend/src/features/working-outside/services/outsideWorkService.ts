@@ -15,6 +15,7 @@ export async function fetchAllOutsideWork(): Promise<MissionRecord[]> {
 export async function checkInOutsideWork(payload: {
   record_id?: string;
   employee_code?: string;
+  reason?: string | null;
   latitude: number;
   longitude: number;
   accuracy_m?: number | null;
@@ -26,6 +27,7 @@ export async function checkInOutsideWork(payload: {
 }
 
 export async function checkOutOutsideWork(payload: {
+  reason?: string; attachment?: { name: string; url: string };
   record_id?: string;
   employee_code?: string;
   latitude: number;
@@ -41,3 +43,13 @@ export async function checkOutOutsideWork(payload: {
 export async function deleteOutsideWork(id: string): Promise<any> {
   return await api.delete(`/working-outside/${encodeURIComponent(id)}`);
 }
+
+
+export interface OutsideCheckoutContext {
+  date: string; clockIn: string | null; clockOut: string | null; canCheckOut: boolean; blockedReason?: string | null; earlyReasonRequired: boolean;
+}
+export const fetchOutsideCheckoutContext = () => api.get<OutsideCheckoutContext>('/attendance/outside-check-out/context');
+export function finishWorkdayOutside(payload: {
+  latitude: number; longitude: number; accuracy: number; reason: string; earlyReason?: string;
+  address?: string | null; attachment: { name: string; url: string };
+}) { return api.post('/attendance/outside-check-out', payload); }

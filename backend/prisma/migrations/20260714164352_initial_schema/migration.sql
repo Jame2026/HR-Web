@@ -271,7 +271,16 @@ create table it_assets (
   branch_id uuid references branches(id) on delete set null,
   status text not null default 'inventory' check (status in ('active','inventory','maintenance','retired')),
   serial_number text,
-  created_at timestamptz not null default now()
+  created_at timestamptz not null default now(),
+  use_for text,
+  lifecycle_years integer,
+  vendor_supplier text,
+  warranty_years integer,
+  warranty_from date,
+  warranty_to date,
+  constraint it_assets_lifecycle_years_check check (lifecycle_years between 0 and 200),
+  constraint it_assets_warranty_years_check check (warranty_years between 0 and 100),
+  constraint it_assets_warranty_dates_check check (warranty_to >= warranty_from)
 );
 
 create table it_tickets (

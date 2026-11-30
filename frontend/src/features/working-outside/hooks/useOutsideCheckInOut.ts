@@ -3,6 +3,7 @@ import { uploadFileToS3 } from "@/lib/s3-storage";
 import {
   checkInOutsideWork,
   checkOutOutsideWork,
+  finishWorkdayOutside,
 } from "../services/outsideWorkService";
 import {
   normalizeReason,
@@ -18,13 +19,13 @@ export interface OutsideCheckInPayload {
 
 export interface OutsideCheckOutPayload {
   location: CapturedLocation;
-  recordId: string;
+  recordId: string; reason?: string; attachment?: File;
 }
 
 /**
- * Working Outside check-in / check-out only.
- * Deliberately does not touch normal attendance, shift or geofence state, and does not
- * call the outside-work attendance sync endpoint, so payroll hours stay untouched.
+ * Sends outside-work punches to the dedicated endpoints. The backend synchronizes
+ * daily attendance while preserving an existing office check-in. Ending an outside
+ * session through this form leaves daily attendance checkout to a separate action.
  */
 export function useOutsideCheckInOut() {
   const [submitting, setSubmitting] = useState(false);
@@ -44,6 +45,7 @@ export function useOutsideCheckInOut() {
       setUploadProgress("Recording check-in…");
       const record = await checkInOutsideWork({
         ...(employeeCode ? { employee_code: employeeCode } : {}),
+        reason: normalizeReason(reason),
         latitude: location.lat,
         longitude: location.lng,
         accuracy_m: location.accuracy,
@@ -62,13 +64,15 @@ export function useOutsideCheckInOut() {
     }
   }, []);
 
-  const checkOut = useCallback(async ({ location, recordId }: OutsideCheckOutPayload) => {
+  const checkOut = useCallback(async ({ location, recordId, reason, attachment }: OutsideCheckOutPayload) => {
     if (inFlight.current) return null;
     inFlight.current = true;
     setSubmitting(true);
     setError(null);
     try {
+      const evidence = attachment ? await uploadFileToS3(attachment, 'working-outside/check-out') : null;
       const record = await checkOutOutsideWork({
+        ...(evidence && attachment ? { attachment: { name: attachment.name, url: evidence.url }, reason: normalizeReason(reason || '') } : {}),
         record_id: recordId,
         latitude: location.lat,
         longitude: location.lng,
@@ -85,7 +89,24 @@ export function useOutsideCheckInOut() {
     }
   }, []);
 
-  return { submitting, uploadProgress, error, setError, checkIn, checkOut };
+  const finishDayOutside = useCallback(async ({ location, reason, attachment, earlyReason }: {
+    location: CapturedLocation; reason: string; attachment: File; earlyReason?: string;
+  }) => {
+    if (inFlight.current) return null;
+    inFlight.current = true; setSubmitting(true); setError(null);
+    try {
+      if (location.accuracy == null || !Number.isFinite(location.accuracy)) throw new Error('Capture a GPS location with accuracy before checking out.');
+      setUploadProgress('Uploading attachment…');
+      const uploaded = await uploadFileToS3(attachment, 'working-outside/check-out');
+      setUploadProgress('Recording checkout…');
+      return await finishWorkdayOutside({ latitude: location.lat, longitude: location.lng, accuracy: location.accuracy,
+        address: location.address, reason: normalizeReason(reason), attachment: { name: attachment.name, url: uploaded.url },
+        ...(earlyReason?.trim() ? { earlyReason: normalizeReason(earlyReason) } : {}),
+      });
+    } catch (err: any) { setError(err?.message || "Couldn't check out. Please try again."); return null; }
+    finally { inFlight.current = false; setSubmitting(false); setUploadProgress(null); }
+  }, []);
+  return { submitting, uploadProgress, error, setError, checkIn, checkOut, finishDayOutside };
 }
 
 export { normalizeReason };

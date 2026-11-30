@@ -43,6 +43,7 @@ const Onboarding = lazy(() => import("@/features/recruitment-onboarding/onboardi
 const Leave = lazy(() => import("@/features/leave-holidays").then((feature) => ({ default: feature.LeavePage })));
 const PayrollModule = lazy(() => import("@/features/payroll-finance/payroll/page"));
 const Finance = lazy(() => import("@/features/payroll-finance/finance/page"));
+const AssetInventoryRoute = lazy(() => import("@/features/it-assets-tools/it/AssetInventoryRoute"));
 const ITManagement = lazy(() => import("@/features/it-assets-tools").then((feature) => ({ default: feature.ITManagementPage })));
 const Hire = lazy(() => import("@/features/recruitment-onboarding/recruitment/page"));
 const CandidateDetail = lazy(() => import("@/features/recruitment-onboarding/recruitment/CandidateDetail"));
@@ -115,7 +116,7 @@ const routes: RouteObject[] = [
       { path: "payroll-module", element: mod("payroll", <PayrollModule />) },
       { path: "finance", element: mod("finance", <Finance />) },
       { path: "it-management", element: mod(["it-management", "assets"], <ITManagement />) },
-      { path: "assets", element: mod("assets", <ITManagement />) },
+      { path: "assets", element: <Suspense fallback={fallback}><AssetInventoryRoute /></Suspense> },
       { path: "hire", element: mod("hire", <Hire />) },
       { path: "hire/candidate/:id", element: mod("hire", <CandidateDetail />) },
       { path: "hire/candidates/:id", element: mod("hire", <CandidateDetail />) },

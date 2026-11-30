@@ -1,3 +1,4 @@
+import { useStorageImage } from "@/hooks/useStorageImage";
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { api } from "@/shared/lib/apiClient";
@@ -27,7 +28,7 @@ export function useTopBar() {
   // Prefer the HR employee record (source of truth) over auth session metadata,
   // which can drift (e.g. invite flow setting display_name to a role title).
   const displayName =
-    (myEmployee && (myEmployee.display_name?.trim() || myEmployee.full_name?.trim() || formatKhmerFullName(myEmployee))) ||
+    (myEmployee && formatKhmerFullName(myEmployee)) ||
     (user?.user_metadata?.display_name as string) ||
     user?.email?.split("@")[0] ||
     "HR Admin";
@@ -35,7 +36,7 @@ export function useTopBar() {
   // Source of truth is the employee profile in the database.
   // Never fall back to stale auth user_metadata while loading or when avatar is unset,
   // which causes double-fetching or showing stale Google/invite avatars on refresh.
-  const avatarUrl = myEmployee?.avatar_url || undefined;
+  const avatarUrl = useStorageImage(myEmployee?.avatar_url);
 
   // ── Dropdown open/close state ───────────────────────────────────────────────
   const [menuOpen,    setMenuOpen]    = useState(false);

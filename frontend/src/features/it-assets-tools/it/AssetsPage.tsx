@@ -4,7 +4,7 @@ import EmployeeAssetsPage from "./EmployeeAssetsPage";
 import ITManagement from "./page";
 
 export default function AssetsPage() {
-  const { isEmployee, loading } = usePermissions();
-  if (loading) return <PageLoadingSkeleton />;
-  return isEmployee ? <EmployeeAssetsPage /> : <ITManagement />;
+    const { isEmployee, loading } = usePermissions();
+    if (loading) return <PageLoadingSkeleton />;
+    return isEmployee ? <EmployeeAssetsPage /> : <ITManagement />;
 }

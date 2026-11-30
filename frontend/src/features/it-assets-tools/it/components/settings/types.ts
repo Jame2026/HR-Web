@@ -1,6 +1,14 @@
-export type SettingsTabType = "locations" | "conditions";
+import type { ReactNode } from "react";
+
+export type CategorySettingsSection = "category" | "types" | "tagging";
+
+export type SettingsTabType = 'locations' | 'conditions' | 'purposes' | 'brands';
 
 export interface AssetInventorySettingsProps {
-  onBack: () => void;
-  canManage?: boolean;
+    initialSection?: CategorySettingsSection;
+    renderCategorySettings: (section: CategorySettingsSection) => ReactNode;
+    businessUnitSettings?: ReactNode;
+    onBack: () => void;
+    canManage?: boolean;
+    branchId?: string | null;
 }

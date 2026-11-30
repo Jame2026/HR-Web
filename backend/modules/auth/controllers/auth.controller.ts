@@ -102,7 +102,7 @@ export class AuthController extends BaseController {
 
   me = async (req: Request, res: Response, next: NextFunction) => {
     try {
-      return this.ok(res, await this.service.getCurrentUser(req.user!.id, req.user!.email));
+      return this.ok(res, await this.service.getCurrentUser(req.user!.id, req.user!.email, req.user!.employeeId));
     } catch (err) { next(err); }
   };
 

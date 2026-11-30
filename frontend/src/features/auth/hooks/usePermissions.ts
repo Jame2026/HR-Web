@@ -14,7 +14,15 @@ export function getRoleCategory(role: UserRole | null, userEmail?: string | null
   if (isBootstrapAdminEmail(userEmail) || role?.is_admin || role?.name === "Super Admin") {
     return "super_admin";
   }
+  const name = (role?.name || "").trim().toLowerCase();
   const configuredCategory = role?.category?.trim().toLowerCase().replace(/[\s-]+/g, "_");
+  if (
+    configuredCategory === "admin" &&
+    !role?.is_admin &&
+    /\b(line\s*manager|supervisor|hod)\b|\bhead\s+of\b/i.test(name)
+  ) {
+    return "line_manager";
+  }
   if (
     configuredCategory === "super_admin" ||
     configuredCategory === "admin" ||
@@ -24,9 +32,8 @@ export function getRoleCategory(role: UserRole | null, userEmail?: string | null
   ) {
     return configuredCategory;
   }
-  const name = (role?.name || "").trim().toLowerCase();
   if (/chair/i.test(name)) return "chairperson";
-  if (/line\s*manager|supervisor/i.test(name)) return "line_manager";
+  if (/line\s*manager|supervisor|head\s*of|\bhod\b/i.test(name)) return "line_manager";
   if (/employee|staff/i.test(name) && !/admin|manager/i.test(name)) return "employee";
   return "admin";
 }

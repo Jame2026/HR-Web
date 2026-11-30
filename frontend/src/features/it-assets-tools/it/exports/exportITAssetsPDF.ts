@@ -1,31 +1,34 @@
 import type { ITAsset } from "../types";
 
 export function exportITAssetsPDF(assets: ITAsset[], title = "IT Hardware & Equipment Inventory Report"): boolean {
-  const total = assets.length;
-  const activeCount = assets.filter((a) => a.status === "active").length;
-  const inventoryCount = assets.filter((a) => a.status === "inventory").length;
-  const maintenanceCount = assets.filter((a) => a.status === "maintenance").length;
-  const retiredCount = assets.filter((a) => a.status === "retired").length;
+    const total = assets.length;
+    const activeCount = assets.filter((a) => a.status === "active").length;
+    const inventoryCount = assets.filter((a) => a.status === "inventory").length;
+    const maintenanceCount = assets.filter((a) => a.status === "maintenance").length;
+    const retiredCount = assets.filter((a) => a.status === "retired").length;
 
-  const rows = assets.length > 0
-    ? assets
-        .map((a) => {
-          const empName = a.employees ? `${a.employees.last_name} ${a.employees.first_name}` : "Unassigned (In Stock)";
-          const dept = a.employees?.department || "IT Inventory";
-          const statusStr = (a.status || "active").toUpperCase();
-          const branchName = a.branches?.name || "General";
+    const rows =
+        assets.length > 0
+            ? assets
+                  .map((a) => {
+                      const empName = a.employees
+                          ? `${a.employees.last_name} ${a.employees.first_name}`
+                          : "Unassigned (In Stock)";
+                      const dept = a.employees?.department || "IT Inventory";
+                      const statusStr = (a.status || "active").toUpperCase();
+                      const branchName = a.branches?.name || "General";
 
-          const statColor =
-            a.status === "active"
-              ? "background:#d1fae5;color:#065f46"
-              : a.status === "inventory"
-              ? "background:#e0f2fe;color:#0369a1"
-              : a.status === "maintenance"
-              ? "background:#fef3c7;color:#92400e"
-              : "background:#f1f5f9;color:#475569";
+                      const statColor =
+                          a.status === "active"
+                              ? "background:#d1fae5;color:#065f46"
+                              : a.status === "inventory"
+                                ? "background:#e0f2fe;color:#0369a1"
+                                : a.status === "maintenance"
+                                  ? "background:#fef3c7;color:#92400e"
+                                  : "background:#f1f5f9;color:#475569";
 
-          return `<tr>
-            <td style="font-weight:700;color:#253C7D">${a.name}<br/><span style="font-size:10px;color:#64748b">${a.type.toUpperCase()}</span></td>
+                      return `<tr>
+            <td style="font-weight:700;color:#253C7D">${a.name}<br/><span style="font-size:10px;color:#64748b">${(a.type || "Other").toUpperCase()}</span></td>
             <td style="font-mono;font-weight:600">${a.asset_tag}</td>
             <td style="font-mono;font-size:10px">${a.serial_number || "—"}</td>
             <td>${branchName}</td>
@@ -36,11 +39,11 @@ export function exportITAssetsPDF(assets: ITAsset[], title = "IT Hardware & Equi
               </span>
             </td>
           </tr>`;
-        })
-        .join("")
-    : `<tr><td colspan="6" style="text-align:center;padding:24px;color:#64748b;">No IT asset records found.</td></tr>`;
+                  })
+                  .join("")
+            : `<tr><td colspan="6" style="text-align:center;padding:24px;color:#64748b;">No IT asset records found.</td></tr>`;
 
-  const html = `<!DOCTYPE html>
+    const html = `<!DOCTYPE html>
   <html>
   <head>
     <title>${title}</title>
@@ -83,7 +86,7 @@ export function exportITAssetsPDF(assets: ITAsset[], title = "IT Hardware & Equi
     <table>
       <thead>
         <tr>
-          <th>Asset &amp; Type</th>
+            <th>Asset Model &amp; Type</th>
           <th>Asset Tag</th>
           <th>Serial Number</th>
           <th>Branch Location</th>
@@ -101,11 +104,11 @@ export function exportITAssetsPDF(assets: ITAsset[], title = "IT Hardware & Equi
   </body>
   </html>`;
 
-  const w = window.open("", "_blank");
-  if (w) {
-    w.document.write(html);
-    w.document.close();
-    setTimeout(() => w.print(), 400);
-  }
-  return true;
+    const w = window.open("", "_blank");
+    if (w) {
+        w.document.write(html);
+        w.document.close();
+        setTimeout(() => w.print(), 400);
+    }
+    return true;
 }
