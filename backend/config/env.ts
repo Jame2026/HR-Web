@@ -95,7 +95,9 @@ export const env = {
   // S3_ENDPOINT is used for server-side operations; S3_PUBLIC_ENDPOINT is used
   // for presigning so browsers receive URLs they can actually reach (the compose
   // network name is not resolvable outside Docker). MinIO deployments can use
-  // MINIO_ENDPOINT, MINIO_BUCKET, MINIO_ACCESS_KEY, and MINIO_SECRET_KEY.
+  // MINIO_ENDPOINT, MINIO_BUCKET, MINIO_ACCESS_KEY, and MINIO_SECRET_KEY, and
+  // keep objects under two roots: MINIO_PUBLIC_PREFIX (`public`) and
+  // MINIO_PRIVATE_PREFIX (`private`).
   S3_ENDPOINT: s3Endpoint,
   S3_PUBLIC_ENDPOINT: s3PublicEndpoint,
   S3_REGION: s3Region,
@@ -105,6 +107,9 @@ export const env = {
   S3_PUBLIC_URL: withoutTrailingSlashes(s3PublicUrl),
   S3_AVATAR_PREFIX: useMinio ? `${process.env.MINIO_PUBLIC_PREFIX?.trim() || 'public'}/avatars/` : '',
   S3_ASSET_PHOTO_PREFIX: useMinio ? `${process.env.MINIO_PUBLIC_PREFIX?.trim() || 'public'}/it-assets/` : '',
+  // MinIO buckets keep two roots: `public/` for anonymous-friendly photos and
+  // `private/` for presigned-only documents and every other attachment.
+  S3_PRIVATE_PREFIX: useMinio ? `${process.env.MINIO_PRIVATE_PREFIX?.trim() || 'private'}/` : '',
   S3_UPLOAD_URL_TTL_SECONDS: Number(process.env.S3_UPLOAD_URL_TTL_SECONDS) || 300,
   S3_DOWNLOAD_URL_TTL_SECONDS: Number(process.env.S3_DOWNLOAD_URL_TTL_SECONDS) || 300,
 };

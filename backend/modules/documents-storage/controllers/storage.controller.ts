@@ -29,6 +29,9 @@ export class StorageController extends BaseController {
       if (env.S3_ASSET_PHOTO_PREFIX && isAssetPhoto) {
         await requireAssetManagement(req);
         uploadKey = `${env.S3_ASSET_PHOTO_PREFIX}${file}`;
+      } else if (env.S3_PRIVATE_PREFIX && !/^(?:public|private)\//.test(uploadKey)) {
+        // MinIO: everything that is not a public photo lives under private/.
+        uploadKey = `${env.S3_PRIVATE_PREFIX}${uploadKey}`;
       }
       const result = await this.service.createUploadUrl(uploadKey, contentType);
       return this.ok(res, result);
