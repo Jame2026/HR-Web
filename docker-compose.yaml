@@ -1,8 +1,9 @@
 services:
   app:
+    image: ${APP_IMAGE:-hrsystem:local}
     build:
       context: .
-      dockerfile: Dockerfile
+      target: runtime
       args:
         VITE_API_BASE_URL: ${VITE_API_BASE_URL:-/api/v1}
         VITE_APP_URL: ${VITE_APP_URL:-http://localhost:3002}
@@ -11,10 +12,9 @@ services:
         VITE_GOOGLE_MAPS_API_KEY: ${VITE_GOOGLE_MAPS_API_KEY:-}
         VITE_S3_PUBLIC_URL: ${VITE_S3_PUBLIC_URL:-}
         VITE_BOOTSTRAP_ADMIN_EMAILS: ${VITE_BOOTSTRAP_ADMIN_EMAILS:-}
-    image: ${APP_IMAGE:-hrsystem:local}
     restart: unless-stopped
-    env_file:
-      - .env
+    env_file: .env
+    # Override anything in .env that would break the container.
     environment:
       NODE_ENV: production
       PORT: 4000
@@ -24,6 +24,9 @@ services:
       FRONTEND_URL: ${FRONTEND_URL:-http://localhost:3002}
     ports:
       - "${HTTP_BIND_ADDRESS:-127.0.0.1}:${HTTP_PORT:-3002}:4000"
+    # Healthcheck is defined in the Dockerfile.
+
+    # Hardening
     read_only: true
     tmpfs:
       - /tmp:rw,noexec,nosuid,size=64m
@@ -31,12 +34,7 @@ services:
       - no-new-privileges:true
     cap_drop:
       - ALL
-    healthcheck:
-      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4000/health/ready').then(r => { if (!r.ok) process.exit(1) }).catch(() => process.exit(1))"]
-      interval: 30s
-      timeout: 5s
-      start_period: 20s
-      retries: 3
+
     deploy:
       resources:
         reservations:
