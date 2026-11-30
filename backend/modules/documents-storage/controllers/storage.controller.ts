@@ -4,6 +4,7 @@ import { StorageService, storageService } from '../../../shared/storage/storage.
 import { env } from '../../../config/env.js';
 import { requireAssetManagement } from '../../it-management/assets/services/it-asset-access.js';
 import { avatarOwnerFolder } from '../services/avatar-folder.js';
+import { physicalStorageKey } from '../../../utils/storage-key.js';
 
 export class StorageController extends BaseController {
   constructor(private readonly service: StorageService = storageService) {
@@ -29,9 +30,15 @@ export class StorageController extends BaseController {
       if (env.S3_ASSET_PHOTO_PREFIX && isAssetPhoto) {
         await requireAssetManagement(req);
         uploadKey = `${env.S3_ASSET_PHOTO_PREFIX}${file}`;
+<<<<<<< HEAD
       } else if (env.S3_PRIVATE_PREFIX && !/^(?:public|private)\//.test(uploadKey)) {
         // MinIO: everything that is not a public photo lives under private/.
         uploadKey = `${env.S3_PRIVATE_PREFIX}${uploadKey}`;
+=======
+      } else {
+        // Store by module: documents -> private/<module>/, images -> public/<module>/ (folders are created on first upload).
+        uploadKey = physicalStorageKey(key, { privatePrefix: env.S3_PRIVATE_PREFIX, publicPrefix: env.S3_PUBLIC_PREFIX });
+>>>>>>> 12fd3665 (feat: organize s3 storage keys by module into private and public prefixes)
       }
       const result = await this.service.createUploadUrl(uploadKey, contentType);
       return this.ok(res, result);
