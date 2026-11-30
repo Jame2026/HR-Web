@@ -133,7 +133,17 @@ export function AssetDetails({ asset, onClose, personal = false, employee, onAtt
     const managementFields = ['Vendor / Supplier', 'Asset Cost', 'Lifecycle Period', 'Purchase Date'];
     const visible = (fields: (string | null | undefined)[][]) =>
         fields.filter(([label]) => (!personal || !managementFields.includes(label || '')) && (!employee || label !== 'Assigned To'));
-    const fieldList = (fields: (string | null | undefined)[][]) => (
+    const fieldList = (fields: (string | null | undefined)[][], twoColumn = false) => twoColumn ? (
+        // Employee profile identification beside the photo: three columns (two on tablets), label above value.
+        <dl className="grid min-w-0 flex-1 grid-cols-1 gap-x-8 gap-y-3 sm:grid-cols-2 lg:grid-cols-3">
+            {visible(fields).map(([label, value]) => (
+                <div key={label} className="min-w-0 text-[13px]">
+                    <dt className="text-xs text-muted-foreground">{label && $ui(label)}</dt>
+                    <dd className="mt-0.5 min-w-0 whitespace-pre-wrap break-words font-medium text-foreground">{value || '—'}</dd>
+                </div>
+            ))}
+        </dl>
+    ) : (
         <dl className="min-w-0 flex-1 space-y-2">
             {visible(fields).map(([label, value]) => (
                 <div key={label} className="grid min-w-0 gap-x-5 gap-y-0.5 text-[13px] sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
@@ -201,8 +211,11 @@ export function AssetDetails({ asset, onClose, personal = false, employee, onAtt
         <AssetDetailPage title={`${$ui('View Details')} · ${model}`} onBack={onClose} summary={employee ? null : summary}>
             <section className="space-y-3">
                 <h2 className={sectionTitle}>{$ui('Asset Identification')}</h2>
-                {inlinePhoto}
-                {fieldList(identityFields)}
+                {/* Employee profile: photo and fields share one row; they stack on phones. */}
+                <div className="flex flex-col gap-5 sm:flex-row sm:items-start">
+                    {inlinePhoto && <div className="shrink-0 sm:w-[200px]">{inlinePhoto}</div>}
+                    {fieldList(identityFields, !!employee)}
+                </div>
             </section>
             {visible(purchaseFields).length > 0 && (
                 <section className="space-y-3 border-t border-border pt-4">

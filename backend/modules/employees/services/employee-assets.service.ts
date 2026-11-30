@@ -90,6 +90,8 @@ export async function listEmployeeAssets(
         } : {}),
         assigned_date: record.return_record.assigned_at,
         remark: record.return_record.remark,
+        // The asset may have been deleted after this return; it can no longer be edited.
+        asset_deleted: !asset || !!asset.deleted_at,
         // Only the most recent return of an asset (list is newest first) carries its current repair.
         repair_started_at:
           record.asset_id && repairStartedAt.has(record.asset_id) && !repairShown.has(record.asset_id)

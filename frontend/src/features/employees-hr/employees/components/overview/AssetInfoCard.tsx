@@ -2,7 +2,8 @@ import { AssetExportMenu } from "@/features/it-assets-tools/it/components/assets
 import { exportAssetRows } from "@/features/it-assets-tools/it/exportUtils";
 import { useAssetDetail } from "@/features/it-assets-tools/it/hooks/useAssetDetail";
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
+import { toast } from "@/components/Toast";
 import { api } from "@/shared/lib/apiClient";
 import { AssetDetails, type AssetDetailsRecord } from "@/features/it-assets-tools/it/components/assets/AssetDetails";
 import { formatAssetDate } from "@/features/it-assets-tools/it/assetDates";
@@ -13,6 +14,10 @@ import { EmployeeMovementAttachmentSection } from "./movements/EmployeeMovementA
 
 type EmployeeAssetRecord = AssetDetailsRecord & {
   management?: boolean;
+  /** Returned rows carry the asset id separately (their id is the return record). */
+  asset_id?: string | null;
+  /** True when the asset was deleted after this return (history only). */
+  asset_deleted?: boolean;
   /** Set when this returned asset is now under repair. */
   repair_started_at?: string | null;
 };
@@ -62,7 +67,30 @@ export const AssetInfoCard: React.FC<AssetInfoCardProps> = ({ employee, onCountL
     };
   }, [employee.id]);
 
+  // Reload without clearing the list, so an open detail page stays open.
+  const refreshAssets = useCallback(async () => {
+    try {
+      setDbAssets(await api.get<EmployeeAssetRecord[]>(`/employees/${encodeURIComponent(employee.id)}/assets`));
+    } catch (err) {
+      console.warn("Could not refresh employee assets:", err);
+    }
+  }, [employee.id]);
+
   const selectedAsset = dbAssets.find((asset) => asset.id === selectedId);
+  // Same upload/remove as the asset page; only for users who manage this asset, and not once it is deleted.
+  const saveAttachments = selectedAsset?.management && !selectedAsset.asset_deleted
+    ? async (attachments: NonNullable<AssetDetailsRecord["attachments"]>) => {
+        const assetId = selectedAsset.asset_id || selectedAsset.id;
+        try {
+          await api.put(`/it/assets/${encodeURIComponent(assetId)}`, { attachments });
+          await refreshAssets();
+          return true;
+        } catch (error) {
+          toast($ui("Error"), error instanceof Error ? error.message : $ui("Failed to update asset"), "error");
+          return false;
+        }
+      }
+    : undefined;
   const assignedCount = dbAssets.filter((asset) => !asset.return_record).length;
   useEffect(() => {
     onCountLoaded?.(assignedCount);
@@ -79,6 +107,7 @@ export const AssetInfoCard: React.FC<AssetInfoCardProps> = ({ employee, onCountL
         department: employee.department,
       }}
       onClose={closeDetail}
+      onAttachmentsChange={saveAttachments}
     />
   );
 
