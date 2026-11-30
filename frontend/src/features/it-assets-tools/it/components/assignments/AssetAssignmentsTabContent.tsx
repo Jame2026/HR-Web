@@ -548,10 +548,10 @@ export function AssetAssignmentsTabContent({
                                         </button>
                                     </th>
                                 ))}
-                                {['Asset Model', 'Business Unit (BU)', 'Use For', 'Serial Number', 'Asset Cost', 'Location', 'Condition'].map((label) => (
+                                {/* Related fields share a column (shown underneath) so the table fits without horizontal scrolling. */}
+                                {['Asset Model', 'Business Unit (BU)', 'Asset Cost', 'Condition'].map((label) => (
                                     <th key={label} className="whitespace-nowrap px-3 py-3 font-medium">{$ui(label)}</th>
                                 ))}
-                                <th className="whitespace-nowrap px-3 py-3 font-medium">{$ui('Item Count')}</th>
                                 <th
                                     aria-sort={sort.key === 'remark' ? (sort.asc ? 'ascending' : 'descending') : 'none'}
                                     className="px-3 py-3 font-medium"
@@ -592,7 +592,7 @@ export function AssetAssignmentsTabContent({
                                         </td>
                                     )}
                                     <td className="px-3 py-3">{index + 1}</td>
-                                    <td className="min-w-40 px-3 py-3">
+                                    <td className="px-3 py-3">
                                         <button
                                             type="button"
                                             onClick={() => openDetail(record.id)}
@@ -605,8 +605,8 @@ export function AssetAssignmentsTabContent({
                                         )}
                                     </td>
                                     <td className="whitespace-nowrap px-3 py-3">{formatRecordDate(record.date)}</td>
-                                    <td className="min-w-40 max-w-[220px] px-3 py-3">
-                                        <div className="flex min-w-0 items-center gap-2">
+                                    <td className="px-3 py-3">
+                                        <div className="flex min-w-0 items-start gap-2">
                                             {info.photo ? (
                                                 <img src={info.photo} alt="" className="size-6 shrink-0 rounded-xs border border-border object-cover" />
                                             ) : (
@@ -614,21 +614,27 @@ export function AssetAssignmentsTabContent({
                                                     <i className="ri-computer-line text-xs" />
                                                 </span>
                                             )}
-                                            <span className="truncate font-medium" title={info.model}>{info.model}</span>
+                                            <div className="min-w-0">
+                                                <p className="break-words font-medium">{info.model}</p>
+                                                <p className="mt-1 break-words text-xs text-muted-foreground">
+                                                    {[info.serialNumber, info.useFor].filter(Boolean).join(' · ') || '—'}
+                                                </p>
+                                            </div>
                                         </div>
                                     </td>
-                                    <td className="min-w-36 px-3 py-3">{info.businessUnit || '—'}</td>
-                                    <td className="px-3 py-3">{info.useFor || '—'}</td>
-                                    <td className="whitespace-nowrap px-3 py-3">{info.serialNumber || '—'}</td>
+                                    <td className="px-3 py-3">
+                                        <p className="break-words">{info.businessUnit || '—'}</p>
+                                        {info.location && (
+                                            <p className="mt-1 break-words text-xs text-muted-foreground">{info.location}</p>
+                                        )}
+                                    </td>
                                     <td className="whitespace-nowrap px-3 py-3 tabular-nums">{info.cost || '—'}</td>
-                                    <td className="px-3 py-3">{info.location || '—'}</td>
                                     <td className="whitespace-nowrap px-3 py-3">
                                         <span className="inline-flex items-center rounded-full border border-border bg-muted px-2 py-0.5 text-[11px] font-medium text-foreground">
                                             {info.condition ? $ui(info.condition) : '—'}
                                         </span>
                                     </td>
-                                    <td className="px-3 py-3">1</td>
-                                    <td className="min-w-48 max-w-lg px-3 py-3">
+                                    <td className="max-w-xs px-3 py-3">
                                         <p className="whitespace-pre-wrap break-words">{record.remark || '—'}</p>
                                     </td>
                                     <td className="px-3 py-3">
@@ -697,7 +703,7 @@ export function AssetAssignmentsTabContent({
                             {!filtered.length && (
                                 <tr>
                                     <td
-                                        colSpan={canManage ? 15 : 14}
+                                        colSpan={canManage ? 11 : 10}
                                         className="px-3 py-8 text-center text-muted-foreground"
                                     >
                                         {$ui('No records found')}

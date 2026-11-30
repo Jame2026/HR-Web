@@ -98,25 +98,27 @@ export function AssetHistoryDetail({ row, asset, onClose }: { row: AssetHistoryR
                     <i className="ri-image-line text-4xl text-muted-foreground" aria-hidden="true" />
                 )}
             </div>
-            <div className="mt-4 space-y-3 text-center">
-                <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${ACTION_TONE[row.action] || "bg-muted text-foreground border-border"}`}>
-                    {$ui(historyActionLabel(row.action))}
-                </span>
-                <div>
-                    <p className="text-xs text-muted-foreground">{$ui("Asset Model")}</p>
-                    <p className="mt-0.5 break-words text-sm font-medium">{model || "—"}</p>
+            {/* One row per field: label at the start, value at the end (same as the asset detail card). */}
+            <dl className="mt-4 divide-y divide-border text-[13px]">
+                <div className="flex items-center justify-between gap-3 pb-2">
+                    <dt className="shrink-0 text-muted-foreground">{$ui("Activity")}</dt>
+                    <dd>
+                        <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${ACTION_TONE[row.action] || "bg-muted text-foreground border-border"}`}>
+                            {$ui(historyActionLabel(row.action))}
+                        </span>
+                    </dd>
                 </div>
-                <div>
-                    <p className="text-xs text-muted-foreground">{$ui("Asset Tag ID")}</p>
-                    <p className="mt-0.5 break-words text-sm font-medium">{row.tag || "—"}</p>
-                </div>
-                {row.employee && (
-                    <div>
-                        <p className="text-xs text-muted-foreground">{$ui("Employee Name")}</p>
-                        <p className="mt-0.5 break-words text-sm font-medium">{row.employee}</p>
+                {([
+                    ["Asset Model", model],
+                    ["Asset Tag ID", row.tag],
+                    ...(row.employee ? [["Employee Name", row.employee]] : []),
+                ] as Array<[string, string]>).map(([label, value]) => (
+                    <div key={label} className="flex items-start justify-between gap-3 py-2 last:pb-0">
+                        <dt className="shrink-0 text-muted-foreground">{$ui(label)}</dt>
+                        <dd className="min-w-0 break-words text-right font-medium">{value || "—"}</dd>
                     </div>
-                )}
-            </div>
+                ))}
+            </dl>
         </aside>
     );
 
