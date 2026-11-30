@@ -48,7 +48,8 @@ export function AssetAssignmentForm({
     const [toDate, setToDate] = useState(today);
     const [never, setNever] = useState(false);
     const [assignFor, setAssignFor] = useState<NonNullable<AssetRecordInfo['assign_for']>>('Full Day');
-    const [remark, setRemark] = useState('');
+    const [remarkInput, setRemarkInput] = useState('');
+    const [remarkEdited, setRemarkEdited] = useState(false);
     const [picker, setPicker] = useState(false);
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState('');
@@ -78,6 +79,11 @@ export function AssetAssignmentForm({
     const assignment = (id: string) =>
         records.find((record) => record.kind === 'Assigned' && record.currentAsset?.id === id);
     const selectedRows = rows.filter((asset) => selectedIds.includes(asset.id));
+    // Returns start from the remarks recorded at assignment until the user types their own.
+    const assignedRemark = returning
+        ? [...new Set(selectedRows.map((asset) => assignment(asset.id)?.remark?.trim()).filter(Boolean))].join('\n')
+        : '';
+    const remark = remarkEdited || !returning ? remarkInput : assignedRemark;
     const selection = returning ? selectedIds : checkedIds;
     const allSelected = rows.length > 0 && rows.every((asset) => selection.includes(asset.id));
     const setSelection = returning ? setSelectedIds : setCheckedIds;
@@ -86,6 +92,8 @@ export function AssetAssignmentForm({
         setCheckedIds([]);
         setError('');
         setSelectedIds(returning ? assets.filter((asset) => asset.employee_id === id).map((asset) => asset.id) : []);
+        setRemarkEdited(false);
+        setRemarkInput('');
     };
     const submit = async (event: React.FormEvent) => {
         event.preventDefault();
@@ -336,7 +344,10 @@ export function AssetAssignmentForm({
                                     maxLength={2000}
                                     rows={4}
                                     value={remark}
-                                    onChange={(event) => setRemark(event.target.value)}
+                                    onChange={(event) => {
+                                        setRemarkEdited(true);
+                                        setRemarkInput(event.target.value);
+                                    }}
                                     placeholder={$ui('Remark')}
                                     className={field}
                                 />
