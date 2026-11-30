@@ -105,6 +105,9 @@ export const env = {
   S3_PUBLIC_URL: withoutTrailingSlashes(s3PublicUrl),
   S3_AVATAR_PREFIX: useMinio ? `${process.env.MINIO_PUBLIC_PREFIX?.trim() || 'public'}/avatars/` : '',
   S3_ASSET_PHOTO_PREFIX: useMinio ? `${process.env.MINIO_PUBLIC_PREFIX?.trim() || 'public'}/it-assets/` : '',
+  // MinIO layout: documents under private/<module>/, images under public/<module>/.
+  S3_PRIVATE_PREFIX: useMinio ? `${process.env.MINIO_PRIVATE_PREFIX?.trim() || 'private'}/` : '',
+  S3_PUBLIC_PREFIX: useMinio ? `${process.env.MINIO_PUBLIC_PREFIX?.trim() || 'public'}/` : '',
   S3_UPLOAD_URL_TTL_SECONDS: Number(process.env.S3_UPLOAD_URL_TTL_SECONDS) || 300,
   S3_DOWNLOAD_URL_TTL_SECONDS: Number(process.env.S3_DOWNLOAD_URL_TTL_SECONDS) || 300,
 };
