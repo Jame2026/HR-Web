@@ -137,8 +137,6 @@ export function parseAssetImport(
         const warrantyYears = text('warranty year') ? Number(text('warranty year')) : null;
         if (policy?.warranty && (warrantyYears === null || !warrantyFrom || !warrantyTo))
             report('Warranty Year, From and To are required for this category.');
-        if (policy && !policy.warranty && (warrantyYears !== null || warrantyFrom || warrantyTo))
-            report('Warranty tracking is disabled for this category.');
         if (warrantyYears !== null && (!Number.isInteger(warrantyYears) || warrantyYears < 0 || warrantyYears > 100))
             report('Warranty Year must be a whole number between 0 and 100.');
         for (const date of [warrantyFrom, warrantyTo])

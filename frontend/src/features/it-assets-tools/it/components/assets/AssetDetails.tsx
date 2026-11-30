@@ -5,7 +5,13 @@ import { useUiText } from '@/hooks/useUiText';
 import type { ITAsset } from '../../types';
 import { ASSET_STATUS_CONFIG } from '../../constants';
 import { formatAssetDate } from '../../assetDates';
+import { useRef, useState } from 'react';
+import { uploadFileToS3 } from '@/lib/s3-storage';
+import { toast } from '@/components/Toast';
+import { confirmAction } from '@/shared/components/ui/confirmation';
 import '../../asset-ui.css';
+
+type Attachment = NonNullable<ITAsset['attachments']>[number];
 
 export type AssetDetailsRecord = Pick<ITAsset, 'id' | 'name' | 'status'> &
     Partial<Omit<ITAsset, 'id' | 'name' | 'status' | 'employees'>> & {
@@ -26,21 +32,6 @@ export type AssetDetailsRecord = Pick<ITAsset, 'id' | 'name' | 'status'> &
         } | null;
     };
 
-function attachmentMeta(name: string, type?: string) {
-    const ext = name.split('.').pop()?.toLowerCase() || '';
-    if (type?.startsWith('image/') || /^(jpe?g|png|gif|webp|bmp|svg|heic)$/.test(ext))
-        return { icon: 'ri-image-line', tone: 'bg-sky-500/10 text-sky-600 dark:text-sky-400' };
-    if (type === 'application/pdf' || ext === 'pdf')
-        return { icon: 'ri-file-pdf-2-line', tone: 'bg-red-500/10 text-red-600 dark:text-red-400' };
-    if (/^(docx?|odt|rtf)$/.test(ext))
-        return { icon: 'ri-file-word-2-line', tone: 'bg-blue-500/10 text-blue-600 dark:text-blue-400' };
-    if (/^(xlsx?|csv|ods)$/.test(ext))
-        return { icon: 'ri-file-excel-2-line', tone: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400' };
-    if (/^(zip|rar|7z|tar|gz)$/.test(ext))
-        return { icon: 'ri-file-zip-line', tone: 'bg-amber-500/10 text-amber-600 dark:text-amber-400' };
-    return { icon: 'ri-file-text-line', tone: 'bg-muted text-muted-foreground' };
-}
-
 function formatFileSize(size?: number) {
     if (!size) return null;
     if (size < 1024) return `${size} B`;
@@ -48,20 +39,59 @@ function formatFileSize(size?: number) {
     return `${(size / 1024 / 1024).toFixed(1)} MB`;
 }
 
-export function AssetDetails({ asset, onClose, personal = false, employee }: {
+export function AssetDetails({ asset, onClose, personal = false, employee, onAttachmentsChange }: {
     asset: AssetDetailsRecord; onClose: () => void; personal?: boolean;
     employee?: { name: string; code?: string | null; position?: string | null; department?: string | null };
+    /** When set (asset managers), the attachment section allows uploading and removing files. */
+    onAttachmentsChange?: (attachments: Attachment[]) => Promise<boolean>;
 }) {
     const $ui = useUiText();
+    const fileInputRef = useRef<HTMLInputElement>(null);
+    const [attachmentBusy, setAttachmentBusy] = useState<'upload' | string | null>(null);
+    const [dragging, setDragging] = useState(false);
+    const attachments = asset.attachments ?? [];
+    const uploadAttachments = async (files: File[]) => {
+        if (!onAttachmentsChange || attachmentBusy) return;
+        setAttachmentBusy('upload');
+        const uploaded: Attachment[] = [];
+        const failed: string[] = [];
+        try {
+            for (const file of files) {
+                try {
+                    uploaded.push(await uploadFileToS3(file, 'assets/inventory-documents', undefined, {
+                        objectBaseName: asset.branch_model || asset.name,
+                    }));
+                } catch {
+                    failed.push(file.name);
+                }
+            }
+            if (uploaded.length && (await onAttachmentsChange([...attachments, ...uploaded])) && !failed.length)
+                toast($ui('Uploaded'), $ui('Attachments'), 'success');
+            if (failed.length) toast($ui('Failed to upload document'), failed.join(', '), 'error');
+        } finally {
+            setAttachmentBusy(null);
+        }
+    };
+    const removeAttachment = async (item: Attachment) => {
+        if (!onAttachmentsChange || attachmentBusy) return;
+        if (!(await confirmAction($ui('Remove "{{name}}"?', { name: item.name })))) return;
+        setAttachmentBusy(item.url);
+        try {
+            await onAttachmentsChange(attachments.filter((attachment) => attachment.url !== item.url));
+        } finally {
+            setAttachmentBusy(null);
+        }
+    };
     const photoUrl = useStorageImage(asset.photo_url);
     const model = asset.branch_model?.trim() || asset.name;
     const cost = asset.price == null ? null : `${asset.price_currency || 'USD'} ${Number(asset.price).toFixed(2)}`;
-    const join = (...values: (string | null | undefined)[]) => values.map((value) => value?.trim()).filter(Boolean).join(' · ');
-    // Photo card summary: paired fields share a row; cost stays hidden in the personal view.
+    // Photo card summary: one row per field, label at the start and value at the end; cost stays hidden in the personal view.
     const summaryFields = [
-        ['Asset Model · Brand', join(model, asset.brand)],
+        ['Asset Model', model],
+        ['Brand', asset.brand],
         ['Serial Number', asset.serial_number],
-        personal ? ['Use For', asset.use_for] : ['Asset Cost · Use For', join(cost, asset.use_for)],
+        ...(personal ? [] : [['Asset Cost', cost]]),
+        ['Use For', asset.use_for],
     ];
     // Sections and field order mirror the Register Asset form.
     const identityFields = [
@@ -144,13 +174,11 @@ export function AssetDetails({ asset, onClose, personal = false, employee }: {
                     <i className="ri-image-line text-4xl text-muted-foreground" aria-hidden="true" />
                 )}
             </div>
-            <dl className="mt-4 space-y-3 text-center">
+            <dl className="mt-4 divide-y divide-border text-[13px]">
                 {summaryFields.map(([label, value]) => (
-                    <div key={label}>
-                        <dt className="sr-only">
-                            {label!.split(' · ').map((part) => $ui(part)).join(' · ')}
-                        </dt>
-                        <dd className="mt-0.5 break-words text-sm font-medium">{value || '—'}</dd>
+                    <div key={label} className="flex items-start justify-between gap-3 py-2 first:pt-0 last:pb-0">
+                        <dt className="shrink-0 text-muted-foreground">{$ui(label!)}</dt>
+                        <dd className="min-w-0 break-words text-right font-medium">{value || '—'}</dd>
                     </div>
                 ))}
             </dl>
@@ -206,44 +234,111 @@ export function AssetDetails({ asset, onClose, personal = false, employee }: {
                 </section>
             )}
             {(!personal || restricted) && (
-                <section className="space-y-3 border-t border-border pt-4">
-                    <div className="flex items-center gap-2">
-                        <h2 className={sectionTitle}>{$ui('Document / Attachment')}</h2>
-                        <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
-                            {restricted ? '—' : asset.attachments?.length ?? 0}
-                        </span>
-                    </div>
-                    {restricted ? restrictedNote : !asset.attachments?.length ? (
-                        <p className="text-[13px] text-muted-foreground">{$ui('No attachments')}</p>
-                    ) : (
-                    <ul className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
-                        {asset.attachments.map((item, index) => {
-                            const meta = attachmentMeta(item.name, item.type);
-                            const ext = item.name.includes('.') ? item.name.split('.').pop()?.toUpperCase() : null;
-                            return (
-                                <li key={`${item.url}-${index}`} className="min-w-0">
-                                    <AssetAttachmentLink
-                                        href={item.url}
-                                        title={item.name}
-                                        className="group flex min-w-0 items-center gap-3 rounded-lg border border-border bg-card p-2.5 transition-colors hover:border-primary/40 hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                <section className="space-y-4 border-t border-border pt-4">
+                    <h2 className={sectionTitle}>{$ui('Attachment Info')}</h2>
+                    {restricted ? restrictedNote : (
+                        // Same layout as the employee profile Attachment Info section.
+                        <div className="grid grid-cols-1 items-start gap-4 text-[13px] sm:grid-cols-12">
+                            <span className="pt-2 font-medium text-foreground sm:col-span-2">{$ui('Attachment')}</span>
+                            <div className="space-y-4 sm:col-span-10">
+                                {onAttachmentsChange && (
+                                    <div
+                                        onDragOver={(event) => {
+                                            event.preventDefault();
+                                            setDragging(true);
+                                        }}
+                                        onDragLeave={() => setDragging(false)}
+                                        onDrop={(event) => {
+                                            event.preventDefault();
+                                            setDragging(false);
+                                            const files = Array.from(event.dataTransfer.files ?? []);
+                                            if (files.length) void uploadAttachments(files);
+                                        }}
+                                        className={`flex items-center justify-center gap-1.5 rounded border border-dashed px-4 py-2 text-center transition-colors ${
+                                            dragging ? 'border-primary bg-primary/5' : 'border-input bg-card hover:border-slate-400'
+                                        }`}
                                     >
-                                        <span className={`grid size-10 flex-none place-items-center rounded-md text-xl ${meta.tone}`} aria-hidden="true">
-                                            <i className={meta.icon} />
+                                        <input
+                                            ref={fileInputRef}
+                                            type="file"
+                                            multiple
+                                            className="hidden"
+                                            aria-label={$ui('Attachment')}
+                                            onChange={(event) => {
+                                                const files = Array.from(event.currentTarget.files ?? []);
+                                                event.currentTarget.value = '';
+                                                if (files.length) void uploadAttachments(files);
+                                            }}
+                                        />
+                                        <i
+                                            className={`text-sm text-muted-foreground ${attachmentBusy === 'upload' ? 'ri-loader-4-line animate-spin' : 'ri-upload-cloud-2-line'}`}
+                                            aria-hidden="true"
+                                        />
+                                        <span className="text-[13px] text-foreground">
+                                            {$ui('Drop file here or')}{' '}
+                                            <button
+                                                type="button"
+                                                disabled={!!attachmentBusy}
+                                                onClick={() => fileInputRef.current?.click()}
+                                                className="font-medium text-primary hover:underline disabled:opacity-50"
+                                            >
+                                                {attachmentBusy === 'upload' ? $ui('Uploading...') : $ui('Browse')}
+                                            </button>
                                         </span>
-                                        <span className="min-w-0 flex-1">
-                                            <span className="block truncate text-[13px] font-medium text-foreground group-hover:text-primary">
-                                                {item.name}
-                                            </span>
-                                            <span className="block text-[11px] text-muted-foreground">
-                                                {[ext, formatFileSize(item.size)].filter(Boolean).join(' · ') || $ui('File')}
-                                            </span>
-                                        </span>
-                                        <i className="ri-external-link-line flex-none text-base text-muted-foreground group-hover:text-primary" aria-hidden="true" />
-                                    </AssetAttachmentLink>
-                                </li>
-                            );
-                        })}
-                    </ul>
+                                    </div>
+                                )}
+                                {attachments.length > 0 ? (
+                                    <ul className="space-y-2 pt-2">
+                                        {attachments.map((item, index) => {
+                                            const ext = item.name.includes('.') ? item.name.split('.').pop()?.toUpperCase() : null;
+                                            return (
+                                                <li key={`${item.url}-${index}`} className="flex items-center gap-3 py-1">
+                                                    <span
+                                                        aria-hidden="true"
+                                                        className="flex h-7 w-6 shrink-0 items-center justify-center rounded-[2px] border border-slate-700 dark:border-input"
+                                                    >
+                                                        <span className="text-[7px] font-bold tracking-tighter text-foreground">
+                                                            {(ext || 'FILE').slice(0, 4)}
+                                                        </span>
+                                                    </span>
+                                                    <span className="min-w-0 flex-1">
+                                                        <AssetAttachmentLink
+                                                            href={item.url}
+                                                            title={item.name}
+                                                            className="mb-1 block truncate text-[13px] font-medium text-foreground hover:text-primary"
+                                                        >
+                                                            {item.name}
+                                                        </AssetAttachmentLink>
+                                                        <span className="block h-[3px] w-full rounded-full bg-[#5bb381]" />
+                                                    </span>
+                                                    <span className="ml-2 shrink-0 text-[13px] font-medium text-foreground">
+                                                        {formatFileSize(item.size) || $ui('Attachment')}
+                                                    </span>
+                                                    {onAttachmentsChange && (
+                                                        <button
+                                                            type="button"
+                                                            disabled={!!attachmentBusy}
+                                                            onClick={() => void removeAttachment(item)}
+                                                            aria-label={`${$ui('Remove attachment')} ${item.name}`}
+                                                            title={$ui('Remove attachment')}
+                                                            className="ml-1 shrink-0 cursor-pointer px-1 text-xs font-bold text-foreground hover:text-rose-600 disabled:opacity-50 dark:text-slate-300 dark:hover:text-rose-400"
+                                                        >
+                                                            {attachmentBusy === item.url ? (
+                                                                <i className="ri-loader-4-line animate-spin" aria-hidden="true" />
+                                                            ) : (
+                                                                'X'
+                                                            )}
+                                                        </button>
+                                                    )}
+                                                </li>
+                                            );
+                                        })}
+                                    </ul>
+                                ) : (
+                                    !onAttachmentsChange && <p className="pt-2 text-muted-foreground">{$ui('No attachments')}</p>
+                                )}
+                            </div>
+                        </div>
                     )}
                 </section>
             )}

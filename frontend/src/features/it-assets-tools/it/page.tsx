@@ -287,7 +287,11 @@ export default function ITManagement() {
             <div data-asset-ui="" className="flex w-full flex-col gap-2 px-4 pb-4 pt-2 sm:px-5 sm:pb-5 lg:px-6 lg:pb-6">
                 {assetNavigation}
                 <div key={detailAsset.id} className="asset-page-enter">
-                    <AssetDetails asset={detailAsset} onClose={inventoryDetail.close} />
+                    <AssetDetails
+                        asset={detailAsset}
+                        onClose={inventoryDetail.close}
+                        onAttachmentsChange={(attachments) => it.handleUpdateAssetAttachments(detailAsset.id, attachments)}
+                    />
                 </div>
             </div>
         );

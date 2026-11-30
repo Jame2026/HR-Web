@@ -12,6 +12,7 @@ import { STANDARD_ASSET_CATEGORIES, type AssetCategoryCardConfig } from "../../c
 import { api } from "@/shared/lib/apiClient";
 import { AssetPhotoCard } from "./AssetPhotoCard";
 import { assetCategoryId } from "../categories/tab/assetCategoryMembership";
+import { updateWarrantyDates, warrantyToday } from "../../warrantyDates";
 
 interface AssetFormPageProps {
     categories: AssetCategoryCardConfig[];
@@ -78,6 +79,18 @@ export const AssetFormPage = memo(function AssetFormPage({
     useEffect(() => {
         if (!assetForm.branch_id && selectedBranchId) setAssetForm((previous) => ({ ...previous, branch_id: selectedBranchId }));
     }, [assetForm.branch_id, selectedBranchId, setAssetForm]);
+
+    // New assets start with a 12-month warranty from today (To = today + 12 months - 1 day); once, so it can still be cleared.
+    const warrantyDefaulted = useRef(false);
+    useEffect(() => {
+        if (editingAsset || warrantyDefaulted.current) return;
+        warrantyDefaulted.current = true;
+        setAssetForm((previous) =>
+            previous.warranty_from || previous.warranty_to || previous.warranty_months !== ''
+                ? previous
+                : updateWarrantyDates({ ...previous, warranty_from: warrantyToday() }, 'warranty_months', '12'),
+        );
+    }, [editingAsset, setAssetForm]);
 
     const uploadPhoto = async (file: File) => {
         setUploadingPhoto(true);
