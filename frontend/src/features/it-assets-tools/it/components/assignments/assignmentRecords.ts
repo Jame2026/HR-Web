@@ -193,3 +193,28 @@ export function formatRecordDate(date: string) {
           })
         : "—";
 }
+
+/** Statuses that can receive assets: working staff, including new hires still onboarding. */
+const ASSIGNABLE_STATUSES = new Set(["active", "onboarding"]);
+export function canReceiveAssets(employee: Pick<Employee, "status">) {
+    return !employee.status || ASSIGNABLE_STATUSES.has(employee.status);
+}
+
+/** Name shown in pickers and cards: display name first (as the Leave form does), then "Last First". */
+export function employeeDisplayName(employee: Pick<Employee, "first_name" | "last_name" | "display_name">) {
+    const display = employee.display_name?.replace(/\s+/g, " ").trim();
+    return display || `${employee.last_name ?? ""} ${employee.first_name ?? ""}`.replace(/\s+/g, " ").trim();
+}
+
+/** Picker option: display name as the label; the legal name stays searchable in the sub-label. */
+export function employeePickerOption(employee: Employee, designation: string) {
+    const legal = `${employee.last_name ?? ""} ${employee.first_name ?? ""}`.replace(/\s+/g, " ").trim();
+    const label = employeeDisplayName(employee);
+    return {
+        value: employee.id,
+        label,
+        sublabel: [employee.employee_code, legal !== label ? legal : "", employee.department, designation]
+            .filter(Boolean)
+            .join(" · "),
+    };
+}

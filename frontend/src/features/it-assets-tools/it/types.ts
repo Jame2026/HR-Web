@@ -2,6 +2,8 @@ export interface Employee {
     id: string;
     first_name: string;
     last_name: string;
+    /** Preferred name (same as the Leave form shows), e.g. "Kos Koeuk". */
+    display_name?: string | null;
     department: string;
     division?: string | null;
     role?: string;
@@ -18,6 +20,11 @@ export interface Employee {
     reports_to?: string | null;
     head_of_department_id?: string | null;
     work_locations?: { name: string } | null;
+    site?: string | null;
+    branches?: { name: string } | null;
+    /** Resolved by the API for the employee card (Leave form layout). */
+    supervisor_name?: string | null;
+    head_of_department_name?: string | null;
 }
 
 export interface ITAssetAccessScope {

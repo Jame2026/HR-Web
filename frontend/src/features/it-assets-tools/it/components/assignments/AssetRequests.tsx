@@ -8,6 +8,7 @@ import { AssetRequestStatus, AssetRequestAction } from '../../assetRequestEnums'
 import { AssetRequestDetails } from './AssetRequestDetails';
 import { AssetSelect } from '@/features/it-assets-tools/it/components/shared/AssetSelect';
 import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { api } from '@/shared/lib/apiClient';
 import { useUiText } from '@/hooks/useUiText';
 import type { Branch, ITAsset, ITAssetAccessScope } from '../../types';
@@ -41,7 +42,21 @@ export function AssetRequests({
         [error, setError] = useState('');
     const [revision, setRevision] = useState(0),
         [filter, setFilter] = useState('all');
-    const [purchaseOpen, setPurchaseOpen] = useState(false);
+    // The purchase form lives in the URL (form=purchase) so refresh, Back and shared links keep it open.
+    const [params, setParams] = useSearchParams();
+    const purchaseOpen = params.get('form') === 'purchase';
+    const setPurchaseOpen = (open: boolean) =>
+        setParams(
+            (current) => {
+                const next = new URLSearchParams(current);
+                if (open) {
+                    next.set('form', 'purchase');
+                    next.delete('detail');
+                } else next.delete('form');
+                return next;
+            },
+            { replace: !open },
+        );
     const [decision, setDecision] = useState<{ row: AssetWorkflowRequest; action: AssetRequestAction } | null>(null);
     const { id: detailId, open: openDetail, close: closeDetail } = useAssetDetail("request");
     const url = management

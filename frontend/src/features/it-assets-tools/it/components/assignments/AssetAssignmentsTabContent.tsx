@@ -6,6 +6,7 @@ import { confirmAction } from '@/shared/components/ui/confirmation';
 import { useUiText } from '@/hooks/useUiText';
 import { useStorageImages } from '@/hooks/useStorageImage';
 import { useMemo, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import {
     DropdownMenu,
     DropdownMenuTrigger,
@@ -75,8 +76,49 @@ export function AssetAssignmentsTabContent({
     const [sort, setSort] = useState<{ key: SortKey; asc: boolean }>({ key: 'date', asc: false });
     const [selected, setSelected] = useState<string[]>([]);
     const { id: detailId, open: openDetail, close: closeDetail } = useAssetDetail("assignment");
-    const [editing, setEditing] = useState<AssignmentRecord | null>(null);
-    const [action, setAction] = useState<{ mode: 'assign' | 'return'; assetIds?: string[] } | null>(null);
+    // Forms live in the URL (form=assign|return|edit-record) so refresh, Back and shared links keep the page.
+    const [params, setParams] = useSearchParams();
+    const formParam = params.get('form');
+    const action =
+        formParam === 'assign' || formParam === 'return'
+            ? { mode: formParam, assetIds: params.get('assetIds')?.split(',').filter(Boolean) }
+            : null;
+    const setAction = (value: { mode: 'assign' | 'return'; assetIds?: string[] } | null) =>
+        setParams(
+            (current) => {
+                const next = new URLSearchParams(current);
+                next.delete('detail');
+                next.delete('record');
+                if (value) {
+                    next.set('form', value.mode);
+                    if (value.assetIds?.length) next.set('assetIds', value.assetIds.join(','));
+                    else next.delete('assetIds');
+                } else {
+                    next.delete('form');
+                    next.delete('assetIds');
+                }
+                return next;
+            },
+            { replace: !value },
+        );
+    const editingId = formParam === 'edit-record' ? params.get('record') : null;
+    const setEditing = (record: AssignmentRecord | null) =>
+        setParams(
+            (current) => {
+                const next = new URLSearchParams(current);
+                next.delete('detail');
+                next.delete('assetIds');
+                if (record) {
+                    next.set('form', 'edit-record');
+                    next.set('record', record.id);
+                } else {
+                    next.delete('form');
+                    next.delete('record');
+                }
+                return next;
+            },
+            { replace: !record },
+        );
     const [busy, setBusy] = useState(false);
     const pending = useRef(false);
     const query = search.trim().toLowerCase();
@@ -185,6 +227,7 @@ export function AssetAssignmentsTabContent({
             format,
         );
     const detail = records.find((record) => record.id === detailId);
+    const editing = editingId ? records.find((record) => record.id === editingId && !!record.sourceId) ?? null : null;
     if (canManage && action)
         return (
             <AssetAssignmentForm

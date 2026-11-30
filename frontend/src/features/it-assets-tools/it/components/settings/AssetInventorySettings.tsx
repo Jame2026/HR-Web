@@ -1,7 +1,7 @@
 import { AssetSettingsImport, mapNamedAssetSetting } from "../shared/AssetSettingsImport";
 import { useSearchParams } from "react-router-dom";
 import { useUiText as useAppUiText } from '@/hooks/useUiText';
-import React, { memo, useState } from 'react';
+import React, { memo, useEffect } from 'react';
 import { AssetApprovalSettings } from './AssetApprovalSettings';
 import type { AssetInventorySettingsProps, CategorySettingsSection, SettingsTabType } from './types';
 import { useInventorySettings } from './useInventorySettings';
@@ -41,8 +41,22 @@ export const AssetInventorySettings: React.FC<AssetInventorySettingsProps> = mem
     renderCategorySettings,
 }) {
     const [params, setParams] = useSearchParams();
-    const resolvedSection = initialSection ?? (businessUnitSettings ? "business-units" : branchId ? "locations" : "conditions");
-    const [section, setSection] = useState<CategorySettingsSection | SettingsTabType | "approvers" | "business-units">(resolvedSection);
+    type Section = CategorySettingsSection | SettingsTabType | "approvers" | "business-units";
+    const visibleTabs = SETTINGS_TABS.filter(([key]) =>
+        key === "business-units" ? Boolean(businessUnitSettings) : !BRANCH_SCOPED_TABS.has(key) || Boolean(branchId),
+    );
+    // The open sub-tab lives in the URL (section=…) so refresh, Back and shared links keep it.
+    const urlSection = visibleTabs.find(([key]) => key === params.get("section"))?.[0] as Section | undefined;
+    const resolvedSection = urlSection ?? initialSection ?? (businessUnitSettings ? "business-units" : branchId ? "locations" : "conditions");
+    const section: Section = resolvedSection;
+    const setSection = (key: Section) =>
+        setParams((current) => {
+            const next = new URLSearchParams(current);
+            next.set("section", key);
+            next.delete("detail");
+            next.delete("form");
+            return next;
+        });
     const $ui = useAppUiText();
     const {
         activeTab, handleTabChange, searchQuery, setSearchQuery, statusFilter, setStatusFilter,
@@ -55,6 +69,11 @@ export const AssetInventorySettings: React.FC<AssetInventorySettingsProps> = mem
             ? (resolvedSection as SettingsTabType)
             : branchId ? 'locations' : 'conditions',
     );
+    // Keep the inventory list in step when the section changes through the URL (e.g. browser Back).
+    useEffect(() => {
+        if (INVENTORY_TABS.has(section) && activeTab !== section) handleTabChange(section as SettingsTabType);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [section]);
 
     return (
         <div className="space-y-4 select-none">
@@ -72,20 +91,13 @@ export const AssetInventorySettings: React.FC<AssetInventorySettingsProps> = mem
             </div>
 
             <nav aria-label={$ui('Setting')} className="flex flex-wrap items-center gap-x-6 gap-y-2 border-b border-border text-xs font-medium">
-                {SETTINGS_TABS.filter(([key]) =>
-                    key === "business-units" ? Boolean(businessUnitSettings) : !BRANCH_SCOPED_TABS.has(key) || Boolean(branchId),
-                ).map(([key, label]) => (
+                {visibleTabs.map(([key, label]) => (
                     <button
                         key={key}
                         type="button"
                         onClick={() => {
                             if (INVENTORY_TABS.has(key) && !handleTabChange(key as SettingsTabType)) return;
                             setSection(key);
-                            if (params.has("detail")) setParams((current) => {
-                                const next = new URLSearchParams(current);
-                                next.delete("detail");
-                                return next;
-                            }, { replace: true });
                             setIsModalOpen(false);
                         }}
                         aria-current={section === key ? 'page' : undefined}
