@@ -378,10 +378,17 @@ The repository contains specialized engineering skills under `.agents/skills/` d
 
 ### Docker Containerization
 
-The project includes a hardened production `Dockerfile` and `docker-compose.yaml` setup:
+The project includes a hardened production `Dockerfile` and `docker-compose.yaml` with two containers, routed by an external nginx:
+
+| Container | Image | Host port | nginx routes |
+| --- | --- | --- | --- |
+| `Hrsystem-Frontend` | `hrsystem-frontend` | `127.0.0.1:3002` (`HTTP_PORT`) | `/` |
+| `Hrsystem-API` | `hrsystem-api` | `127.0.0.1:4000` (`API_PORT`) | `/api`, `/iclock`, `/health`, `/api-docs` |
 
 ```bash
-docker-compose up -d --build
+docker compose build api
+docker compose build frontend
+docker compose up -d
 ```
 
 #### Container Security Hardening

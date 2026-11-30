@@ -1,15 +1,14 @@
 # syntax=docker/dockerfile:1
 #
-# Stages:
-#   checks   -> lint, type-check and module smoke tests (CI: --target checks)
-#   api      -> backend only
-#   runtime  -> backend + built frontend (default, CI: --target runtime)
+# Targets:
+#   checks    lint, type-check, module smoke tests   (CI: --target checks)
+#   api       backend                                (compose: hrsystem-api)
+#   frontend  static UI server                       (compose: hrsystem-frontend)
+#   runtime   backend + UI in one image              (CI: --target runtime)
 
 ARG NODE_IMAGE=node:24.22.3-bookworm-slim
 
-# ---------------------------------------------------------------------------
-# base: Node + OpenSSL (Prisma) + resilient npm settings
-# ---------------------------------------------------------------------------
+# --- base: Node + OpenSSL (Prisma) + resilient npm --------------------------
 FROM ${NODE_IMAGE} AS base
 
 ENV NPM_CONFIG_FETCH_RETRIES=5 \
@@ -32,9 +31,7 @@ COPY package.json package-lock.json ./
 COPY frontend/package.json frontend/package.json
 COPY backend/package.json backend/package.json
 
-# ---------------------------------------------------------------------------
-# dependencies: full workspace install (dev + optional)
-# ---------------------------------------------------------------------------
+# --- dependencies: full workspace install -----------------------------------
 FROM base AS dependencies
 
 RUN --mount=type=cache,id=hrmsystem-npm,target=/root/.npm,sharing=locked \
@@ -44,9 +41,7 @@ RUN --mount=type=cache,id=hrmsystem-npm,target=/root/.npm,sharing=locked \
 COPY frontend frontend
 COPY backend backend
 
-# ---------------------------------------------------------------------------
-# checks: lint, types, module smoke tests
-# ---------------------------------------------------------------------------
+# --- checks ----------------------------------------------------------------
 FROM dependencies AS checks
 
 COPY scripts/test-modules.mjs scripts/test-modules.mjs
@@ -56,9 +51,7 @@ RUN npm run prisma:generate --workspace=backend \
     && npm run type \
     && npm run test:modules
 
-# ---------------------------------------------------------------------------
-# build: frontend bundle (-> /app/out) and backend (-> backend/dist + Prisma Client)
-# ---------------------------------------------------------------------------
+# --- build: frontend -> /app/out, backend -> backend/dist + Prisma Client ---
 FROM dependencies AS build
 
 # NOSONAR: public, domain-restricted client config baked into the bundle, not secrets.
@@ -82,9 +75,7 @@ ENV VITE_API_BASE_URL=$VITE_API_BASE_URL \
 RUN npm run build --workspace=frontend \
     && npm run build --workspace=backend
 
-# ---------------------------------------------------------------------------
-# production-dependencies: backend runtime deps only
-# ---------------------------------------------------------------------------
+# --- production-dependencies: backend runtime deps only ---------------------
 FROM base AS production-dependencies
 
 RUN --mount=type=cache,id=hrmsystem-npm,target=/root/.npm,sharing=locked \
@@ -93,14 +84,10 @@ RUN --mount=type=cache,id=hrmsystem-npm,target=/root/.npm,sharing=locked \
 
 COPY --from=build /app/node_modules/.prisma ./node_modules/.prisma
 
-# ---------------------------------------------------------------------------
-# api: hardened backend-only image (non-root, no npm)
-# ---------------------------------------------------------------------------
-FROM ${NODE_IMAGE} AS api
+# --- runner: hardened base for final images (patched, no npm, non-root) -----
+FROM ${NODE_IMAGE} AS runner
 
-ENV NODE_ENV=production \
-    PORT=4000 \
-    DISABLE_EMBEDDED_REDIS=true
+ENV NODE_ENV=production
 
 WORKDIR /app
 
@@ -111,6 +98,28 @@ RUN apt-get update \
     && rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx \
     && groupadd --system --gid 10001 appuser \
     && useradd --system --uid 10001 --gid appuser --create-home --home-dir /home/appuser appuser
+
+# --- frontend --------------------------------------------------------------
+FROM runner AS frontend
+
+ENV PORT=3000
+
+COPY docker/frontend-server.mjs ./server.mjs
+COPY --from=build /app/out ./out
+
+USER 10001
+EXPOSE 3000
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
+  CMD node -e "fetch('http://127.0.0.1:3000/healthz').then(r => { if (!r.ok) process.exit(1) }).catch(() => process.exit(1))"
+
+CMD ["node", "server.mjs"]
+
+# --- api -------------------------------------------------------------------
+FROM runner AS api
+
+ENV PORT=4000 \
+    DISABLE_EMBEDDED_REDIS=true
 
 COPY --from=production-dependencies --chown=appuser:appuser /app/node_modules ./node_modules
 COPY --from=production-dependencies --chown=appuser:appuser /app/package.json ./package.json
@@ -125,9 +134,7 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
 
 CMD ["node", "backend/dist/server.js"]
 
-# ---------------------------------------------------------------------------
-# runtime: api + static frontend served from WEB_ROOT
-# ---------------------------------------------------------------------------
+# --- runtime: api + UI in one image (used by CI) ----------------------------
 FROM api AS runtime
 
 ENV WEB_ROOT=/app/out

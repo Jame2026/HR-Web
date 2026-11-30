@@ -1,50 +1,72 @@
+# HR System: two containers, routed by an external nginx.
+#
+#   Hrsystem-Frontend  hrsystem-frontend  127.0.0.1:3002  ->  /
+#   Hrsystem-API       hrsystem-api       127.0.0.1:4000  ->  /api  /iclock  /health  /api-docs
+#
+# Build one by one, then start:
+#   docker compose build api
+#   docker compose build frontend
+#   docker compose up -d
+
+x-build: &build
+  context: .
+  args:
+    VITE_API_BASE_URL: ${VITE_API_BASE_URL:-/api/v1}
+    VITE_APP_URL: ${VITE_APP_URL:-http://localhost:3002}
+    VITE_FIREBASE_API_KEY: ${VITE_FIREBASE_API_KEY:-}
+    VITE_FIREBASE_VAPID_KEY: ${VITE_FIREBASE_VAPID_KEY:-}
+    VITE_GOOGLE_MAPS_API_KEY: ${VITE_GOOGLE_MAPS_API_KEY:-}
+    VITE_S3_PUBLIC_URL: ${VITE_S3_PUBLIC_URL:-}
+    VITE_BOOTSTRAP_ADMIN_EMAILS: ${VITE_BOOTSTRAP_ADMIN_EMAILS:-}
+
+x-hardening: &hardening
+  restart: unless-stopped
+  read_only: true
+  tmpfs:
+    - /tmp:rw,noexec,nosuid,size=64m
+  security_opt:
+    - no-new-privileges:true
+  cap_drop:
+    - ALL
+  logging:
+    driver: json-file
+    options:
+      max-size: 10m
+      max-file: "3"
+
 services:
-  app:
-    image: ${APP_IMAGE:-hrsystem:local}
+  api:
+    <<: *hardening
+    image: hrsystem-api:${IMAGE_TAG:-latest}
+    container_name: Hrsystem-API
     build:
-      context: .
-      target: runtime
-      args:
-        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-/api/v1}
-        VITE_APP_URL: ${VITE_APP_URL:-http://localhost:3002}
-        VITE_FIREBASE_API_KEY: ${VITE_FIREBASE_API_KEY:-}
-        VITE_FIREBASE_VAPID_KEY: ${VITE_FIREBASE_VAPID_KEY:-}
-        VITE_GOOGLE_MAPS_API_KEY: ${VITE_GOOGLE_MAPS_API_KEY:-}
-        VITE_S3_PUBLIC_URL: ${VITE_S3_PUBLIC_URL:-}
-        VITE_BOOTSTRAP_ADMIN_EMAILS: ${VITE_BOOTSTRAP_ADMIN_EMAILS:-}
-    restart: unless-stopped
+      <<: *build
+      target: api
     env_file: .env
     # Override anything in .env that would break the container.
     environment:
       NODE_ENV: production
       PORT: 4000
-      WEB_ROOT: /app/out
       DISABLE_EMBEDDED_REDIS: "true"
       APP_URL: ${APP_URL:-http://localhost:3002}
       FRONTEND_URL: ${FRONTEND_URL:-http://localhost:3002}
     ports:
-      - "${HTTP_BIND_ADDRESS:-127.0.0.1}:${HTTP_PORT:-3002}:4000"
-    # Healthcheck is defined in the Dockerfile.
-
-    # Hardening
-    read_only: true
-    tmpfs:
-      - /tmp:rw,noexec,nosuid,size=64m
-    security_opt:
-      - no-new-privileges:true
-    cap_drop:
-      - ALL
-
+      - "${HTTP_BIND_ADDRESS:-127.0.0.1}:${API_PORT:-4000}:4000"
     deploy:
       resources:
-        reservations:
-          cpus: "0.25"
-          memory: 256M
-        limits:
-          cpus: "1.0"
-          memory: 512M
-    logging:
-      driver: json-file
-      options:
-        max-size: 10m
-        max-file: "3"
+        reservations: { cpus: "0.25", memory: 256M }
+        limits: { cpus: "1.0", memory: 512M }
+
+  frontend:
+    <<: *hardening
+    image: hrsystem-frontend:${IMAGE_TAG:-latest}
+    container_name: Hrsystem-Frontend
+    build:
+      <<: *build
+      target: frontend
+    ports:
+      - "${HTTP_BIND_ADDRESS:-127.0.0.1}:${HTTP_PORT:-3002}:3000"
+    deploy:
+      resources:
+        reservations: { cpus: "0.1", memory: 32M }
+        limits: { cpus: "0.5", memory: 128M }
