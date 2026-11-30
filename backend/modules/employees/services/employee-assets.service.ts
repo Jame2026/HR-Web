@@ -27,7 +27,7 @@ export async function listEmployeeAssets(
       // Deleted assets are included so past returns still show the asset's recorded details.
       where: { id: { in: assetIds } },
       select: {
-        id: true, branch_id: true, employee_id: true, use_for: true, description: true,
+        id: true, branch_id: true, employee_id: true, status: true, deleted_at: true, use_for: true, description: true,
         vendor_supplier: true, lifecycle_years: true, warranty_years: true, warranty_from: true,
         warranty_to: true, purchase_date: true, price: true, price_currency: true, attachments: true,
       },
@@ -37,6 +37,18 @@ export async function listEmployeeAssets(
     }) : [],
   ]);
   const inventoryById = new Map(inventory.map((asset) => [asset.id, asset]));
+  // Repair start (latest "Maintenance" event) for returned assets that are currently under repair.
+  const repairIds = inventory.filter((asset) => asset.status === 'maintenance' && !asset.deleted_at).map((asset) => asset.id);
+  const repairEvents = repairIds.length ? await prisma.audit_logs.findMany({
+    where: { module: 'it', entity_type: 'it_asset', entity_id: { in: repairIds }, action: 'Maintenance' },
+    orderBy: { created_at: 'desc' },
+    select: { entity_id: true, created_at: true },
+  }) : [];
+  const repairStartedAt = new Map<string, string>();
+  for (const event of repairEvents)
+    if (event.entity_id && !repairStartedAt.has(event.entity_id))
+      repairStartedAt.set(event.entity_id, event.created_at.toISOString().slice(0, 10));
+  const repairShown = new Set<string>();
   const branchesById = new Map(branches.map(({ id, name }) => [id, { name }]));
 
   function managementDetails(asset: (typeof inventory)[number]) {
@@ -78,6 +90,11 @@ export async function listEmployeeAssets(
         } : {}),
         assigned_date: record.return_record.assigned_at,
         remark: record.return_record.remark,
+        // Only the most recent return of an asset (list is newest first) carries its current repair.
+        repair_started_at:
+          record.asset_id && repairStartedAt.has(record.asset_id) && !repairShown.has(record.asset_id)
+            ? (repairShown.add(record.asset_id), repairStartedAt.get(record.asset_id)!)
+            : null,
       };
     }),
   ];
