@@ -79,12 +79,11 @@ export function AssignmentRecordEditForm({ record, records, assets, employees, o
     const returnRows = assets.filter(
         (asset) => asset.employee_id === employeeId || (asset.id === record.assetId && employeeId === record.employeeId),
     );
-    // Assign: inventory in the employee's branch (+ this record's asset, which the edit would free first).
+    // Assign: unassigned inventory (+ this record's asset, which the edit would free first).
     const available = assets.filter(
         (asset) =>
-            (asset.id === record.assetId ||
-                (!asset.employee_id && asset.status === "inventory")) &&
-            (!asset.branch_id || !employee?.branch_id || asset.branch_id === employee.branch_id),
+            // Any business unit: assets may be assigned to employees of other units.
+            asset.id === record.assetId || (!asset.employee_id && asset.status === "inventory"),
     );
     const selectedAsset = assets.find((asset) => asset.id === assetId);
     const openAssignment = (id: string) =>

@@ -95,7 +95,8 @@ export class ItManagementDataService {
         orderBy: { created_at: 'desc' },
       }),
       prisma.employees.findMany({
-        where: { branch_id: branchId, deleted_at: null },
+        // Assets can be assigned across business units: users with all-unit access see every employee.
+        where: { deleted_at: null, ...(global ? {} : { branch_id: branchId }) },
         select: {
           ...employeeSummary, role: true, branch_id: true, site: true, head_of_department: true,
           branches: { select: { name: true } },

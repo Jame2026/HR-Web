@@ -76,9 +76,8 @@ export function AssetAssignmentForm({
     const employee = employeeOptions.find((item) => item.id === employeeId);
     const available = assets.filter(
         (asset) =>
-            !asset.employee_id &&
-            asset.status === 'inventory' &&
-            (!asset.branch_id || !employee?.branch_id || asset.branch_id === employee.branch_id),
+            // Any business unit: assets may be assigned to employees of other units.
+            !asset.employee_id && asset.status === 'inventory',
     );
     const rows = returning
         ? assets.filter((asset) => asset.employee_id === employeeId)

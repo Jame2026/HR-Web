@@ -157,6 +157,7 @@ export type ITTabType =
     | 'categories'
     | 'assignments'
     | 'history'
+    | 'report'
     | 'requests'
     | 'tickets'
     | 'security'

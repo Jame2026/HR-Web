@@ -19,6 +19,7 @@ import { AssetInventorySettings } from "./components/settings/AssetInventorySett
 import { AssetRequests } from "./components/assignments/AssetRequests";
 import { AssetAssignmentsTabContent } from "./components/assignments/AssetAssignmentsTabContent";
 import { AssetHistoryTabContent } from "./components/history/AssetHistoryTabContent";
+import { AssetReportTabContent } from "./components/report/AssetReportTabContent";
 import { TicketsFilterBar } from "./components/tickets/TicketsFilterBar";
 import { TicketsTabContent } from "./components/tickets/TicketsTabContent";
 import { TicketDetailDrawer } from "./components/tickets/TicketDetailDrawer";
@@ -107,6 +108,7 @@ export default function ITManagement() {
     const [slideDirection, setSlideDirection] = useState<"next" | "prev">("next");
 
     const IT_TAB_ORDER: ITTabType[] = [
+        "report",
         "categories",
         "assets",
         "assignments",
@@ -130,6 +132,7 @@ export default function ITManagement() {
         it.tab === "categories" ||
         it.tab === "assignments" ||
         it.tab === "history" ||
+        it.tab === "report" ||
         it.tab === "requests" ||
         it.tab === "settings";
 
@@ -502,6 +505,18 @@ export default function ITManagement() {
                         assets={it.assets}
                         categories={it.categories}
                         employees={it.employees}
+                    />
+                )}
+
+                {it.tab === "report" && (
+                    <AssetReportTabContent
+                        key={it.targetBranch}
+                        assets={it.assets}
+                        history={it.history}
+                        employees={it.employees}
+                        requests={inventoryRequests.rows}
+                        requestsLoading={inventoryRequests.loading}
+                        showRequests={it.canManage}
                     />
                 )}
 

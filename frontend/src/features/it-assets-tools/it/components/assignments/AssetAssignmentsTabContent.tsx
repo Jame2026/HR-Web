@@ -79,7 +79,7 @@ export function AssetAssignmentsTabContent({
     // Forms live in the URL (form=assign|return|edit-record) so refresh, Back and shared links keep the page.
     const [params, setParams] = useSearchParams();
     const formParam = params.get('form');
-    const action =
+    const action: { mode: 'assign' | 'return'; assetIds?: string[] } | null =
         formParam === 'assign' || formParam === 'return'
             ? { mode: formParam, assetIds: params.get('assetIds')?.split(',').filter(Boolean) }
             : null;

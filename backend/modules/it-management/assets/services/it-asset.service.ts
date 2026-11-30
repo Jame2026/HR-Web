@@ -280,11 +280,6 @@ export class ItAssetService {
             employees: asset.employees ?? null,
         };
     }
-    assertAssignmentBranch(assetBranchId: string | null, employeeBranchId: string | null) {
-        if (assetBranchId && assetBranchId !== employeeBranchId) {
-            throw new ForbiddenError('An asset can only be assigned to an employee in the same branch');
-        }
-    }
     private normalize(data: Input) {
         return {
             ...data,
@@ -306,10 +301,10 @@ export class ItAssetService {
             to = day(data.warranty_to);
         if (from && to && to < from) throw new ValidationError('Warranty To must be on or after Warranty From');
     }
-    private async employee(tx: Tx, id: string, branchId: string | null) {
+    // Assets may be assigned across business units; callers check access to both the asset's and the employee's unit.
+    private async employee(tx: Tx, id: string) {
         const employee = await tx.employees.findFirst({ where: { id, deleted_at: null } });
         if (!employee) throw new NotFoundError('Employee not found');
-        this.assertAssignmentBranch(branchId, employee.branch_id);
         return employee;
     }
     private async currentAssignment(tx: Tx, assetId: string, employeeId: string | null) {
@@ -456,7 +451,7 @@ export class ItAssetService {
     ) {
         const uniqueTags = [...new Set(tags)];
         return prisma.$transaction(async (tx) => {
-            const employee = await this.employee(tx, employeeId, branchId);
+            const employee = await this.employee(tx, employeeId);
             const assets = await tx.it_assets.findMany({
                 where: {
                     asset_tag: { in: uniqueTags },
@@ -493,7 +488,7 @@ export class ItAssetService {
                 if (!data.branch_id && data.employee_id)
                     data = {
                         ...data,
-                        branch_id: (await this.employee(tx, data.employee_id as string, null)).branch_id,
+                        branch_id: (await this.employee(tx, data.employee_id as string)).branch_id,
                     };
                 const quantity = Number(data.quantity ?? 1);
                 if (quantity > 1 && data.asset_tag)
@@ -549,7 +544,7 @@ export class ItAssetService {
         await validateAssetPurpose(tx, data);
         this.validateWarranty(data);
         const employeeId = data.employee_id as string | null | undefined;
-        const employee = employeeId ? await this.employee(tx, employeeId, data.branch_id as string | null) : null;
+        const employee = employeeId ? await this.employee(tx, employeeId) : null;
         const status = data.status ?? (employeeId ? 'active' : 'inventory');
         if ((employeeId && status !== 'active') || (!employeeId && status === 'active'))
             throw new ValidationError('Active assets must have an assigned employee');
@@ -643,7 +638,7 @@ export class ItAssetService {
             throw new ConflictError('Return the asset before transferring it to another branch');
         let branchId = (Object.hasOwn(data, 'branch_id') ? data.branch_id : existing.branch_id) as string | null;
         if (employeeId) {
-            const employee = await this.employee(tx, employeeId, branchId);
+            const employee = await this.employee(tx, employeeId);
             branchId ??= employee.branch_id;
         }
         const status = data.status ?? (assigning ? 'active' : returning ? 'inventory' : existing.status);

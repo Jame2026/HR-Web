@@ -62,7 +62,6 @@ export class ItAssetController {
                 const current = await itAssetService.getScope(item.asset_id);
                 if (!canAccessRecord(access, { branchId: current.branchId }) || !canAccessAssetInOrg(access.orgScope, current))
                     throw new ForbiddenError();
-                if ('assignments' in input) itAssetService.assertAssignmentBranch(current.branchId, employeeBranchId);
                 scopes.set(item.asset_id, current.branchId);
             }
             const actor = req.user?.email || req.user!.id;
@@ -107,7 +106,6 @@ export class ItAssetController {
                 !canAccessEmployeeInOrg(access.orgScope, targetEmployee)
             )
                 throw new ForbiddenError();
-            itAssetService.assertAssignmentBranch(current.branchId, targetEmployee.branch_id);
             res.json({
                 success: true,
                 data: await itAssetService.update(
@@ -189,7 +187,6 @@ export class ItAssetController {
                     !canAccessEmployeeInOrg(access.orgScope, targetEmployee)
                 )
                     throw new ForbiddenError();
-                itAssetService.assertAssignmentBranch(req.body.branch_id ?? null, targetEmployee.branch_id);
             }
             res.status(201).json({
                 success: true,
@@ -220,7 +217,6 @@ export class ItAssetController {
                     !canAccessEmployeeInOrg(access.orgScope, targetEmployee)
                 )
                     throw new ForbiddenError();
-                itAssetService.assertAssignmentBranch(nextBranchId ?? null, targetEmployee.branch_id);
             }
             res.json({
                 success: true,
