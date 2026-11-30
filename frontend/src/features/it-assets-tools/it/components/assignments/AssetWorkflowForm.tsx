@@ -1,4 +1,5 @@
 import { AssetSelect } from '@/features/it-assets-tools/it/components/shared/AssetSelect';
+import { warrantyToday } from '../../warrantyDates';
 import { SearchableSelect } from '@/components/SearchableSelect';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { api } from '@/shared/lib/apiClient';
@@ -74,7 +75,8 @@ export function AssetWorkflowForm({
 
     const [loadedBranchId, setLoadedBranchId] = useState<string | null>(null);
     const [reason, setReason] = useState(''),
-        [date, setDate] = useState('');
+        // Required (completion) date starts on today (Cambodia time); users can change or clear it.
+        [date, setDate] = useState(() => warrantyToday());
     const [requestedFor, setRequestedFor] = useState(defaultScopedTarget),
         [repairWork, setRepairWork] = useState(''),
         [repairAccessories, setRepairAccessories] = useState('');

@@ -479,7 +479,7 @@ export default function ITManagement() {
                         branches={it.branches}
                         accessScope={it.accessScope}
                         onChanged={requestChanged}
-                        onRequestRepair={openRepairForm}
+                        onRequestRepair={() => openRepairForm()}
                         showCreateActions={!!requestKind && it.canManage}
                     />
                 )}
