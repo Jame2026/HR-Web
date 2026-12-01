@@ -1,6 +1,6 @@
 import { AssetExportMenu } from "../assets/AssetExportMenu";
 import { exportAssetRows } from "../../exportUtils";
-import { AssetSearchClear } from "../shared/AssetSearchClear";
+import { AssetSearchInput } from "../shared/AssetSearchInput";
 import { AssetSelect } from "../shared/AssetSelect";
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { Checkbox } from "@/shared/components/ui/checkbox";
@@ -67,22 +67,7 @@ export const InventorySettingsTable = memo(function InventorySettingsTable({
                             <option value="Inactive">{$ui("Inactive")}</option>
                         </AssetSelect>
                     </div>
-                    <div className="asset-search">
-                        <input
-                            type="text"
-                            value={searchQuery}
-                            onChange={(event) => onSearchChange(event.target.value)}
-                            placeholder={$ui("Search...")}
-                            aria-label={$ui("Search")}
-                            className="asset-search-input"
-                        />
-                        {searchQuery && (
-                            <AssetSearchClear onClear={() => onSearchChange("")} className="asset-search-clear" />
-                        )}
-                        <span aria-hidden="true" className="asset-search-submit">
-                            <i className="ri-search-line" />
-                        </span>
-                    </div>
+                    <AssetSearchInput value={searchQuery} onValueChange={onSearchChange} aria-label={$ui("Search")} />
                 </div>
 
                 <div className="asset-directory-tools flex flex-wrap items-center gap-2">

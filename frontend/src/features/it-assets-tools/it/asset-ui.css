@@ -10,13 +10,13 @@
 }
 /* Data-entry fields inside forms use Tailwind's plain rounded corners (4px). */
 :is([data-asset-ui], [data-asset-editor], [data-asset-detail], [data-asset-dialog], [data-asset-popup])
-    :is(form, .asset-settings-form)
+    :is(form:not([role="search"]), .asset-settings-form)
     :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), select, textarea, .asset-select-trigger, button[aria-haspopup="listbox"], button[role="combobox"]) {
     border-radius: 0.25rem !important;
 }
 /* Search inputs inside a form's employee/asset picker keep rounded-lg. */
 :is([data-asset-ui], [data-asset-editor], [data-asset-detail], [data-asset-dialog], [data-asset-popup])
-    :is(form, .asset-settings-form) .relative:has(> .ri-search-line) > input:not([type="checkbox"]):not([type="radio"]):not([type="file"]) {
+    :is(form, .asset-settings-form) :is(.relative:has(> .ri-search-line), [data-asset-search]) > input:not([type="checkbox"]):not([type="radio"]):not([type="file"]) {
     border-radius: var(--radius) !important;
 }
 /* Attached search actions stay flush within their rounded parent. */

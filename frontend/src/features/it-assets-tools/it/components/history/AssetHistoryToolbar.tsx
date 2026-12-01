@@ -1,3 +1,4 @@
+import { AssetSearchInput } from '../shared/AssetSearchInput';
 import { AssetBulkActionMenu } from "../assets/AssetBulkActionMenu";
 import { AssetExportMenu } from "../assets/AssetExportMenu";
 import type { AssetExportFormat } from "../../exportUtils";
@@ -58,7 +59,7 @@ export function AssetHistoryToolbar({
     const active = [filters.action, filters.category, filters.condition, filters.site].some((value) => value !== 'all');
     return (
         <div className="flex flex-wrap items-center justify-between gap-3">
-            <form
+            <form role="search"
                 onSubmit={(event) => {
                     event.preventDefault();
                     onSearch();
@@ -80,39 +81,8 @@ export function AssetHistoryToolbar({
                         </option>
                     ))}
                 </AssetSelect>
-                <div className="flex w-full min-w-0 flex-1 items-center overflow-hidden rounded-lg border border-input bg-white focus-within:border-primary">
-                    <label htmlFor="history-search" className="sr-only">
-                        {$ui('Search history')}
-                    </label>
-                    <input
-                        id="history-search"
-                        value={searchInput}
-                        onChange={(event) => onSearchInput(event.target.value)}
-                        placeholder={$ui('Search...')}
-                        className="min-h-10 min-w-0 flex-1 bg-white px-3 text-sm focus:outline-none"
-                    />
-                    <button
-                        type="submit"
-                        aria-label={$ui('Search history')}
-                        className="flex min-h-10 w-11 shrink-0 items-center justify-center bg-primary text-primary-foreground hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
-                    >
-                        <i className="ri-search-line" aria-hidden="true" />
-                    </button>
-                </div>
-                {searchInput && (
-                    <button
-                        type="button"
-                        aria-label={$ui('Clear search')}
-                        onClick={() => {
-                            onSearchInput('');
-                            document.getElementById('history-search')?.focus();
-                        }}
-                        className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-lg border border-primary bg-primary px-3 text-sm text-primary-foreground hover:bg-primary/90"
-                    >
-                        <i className="ri-close-line" aria-hidden="true" />
-                        {$ui('Clear')}
-                    </button>
-                )}
+                <AssetSearchInput id="history-search" value={searchInput} onValueChange={onSearchInput}
+                    aria-label={$ui('Search history')} />
             </form>
             <div className="flex flex-wrap items-center gap-2">
                 {canExport && <AssetBulkActionMenu selectedAssetIds={selectedIds}

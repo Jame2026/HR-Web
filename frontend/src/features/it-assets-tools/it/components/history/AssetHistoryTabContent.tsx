@@ -109,7 +109,7 @@ export function AssetHistoryTabContent({ history, assets, categories, employees 
                     searchInput={searchInput}
                     onSearchInput={(value) => {
                         setSearchInput(value);
-                        if (!value) setSearch("");
+                        setSearch(value);
                     }}
                     onSearch={() => setSearch(searchInput)}
                     filters={filters}

@@ -3,7 +3,7 @@ import { AssetExportMenu } from "../../assets/AssetExportMenu";
 import { exportAssetRows } from "../../../exportUtils";
 import { useAssetDetail } from "../../../hooks/useAssetDetail";
 import { AssetDetailPage } from "../../shared/AssetDetailPage";
-import { AssetSearchClear } from '@/features/it-assets-tools/it/components/shared/AssetSearchClear';
+import { AssetSearchInput } from '@/features/it-assets-tools/it/components/shared/AssetSearchInput';
 import { AssetSelect } from '@/features/it-assets-tools/it/components/shared/AssetSelect';
 import { Checkbox } from '@/shared/components/ui/checkbox';
 import { confirmAction } from '@/shared/components/ui/confirmation';
@@ -142,29 +142,7 @@ export function CategoryTypesSettings({
                                 <option value="Inactive">{$ui('Inactive')}</option>
                             </AssetSelect>
                         </div>
-                        <div className="asset-search">
-                            <label htmlFor="category-type-search" className="sr-only">
-                                {$ui('Search category types')}
-                            </label>
-                            <input
-                                id="category-type-search"
-                                value={search}
-                                onChange={(event) => setSearch(event.target.value)}
-                                placeholder={$ui('Search...')}
-                                className="asset-search-input"
-                            />
-                            {search && (
-                                <AssetSearchClear
-                                    onClear={() => {
-                                        setSearch('');
-                                    }}
-                                    className="asset-search-clear"
-                                />
-                            )}
-                            <span aria-hidden="true" className="asset-search-submit">
-                                <i className="ri-search-line" />
-                            </span>
-                        </div>
+                        <AssetSearchInput id="category-type-search" value={search} onValueChange={setSearch} aria-label={$ui('Search category types')} />
                     </div>
                     <div className="asset-directory-tools flex flex-wrap items-center gap-2">
                         {canManage && selected.length > 0 && (

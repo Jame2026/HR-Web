@@ -1,4 +1,4 @@
-import { AssetSearchClear } from '@/features/it-assets-tools/it/components/shared/AssetSearchClear';
+import { AssetSearchInput } from '@/features/it-assets-tools/it/components/shared/AssetSearchInput';
 import { AssetSelect } from '@/features/it-assets-tools/it/components/shared/AssetSelect';
 import { useUiText as useAppUiText } from '@/hooks/useUiText';
 import { memo, type ReactNode } from 'react';
@@ -41,22 +41,7 @@ export const AssetCategoryFilterBar = memo(function AssetCategoryFilterBar({
                 </div>
 
                 {/* Search */}
-                <div className="asset-search">
-                    <input
-                        type="text"
-                        value={searchQuery}
-                        onChange={(e) => setSearchQuery(e.target.value)}
-                        placeholder={$ui('Search...')}
-                        aria-label={$ui('Search')}
-                        className="asset-search-input"
-                    />
-                    {searchQuery && (
-                        <AssetSearchClear onClear={() => setSearchQuery('')} className="asset-search-clear" />
-                    )}
-                    <span aria-hidden="true" className="asset-search-submit">
-                        <i className="ri-search-line" />
-                    </span>
-                </div>
+                <AssetSearchInput value={searchQuery} onValueChange={setSearchQuery} aria-label={$ui('Search')} />
             </div>
 
             <div className="flex flex-wrap items-center gap-2">

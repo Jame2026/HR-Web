@@ -55,36 +55,37 @@ export const AssetsFilterBar = memo(function AssetsFilterBar({
                     onSubmit={handleSearchSubmit}
                     role="search"
                     aria-label={$ui('Search assets')}
-                    className="asset-search"
+                    className="relative w-full sm:max-w-sm"
                 >
                     <input
                         type="text"
                         value={searchInput}
                         onChange={(e) => {
                             setSearchInput(e.target.value);
-                            if (!e.target.value) setAssetSearch('');
+                            setAssetSearch(e.target.value);
                         }}
-                        placeholder={$ui('Search assets...')}
+                        placeholder={$ui('Search...')}
                         aria-label={$ui('Search assets')}
-                        className="asset-search-input"
+                        className="h-10 w-full !rounded-lg border border-input bg-muted/40 px-3 pr-20 text-sm focus:border-primary focus:outline-none"
                     />
-                    {searchInput && (
+                    {searchInput ? (
                         <AssetSearchClear
                             onClear={() => {
                                 setSearchInput('');
                                 setAssetSearch('');
                             }}
-                            className="asset-search-clear"
+                            className="absolute right-1 top-1/2 -translate-y-1/2"
                         />
-                    )}
+                    ) : (
                     <button
                         type="submit"
-                        className="asset-search-submit"
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground"
                         aria-label={$ui('Search')}
                         title={$ui('Search')}
                     >
                         <i className="ri-search-line" aria-hidden="true" />
                     </button>
+                    )}
                 </form>
 
                 {/* Right Toolbar Action Buttons */}

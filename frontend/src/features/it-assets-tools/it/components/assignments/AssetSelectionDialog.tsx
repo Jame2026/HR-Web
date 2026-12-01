@@ -1,5 +1,5 @@
 import { Popover, PopoverContent, PopoverTrigger } from '@/shared/components/ui/popover';
-import { AssetSearchClear } from '@/features/it-assets-tools/it/components/shared/AssetSearchClear';
+import { AssetSearchInput } from '@/features/it-assets-tools/it/components/shared/AssetSearchInput';
 import { AssetSelect } from '@/features/it-assets-tools/it/components/shared/AssetSelect';
 import { useState } from 'react';
 import { useUiText } from '@/hooks/useUiText';
@@ -58,31 +58,7 @@ export function AssetSelectionDialog({
                 </div>
                 <div className="space-y-3 border-b border-border p-4">
                     <div className="flex items-center justify-between gap-3">
-                        <div className="asset-picker-search">
-                            <label className="sr-only" htmlFor="asset-picker-search">
-                                {$ui('Search assets')}
-                            </label>
-                            <input
-                                autoFocus
-                                id="asset-picker-search"
-                                placeholder={$ui('Search assets...')}
-                                value={search}
-                                onChange={(event) => setSearch(event.target.value)}
-                                className="asset-picker-search-input"
-                            />
-                            {search ? (
-                                <AssetSearchClear
-                                    onClear={() => {
-                                        setSearch('');
-                                    }}
-                                    className="asset-picker-search-clear"
-                                />
-                            ) : (
-                                <span className="asset-picker-search-icon" aria-hidden="true">
-                                    <i className="ri-search-line" />
-                                </span>
-                            )}
-                        </div>
+                        <AssetSearchInput autoFocus id="asset-picker-search" value={search} onValueChange={setSearch} aria-label={$ui('Search assets')} />
                         <Popover open={showFilters} onOpenChange={setShowFilters}>
                             <PopoverTrigger asChild>
                                 <button
