@@ -70,7 +70,6 @@ pipeline {
                         env.SOURCE_SHA = sh(script: 'git rev-parse HEAD', returnStdout: true).trim()
                         env.IMAGE_TAG = env.SOURCE_SHA.substring(env.SOURCE_SHA.length() - 5)
                         env.APP_IMAGE = "${env.HARBOR_REGISTRY}/${params.HARBOR_PROJECT}/hrmsystem:${env.IMAGE_TAG}"
-                        env.MIGRATE_IMAGE = "${env.HARBOR_REGISTRY}/${params.HARBOR_PROJECT}/hrmsystem-migrate:${env.IMAGE_TAG}"
                         currentBuild.description = "${env.GIT_BRANCH} @ ${env.IMAGE_TAG}"
                     }
                 }
@@ -189,9 +188,6 @@ sh scripts/ci/send-telegram-reports.sh \
                     sh '''#!/bin/sh
 set -eu
 docker build --pull --target runtime --tag "$APP_IMAGE" \
-  --label "org.opencontainers.image.revision=$SOURCE_SHA" \
-  --label "org.opencontainers.image.source=$REPO_URL" .
-docker build --pull --target migrate --tag "$MIGRATE_IMAGE" \
   --label "org.opencontainers.image.revision=$SOURCE_SHA" \
   --label "org.opencontainers.image.source=$REPO_URL" .
 '''
@@ -326,7 +322,6 @@ export DOCKER_CONFIG
 trap 'rm -rf "$DOCKER_CONFIG"' EXIT
 printf '%s' "$HARBOR_PASS" | docker login "$HARBOR_REGISTRY" --username "$HARBOR_USER" --password-stdin
 docker push "$APP_IMAGE"
-docker push "$MIGRATE_IMAGE"
 '''
                 }
             }
@@ -422,7 +417,7 @@ curl --config "$request_config"
         }
         cleanup {
             sh '''#!/bin/sh
-docker image rm -f "${APP_IMAGE:-none}" "${MIGRATE_IMAGE:-none}" "hrmsystem-checks:${IMAGE_TAG:-none}" >/dev/null 2>&1 || true
+docker image rm -f "${APP_IMAGE:-none}" "hrmsystem-checks:${IMAGE_TAG:-none}" >/dev/null 2>&1 || true
 '''
             deleteDir()
         }

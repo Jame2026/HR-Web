@@ -5,7 +5,6 @@
 #   api       backend                                (compose: hrsystem-api)
 #   frontend  static UI server                       (compose: hrsystem-frontend)
 #   runtime   backend + UI in one image              (CI: --target runtime)
-#   migrate   Prisma CLI + schema, applies pending migrations before the api starts
 
 ARG NODE_IMAGE=node:24.22.3-bookworm-slim
 
@@ -140,15 +139,3 @@ FROM api AS runtime
 ENV WEB_ROOT=/app/out
 
 COPY --from=build --chown=appuser:appuser /app/out ./out
-
-# --- migrate: applies pending Prisma migrations -----------------------------
-# The api image drops npm and devDependencies, so the Prisma CLI is not available
-# there. This image keeps them and is run once per deploy, before the api starts,
-# against the same DATABASE_URL/DIRECT_URL. Without it a deploy can ship code whose
-# queries reference columns the database does not have (seen in production:
-# employee_movements.application_status, it_assets.brand/branch_model/specs).
-FROM dependencies AS migrate
-
-WORKDIR /app/backend
-
-CMD ["npx", "prisma", "migrate", "deploy"]
