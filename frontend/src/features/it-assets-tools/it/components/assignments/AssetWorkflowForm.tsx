@@ -1,4 +1,5 @@
 import { AssetSelect } from '@/features/it-assets-tools/it/components/shared/AssetSelect';
+import { DatePickerDMY } from '@/components/common/DatePickerDMY';
 import { warrantyToday } from '../../warrantyDates';
 import { SearchableSelect } from '@/components/SearchableSelect';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -376,11 +377,12 @@ export function AssetWorkflowForm({
                             <span>
                                 {$ui(kind === 'repair' ? 'Required Completion Date' : 'Required Date')}
                             </span>
-                            <input
-                                type="date"
+                            <DatePickerDMY
                                 value={date}
-                                onChange={(event) => setDate(event.target.value)}
-                                className={field}
+                                onChange={setDate}
+                                placeholder="DD/MM/YYYY"
+                                prefillTodayOnFocus={false}
+                                className={`${field} pr-9`}
                             />
                         </label>
                     </div>

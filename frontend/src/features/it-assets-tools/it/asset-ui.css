@@ -16,16 +16,16 @@
 }
 /* Search inputs inside a form's employee/asset picker keep rounded-lg. */
 :is([data-asset-ui], [data-asset-editor], [data-asset-detail], [data-asset-dialog], [data-asset-popup])
-    :is(form, .asset-settings-form) .relative:has(> .ri-search-line) > input {
+    :is(form, .asset-settings-form) .relative:has(> .ri-search-line) > input:not([type="checkbox"]):not([type="radio"]):not([type="file"]) {
     border-radius: var(--radius) !important;
 }
 /* Attached search actions stay flush within their rounded parent. */
 :is([data-asset-ui], [data-asset-dialog], [data-asset-popup])
-    :is(.asset-search, .asset-picker-search) :is(input, button) {
+    :is(.asset-search, .asset-picker-search) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), button) {
     border-radius: 0 !important;
 }
 :is([data-asset-ui], [data-asset-editor], [data-asset-detail], [data-asset-dialog], [data-asset-popup])
-    :is(form, .asset-settings-form) :is(.asset-search, .asset-picker-search) :is(input, button) {
+    :is(form, .asset-settings-form) :is(.asset-search, .asset-picker-search) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), button) {
     border-radius: 0 !important;
 }
 :is([data-asset-dialog], [data-asset-editor]) .request-attachments {
