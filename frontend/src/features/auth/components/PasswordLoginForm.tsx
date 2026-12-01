@@ -54,7 +54,7 @@ export const PasswordLoginForm = memo(function PasswordLoginForm({
             required
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className="h-12 w-full rounded-md border border-[#cbd5e1] bg-[#fbfdff] pl-11 pr-4 text-sm text-slate-800 outline-none transition-all placeholder:text-slate-400 focus:border-[#2474e5] focus:bg-white focus:ring-2 focus:ring-blue-100"
+            className="h-12 w-full rounded-md border border-[#cbd5e1] bg-[#fbfdff] pl-11 pr-4 text-sm text-slate-800 outline-none transition-all placeholder:text-slate-400 focus:border-[#2474e5] focus:bg-white focus:ring-2 focus:ring-blue-100 dark:focus:ring-primary/30"
             placeholder={$ui("Enter your email or phone number")}
             autoComplete="username"
           />
@@ -64,7 +64,7 @@ export const PasswordLoginForm = memo(function PasswordLoginForm({
       <div>
         <div className="mb-2 flex items-center justify-between gap-4">
           <label htmlFor="login-password" className="block text-[13px] font-semibold text-slate-800">{$ui("Password")}</label>
-          <Link to="/forgot-password" className="text-xs font-medium text-[#2161d1] hover:underline">{$ui("Forgot password?")}</Link>
+          <Link to="/forgot-password" className="text-xs font-medium text-[#2161d1] hover:underline dark:text-primary">{$ui("Forgot password?")}</Link>
         </div>
         <div className="relative">
           <i aria-hidden="true" className="ri-lock-line pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-lg text-slate-500" />
@@ -74,14 +74,14 @@ export const PasswordLoginForm = memo(function PasswordLoginForm({
             required
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            className="h-12 w-full rounded-md border border-[#cbd5e1] bg-[#fbfdff] pl-11 pr-12 text-sm text-slate-800 outline-none transition-all placeholder:text-slate-400 focus:border-[#2474e5] focus:bg-white focus:ring-2 focus:ring-blue-100"
+            className="h-12 w-full rounded-md border border-[#cbd5e1] bg-[#fbfdff] pl-11 pr-12 text-sm text-slate-800 outline-none transition-all placeholder:text-slate-400 focus:border-[#2474e5] focus:bg-white focus:ring-2 focus:ring-blue-100 dark:focus:ring-primary/30"
             placeholder={$ui("Enter your password")}
             autoComplete="current-password"
           />
           <button
             type="button"
             onClick={() => setShowPassword((v) => !v)}
-            className="absolute right-1.5 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-md text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2474e5]"
+            className="absolute right-1.5 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-md text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-800 focus-visible:outline-none dark:hover:bg-accent dark:hover:text-foreground focus-visible:ring-2 focus-visible:ring-[#2474e5]"
             aria-label={showPassword ? $ui("Hide password") : $ui("Show password")}
           >
             <i className={showPassword ? "ri-eye-off-line text-lg" : "ri-eye-line text-lg"} />
@@ -110,7 +110,7 @@ export const PasswordLoginForm = memo(function PasswordLoginForm({
         type="submit"
         disabled={loading || isLocked}
         className={isLocked
-          ? "border-slate-300 bg-slate-300 text-slate-500 shadow-none hover:bg-slate-300"
+          ? "border-slate-300 bg-slate-300 text-slate-500 shadow-none hover:bg-slate-300 dark:border-border dark:bg-muted dark:text-muted-foreground dark:hover:bg-muted"
           : undefined}
       >
         {isLocked ? (

@@ -16,6 +16,7 @@ import { terminalRoutes } from './terminal.routes.js';
 import { timeRequestRoutes } from './time-requests.routes.js';
 import { cacheService } from '../../../services/cache.service.js';
 import { attendanceNotificationController } from '../controllers/attendance-notification.controller.js';
+import { telegramReminderController } from '../controllers/telegram-reminder.controller.js';
 import { autoCheckoutService } from '../services/auto-checkout.service.js';
 
 const router = Router();
@@ -72,6 +73,8 @@ router.post('/outside-check-out', validateBody(OutsideCheckOutSchema), async (re
   } catch (error) { next(error); }
 });
 router.post('/notifications/event', attendanceNotificationController.notify);
+router.get('/telegram-reminders', telegramReminderController.overview);
+router.post('/telegram-reminders/send', telegramReminderController.send);
 /** The caller's site or branch (geofence, hours, grace) and default work location, for the check-in screen. */
 router.get('/my-site', async (req, res, next) => {
   try {

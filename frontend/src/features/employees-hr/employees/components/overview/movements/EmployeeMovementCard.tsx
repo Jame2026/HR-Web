@@ -162,9 +162,9 @@ export const EmployeeMovementCard = memo(function EmployeeMovementCard({
         </span>
         {isCurrent ? (
           <span className="px-2 py-0.5 text-[10px] font-normal text-white bg-[#00a884] rounded shadow-2xs">{$ui("Current")}</span>
-        ) : (
+        ) : applicationLabel ? (
           <span className="px-2 py-0.5 text-[10px] font-normal text-muted-foreground bg-muted rounded shadow-2xs">{$ui(applicationLabel)}</span>
-        )}
+        ) : null}
       </div>
 
       {isJoin && Object.keys(values).length === 0 ? (

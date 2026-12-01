@@ -1,9 +1,15 @@
 import { prisma } from '../../../config/database.js';
 import { env } from '../../../config/env.js';
 import { logger } from '../../../config/logger.js';
+import { resolveTelegramBotToken } from '../../notifications/telegram/services/telegram-bot.service.js';
 
 const TIME_ZONE = 'Asia/Phnom_Penh';
 const INTERVAL_MINUTES = 5;
+export const REMINDERS_ENABLED_KEY = 'telegram_attendance_reminders_enabled';
+export type ReminderType = 'check_in' | 'check_out';
+type ReminderEmployee = { first_name: string; last_name: string; telegram_chat_id: string | null };
+/** Limits a manual send to one employee and/or one branch. */
+export type ReminderScope = { employeeId?: string; branchId?: string };
 const html = (value: string) => value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 
 function localNow(date = new Date()) {
@@ -36,9 +42,9 @@ type Schedule = {
   start: number; end: number; grace: number; overnight: boolean; checkInRequired: boolean; checkOutRequired: boolean;
 };
 
-async function loadBaseData(dateValues: Date[]) {
+async function loadBaseData(dateValues: Date[], scope: ReminderScope = {}) {
   const [employees, shifts, settings] = await Promise.all([
-    prisma.employees.findMany({ where: { deleted_at: null, status: { in: ['active', 'onboarding'] }, OR: [{ telegram_chat_id: { not: null } }, { telegram_username: { not: null } }] }, select: { id: true, first_name: true, last_name: true, telegram_chat_id: true, branch_id: true, default_work_location_id: true } }),
+    prisma.employees.findMany({ where: { deleted_at: null, status: { in: ['active', 'onboarding'] }, OR: [{ telegram_chat_id: { not: null } }, { telegram_username: { not: null } }], ...(scope.employeeId ? { id: scope.employeeId } : {}), ...(scope.branchId ? { branch_id: scope.branchId } : {}) }, select: { id: true, first_name: true, last_name: true, telegram_chat_id: true, branch_id: true, default_work_location_id: true } }),
     prisma.shifts.findMany({ where: { shift_date: { in: dateValues }, deleted_at: null }, select: { id: true, name: true, shift_date: true, start_time: true, end_time: true, late_grace_minutes: true, early_leave_grace_minutes: true, is_overnight: true, must_mark_check_in: true, must_mark_check_out: true } }),
     prisma.system_settings.findMany({ where: { key: { in: ['working_days', 'work_start_time', 'work_end_time', 'saturday_start_time', 'saturday_end_time', 'late_grace_minutes'] } }, select: { key: true, value: true } }),
   ]);
@@ -115,9 +121,32 @@ function defaultSchedules(base: BaseData, details: DetailData, assigned: Set<str
   return schedules;
 }
 
+type LoadedDay = { schedules: Schedule[]; base: BaseData; details: DetailData; now: ReturnType<typeof localNow> };
+export type ManualReminderResult = { employeeId: string; name: string; status: 'sent' | 'failed' | 'not_linked' | 'already_sent'; error?: string };
+
+const personName = (employee: ReminderEmployee) => `${employee.first_name} ${employee.last_name}`.trim();
+const minuteKey = (date: string, minute: number) => `${date}T${String(Math.floor(minute / 60)).padStart(2, '0')}:${String(minute % 60).padStart(2, '0')}`;
+const checkInDue = (sched: Schedule) => ordinal(sched.date) * 1440 + sched.start + sched.grace;
+const checkOutDue = (sched: Schedule) => ordinal(sched.date) * 1440 + sched.end + (sched.overnight && sched.end <= sched.start ? 1440 : 0) + sched.grace;
+
+function reminderText(sched: Schedule, employee: ReminderEmployee, type: ReminderType, heading: string) {
+  const site = html(sched.name || 'your scheduled work location');
+  const person = html(personName(employee) || 'there');
+  return type === 'check_in'
+    ? `🔔 <b>${heading}: Check-In Pending</b>\n\nHi ${person},\n\nOur attendance system has detected that you haven't checked in for your scheduled shift at <b>${site}</b>, starting at <b>${hhmm(sched.start)}</b>.\n\nPlease complete your check-in as soon as possible to keep your attendance record accurate.\n\nIf you've already checked in, please disregard this reminder.\n\nThank you!\n<b>HR Attendance Bot</b> 🔔`
+    : `🔔 <b>${heading}: Check-Out Pending</b>\n\nHi ${person},\n\nOur attendance system has detected that you haven't checked out for your scheduled shift at <b>${site}</b>, ending at <b>${hhmm(sched.end)}</b>.\n\nPlease complete your check-out to ensure your attendance is recorded correctly.\n\nIf you've already checked out, please disregard this reminder.\n\nThank you!\n<b>HR Attendance Bot</b> 🔔`;
+}
+
+/** The reminder switch; when it was never set, it follows the global Telegram alerts switch as before. */
+export async function attendanceRemindersEnabled() {
+  const rows = await prisma.system_settings.findMany({ where: { key: { in: [REMINDERS_ENABLED_KEY, 'telegram_notify_enabled'] } }, select: { key: true, value: true } });
+  const value = (key: string) => rows.find((row) => row.key === key)?.value;
+  return (value(REMINDERS_ENABLED_KEY) ?? value('telegram_notify_enabled')) === 'true';
+}
+
 export class TelegramAttendanceReminderService {
   async sendMessage(chatId: string, text: string, link: string) {
-    const token = env.TELEGRAM_BOT_TOKEN || (await prisma.system_settings.findUnique({ where: { key: 'telegram_bot_token' }, select: { value: true } }))?.value?.trim();
+    const token = await resolveTelegramBotToken();
     if (!token) throw new Error('Telegram bot token is not configured');
     const response = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(8000),
@@ -128,65 +157,113 @@ export class TelegramAttendanceReminderService {
     if (!response.ok || !result?.ok) throw new Error(result?.description || `Telegram API returned ${response.status}`);
   }
 
-  private async reminder(sched: Schedule, employee: { first_name: string; last_name: string; telegram_chat_id: string | null }, type: 'check_in' | 'check_out', due: number, nowAbsolute: number) {
+  /** Claims the delivery row (the unique event key blocks duplicates), sends, and records the outcome. */
+  private async deliver(eventKey: string, sched: Schedule, employee: ReminderEmployee, type: ReminderType, heading: string): Promise<'sent' | 'already_sent'> {
+    try {
+      await prisma.telegram_reminder_deliveries.create({ data: { event_key: eventKey, employee_id: sched.employeeId, reminder_type: type, scheduled_at: new Date() } });
+    } catch (error) {
+      if ((error as { code?: string }).code === 'P2002') return 'already_sent';
+      throw error;
+    }
+    try {
+      const link = `${env.APP_URL}/self-service?tab=checkin&${type === 'check_in' ? 'quickCheckIn' : 'quickCheckOut'}=1`;
+      await this.sendMessage(employee.telegram_chat_id!, reminderText(sched, employee, type, heading), link);
+      await prisma.telegram_reminder_deliveries.update({ where: { event_key: eventKey }, data: { status: 'sent' } });
+      return 'sent';
+    } catch (error) {
+      const message = String((error as Error)?.message || error).slice(0, 1000);
+      await prisma.telegram_reminder_deliveries.update({ where: { event_key: eventKey }, data: { status: 'failed', error: message } });
+      logger.warn(`[Telegram attendance] Failed ${type} reminder for ${sched.employeeId}: ${message}`);
+      throw new Error(message);
+    }
+  }
+
+  private async reminder(sched: Schedule, employee: ReminderEmployee, type: ReminderType, due: number, nowAbsolute: number) {
     const elapsed = nowAbsolute - due;
     if (elapsed < 0 || elapsed % INTERVAL_MINUTES !== 0) return;
     const tick = due + Math.floor(elapsed / INTERVAL_MINUTES) * INTERVAL_MINUTES;
     const reminderNumber = Math.floor(elapsed / INTERVAL_MINUTES) + 1;
     const tickDate = addDays(sched.date, Math.floor(tick / 1440));
     const tickMinute = ((tick % 1440) + 1440) % 1440;
-    const eventKey = `${sched.key}:${sched.employeeId}:${sched.date}:${type}:${tickDate}T${String(Math.floor(tickMinute / 60)).padStart(2, '0')}:${String(tickMinute % 60).padStart(2, '0')}`;
-    try {
-      await prisma.telegram_reminder_deliveries.create({ data: { event_key: eventKey, employee_id: sched.employeeId, reminder_type: type, scheduled_at: new Date() } });
-    } catch (error) {
-      if ((error as { code?: string }).code === 'P2002') return;
-      throw error;
-    }
-    try {
-      const person = `${employee.first_name} ${employee.last_name}`.trim();
-      const site = html(sched.name || 'your scheduled work location');
-      const escapedPerson = html(person || 'there');
-      const link = `${env.APP_URL}/self-service?tab=checkin&${type === 'check_in' ? 'quickCheckIn' : 'quickCheckOut'}=1`;
-      const text = type === 'check_in'
-        ? `🔔 <b>Reminder ${reminderNumber}: Check-In Pending</b>\n\nHi ${escapedPerson},\n\nOur attendance system has detected that you haven't checked in for your scheduled shift at <b>${site}</b>, starting at <b>${hhmm(sched.start)}</b>.\n\nPlease complete your check-in as soon as possible to keep your attendance record accurate.\n\nIf you've already checked in, please disregard this reminder.\n\nThank you!\n<b>HR Attendance Bot</b> 🔔`
-        : `🔔 <b>Reminder ${reminderNumber}: Check-Out Pending</b>\n\nHi ${escapedPerson},\n\nOur attendance system has detected that you haven't checked out for your scheduled shift at <b>${site}</b>, ending at <b>${hhmm(sched.end)}</b>.\n\nPlease complete your check-out to ensure your attendance is recorded correctly.\n\nIf you've already checked out, please disregard this reminder.\n\nThank you!\n<b>HR Attendance Bot</b> 🔔`;
-      await this.sendMessage(employee.telegram_chat_id!, text, link);
-      await prisma.telegram_reminder_deliveries.update({ where: { event_key: eventKey }, data: { status: 'sent' } });
-    } catch (error) {
-      await prisma.telegram_reminder_deliveries.update({ where: { event_key: eventKey }, data: { status: 'failed', error: String((error as Error)?.message || error).slice(0, 1000) } });
-      logger.warn(`[Telegram attendance] Failed ${type} reminder for ${sched.employeeId}: ${(error as Error)?.message || error}`);
-    }
+    const eventKey = `${sched.key}:${sched.employeeId}:${sched.date}:${type}:${minuteKey(tickDate, tickMinute)}`;
+    // Failures are already recorded on the delivery row and logged.
+    await this.deliver(eventKey, sched, employee, type, `Reminder ${reminderNumber}`).catch(() => undefined);
   }
 
-  private async sendDueReminders(schedules: Schedule[], base: BaseData, details: DetailData, now: ReturnType<typeof localNow>) {
+  private async loadDay(scope: ReminderScope = {}): Promise<LoadedDay | null> {
+    const now = localNow();
+    const dates = [addDays(now.date, -1), now.date];
+    const dateValues = dates.map((date) => new Date(`${date}T00:00:00.000Z`));
+    const base = await loadBaseData(dateValues, scope);
+    if (!base.employees.length) return null;
+    const details = await loadDetailData(base, dateValues);
+    const assigned = assignedSchedules(base, details, now.date);
+    return { schedules: [...assigned.schedules, ...defaultSchedules(base, details, assigned.assigned, dates, now.date)], base, details, now };
+  }
+
+  /** Schedules where the given punch is still missing, skipping employees on approved leave. */
+  private *missingPunches({ schedules, base, details, now }: LoadedDay, type: ReminderType) {
     const employeeById = new Map(base.employees.map((row) => [row.id, row]));
     const attendance = new Map(details.records.map((row) => [`${row.employee_id}:${dateText(row.date)}`, row]));
     const onLeave = (employeeId: string, date: string) => details.leave.some((row) => row.employee_id === employeeId && date >= dateText(row.start_date) && date <= dateText(row.end_date));
-    const nowAbsolute = ordinal(now.date) * 1440 + now.minute;
     for (const sched of schedules) {
       const employee = employeeById.get(sched.employeeId);
-      if (!employee?.telegram_chat_id || onLeave(sched.employeeId, sched.date)) continue;
+      if (!employee || onLeave(sched.employeeId, sched.date)) continue;
       const record = attendance.get(`${sched.employeeId}:${sched.date}`);
-      if (sched.date === now.date && sched.checkInRequired && !record?.clock_in) {
-        await this.reminder(sched, employee, 'check_in', ordinal(sched.date) * 1440 + sched.start + sched.grace, nowAbsolute);
-      }
-      const endAbsolute = ordinal(sched.date) * 1440 + sched.end + (sched.overnight && sched.end <= sched.start ? 1440 : 0) + sched.grace;
-      if (sched.checkOutRequired && !record?.clock_out) await this.reminder(sched, employee, 'check_out', endAbsolute, nowAbsolute);
+      const missing = type === 'check_in'
+        ? sched.date === now.date && sched.checkInRequired && !record?.clock_in
+        : sched.checkOutRequired && !record?.clock_out;
+      if (missing) yield { sched, employee, due: type === 'check_in' ? checkInDue(sched) : checkOutDue(sched) };
     }
   }
 
   async run() {
-    const enabled = await prisma.system_settings.findUnique({ where: { key: 'telegram_notify_enabled' }, select: { value: true } });
-    if (enabled?.value !== 'true') return;
-    const now = localNow();
-    const dates = [addDays(now.date, -1), now.date];
-    const dateValues = dates.map((date) => new Date(`${date}T00:00:00.000Z`));
-    const base = await loadBaseData(dateValues);
-    if (!base.employees.length) return;
-    const details = await loadDetailData(base, dateValues);
-    const assigned = assignedSchedules(base, details, now.date);
-    const schedules = [...assigned.schedules, ...defaultSchedules(base, details, assigned.assigned, dates, now.date)];
-    await this.sendDueReminders(schedules, base, details, now);
+    if (!await attendanceRemindersEnabled()) return;
+    const day = await this.loadDay();
+    if (!day) return;
+    const nowAbsolute = ordinal(day.now.date) * 1440 + day.now.minute;
+    for (const type of ['check_in', 'check_out'] as const) {
+      for (const { sched, employee, due } of this.missingPunches(day, type)) {
+        if (employee.telegram_chat_id) await this.reminder(sched, employee, type, due, nowAbsolute);
+      }
+    }
+  }
+
+  /**
+   * Sends one reminder now to each employee in scope whose punch is missing. A bulk send only reaches
+   * people whose reminder is already due; naming one employee sends even before the due time.
+   * Works while automatic reminders are switched off, because an admin asked for it explicitly.
+   */
+  async sendNow(type: ReminderType, scope: ReminderScope) {
+    const results: ManualReminderResult[] = [];
+    const day = await this.loadDay(scope);
+    if (!day) return { results };
+    const nowAbsolute = ordinal(day.now.date) * 1440 + day.now.minute;
+    const reached = new Set<string>();
+    for (const { sched, employee, due } of this.missingPunches(day, type)) {
+      if (reached.has(sched.employeeId) || (!scope.employeeId && due > nowAbsolute)) continue;
+      reached.add(sched.employeeId);
+      const name = personName(employee);
+      if (!employee.telegram_chat_id) { results.push({ employeeId: sched.employeeId, name, status: 'not_linked' }); continue; }
+      // One manual reminder per employee, type and minute, so a double click does not send twice.
+      const eventKey = `manual:${type}:${sched.employeeId}:${sched.date}:${minuteKey(day.now.date, day.now.minute)}`;
+      try {
+        results.push({ employeeId: sched.employeeId, name, status: await this.deliver(eventKey, sched, employee, type, 'Reminder') });
+      } catch (error) {
+        results.push({ employeeId: sched.employeeId, name, status: 'failed', error: (error as Error).message });
+      }
+    }
+    return { results };
+  }
+
+  /** Employees who can be picked for a manual reminder, with whether their Telegram chat is linked. */
+  async recipients(branchId?: string) {
+    const rows = await prisma.employees.findMany({
+      where: { deleted_at: null, status: { in: ['active', 'onboarding'] }, OR: [{ telegram_chat_id: { not: null } }, { telegram_username: { not: null } }], ...(branchId ? { branch_id: branchId } : {}) },
+      select: { id: true, first_name: true, last_name: true, telegram_username: true, telegram_chat_id: true },
+      orderBy: [{ first_name: 'asc' }, { last_name: 'asc' }],
+    });
+    return rows.map((row) => ({ id: row.id, first_name: row.first_name, last_name: row.last_name, telegram_username: row.telegram_username, linked: Boolean(row.telegram_chat_id) }));
   }
 }
 

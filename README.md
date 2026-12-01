@@ -59,7 +59,7 @@ flowchart TD
 
     subgraph Infrastructure["Infrastructure & Persistence"]
         DB[("PostgreSQL Database (Supabase RLS)")]
-        RedisCache[("Redis Cache / In-Memory Server")]
+        MemoryCache[("In-Memory Response Cache")]
         S3Bucket[("S3 Object Storage (AWS / MinIO)")]
         BiometricTerminals["ZKTeco ADMS Biometric Terminals"]
         TelegramBot["Telegram Notification Webhook"]
@@ -71,7 +71,7 @@ flowchart TD
     Validators --> Services
     Services --> Repositories
     Repositories --> DB
-    Services --> RedisCache
+    Services --> MemoryCache
     Services --> S3Bucket
     Services --> BiometricTerminals
     Services --> TelegramBot
@@ -217,7 +217,7 @@ hrmsystem/
 | **Backend Framework** | Express 5.1, Node.js (v20+ / v24), TypeScript 5.7 |
 | **ORM & Database** | Prisma 6.4, PostgreSQL 14+ (Supabase connection pooler & direct URL) |
 | **Validation & Security** | Zod 4.x, Jose (JWT), Helmet, CORS, BCrypt, SimpleWebAuthn |
-| **Caching & Background** | Redis (ioredis), node-cron |
+| **Caching & Background** | In-process memory cache, node-cron |
 | **Storage & Exports** | AWS SDK S3, docx, pdfjs-dist, streaming XML XLSX generator |
 | **Testing & Quality** | Jest 30, Supertest, Playwright, ESLint, SonarQube |
 
@@ -228,7 +228,6 @@ hrmsystem/
 - **Node.js**: `>= 20.0.0` (Node.js `24.x` recommended for native SQLite memory tools)
 - **npm**: `>= 10.0.0`
 - **PostgreSQL**: `>= 14.0` (Local or cloud managed via Supabase)
-- **Redis**: `>= 6.0` (Required for session rate-limiting and job caching)
 - **S3 Compatible Storage**: AWS S3 or MinIO instance
 
 ---
@@ -251,7 +250,7 @@ Copy `.env.sample` to `.env` in the root directory:
 ```bash
 cp .env.sample .env
 ```
-Populate database credentials, Supabase keys, Redis, and S3 settings. Then sync the configuration across workspaces:
+Populate database credentials, Supabase keys, and S3 settings. Then sync the configuration across workspaces:
 ```bash
 npm run sync:env
 ```
@@ -283,8 +282,6 @@ The following environment variables are supported in `.env`:
 |---|---|---|
 | `DATABASE_URL` | PostgreSQL connection pooler URL (PgBouncer) | `postgresql://user:pass@host:6543/db?pgbouncer=true` |
 | `DIRECT_URL` | Direct PostgreSQL connection for Prisma migrations | `postgresql://user:pass@host:5432/db` |
-| `REDIS_URL` | Redis connection URL | `redis://127.0.0.1:6379` |
-| `DISABLE_EMBEDDED_REDIS` | Disable fallback in-memory Redis instance | `true` |
 | `S3_ENDPOINT` | S3 API endpoint URL | `http://127.0.0.1:9000` |
 | `S3_PUBLIC_URL` | Public base URL for uploaded file assets | `http://127.0.0.1:9000/hrm-s3` |
 | `S3_BUCKET` | Target bucket name | `hrm-s3` |

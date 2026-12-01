@@ -80,11 +80,6 @@ export const env = {
   APP_URL: withoutTrailingSlashes(process.env.APP_URL || process.env.VITE_APP_URL || process.env.FRONTEND_URL || 'https://hrsystem.opssolution.tech'),
   FRONTEND_URL: process.env.FRONTEND_URL || process.env.VITE_APP_URL || process.env.CLIENT_URL || process.env.APP_URL || '',
   CORS_ORIGIN: process.env.CORS_ORIGIN || '',
-  REDIS_URL: process.env.REDIS_URL || '',
-  REDIS_HOST: process.env.REDIS_HOST || '127.0.0.1',
-  REDIS_PORT: Number(process.env.REDIS_PORT) || 6379,
-  REDIS_PASSWORD: process.env.REDIS_PASSWORD || '',
-  REDIS_TLS: process.env.REDIS_TLS === 'true',
 
   // Local auth stack. Access and refresh tokens are issued and verified by this API.
   AUTH_JWT_SECRET: process.env.AUTH_JWT_SECRET || '',
@@ -107,9 +102,9 @@ export const env = {
   S3_PUBLIC_URL: withoutTrailingSlashes(s3PublicUrl),
   S3_AVATAR_PREFIX: useMinio ? `${process.env.MINIO_PUBLIC_PREFIX?.trim() || 'public'}/avatars/` : '',
   S3_ASSET_PHOTO_PREFIX: useMinio ? `${process.env.MINIO_PUBLIC_PREFIX?.trim() || 'public'}/it-assets/` : '',
-  // MinIO buckets keep two roots: `public/` for anonymous-friendly photos and
-  // `private/` for presigned-only documents and every other attachment.
+  // MinIO layout: documents under private/<module>/, images under public/<module>/.
   S3_PRIVATE_PREFIX: useMinio ? `${process.env.MINIO_PRIVATE_PREFIX?.trim() || 'private'}/` : '',
+  S3_PUBLIC_PREFIX: useMinio ? `${process.env.MINIO_PUBLIC_PREFIX?.trim() || 'public'}/` : '',
   S3_UPLOAD_URL_TTL_SECONDS: Number(process.env.S3_UPLOAD_URL_TTL_SECONDS) || 300,
   S3_DOWNLOAD_URL_TTL_SECONDS: Number(process.env.S3_DOWNLOAD_URL_TTL_SECONDS) || 300,
 };

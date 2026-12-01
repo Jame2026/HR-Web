@@ -47,7 +47,7 @@ export const DEFAULT_LEAVE_TYPES: LeaveTypeSetting[] = [
     request_in_advance: false,
     require_attachment: true,
     is_active: true,
-    default_days: 30,
+    default_days: 7,
   },
   {
     id: "2eadbf4a-dd1e-41db-a611-fe7e8587a90d",

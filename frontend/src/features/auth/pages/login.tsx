@@ -57,8 +57,8 @@ export default function LoginPage() {
 
       {telegramBotUrl ? (
         <div className="space-y-4">
-          <div className="space-y-2 rounded-xl border border-sky-200/80 bg-sky-50/80 p-4 text-center">
-            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-white text-[#229ED9] shadow-xs">
+          <div className="space-y-2 rounded-xl border border-sky-200/80 bg-sky-50/80 p-4 text-center dark:border-sky-800/60 dark:bg-sky-950/40">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-white text-[#229ED9] shadow-xs dark:bg-sky-900/50">
               <i className="ri-telegram-fill text-2xl" />
             </div>
             <h2 className="text-sm font-bold text-foreground">{$ui("Connect Your Telegram")}</h2>

@@ -150,7 +150,7 @@ async function loadTelegramConfig(): Promise<{ botToken?: string; chatId?: strin
     if (row.value) map[row.key] = row.value;
   }
   return {
-    botToken: env.TELEGRAM_BOT_TOKEN || map.telegram_bot_token,
+    botToken: map.telegram_bot_token?.trim() || env.TELEGRAM_BOT_TOKEN,
     chatId: map.telegram_otp_chat_id || map.telegram_group_chat_id || env.TELEGRAM_CHAT_ID,
   };
 }

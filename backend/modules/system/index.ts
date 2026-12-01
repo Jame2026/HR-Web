@@ -6,5 +6,4 @@ export { requireCompanySettings } from './settings/routes/system-settings.routes
 export { auditService, AuditService } from './audit/services/audit.service.js';
 export { recycleBinService, RecycleBinService } from './recycle-bin/services/recycle-bin.service.js';
 export { systemSettingsService, SystemSettingsService, isSecretSetting } from './settings/services/system-settings.service.js';
-export { infrastructureSettingsService, InfrastructureSettingsService } from './settings/services/infrastructure-settings.service.js';
 export { publicService, PublicService } from './public/services/public.service.js';

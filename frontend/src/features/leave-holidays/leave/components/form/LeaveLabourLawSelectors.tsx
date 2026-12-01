@@ -41,6 +41,11 @@ export function LeaveLabourLawSelectors({
     );
   }, [activeTypeCfg?.eligibleFor, selectedEmployee?.gender]);
 
+  // The chosen event is stored as its display name (used in the reason text and the leave slip),
+  // but the options are keyed by id, so match on either to keep the selection visible.
+  const selectedSpecialId = SPECIAL_LEAVE_LABOUR_LAW_CATEGORIES
+    .find((cat) => cat.id === formData.category_law || cat.name === formData.category_law)?.id ?? "";
+
   const isContractExcluded = React.useMemo(() => {
     if (!activeTypeCfg?.excludedContractTypes || activeTypeCfg.excludedContractTypes.length === 0) return false;
     if (!selectedEmployee?.contract_type) return false;
@@ -55,7 +60,7 @@ export function LeaveLabourLawSelectors({
         <FieldRow label={$ui("Event (Art. 171)")} required>
           <div className="relative max-w-md">
             <select
-              value={formData.category_law || ""}
+              value={selectedSpecialId}
               onChange={(e) => {
                 if (handleSelectSpecialCategory) {
                   handleSelectSpecialCategory(e.target.value);
@@ -65,10 +70,10 @@ export function LeaveLabourLawSelectors({
               }}
               className={selectClassName}
             >
-              <option value="">{$ui("Select Cambodia Labour Law Event...")}</option>
+              <option value="">{$ui("Select special leave type...")}</option>
               {SPECIAL_LEAVE_LABOUR_LAW_CATEGORIES.map((cat) => (
                 <option key={cat.id} value={cat.id}>
-                  {cat.name} — {cat.lawRef}
+                  {cat.name}
                 </option>
               ))}
             </select>

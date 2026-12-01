@@ -102,12 +102,12 @@ export default function ForgotPasswordPage() {
       {requestStatus === "pending" ? (
         <div className="space-y-4">
           <div className="flex flex-col items-center rounded-xl border border-blue-100 bg-blue-50 p-4 text-center">
-            <div className="mb-2 flex h-10 w-10 animate-pulse items-center justify-center rounded-full bg-blue-100 text-xl text-[#2161d1]">
+            <div className="mb-2 flex h-10 w-10 animate-pulse items-center justify-center rounded-full bg-blue-100 text-xl text-[#2161d1] dark:text-primary">
               <i className="ri-shield-user-line" />
             </div>
-            <h2 className="text-sm font-bold text-[#2161d1]">{$ui("Waiting for Admin Approval")}</h2>
+            <h2 className="text-sm font-bold text-[#2161d1] dark:text-primary">{$ui("Waiting for Admin Approval")}</h2>
             <p className="mt-2 text-xs leading-relaxed text-slate-700">{$ui("Request for")}<span className="font-semibold text-slate-900">{identifier}</span>{$ui("is pending in the Admin Portal.")}</p>
-            <div className="mt-3 flex items-center gap-2 rounded-full border border-blue-200 bg-white px-3 py-1.5 text-[11px] font-medium text-[#2161d1] shadow-sm">
+            <div className="mt-3 flex items-center gap-2 rounded-full border border-blue-200 bg-white px-3 py-1.5 text-[11px] font-medium text-[#2161d1] shadow-sm dark:text-primary">
               <i className="ri-loader-4-line animate-spin text-sm" />
               <span>{$ui("Keep this page open — it will auto-redirect once approved")}</span>
             </div>
@@ -115,14 +115,14 @@ export default function ForgotPasswordPage() {
           <button
             type="button"
             onClick={() => { setRequestId(null); setRequestStatus(null); }}
-            className="h-11 w-full cursor-pointer rounded-full border border-slate-200 bg-slate-100 px-4 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-200"
+            className="h-11 w-full cursor-pointer rounded-full border border-slate-200 bg-slate-100 px-4 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-200 dark:hover:bg-accent"
           >{$ui("Cancel & Try Another Number/Email")}</button>
         </div>
       ) : requestStatus === "rejected" ? (
         <div className="space-y-4">
           <div className="flex flex-col items-center rounded-xl border border-rose-100 bg-rose-50 p-4 text-center">
             <i className="ri-close-circle-line mb-2 text-2xl text-rose-500" />
-            <h2 className="text-sm font-bold text-rose-800">{$ui("Request Declined")}</h2>
+            <h2 className="text-sm font-bold text-rose-800 dark:text-rose-200">{$ui("Request Declined")}</h2>
             <p className="mt-1 text-xs leading-relaxed text-rose-600">{$ui("Your reset request was declined by an administrator. Please reach out to HR.")}</p>
           </div>
           <AuthButton asChild>
@@ -156,7 +156,7 @@ export default function ForgotPasswordPage() {
                   required
                   value={identifier}
                   onChange={(e) => setIdentifier(e.target.value)}
-                  className="h-12 w-full rounded-md border border-[#cbd5e1] bg-[#fbfdff] pl-11 pr-4 text-sm text-slate-800 outline-none transition-all placeholder:text-slate-400 focus:border-[#2474e5] focus:bg-white focus:ring-2 focus:ring-blue-100"
+                  className="h-12 w-full rounded-md border border-[#cbd5e1] bg-[#fbfdff] pl-11 pr-4 text-sm text-slate-800 outline-none transition-all placeholder:text-slate-400 focus:border-[#2474e5] focus:bg-white focus:ring-2 focus:ring-blue-100 dark:focus:ring-primary/30"
                   placeholder={$ui("e.g. 0882446786 or admin@company.com")}
                   autoComplete="username"
                 />
@@ -181,7 +181,7 @@ export default function ForgotPasswordPage() {
               )}
             </AuthButton>
           </form>
-          <p className="mt-7 text-center text-sm text-slate-500">{$ui("Remembered your password?")}{" "}<Link to="/login" className="font-semibold text-[#2161d1] hover:underline">{$ui("Sign in")}</Link>
+          <p className="mt-7 text-center text-sm text-slate-500">{$ui("Remembered your password?")}{" "}<Link to="/login" className="font-semibold text-[#2161d1] hover:underline dark:text-primary">{$ui("Sign in")}</Link>
           </p>
         </>
       )}

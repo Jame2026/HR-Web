@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import LanguageSwitcher from "@/components/layout/topbar/LanguageSwitcher";
+import ThemeToggle from "@/components/layout/topbar/ThemeToggle";
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 
 interface AuthPageLayoutProps {
@@ -39,21 +40,23 @@ export function AuthPageLayout({ title, subtitle, children, titleId = "auth-titl
   }, []);
 
   return (
-    <div data-auth-viewport className="relative isolate flex h-dvh flex-col overflow-hidden bg-[#eef4fb] px-3 py-3 sm:px-6 sm:py-4">
-      <div className="absolute inset-0 -z-20 bg-[radial-gradient(circle_at_50%_35%,#ffffff_0%,#f3f7fc_52%,#e8f1f8_100%)]" aria-hidden="true" />
-      <div className="absolute -left-40 -top-40 -z-10 h-[360px] w-[360px] rounded-full border-[60px] border-blue-200/20 blur-xl" aria-hidden="true" />
-      <div className="absolute -bottom-40 -right-36 -z-10 h-[380px] w-[380px] rounded-full border-[65px] border-cyan-100/30 blur-xl" aria-hidden="true" />
+    <div data-auth-viewport className="relative isolate flex h-dvh flex-col overflow-hidden bg-[#eef4fb] px-3 py-3 dark:bg-background sm:px-6 sm:py-4">
+      <div className="absolute inset-0 -z-20 bg-[radial-gradient(circle_at_50%_35%,#ffffff_0%,#f3f7fc_52%,#e8f1f8_100%)] dark:bg-none" aria-hidden="true" />
+      <div className="absolute -left-40 -top-40 -z-10 h-[360px] w-[360px] rounded-full border-[60px] border-blue-200/20 blur-xl dark:border-blue-500/10" aria-hidden="true" />
+      <div className="absolute -bottom-40 -right-36 -z-10 h-[380px] w-[380px] rounded-full border-[65px] border-cyan-100/30 blur-xl dark:border-cyan-400/10" aria-hidden="true" />
 
-      <div className="relative z-20 ml-auto shrink-0">
+      <div className="relative z-20 ml-auto flex shrink-0 items-center gap-2">
+        <ThemeToggle />
         <LanguageSwitcher showLabel />
       </div>
 
       <div ref={viewportRef} className="relative z-10 flex min-h-0 flex-1 items-center justify-center">
-        <main className="w-full max-w-[400px] shrink-0" style={{ transform: `scale(${scale})`, transformOrigin: "center center" }}>
-          <section ref={cardRef} data-auth-card className="w-full rounded-[24px] border border-slate-200/80 bg-white px-5 py-6 shadow-[0_20px_50px_-28px_rgba(30,86,160,0.28)] sm:px-8 sm:py-8 [@media(max-height:700px)]:py-4" aria-labelledby={titleId}>
+        {/* bg-transparent stops the global dark `main` background from painting square corners behind the card. */}
+        <main className="w-full max-w-[400px] shrink-0 bg-transparent" style={{ transform: `scale(${scale})`, transformOrigin: "center center" }}>
+          <section ref={cardRef} data-auth-card className="w-full rounded-[24px] border border-slate-200/80 bg-white px-5 py-6 shadow-[0_20px_50px_-28px_rgba(30,86,160,0.28)] dark:shadow-[0_20px_50px_-24px_rgba(0,0,0,0.6)] sm:px-8 sm:py-8 [@media(max-height:700px)]:py-4" aria-labelledby={titleId}>
             <header className="mb-6 text-center [@media(max-height:700px)]:mb-4">
               <img src="/logo-mark.png" alt={$ui("HRM-OPS logo")} className="mx-auto mb-2 h-16 w-24 object-contain [@media(max-height:700px)]:h-12" />
-              <h1 id={titleId} className="text-[26px] font-bold leading-tight tracking-[-0.025em] text-[#152238] sm:text-[30px] [@media(max-height:700px)]:text-2xl">{title}</h1>
+              <h1 id={titleId} className="text-[26px] font-bold leading-tight tracking-[-0.025em] text-[#152238] dark:text-foreground sm:text-[30px] [@media(max-height:700px)]:text-2xl">{title}</h1>
               <p className="mt-1.5 text-sm leading-relaxed text-slate-500">{subtitle}</p>
               <div className="mx-auto mt-2.5 h-1 w-12 rounded-full bg-gradient-to-r from-[#2764c9] to-[#1599b5]" aria-hidden="true" />
             </header>
