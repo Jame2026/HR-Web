@@ -106,8 +106,19 @@ export function AssetMovementCard({ movement, branchName, canManage, onAction }:
                     <div className="mt-4 border-t border-border">
                         <MovementAssetInfo asset={asset} branchName={branchName} snapshot={assignment.assetSnapshot} fallbackStatus="active" showStatus={false} />
                     </div>
-                    {assignment.remark && <p className="mt-4 whitespace-pre-wrap break-words text-xs text-muted-foreground">{$ui('Assignment remarks')}: <span className="text-foreground">{assignment.remark}</span></p>}
-                    {returned?.remark && <p className="mt-2 whitespace-pre-wrap break-words text-xs text-muted-foreground">{$ui('Return remarks')}: {returned.remark}</p>}
+                    {(assignment.remark || returned?.remark) && <section aria-label={$ui('Note')} className="mt-4">
+                        <h4 className="mb-3 text-lg font-normal text-foreground">{$ui('Note')}</h4>
+                        <dl className="grid grid-cols-[minmax(0,10rem)_minmax(0,1fr)] gap-x-3 gap-y-2 text-sm sm:grid-cols-[max-content_minmax(0,1fr)]">
+                        {assignment.remark && <>
+                            <dt className="break-words font-normal text-muted-foreground">{$ui('Assignment remarks')}:</dt>
+                            <dd className="min-w-0 whitespace-pre-wrap break-words text-foreground">{assignment.remark}</dd>
+                        </>}
+                        {returned?.remark && <>
+                            <dt className="break-words font-normal text-muted-foreground">{$ui('Return remarks')}:</dt>
+                            <dd className="min-w-0 whitespace-pre-wrap break-words text-foreground">{returned.remark}</dd>
+                        </>}
+                        </dl>
+                    </section>}
                 </li>)}
                 {orderedReturns.filter((record) => visible(record.id)).map((record) => <li key={record.id} className="rounded-lg border border-border border-l-4 border-l-slate-300 p-4 text-sm">
                     <p className="font-medium">{record.employeeName} <span className="ml-2 font-normal text-muted-foreground">{$ui('Returned')}: {formatRecordDate(record.date)}</span></p>
