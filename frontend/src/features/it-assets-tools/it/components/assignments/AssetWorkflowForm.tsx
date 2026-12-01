@@ -272,7 +272,7 @@ export function AssetWorkflowForm({
                     {$ui('Configure BU and Finance approvers for this business unit before submitting.')}
                 </p>
             )}
-            {context.requester && (
+            {kind !== 'repair' && context.requester && (
                 <p className="mb-3 text-sm">
                     {$ui('Requested By')}: {context.requester}
                 </p>
