@@ -25,7 +25,7 @@ export function AssetBulkActionMenu({
                     <i className="ri-arrow-down-s-line" aria-hidden="true" />
                 </button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
+            <DropdownMenuContent data-asset-popup="" align="end">
                 {onSelectAll && <DropdownMenuItem onSelect={onSelectAll}>
                     <i className="ri-checkbox-multiple-line" aria-hidden="true" />
                     {tx("Select All")}

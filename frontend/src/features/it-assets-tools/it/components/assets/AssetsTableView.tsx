@@ -257,12 +257,12 @@ export const AssetsTableView = memo(function AssetsTableView({
                                                     <button
                                                         type="button"
                                                         aria-label={`${$ui('Actions')}: ${model}`}
-                                                        className="inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring data-[state=open]:bg-accent"
+                                                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring data-[state=open]:bg-accent"
                                                     >
                                                         <i className="ri-more-2-fill text-lg" aria-hidden="true" />
                                                     </button>
                                                 </DropdownMenuTrigger>
-                                                <DropdownMenuContent align="end" className="min-w-[8rem]">
+                                                <DropdownMenuContent data-asset-popup="" align="end" className="min-w-[8rem]">
                                                     <DropdownMenuItem onSelect={() => onView(asset.id)}>
                                                         <i className="ri-eye-line" aria-hidden="true" />
                                                         {$ui('View Details')}

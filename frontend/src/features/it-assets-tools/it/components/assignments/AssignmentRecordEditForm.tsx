@@ -157,7 +157,7 @@ export function AssignmentRecordEditForm({ record, records, assets, employees, o
             type="button"
             disabled={saving || locked || !employeeId}
             onClick={() => setPicker(true)}
-            className="inline-flex items-center gap-1 rounded-[6px] border border-primary px-3 py-1.5 text-xs font-medium text-primary disabled:opacity-50"
+            className="inline-flex items-center gap-1 rounded-lg border border-primary px-3 py-1.5 text-xs font-medium text-primary disabled:opacity-50"
         >
             <i className="ri-swap-line" aria-hidden="true" />
             {$ui("Change Asset")}
@@ -174,7 +174,7 @@ export function AssignmentRecordEditForm({ record, records, assets, employees, o
             <form onSubmit={submit} noValidate aria-busy={saving} className="min-w-0 space-y-5">
                 <fieldset disabled={saving} className="min-w-0 space-y-5">
                     {locked && (
-                        <p className="rounded-[6px] border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
+                        <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
                             {$ui(lockReason)}
                         </p>
                     )}
@@ -283,7 +283,7 @@ export function AssignmentRecordEditForm({ record, records, assets, employees, o
                         </div>
                     </AssignmentFormSection>
                     <AssignmentFormSection title="ASSET INFO" id="record-edit-assets" headerExtra={changeAssetButton}>
-                        <div className="max-w-full overflow-x-auto rounded border border-border">
+                        <div className="max-w-full overflow-x-auto rounded-lg border border-border">
                             <table className="w-full min-w-[750px] text-left text-sm">
                                 <thead className="bg-muted/40">
                                     <tr>
@@ -371,12 +371,12 @@ export function AssignmentRecordEditForm({ record, records, assets, employees, o
                         {error}
                     </p>
                 )}
-                <div className="flex items-center gap-2 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs dark:border-border dark:bg-card sm:px-6">
+                <div className="flex items-center gap-2 rounded-lg border border-slate-200/80 bg-white p-4 shadow-xs dark:border-border dark:bg-card sm:px-6">
                     <button
                         type="submit"
                         disabled={saving || !changed || !!dateError || !employeeId || !assetId}
                         title={!changed ? $ui("No changes to save") : undefined}
-                        className="inline-flex items-center gap-2 rounded bg-primary px-4 py-2 text-sm text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50"
+                        className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50"
                     >
                         <i className={saving ? "ri-loader-4-line animate-spin" : "ri-save-line"} aria-hidden="true" />
                         {$ui(saving ? "Saving..." : "Save")}
@@ -385,7 +385,7 @@ export function AssignmentRecordEditForm({ record, records, assets, employees, o
                         type="button"
                         disabled={saving}
                         onClick={onClose}
-                        className="rounded border border-input bg-muted px-4 py-2 text-sm disabled:opacity-50"
+                        className="rounded-lg border border-input bg-muted px-4 py-2 text-sm disabled:opacity-50"
                     >
                         {$ui("Discard")}
                     </button>

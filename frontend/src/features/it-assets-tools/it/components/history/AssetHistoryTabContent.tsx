@@ -208,12 +208,12 @@ export function AssetHistoryTabContent({ history, assets, categories, employees 
                                                 <button
                                                     type="button"
                                                     aria-label={`${$ui("History actions")}: ${row.name || $ui("Asset")} · ${formatRecordDate(row.date)} · ${$ui(historyActionLabel(row.action))}`}
-                                                    className="inline-flex h-8 w-8 items-center justify-center rounded hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                                                 >
                                                     <i className="ri-more-2-fill text-lg" aria-hidden="true" />
                                                 </button>
                                             </DropdownMenuTrigger>
-                                            <DropdownMenuContent align="end">
+                                            <DropdownMenuContent data-asset-popup="" align="end">
                                                 <DropdownMenuItem onSelect={() => openDetail(row.id)}>
                                                     <i className="ri-eye-line" aria-hidden="true" />
                                                     {$ui("View")}
@@ -246,7 +246,7 @@ export function AssetHistoryTabContent({ history, assets, categories, employees 
                             id="asset-history-page-size"
                             value={pageSize}
                             onChange={(event) => setPageSize(Number(event.target.value))}
-                            className="h-9 w-20 rounded border border-input bg-white px-2 text-sm"
+                            className="h-9 w-20 rounded-lg border border-input bg-white px-2 text-sm"
                         >
                             {[10, 25, 50, 100].map((size) => (
                                 <option key={size} value={size}>
@@ -259,7 +259,7 @@ export function AssetHistoryTabContent({ history, assets, categories, employees 
                             aria-label={$ui("Previous")}
                             disabled={currentPage === 1}
                             onClick={() => setPage(currentPage - 1)}
-                            className="h-9 w-9 rounded border border-input disabled:opacity-40"
+                            className="h-9 w-9 rounded-lg border border-input disabled:opacity-40"
                         >
                             <i className="ri-arrow-left-s-line" aria-hidden="true" />
                         </button>
@@ -271,7 +271,7 @@ export function AssetHistoryTabContent({ history, assets, categories, employees 
                             aria-label={$ui("Next")}
                             disabled={currentPage === pageCount}
                             onClick={() => setPage(currentPage + 1)}
-                            className="h-9 w-9 rounded border border-input disabled:opacity-40"
+                            className="h-9 w-9 rounded-lg border border-input disabled:opacity-40"
                         >
                             <i className="ri-arrow-right-s-line" aria-hidden="true" />
                         </button>

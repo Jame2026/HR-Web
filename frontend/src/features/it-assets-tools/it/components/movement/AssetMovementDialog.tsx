@@ -61,7 +61,7 @@ export function AssetMovementDialog({ mode, movement, employees, onSaveBatch, on
             setError(failure instanceof Error ? failure.message : $ui('Failed to update asset'));
         } finally { busy.current = false; setSaving(false); }
     };
-    const input = 'w-full rounded border border-input bg-background px-3 py-2 text-sm';
+    const input = 'w-full rounded-lg border border-input bg-background px-3 py-2 text-sm';
     return <Dialog open onOpenChange={(open) => { if (!open && !busy.current) onClose(); }}>
         <DialogContent data-asset-dialog="" onEscapeKeyDown={(event) => { if (saving) event.preventDefault(); }}
             onPointerDownOutside={(event) => { if (saving) event.preventDefault(); }}>
@@ -70,7 +70,7 @@ export function AssetMovementDialog({ mode, movement, employees, onSaveBatch, on
             <form onSubmit={submit} className="space-y-4" aria-busy={saving}>
                 <fieldset disabled={saving} className="space-y-4">
                     {cancelling ? <p className="text-sm">{$ui('Remove the pending next recipient for this asset?')}</p> : <>
-                        {returning ? <p className="rounded bg-muted p-3 text-sm">{$ui('Current holder')}: {current?.employeeName || '—'}</p> :
+                        {returning ? <p className="rounded-lg bg-muted p-3 text-sm">{$ui('Current holder')}: {current?.employeeName || '—'}</p> :
                             <div className="space-y-2"><label htmlFor="movement-employee" className="text-sm font-medium">{$ui(mode === 'plan' ? 'Next recipient' : 'Employee')} *</label>
                                 <AssetSelect id="movement-employee" value={employeeId} onChange={(event) => setEmployeeId(event.target.value)} required>
                                     <option value="">{$ui('Select employee')}</option>
@@ -91,8 +91,8 @@ export function AssetMovementDialog({ mode, movement, employees, onSaveBatch, on
                 </fieldset>
                 {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
                 <div className="flex justify-end gap-2 border-t border-border pt-4">
-                    <button type="button" disabled={saving} onClick={onClose} className="rounded border border-input px-4 py-2 text-sm disabled:opacity-50">{$ui('Cancel')}</button>
-                    <button type="submit" disabled={saving} className="inline-flex items-center gap-2 rounded bg-primary px-4 py-2 text-sm text-primary-foreground disabled:opacity-50">
+                    <button type="button" disabled={saving} onClick={onClose} className="rounded-lg border border-input px-4 py-2 text-sm disabled:opacity-50">{$ui('Cancel')}</button>
+                    <button type="submit" disabled={saving} className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm text-primary-foreground disabled:opacity-50">
                         {saving && <i className="ri-loader-4-line animate-spin" aria-hidden="true" />}
                         {$ui(cancelling ? 'Cancel plan' : mode === 'plan' ? 'Save plan' : returning ? 'Confirm return' : 'Confirm assignment')}
                     </button>

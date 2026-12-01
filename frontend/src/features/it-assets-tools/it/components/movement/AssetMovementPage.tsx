@@ -98,9 +98,9 @@ export function AssetMovementPage({ assets, history, employees, branches, canMan
             <p className="mt-3 text-sm">{$ui(assets.length ? 'No matching assets found' : 'No registered assets yet')}</p>
         </div>}
         {filtered.length > PAGE_SIZE && <nav aria-label={$ui('Asset movement pagination')} className="flex items-center justify-between gap-3 border-t border-border p-4 lg:pr-20">
-            <button disabled={currentPage === 1} onClick={() => setPage(currentPage - 1)} className="rounded border border-input px-3 py-2 text-sm disabled:opacity-40">{$ui('Previous')}</button>
+            <button disabled={currentPage === 1} onClick={() => setPage(currentPage - 1)} className="rounded-lg border border-input px-3 py-2 text-sm disabled:opacity-40">{$ui('Previous')}</button>
             <span className="text-sm text-muted-foreground">{$ui('Page {{value0}} of {{value1}}', { value0: currentPage, value1: count })}</span>
-            <button disabled={currentPage === count} onClick={() => setPage(currentPage + 1)} className="rounded border border-input px-3 py-2 text-sm disabled:opacity-40">{$ui('Next')}</button>
+            <button disabled={currentPage === count} onClick={() => setPage(currentPage + 1)} className="rounded-lg border border-input px-3 py-2 text-sm disabled:opacity-40">{$ui('Next')}</button>
         </nav>}
         </div>
         {dialog}

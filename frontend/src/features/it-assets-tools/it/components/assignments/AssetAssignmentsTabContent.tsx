@@ -263,7 +263,7 @@ export function AssetAssignmentsTabContent({
     );
     const control =
         'inline-flex min-h-9 items-center gap-2 rounded-lg border border-input bg-card px-3 py-1.5 text-xs text-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50';
-    const field = 'w-full rounded border border-input bg-white px-3 py-2 text-sm';
+    const field = 'w-full rounded-lg border border-input bg-white px-3 py-2 text-sm';
     const filterEmployees = [
         ...new Map(
             records
@@ -334,13 +334,13 @@ export function AssetAssignmentsTabContent({
                                 type="button"
                                 disabled={busy}
                                 aria-label={$ui('Assignment actions')}
-                                className="asset-action inline-flex items-center gap-2 rounded bg-primary px-3 py-2 text-xs text-primary-foreground"
+                                className="asset-action inline-flex items-center gap-2 rounded-lg bg-primary px-3 py-2 text-xs text-primary-foreground"
                             >
                                 {$ui(tab === 'Assigned' ? 'Asset Assignment' : 'Return')}
                                 <i className="ri-arrow-down-s-line" aria-hidden="true" />
                             </button>
                         </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
+                        <DropdownMenuContent data-asset-popup="" align="end">
                             <DropdownMenuItem
                                 disabled={!assets.some((asset) => !asset.employee_id && asset.status === 'inventory')}
                                 onSelect={() => setAction({ mode: 'assign' })}
@@ -411,7 +411,7 @@ export function AssetAssignmentsTabContent({
                                             <i className="ri-arrow-down-s-line" aria-hidden="true" />
                                         </button>
                                     </DropdownMenuTrigger>
-                                    <DropdownMenuContent align="end">
+                                    <DropdownMenuContent data-asset-popup="" align="end">
                                         <DropdownMenuItem
                                             disabled={
                                                 !selectedRecords.length ||
@@ -445,7 +445,7 @@ export function AssetAssignmentsTabContent({
                                     {from || to ? `${from || '…'} – ${to || '…'}` : $ui('Date Range')}
                                 </button>
                             </PopoverTrigger>
-                            <PopoverContent align="end" className="max-w-[calc(100vw-32px)] space-y-3">
+                            <PopoverContent data-asset-popup="" align="end" className="max-w-[calc(100vw-32px)] space-y-3">
                                 <div>
                                     <label htmlFor="record-date-from" className="mb-1 block text-xs">
                                         {$ui('From')}
@@ -498,7 +498,7 @@ export function AssetAssignmentsTabContent({
                                     <i className="ri-arrow-down-s-line" aria-hidden="true" />
                                 </button>
                             </PopoverTrigger>
-                            <PopoverContent align="end" className="max-w-[calc(100vw-32px)] space-y-3">
+                            <PopoverContent data-asset-popup="" align="end" className="max-w-[calc(100vw-32px)] space-y-3">
                                 <div>
                                     <label htmlFor="record-status-filter" className="mb-1 block text-xs">
                                         {$ui('Status')}
@@ -699,12 +699,12 @@ export function AssetAssignmentsTabContent({
                                                     type="button"
                                                     disabled={busy}
                                                     aria-label={`${$ui('Record actions')}: ${record.employeeName} · ${record.assetName}`}
-                                                    className="inline-flex h-8 w-8 items-center justify-center rounded hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                                                 >
                                                     <i className="ri-more-2-fill text-lg" aria-hidden="true" />
                                                 </button>
                                             </DropdownMenuTrigger>
-                                            <DropdownMenuContent align="end">
+                                            <DropdownMenuContent data-asset-popup="" align="end">
                                                 <DropdownMenuItem onSelect={() => openDetail(record.id)}>
                                                     {$ui('View')}
                                                 </DropdownMenuItem>

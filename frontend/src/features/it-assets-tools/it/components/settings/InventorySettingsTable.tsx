@@ -186,7 +186,7 @@ export const InventorySettingsTable = memo(function InventorySettingsTable({
                                                     type="button"
                                                     disabled={disabled}
                                                     onClick={() => onEdit(item)}
-                                                    className="p-1 text-muted-foreground hover:text-primary hover:bg-accent rounded transition-colors cursor-pointer"
+                                                    className="p-1 text-muted-foreground hover:text-primary hover:bg-accent rounded-lg transition-colors cursor-pointer"
                                                     title={$ui("Edit")}
                                                 >
                                                     <i className="ri-edit-line text-xs" />
@@ -195,7 +195,7 @@ export const InventorySettingsTable = memo(function InventorySettingsTable({
                                                     type="button"
                                                     disabled={disabled}
                                                     onClick={() => void remove([item.id])}
-                                                    className="p-1 text-muted-foreground hover:text-rose-600 hover:bg-rose-50 rounded transition-colors cursor-pointer"
+                                                    className="p-1 text-muted-foreground hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
                                                     title={$ui("Delete")}
                                                 >
                                                     <i className="ri-delete-bin-line text-xs" />

@@ -83,7 +83,7 @@ export const AssetInventorySettings: React.FC<AssetInventorySettingsProps> = mem
                 <button
                     type="button"
                     onClick={onBack}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm border border-input bg-muted hover:bg-slate-200 text-foreground text-xs font-medium transition-all cursor-pointer shadow-none"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-input bg-muted hover:bg-slate-200 text-foreground text-xs font-medium transition-all cursor-pointer shadow-none"
                 >
                     <i className="ri-arrow-left-line text-xs" />
                     <span>{$ui('Back')}</span>

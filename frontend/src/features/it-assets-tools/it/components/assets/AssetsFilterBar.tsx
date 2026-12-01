@@ -102,7 +102,7 @@ export const AssetsFilterBar = memo(function AssetsFilterBar({
                             type="button"
                             onClick={onImport}
                             title={$ui('Import Assets (CSV / Excel)')}
-                            className="w-7 h-7 rounded-sm border border-primary/30 bg-white hover:bg-primary/5 text-primary flex items-center justify-center transition-all shadow-none cursor-pointer"
+                            className="w-7 h-7 rounded-lg border border-primary/30 bg-white hover:bg-primary/5 text-primary flex items-center justify-center transition-all shadow-none cursor-pointer"
                         >
                             <i className="ri-upload-2-line" aria-hidden="true" />
                             {$ui("Import")}
@@ -138,7 +138,7 @@ export const AssetsFilterBar = memo(function AssetsFilterBar({
                                 aria-label={$ui(mode === 'table' ? 'Table view' : 'Card view')}
                                 aria-pressed={assetViewMode === mode}
                                 onClick={() => setAssetViewMode(mode)}
-                                className={`grid size-8 place-items-center rounded-md ${assetViewMode === mode ? 'bg-card shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
+                                className={`grid size-8 place-items-center rounded-lg ${assetViewMode === mode ? 'bg-card shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
                             >
                                 <i className={mode === 'table' ? 'ri-table-line' : 'ri-layout-grid-line'} aria-hidden="true" />
                             </button>

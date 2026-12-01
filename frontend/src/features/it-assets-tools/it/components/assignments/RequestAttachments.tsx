@@ -50,7 +50,7 @@ export function RequestAttachments({ attachments, disabled, uploading, progress,
                     setDragOver(false);
                     if (!blocked) void uploadFiles(event.dataTransfer.files);
                 }}
-                className={`rounded-md border border-dashed bg-white p-3.5 text-center transition-all ${
+                className={`rounded-lg border border-dashed bg-white p-3.5 text-center transition-all ${
                     dragOver ? 'border-primary bg-primary/5' : 'border-input hover:border-slate-400'
                 } ${disabled || full ? 'opacity-60' : ''}`}
             >
@@ -109,7 +109,7 @@ export function RequestAttachments({ attachments, disabled, uploading, progress,
                     {attachments.map((item, index) => (
                         <li
                             key={`${item.url}-${index}`}
-                            className="flex items-center justify-between gap-2 rounded-md border border-border bg-muted px-3 py-1.5 text-xs"
+                            className="flex items-center justify-between gap-2 rounded-lg border border-border bg-muted px-3 py-1.5 text-xs"
                         >
                             <div className="flex min-w-0 items-center gap-2">
                                 <i className="ri-file-text-line text-primary" aria-hidden="true" />

@@ -467,7 +467,7 @@ export function AssetWorkflowForm({
                     !!options.error ||
                     (kind === 'purchase' && !categories.length)
                 }
-                className="rounded bg-primary px-4 py-2 text-white disabled:opacity-50"
+                className="rounded-lg bg-primary px-4 py-2 text-white disabled:opacity-50"
             >
                 {$ui(saving ? 'Submitting...' : 'Submit Request')}
             </button>
@@ -475,7 +475,7 @@ export function AssetWorkflowForm({
                 type="button"
                 disabled={saving || uploading}
                 onClick={onClose}
-                className="rounded border border-input px-4 py-2"
+                className="rounded-lg border border-input px-4 py-2"
             >
                 {$ui('Cancel')}
             </button>
@@ -492,7 +492,7 @@ export function AssetWorkflowForm({
                         type="button"
                         onClick={onClose}
                         disabled={saving || uploading}
-                        className="inline-flex items-center gap-1.5 rounded border border-input bg-muted px-3 py-1.5 text-xs font-medium hover:bg-accent disabled:opacity-50"
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-input bg-muted px-3 py-1.5 text-xs font-medium hover:bg-accent disabled:opacity-50"
                     >
                         <i className="ri-arrow-left-line" aria-hidden="true" />
                         {$ui('Back')}

@@ -63,7 +63,7 @@ export const AssetFilterDropdown = memo(function AssetFilterDropdown({
             <button
                 type="button"
                 onClick={() => setShowFilterMenu((prev) => !prev)}
-                className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-primary/30 bg-white hover:bg-primary/5 text-primary text-xs font-medium transition-all shadow-none cursor-pointer h-7 ${
+                className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-lg border border-primary/30 bg-white hover:bg-primary/5 text-primary text-xs font-medium transition-all shadow-none cursor-pointer h-7 ${
                     hasActiveFilters ? 'ring-2 ring-primary/20 font-medium' : ''
                 }`}
             >
@@ -96,7 +96,7 @@ export const AssetFilterDropdown = memo(function AssetFilterDropdown({
                         <AssetSelect
                             value={assetTypeFilter}
                             onChange={(e) => setAssetTypeFilter(e.target.value)}
-                            className="w-full px-2.5 py-1.5 rounded-md border border-border bg-muted text-xs font-medium text-foreground focus:bg-white focus:outline-none focus:border-primary"
+                            className="w-full px-2.5 py-1.5 rounded-lg border border-border bg-muted text-xs font-medium text-foreground focus:bg-white focus:outline-none focus:border-primary"
                         >
                             <option value="all">{$ui('All Categories')}</option>
                             {categories.map((cat) => (
@@ -113,7 +113,7 @@ export const AssetFilterDropdown = memo(function AssetFilterDropdown({
                         <AssetSelect
                             value={assetStatusFilter}
                             onChange={(e) => setAssetStatusFilter(e.target.value)}
-                            className="w-full px-2.5 py-1.5 rounded-md border border-border bg-muted text-xs font-medium text-foreground focus:bg-white focus:outline-none focus:border-primary"
+                            className="w-full px-2.5 py-1.5 rounded-lg border border-border bg-muted text-xs font-medium text-foreground focus:bg-white focus:outline-none focus:border-primary"
                         >
                             <option value="all">{$ui('All Statuses')}</option>
                             <option value="active">{$ui('Assigned')}</option>
@@ -132,7 +132,7 @@ export const AssetFilterDropdown = memo(function AssetFilterDropdown({
                             <AssetSelect
                                 value={assetConditionFilter}
                                 onChange={(e) => setAssetConditionFilter(e.target.value)}
-                                className="w-full px-2.5 py-1.5 rounded-md border border-border bg-muted text-xs font-medium text-foreground focus:bg-white focus:outline-none focus:border-primary"
+                                className="w-full px-2.5 py-1.5 rounded-lg border border-border bg-muted text-xs font-medium text-foreground focus:bg-white focus:outline-none focus:border-primary"
                             >
                                 <option value="all">{$ui('All Conditions')}</option>
                                 {conditions.map((cond) => (
@@ -153,7 +153,7 @@ export const AssetFilterDropdown = memo(function AssetFilterDropdown({
                             <AssetSelect
                                 value={assetBranchFilter}
                                 onChange={(e) => setAssetBranchFilter(e.target.value)}
-                                className="w-full px-2.5 py-1.5 rounded-md border border-border bg-muted text-xs font-medium text-foreground focus:bg-white focus:outline-none focus:border-primary"
+                                className="w-full px-2.5 py-1.5 rounded-lg border border-border bg-muted text-xs font-medium text-foreground focus:bg-white focus:outline-none focus:border-primary"
                             >
                                 <option value="all">{$ui('All Sites')}</option>
                                 {branches.map((b) => (

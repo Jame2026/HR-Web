@@ -38,7 +38,7 @@ export const CategoryFormBasicFields = memo(function CategoryFormBasicFields({
                         placeholder={$ui('Category Name')}
                         value={formData.name}
                         onChange={(e) => onChange((p) => ({ ...p, name: e.target.value }))}
-                        className="w-full px-3 py-1.5 rounded border border-input text-xs text-foreground placeholder-gray-400 focus:outline-none focus:border-primary bg-white transition-colors"
+                        className="w-full px-3 py-1.5 rounded-lg border border-input text-xs text-foreground placeholder-gray-400 focus:outline-none focus:border-primary bg-white transition-colors"
                     />
                 </div>
             </div>
@@ -61,7 +61,7 @@ export const CategoryFormBasicFields = memo(function CategoryFormBasicFields({
                         disabled={loading}
                         value={formData.type}
                         onChange={(e) => onChange((p) => ({ ...p, type: e.target.value }))}
-                        className="w-full px-3 py-1.5 rounded border border-input text-xs text-foreground bg-white focus:outline-none focus:border-primary cursor-pointer transition-colors"
+                        className="w-full px-3 py-1.5 rounded-lg border border-input text-xs text-foreground bg-white focus:outline-none focus:border-primary cursor-pointer transition-colors"
                     >
                         <option value="">{$ui('Select')}</option>
                         {existingType && !activeTypes.some((type) => type.name === existingType) && (
@@ -95,7 +95,7 @@ export const CategoryFormBasicFields = memo(function CategoryFormBasicFields({
                         placeholder={$ui('Tag')}
                         value={formData.tag}
                         onChange={(e) => onChange((p) => ({ ...p, tag: e.target.value }))}
-                        className="w-full px-3 py-1.5 rounded border border-input text-xs text-foreground placeholder-gray-400 focus:outline-none focus:border-primary bg-white transition-colors font-mono"
+                        className="w-full px-3 py-1.5 rounded-lg border border-input text-xs text-foreground placeholder-gray-400 focus:outline-none focus:border-primary bg-white transition-colors font-mono"
                     />
                 </div>
             </div>

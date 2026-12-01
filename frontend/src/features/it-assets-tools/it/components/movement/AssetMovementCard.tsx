@@ -42,10 +42,10 @@ export function AssetMovementCard({ movement, branchName, canManage, onAction }:
         ['Asset Tag ID', asset.asset_tag], ['Physical Location / Branch', asset.site],
         ['Condition', asset.condition], ['Status', $ui(status)], ['Accessory', asset.description],
     ];
-    const button = 'inline-flex items-center gap-1.5 rounded border border-input bg-card px-3 py-2 text-sm font-medium hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring';
-    const recordButton = 'rounded px-2.5 py-1 text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
+    const button = 'inline-flex items-center gap-1.5 rounded-lg border border-input bg-card px-3 py-2 text-sm font-medium hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring';
+    const recordButton = 'rounded-lg px-2.5 py-1 text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
     return <article className="min-w-0 space-y-6">
-        <section aria-labelledby="movement-asset-info" className="rounded-2xl border border-border bg-card p-4 sm:p-6">
+        <section aria-labelledby="movement-asset-info" className="rounded-lg border border-border bg-card p-4 sm:p-6">
             <h2 id="movement-asset-info" className="mb-4 !text-xs !font-bold uppercase tracking-wider text-primary">{$ui('ASSET INFO')}</h2>
             <div className="flex flex-col items-start gap-6 pt-1 md:flex-row">
             <div className="flex w-full shrink-0 flex-col items-center text-center md:w-48 lg:w-60">
@@ -71,7 +71,7 @@ export function AssetMovementCard({ movement, branchName, canManage, onAction }:
             </div>}
         </div>
         </section>
-        <section aria-labelledby="movement-record-info" className="min-w-0 rounded-2xl border border-border bg-card p-4 sm:p-6">
+        <section aria-labelledby="movement-record-info" className="min-w-0 rounded-lg border border-border bg-card p-4 sm:p-6">
             <div className="flex flex-col justify-between gap-3 border-b border-border pb-3 xl:flex-row xl:items-center">
                 <h2 id="movement-record-info" className="shrink-0 !text-sm !font-bold uppercase tracking-wider text-sky-600">
                     {$ui('MOVEMENT INFO')} <span>({$ui('{{value0}} Records', { value0: records.length })})</span>

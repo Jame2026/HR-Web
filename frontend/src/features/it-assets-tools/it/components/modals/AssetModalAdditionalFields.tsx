@@ -74,7 +74,7 @@ export function AssetModalAdditionalFields({
                                 status: event.target.value ? 'active' : 'inventory',
                             }))
                         }
-                        className="w-full px-3 py-1.5 rounded border border-input text-xs bg-white"
+                        className="w-full px-3 py-1.5 rounded-lg border border-input text-xs bg-white"
                     >
                         <option value="">{$ui('Unassigned')}</option>
                         {employees.map((employee) => (

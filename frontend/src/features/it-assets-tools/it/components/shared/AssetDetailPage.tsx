@@ -27,7 +27,7 @@ export function AssetDetailPage({ title, onBack, children, actions, summary }: {
             </header>
             <div className={detail ? "flex flex-wrap items-start gap-6" : undefined}>
                 {summary}
-                <div className="asset-directory min-w-0 space-y-5 rounded-xl border border-border bg-card p-5 sm:p-6 flex-[1_1_23rem]">
+                <div className="asset-directory min-w-0 space-y-5 rounded-lg border border-border bg-card p-5 sm:p-6 flex-[1_1_23rem]">
                     {children}
                 </div>
             </div>

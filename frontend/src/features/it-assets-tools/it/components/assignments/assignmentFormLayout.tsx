@@ -8,9 +8,9 @@ import { employeeDisplayName } from "./assignmentRecords";
 
 /** Shared input look used by the Leave form fields. */
 export const formField =
-    "h-9 w-full rounded-[6px] border border-slate-200 bg-white px-3 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary disabled:bg-muted dark:border-border dark:bg-background";
+    "h-9 w-full rounded border border-slate-200 bg-white px-3 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary disabled:bg-muted dark:border-border dark:bg-background";
 export const formTextarea =
-    "w-full rounded-[6px] border border-slate-200 bg-white px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary disabled:bg-muted dark:border-border dark:bg-background";
+    "w-full rounded border border-slate-200 bg-white px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary disabled:bg-muted dark:border-border dark:bg-background";
 
 export function AssignmentFormHeader({ title, onBack, disabled, headingRef }: {
     title: string;
@@ -28,7 +28,7 @@ export function AssignmentFormHeader({ title, onBack, disabled, headingRef }: {
                 type="button"
                 disabled={disabled}
                 onClick={onBack}
-                className="inline-flex shrink-0 items-center gap-1.5 rounded border border-input bg-muted px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-slate-200 disabled:opacity-50 dark:bg-slate-800 dark:hover:bg-slate-700"
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-input bg-muted px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-slate-200 disabled:opacity-50 dark:bg-slate-800 dark:hover:bg-slate-700"
             >
                 <i className="ri-arrow-left-s-line text-sm" aria-hidden="true" />
                 <span>{$ui("Back")}</span>
@@ -45,7 +45,7 @@ export function AssignmentFormSection({ title, id, children, headerExtra }: {
 }) {
     const $ui = useUiText();
     return (
-        <section aria-labelledby={id} className="min-w-0 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs dark:border-border dark:bg-card sm:p-6">
+        <section aria-labelledby={id} className="min-w-0 rounded-lg border border-slate-200/80 bg-white p-4 shadow-xs dark:border-border dark:bg-card sm:p-6">
             <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
                 <h3 id={id} className="text-sm font-bold uppercase tracking-wider text-primary">{$ui(title)}</h3>
                 {headerExtra}

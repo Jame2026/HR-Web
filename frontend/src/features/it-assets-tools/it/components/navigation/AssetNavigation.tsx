@@ -28,7 +28,7 @@ export function AssetNavigation({
                         type="button"
                         aria-current={active ? "page" : undefined}
                         onClick={() => onSelectTab(item.key, item.action)}
-                        className={`inline-flex min-h-10 items-center gap-2 rounded-md px-3 py-2 text-sm transition-colors ${active ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-white hover:text-foreground"}`}
+                        className={`inline-flex min-h-10 items-center gap-2 rounded-lg px-3 py-2 text-sm transition-colors ${active ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-white hover:text-foreground"}`}
                     >
                         <i className={item.icon} aria-hidden="true" />
                         <span>{$ui(item.label)}</span>

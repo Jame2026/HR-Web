@@ -117,7 +117,7 @@ export function ImportAssetsDialog({ branchId, branchName, assets, categories, o
                             accept=".csv,.xlsx"
                             disabled={saving || done}
                             onChange={(event) => void chooseFile(event.target.files?.[0])}
-                            className="block w-full rounded border border-input p-3"
+                            className="block w-full rounded-lg border border-input p-3"
                         />
                     </label>
                     {reading && (
@@ -128,7 +128,7 @@ export function ImportAssetsDialog({ branchId, branchName, assets, categories, o
                     {!!errors.length && (
                         <div
                             role="alert"
-                            className="max-h-40 overflow-auto rounded border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive"
+                            className="max-h-40 overflow-auto rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive"
                         >
                             <ul className="list-disc pl-4">
                                 {errors.map((error, index) => (
@@ -148,7 +148,7 @@ export function ImportAssetsDialog({ branchId, branchName, assets, categories, o
                                 {filename}: {rows.reduce((count, row) => count + (row.quantity || 1), 0)}{' '}
                                 {$ui('physical units')}
                             </p>
-                            <div className="max-h-64 overflow-auto rounded border border-border">
+                            <div className="max-h-64 overflow-auto rounded-lg border border-border">
                                 <table className="w-full text-left text-sm">
                                     <thead className="bg-muted">
                                         <tr>
@@ -181,7 +181,7 @@ export function ImportAssetsDialog({ branchId, branchName, assets, categories, o
                         type="button"
                         disabled={reading || saving || done || !rows.length || !!errors.length}
                         onClick={() => void save()}
-                        className="rounded bg-primary px-4 py-2 text-sm text-primary-foreground disabled:opacity-50"
+                        className="rounded-lg bg-primary px-4 py-2 text-sm text-primary-foreground disabled:opacity-50"
                     >
                         {$ui(saving ? 'Importing...' : 'Import Assets')}
                     </button>
@@ -189,7 +189,7 @@ export function ImportAssetsDialog({ branchId, branchName, assets, categories, o
                         type="button"
                         disabled={saving}
                         onClick={onClose}
-                        className="rounded border border-input px-4 py-2 text-sm"
+                        className="rounded-lg border border-input px-4 py-2 text-sm"
                     >
                         {$ui('Cancel')}
                     </button>

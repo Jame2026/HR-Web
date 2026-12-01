@@ -33,11 +33,11 @@ export const AssetSettingOverview = memo(function AssetSettingOverview({
 
             {/* Setting Content Area */}
             {!isConfigured ? (
-                <div className="bg-white rounded-md border border-border p-8 text-center text-xs text-muted-foreground font-medium">
+                <div className="bg-white rounded-lg border border-border p-8 text-center text-xs text-muted-foreground font-medium">
                     {$ui("No records found")}
                 </div>
             ) : (
-                <div className="bg-white rounded-md border border-border shadow-none overflow-hidden">
+                <div className="bg-white rounded-lg border border-border shadow-none overflow-hidden">
                     <div className="p-4 border-b border-border bg-muted flex flex-wrap items-center justify-between gap-4">
                         <div>
                             <span className="text-[11px] font-medium text-muted-foreground tracking-normal block">
@@ -72,7 +72,7 @@ export const AssetSettingOverview = memo(function AssetSettingOverview({
                         <h4 className="text-xs font-medium text-foreground tracking-normal mb-3">
                             {$ui("Category Tag Mapping")}
                         </h4>
-                        <div className="border border-border rounded-md overflow-hidden bg-white">
+                        <div className="border border-border rounded-lg overflow-hidden bg-white">
                             <table className="w-full text-xs text-left">
                                 <thead className="bg-muted border-b border-border text-foreground font-medium">
                                     <tr>

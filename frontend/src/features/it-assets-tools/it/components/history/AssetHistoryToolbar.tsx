@@ -52,9 +52,9 @@ export function AssetHistoryToolbar({
 }: Props) {
     const $ui = useUiText();
     const fieldClass =
-        'w-full rounded border border-input bg-white px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
+        'w-full rounded-lg border border-input bg-white px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
     const buttonClass =
-        'inline-flex min-h-9 items-center gap-2 rounded-full border border-primary/30 bg-white px-3 py-1.5 text-xs text-primary hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50';
+        'inline-flex min-h-9 items-center gap-2 rounded-lg border border-primary/30 bg-white px-3 py-1.5 text-xs text-primary hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50';
     const active = [filters.action, filters.category, filters.condition, filters.site].some((value) => value !== 'all');
     return (
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -80,7 +80,7 @@ export function AssetHistoryToolbar({
                         </option>
                     ))}
                 </AssetSelect>
-                <div className="flex w-full min-w-0 flex-1 items-center overflow-hidden rounded border border-input bg-white focus-within:border-primary">
+                <div className="flex w-full min-w-0 flex-1 items-center overflow-hidden rounded-lg border border-input bg-white focus-within:border-primary">
                     <label htmlFor="history-search" className="sr-only">
                         {$ui('Search history')}
                     </label>
@@ -107,7 +107,7 @@ export function AssetHistoryToolbar({
                             onSearchInput('');
                             document.getElementById('history-search')?.focus();
                         }}
-                        className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded border border-primary bg-primary px-3 text-sm text-primary-foreground hover:bg-primary/90"
+                        className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-lg border border-primary bg-primary px-3 text-sm text-primary-foreground hover:bg-primary/90"
                     >
                         <i className="ri-close-line" aria-hidden="true" />
                         {$ui('Clear')}
@@ -127,7 +127,7 @@ export function AssetHistoryToolbar({
                                 : $ui('Date Range')}
                         </button>
                     </PopoverTrigger>
-                    <PopoverContent align="end" className="max-w-[calc(100vw-32px)] space-y-3">
+                    <PopoverContent data-asset-popup="" align="end" className="max-w-[calc(100vw-32px)] space-y-3">
                         <div>
                             <label htmlFor="history-date-from" className="mb-1 block text-xs">
                                 {$ui('From')}
@@ -171,7 +171,7 @@ export function AssetHistoryToolbar({
                             <i className="ri-arrow-down-s-line" aria-hidden="true" />
                         </button>
                     </PopoverTrigger>
-                    <PopoverContent align="end" className="max-w-[calc(100vw-32px)] space-y-3">
+                    <PopoverContent data-asset-popup="" align="end" className="max-w-[calc(100vw-32px)] space-y-3">
                         {(
                             [
                                 ['action', 'Activity'],

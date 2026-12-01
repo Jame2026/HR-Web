@@ -234,12 +234,12 @@ export function CategoryTypesSettings({
                                                     type="button"
                                                     disabled={saving}
                                                     aria-label={`${$ui('Actions')}: ${type.name}`}
-                                                    className="inline-flex h-8 w-8 items-center justify-center rounded hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                                                 >
                                                     <i className="ri-more-2-fill text-lg" aria-hidden="true" />
                                                 </button>
                                             </DropdownMenuTrigger>
-                                            <DropdownMenuContent align="end">
+                                            <DropdownMenuContent data-asset-popup="" align="end">
                                                 <DropdownMenuItem
                                                     onSelect={() => openDetail(type.id)}
                                                 >

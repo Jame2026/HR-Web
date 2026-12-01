@@ -102,7 +102,7 @@ export function AssetRequestDetails({
     ];
 
     const summary = (
-        <aside aria-label={$ui('Request Summary')} className="w-full max-w-xs flex-none rounded-xl border border-border bg-card p-6 lg:w-64 xl:w-80">
+        <aside aria-label={$ui('Request Summary')} className="w-full max-w-xs flex-none rounded-lg border border-border bg-card p-6 lg:w-64 xl:w-80">
             <div className="relative grid aspect-[4/3] w-full place-items-center overflow-hidden rounded-lg border border-border bg-muted">
                 {photoUrl ? (
                     <img src={photoUrl} alt={model} className="absolute inset-0 size-full object-contain" />
@@ -143,7 +143,7 @@ export function AssetRequestDetails({
                     key={action}
                     type="button"
                     onClick={() => onAction(action)}
-                    className={`inline-flex items-center gap-1.5 rounded border px-4 py-2 ${action === AssetRequestAction.Approve ? 'border-primary bg-primary text-primary-foreground hover:bg-primary/90' : action === AssetRequestAction.Reject || action === AssetRequestAction.Cancel ? 'border-destructive/30 text-destructive hover:bg-destructive/5' : 'border-input text-primary hover:bg-primary/5'}`}
+                    className={`inline-flex items-center gap-1.5 rounded-lg border px-4 py-2 ${action === AssetRequestAction.Approve ? 'border-primary bg-primary text-primary-foreground hover:bg-primary/90' : action === AssetRequestAction.Reject || action === AssetRequestAction.Cancel ? 'border-destructive/30 text-destructive hover:bg-destructive/5' : 'border-input text-primary hover:bg-primary/5'}`}
                 >
                     {$ui(actionLabel(action))}
                 </button>
@@ -169,7 +169,7 @@ export function AssetRequestDetails({
                         {row.attachments.map((item, index) => (
                             <div
                                 key={`${item.url}-${index}`}
-                                className="flex items-center justify-between rounded-md border border-border bg-muted px-3 py-1.5 text-xs"
+                                className="flex items-center justify-between rounded-lg border border-border bg-muted px-3 py-1.5 text-xs"
                             >
                                 <div className="flex min-w-0 items-center gap-2">
                                     <i className="ri-file-text-line text-primary" aria-hidden="true" />

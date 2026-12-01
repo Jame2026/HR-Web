@@ -20,7 +20,7 @@ export function AssetSectionAction({ icon = "ri-add-circle-line", label, onClick
             type="button"
             onClick={onClick}
             disabled={disabled}
-            className="asset-action inline-flex items-center gap-2 rounded-sm bg-primary px-3.5 py-1.5 text-xs font-medium text-primary-foreground hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
+            className="asset-action inline-flex items-center gap-2 rounded-lg bg-primary px-3.5 py-1.5 text-xs font-medium text-primary-foreground hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
         >
             <i className={icon} aria-hidden="true" />
             {label}

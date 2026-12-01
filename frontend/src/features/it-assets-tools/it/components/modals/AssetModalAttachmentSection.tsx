@@ -150,7 +150,7 @@ export const AssetDocumentSubsection: React.FC<AssetDocumentSubsectionProps> = (
                             setIsDragOver(false);
                             if (!uploading) pick(event.dataTransfer.files);
                         }}
-                        className={`rounded-md border border-dashed bg-white p-3.5 text-center transition-all ${
+                        className={`rounded-lg border border-dashed bg-white p-3.5 text-center transition-all ${
                             isDragOver ? "border-primary bg-primary/5" : "border-input hover:border-slate-400"
                         }`}
                     >
@@ -189,7 +189,7 @@ export const AssetDocumentSubsection: React.FC<AssetDocumentSubsectionProps> = (
                             {documents.map(({ url, name }) => (
                                 <div
                                     key={url}
-                                    className="flex items-center justify-between rounded-md border border-border bg-muted px-3 py-1.5 text-xs"
+                                    className="flex items-center justify-between rounded-lg border border-border bg-muted px-3 py-1.5 text-xs"
                                 >
                                     <div className="flex min-w-0 items-center gap-2">
                                         <i className="ri-file-text-line text-primary" aria-hidden="true" />

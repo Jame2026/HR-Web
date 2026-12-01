@@ -38,7 +38,7 @@ export const AssetCard = memo(function AssetCard({
                 <div className="flex items-start justify-between gap-3 mb-3.5">
                     <div className="flex items-center gap-2.5 min-w-0">
                         <div
-                            className={`w-8 h-8 rounded-md flex items-center justify-center text-base shrink-0 ${typeCfg.bg} ${typeCfg.color}`}
+                            className={`w-8 h-8 rounded-lg flex items-center justify-center text-base shrink-0 ${typeCfg.bg} ${typeCfg.color}`}
                         >
                             <i className={typeCfg.icon} />
                         </div>
@@ -111,7 +111,7 @@ export const AssetCard = memo(function AssetCard({
                 <div className="pt-3 border-t border-border flex items-center justify-end gap-1">
                     <button
                         onClick={() => onEdit(asset)}
-                        className="p-1.5 text-muted-foreground hover:text-foreground hover:bg-accent rounded transition-colors cursor-pointer"
+                        className="p-1.5 text-muted-foreground hover:text-foreground hover:bg-accent rounded-lg transition-colors cursor-pointer"
                         title={$ui('Edit Asset')}
                     >
                         <i className="ri-edit-line text-sm" />
@@ -120,14 +120,14 @@ export const AssetCard = memo(function AssetCard({
                         <button
                             type="button"
                             onClick={() => onRequestRepair(asset)}
-                            className="rounded px-2 py-1 text-xs text-primary"
+                            className="rounded-lg px-2 py-1 text-xs text-primary"
                         >
                             {$ui('Request Repair')}
                         </button>
                     )}
                     <button
                         onClick={() => onDelete(asset)}
-                        className="p-1.5 text-muted-foreground hover:text-rose-600 hover:bg-rose-50 rounded transition-colors cursor-pointer"
+                        className="p-1.5 text-muted-foreground hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
                         title={$ui('Delete Asset')}
                     >
                         <i className="ri-delete-bin-line text-sm" />

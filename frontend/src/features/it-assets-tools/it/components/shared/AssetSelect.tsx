@@ -111,7 +111,7 @@ export function AssetSelect({
                         aria-labelledby={props['aria-labelledby']}
                         aria-required={required}
                         aria-haspopup="listbox"
-                        className="asset-select-trigger flex min-h-10 w-full min-w-0 items-center justify-between gap-2 rounded border border-input bg-white px-3 py-2 text-left text-sm disabled:cursor-not-allowed disabled:opacity-60"
+                        className="asset-select-trigger flex min-h-10 w-full min-w-0 items-center justify-between gap-2 rounded-lg border border-input bg-white px-3 py-2 text-left text-sm disabled:cursor-not-allowed disabled:opacity-60"
                     >
                         <span className="truncate">
                             {options.find((option) => option.value === selected)?.label ||
@@ -121,10 +121,10 @@ export function AssetSelect({
                         <i className={`ri-arrow-down-s-line shrink-0 ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
                     </button>
                 </PopoverTrigger>
-                <PopoverContent
+                <PopoverContent data-asset-popup=""
                     data-asset-select-menu=""
                     align="start"
-                    className="!z-[100] !w-[var(--radix-popover-trigger-width)] !min-w-[200px] !max-w-[calc(100vw-16px)] !rounded-xl !p-1.5"
+                    className="!z-[100] !w-[var(--radix-popover-trigger-width)] !min-w-[200px] !max-w-[calc(100vw-16px)] !rounded-lg !p-1.5"
                     onKeyDown={move}
                 >
                     <div className="relative border-b border-border pb-1.5">
@@ -161,7 +161,7 @@ export function AssetSelect({
                                 aria-selected={selected === option.value}
                                 disabled={option.disabled}
                                 onClick={() => choose(option)}
-                                className="flex w-full items-center justify-between gap-2 rounded px-3 py-2 text-left text-sm hover:bg-accent focus:bg-accent focus:outline-none disabled:opacity-50"
+                                className="flex w-full items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-sm hover:bg-accent focus:bg-accent focus:outline-none disabled:opacity-50"
                             >
                                 <span>{option.label}</span>
                                 {selected === option.value && (

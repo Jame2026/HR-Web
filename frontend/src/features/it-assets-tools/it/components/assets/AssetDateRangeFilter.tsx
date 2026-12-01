@@ -30,7 +30,7 @@ export const AssetDateRangeFilter = memo(function AssetDateRangeFilter({
             <button
                 type="button"
                 onClick={() => setShowDateMenu((prev) => !prev)}
-                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-primary/30 bg-white hover:bg-primary/5 text-primary text-xs font-medium transition-all shadow-none cursor-pointer h-7"
+                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg border border-primary/30 bg-white hover:bg-primary/5 text-primary text-xs font-medium transition-all shadow-none cursor-pointer h-7"
             >
                 <i className="ri-calendar-line text-xs" />
                 <span>{$ui("Purchase Date")}:</span>

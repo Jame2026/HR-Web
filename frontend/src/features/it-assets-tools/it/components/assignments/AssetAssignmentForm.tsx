@@ -167,7 +167,7 @@ export function AssetAssignmentForm({
                     setSelectedIds((ids) => ids.filter((id) => !checkedIds.includes(id)));
                     setCheckedIds([]);
                 }}
-                className="inline-flex items-center gap-1 rounded-[6px] border border-destructive px-3 py-1.5 text-xs font-medium text-destructive disabled:opacity-50"
+                className="inline-flex items-center gap-1 rounded-lg border border-destructive px-3 py-1.5 text-xs font-medium text-destructive disabled:opacity-50"
             >
                 <i className="ri-delete-bin-line" aria-hidden="true" />
                 {$ui('Remove Asset')}
@@ -176,7 +176,7 @@ export function AssetAssignmentForm({
                 type="button"
                 disabled={saving || !employeeId}
                 onClick={() => setPicker(true)}
-                className="inline-flex items-center gap-1 rounded-[6px] border border-primary px-3 py-1.5 text-xs font-medium text-primary disabled:opacity-50"
+                className="inline-flex items-center gap-1 rounded-lg border border-primary px-3 py-1.5 text-xs font-medium text-primary disabled:opacity-50"
             >
                 <i className="ri-add-circle-line" aria-hidden="true" />
                 {$ui('Add Asset')}
@@ -291,7 +291,7 @@ export function AssetAssignmentForm({
                         </div>
                     </AssignmentFormSection>
                     <AssignmentFormSection title="ASSET INFO" id="assignment-assets" headerExtra={buttons}>
-                        <div className="max-w-full overflow-x-auto rounded border border-border">
+                        <div className="max-w-full overflow-x-auto rounded-lg border border-border">
                             <table className="w-full min-w-[750px] text-left text-sm">
                                 <thead className="bg-muted/40">
                                     <tr>
@@ -409,11 +409,11 @@ export function AssetAssignmentForm({
                         {error}
                     </p>
                 )}
-                <div className="flex items-center gap-2 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs dark:border-border dark:bg-card sm:px-6">
+                <div className="flex items-center gap-2 rounded-lg border border-slate-200/80 bg-white p-4 shadow-xs dark:border-border dark:bg-card sm:px-6">
                     <button
                         type="submit"
                         disabled={saving || !employeeId || !selectedRows.length}
-                        className="inline-flex items-center gap-2 rounded bg-primary px-4 py-2 text-sm text-primary-foreground disabled:opacity-50"
+                        className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm text-primary-foreground disabled:opacity-50"
                     >
                         <i className={saving ? 'ri-loader-4-line animate-spin' : 'ri-save-line'} aria-hidden="true" />
                         {$ui(saving ? 'Saving...' : 'Save')}
@@ -422,7 +422,7 @@ export function AssetAssignmentForm({
                         type="button"
                         disabled={saving}
                         onClick={onClose}
-                        className="rounded border border-input bg-muted px-4 py-2 text-sm disabled:opacity-50"
+                        className="rounded-lg border border-input bg-muted px-4 py-2 text-sm disabled:opacity-50"
                     >
                         {$ui('Discard')}
                     </button>

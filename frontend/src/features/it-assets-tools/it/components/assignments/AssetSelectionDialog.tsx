@@ -41,7 +41,7 @@ export function AssetSelectionDialog({
     const all = visible.length > 0 && visible.every((asset) => selection.includes(asset.id));
     const toggle = (id: string) =>
         setSelection((current) => (current.includes(id) ? current.filter((value) => value !== id) : [...current, id]));
-    const field = 'w-full rounded border border-input bg-white px-3 py-2 text-sm';
+    const field = 'w-full rounded-lg border border-input bg-white px-3 py-2 text-sm';
     return (
         <Dialog
             open
@@ -49,7 +49,7 @@ export function AssetSelectionDialog({
                 if (!open) onClose();
             }}
         >
-            <DialogContent
+            <DialogContent data-asset-popup=""
                 aria-describedby={undefined}
                 className="flex w-[calc(100vw-32px)] max-w-5xl flex-col gap-0 overflow-hidden p-0"
             >
@@ -87,7 +87,7 @@ export function AssetSelectionDialog({
                             <PopoverTrigger asChild>
                                 <button
                                     type="button"
-                                    className="inline-flex shrink-0 items-center gap-2 rounded-full border border-primary px-4 py-2 text-sm text-primary"
+                                    className="inline-flex shrink-0 items-center gap-2 rounded-lg border border-primary px-4 py-2 text-sm text-primary"
                                 >
                                     {$ui('Filter')}
                                     {(category || site || condition) && (
@@ -96,7 +96,7 @@ export function AssetSelectionDialog({
                                     <i className="ri-arrow-down-s-line" aria-hidden="true" />
                                 </button>
                             </PopoverTrigger>
-                            <PopoverContent align="end" className="w-80 max-w-[calc(100vw-32px)] space-y-3 rounded-lg">
+                            <PopoverContent data-asset-popup="" align="end" className="w-80 max-w-[calc(100vw-32px)] space-y-3 rounded-lg">
                                 <div id="asset-picker-filters" className="grid gap-3">
                                     <div>
                                         <label
@@ -254,7 +254,7 @@ export function AssetSelectionDialog({
                                             onClick={() => {
                                                 setSelection((current) => [...new Set([...current, asset.id])]);
                                             }}
-                                            className="inline-flex items-center gap-1.5 rounded bg-primary px-3 py-2 text-sm text-primary-foreground hover:bg-primary/90 disabled:cursor-default disabled:opacity-50"
+                                            className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-2 text-sm text-primary-foreground hover:bg-primary/90 disabled:cursor-default disabled:opacity-50"
                                         >
                                             <i className="ri-user-add-line" aria-hidden="true" />
                                             {$ui(selection.includes(asset.id) ? 'Selected' : 'Assign')}
@@ -285,14 +285,14 @@ export function AssetSelectionDialog({
                                 onSelect(validSelection);
                                 onClose();
                             }}
-                            className="rounded bg-primary px-4 py-2 text-sm text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50"
+                            className="rounded-lg bg-primary px-4 py-2 text-sm text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50"
                         >
                             {$ui('Select')}
                         </button>
                         <button
                             type="button"
                             onClick={onClose}
-                            className="rounded border border-input px-4 py-2 text-sm"
+                            className="rounded-lg border border-input px-4 py-2 text-sm"
                         >
                             {$ui('Discard')}
                         </button>

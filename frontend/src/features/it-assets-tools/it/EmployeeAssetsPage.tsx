@@ -80,7 +80,7 @@ export default function EmployeeAssetsPage() {
             {failed && (
                 <div
                     role="alert"
-                    className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-border bg-white p-4 text-sm"
+                    className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-white p-4 text-sm"
                 >
                     <span>{$ui("Unable to load your assets.")}</span>
                     <button

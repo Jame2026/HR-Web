@@ -91,7 +91,7 @@ export function AssetHistoryDetail({ row, asset, onClose }: { row: AssetHistoryR
     ];
 
     const summary = (
-        <aside aria-label={$ui("Asset Summary")} className="w-full max-w-xs flex-none rounded-xl border border-border bg-card p-6 lg:w-64 xl:w-80">
+        <aside aria-label={$ui("Asset Summary")} className="w-full max-w-xs flex-none rounded-lg border border-border bg-card p-6 lg:w-64 xl:w-80">
             <div className="relative grid aspect-[4/3] w-full place-items-center overflow-hidden rounded-lg border border-border bg-muted">
                 {photoUrl ? (
                     <img src={photoUrl} alt={model} className="absolute inset-0 size-full object-contain" />

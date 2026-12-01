@@ -209,7 +209,7 @@ export function AssetReportTabContent({ assets, history, employees, requests, re
                                 id={`report-${key}`}
                                 value={filters[key]}
                                 onChange={(event) => setFilter(key, event.target.value)}
-                                className="w-full rounded border border-input bg-white px-3 py-2 text-sm"
+                                className="w-full rounded-lg border border-input bg-white px-3 py-2 text-sm"
                             >
                                 <option value="">{$ui(all)}</option>
                                 {values.map((value) => (
@@ -328,7 +328,7 @@ function StackedBars({ rows }: { rows: ReportBreakdownRow[] }) {
             )}
             {hover && (
                 <div
-                    className="pointer-events-none absolute z-10 rounded-md border border-border bg-popover px-2.5 py-1.5 text-xs text-popover-foreground shadow-md"
+                    className="pointer-events-none absolute z-10 rounded-lg border border-border bg-popover px-2.5 py-1.5 text-xs text-popover-foreground shadow-md"
                     style={{ left: hover.x + 12, top: hover.y + 12 }}
                 >
                     <p className="font-medium">{hover.row}</p>

@@ -127,12 +127,12 @@ export function AssetBusinessUnitSettings({ branches, onCreated, onChanged }: {
                                     <button
                                         type="button"
                                         aria-label={`${tx('More options')}: ${branch.name}`}
-                                        className="grid size-8 flex-none place-items-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground data-[state=open]:bg-muted data-[state=open]:text-foreground"
+                                        className="grid size-8 flex-none place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground data-[state=open]:bg-muted data-[state=open]:text-foreground"
                                     >
                                         <i className="ri-more-2-fill text-base" aria-hidden="true" />
                                     </button>
                                 </DropdownMenuTrigger>
-                                <DropdownMenuContent align="end" className="min-w-36">
+                                <DropdownMenuContent data-asset-popup="" align="end" className="min-w-36">
                                     <DropdownMenuItem onSelect={() => void open('view', branch)}>
                                         <i className="ri-eye-line" aria-hidden="true" />
                                         {tx('View')}
@@ -161,7 +161,7 @@ export function AssetBusinessUnitSettings({ branches, onCreated, onChanged }: {
         </section>
 
             <Dialog open={formOpen} onOpenChange={(next) => { if (!next) close(); }}>
-                <DialogContent className="sm:max-w-md">
+                <DialogContent data-asset-popup="" className="sm:max-w-md">
                     <DialogTitle>{tx(mode === 'edit' ? 'Edit BU' : 'Create BU')}</DialogTitle>
                     <DialogDescription className="sr-only">{tx('Business Unit (BU) Management')}</DialogDescription>
                     <form
@@ -198,7 +198,7 @@ export function AssetBusinessUnitSettings({ branches, onCreated, onChanged }: {
             </Dialog>
 
             <Dialog open={mode === 'view'} onOpenChange={(next) => { if (!next) close(); }}>
-                <DialogContent className="sm:max-w-md">
+                <DialogContent data-asset-popup="" className="sm:max-w-md">
                     <DialogTitle>{tx('BU Details')}</DialogTitle>
                     <DialogDescription className="sr-only">{tx('Business Unit (BU) Management')}</DialogDescription>
                     <dl className="space-y-3 text-sm">
@@ -224,7 +224,7 @@ export function AssetBusinessUnitSettings({ branches, onCreated, onChanged }: {
             </Dialog>
 
             <Dialog open={mode === 'delete'} onOpenChange={(next) => { if (!next) close(); }}>
-                <DialogContent className="sm:max-w-md">
+                <DialogContent data-asset-popup="" className="sm:max-w-md">
                     <DialogTitle>{tx('Delete BU')}</DialogTitle>
                     <DialogDescription>
                         {tx('Are you sure you want to delete "{{value0}}"? This cannot be undone.', { value0: target?.name ?? '' })}

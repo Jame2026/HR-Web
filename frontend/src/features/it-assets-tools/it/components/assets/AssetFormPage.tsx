@@ -156,7 +156,7 @@ export const AssetFormPage = memo(function AssetFormPage({
                     type="button"
                     disabled={saving || uploadingPhoto || uploadingDocument}
                     onClick={onClose}
-                    className="inline-flex items-center gap-1.5 rounded border border-input bg-muted px-3 py-1.5 text-xs font-medium hover:bg-accent disabled:opacity-50"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-input bg-muted px-3 py-1.5 text-xs font-medium hover:bg-accent disabled:opacity-50"
                 >
                     <i className="ri-arrow-left-line" aria-hidden="true" />
                     {$ui("Back")}
@@ -224,14 +224,14 @@ export const AssetFormPage = memo(function AssetFormPage({
                                 type="button"
                                 onClick={onClose}
                                 disabled={saving || uploadingPhoto || uploadingDocument}
-                                className="inline-flex h-10 items-center gap-1.5 rounded-[5px] border border-input bg-white px-4 text-sm font-medium text-foreground hover:bg-accent disabled:opacity-50"
+                                className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-input bg-white px-4 text-sm font-medium text-foreground hover:bg-accent disabled:opacity-50"
                             >
                                 {$ui("Cancel")}
                             </button>
                             <button
                                 type="submit"
                                 disabled={submitDisabled}
-                                className="inline-flex h-10 items-center gap-1.5 rounded-[5px] bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
+                                className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
                             >
                                 {saving && <i className="ri-loader-4-line animate-spin" aria-hidden="true" />}
                                 <span>{$ui("Save")}</span>

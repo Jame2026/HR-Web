@@ -129,14 +129,14 @@ export function AssetRequests({
                                         <button
                                             type="button"
                                             onClick={() => setPurchaseOpen(true)}
-                                            className="rounded bg-primary px-3 py-2 text-sm text-white"
+                                            className="rounded-lg bg-primary px-3 py-2 text-sm text-white"
                                         >
                                             {$ui('Request Purchase')}
                                         </button>
                                         <button
                                             type="button"
                                             onClick={onRequestRepair}
-                                            className="rounded border border-input px-3 py-2 text-sm"
+                                            className="rounded-lg border border-input px-3 py-2 text-sm"
                                         >
                                             {$ui('Request Repair')}
                                         </button>
@@ -159,7 +159,7 @@ export function AssetRequests({
                                     aria-label={$ui('Request status filter')}
                                     value={filter}
                                     onChange={(event) => setFilter(event.target.value)}
-                                    className="rounded border border-input bg-white px-3 py-2"
+                                    className="rounded-lg border border-input bg-white px-3 py-2"
                                 >
                                     <option value="all">{$ui('All statuses')}</option>
                                     {Object.values(AssetRequestStatus).map((status) => (
@@ -262,7 +262,7 @@ export function AssetRequests({
                                                         <button
                                                             type="button"
                                                             onClick={() => openDetail(row.id)}
-                                                            className="inline-flex items-center gap-1.5 whitespace-nowrap rounded border border-input px-3 py-2 text-primary hover:bg-primary/5"
+                                                            className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-input px-3 py-2 text-primary hover:bg-primary/5"
                                                         >
                                                             <i className="ri-eye-line" aria-hidden="true" />
                                                             {$ui('View Details')}
@@ -272,7 +272,7 @@ export function AssetRequests({
                                                                 key={action}
                                                                 type="button"
                                                                 onClick={() => setDecision({ row, action })}
-                                                                className={`rounded border px-3 py-2 ${action === AssetRequestAction.Reject ? 'border-destructive/30 text-destructive' : 'border-input text-primary'}`}
+                                                                className={`rounded-lg border px-3 py-2 ${action === AssetRequestAction.Reject ? 'border-destructive/30 text-destructive' : 'border-input text-primary'}`}
                                                             >
                                                                 {$ui(actionLabel(action))}
                                                             </button>

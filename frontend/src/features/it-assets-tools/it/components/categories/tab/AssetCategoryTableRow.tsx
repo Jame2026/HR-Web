@@ -73,11 +73,11 @@ export const AssetCategoryTableRow = memo(function AssetCategoryTableRow({
             <td className="px-4 text-right">
                 <DropdownMenu>
                     <DropdownMenuTrigger asChild>
-                        <button type="button" aria-label={`${$ui("Category")}: ${card.name}`} className="inline-grid size-8 place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground">
+                        <button type="button" aria-label={`${$ui("Category")}: ${card.name}`} className="inline-grid size-8 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground">
                             <i className="ri-more-fill" aria-hidden="true" />
                         </button>
                     </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
+                    <DropdownMenuContent data-asset-popup="" align="end">
                         <DropdownMenuItem onSelect={() => onViewCategory(card.id)}>{$ui("View Details")}</DropdownMenuItem>
                         <DropdownMenuItem onSelect={() => onSelectCategory(card.name)}>{$ui("View Assets (")}{card.metrics.total})</DropdownMenuItem>
                         {canManage && (

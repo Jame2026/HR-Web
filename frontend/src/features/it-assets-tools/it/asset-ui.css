@@ -1,5 +1,33 @@
 /* Readable styling is limited to asset screens and their portalled dialogs. */
 /* Theme colors inherit from the main system, including portalled dialogs. */
+[data-asset-popup] {
+    border-radius: var(--radius) !important;
+}
+/* Search/filter controls and action buttons use rounded-lg. */
+:is([data-asset-ui], [data-asset-editor], [data-asset-detail], [data-asset-dialog], [data-asset-popup])
+    :is(button:not([role="checkbox"]):not([role="switch"]), input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), select, textarea):not(.rounded-full) {
+    border-radius: var(--radius) !important;
+}
+/* Data-entry fields inside forms use Tailwind's plain rounded corners (4px). */
+:is([data-asset-ui], [data-asset-editor], [data-asset-detail], [data-asset-dialog], [data-asset-popup])
+    :is(form, .asset-settings-form)
+    :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), select, textarea, .asset-select-trigger, button[aria-haspopup="listbox"], button[role="combobox"]) {
+    border-radius: 0.25rem !important;
+}
+/* Search inputs inside a form's employee/asset picker keep rounded-lg. */
+:is([data-asset-ui], [data-asset-editor], [data-asset-detail], [data-asset-dialog], [data-asset-popup])
+    :is(form, .asset-settings-form) .relative:has(> .ri-search-line) > input {
+    border-radius: var(--radius) !important;
+}
+/* Attached search actions stay flush within their rounded parent. */
+:is([data-asset-ui], [data-asset-dialog], [data-asset-popup])
+    :is(.asset-search, .asset-picker-search) :is(input, button) {
+    border-radius: 0 !important;
+}
+:is([data-asset-ui], [data-asset-editor], [data-asset-detail], [data-asset-dialog], [data-asset-popup])
+    :is(form, .asset-settings-form) :is(.asset-search, .asset-picker-search) :is(input, button) {
+    border-radius: 0 !important;
+}
 :is([data-asset-dialog], [data-asset-editor]) .request-attachments {
     padding-top: 8px;
 }
@@ -30,7 +58,7 @@
     width: 100%;
     padding: 18px;
     border: 1px dashed hsl(var(--primary) / 0.35);
-    border-radius: 8px;
+    border-radius: var(--radius);
     background: hsl(var(--primary) / 0.025);
     text-align: left;
     transition:
@@ -52,7 +80,7 @@
     height: 42px;
     flex-shrink: 0;
     border: 1px solid hsl(var(--primary) / 0.12);
-    border-radius: 10px;
+    border-radius: var(--radius);
     background: hsl(var(--background));
     color: hsl(var(--primary));
     font-size: 23px;
@@ -82,7 +110,7 @@
     flex-shrink: 0;
     padding: 8px 11px;
     border: 1px solid hsl(var(--border));
-    border-radius: 5px;
+    border-radius: var(--radius);
     background: hsl(var(--background));
     color: hsl(var(--primary));
     font-size: 12px;
@@ -129,7 +157,7 @@
     min-width: 0;
     padding: 8px 10px;
     border: 1px solid hsl(var(--border));
-    border-radius: 6px;
+    border-radius: var(--radius);
 }
 :is([data-asset-dialog], [data-asset-editor]) .request-attachments-file-icon {
     color: hsl(var(--muted-foreground));
@@ -159,7 +187,7 @@
     flex-shrink: 0;
     width: 32px;
     height: 32px;
-    border-radius: 4px;
+    border-radius: var(--radius);
     color: hsl(var(--muted-foreground));
 }
 :is([data-asset-dialog], [data-asset-editor]) .request-attachments-list button:hover:enabled {
@@ -177,7 +205,7 @@
     }
 }
 [data-asset-ui] {
-    --asset-radius: 8px;
+    --asset-radius: var(--radius);
     min-height: calc(100dvh - 80px);
     width: 100%;
     max-width: none;
@@ -223,7 +251,7 @@
 [data-asset-ui] .asset-action {
     height: 40px;
     padding: 0 12px;
-    border-radius: 5px;
+    border-radius: var(--radius);
 }
 [data-asset-ui] .asset-toolbar-select {
     height: 40px;
@@ -269,7 +297,7 @@
 }
 [data-asset-ui] .asset-segment {
     height: 40px;
-    border-radius: 6px;
+    border-radius: var(--radius);
     font-size: 13px;
     padding-inline: 10px;
     box-shadow: none;
@@ -283,7 +311,7 @@
     gap: 0;
     padding: 0;
     overflow: hidden;
-    border-radius: 14px;
+    border-radius: var(--radius);
     background: hsl(var(--background));
     font-size: 14px;
     box-shadow: 0 16px 48px rgb(15 23 42 / 0.12);
@@ -335,7 +363,7 @@
     min-width: 0;
     height: 40px;
     padding: 8px 12px;
-    border-radius: 5px;
+    border-radius: var(--radius);
     font-size: 14px;
     font-weight: 400;
     border-color: hsl(var(--input));
@@ -375,7 +403,7 @@
 [data-asset-dialog] .asset-dialog-footer button {
     height: 40px;
     padding: 0 12px;
-    border-radius: 5px;
+    border-radius: var(--radius);
     font-size: 14px;
     font-weight: 500;
     box-shadow: none;
@@ -459,7 +487,7 @@
 [data-asset-ui] .asset-settings-form input:not([type="radio"]) {
     height: 40px;
     padding-block: 5px;
-    border-radius: 5px;
+    border-radius: var(--radius);
 }
 [data-asset-ui] .asset-settings-form label {
     font-size: 13px;
@@ -504,7 +532,7 @@
     background: white;
     padding: 18px 20px;
     border: 1px solid #e5e7eb;
-    border-radius: 8px;
+    border-radius: var(--radius);
     box-shadow: none;
 }
 [data-asset-ui] .asset-overview-item dt {
@@ -534,7 +562,7 @@
 [data-asset-ui] .asset-table-panel {
     padding: 6px 16px;
     border: 1px solid #e5e7eb;
-    border-radius: 8px;
+    border-radius: var(--radius);
     background: white;
     box-shadow: none;
 }
@@ -558,10 +586,10 @@
     background: hsl(var(--muted));
 }
 [data-asset-ui] .asset-segment {
-    border-radius: 6px;
+    border-radius: var(--radius);
 }
 [data-asset-ui] .asset-toolbar-select {
-    border-radius: 6px;
+    border-radius: var(--radius);
 }
 @media (max-width: 767px) {
     [data-asset-ui] {
@@ -758,7 +786,7 @@ div:has(> .app-content :is([data-asset-editor], [data-asset-detail])),
     place-items: center;
     overflow: hidden;
     border: 1px solid hsl(var(--border));
-    border-radius: 10px;
+    border-radius: var(--radius);
     background: hsl(var(--muted));
     color: hsl(var(--muted-foreground));
     font-size: 48px;
@@ -1062,7 +1090,7 @@ div:has(> .app-content :is([data-asset-editor], [data-asset-detail])),
     min-height: 36px;
     padding: 6px 11px;
     border: 1px solid hsl(var(--border));
-    border-radius: 5px;
+    border-radius: var(--radius);
     background: hsl(var(--background));
     color: hsl(var(--muted-foreground));
     font-size: 13px;
@@ -1092,7 +1120,7 @@ div:has(> .app-content :is([data-asset-editor], [data-asset-detail])),
 }
 [data-asset-ui] .asset-requests-table {
     padding: 0 0 8px;
-    border-radius: 0 0 8px 8px;
+    border-radius: 0 0 var(--radius) var(--radius);
 }
 [data-asset-ui] .asset-requests-table th {
     padding: 11px 12px;
@@ -1202,7 +1230,7 @@ div:has(> .app-content :is([data-asset-editor], [data-asset-detail])),
     min-height: 40px;
     overflow: hidden;
     border: 1px solid hsl(var(--input));
-    border-radius: 6px;
+    border-radius: var(--radius);
     background: hsl(var(--background));
 }
 .asset-picker-search:focus-within {
@@ -1261,7 +1289,7 @@ div:has(> .app-content :is([data-asset-editor], [data-asset-detail])),
     width: 100%;
     padding: 18px;
     border: 1px dashed hsl(var(--primary) / 0.35);
-    border-radius: 8px;
+    border-radius: var(--radius);
     background: hsl(var(--primary) / 0.025);
     text-align: left;
 }
@@ -1280,7 +1308,7 @@ div:has(> .app-content :is([data-asset-editor], [data-asset-detail])),
     width: 44px;
     height: 44px;
     flex-shrink: 0;
-    border-radius: 10px;
+    border-radius: var(--radius);
     background: hsl(var(--background));
     border: 1px solid hsl(var(--primary) / 0.12);
     color: hsl(var(--primary));
@@ -1303,7 +1331,7 @@ div:has(> .app-content :is([data-asset-editor], [data-asset-detail])),
 }
 .asset-photo-browse {
     padding: 8px 12px;
-    border-radius: 5px;
+    border-radius: var(--radius);
     background: hsl(var(--primary));
     color: hsl(var(--primary-foreground));
     font-size: 12px;
@@ -1315,7 +1343,7 @@ div:has(> .app-content :is([data-asset-editor], [data-asset-detail])),
     gap: 16px;
     padding: 14px;
     border: 1px solid hsl(var(--border));
-    border-radius: 8px;
+    border-radius: var(--radius);
 }
 .asset-photo-preview {
     display: grid;
@@ -1325,7 +1353,7 @@ div:has(> .app-content :is([data-asset-editor], [data-asset-detail])),
     flex-shrink: 0;
     overflow: hidden;
     border: 1px solid hsl(var(--border));
-    border-radius: 6px;
+    border-radius: var(--radius);
     background: hsl(var(--muted) / 0.5);
     color: hsl(var(--primary));
     font-size: 32px;
@@ -1362,7 +1390,7 @@ div:has(> .app-content :is([data-asset-editor], [data-asset-detail])),
     min-height: 32px;
     padding: 5px 10px;
     border: 1px solid hsl(var(--border));
-    border-radius: 5px;
+    border-radius: var(--radius);
     font-size: 12px;
 }
 @media (max-width: 540px) {
@@ -1393,7 +1421,7 @@ div:has(> .app-content :is([data-asset-editor], [data-asset-detail])),
     align-items: center;
     gap: 8px;
     padding-inline: 16px;
-    border-radius: 10px;
+    border-radius: var(--radius);
     font-size: 14px;
     font-weight: 500;
 }
@@ -1405,7 +1433,7 @@ div:has(> .app-content :is([data-asset-editor], [data-asset-detail])),
 [data-asset-ui] .asset-directory {
     min-width: 0;
     border: 1px solid hsl(var(--border));
-    border-radius: 14px;
+    border-radius: var(--radius);
     background: hsl(var(--card));
     box-shadow: 0 1px 2px hsl(var(--foreground) / 0.05);
 }
@@ -1425,7 +1453,7 @@ div:has(> .app-content :is([data-asset-editor], [data-asset-detail])),
 [data-asset-ui] .asset-directory-scroll {
     min-width: 0;
     overflow-x: auto;
-    border-radius: 0 0 13px 13px;
+    border-radius: 0 0 var(--radius) var(--radius);
 }
 
 [data-asset-ui] .asset-directory-table thead th {
@@ -1453,7 +1481,7 @@ div:has(> .app-content :is([data-asset-editor], [data-asset-detail])),
 [data-asset-ui] .asset-directory-toolbar .asset-search {
     max-width: 384px;
     height: 40px;
-    border-radius: 10px;
+    border-radius: var(--radius);
     background: hsl(var(--muted) / 0.45);
 }
 
@@ -1473,7 +1501,7 @@ div:has(> .app-content :is([data-asset-editor], [data-asset-detail])),
     gap: 8px;
     padding-inline: 12px;
     border-color: hsl(var(--input));
-    border-radius: 10px;
+    border-radius: var(--radius);
     color: hsl(var(--foreground));
     background: hsl(var(--card));
 }

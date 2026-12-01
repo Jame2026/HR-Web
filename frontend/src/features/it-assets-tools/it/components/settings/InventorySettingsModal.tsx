@@ -69,7 +69,7 @@ export const InventorySettingsModal = memo(function InventorySettingsModal({
                                     value={formName}
                                     onChange={(e) => setFormName(e.target.value)}
                                     placeholder={$ui(nameLabel)}
-                                    className="w-full px-3 py-1.5 rounded border border-input text-xs text-foreground placeholder-gray-400 focus:outline-none focus:border-primary bg-white transition-colors"
+                                    className="w-full px-3 py-1.5 rounded-lg border border-input text-xs text-foreground placeholder-gray-400 focus:outline-none focus:border-primary bg-white transition-colors"
                                     autoFocus
                                 />
                             </div>
@@ -92,7 +92,7 @@ export const InventorySettingsModal = memo(function InventorySettingsModal({
                                     value={formRemark}
                                     onChange={(e) => setFormRemark(e.target.value)}
                                     placeholder={$ui("Remark")}
-                                    className="w-full px-3 py-1.5 rounded border border-input text-xs text-foreground placeholder-gray-400 focus:outline-none focus:border-primary bg-white resize-y transition-colors"
+                                    className="w-full px-3 py-1.5 rounded-lg border border-input text-xs text-foreground placeholder-gray-400 focus:outline-none focus:border-primary bg-white resize-y transition-colors"
                                 />
                             </div>
                         </div>
@@ -101,7 +101,7 @@ export const InventorySettingsModal = memo(function InventorySettingsModal({
                         <button
                             type="submit"
                             disabled={saving}
-                            className="px-4 py-1.5 rounded bg-primary hover:bg-primary/90 text-white text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer transition-colors shadow-none"
+                            className="px-4 py-1.5 rounded-lg bg-primary hover:bg-primary/90 text-white text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer transition-colors shadow-none"
                         >
                             <i className="ri-checkbox-circle-fill text-xs" />
                             <span>{$ui("Done")}</span>
@@ -111,7 +111,7 @@ export const InventorySettingsModal = memo(function InventorySettingsModal({
                             type="button"
                             disabled={saving}
                             onClick={onClose}
-                            className="px-4 py-1.5 rounded border border-input bg-white hover:bg-accent text-foreground text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer transition-colors shadow-none"
+                            className="px-4 py-1.5 rounded-lg border border-input bg-white hover:bg-accent text-foreground text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer transition-colors shadow-none"
                         >
                             <i className="ri-close-fill text-xs text-foreground" />
                             <span>{$ui("Cancel")}</span>
