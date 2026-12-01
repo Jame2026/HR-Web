@@ -48,7 +48,7 @@ export const NewPasswordForm = memo(function NewPasswordForm({
             value={displayContact}
             readOnly
             aria-label={isPhone ? $ui("Invited phone number") : $ui("Invited email")}
-            className="h-12 w-full cursor-not-allowed rounded-md border border-[#cbd5e1] bg-slate-100 pl-11 pr-4 font-mono text-sm font-semibold text-slate-600 outline-none"
+            className="h-12 w-full cursor-not-allowed rounded-md border border-[#cbd5e1] bg-slate-100 pl-11 pr-4 font-mono dark:!bg-muted text-sm font-semibold text-slate-600 outline-none"
             placeholder={isPhone ? $ui("Loading phone number...") : $ui("Loading invited email...")}
           />
         </div>
@@ -65,7 +65,7 @@ export const NewPasswordForm = memo(function NewPasswordForm({
             minLength={6}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            className="h-12 w-full rounded-md border border-[#cbd5e1] bg-[#fbfdff] pl-11 pr-4 text-sm text-slate-800 outline-none transition-all placeholder:text-slate-400 focus:border-[#2474e5] focus:bg-white focus:ring-2 focus:ring-blue-100"
+            className="h-12 w-full rounded-md border border-[#cbd5e1] bg-[#fbfdff] pl-11 pr-4 text-sm text-slate-800 outline-none transition-all placeholder:text-slate-400 focus:border-[#2474e5] focus:bg-white focus:ring-2 focus:ring-blue-100 dark:focus:ring-primary/30"
             placeholder={$ui("At least 6 characters")}
             autoComplete="new-password"
           />
@@ -82,7 +82,7 @@ export const NewPasswordForm = memo(function NewPasswordForm({
             required
             value={confirm}
             onChange={(e) => setConfirm(e.target.value)}
-            className="h-12 w-full rounded-md border border-[#cbd5e1] bg-[#fbfdff] pl-11 pr-4 text-sm text-slate-800 outline-none transition-all placeholder:text-slate-400 focus:border-[#2474e5] focus:bg-white focus:ring-2 focus:ring-blue-100"
+            className="h-12 w-full rounded-md border border-[#cbd5e1] bg-[#fbfdff] pl-11 pr-4 text-sm text-slate-800 outline-none transition-all placeholder:text-slate-400 focus:border-[#2474e5] focus:bg-white focus:ring-2 focus:ring-blue-100 dark:focus:ring-primary/30"
             placeholder={$ui("Re-enter your password")}
             autoComplete="new-password"
           />

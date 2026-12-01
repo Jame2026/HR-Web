@@ -118,8 +118,7 @@ CMD ["node", "server.mjs"]
 # --- api -------------------------------------------------------------------
 FROM runner AS api
 
-ENV PORT=4000 \
-    DISABLE_EMBEDDED_REDIS=true
+ENV PORT=4000
 
 COPY --from=production-dependencies --chown=appuser:appuser /app/node_modules ./node_modules
 COPY --from=production-dependencies --chown=appuser:appuser /app/package.json ./package.json

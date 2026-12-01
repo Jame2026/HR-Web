@@ -69,7 +69,7 @@ async function loadTelegramSettings(): Promise<TelegramSettings> {
   });
 
   return {
-    botToken: env.TELEGRAM_BOT_TOKEN || map.telegram_bot_token?.trim() || '',
+    botToken: map.telegram_bot_token?.trim() || env.TELEGRAM_BOT_TOKEN || '',
     otpChatId: map.telegram_otp_chat_id?.trim() || map.telegram_group_chat_id?.trim() || env.TELEGRAM_CHAT_ID || null,
     gatewayToken: map.telegram_gateway_token?.trim() || null,
     otpEnabled: map.telegram_otp_enabled !== 'false',

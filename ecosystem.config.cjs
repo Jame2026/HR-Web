@@ -10,7 +10,6 @@ module.exports = {
       env: {
         NODE_ENV: 'production',
         PORT: 3002,
-        DISABLE_EMBEDDED_REDIS: 'true',
       },
     },
   ],

@@ -2,6 +2,7 @@ import { env } from '../../../../config/env.js';
 import { prisma } from '../../../../config/database.js';
 import { logger } from '../../../../config/logger.js';
 import { AppError, ForbiddenError, ValidationError } from '../../../../utils/http-error.js';
+import { resolveTelegramBotToken } from './telegram-bot.service.js';
 
 export interface TelegramActionInput {
   message: string;
@@ -51,7 +52,7 @@ export class TelegramService {
   }
 
   async sendMessageToChat(chatId: string, message: string) {
-    let botToken = env.TELEGRAM_BOT_TOKEN || (await this.setting('telegram_bot_token')) || '';
+    const botToken = await resolveTelegramBotToken();
     if (!botToken) throw new AppError('Telegram bot is not configured', 501);
     const response = await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(8000),
@@ -82,7 +83,7 @@ export class TelegramService {
     if (!await this.isActionNotificationsEnabled()) {
       throw new AppError('Telegram notifications are disabled', 503);
     }
-    const botToken = env.TELEGRAM_BOT_TOKEN;
+    const botToken = await resolveTelegramBotToken();
     if (!botToken) throw new AppError('Telegram bot is not configured', 501);
     const otpChat = await this.setting('telegram_otp_chat_id');
     const notificationChat = (await this.setting('telegram_notifications_chat_id')) || env.TELEGRAM_CHAT_ID;
@@ -113,23 +114,13 @@ export class TelegramService {
   }
 
   /**
-   * Sends a Telegram notification to the configured channel/group
-   * Resolves bot token and chat ID from environment variables or DB system_settings
+   * Sends a Telegram notification to the configured channel/group.
+   * The bot token comes from resolveTelegramBotToken(); the chat from the override, env, or system_settings.
    */
   async sendNotification(message: string, chatIdOverride?: string): Promise<void> {
     try {
-      let botToken = env.TELEGRAM_BOT_TOKEN;
+      const botToken = await resolveTelegramBotToken();
       let targetChatId = chatIdOverride || env.TELEGRAM_CHAT_ID;
-
-      // Fallback: Read credentials from system_settings table if not provided in .env.docker
-      if (!botToken) {
-        const tokenSetting = await prisma.system_settings.findUnique({
-          where: { key: 'telegram_bot_token' },
-        });
-        if (tokenSetting?.value) {
-          botToken = tokenSetting.value.trim();
-        }
-      }
 
       if (!targetChatId) {
         const notifSetting = await prisma.system_settings.findUnique({

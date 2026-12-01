@@ -6,5 +6,6 @@ export { default as UrgentAnnouncementAlert } from "./announcements/UrgentAnnoun
 export { EventNotificationsMatrix } from "./announcements/preferences/components/EventNotificationsMatrix";
 export { TelegramRoutingSettingsCard } from "./announcements/preferences/components/TelegramRoutingSettingsCard";
 export { AnnouncementAlertSoundCard } from "./announcements/preferences/components/AnnouncementAlertSoundCard";
+export { TelegramRemindersCard } from "./announcements/preferences/components/TelegramRemindersCard";
 export type { NotificationsSettingsProps } from "./announcements/preferences/components/notificationsTypes";
 export { notificationKeys, EVENT_LABELS } from "./announcements/preferences/notificationSettings";
