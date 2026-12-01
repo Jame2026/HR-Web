@@ -47,8 +47,8 @@ function MovementRow({ movement, number, branches, onView }: {
         <td className="px-4 py-4"><span className={`inline-flex whitespace-nowrap rounded px-2 py-1 text-xs font-medium ${statusStyle ? `${statusStyle.bg} ${statusStyle.text}` : 'bg-muted text-muted-foreground'}`}>{$ui(status)}</span></td>
         <td className="px-4 py-4 text-right"><button type="button" onClick={() => onView(asset.id)}
             aria-label={$ui('View details for {{value0}}', { value0: asset.asset_tag || asset.name })}
-            className="inline-flex items-center gap-1.5 whitespace-nowrap rounded border border-input px-3 py-2 text-xs font-medium hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-            <i className="ri-eye-line" aria-hidden="true" />{$ui('View Details')}
+            className="inline-flex items-center gap-1.5 whitespace-nowrap !rounded-lg border border-input px-3 py-2 text-xs font-medium hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            <i className="ri-eye-line" aria-hidden="true" />{$ui('View')}
         </button></td>
     </tr>;
 }
