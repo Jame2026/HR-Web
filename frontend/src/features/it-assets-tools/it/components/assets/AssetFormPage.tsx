@@ -219,7 +219,7 @@ export const AssetFormPage = memo(function AssetFormPage({
                                 onRemove={handleRemoveDocument}
                             />
                         </div>
-                        <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border pt-4">
+                        <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border pt-4 lg:pr-20">
                             <button
                                 type="button"
                                 onClick={onClose}
