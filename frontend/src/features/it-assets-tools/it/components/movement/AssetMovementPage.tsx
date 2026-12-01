@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useUiText } from '@/hooks/useUiText';
 import type { AssetBatchAssignment, AssetBatchReturn, AssetHistoryEvent, Branch, Employee, ITAsset } from '../../types';
-import { buildAssetMovements } from './assetMovement';
+import { buildAssetMovements, type AssetMovement } from './assetMovement';
 import { AssetMovementCard, type MovementAction } from './AssetMovementCard';
 import { AssetMovementDialog } from './AssetMovementDialog';
 import { AssetSelect } from '../shared/AssetSelect';
@@ -25,6 +26,22 @@ export function AssetMovementPage({ assets, history, employees, branches, canMan
     const [page, setPage] = useState(1);
     const [action, setAction] = useState<{ assetId: string; mode: MovementAction } | null>(null);
     const detail = useAssetDetail('movement');
+    const [, setParams] = useSearchParams();
+    const handleAction = (mode: MovementAction, row: AssetMovement) => {
+        if (mode !== 'plan' && mode !== 'return') {
+            setAction({ assetId: row.asset.id, mode });
+            return;
+        }
+        setParams((current) => {
+            const next = new URLSearchParams(current);
+            next.set('tab', 'assignments');
+            next.set('action', mode === 'return' ? 'return' : 'assign');
+            next.set('form', mode === 'return' ? 'return' : 'assign');
+            for (const key of ['detail', 'record', 'assetId', 'assetIds']) next.delete(key);
+            if (mode === 'return' || (!row.asset.employee_id && row.asset.status === 'inventory')) next.set('assetIds', row.asset.id);
+            return next;
+        });
+    };
     const movements = useMemo(() => buildAssetMovements(assets, history, employees), [assets, history, employees]);
     const query = search.trim().toLowerCase();
     const filtered = movements.filter(({ asset, cycles, pending }) =>
@@ -49,7 +66,7 @@ export function AssetMovementPage({ assets, history, employees, branches, canMan
             </button>
         </header>
         <AssetMovementCard key={viewed.asset.id} movement={viewed} branchName={branches.find((branch) => branch.id === viewed.asset.branch_id)?.name}
-            canManage={canManage} onAction={(mode, row) => setAction({ assetId: row.asset.id, mode })} />
+            canManage={canManage} onAction={handleAction} />
         {dialog}
     </section>;
     return <section className="min-w-0 space-y-5">

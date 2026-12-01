@@ -112,7 +112,6 @@ export function AssetMovementCard({ movement, branchName, canManage, onAction }:
                     <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm">
                         <h3 className="font-semibold">{assignment.employeeName}</h3>
                         <span className="text-muted-foreground">{$ui('Assigned')}: {formatRecordDate(assignment.date)}</span>
-                        <span className="rounded bg-primary/10 px-2 py-1 text-xs font-medium text-primary">{$ui('Assigned')}</span>
                         {returned ? <span className="rounded bg-muted px-2 py-1 text-xs">{$ui('Returned')}: {formatRecordDate(returned.date)}</span>
                             : current ? <span className="rounded bg-emerald-500 px-2 py-1 text-xs text-white">{$ui('Current')}</span>
                                 : <span className="rounded bg-muted px-2 py-1 text-xs text-muted-foreground">{$ui('Return not recorded')}</span>}
