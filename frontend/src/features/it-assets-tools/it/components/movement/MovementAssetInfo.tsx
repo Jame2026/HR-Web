@@ -25,7 +25,7 @@ function ExpandableDetail({ label, value }: { label: string; value?: string | nu
     }, [text]);
 
     return <div className="flex w-full min-w-0 flex-col">
-        <dt className="order-2 mt-1 font-normal text-muted-foreground">{$ui(label)}</dt>
+        <dt className="mb-1 font-normal text-muted-foreground">{$ui(label)}</dt>
         <dd className="relative flex min-w-0 items-start gap-3 font-normal text-foreground">
             <span ref={probe} aria-hidden="true" className="pointer-events-none invisible absolute inset-x-0 top-0 overflow-hidden whitespace-nowrap">{text}</span>
             <span id={textId} className={`min-w-0 flex-1 ${expanded ? 'whitespace-pre-wrap break-words' : 'truncate'}`}>{text}</span>
