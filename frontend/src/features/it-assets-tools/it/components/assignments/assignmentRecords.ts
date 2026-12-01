@@ -194,7 +194,7 @@ export function latestAssetLifecycleDates(history: AssetHistoryEvent[]) {
 
 export function formatRecordDate(date: string) {
     return date
-        ? new Date(`${date.slice(0, 10)}T00:00:00`).toLocaleDateString(undefined, {
+        ? new Date(`${date.slice(0, 10)}T00:00:00`).toLocaleDateString('en-GB', {
               day: "2-digit",
               month: "short",
               year: "numeric",
