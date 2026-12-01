@@ -49,9 +49,9 @@ export const MobileAttendanceHeader = memo(function MobileAttendanceHeader({
   }
 
   let actionLabel = isCheckedIn ? tx("Check Out") : tx("Check In");
-  if (loading) actionLabel = tx("Loading...");
-  else if (busy) actionLabel = isCheckedIn ? tx("Checking out...") : tx("Checking in...");
-  else if (isCheckedOut) actionLabel = tx("Completed");
+  if (isCheckedOut) actionLabel = tx("Completed");
+  else if (hasReasonForm) actionLabel = tx("Submit");
+  const busyLabel = isCheckedIn ? tx("Checking out...") : tx("Checking in...");
 
   return (
     <section
@@ -82,22 +82,32 @@ export const MobileAttendanceHeader = memo(function MobileAttendanceHeader({
               <p className="truncate text-sm font-bold tabular-nums text-slate-900 dark:text-foreground">{statusTime}</p>
             )}
           </div>
+          {/* Fixed width so swapping the label for a spinner cannot resize the
+              button and reflow the status text on every tap. */}
           <button
             type={hasReasonForm ? "submit" : "button"}
             form={hasReasonForm ? "attendance-reason-form" : undefined}
             disabled={busy || isCheckedOut}
             aria-busy={busy}
+            aria-label={busy ? busyLabel : actionLabel}
             onClick={hasReasonForm ? undefined : isCheckedIn && !isCheckedOut ? onClockOut : onClockIn}
-            className={`inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl px-4 text-sm font-bold shadow-sm transition-[background-color,transform] active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300 focus-visible:ring-offset-2 disabled:cursor-not-allowed ${
+            className={`relative inline-flex h-11 min-w-[6.25rem] shrink-0 items-center justify-center gap-1.5 rounded-xl px-3 text-sm font-bold shadow-sm transition-colors active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300 focus-visible:ring-offset-2 disabled:cursor-not-allowed ${
               isCheckedOut
                 ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300"
-                : "bg-[#22a6e0] text-white hover:bg-[#1592c9] disabled:opacity-70"
+                : "bg-[#22a6e0] text-white hover:bg-[#1592c9] disabled:hover:bg-[#22a6e0]"
             }`}
           >
-            {(busy || isCheckedOut) && (
-              <i aria-hidden="true" className={`${busy ? "ri-loader-4-line animate-spin" : "ri-checkbox-circle-line"} text-base`} />
+            {/* The label keeps its space while busy (invisible) so the button width
+                and the status text beside it never shift mid-tap. */}
+            <span className={`inline-flex items-center gap-1.5 ${busy ? "invisible" : ""}`}>
+              {isCheckedOut && (
+                <i aria-hidden="true" className="ri-checkbox-circle-line text-base" />
+              )}
+              {actionLabel}
+            </span>
+            {busy && (
+              <i aria-hidden="true" className="ri-loader-4-line absolute animate-spin text-base" />
             )}
-            <span>{actionLabel}</span>
           </button>
         </div>
       </div>

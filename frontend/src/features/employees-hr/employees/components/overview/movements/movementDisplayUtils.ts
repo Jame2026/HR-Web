@@ -162,12 +162,13 @@ export function currentMovementId(movements: EmployeeMovement[], now = new Date(
   return sortMovements(movements).find((movement) => isMovementCurrentEligible(movement, now))?.id;
 }
 
+/** Status badge text; records saved before application tracking have no status and get no badge. */
 export function movementApplicationLabel(movement: { application_status?: string | null }): string {
   switch (movement.application_status) {
     case "applied": return "Applied";
     case "pending": return "Pending";
     case "blocked": return "Blocked";
-    default: return "Legacy (application unverified)";
+    default: return "";
   }
 }
 

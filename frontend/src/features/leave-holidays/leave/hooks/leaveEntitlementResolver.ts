@@ -80,7 +80,7 @@ export function resolveEmployeeEntitlement({
     );
     return policy?.default_days && policy.default_days > 0
       ? policy.default_days
-      : 30;
+      : 7;
   }
 
   if (slug === "special") {

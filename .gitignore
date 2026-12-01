@@ -78,6 +78,11 @@ Desktop.ini
 *.sw?
 .claude/
 .agents/
+.freebuff/
+.qoder/
+.sonarlint/
+/images/
+.tmp/
 # Commit auto by Pisal ignore
 autopush.sh
 

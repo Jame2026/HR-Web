@@ -34,7 +34,7 @@ export const LEAVE_TYPE_CONFIG: Record<
     border: "border-rose-200",
     badgeBg: "bg-rose-100 text-rose-800",
     requiresUpload: true,
-    defaultDays: 30,
+    defaultDays: 7,
   },
   special: {
     code: "SP",

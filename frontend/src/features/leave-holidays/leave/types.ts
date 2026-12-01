@@ -108,6 +108,8 @@ export interface LeaveTypeBalanceStats {
   used: number;
   available: number | string;
   pending: number;
+  /** Annual leave carried from last year, already included in balance and available. */
+  carriedForward?: number;
   isUnpaid?: boolean;
 }
 

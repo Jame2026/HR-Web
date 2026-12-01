@@ -871,37 +871,6 @@ export const LeaveSettingsView: React.FC<LeaveSettingsViewProps> = ({
             employees={employees}
             availableLeaveCodes={availableLeaveCodes}
           />
-
-          {/* Statutory Allowances Guidelines Reference */}
-          <div className="p-4 bg-white rounded-2xl border border-border shadow-2xs space-y-3">
-            <h2 className="text-base font-bold text-foreground flex items-center gap-2">
-              <i className="ri-scales-3-line text-primary text-lg" />
-              <span>{$ui("Leave Entitlement Rules & Statutory Allowances")}</span>
-            </h2>
-            <p className="text-xs text-muted-foreground leading-relaxed">{$ui("Based on the Kingdom of Cambodia Labour Law (Articles 166, 171, 182) and Company Internal HR Regulations.")}</p>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2">
-              <div className="p-3.5 rounded-xl border border-border bg-muted space-y-2">
-                <h3 className="font-bold text-xs text-foreground">{$ui("Annual Leave Accrual & Seniority (Art. 166)")}</h3>
-                <p className="text-xs text-foreground">{$ui("Standard entitlement is")}<strong>{$ui("18 working days/year")}</strong>{$ui(". An additional")}{" "}<strong>{$ui("+1 day")}</strong>{" "}{$ui("is awarded for every")}{" "}<strong>{$ui("3 years of continuous service")}</strong>{$ui("with the company.")}</p>
-              </div>
-
-              <div className="p-3.5 rounded-xl border border-border bg-muted space-y-2">
-                <h3 className="font-bold text-xs text-foreground">{$ui("Special Statutory Leave (Art. 171)")}</h3>
-                <p className="text-xs text-foreground">{$ui("Employees are entitled to up to")}<strong>{$ui("7 days")}</strong>{$ui("for special family events (marriage of employee, childbirth by spouse, marriage of children, bereavement of spouse/children/parents). Supporting documentation required.")}</p>
-              </div>
-
-              <div className="p-3.5 rounded-xl border border-border bg-muted space-y-2">
-                <h3 className="font-bold text-xs text-foreground">{$ui("Maternity Leave (Art. 182)")}</h3>
-                <p className="text-xs text-foreground">{$ui("Female staff with at least 1 year continuous service are granted")}<strong>{$ui("90 continuous days")}</strong>{$ui("of maternity leave at 50% statutory wage.")}</p>
-              </div>
-
-              <div className="p-3.5 rounded-xl border border-border bg-muted space-y-2">
-                <h3 className="font-bold text-xs text-foreground">{$ui("Sick Leave & Hospitalization")}</h3>
-                <p className="text-xs text-foreground">{$ui("Up to")}<strong>{$ui("30 calendar days")}</strong>{$ui("with official medical certificate. Prolonged sick leave beyond 30 days requires hospital admission proof and Division Director approval.")}</p>
-              </div>
-            </div>
-          </div>
         </div>
       )}
 

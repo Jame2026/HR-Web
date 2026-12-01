@@ -40,8 +40,11 @@ export function getExportStatus(r: AttendanceRecord): string {
   const hasClockIn = Boolean(r.clock_in);
   const hasClockOut = Boolean(r.clock_out);
 
+  // Calendar rows for rest days carry status "holiday", so check the rest day first;
+  // a scheduled Sunday still needs punches and falls through to the rules below.
+  if (new Date(`${r.date}T00:00:00`).getDay() === 0 && !hasClockIn && !hasClockOut && !r.shift_name) return "Day Off";
   if (r.status === "holiday") return "Holiday";
-  if (!hasClockIn && !hasClockOut) return "No Clock in";
+  if (!hasClockIn && !hasClockOut) return r.date > todayYMD ? "Scheduled" : "No Clock in / No Clock Out";
   if (!hasClockIn) return "No Clock in";
   if (!hasClockOut && r.date < todayYMD) return "No Clock Out";
   if (!hasClockOut && r.date === todayYMD) return "Working Now";

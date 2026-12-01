@@ -70,7 +70,7 @@ export function LeaveLabourLawSelectors({
               }}
               className={selectClassName}
             >
-              <option value="">{$ui("Select Cambodia Labour Law Event...")}</option>
+              <option value="">{$ui("Select special leave type...")}</option>
               {SPECIAL_LEAVE_LABOUR_LAW_CATEGORIES.map((cat) => (
                 <option key={cat.id} value={cat.id}>
                   {cat.name}
