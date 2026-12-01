@@ -156,6 +156,7 @@ export type ITTabType =
     | 'assets'
     | 'categories'
     | 'assignments'
+    | 'movement'
     | 'history'
     | 'report'
     | 'requests'
@@ -243,6 +244,14 @@ export interface AssetHistoryEvent {
     metadata: {
         asset_name?: string;
         asset_tag?: string | null;
+        asset_branch_name?: string | null;
+        brand?: string | null;
+        branch_model?: string | null;
+        specs?: string | null;
+        use_for?: string | null;
+        asset_type?: string | null;
+        asset_status?: string | null;
+        accessory?: string | null;
         employee_id?: string | null;
         employee_name?: string | null;
         department?: string | null;
@@ -256,6 +265,7 @@ export interface AssetHistoryEvent {
         to_date?: string | null;
         remark?: string | null;
         employee_code?: string | null;
+        employee_branch_name?: string | null;
         position?: string | null;
         employment_type?: string | null;
         contract_type?: string | null;

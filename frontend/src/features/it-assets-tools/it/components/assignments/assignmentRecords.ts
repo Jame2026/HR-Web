@@ -2,6 +2,7 @@ import type { AssetHistoryEvent, Employee, ITAsset } from "../../types";
 
 export type AssignmentTab = "Assigned" | "Returned";
 export interface AssignmentRecord {
+    assetSnapshot?: AssetHistoryEvent['metadata'];
     id: string;
     sourceId?: string;
     revision: string;
@@ -15,6 +16,7 @@ export interface AssignmentRecord {
     employeeName: string;
     employeeCode: string;
     department: string;
+    employeeBusinessUnit?: string;
     position: string;
     employmentType: string;
     contractType: string;
@@ -79,6 +81,7 @@ export function buildAssignmentRecords(
                 ? asset
                 : undefined;
         return {
+            assetSnapshot: metadata,
             id: source.id,
             sourceId: source.id,
             revision,
@@ -97,6 +100,9 @@ export function buildAssignmentRecords(
                 "—",
             employeeCode: metadata.employee_code || employee?.employee_code || "",
             department: metadata.department || employee?.department || "",
+            employeeBusinessUnit: Object.hasOwn(metadata, 'employee_branch_name')
+                ? metadata.employee_branch_name || ''
+                : employee?.branches?.name || '',
             position: metadata.position || employee?.position || "",
             employmentType: metadata.employment_type || employee?.employment_type || "",
             contractType: metadata.contract_type || employee?.contract_type || "",
@@ -147,6 +153,7 @@ export function buildAssignmentRecords(
             employeeName: personName(employee) || personName(asset.employees) || "—",
             employeeCode: employee?.employee_code || "",
             department: employee?.department || asset.employees?.department || "",
+            employeeBusinessUnit: employee?.branches?.name || '',
             position: employee?.position || "",
             employmentType: employee?.employment_type || "",
             contractType: employee?.contract_type || "",

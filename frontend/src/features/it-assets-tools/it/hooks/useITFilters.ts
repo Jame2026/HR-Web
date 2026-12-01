@@ -8,6 +8,7 @@ const IT_TABS: readonly ITTabType[] = [
     "categories",
     "assets",
     "assignments",
+    "movement",
     "history",
     "report",
     "requests",

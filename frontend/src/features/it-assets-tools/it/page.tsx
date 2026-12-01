@@ -19,6 +19,7 @@ import { AssetInventorySettings } from "./components/settings/AssetInventorySett
 import { AssetRequests } from "./components/assignments/AssetRequests";
 import { AssetAssignmentsTabContent } from "./components/assignments/AssetAssignmentsTabContent";
 import { AssetHistoryTabContent } from "./components/history/AssetHistoryTabContent";
+import { AssetMovementPage } from "./components/movement/AssetMovementPage";
 import { AssetReportTabContent } from "./components/report/AssetReportTabContent";
 import { TicketsFilterBar } from "./components/tickets/TicketsFilterBar";
 import { TicketsTabContent } from "./components/tickets/TicketsTabContent";
@@ -112,6 +113,7 @@ export default function ITManagement() {
         "categories",
         "assets",
         "assignments",
+        "movement",
         "history",
         "requests",
         "settings",
@@ -131,6 +133,7 @@ export default function ITManagement() {
         it.tab === "assets" ||
         it.tab === "categories" ||
         it.tab === "assignments" ||
+        it.tab === "movement" ||
         it.tab === "history" ||
         it.tab === "report" ||
         it.tab === "requests" ||
@@ -511,6 +514,12 @@ export default function ITManagement() {
                         listTab={assignmentList}
                         onChangeRecord={it.handleChangeAssetRecord}
                     />
+                )}
+
+                {it.tab === "movement" && (
+                    <AssetMovementPage key={it.targetBranch} assets={it.assets} history={it.history}
+                        employees={it.employees} branches={it.branches} canManage={it.canManage}
+                        onSaveBatch={it.handleAssetBatch} onChanged={it.loadData} />
                 )}
 
                 {it.tab === "history" && (

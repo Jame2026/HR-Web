@@ -370,6 +370,14 @@ export class ItAssetService {
         }
         const categories = await assetCategoriesFor(tx, asset.branch_id);
         const categoryType = categories?.find((category) => category.name === asset.category)?.subType;
+        const branch = asset.branch_id
+            ? await tx.branches.findUnique({ where: { id: asset.branch_id }, select: { name: true } })
+            : null;
+        const employeeBranch = employee?.branch_id
+            ? employee.branch_id === asset.branch_id
+                ? branch
+                : await tx.branches.findUnique({ where: { id: employee.branch_id }, select: { name: true } })
+            : null;
         return tx.audit_logs.create({
             data: {
                 module: 'it',
@@ -382,6 +390,11 @@ export class ItAssetService {
                 metadata: {
                     asset_name: asset.name,
                     asset_tag: asset.asset_tag,
+                    asset_branch_name: branch?.name ?? null,
+                    asset_type: asset.type,
+                    asset_status: asset.status,
+                    use_for: asset.use_for,
+                    accessory: asset.description,
                     employee_id: employeeId,
                     // Display name first, as the Leave form shows it.
                     employee_name: employee
@@ -390,6 +403,7 @@ export class ItAssetService {
                     department: employee?.department ?? null,
                     condition: asset.condition,
                     employee_code: employee?.employee_code ?? null,
+                    employee_branch_name: employeeBranch?.name ?? null,
                     position: employee?.position ?? null,
                     employment_type: employee?.employment_type ?? null,
                     contract_type: employee?.contract_type ?? null,

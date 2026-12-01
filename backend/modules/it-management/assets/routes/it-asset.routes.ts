@@ -12,6 +12,7 @@ import { assetCategoryTypes } from '../controllers/it-asset-category-types.contr
 import { changeAssetRecord } from '../controllers/it-asset-record.controller.js';
 import { assetRequestOptions, assetRequests, decideAssetRequest } from '../controllers/it-asset-requests.controller.js';
 import { assetApprovalSettings } from '../controllers/it-asset-approval-settings.controller.js';
+import { assetMovementPlan } from '../controllers/it-asset-movement.controller.js';
 
 const router = Router();
 router.use(authenticate);
@@ -47,6 +48,8 @@ router.delete('/records/:recordId', changeAssetRecord);
 router.post('/', validateBody(itAssetSchema), (req, res, next) => itAssetController.create(req, res, next));
 router.post('/assign-by-tags', (req, res, next) => itAssetController.assignByTags(req, res, next));
 router.post('/:id/return', (req, res, next) => itAssetController.returnAsset(req, res, next));
+router.put('/:id/movement-plan', assetMovementPlan);
+router.delete('/:id/movement-plan', assetMovementPlan);
 router.put('/:id', validateBody(itAssetSchema.partial()), (req, res, next) => itAssetController.update(req, res, next));
 router.delete('/:id', (req, res, next) => itAssetController.remove(req, res, next));
 export const itAssetRoutes = router;
