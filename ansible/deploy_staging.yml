@@ -14,6 +14,7 @@
     harbor_user: "{{ lookup('ansible.builtin.env', 'HARBOR_USER') }}"
     harbor_pass: "{{ lookup('ansible.builtin.env', 'HARBOR_PASS') }}"
     app_image: "{{ lookup('ansible.builtin.env', 'APP_IMAGE') }}"
+    migrate_image: "{{ lookup('ansible.builtin.env', 'MIGRATE_IMAGE') }}"
     image_tag: "{{ lookup('ansible.builtin.env', 'IMAGE_TAG') }}"
 
   tasks:
@@ -22,8 +23,9 @@
         that:
           - harbor_registry is match('^[A-Za-z0-9.-]+(:[0-9]+)?$')
           - app_image is match('^' ~ (harbor_registry | regex_escape) ~ '/[a-z0-9._/-]+:[0-9a-f]{5}$')
+          - migrate_image is match('^' ~ (harbor_registry | regex_escape) ~ '/[a-z0-9._/-]+:[0-9a-f]{5}$')
           - image_tag is match('^[0-9a-f]{5}$')
-        fail_msg: HARBOR_REGISTRY, APP_IMAGE, or IMAGE_TAG is missing or invalid.
+        fail_msg: HARBOR_REGISTRY, APP_IMAGE, MIGRATE_IMAGE, or IMAGE_TAG is missing or invalid.
         quiet: true
 
     - name: Check Harbor credentials
@@ -91,6 +93,19 @@
             chdir: "{{ deploy_dir }}"
           environment:
             APP_IMAGE: "{{ app_image }}"
+          changed_when: true
+
+        # Bring the database schema up to the code's migrations before the new api
+        # starts. Without this a deploy can ship code that queries columns the
+        # database does not have yet, which surfaces later as 500s.
+        - name: Pull migration image
+          ansible.builtin.command:
+            cmd: docker pull {{ migrate_image }}
+          changed_when: true
+
+        - name: Apply pending database migrations
+          ansible.builtin.command:
+            cmd: docker run --rm --env-file {{ deploy_dir }}/.env {{ migrate_image }}
           changed_when: true
 
         - name: Start container and wait until healthy
