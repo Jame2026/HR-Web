@@ -89,7 +89,8 @@ export interface LeaveFormData {
   leave_type: string;
   start_date: string;
   end_date: string;
-  annual_period?: "daily" | "hourly" | "half";
+  annual_period?: "daily" | "half";
+  /** "hh:mm AM|PM", used to record which half of the shift a half-shift leave covers. */
   annual_start_time?: string;
   annual_end_time?: string;
   reason: string;

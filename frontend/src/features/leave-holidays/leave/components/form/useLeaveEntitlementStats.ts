@@ -59,7 +59,7 @@ export function useLeaveEntitlementStats({
       }
       return {
         ...prev,
-        category_law: `${cat.name} (${cat.lawRef})`,
+        category_law: cat.name,
         end_date: nextEnd,
       };
     });

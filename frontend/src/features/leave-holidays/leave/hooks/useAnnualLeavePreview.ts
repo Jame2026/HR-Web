@@ -10,8 +10,8 @@ export function useAnnualLeavePreview(employeeId: string, form: LeaveFormData) {
       setResult({ days: 0, loading: false });
       return;
     }
-    if (annual_period === "hourly" && (!annual_start_time || !annual_end_time)) {
-      setResult({ days: 0, error: "Select the leave start and end times.", loading: false });
+    if (annual_period === "half" && (!annual_start_time || !annual_end_time)) {
+      setResult({ days: 0, error: "Select the half shift start and end times.", loading: false });
       return;
     }
     let current = true;

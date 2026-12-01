@@ -68,6 +68,7 @@ export async function calculateScheduledAnnualLeave(input: AnnualLeaveCalculatio
   if (!Number.isFinite(length) || length < 1 || length > 366) throw new ValidationError('Select a valid range of up to 366 days');
   if (input.period !== 'daily' && length !== 1) throw new ValidationError('Hourly and half leave must be for one shift date');
   if (input.period === 'hourly' && (input.start_minute === undefined || input.end_minute === undefined)) throw new ValidationError('Enter the hourly leave start and end times');
+  if (input.period === 'half' && (input.start_minute === undefined) !== (input.end_minute === undefined)) throw new ValidationError('Enter both the half shift start and end times');
   const shifts: ScheduledLeaveShift[] = [];
   for (let offset = 0; offset < length; offset++) {
     const day = new Date(start.getTime() + offset * 86400000);
@@ -77,7 +78,9 @@ export async function calculateScheduledAnnualLeave(input: AnnualLeaveCalculatio
   if (!shifts.length) throw new ValidationError('The selected dates have no scheduled working time');
   const period: AnnualLeavePeriod = input.period === 'hourly'
     ? { kind: 'hourly', startMinute: input.start_minute!, endMinute: input.end_minute! }
-    : { kind: input.period };
+    : input.period === 'half'
+      ? { kind: 'half', startMinute: input.start_minute, endMinute: input.end_minute }
+      : { kind: 'daily' };
   try { return calculateAnnualLeaveForShifts(shifts, period); }
   catch (error) { throw new ValidationError((error as Error).message); }
 }
