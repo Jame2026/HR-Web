@@ -72,7 +72,8 @@ export function AssetMovementPage({ assets, history, employees, branches, canMan
     return <section className="min-w-0 space-y-5">
         <header><h1 className="text-xl font-medium">{$ui('Asset Movement')}</h1>
             <p className="mt-1 text-sm text-muted-foreground">{$ui('Track each asset from registration through every holder and its next recipient.')}</p></header>
-        <div className="flex flex-wrap items-center gap-3 rounded-lg border border-border bg-card p-4">
+        <div className="min-w-0 overflow-hidden rounded-lg border border-border bg-card">
+        <div className="flex flex-wrap items-center gap-3 border-b border-border p-4">
             <div className="relative min-w-0 flex-1 basis-64"><i className="ri-search-line absolute left-3 top-3 text-muted-foreground" aria-hidden="true" />
                 <input aria-label={$ui('Search asset movements')} value={search}
                     onChange={(event) => { setSearch(event.target.value); setPage(1); }}
@@ -87,16 +88,17 @@ export function AssetMovementPage({ assets, history, employees, branches, canMan
         </div>
         {!!filtered.length && <AssetMovementTable movements={filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE)}
             offset={(currentPage - 1) * PAGE_SIZE} branches={branches} onView={detail.open} />}
-        {!filtered.length && <div className="rounded-lg border border-dashed border-border bg-card px-5 py-12 text-center">
+        {!filtered.length && <div className="px-5 py-12 text-center">
             <i className="ri-route-line text-3xl text-muted-foreground" aria-hidden="true" />
             <p className="mt-3 text-sm">{$ui(assets.length ? 'No matching assets found' : 'No registered assets yet')}</p>
             {(search || filter !== 'all') && <button className="mt-3 text-sm text-primary hover:underline" onClick={() => { setSearch(''); setFilter('all'); setPage(1); }}>{$ui('Clear filters')}</button>}
         </div>}
-        {filtered.length > PAGE_SIZE && <nav aria-label={$ui('Asset movement pagination')} className="flex items-center justify-between gap-3 pb-4 lg:pr-20">
+        {filtered.length > PAGE_SIZE && <nav aria-label={$ui('Asset movement pagination')} className="flex items-center justify-between gap-3 border-t border-border p-4 lg:pr-20">
             <button disabled={currentPage === 1} onClick={() => setPage(currentPage - 1)} className="rounded border border-input px-3 py-2 text-sm disabled:opacity-40">{$ui('Previous')}</button>
             <span className="text-sm text-muted-foreground">{$ui('Page {{value0}} of {{value1}}', { value0: currentPage, value1: count })}</span>
             <button disabled={currentPage === count} onClick={() => setPage(currentPage + 1)} className="rounded border border-input px-3 py-2 text-sm disabled:opacity-40">{$ui('Next')}</button>
         </nav>}
+        </div>
         {dialog}
     </section>;
 }

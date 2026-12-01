@@ -57,8 +57,7 @@ export function AssetMovementTable({ movements, offset, branches, onView }: {
     movements: AssetMovement[]; offset: number; branches: Branch[]; onView: (id: string) => void;
 }) {
     const $ui = useUiText();
-    return <div className="min-w-0 overflow-hidden rounded-lg border border-border bg-card">
-        <div className="max-w-full overflow-x-auto">
+    return <div className="min-w-0 max-w-full overflow-x-auto">
             <table className="w-full text-left text-sm" aria-label={$ui('Asset Movement')}>
                 <thead className="border-b border-border bg-muted/40 text-xs text-muted-foreground"><tr>
                     {['No.', 'Asset Model / Asset Tag ID', 'Category / Type', 'Business Unit / Location', 'Current holder', 'Last Return Date', 'Next recipient', 'Condition', 'Status', 'Actions'].map((label) =>
@@ -67,6 +66,5 @@ export function AssetMovementTable({ movements, offset, branches, onView }: {
                 <tbody>{movements.map((movement, index) => <MovementRow key={movement.asset.id}
                     movement={movement} number={offset + index + 1} branches={branches} onView={onView} />)}</tbody>
             </table>
-        </div>
     </div>;
 }
