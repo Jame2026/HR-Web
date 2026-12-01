@@ -2,6 +2,7 @@ import { AssetSelect } from '@/features/it-assets-tools/it/components/shared/Ass
 import type { Dispatch, SetStateAction } from 'react';
 import { useUiText } from '@/hooks/useUiText';
 import type { AssetFormState, ITAsset, Employee } from '../../types';
+import { personName } from '../../itUtils';
 import { AssetPhotoSubsection } from './AssetModalAttachmentSection';
 export function AssetModalAdditionalFields({
     assetForm,
@@ -78,14 +79,14 @@ export function AssetModalAdditionalFields({
                         <option value="">{$ui('Unassigned')}</option>
                         {employees.map((employee) => (
                             <option key={employee.id} value={employee.id}>
-                                {employee.last_name} {employee.first_name}
+                                {personName(employee)}
                             </option>
                         ))}
                         {editingAsset?.employee_id &&
                             !employees.some((employee) => employee.id === editingAsset.employee_id) && (
                                 <option value={editingAsset.employee_id}>
                                     {editingAsset.employees
-                                        ? `${editingAsset.employees.last_name} ${editingAsset.employees.first_name}`
+                                        ? personName(editingAsset.employees)
                                         : $ui('Assigned User')}
                                 </option>
                             )}

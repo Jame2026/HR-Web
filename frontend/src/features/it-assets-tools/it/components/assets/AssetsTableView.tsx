@@ -115,7 +115,7 @@ export const AssetsTableView = memo(function AssetsTableView({
                             </div>
                         </th>
 
-                        {['Asset Assigned', 'Asset Return', 'Business Unit (BU)', 'Use For', 'Serial Number', 'Asset Cost', 'Location'].map((label) => (
+                        {['Assigned', 'Return', 'In Repair', 'Business Unit (BU)', 'Use For', 'Serial Number', 'Asset Cost', 'Location'].map((label) => (
                             <th key={label} scope="col" className="whitespace-nowrap px-4 py-3 font-medium">
                                 {$ui(label)}
                             </th>
@@ -155,7 +155,7 @@ export const AssetsTableView = memo(function AssetsTableView({
                         /* Empty State matching Screenshot 1 */
                         <tr>
                             <td
-                                colSpan={canManage ? 13 : 12}
+                                colSpan={canManage ? 14 : 13}
                                 className="py-3 px-4 text-center bg-[#f4f6f9] border-t border-border text-xs font-medium text-foreground"
                             >
                                 {$ui('No records found')}
@@ -217,6 +217,12 @@ export const AssetsTableView = memo(function AssetsTableView({
                                     </td>
                                     <td className="whitespace-nowrap px-4 py-3">
                                         {formatAssetDate(lifecycleDates?.returned.get(asset.id))}
+                                    </td>
+                                    {/* Repair start date, only while the asset is under repair. */}
+                                    <td className="whitespace-nowrap px-4 py-3">
+                                        {asset.status === 'maintenance'
+                                            ? formatAssetDate(lifecycleDates?.repair.get(asset.id))
+                                            : '—'}
                                     </td>
                                     <td className="px-4 py-3">{asset.branches?.name || '—'}</td>
                                     <td className="px-4 py-3">{asset.use_for || '—'}</td>

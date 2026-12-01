@@ -1479,3 +1479,37 @@ div:has(> .app-content :is([data-asset-editor], [data-asset-detail])),
 [data-asset-ui] .asset-directory-toolbar .asset-search-submit:hover {
     background: hsl(var(--muted));
 }
+
+/* ---- Asset report ---------------------------------------------------- */
+/* Categorical slots 1-3 of the validated dataviz palette (light / dark steps). */
+.asset-report {
+    --report-available: #257de0;
+    --report-assigned: #f47230;
+    --report-repair: #00b894;
+}
+.dark .asset-report {
+    --report-available: #338ced;
+    --report-assigned: #e76624;
+    --report-repair: #00a888;
+}
+[data-asset-ui] .asset-overview.asset-report-summary {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+@media (max-width: 1100px) {
+    [data-asset-ui] .asset-overview.asset-report-summary {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+@media (max-width: 640px) {
+    [data-asset-ui] .asset-overview.asset-report-summary {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+[data-asset-ui] .asset-report-summary .asset-overview-item dd {
+    font-size: 26px;
+}
+@media print {
+    .asset-report-no-print {
+        display: none !important;
+    }
+}

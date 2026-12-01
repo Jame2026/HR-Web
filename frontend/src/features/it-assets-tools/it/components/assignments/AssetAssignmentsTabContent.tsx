@@ -4,7 +4,9 @@ import { AssetSearchClear } from '@/features/it-assets-tools/it/components/share
 import { AssetSelect } from '@/features/it-assets-tools/it/components/shared/AssetSelect';
 import { confirmAction } from '@/shared/components/ui/confirmation';
 import { useUiText } from '@/hooks/useUiText';
+import { useStorageImages } from '@/hooks/useStorageImage';
 import { useMemo, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import {
     DropdownMenu,
     DropdownMenuTrigger,
@@ -13,11 +15,11 @@ import {
 } from '@/shared/components/ui/dropdown-menu';
 import { Popover, PopoverTrigger, PopoverContent } from '@/shared/components/ui/popover';
 import { toast } from '@/components/Toast';
-import type { ITAsset, AssetHistoryEvent, Employee, AssetBatchAssignment, AssetBatchReturn } from '../../types';
+import type { AssetRecordEdit, ITAsset, AssetHistoryEvent, Employee, AssetBatchAssignment, AssetBatchReturn } from '../../types';
 import { exportAssetRows, type AssetExportFormat } from '../../exportUtils';
 import { AssetAssignmentForm } from './AssetAssignmentForm';
 import { AssignmentRecordDetail } from './AssignmentRecordDetail';
-import { AssignmentRecordEditModal } from './AssignmentRecordEditModal';
+import { AssignmentRecordEditForm } from './AssignmentRecordEditForm';
 import {
     buildAssignmentRecords,
     formatRecordDate,
@@ -33,7 +35,7 @@ interface AssetAssignmentsTabContentProps {
     onSaveBatch: (mode: 'assign' | 'return', body: AssetBatchAssignment | AssetBatchReturn) => Promise<boolean>;
     canManage?: boolean;
     listTab?: AssignmentTab;
-    onChangeRecord: (id: string, revision: string, values?: { date: string; remark: string }) => Promise<boolean>;
+    onChangeRecord: (id: string, revision: string, values?: AssetRecordEdit) => Promise<boolean>;
 }
 
 type SortKey = 'employeeName' | 'date' | 'remark' | 'status';
@@ -49,6 +51,22 @@ export function AssetAssignmentsTabContent({
 }: AssetAssignmentsTabContentProps) {
     const $ui = useUiText();
     const records = useMemo(() => buildAssignmentRecords(assets, history, employees), [assets, history, employees]);
+    const assetById = useMemo(() => new Map(assets.map((asset) => [asset.id, asset])), [assets]);
+    const photoUrls = useMemo(() => assets.flatMap((asset) => (asset.photo_url ? [asset.photo_url] : [])), [assets]);
+    const imageUrls = useStorageImages(photoUrls);
+    const assetInfo = (record: AssignmentRecord) => {
+        const asset = assetById.get(record.assetId);
+        return {
+            model: asset?.branch_model?.trim() || record.assetName,
+            photo: asset?.photo_url ? imageUrls.get(asset.photo_url) : undefined,
+            businessUnit: asset?.branches?.name || '',
+            useFor: asset?.use_for || '',
+            serialNumber: asset?.serial_number || '',
+            cost: asset?.price == null ? '' : `${asset.price_currency || 'USD'} ${Number(asset.price).toFixed(2)}`,
+            location: record.site || asset?.site || '',
+            condition: record.condition || asset?.condition || '',
+        };
+    };
     const [tab, setTab] = useState<AssignmentTab>(listTab ?? 'Assigned');
     const [search, setSearch] = useState('');
     const [status, setStatus] = useState('all');
@@ -58,8 +76,49 @@ export function AssetAssignmentsTabContent({
     const [sort, setSort] = useState<{ key: SortKey; asc: boolean }>({ key: 'date', asc: false });
     const [selected, setSelected] = useState<string[]>([]);
     const { id: detailId, open: openDetail, close: closeDetail } = useAssetDetail("assignment");
-    const [editing, setEditing] = useState<AssignmentRecord | null>(null);
-    const [action, setAction] = useState<{ mode: 'assign' | 'return'; assetIds?: string[] } | null>(null);
+    // Forms live in the URL (form=assign|return|edit-record) so refresh, Back and shared links keep the page.
+    const [params, setParams] = useSearchParams();
+    const formParam = params.get('form');
+    const action: { mode: 'assign' | 'return'; assetIds?: string[] } | null =
+        formParam === 'assign' || formParam === 'return'
+            ? { mode: formParam, assetIds: params.get('assetIds')?.split(',').filter(Boolean) }
+            : null;
+    const setAction = (value: { mode: 'assign' | 'return'; assetIds?: string[] } | null) =>
+        setParams(
+            (current) => {
+                const next = new URLSearchParams(current);
+                next.delete('detail');
+                next.delete('record');
+                if (value) {
+                    next.set('form', value.mode);
+                    if (value.assetIds?.length) next.set('assetIds', value.assetIds.join(','));
+                    else next.delete('assetIds');
+                } else {
+                    next.delete('form');
+                    next.delete('assetIds');
+                }
+                return next;
+            },
+            { replace: !value },
+        );
+    const editingId = formParam === 'edit-record' ? params.get('record') : null;
+    const setEditing = (record: AssignmentRecord | null) =>
+        setParams(
+            (current) => {
+                const next = new URLSearchParams(current);
+                next.delete('detail');
+                next.delete('assetIds');
+                if (record) {
+                    next.set('form', 'edit-record');
+                    next.set('record', record.id);
+                } else {
+                    next.delete('form');
+                    next.delete('record');
+                }
+                return next;
+            },
+            { replace: !record },
+        );
     const [busy, setBusy] = useState(false);
     const pending = useRef(false);
     const query = search.trim().toLowerCase();
@@ -72,7 +131,7 @@ export function AssetAssignmentsTabContent({
                 (!from || (!!record.date && record.date >= from)) &&
                 (!to || (!!record.date && record.date <= to)) &&
                 (!query ||
-                    [record.employeeName, record.employeeCode, record.assetName, record.assetTag, record.remark].some(
+                    [record.employeeName, record.employeeCode, record.assetName, record.assetTag, record.remark, assetInfo(record).serialNumber, assetInfo(record).model].some(
                         (value) => value.toLowerCase().includes(query),
                     )),
         )
@@ -84,7 +143,7 @@ export function AssetAssignmentsTabContent({
         record.status !== 'Assigned' &&
         (record.kind === 'Returned' || record.status === 'Full Return');
     const sortable = (key: SortKey) => setSort((current) => ({ key, asc: current.key === key ? !current.asc : true }));
-    const change = async (record: AssignmentRecord, values?: { date: string; remark: string }) => {
+    const change = async (record: AssignmentRecord, values?: AssetRecordEdit) => {
         if (!canManage || !record.sourceId || pending.current) return false;
         pending.current = true;
         setBusy(true);
@@ -145,20 +204,30 @@ export function AssetAssignmentsTabContent({
     };
     const exportRows = (rows: AssignmentRecord[], format: AssetExportFormat) =>
         exportAssetRows(
-            rows.map((record) => ({
+            rows.map((record) => {
+                const info = assetInfo(record);
+                return {
                 employee_name: record.employeeName,
                 employee_code: record.employeeCode,
                 date: record.date || null,
                 item_count: 1,
-                asset_name: record.assetName,
+                asset_model: info.model,
                 asset_tag: record.assetTag,
+                business_unit: info.businessUnit,
+                use_for: info.useFor,
+                serial_number: info.serialNumber,
+                asset_cost: info.cost,
+                location: info.location,
+                condition: info.condition,
                 remark: record.remark,
                 status: record.status,
-            })),
+                };
+            }),
             tab === 'Assigned' ? 'asset_assignments' : 'asset_returns',
             format,
         );
     const detail = records.find((record) => record.id === detailId);
+    const editing = editingId ? records.find((record) => record.id === editingId && !!record.sourceId) ?? null : null;
     if (canManage && action)
         return (
             <AssetAssignmentForm
@@ -173,6 +242,18 @@ export function AssetAssignmentsTabContent({
                     setSelected([]);
                 }}
                 onSave={onSaveBatch}
+            />
+        );
+    if (canManage && editing)
+        return (
+            <AssignmentRecordEditForm
+                key={editing.id}
+                record={editing}
+                records={records}
+                assets={assets}
+                employees={employees}
+                onClose={() => setEditing(null)}
+                onSave={change}
             />
         );
     if (detail) return (
@@ -510,7 +591,10 @@ export function AssetAssignmentsTabContent({
                                         </button>
                                     </th>
                                 ))}
-                                <th className="px-3 py-3 font-medium">{$ui('Item Count')}</th>
+                                {/* Related fields share a column (shown underneath) so the table fits without horizontal scrolling. */}
+                                {['Asset Model', 'Business Unit (BU)', 'Asset Cost', 'Condition'].map((label) => (
+                                    <th key={label} className="whitespace-nowrap px-3 py-3 font-medium">{$ui(label)}</th>
+                                ))}
                                 <th
                                     aria-sort={sort.key === 'remark' ? (sort.asc ? 'ascending' : 'descending') : 'none'}
                                     className="px-3 py-3 font-medium"
@@ -526,7 +610,9 @@ export function AssetAssignmentsTabContent({
                             </tr>
                         </thead>
                         <tbody>
-                            {filtered.map((record, index) => (
+                            {filtered.map((record, index) => {
+                                const info = assetInfo(record);
+                                return (
                                 <tr
                                     key={record.id}
                                     className="border-b border-border last:border-b-0 hover:bg-accent/40"
@@ -549,7 +635,7 @@ export function AssetAssignmentsTabContent({
                                         </td>
                                     )}
                                     <td className="px-3 py-3">{index + 1}</td>
-                                    <td className="min-w-40 px-3 py-3">
+                                    <td className="px-3 py-3">
                                         <button
                                             type="button"
                                             onClick={() => openDetail(record.id)}
@@ -562,10 +648,37 @@ export function AssetAssignmentsTabContent({
                                         )}
                                     </td>
                                     <td className="whitespace-nowrap px-3 py-3">{formatRecordDate(record.date)}</td>
-                                    <td className="px-3 py-3">1</td>
-                                    <td className="min-w-48 max-w-lg px-3 py-3">
+                                    <td className="px-3 py-3">
+                                        <div className="flex min-w-0 items-start gap-2">
+                                            {info.photo ? (
+                                                <img src={info.photo} alt="" className="size-6 shrink-0 rounded-xs border border-border object-cover" />
+                                            ) : (
+                                                <span className="grid size-6 shrink-0 place-items-center rounded-xs border border-border bg-muted text-muted-foreground" aria-hidden="true">
+                                                    <i className="ri-computer-line text-xs" />
+                                                </span>
+                                            )}
+                                            <div className="min-w-0">
+                                                <p className="break-words font-medium">{info.model}</p>
+                                                <p className="mt-1 break-words text-xs text-muted-foreground">
+                                                    {[info.serialNumber, info.useFor].filter(Boolean).join(' · ') || '—'}
+                                                </p>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td className="px-3 py-3">
+                                        <p className="break-words">{info.businessUnit || '—'}</p>
+                                        {info.location && (
+                                            <p className="mt-1 break-words text-xs text-muted-foreground">{info.location}</p>
+                                        )}
+                                    </td>
+                                    <td className="whitespace-nowrap px-3 py-3 tabular-nums">{info.cost || '—'}</td>
+                                    <td className="whitespace-nowrap px-3 py-3">
+                                        <span className="inline-flex items-center rounded-full border border-border bg-muted px-2 py-0.5 text-[11px] font-medium text-foreground">
+                                            {info.condition ? $ui(info.condition) : '—'}
+                                        </span>
+                                    </td>
+                                    <td className="max-w-xs px-3 py-3">
                                         <p className="whitespace-pre-wrap break-words">{record.remark || '—'}</p>
-                                        <p className="mt-1 text-xs text-muted-foreground">{record.assetName}</p>
                                     </td>
                                     <td className="px-3 py-3">
                                         <div className="flex flex-col items-start gap-1">
@@ -628,11 +741,12 @@ export function AssetAssignmentsTabContent({
                                         </DropdownMenu>
                                     </td>
                                 </tr>
-                            ))}
+                                );
+                            })}
                             {!filtered.length && (
                                 <tr>
                                     <td
-                                        colSpan={canManage ? 8 : 7}
+                                        colSpan={canManage ? 11 : 10}
                                         className="px-3 py-8 text-center text-muted-foreground"
                                     >
                                         {$ui('No records found')}
@@ -643,14 +757,6 @@ export function AssetAssignmentsTabContent({
                     </table>
                 </div>
             </section>
-            {canManage && editing && (
-                <AssignmentRecordEditModal
-                    key={editing.id}
-                    record={editing}
-                    onClose={() => setEditing(null)}
-                    onSave={change}
-                />
-            )}
         </div>
     );
 }

@@ -17,6 +17,7 @@ import {
 } from '@/shared/components/ui/dropdown-menu';
 import type { AssetCategoryType } from '../types';
 import { CategoryTypeModal } from './CategoryTypeModal';
+import { AssetSectionAction, AssetSectionHeader } from '../../shared/AssetSectionHeader';
 
 interface CategoryTypesSettingsProps {
     types: AssetCategoryType[];
@@ -100,20 +101,16 @@ export function CategoryTypesSettings({
 
     return (
         <div className="min-w-0 w-full space-y-4">
-            <div className="flex items-center justify-between pt-1">
-                <h2 className="text-base font-medium text-foreground tracking-tight">{$ui('Category Types')}</h2>
-                {canManage && (
-                    <button
-                        type="button"
-                        disabled={disabled}
+            <AssetSectionHeader
+                title={$ui('Category Types')}
+                action={canManage && (
+                    <AssetSectionAction
+                        label={$ui('Create Category Type')}
                         onClick={() => setModal({ item: null })}
-                        className="inline-flex items-center gap-1.5 px-3 py-1 rounded border border-primary/30 bg-white hover:bg-primary/5 text-primary text-xs font-medium transition-all shadow-none cursor-pointer disabled:opacity-50"
-                    >
-                        <i className="ri-add-circle-line text-xs" aria-hidden="true" />
-                        {$ui('Add Category Type')}
-                    </button>
+                        disabled={disabled}
+                    />
                 )}
-            </div>
+            />
             {loading && (
                 <p role="status" className="text-xs text-muted-foreground">
                     {$ui('Loading...')}

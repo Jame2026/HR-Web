@@ -19,6 +19,7 @@ import { AssetInventorySettings } from "./components/settings/AssetInventorySett
 import { AssetRequests } from "./components/assignments/AssetRequests";
 import { AssetAssignmentsTabContent } from "./components/assignments/AssetAssignmentsTabContent";
 import { AssetHistoryTabContent } from "./components/history/AssetHistoryTabContent";
+import { AssetReportTabContent } from "./components/report/AssetReportTabContent";
 import { TicketsFilterBar } from "./components/tickets/TicketsFilterBar";
 import { TicketsTabContent } from "./components/tickets/TicketsTabContent";
 import { TicketDetailDrawer } from "./components/tickets/TicketDetailDrawer";
@@ -82,7 +83,7 @@ export default function ITManagement() {
             return next;
         });
     };
-    const closeRepairForm = () => {
+    const closeRequestForm = () => {
         setParams((current) => {
             const next = new URLSearchParams(current);
             next.delete("form");
@@ -107,6 +108,7 @@ export default function ITManagement() {
     const [slideDirection, setSlideDirection] = useState<"next" | "prev">("next");
 
     const IT_TAB_ORDER: ITTabType[] = [
+        "report",
         "categories",
         "assets",
         "assignments",
@@ -130,6 +132,7 @@ export default function ITManagement() {
         it.tab === "categories" ||
         it.tab === "assignments" ||
         it.tab === "history" ||
+        it.tab === "report" ||
         it.tab === "requests" ||
         it.tab === "settings";
 
@@ -274,7 +277,22 @@ export default function ITManagement() {
                 accessScope={it.accessScope}
                 kind="repair"
                 assetId={assetId}
-                onClose={closeRepairForm}
+                onClose={closeRequestForm}
+                onSaved={requestChanged}
+            />
+        );
+    }
+
+    if (it.canManage && it.targetBranch && (it.tab === "requests" || requestKind === "purchase") && params.get("form") === "purchase") {
+        return (
+            <AssetWorkflowForm
+                key={`${it.targetBranch}-purchase`}
+                branchId={it.targetBranch}
+                assets={it.assets}
+                branches={it.branches}
+                accessScope={it.accessScope}
+                kind="purchase"
+                onClose={closeRequestForm}
                 onSaved={requestChanged}
             />
         );
@@ -287,7 +305,11 @@ export default function ITManagement() {
             <div data-asset-ui="" className="flex w-full flex-col gap-2 px-4 pb-4 pt-2 sm:px-5 sm:pb-5 lg:px-6 lg:pb-6">
                 {assetNavigation}
                 <div key={detailAsset.id} className="asset-page-enter">
-                    <AssetDetails asset={detailAsset} onClose={inventoryDetail.close} />
+                    <AssetDetails
+                        asset={detailAsset}
+                        onClose={inventoryDetail.close}
+                        onAttachmentsChange={(attachments) => it.handleUpdateAssetAttachments(detailAsset.id, attachments)}
+                    />
                 </div>
             </div>
         );
@@ -359,6 +381,10 @@ export default function ITManagement() {
                                     void branchScope.refreshBranches();
                                     if (branchScope.isSuperAdmin || branchScope.isHrDivision) branchScope.setSelectedBranchId(id);
                                     else void it.loadData();
+                                }}
+                                onChanged={() => {
+                                    void branchScope.refreshBranches();
+                                    void it.loadData();
                                 }}
                             />
                         ) : undefined}
@@ -468,7 +494,7 @@ export default function ITManagement() {
                         branches={it.branches}
                         accessScope={it.accessScope}
                         onChanged={requestChanged}
-                        onRequestRepair={openRepairForm}
+                        onRequestRepair={() => openRepairForm()}
                         showCreateActions={!!requestKind && it.canManage}
                     />
                 )}
@@ -493,6 +519,19 @@ export default function ITManagement() {
                         history={it.history}
                         assets={it.assets}
                         categories={it.categories}
+                        employees={it.employees}
+                    />
+                )}
+
+                {it.tab === "report" && (
+                    <AssetReportTabContent
+                        key={it.targetBranch}
+                        assets={it.assets}
+                        history={it.history}
+                        employees={it.employees}
+                        requests={inventoryRequests.rows}
+                        requestsLoading={inventoryRequests.loading}
+                        showRequests={it.canManage}
                     />
                 )}
 

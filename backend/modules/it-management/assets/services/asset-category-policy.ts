@@ -115,7 +115,7 @@ export async function applyAssetCategoryPolicy(
         throw new ValidationError('Warranty Year, From and To are required for this category');
     for (const [enabled, keys] of [
         [serial, ['serial_number']],
-        [warranty, ['warranty_years', 'warranty_from', 'warranty_to']],
+        // Warranty is optional (never rejected) when the category does not track it; tracking only makes it required.
         [tagging, ['asset_tag']],
     ] as const) {
         if (!enabled)

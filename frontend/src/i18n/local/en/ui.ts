@@ -2743,6 +2743,8 @@ export default {
   "ui.Accessories & Badges": "Accessories & Badges",
   "ui.Other Supplies": "Other Supplies",
   "ui.In Stock": "In Stock",
+  "ui.In Repair": "In Repair",
+  "ui.Repair": "Repair",
   "ui.Approved (Ready to Issue)": "Approved (Ready to Issue)",
   "ui.Issued & Disbursed": "Issued & Disbursed",
   "ui.Open Request": "Open Request",

@@ -9,6 +9,7 @@ const IT_TABS: readonly ITTabType[] = [
     "assets",
     "assignments",
     "history",
+    "report",
     "requests",
     "settings",
     "tickets",
@@ -43,6 +44,10 @@ export function useITFilters(
                 next.delete("detail");
                 next.delete("form");
                 next.delete("assetId");
+                next.delete("assetIds");
+                next.delete("record");
+                next.delete("section");
+                for (const key of ["from", "to", "location", "category", "department"]) next.delete(key);
                 return next;
             });
         },

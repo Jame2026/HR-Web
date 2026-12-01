@@ -8,7 +8,7 @@ import {
 } from '../../assets/services/asset-org-scope.js';
 
 const employeeSummary = {
-  id: true, first_name: true, last_name: true, department: true, division: true, avatar_url: true,
+  id: true, first_name: true, last_name: true, display_name: true, department: true, division: true, avatar_url: true,
   employee_code: true, position: true, employment_type: true, contract_type: true, join_date: true,
   status: true, line_manager: true, reports_to: true, head_of_department_id: true,
   work_locations: { select: { name: true } },
@@ -95,8 +95,12 @@ export class ItManagementDataService {
         orderBy: { created_at: 'desc' },
       }),
       prisma.employees.findMany({
-        where: { branch_id: branchId, deleted_at: null },
-        select: { ...employeeSummary, role: true, branch_id: true },
+        // Assets can be assigned across business units: users with all-unit access see every employee.
+        where: { deleted_at: null, ...(global ? {} : { branch_id: branchId }) },
+        select: {
+          ...employeeSummary, role: true, branch_id: true, site: true, head_of_department: true,
+          branches: { select: { name: true } },
+        },
         orderBy: { first_name: 'asc' },
       }),
       prisma.audit_logs.findMany({
@@ -128,13 +132,53 @@ export class ItManagementDataService {
         })
       : history;
 
+    // Names for the employee card (same fields as the Leave form): supervisor and head of department.
+    const personIds = [...new Set(visibleEmployees.flatMap((employee) =>
+      [employee.reports_to, employee.head_of_department_id].filter((id): id is string => !!id)))];
+    const people = personIds.length
+      ? await prisma.employees.findMany({ where: { id: { in: personIds } }, select: { id: true, first_name: true, last_name: true } })
+      : [];
+    const personName = new Map(people.map((person) => [person.id, `${person.last_name} ${person.first_name}`.trim()]));
+    // Fallback used by the Leave form: the head configured on the employee's department.
+    const departmentNames = [...new Set(visibleEmployees.flatMap((employee) => employee.department?.trim() ? [employee.department.trim()] : []))];
+    const departments = departmentNames.length
+      ? await prisma.departments.findMany({
+          where: { name: { in: departmentNames, mode: 'insensitive' }, OR: [{ branch_id: branchId }, { branch_id: null }] },
+          select: { name: true, branch_id: true, head_of_department_name: true },
+        })
+      : [];
+    const departmentHead = new Map<string, string>();
+    // Business-unit specific departments win over shared (no business unit) ones.
+    for (const department of [...departments].sort((a, b) => Number(!!a.branch_id) - Number(!!b.branch_id))) {
+      const head = department.head_of_department_name?.trim();
+      if (department.name && head && !['—', '---', 'none'].includes(head.toLowerCase())) departmentHead.set(department.name.trim().toLowerCase(), head);
+    }
+    const meaningful = (value?: string | null) => {
+      const text = value?.trim();
+      return text && !['—', '---', 'none'].includes(text.toLowerCase()) ? text : null;
+    };
+    const employeesWithNames = visibleEmployees.map((employee) => {
+      const supervisor = (employee.reports_to && personName.get(employee.reports_to)) || meaningful(employee.line_manager);
+      const head =
+        meaningful(employee.head_of_department) ||
+        (employee.head_of_department_id ? personName.get(employee.head_of_department_id) : undefined) ||
+        (employee.department ? departmentHead.get(employee.department.trim().toLowerCase()) : undefined) ||
+        null;
+      return {
+        ...employee,
+        supervisor_name: supervisor || null,
+        // Same rule as Leave: no separate head when it is the supervisor.
+        head_of_department_name: head && supervisor && head.toLowerCase() === supervisor.toLowerCase() ? null : head,
+      };
+    });
+
     return {
       categories: sharedCategories.items, categoryVersion: sharedCategories.version,
       branches,
       accessScope,
       assets: visibleAssets.map((asset) => ({ ...asset, price: asset.price == null ? null : Number(asset.price) })),
       tickets,
-      employees: visibleEmployees,
+      employees: employeesWithNames,
       history: visibleHistory,
     };
   }

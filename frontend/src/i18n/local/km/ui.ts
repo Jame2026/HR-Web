@@ -2743,6 +2743,8 @@ export default {
   "ui.Accessories & Badges": "គ្រឿងបន្លាស់ និងផ្លាកសញ្ញា",
   "ui.Other Supplies": "ការផ្គត់ផ្គង់ផ្សេងទៀត។",
   "ui.In Stock": "មានក្នុងស្តុក",
+  "ui.In Repair": "កំពុងជួសជុល",
+  "ui.Repair": "ជួសជុល",
   "ui.Approved (Ready to Issue)": "បានអនុម័ត (រួចរាល់ក្នុងការចេញ)",
   "ui.Issued & Disbursed": "ចេញ​និង​បញ្ចេញ",
   "ui.Open Request": "បើកសំណើ",

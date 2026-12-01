@@ -3,7 +3,9 @@ import { Prisma } from '@prisma/client';
 import { z } from 'zod';
 import { prisma } from '../../../../config/database.js';
 import { requireAssetManagement } from '../services/it-asset-access.js';
-import { canAccessAssetInOrg } from '../services/asset-org-scope.js';
+import { canAccessAssetInOrg, canAccessEmployeeInOrg } from '../services/asset-org-scope.js';
+import { itAssetService } from '../services/it-asset.service.js';
+import { assignmentFields } from '../../validators/asset-assignment.validator.js';
 import { canAccessRecord } from '../../../../services/module-access-policy.js';
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../../../../utils/http-error.js';
 import { effectiveRecordDate, resolveAssetRecord } from '../services/asset-record-state.js';
@@ -18,16 +20,43 @@ export async function changeAssetRecord(req: Request, res: Response, next: NextF
                 expected_revision: z.uuid(),
                 date: z.iso.date().optional(),
                 remark: z.string().trim().max(2000).optional(),
+                // Optional: changing these replaces the record (undo + redo) instead of correcting it.
+                employee_id: z.uuid().optional(),
+                asset_id: z.uuid().optional(),
+                assign_for: assignmentFields.assign_for.optional(),
+                to_date_never: z.boolean().optional(),
+                to_date: z.iso.date().nullable().optional(),
             })
             .strict()
             .refine((value) =>
                 removing
-                    ? value.date === undefined && value.remark === undefined
+                    ? Object.keys(value).length === 1
                     : value.date !== undefined && value.remark !== undefined,
+            )
+            .refine(
+                (value) =>
+                    value.to_date_never === undefined ||
+                    (value.to_date_never
+                        ? !value.to_date
+                        : !!value.to_date && (!value.date || value.to_date >= value.date)),
+                { message: 'End date must be on or after the assignment date, or choose Never', path: ['to_date'] },
             )
             .safeParse(req.body);
         if (!input.success) throw new ValidationError('Invalid asset record request', input.error.flatten());
         const access = await requireAssetManagement(req);
+        // Scope checks for a new employee/asset run up front, mirroring the create endpoints.
+        let targetBranchId: string | null | undefined;
+        if (input.data.asset_id) {
+            const scope = await itAssetService.getScope(input.data.asset_id);
+            if (!canAccessRecord(access, { branchId: scope.branchId }) || !canAccessAssetInOrg(access.orgScope, scope))
+                throw new ForbiddenError();
+            targetBranchId = scope.branchId;
+        }
+        if (input.data.employee_id) {
+            const employee = await itAssetService.getEmployeeScope(input.data.employee_id);
+            if (!canAccessRecord(access, { branchId: employee.branch_id }) || !canAccessEmployeeInOrg(access.orgScope, employee))
+                throw new ForbiddenError();
+        }
         const data = await prisma.$transaction(
             async (tx) => {
                 const source = await tx.audit_logs.findFirst({
@@ -70,6 +99,39 @@ export async function changeAssetRecord(req: Request, res: Response, next: NextF
                 const revision = current.revision;
                 if (current.deleted || revision !== input.data.expected_revision)
                     throw new ConflictError('Record changed. Refresh and try again');
+                const assignFields =
+                    input.data.assign_for !== undefined ||
+                    input.data.to_date_never !== undefined ||
+                    input.data.to_date !== undefined;
+                if (assignFields && source.action !== 'Assigned')
+                    throw new ValidationError('Assign For and To Date apply to assignment records only');
+                const replacing =
+                    !removing &&
+                    ((input.data.employee_id !== undefined && input.data.employee_id !== meta?.employee_id) ||
+                        (input.data.asset_id !== undefined && input.data.asset_id !== source.entity_id));
+                if (replacing) {
+                    const assetId = input.data.asset_id ?? source.entity_id!;
+                    if (targetBranchId === undefined) targetBranchId = (await itAssetService.getScope(assetId)).branchId;
+                    const pick = <T,>(value: T | undefined, key: string) =>
+                        value !== undefined ? value : (current.metadata[key] as T | undefined);
+                    await itAssetService.reviseRecordInTransaction(
+                        tx,
+                        source,
+                        revision,
+                        {
+                            employee_id: input.data.employee_id ?? (meta?.employee_id as string),
+                            asset_id: assetId,
+                            date: input.data.date!,
+                            remark: input.data.remark!,
+                            assign_for: pick(input.data.assign_for, 'assign_for') ?? 'Full Day',
+                            to_date_never: pick(input.data.to_date_never, 'to_date_never') ?? true,
+                            to_date: pick(input.data.to_date, 'to_date') ?? null,
+                        },
+                        req.user?.email || req.user!.id,
+                        targetBranchId,
+                    );
+                    return { replaced: true };
+                }
                 if (removing && source.action === 'Assigned') {
                     const lifecycle = await tx.audit_logs.findMany({
                         where: {
@@ -90,11 +152,13 @@ export async function changeAssetRecord(req: Request, res: Response, next: NextF
                         throw new ConflictError('Return the asset before deleting an active assignment record');
                 }
                 if (input.data.date !== undefined) {
+                    const toDateNever = input.data.to_date_never ?? current.metadata.to_date_never;
+                    const toDate = input.data.to_date_never !== undefined ? input.data.to_date : current.metadata.to_date;
                     if (
                         source.action === 'Assigned' &&
-                        current.metadata.to_date_never === false &&
-                        typeof current.metadata.to_date === 'string' &&
-                        input.data.date > current.metadata.to_date
+                        toDateNever === false &&
+                        typeof toDate === 'string' &&
+                        input.data.date > toDate
                     ) {
                         throw new ValidationError('Assignment date cannot be after the end date');
                     }
@@ -128,7 +192,20 @@ export async function changeAssetRecord(req: Request, res: Response, next: NextF
                 }
                 const correction =
                     input.data.date !== undefined
-                        ? { effective_date: input.data.date, remark: input.data.remark ?? '' }
+                        ? {
+                              effective_date: input.data.date,
+                              remark: input.data.remark ?? '',
+                              ...(assignFields
+                                  ? {
+                                        assign_for: input.data.assign_for ?? current.metadata.assign_for ?? null,
+                                        to_date_never: input.data.to_date_never ?? current.metadata.to_date_never ?? null,
+                                        to_date:
+                                            input.data.to_date_never !== undefined
+                                                ? (input.data.to_date ?? null)
+                                                : (current.metadata.to_date ?? null),
+                                    }
+                                  : {}),
+                          }
                         : {};
                 return tx.audit_logs.create({
                     data: {

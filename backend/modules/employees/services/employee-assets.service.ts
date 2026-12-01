@@ -24,9 +24,10 @@ export async function listEmployeeAssets(
 
   const [inventory, branches] = await Promise.all([
     assetIds.length ? prisma.it_assets.findMany({
-      where: { id: { in: assetIds }, deleted_at: null },
+      // Deleted assets are included so past returns still show the asset's recorded details.
+      where: { id: { in: assetIds } },
       select: {
-        id: true, branch_id: true, employee_id: true, use_for: true, description: true,
+        id: true, branch_id: true, employee_id: true, status: true, deleted_at: true, use_for: true, description: true,
         vendor_supplier: true, lifecycle_years: true, warranty_years: true, warranty_from: true,
         warranty_to: true, purchase_date: true, price: true, price_currency: true, attachments: true,
       },
@@ -36,6 +37,18 @@ export async function listEmployeeAssets(
     }) : [],
   ]);
   const inventoryById = new Map(inventory.map((asset) => [asset.id, asset]));
+  // Repair start (latest "Maintenance" event) for returned assets that are currently under repair.
+  const repairIds = inventory.filter((asset) => asset.status === 'maintenance' && !asset.deleted_at).map((asset) => asset.id);
+  const repairEvents = repairIds.length ? await prisma.audit_logs.findMany({
+    where: { module: 'it', entity_type: 'it_asset', entity_id: { in: repairIds }, action: 'Maintenance' },
+    orderBy: { created_at: 'desc' },
+    select: { entity_id: true, created_at: true },
+  }) : [];
+  const repairStartedAt = new Map<string, string>();
+  for (const event of repairEvents)
+    if (event.entity_id && !repairStartedAt.has(event.entity_id))
+      repairStartedAt.set(event.entity_id, event.created_at.toISOString().slice(0, 10));
+  const repairShown = new Set<string>();
   const branchesById = new Map(branches.map(({ id, name }) => [id, { name }]));
 
   function managementDetails(asset: (typeof inventory)[number]) {
@@ -62,7 +75,8 @@ export async function listEmployeeAssets(
     }),
     ...returned.map(({ branch_id, ...record }) => {
       const asset = record.asset_id ? inventoryById.get(record.asset_id) : undefined;
-      const management = !!asset && asset.branch_id === branch_id && canViewManagement(asset.branch_id);
+      // Permission is checked against the asset's current business unit, which owns these details.
+      const management = !!asset && canViewManagement(asset.branch_id);
       return {
         ...record, management,
         branches: branch_id ? branchesById.get(branch_id) ?? null : null,
@@ -76,6 +90,13 @@ export async function listEmployeeAssets(
         } : {}),
         assigned_date: record.return_record.assigned_at,
         remark: record.return_record.remark,
+        // The asset may have been deleted after this return; it can no longer be edited.
+        asset_deleted: !asset || !!asset.deleted_at,
+        // Only the most recent return of an asset (list is newest first) carries its current repair.
+        repair_started_at:
+          record.asset_id && repairStartedAt.has(record.asset_id) && !repairShown.has(record.asset_id)
+            ? (repairShown.add(record.asset_id), repairStartedAt.get(record.asset_id)!)
+            : null,
       };
     }),
   ];

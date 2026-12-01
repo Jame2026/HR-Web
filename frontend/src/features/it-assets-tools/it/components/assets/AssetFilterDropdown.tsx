@@ -116,8 +116,8 @@ export const AssetFilterDropdown = memo(function AssetFilterDropdown({
                             className="w-full px-2.5 py-1.5 rounded-md border border-border bg-muted text-xs font-medium text-foreground focus:bg-white focus:outline-none focus:border-primary"
                         >
                             <option value="all">{$ui('All Statuses')}</option>
-                            <option value="active">{$ui('Active / Deployed')}</option>
-                            <option value="inventory">{$ui('In Stock / Ready')}</option>
+                            <option value="active">{$ui('Assigned')}</option>
+                            <option value="inventory">{$ui('In Stock')}</option>
                             <option value="maintenance">{$ui('Under Repair')}</option>
                             <option value="retired">{$ui('Retired')}</option>
                         </AssetSelect>

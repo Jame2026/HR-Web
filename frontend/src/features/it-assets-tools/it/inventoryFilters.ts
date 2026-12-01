@@ -60,6 +60,7 @@ export function filterInventory(
                 asset.category,
                 asset.serial_number,
                 `${asset.employees?.last_name || ''} ${asset.employees?.first_name || ''}`,
+                asset.employees?.display_name,
                 asset.branches?.name,
             ].some((value) => value?.toLowerCase().includes(query))
         );

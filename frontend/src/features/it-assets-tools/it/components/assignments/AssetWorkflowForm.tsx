@@ -1,11 +1,11 @@
 import { AssetSelect } from '@/features/it-assets-tools/it/components/shared/AssetSelect';
+import { warrantyToday } from '../../warrantyDates';
 import { SearchableSelect } from '@/components/SearchableSelect';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { api } from '@/shared/lib/apiClient';
 import { useUiText } from '@/hooks/useUiText';
 import { uploadFileToS3 } from '@/lib/s3-storage';
 import type { AssetFormState, Branch, ITAsset, ITAssetAccessScope } from '../../types';
-import { Dialog, DialogContent, DialogTitle } from '@/shared/components/ui/dialog';
 import { AssetModalFormFields } from '../modals/AssetModalFormFields';
 import { AssetModalAdditionalFields } from '../modals/AssetModalAdditionalFields';
 import { useAssetFormOptions } from '../../hooks/useAssetFormOptions';
@@ -74,7 +74,8 @@ export function AssetWorkflowForm({
 
     const [loadedBranchId, setLoadedBranchId] = useState<string | null>(null);
     const [reason, setReason] = useState(''),
-        [date, setDate] = useState('');
+        // Required (completion) date starts on today (Cambodia time); users can change or clear it.
+        [date, setDate] = useState(() => warrantyToday());
     const [requestedFor, setRequestedFor] = useState(defaultScopedTarget),
         [repairWork, setRepairWork] = useState(''),
         [repairAccessories, setRepairAccessories] = useState('');
@@ -161,7 +162,8 @@ export function AssetWorkflowForm({
         setUploadProgress(0);
         setError('');
         try {
-            const saved = await uploadFileToS3(file, 'assets/requests', (progress) => {
+            // Stored as private/it-assets-docs/purchase-requests/ or .../repair-requests/.
+            const saved = await uploadFileToS3(file, repair ? 'assets/repair-requests' : 'assets/purchase-requests', (progress) => {
                 if (mounted.current) setUploadProgress(progress);
             });
             if (mounted.current)
@@ -242,8 +244,8 @@ export function AssetWorkflowForm({
     const title = $ui(repair ? 'Request Repair' : 'Request Purchase');
     const heading = useRef<HTMLHeadingElement>(null);
     useEffect(() => {
-        if (repair) heading.current?.focus();
-    }, [repair]);
+        heading.current?.focus();
+    }, []);
 
     const removePhoto = () => setForm((previous) => ({
         ...previous,
@@ -252,7 +254,7 @@ export function AssetWorkflowForm({
     }));
 
     const requestFields = (
-        <div className={repair ? 'max-w-[620px] space-y-3' : 'asset-dialog-body'}>
+        <div className="max-w-[620px] space-y-3">
             <p id="asset-request-description" className="mb-3 text-sm text-muted-foreground">
                 {$ui('Submitting a request does not create or change inventory.')}
             </p>
@@ -451,9 +453,7 @@ export function AssetWorkflowForm({
     );
     const requestActions = (
         <div
-            className={repair
-                ? 'mt-5 flex max-w-[620px] flex-wrap justify-end gap-2 border-t border-border pt-4'
-                : 'asset-dialog-footer'}
+            className="mt-5 flex max-w-[620px] flex-wrap justify-end gap-2 border-t border-border pt-4"
         >
             <button
                 type="submit"
@@ -481,8 +481,8 @@ export function AssetWorkflowForm({
             </button>
         </div>
     );
-    if (repair) {
-        return (
+    // Purchase and repair share the full-page editor layout (no dialog).
+    return (
             <section data-asset-ui="" data-asset-editor="" className="asset-inventory-page min-w-0 bg-background">
                 <header className="asset-editor-header flex items-center justify-between gap-3 border-b border-border bg-card px-4 py-3.5 sm:px-8">
                     <h1 ref={heading} tabIndex={-1} className="text-base font-normal tracking-tight text-foreground focus:outline-none sm:text-lg">
@@ -505,7 +505,7 @@ export function AssetWorkflowForm({
                                 photoUrl={form.photo_url}
                                 fallbackPhotoUrl={repairAsset?.photo_url}
                                 uploading={uploading}
-                                disabled={loading || saving || !repairAsset}
+                                disabled={loading || saving || (repair && !repairAsset)}
                                 uploadDisabled={(form.attachments?.length || 0) >= 10}
                                 onUpload={(file) => void upload(file, true)}
                                 onRemove={removePhoto}
@@ -518,31 +518,5 @@ export function AssetWorkflowForm({
                     </div>
                 </form>
             </section>
-        );
-    }
-
-    return (
-        <Dialog
-            open
-            onOpenChange={(open) => {
-                if (!open && !saving && !uploading) onClose();
-            }}
-        >
-            <DialogContent
-                data-asset-dialog=""
-                className="asset-inventory-dialog"
-                aria-describedby="asset-request-description"
-            >
-                <div className="asset-dialog-header">
-                    <DialogTitle className="asset-dialog-title">
-                        {title}
-                    </DialogTitle>
-                </div>
-                <form className="asset-dialog-form" onSubmit={submit}>
-                    {requestFields}
-                    {requestActions}
-                </form>
-            </DialogContent>
-        </Dialog>
     );
 }

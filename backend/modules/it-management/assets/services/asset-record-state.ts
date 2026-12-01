@@ -27,3 +27,8 @@ export function effectiveRecordDate(source: audit_logs, metadata: Record<string,
         return metadata.assigned_at.slice(0, 10);
     return source.created_at.toISOString().slice(0, 10);
 }
+
+/** True when an edit replaced this record, so the asset state it caused was undone. */
+export function isRevertedRecord(record: { deleted: boolean; metadata: Record<string, unknown> }) {
+    return record.deleted && record.metadata.reverted === true;
+}

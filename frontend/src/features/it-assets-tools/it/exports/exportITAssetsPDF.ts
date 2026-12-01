@@ -1,4 +1,5 @@
 import type { ITAsset } from "../types";
+import { personName } from "../itUtils";
 
 export function exportITAssetsPDF(assets: ITAsset[], title = "IT Hardware & Equipment Inventory Report"): boolean {
     const total = assets.length;
@@ -12,7 +13,7 @@ export function exportITAssetsPDF(assets: ITAsset[], title = "IT Hardware & Equi
             ? assets
                   .map((a) => {
                       const empName = a.employees
-                          ? `${a.employees.last_name} ${a.employees.first_name}`
+                          ? personName(a.employees)
                           : "Unassigned (In Stock)";
                       const dept = a.employees?.department || "IT Inventory";
                       const statusStr = (a.status || "active").toUpperCase();

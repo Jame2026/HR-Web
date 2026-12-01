@@ -5,6 +5,7 @@ import { useSearchParams } from "react-router-dom";
 import { api } from "@/shared/lib/apiClient";
 import { toast } from "@/components/Toast";
 import type {
+    AssetRecordEdit,
     ITAsset,
     AssetFormState,
     AssetRecordInfo,
@@ -266,7 +267,7 @@ export function useAssetMutations({
                     specs: assetForm.specs.trim() || null,
                     lifecycle_years: assetForm.lifecycle_years === "" ? null : Number(assetForm.lifecycle_years),
                     vendor_supplier: assetForm.vendor_supplier.trim() || null,
-                    ...(policy.warranty ? warrantyPayload(assetForm) : {}),
+                    ...warrantyPayload(assetForm),
                     category: resolvedCategory,
                     purchase_date: assetForm.purchase_date || null,
                     description: assetForm.description || null,
@@ -355,7 +356,7 @@ export function useAssetMutations({
                     specs: assetForm.specs.trim() || null,
                     lifecycle_years: assetForm.lifecycle_years === "" ? null : Number(assetForm.lifecycle_years),
                     vendor_supplier: assetForm.vendor_supplier.trim() || null,
-                    ...(policy.warranty ? warrantyPayload(assetForm) : {}),
+                    ...warrantyPayload(assetForm),
                     category: resolvedCategory,
                     description: assetForm.description || null,
                     condition: assetForm.condition || null,
@@ -410,7 +411,7 @@ export function useAssetMutations({
     );
 
     const handleChangeAssetRecord = useCallback(
-        async (id: string, revision: string, values?: { date: string; remark: string }) => {
+        async (id: string, revision: string, values?: AssetRecordEdit) => {
             if (!canManage || mutationPending.current) return false;
             mutationPending.current = true;
             try {
@@ -440,9 +441,33 @@ export function useAssetMutations({
         [canManage, loadData],
     );
 
+    /** Saves only the attachment list, used by upload/remove on the asset detail page. */
+    const handleUpdateAssetAttachments = useCallback(
+        async (id: string, attachments: NonNullable<ITAsset["attachments"]>) => {
+            if (!canManage || mutationPending.current) return false;
+            mutationPending.current = true;
+            try {
+                await api.put(`/it/assets/${encodeURIComponent(id)}`, { attachments });
+                await loadData();
+                return true;
+            } catch (error) {
+                toast(
+                    appUiText("Error"),
+                    error instanceof Error ? error.message : appUiText("Failed to update asset"),
+                    "error",
+                );
+                return false;
+            } finally {
+                mutationPending.current = false;
+            }
+        },
+        [canManage, loadData],
+    );
+
     return {
         handleAssetBatch,
         handleChangeAssetRecord,
+        handleUpdateAssetAttachments,
         openCreateAsset,
         handleReturnAsset,
         handleAssignAsset,

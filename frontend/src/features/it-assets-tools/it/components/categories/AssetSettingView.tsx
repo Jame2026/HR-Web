@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, memo } from "react";
+import { useSearchParams } from "react-router-dom";
 import { api } from "@/shared/lib/apiClient";
 import { toast } from "@/components/Toast";
 import { uiText } from "@/i18n/ui-text";
@@ -33,7 +34,20 @@ export const AssetSettingView = memo(function AssetSettingView({
     canManage = false,
     onUpdateCategoryTags,
 }: AssetSettingViewProps) {
-    const [isEditing, setIsEditing] = useState(false);
+    // The edit form lives in the URL (form=edit-tagging) so refresh, Back and shared links keep it open.
+    const [params, setParams] = useSearchParams();
+    const isEditing = canManage && params.get("form") === "edit-tagging";
+    const setIsEditing = (editing: boolean) =>
+        setParams(
+            (current) => {
+                const next = new URLSearchParams(current);
+                if (editing) next.set("form", "edit-tagging");
+                else next.delete("form");
+                return next;
+            },
+            { replace: !editing },
+        );
+    const editPrepared = useRef(false);
     const [settings, setSettings] = useState<AssetSettingData>(DEFAULT_SETTINGS);
     const [version, setVersion] = useState<string | null>(null);
     const [loading, setLoading] = useState(true);
@@ -80,7 +94,7 @@ export const AssetSettingView = memo(function AssetSettingView({
         };
     }, [branchId, reload]);
 
-    const handleStartEdit = () => {
+    const prepareEdit = () => {
         const initialTags: Record<string, string> = {};
         categories.forEach((c) => {
             if (c.tag) {
@@ -92,8 +106,21 @@ export const AssetSettingView = memo(function AssetSettingView({
             ...settings,
             categoryTags: initialTags,
         });
+        editPrepared.current = true;
+    };
+    const handleStartEdit = () => {
+        prepareEdit();
         setIsEditing(true);
     };
+    // Opened from the URL (refresh or shared link): fill the form once the saved settings have loaded.
+    useEffect(() => {
+        if (!isEditing) {
+            editPrepared.current = false;
+            return;
+        }
+        if (!loading && !error && !editPrepared.current) prepareEdit();
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [isEditing, loading, error]);
 
     const handleSave = async () => {
         if (!canManage || !branchId || pending.current || loading || error) return;

@@ -5,7 +5,7 @@ import { memo } from 'react';
 import { Link } from 'react-router-dom';
 import type { ITAsset } from '../../types';
 import { ASSET_TYPE_CONFIG, ASSET_STATUS_CONFIG } from '../../constants';
-import { initials } from '../../itUtils';
+import { initials, personName } from '../../itUtils';
 
 interface AssetCardProps {
     asset: ITAsset;
@@ -76,7 +76,7 @@ export const AssetCard = memo(function AssetCard({
                                     {$ui(initials(asset.employees.first_name, asset.employees.last_name))}
                                 </div>
                                 <span className="truncate">
-                                    {asset.employees.last_name} {asset.employees.first_name}
+                                    {personName(asset.employees)}
                                 </span>
                             </Link>
                         ) : (
