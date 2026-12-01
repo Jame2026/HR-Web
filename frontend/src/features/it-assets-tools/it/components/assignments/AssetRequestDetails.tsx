@@ -111,10 +111,11 @@ export function AssetRequestDetails({
                 )}
             </div>
             <dl className="mt-4 divide-y divide-border text-[13px]">
-                <div className="flex items-center justify-between gap-3 pb-2">
-                    <dt className="shrink-0 text-muted-foreground">{$ui('Status')}</dt>
-                    <dd>
-                        <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-right text-[11px] font-medium ${statusTone}`}>
+                <div className="pb-2">
+                    {/* Label hidden visually (badge speaks for itself) but kept for screen readers. */}
+                    <dt className="sr-only">{$ui('Status')}</dt>
+                    <dd className="text-center">
+                        <span className={`inline-flex items-center justify-center rounded-full border px-2.5 py-0.5 text-center text-[11px] font-medium ${statusTone}`}>
                             {$ui(statusLabel(row.status))}
                         </span>
                     </dd>
