@@ -532,6 +532,7 @@ export default function ITManagement() {
                         requests={inventoryRequests.rows}
                         requestsLoading={inventoryRequests.loading}
                         showRequests={it.canManage}
+                        categoryNames={it.categories.map((category) => category.name)}
                     />
                 )}
 

@@ -24,6 +24,8 @@ interface Props {
     requests: AssetWorkflowRequest[];
     requestsLoading: boolean;
     showRequests: boolean;
+    /** Configured category names (Settings), so empty categories can be filtered too. */
+    categoryNames?: string[];
 }
 
 const SERIES = [
@@ -36,7 +38,20 @@ function todayInCambodia() {
     return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Phnom_Penh' }).format(new Date());
 }
 
-export function AssetReportTabContent({ assets, history, employees, requests, requestsLoading, showRequests }: Props) {
+/** Icon colours per summary card; chart colours match (Available blue, Assigned orange, Under Repair green). */
+const CARD_ICON_TONES: Record<string, string> = {
+    'Total Stock': 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400',
+    Available: 'bg-blue-500/10 text-blue-600 dark:text-blue-400',
+    Assigned: 'bg-orange-500/10 text-orange-600 dark:text-orange-400',
+    Returned: 'bg-violet-500/10 text-violet-600 dark:text-violet-400',
+    'Under Repair': 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
+    'Total Asset Value': 'bg-green-500/10 text-green-600 dark:text-green-400',
+    'Warranty Expiring': 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
+    'Overdue Returns': 'bg-red-500/10 text-red-600 dark:text-red-400',
+    'Pending Requests': 'bg-sky-500/10 text-sky-600 dark:text-sky-400',
+};
+
+export function AssetReportTabContent({ assets, history, employees, requests, requestsLoading, showRequests, categoryNames = [] }: Props) {
     const $ui = useUiText();
     const [params, setParams] = useSearchParams();
     const today = todayInCambodia();
@@ -67,19 +82,9 @@ export function AssetReportTabContent({ assets, history, employees, requests, re
             },
             { replace: true },
         );
-    const openDetail = (tab: string, action: string, detail: string) =>
-        setParams((current) => {
-            const next = new URLSearchParams();
-            const branch = current.get('branchId');
-            if (branch) next.set('branchId', branch);
-            next.set('tab', tab);
-            next.set('action', action);
-            next.set('detail', detail);
-            return next;
-        });
 
     const records = useMemo(() => buildAssignmentRecords(assets, history, employees), [assets, history, employees]);
-    const options = useMemo(() => reportFilterOptions(assets), [assets]);
+    const options = useMemo(() => reportFilterOptions(assets, categoryNames), [assets, categoryNames]);
     const report = useMemo(
         () => buildAssetReport(assets, records, requests, filters, today),
         // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -231,7 +236,12 @@ export function AssetReportTabContent({ assets, history, employees, requests, re
                     <div key={card.label} className="asset-overview-item">
                         <dt>
                             <span>{$ui(card.label)}</span>
-                            <i className={card.icon} aria-hidden="true" />
+                            <span
+                                aria-hidden="true"
+                                className={`inline-grid size-8 shrink-0 place-items-center rounded-lg text-base ${CARD_ICON_TONES[card.label] ?? 'bg-muted text-muted-foreground'}`}
+                            >
+                                <i className={card.icon} />
+                            </span>
                         </dt>
                         <dd>
                             {typeof card.value === 'number' ? card.value.toLocaleString() : card.value}
@@ -254,47 +264,6 @@ export function AssetReportTabContent({ assets, history, employees, requests, re
 
             <ReportPanel title="By Condition">
                 <ConditionBars rows={report.byCondition} total={summary.stock} />
-            </ReportPanel>
-
-            <ReportPanel title={`${$ui('Warranty Expiring')} (${$ui('next {{value0}} days', { value0: WARRANTY_WINDOW_DAYS })})`} count={report.warranty.length}>
-                <ReportTable
-                    empty="No warranties expire in this window"
-                    head={['Asset Model', 'Asset Tag ID', 'Serial Number', 'Location', 'Warranty To', 'Days Left']}
-                    rows={report.warranty.map(({ asset, warrantyTo, daysLeft }) => ({
-                        key: asset.id,
-                        onOpen: () => openDetail('assets', 'register', `asset:${asset.id}`),
-                        cells: [
-                            asset.branch_model?.trim() || asset.name,
-                            asset.asset_tag,
-                            asset.serial_number || '—',
-                            asset.site || '—',
-                            formatAssetDate(warrantyTo),
-                            <DaysBadge key="d" days={daysLeft} tone={daysLeft <= 30 ? 'danger' : 'warning'} suffix="left" />,
-                        ],
-                    }))}
-                />
-            </ReportPanel>
-
-            <ReportPanel title="Overdue Returns" count={report.overdue.length}>
-                <ReportTable
-                    empty="No overdue returns"
-                    head={['Employee Name', 'Asset Model', 'Asset Tag ID', 'Assign Date', 'Return Due', 'Days Overdue']}
-                    rows={report.overdue.map(({ record, dueDate, daysOverdue }) => ({
-                        key: record.id,
-                        onOpen: () => openDetail('assignments', 'assign', `assignment:${record.id}`),
-                        cells: [
-                            <span key="e">
-                                {record.employeeName}
-                                {record.employeeCode && <span className="block text-xs text-muted-foreground">{record.employeeCode}</span>}
-                            </span>,
-                            record.assetName,
-                            record.assetTag,
-                            formatAssetDate(record.assignedDate),
-                            formatAssetDate(dueDate),
-                            <DaysBadge key="d" days={daysOverdue} tone="danger" suffix="overdue" />,
-                        ],
-                    }))}
-                />
             </ReportPanel>
         </div>
     );
@@ -416,66 +385,6 @@ function ConditionBars({ rows, total }: { rows: Array<{ name: string; count: num
                     </span>
                 </div>
             ))}
-        </div>
-    );
-}
-
-function DaysBadge({ days, tone, suffix }: { days: number; tone: 'danger' | 'warning'; suffix: 'left' | 'overdue' }) {
-    const $ui = useUiText();
-    const styles = tone === 'danger'
-        ? 'border-destructive/30 bg-destructive/10 text-destructive'
-        : 'border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-300';
-    return (
-        <span className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full border px-2 py-0.5 text-[11px] font-medium ${styles}`}>
-            <i className={tone === 'danger' ? 'ri-error-warning-line' : 'ri-time-line'} aria-hidden="true" />
-            {$ui(suffix === 'left' ? '{{value0}} days left' : '{{value0}} days overdue', { value0: days })}
-        </span>
-    );
-}
-
-function ReportTable({
-    head,
-    rows,
-    empty,
-}: {
-    head: string[];
-    rows: Array<{ key: string; cells: ReactNode[]; onOpen: () => void }>;
-    empty: string;
-}) {
-    const $ui = useUiText();
-    if (!rows.length) return <p className="text-sm text-muted-foreground">{$ui(empty)}</p>;
-    return (
-        <div className="asset-directory-scroll">
-            <table className="w-full text-left text-xs">
-                <thead>
-                    <tr className="border-b border-border text-muted-foreground">
-                        {head.map((cell) => (
-                            <th key={cell} className="whitespace-nowrap px-2 py-2 font-medium">{$ui(cell)}</th>
-                        ))}
-                        <th className="w-10 px-2 py-2"><span className="sr-only">{$ui('Actions')}</span></th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {rows.map((row) => (
-                        <tr key={row.key} className="border-b border-border last:border-b-0 hover:bg-accent/40">
-                            {row.cells.map((cell, index) => (
-                                <td key={index} className="px-2 py-2.5 align-top">{cell}</td>
-                            ))}
-                            <td className="px-2 py-2.5 text-right">
-                                <button
-                                    type="button"
-                                    onClick={row.onOpen}
-                                    aria-label={$ui('View')}
-                                    title={$ui('View')}
-                                    className="asset-report-no-print inline-grid size-7 place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-primary"
-                                >
-                                    <i className="ri-arrow-right-up-line" aria-hidden="true" />
-                                </button>
-                            </td>
-                        </tr>
-                    ))}
-                </tbody>
-            </table>
         </div>
     );
 }

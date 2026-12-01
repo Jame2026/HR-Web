@@ -169,13 +169,19 @@ export function buildAssetReport(
     };
 }
 
-/** Distinct filter options, taken from all assets so options do not vanish while filtering. */
-export function reportFilterOptions(assets: ITAsset[]) {
+/**
+ * Distinct filter options, taken from all assets so options do not vanish while filtering.
+ * Categories also include every configured category, even ones with no assets yet.
+ */
+export function reportFilterOptions(assets: ITAsset[], configuredCategories: string[] = []) {
     const distinct = (pick: (asset: ITAsset) => string | null | undefined) =>
         [...new Set(assets.map((asset) => pick(asset) || UNSET))].sort((a, b) => a.localeCompare(b));
     return {
         locations: distinct((asset) => asset.site),
-        categories: distinct((asset) => asset.category),
+        categories: [...new Set([
+            ...distinct((asset) => asset.category),
+            ...configuredCategories.map((name) => name.trim()).filter(Boolean),
+        ])].sort((a, b) => a.localeCompare(b)),
         departments: [...new Set(assets.flatMap((asset) => (asset.employees?.department ? [asset.employees.department] : [])))].sort(),
     };
 }

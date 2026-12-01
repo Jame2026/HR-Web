@@ -519,6 +519,10 @@
     font-size: 18px;
     color: hsl(var(--muted-foreground));
 }
+/* Report summary cards colour each icon via its tinted badge. */
+[data-asset-ui] .asset-report-summary .asset-overview-item dt i {
+    color: inherit;
+}
 [data-asset-ui] .asset-overview-item dd {
     margin-top: 12px;
     font-size: 30px;
