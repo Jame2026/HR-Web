@@ -105,25 +105,11 @@ export const env = {
   S3_SECRET_ACCESS_KEY: (useMinio ? process.env.MINIO_SECRET_KEY : process.env.S3_SECRET_ACCESS_KEY || process.env.AWS_SECRET_ACCESS_KEY) || '',
   S3_BUCKET: s3Bucket,
   S3_PUBLIC_URL: withoutTrailingSlashes(s3PublicUrl),
-<<<<<<< HEAD
   S3_AVATAR_PREFIX: useMinio ? `${process.env.MINIO_PUBLIC_PREFIX?.trim() || 'public'}/avatars/` : '',
   S3_ASSET_PHOTO_PREFIX: useMinio ? `${process.env.MINIO_PUBLIC_PREFIX?.trim() || 'public'}/it-assets/` : '',
   // MinIO buckets keep two roots: `public/` for anonymous-friendly photos and
   // `private/` for presigned-only documents and every other attachment.
   S3_PRIVATE_PREFIX: useMinio ? `${process.env.MINIO_PRIVATE_PREFIX?.trim() || 'private'}/` : '',
-=======
-<<<<<<< HEAD
-  S3_AVATAR_PREFIX: `${publicPrefix}/avatars/`,
-  S3_ASSET_PHOTO_PREFIX: `${publicPrefix}/it-assets/`,
-  S3_PRIVATE_PREFIX: `${privatePrefix}/`,
-=======
-  S3_AVATAR_PREFIX: useMinio ? `${process.env.MINIO_PUBLIC_PREFIX?.trim() || 'public'}/avatars/` : '',
-  S3_ASSET_PHOTO_PREFIX: useMinio ? `${process.env.MINIO_PUBLIC_PREFIX?.trim() || 'public'}/it-assets/` : '',
-  // MinIO layout: documents under private/<module>/, images under public/<module>/.
-  S3_PRIVATE_PREFIX: useMinio ? `${process.env.MINIO_PRIVATE_PREFIX?.trim() || 'private'}/` : '',
-  S3_PUBLIC_PREFIX: useMinio ? `${process.env.MINIO_PUBLIC_PREFIX?.trim() || 'public'}/` : '',
->>>>>>> 12fd3665 (feat: organize s3 storage keys by module into private and public prefixes)
->>>>>>> da0f05e7 (fix)
   S3_UPLOAD_URL_TTL_SECONDS: Number(process.env.S3_UPLOAD_URL_TTL_SECONDS) || 300,
   S3_DOWNLOAD_URL_TTL_SECONDS: Number(process.env.S3_DOWNLOAD_URL_TTL_SECONDS) || 300,
 };
