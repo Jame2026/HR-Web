@@ -9,6 +9,8 @@ import type { Branch, ITAsset } from '../../types';
 import type { AssetStatusTypeSettings } from '../../hooks/useAssetFormOptions';
 import { warrantyToday } from '../../warrantyDates';
 import { personName } from '../assignments/assignmentRecords';
+import { ASSET_STATUS_CONFIG } from '../../constants';
+import { AssetSummaryCard } from './AssetSummaryCard';
 import {
     AssignmentFieldRow,
     AssignmentFormHeader,
@@ -135,25 +137,34 @@ export function AssetChangeStatusForm({ assets, branches, onClose, onSaved }: Pr
                                     })}
                                 />
                             </AssignmentFieldRow>
-                            <AssignmentFieldRow label="Serial Number">
-                                <p className="text-sm">{asset?.serial_number || '—'}</p>
-                            </AssignmentFieldRow>
-                            {asset?.employee_id && (
-                                <AssignmentFieldRow label="Current holder">
-                                    <p className="text-sm">
-                                        {personName(asset.employees) || '—'}
-                                        <span className="ml-2 text-xs text-muted-foreground">{$ui('Stays assigned; only BU and site change.')}</span>
-                                    </p>
-                                </AssignmentFieldRow>
-                            )}
-                            {asset && (
-                                <AssignmentFieldRow label="Current">
-                                    <p className="text-sm text-muted-foreground">
-                                        {[currentBranch, asset.site].filter(Boolean).join(' · ') || '—'}
-                                    </p>
-                                </AssignmentFieldRow>
-                            )}
                         </div>
+                        {asset && (
+                            <div className="mt-5 border-t border-border pt-5">
+                                <AssetSummaryCard
+                                    key={asset.id}
+                                    asset={asset}
+                                    extraFields={[
+                                        ['Business Unit (BU)', currentBranch],
+                                        ['Location', asset.site],
+                                        ['Category', [asset.category, asset.type].filter(Boolean).join(' / ')],
+                                        ['Status', $ui(asset.employee_id ? 'Assigned' : ASSET_STATUS_CONFIG[asset.status]?.label || asset.status)],
+                                    ]}
+                                    footer={
+                                        <p className="text-sm">
+                                            <span className="text-muted-foreground">{$ui('Current holder')}: </span>
+                                            <span className="font-medium">
+                                                {asset.employee_id ? personName(asset.employees) || $ui('Unknown') : $ui('Unassigned')}
+                                            </span>
+                                            {asset.employee_id && (
+                                                <span className="ml-2 text-xs text-muted-foreground">
+                                                    {$ui('Stays assigned; only BU and site change.')}
+                                                </span>
+                                            )}
+                                        </p>
+                                    }
+                                />
+                            </div>
+                        )}
                     </AssignmentFormSection>
                     <AssignmentFormSection title="CHANGE STATUS INFO" id="asset-change-status-info">
                         <div className="space-y-[14px]">

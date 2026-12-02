@@ -1,5 +1,5 @@
 import { useUiText } from '@/hooks/useUiText';
-import { useStorageImage } from '@/hooks/useStorageImage';
+import { AssetSummaryCard } from './AssetSummaryCard';
 import { ASSET_STATUS_CONFIG } from '../../constants';
 import { formatRecordDate, personName } from '../assignments/assignmentRecords';
 import type { AssetMovement } from './assetMovement';
@@ -40,7 +40,6 @@ export function AssetMovementCard({ movement, branchName, canManage, onCancelPla
         delete rest.asset_branch_name;
         return rest;
     };
-    const photo = useStorageImage(asset.photo_url);
     const current = cycles.find((cycle) => cycle.current);
     const orderedCycles = [...cycles].sort((a, b) => Number(b.current) - Number(a.current) || b.assignment.date.localeCompare(a.assignment.date));
     const orderedReturns = [...unmatchedReturns].sort((a, b) => b.date.localeCompare(a.date));
@@ -49,32 +48,13 @@ export function AssetMovementCard({ movement, branchName, canManage, onCancelPla
     const registrationStatus = registration?.metadata?.asset_status ??
         (registration ? (registration.metadata?.employee_id ? 'active' : 'inventory') : asset.status);
     const registrationStatusStyle = ASSET_STATUS_CONFIG[registrationStatus];
-    const model = asset.branch_model || asset.name;
-    const brand = asset.brand?.trim();
-    const cost = asset.price == null ? null : `${asset.price_currency || 'USD'} ${Number(asset.price).toFixed(2)}`;
-    const fields = [
-        ['Model', brand && brand !== '—' ? `${model} (${brand})` : model],
-        ['Asset Tag ID', asset.asset_tag], ['Asset Cost', cost],
-        ['Condition', asset.condition], ['Use For', asset.use_for], ['Serial Number', asset.serial_number],
-    ];
     return <article className="min-w-0 space-y-6">
         <section aria-labelledby="movement-asset-info" className="rounded-lg border border-border bg-card p-4 sm:p-6">
             <h2 id="movement-asset-info" className="mb-4 !text-xs !font-bold uppercase tracking-wider text-primary">{$ui('ASSET INFO')}</h2>
-            <div className="flex flex-col items-start gap-6 pt-1 md:flex-row">
-            <div className="flex aspect-[15/16] w-full max-w-[300px] shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border bg-muted/30 md:w-[300px]">
-                {photo ? <img src={photo} alt={model} className="size-full object-contain" /> : <i className="ri-image-line text-5xl text-muted-foreground" aria-hidden="true" />}
-            </div>
-            <dl className="grid w-full min-w-0 flex-1 grid-cols-1 gap-x-6 gap-y-6 sm:grid-cols-2 md:self-center xl:grid-cols-3">
-                {fields.map(([label, value]) => <div key={label} className="flex min-w-0 flex-col">
-                    <dt className="order-2 mt-1 text-sm font-normal text-muted-foreground">{$ui(label)}</dt>
-                    <dd className="break-words text-lg font-normal text-foreground sm:text-xl">{value || '—'}</dd>
-                </div>)}
-            </dl>
-            </div>
-        <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
-            <p className="text-sm"><span className="text-muted-foreground">{$ui('Current holder')}: </span>
-                <span className="font-medium">{current?.assignment.employeeName || personName(asset.employees) || (asset.employee_id ? $ui('Unknown') : $ui('Unassigned'))}</span></p>
-        </div>
+            <AssetSummaryCard asset={asset} footer={
+                <p className="text-sm"><span className="text-muted-foreground">{$ui('Current holder')}: </span>
+                    <span className="font-medium">{current?.assignment.employeeName || personName(asset.employees) || (asset.employee_id ? $ui('Unknown') : $ui('Unassigned'))}</span></p>
+            } />
         </section>
         <section aria-labelledby="movement-record-info" className="min-w-0 rounded-lg border border-border bg-card p-4 sm:p-6">
             <div className="flex flex-col justify-between gap-3 border-b border-border pb-3 xl:flex-row xl:items-center">
