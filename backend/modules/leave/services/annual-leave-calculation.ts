@@ -7,7 +7,7 @@ export interface ScheduledLeaveShift {
 
 export type AnnualLeavePeriod =
   | { kind: 'daily' }
-  | { kind: 'half' }
+  | { kind: 'half'; startMinute?: number; endMinute?: number }
   | { kind: 'hourly'; startMinute: number; endMinute: number };
 
 function normalizeEnd(start: number, end: number) {
@@ -52,7 +52,14 @@ export function calculateAnnualLeave(shift: ScheduledLeaveShift, period: AnnualL
   const total = working.reduce((sum, [a, b]) => sum + b - a, 0);
   if (!total) throw new Error('Shift has no working time');
   let minutes = total;
-  if (period.kind === 'half') minutes = total / 2;
+  if (period.kind === 'half') {
+    // A half shift always deducts half the shift. Its optional times only record which half
+    // was taken, so they are validated against the shift but do not change the deduction.
+    if (period.startMinute !== undefined && period.endMinute !== undefined) {
+      calculateHourlyLeaveMinutes(working, start, end, { kind: 'hourly', startMinute: period.startMinute, endMinute: period.endMinute });
+    }
+    minutes = total / 2;
+  }
   if (period.kind === 'hourly') minutes = calculateHourlyLeaveMinutes(working, start, end, period);
   return { workingMinutes: minutes, days: minutes / 480 };
 }

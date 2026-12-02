@@ -121,12 +121,17 @@ export function useLeaveData() {
       // 3. Optimized Branch / Full Team View
       if (shouldLoadFull) {
         const branchQuery = curBranch ? `?branchId=${encodeURIComponent(curBranch)}` : "";
-        const [teamRes, lrRes, currentEmployee] = await Promise.all([
+        const [teamRes, lrRes, currentEmployee, directory] = await Promise.all([
           api.get<{ employees: Employee[]; manager: Employee | null }>(`/leaves/team${branchQuery}`),
           api.get<any[]>(`/leaves${branchQuery}`),
           getCurrentUserEmployee(user.email),
+          // Global leave access reads the same employee directory as the Employees and
+          // Change Status pages, so the picker lists every employee, not just the branch
+          // chosen in the topbar. Falls back to the leave-scoped team when the caller has
+          // no 'employees' module access.
+          canAll ? api.get<Employee[]>("/employees/directory").catch(() => null) : Promise.resolve(null),
         ]);
-        const allTeam = teamRes.employees;
+        const allTeam = directory && directory.length > 0 ? directory : teamRes.employees;
 
         // In-memory resolution of 'me'
         const me =

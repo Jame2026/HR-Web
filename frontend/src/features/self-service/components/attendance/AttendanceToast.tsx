@@ -30,13 +30,15 @@ export function AttendanceToast({ toast, onClose }: AttendanceToastProps) {
   return (
     <div
       role="alert"
-      className={`fixed left-3.5 right-3.5 sm:left-auto sm:right-5 sm:max-w-sm z-50 rounded-2xl text-white shadow-2xl border overflow-hidden transition-all duration-300 bottom-20 sm:bottom-auto sm:top-5 ${
+      // Top-right on every screen size, just below the 80px top bar so it never
+      // covers the header icons or the mobile bottom navigation.
+      className={`fixed right-3.5 sm:right-5 w-[calc(100%-1.75rem)] max-w-sm z-50 rounded-2xl text-white shadow-2xl border overflow-hidden animate-in fade-in slide-in-from-right-8 duration-300 ${
         isSuccess
           ? "bg-gradient-to-br from-[#17458F] to-[#0B2B68] border-sky-400/60 shadow-[0_12px_32px_rgba(11,43,104,0.35)]"
           : "bg-rose-600 border-rose-300/70 shadow-[0_12px_32px_rgba(225,29,72,0.35)]"
       }`}
       style={{
-        marginBottom: "env(safe-area-inset-bottom, 0px)",
+        top: "calc(5rem + env(safe-area-inset-top, 0px) + 0.75rem)",
       }}
     >
       {isSuccess ? (

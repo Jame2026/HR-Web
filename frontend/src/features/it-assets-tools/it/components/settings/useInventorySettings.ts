@@ -1,143 +1,284 @@
-import { uiText as appUiText } from "@/i18n/ui-text";
-import { useState, useMemo } from "react";
-import type { AssetLocation, AssetConditionItem } from "../../types";
-import { toast } from "@/components/Toast";
-import type { SettingsTabType } from "./types";
+import { confirmAction } from '@/shared/components/ui/confirmation';
+import { uiText as appUiText } from '@/i18n/ui-text';
+import { useState, useEffect, useRef, useCallback } from 'react';
+import type { AssetLocation, AssetConditionItem } from '../../types';
+import { useBranchScope } from '@/context/BranchContext';
+import { usePermissions } from '@/features/auth';
+import { api } from '@/shared/lib/apiClient';
+import { toast } from '@/components/Toast';
+import type { AssetBrandSettings, AssetConditionSettings, AssetPurposeSettings } from '../../hooks/useAssetFormOptions';
+import type { SettingsTabType } from './types';
 
-export function useInventorySettings() {
-  const [activeTab, setActiveTab] = useState<SettingsTabType>("locations");
-  const [locations, setLocations] = useState<AssetLocation[]>([]);
-  const [conditions, setConditions] = useState<AssetConditionItem[]>([]);
+export function useInventorySettings(canManage: boolean, initialTab: SettingsTabType = 'locations') {
+    const { targetBranch, isPartnerBranchBlocked } = useBranchScope();
+    const { can } = usePermissions();
+    const branchId = !isPartnerBranchBlocked ? targetBranch : null;
+    const scope = useRef(branchId);
+    scope.current = branchId;
+    const requestNumber = useRef(0);
+    const pending = useRef(false);
+    const [loadedBranch, setLoadedBranch] = useState<string | null>(null);
+    const [sharedLoaded, setSharedLoaded] = useState(false);
+    const [loading, setLoading] = useState(false);
+    const [saving, setSaving] = useState(false);
+    const [loadError, setLoadError] = useState(false);
+    const [activeTab, setActiveTab] = useState<SettingsTabType>(initialTab);
+    const canManageLocations = canManage && can('branches');
+    const canWrite = activeTab === 'locations' ? canManageLocations : canManage;
+    const [locations, setLocations] = useState<AssetLocation[]>([]);
+    const [config, setConfig] = useState<AssetConditionSettings>({ version: null, conditions: [] });
+    const [purposeConfig, setPurposeConfig] = useState<AssetPurposeSettings>({ version: null, purposes: [] });
+    const [brandConfig, setBrandConfig] = useState<AssetBrandSettings>({ version: null, brands: [] });
+    const [searchQuery, setSearchQuery] = useState('');
+    const [statusFilter, setStatusFilter] = useState<'all' | 'Active' | 'Inactive'>('all');
+    const [isModalOpen, setIsModalOpen] = useState(false);
+    const [editingId, setEditingId] = useState<string | null>(null);
+    const [formName, setFormName] = useState('');
+    const [formRemark, setFormRemark] = useState('');
 
-  // Filters
-  const [searchQuery, setSearchQuery] = useState("");
-  const [statusFilter, setStatusFilter] = useState<"all" | "Active" | "Inactive">("all");
-  const [showStatusMenu, setShowStatusMenu] = useState(false);
+    const reload = useCallback(async () => {
+        const request = ++requestNumber.current;
+        setLocations([]);
+        setConfig({ version: null, conditions: [] });
+        setPurposeConfig({ version: null, purposes: [] });
+        setBrandConfig({ version: null, brands: [] });
+        setSharedLoaded(false);
+        setLoadError(false);
+        setLoading(!isPartnerBranchBlocked);
+        if (isPartnerBranchBlocked) return;
+        try {
+            const sitesPromise = branchId
+                ? api.get<Array<{ id: string; name: string; description?: string; branch_id: string }>>(
+                      `/reference/work-locations?${new URLSearchParams({ branchId })}`,
+                  )
+                : Promise.resolve([]);
+            const [sites, settings, purposeSettings, brandSettings] = await Promise.all([
+                sitesPromise,
+                api.get<AssetConditionSettings>('/it/assets/conditions'),
+                api.get<AssetPurposeSettings>('/it/assets/purposes'),
+                api.get<AssetBrandSettings>('/it/assets/brands'),
+            ]);
+            if (request !== requestNumber.current || scope.current !== branchId) return;
+            setLocations(
+                branchId
+                    ? sites
+                          .filter((site) => site.branch_id === branchId)
+                          .map((site) => ({
+                              id: site.id,
+                              name: site.name,
+                              remark: site.description || '',
+                              status: 'Active',
+                          }))
+                    : [],
+            );
+            setConfig(settings);
+            setPurposeConfig(purposeSettings);
+            setBrandConfig(brandSettings);
+            setSharedLoaded(true);
+            setLoadedBranch(branchId);
+        } catch {
+            if (request === requestNumber.current && scope.current === branchId) setLoadError(true);
+        } finally {
+            if (request === requestNumber.current) setLoading(false);
+        }
+    }, [branchId, isPartnerBranchBlocked]);
 
-  // Modal State
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const [formName, setFormName] = useState("");
-  const [formRemark, setFormRemark] = useState("");
+    const cancelPending = useCallback(() => {
+        requestNumber.current++;
+    }, []);
+    useEffect(() => {
+        setIsModalOpen(false);
+        void reload();
+        return cancelPending;
+    }, [reload, cancelPending]);
 
-  const filteredLocations = useMemo(() => {
-    return locations.filter((loc) => {
-      if (statusFilter !== "all" && loc.status !== statusFilter) return false;
-      if (searchQuery.trim()) {
-        const q = searchQuery.toLowerCase().trim();
-        return loc.name.toLowerCase().includes(q) || (loc.remark || "").toLowerCase().includes(q);
-      }
-      return true;
-    });
-  }, [locations, statusFilter, searchQuery]);
+    const ready =
+        !isPartnerBranchBlocked &&
+        !loading &&
+        !loadError &&
+        (activeTab === 'locations' ? !!branchId && loadedBranch === branchId : sharedLoaded);
+    const handleTabChange = (tab: SettingsTabType) => {
+        if (pending.current) return false;
+        setActiveTab(tab);
+        setSearchQuery('');
+        setStatusFilter('all');
+        setIsModalOpen(false);
+        return true;
+    };
+    const handleOpenAdd = () => {
+        if (!ready || !canWrite || pending.current) return;
+        setEditingId(null);
+        setFormName('');
+        setFormRemark('');
+        setIsModalOpen(true);
+    };
+    const handleOpenEdit = (item: AssetLocation | AssetConditionItem) => {
+        if (!ready || !canWrite || pending.current) return;
+        setEditingId(item.id);
+        setFormName(item.name);
+        setFormRemark(item.remark || '');
+        setIsModalOpen(true);
+    };
+    const settingItems = {
+        conditions: config.conditions,
+        purposes: purposeConfig.purposes,
+        brands: brandConfig.brands,
+    };
+    const currentSettings = activeTab === 'locations' ? [] : settingItems[activeTab];
+    const saveItems = async (items: AssetConditionItem[]) => {
+        if (activeTab === 'purposes') {
+            const saved = await api.put<AssetPurposeSettings>('/it/assets/purposes', {
+                version: purposeConfig.version,
+                purposes: items,
+            });
+            if (scope.current === branchId) setPurposeConfig(saved);
+        } else if (activeTab === 'brands') {
+            const saved = await api.put<AssetBrandSettings>('/it/assets/brands', {
+                version: brandConfig.version,
+                brands: items,
+            });
+            if (scope.current === branchId) setBrandConfig(saved);
+        } else {
+            const saved = await api.put<AssetConditionSettings>('/it/assets/conditions', {
+                version: config.version,
+                conditions: items,
+            });
+            if (scope.current === branchId) setConfig(saved);
+        }
+    };
+    const handleDelete = async (ids: string[]) => {
+        if (!ready || !canWrite || !ids.length || pending.current) return false;
+        pending.current = true;
+        setSaving(true);
+        try {
+            const message = ids.length === 1
+                ? appUiText('Are you sure you want to remove this entry?')
+                : appUiText('Delete Selected ({{value0}})', { value0: ids.length }) + '?';
+            if (!await confirmAction(message) || scope.current !== branchId) return false;
+            if (activeTab === 'locations') {
+                // Refresh the list after partial failures so successfully deleted sites are removed.
+                const results = await Promise.allSettled(
+                    ids.map((id) => api.delete(`/reference/work-locations/${encodeURIComponent(id)}`)),
+                );
+                const failures = results.filter((result) => result.status === 'rejected');
+                if (failures.length) {
+                    const message = failures.map(({ reason }) =>
+                        reason instanceof Error ? reason.message : appUiText('Failed to delete entry'),
+                    );
+                    throw new Error([...new Set(message)].join(' '));
+                }
+            } else {
+                const selected = new Set(ids);
+                await saveItems(currentSettings.filter((item) => !selected.has(item.id)));
+            }
+            if (scope.current !== branchId) return false;
+            await reload();
+            toast(appUiText('Removed'), appUiText(ids.length === 1 ? 'Entry deleted successfully.' : 'Deleted'), 'success');
+            return true;
+        } catch (error) {
+            toast(
+                appUiText('Error'),
+                error instanceof Error ? error.message : appUiText('Failed to delete entry'),
+                'error',
+            );
+            if (scope.current === branchId) await reload();
+            return false;
+        } finally {
+            pending.current = false;
+            setSaving(false);
+        }
+    };
+    const importSettings = async (items: AssetConditionItem[]) => {
+        if (!ready || !canWrite || activeTab === 'locations' || pending.current) return false;
+        pending.current = true;
+        setSaving(true);
+        try {
+            await saveItems(items);
+            return scope.current === branchId;
+        } catch (error) {
+            toast(appUiText('Error'), error instanceof Error ? error.message : appUiText('Failed to save settings'), 'error');
+            if (scope.current === branchId) await reload();
+            return false;
+        } finally {
+            pending.current = false;
+            setSaving(false);
+        }
+    };
+    const handleSave = async (event: React.FormEvent) => {
+        event.preventDefault();
+        if (!formName.trim() || !ready || !canWrite || pending.current) return;
+        pending.current = true;
+        setSaving(true);
+        try {
+            if (activeTab === 'locations') {
+                const body = { name: formName.trim(), description: formRemark.trim() };
+                if (editingId) await api.put(`/reference/work-locations/${encodeURIComponent(editingId)}`, body);
+                else await api.post('/reference/work-locations', { ...body, branch_id: branchId });
+            } else {
+                const item: AssetConditionItem = {
+                    id: editingId || crypto.randomUUID(),
+                    name: formName.trim(),
+                    remark: formRemark.trim(),
+                    status: currentSettings.find((item) => item.id === editingId)?.status || 'Active',
+                };
+                await saveItems(
+                    editingId
+                        ? currentSettings.map((existing) => (existing.id === editingId ? item : existing))
+                        : [...currentSettings, item],
+                );
+            }
+            if (scope.current !== branchId) return;
+            setIsModalOpen(false);
+            await reload();
+            toast(appUiText('Saved'), appUiText('Settings saved successfully.'), 'success');
+        } catch (error) {
+            toast(
+                appUiText('Error'),
+                error instanceof Error ? error.message : appUiText('Failed to save settings'),
+                'error',
+            );
+            if (scope.current === branchId) await reload();
+        } finally {
+            pending.current = false;
+            setSaving(false);
+        }
+    };
+    const query = searchQuery.trim().toLowerCase();
+    const currentItems = !ready
+        ? []
+        : (activeTab === 'locations' ? locations : currentSettings).filter(
+              (item) =>
+                  (statusFilter === 'all' || item.status === statusFilter) &&
+                  (!query ||
+                      item.name.toLowerCase().includes(query) ||
+                      (item.remark || '').toLowerCase().includes(query)),
+          );
 
-  const filteredConditions = useMemo(() => {
-    return conditions.filter((cond) => {
-      if (statusFilter !== "all" && cond.status !== statusFilter) return false;
-      if (searchQuery.trim()) {
-        const q = searchQuery.toLowerCase().trim();
-        return cond.name.toLowerCase().includes(q) || (cond.remark || "").toLowerCase().includes(q);
-      }
-      return true;
-    });
-  }, [conditions, statusFilter, searchQuery]);
-
-  const handleTabChange = (tab: SettingsTabType) => {
-    setActiveTab(tab);
-    setSearchQuery("");
-    setStatusFilter("all");
-  };
-
-  const handleOpenAdd = () => {
-    setEditingId(null);
-    setFormName("");
-    setFormRemark("");
-    setIsModalOpen(true);
-  };
-
-  const handleOpenEdit = (item: AssetLocation | AssetConditionItem) => {
-    setEditingId(item.id);
-    setFormName(item.name);
-    setFormRemark(item.remark || "");
-    setIsModalOpen(true);
-  };
-
-  const handleDelete = (id: string) => {
-    if (!window.confirm(appUiText("Are you sure you want to remove this entry?"))) return;
-    if (activeTab === "locations") {
-      setLocations((prev) => prev.filter((l) => l.id !== id));
-      toast(appUiText("Location Removed"), appUiText("Location deleted successfully."), "success");
-    } else {
-      setConditions((prev) => prev.filter((c) => c.id !== id));
-      toast(appUiText("Condition Removed"), appUiText("Condition deleted successfully."), "success");
-    }
-  };
-
-  const handleSave = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!formName.trim()) {
-      toast(appUiText("Required Field"), appUiText("Please enter a name."), "error");
-      return;
-    }
-
-    if (activeTab === "locations") {
-      if (editingId) {
-        setLocations((prev) =>
-          prev.map((l) => (l.id === editingId ? { ...l, name: formName, remark: formRemark } : l))
-        );
-        toast(appUiText("Location Updated"), appUiText("Location details saved."), "success");
-      } else {
-        const newLoc: AssetLocation = {
-          id: `loc-${Date.now()}`,
-          name: formName,
-          remark: formRemark,
-          status: "Active",
-        };
-        setLocations((prev) => [...prev, newLoc]);
-        toast(appUiText("Location Created"), appUiText("New location added successfully."), "success");
-      }
-    } else {
-      if (editingId) {
-        setConditions((prev) =>
-          prev.map((c) => (c.id === editingId ? { ...c, name: formName, remark: formRemark } : c))
-        );
-        toast(appUiText("Condition Updated"), appUiText("Condition details saved."), "success");
-      } else {
-        const newCond: AssetConditionItem = {
-          id: `cond-${Date.now()}`,
-          name: formName,
-          remark: formRemark,
-          status: "Active",
-        };
-        setConditions((prev) => [...prev, newCond]);
-        toast(appUiText("Condition Created"), appUiText("New condition added successfully."), "success");
-      }
-    }
-
-    setIsModalOpen(false);
-  };
-
-  const currentItems = activeTab === "locations" ? filteredLocations : filteredConditions;
-
-  return {
-    activeTab,
-    handleTabChange,
-    searchQuery,
-    setSearchQuery,
-    statusFilter,
-    setStatusFilter,
-    showStatusMenu,
-    setShowStatusMenu,
-    isModalOpen,
-    setIsModalOpen,
-    formName,
-    setFormName,
-    formRemark,
-    setFormRemark,
-    handleOpenAdd,
-    handleOpenEdit,
-    handleDelete,
-    handleSave,
-    currentItems,
-  };
+    return {
+        activeTab,
+        handleTabChange,
+        searchQuery,
+        setSearchQuery,
+        statusFilter,
+        setStatusFilter,
+        isModalOpen,
+        setIsModalOpen,
+        formName,
+        setFormName,
+        formRemark,
+        setFormRemark,
+        handleOpenAdd,
+        handleOpenEdit,
+        handleDelete,
+        importSettings,
+        settingItems: currentSettings,
+        handleSave,
+        currentItems,
+        loading,
+        saving,
+        loadError,
+        reload,
+        ready,
+        canManageLocations,
+    };
 }

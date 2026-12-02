@@ -335,12 +335,17 @@ export function useEmployeeFormSubmission({ form, targetBranch, actorName, roleN
         // Link booked assets in it_assets table
         if (form.asset_bookings && form.asset_bookings.length > 0 && newEmp?.id) {
           try {
-            const tags = form.asset_bookings.map((b) => b.tag).filter(Boolean);
-            if (tags.length > 0) {
-              await api.post("/it/assets/assign-by-tags", { employee_id: newEmp.id, asset_tags: tags });
-            }
+            await api.post("/it/assets/assign-batch", {
+              employee_id: newEmp.id,
+              assignments: form.asset_bookings.map(booking => ({
+                asset_id: booking.id, date: booking.from_date, remark: booking.remark,
+                assign_for: booking.assign_for, to_date_never: booking.to_date_never,
+                to_date: booking.to_date_never ? null : booking.to_date,
+              })),
+            });
           } catch (assetErr) {
             console.warn("Failed to update it_assets status for new employee:", assetErr);
+            toast(appUiText("Asset assignment failed"), assetErr instanceof Error ? assetErr.message : appUiText("The employee was created, but the assets could not be assigned. Please review the asset inventory."), "error");
           }
         }
 

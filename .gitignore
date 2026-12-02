@@ -77,6 +77,14 @@ Desktop.ini
 *.sln
 *.sw?
 .claude/
+.agents/
+.freebuff/
+.qoder/
+.sonarlint/
+/images/
+.tmp/
+# Commit auto by Pisal ignore
+autopush.sh
 
 # Playwright
 !playwright.config.ts
@@ -106,3 +114,7 @@ playwright/
 !tests/frontend/task16-notifications-announcements-migration.spec.ts
 !tests/frontend/task17-system-admin-audit-migration.spec.ts
 !tests/frontend/task18-cross-module-integration.spec.ts
+!tests/frontend/leave-overlap.e2e.spec.ts
+!tests/frontend/playwright.leave-e2e.config.ts
+scripts/record-readme.mjs
+

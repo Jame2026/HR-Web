@@ -1,233 +1,461 @@
+import { warrantyMonths, warrantyPayload } from "../warrantyDates";
 import { uiText as appUiText } from "@/i18n/ui-text";
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect, useRef } from "react";
+import { useSearchParams } from "react-router-dom";
 import { api } from "@/shared/lib/apiClient";
 import { toast } from "@/components/Toast";
-import { logActivity } from "@/lib/audit";
-import type { ITAsset, AssetFormState } from "../types";
-import { INITIAL_ASSET_FORM } from "../constants";
+import type {
+    ITAsset,
+    AssetFormState,
+    AssetRecordInfo,
+    AssetBatchAssignment,
+    AssetBatchReturn,
+} from "../types";
+import { STANDARD_ASSET_CATEGORIES, INITIAL_ASSET_FORM, type AssetCategoryCardConfig } from "../constants";
+import { categoryPolicy } from "../categoryPolicy";
 
 interface UseAssetMutationsProps {
-  canManage: boolean;
-  actorName: string;
-  actorRole: string;
-  targetBranch?: string | null;
-  loadData: () => Promise<void>;
+    assets?: ITAsset[];
+    categories: AssetCategoryCardConfig[];
+    canManage: boolean;
+    actorName: string;
+    actorRole: string;
+    targetBranch?: string | null;
+    loadData: () => Promise<void>;
 }
 
-export function useAssetMutations({
-  canManage,
-  actorName,
-  actorRole,
-  targetBranch,
-  loadData,
-}: UseAssetMutationsProps) {
-  const [assetModal, setAssetModal] = useState(false);
-  const [editingAsset, setEditingAsset] = useState<ITAsset | null>(null);
-  const [savingAsset, setSavingAsset] = useState(false);
-  const [assetForm, setAssetForm] = useState<AssetFormState>(INITIAL_ASSET_FORM);
-
-  const handleCreateAsset = useCallback(
-    async (e: React.FormEvent) => {
-      e.preventDefault();
-      if (!assetForm.name || !canManage || savingAsset) return;
-      setSavingAsset(true);
-
-      const resolvedBranch = targetBranch || assetForm.branch_id || null;
-      const resolvedTag =
-        assetForm.asset_tag?.trim() ||
-        `AST-${Math.floor(1000 + Math.random() * 9000)}`;
-      const resolvedCategory = assetForm.category || assetForm.type || "Other";
-      const resolvedType =
-        resolvedCategory.includes("Laptop") ? "Laptop" :
-        resolvedCategory.includes("Desktop") ? "Display" :
-        resolvedCategory.includes("Display") || resolvedCategory.includes("Monitor") ? "Display" :
-        resolvedCategory.includes("Mobile") || resolvedCategory.includes("Phone") ? "Mobile" :
-        resolvedCategory.includes("Peripheral") ? "Peripheral" :
-        resolvedCategory.includes("Furniture") ? "Furniture" :
-        resolvedCategory.includes("Server") ? "Server" :
-        resolvedCategory.includes("Network") ? "Network" : "Other";
-
-      let error: any = null;
-      try {
-        await api.post("/it/assets", {
-          name: assetForm.name,
-          asset_tag: resolvedTag,
-          type: resolvedType,
-          category: resolvedCategory,
-          purchase_date: assetForm.purchase_date || null,
-          description: assetForm.description || null,
-          condition: assetForm.condition || "New",
-          price: Number(assetForm.price) || 0,
-          price_currency: assetForm.price_currency || "USD",
-          site: assetForm.site || null,
-          serial_number: assetForm.serial_number || null,
-          branch_id: resolvedBranch,
-          employee_id: assetForm.employee_id || null,
-          status: assetForm.employee_id ? "active" : assetForm.status || "inventory",
-          photo_url: assetForm.photo_url || null,
-          attachments: assetForm.attachments || [],
-        });
-      } catch (requestError) { error = requestError; }
-
-      setSavingAsset(false);
-      if (error) {
-        console.error("Failed to register asset:", error);
-        toast(appUiText("Error"), error.message || appUiText("Failed to register asset"), "error");
-        return;
-      }
-
-      setAssetModal(false);
-      setAssetForm(INITIAL_ASSET_FORM);
-      toast(appUiText("Asset Registered"), appUiText("Added {{value0}} to asset inventory.", { value0: (assetForm.name) }), "success");
-      logActivity({
-        module: "it",
-        action: "created",
-        entityType: "it_asset",
-        actorName,
-        actorRole,
-        description: `Registered new IT asset "${assetForm.name}" (${resolvedTag})`,
-      });
-      loadData();
-    },
-    [assetForm, canManage, savingAsset, targetBranch, actorName, actorRole, loadData]
-  );
-
-  const openEditAsset = useCallback(
-    (asset: ITAsset) => {
-      if (!canManage) return;
-      setAssetForm({
+function formFromAsset(asset: ITAsset, fallbackBranch?: string | null): AssetFormState {
+    return {
+        quantity: 1,
+        use_for: asset.use_for || "",
+        brand: asset.brand || "",
+        branch_model: asset.branch_model?.trim() || asset.name,
+        specs: asset.specs || "",
+        lifecycle_years: asset.lifecycle_years ?? "",
+        vendor_supplier: asset.vendor_supplier || "",
+        warranty_years: asset.warranty_years ?? "",
+        warranty_months: warrantyMonths(asset),
+        warranty_from: asset.warranty_from?.slice(0, 10) || "",
+        warranty_to: asset.warranty_to?.slice(0, 10) || "",
         name: asset.name,
         asset_tag: asset.asset_tag,
         type: asset.type,
         category: asset.category || asset.type || "Other",
-        purchase_date: asset.purchase_date || new Date().toISOString().split("T")[0],
+        purchase_date: asset.purchase_date?.slice(0, 10) || "",
         description: asset.description || "",
-        condition: asset.condition || "New",
+        condition: asset.condition || "",
         price: asset.price ?? 0,
         price_currency: asset.price_currency || "USD",
         site: asset.site || "",
         serial_number: asset.serial_number || "",
-        branch_id: asset.branch_id || targetBranch || "",
+        branch_id: asset.branch_id || fallbackBranch || "",
         employee_id: asset.employee_id || "",
         status: asset.status || "inventory",
         photo_url: asset.photo_url || null,
         attachments: asset.attachments || [],
-      });
-      setEditingAsset(asset);
-      setAssetModal(true);
-    },
-    [canManage, targetBranch]
-  );
+    };
+}
 
-  const handleSaveAssetEdit = useCallback(
-    async (e: React.FormEvent) => {
-      e.preventDefault();
-      if (!editingAsset || !canManage || savingAsset) return;
-      setSavingAsset(true);
+export function useAssetMutations({
+    assets = [],
+    canManage,
+    categories,
+    targetBranch,
+    loadData,
+}: UseAssetMutationsProps) {
+    const [searchParams, setSearchParams] = useSearchParams();
+    const formMode = searchParams.get("form");
+    const formAssetId = searchParams.get("assetId");
+    const [editingAsset, setEditingAsset] = useState<ITAsset | null>(null);
+    const [savingAsset, setSavingAsset] = useState(false);
+    const [assetForm, setAssetForm] = useState<AssetFormState>(INITIAL_ASSET_FORM);
 
-      const resolvedBranch = targetBranch || assetForm.branch_id || null;
-      const resolvedCategory = assetForm.category || assetForm.type || "Other";
-      const resolvedType =
-        resolvedCategory.includes("Laptop") ? "Laptop" :
-        resolvedCategory.includes("Desktop") ? "Display" :
-        resolvedCategory.includes("Display") || resolvedCategory.includes("Monitor") ? "Display" :
-        resolvedCategory.includes("Mobile") || resolvedCategory.includes("Phone") ? "Mobile" :
-        resolvedCategory.includes("Peripheral") ? "Peripheral" :
-        resolvedCategory.includes("Furniture") ? "Furniture" :
-        resolvedCategory.includes("Server") ? "Server" :
-        resolvedCategory.includes("Network") ? "Network" : "Other";
+    const mutationPending = useRef(false);
+    const prevBranchRef = useRef(targetBranch);
+    useEffect(() => {
+        const previousBranch = prevBranchRef.current;
+        prevBranchRef.current = targetBranch;
+        if (!previousBranch || previousBranch === targetBranch) return;
+        setEditingAsset(null);
+        setAssetForm({ ...INITIAL_ASSET_FORM, branch_id: targetBranch || "" });
+        setSearchParams((current) => {
+            if (!current.has("form") && !current.has("assetId")) return current;
+            const next = new URLSearchParams(current);
+            next.delete("form");
+            next.delete("assetId");
+            return next;
+        }, { replace: true });
+    }, [targetBranch, setSearchParams]);
 
-      let error: any = null;
-      try {
-        await api.put(`/it/assets/${encodeURIComponent(editingAsset.id)}`, {
-          name: assetForm.name,
-          asset_tag: assetForm.asset_tag,
-          type: resolvedType,
-          category: resolvedCategory,
-          purchase_date: assetForm.purchase_date || null,
-          description: assetForm.description || null,
-          condition: assetForm.condition || "New",
-          price: Number(assetForm.price) || 0,
-          price_currency: assetForm.price_currency || "USD",
-          site: assetForm.site || null,
-          serial_number: assetForm.serial_number || null,
-          branch_id: resolvedBranch,
-          employee_id: assetForm.employee_id || null,
-          status: assetForm.status,
-          photo_url: assetForm.photo_url || null,
-          attachments: assetForm.attachments || [],
+    const prevFormModeRef = useRef(formMode);
+    useEffect(() => {
+        const previousMode = prevFormModeRef.current;
+        prevFormModeRef.current = formMode;
+        if (formMode === "edit" && formAssetId) {
+            const matched = assets.find((asset) => asset.id === formAssetId);
+            if (matched && editingAsset?.id !== matched.id) {
+                setEditingAsset(matched);
+                setAssetForm(formFromAsset(matched, targetBranch));
+            }
+            return;
+        }
+        if (editingAsset) setEditingAsset(null);
+        if (!formMode && previousMode) {
+            setAssetForm({
+                ...INITIAL_ASSET_FORM,
+                purchase_date: "",
+                branch_id: targetBranch || "",
+            });
+        }
+    }, [formMode, formAssetId, assets, editingAsset, targetBranch]);
+
+    const assetModal = canManage && (formMode === "create" || (formMode === "edit" && !!editingAsset));
+
+    const closeAssetForm = useCallback(() => {
+        setEditingAsset(null);
+        setAssetForm({ ...INITIAL_ASSET_FORM, branch_id: targetBranch || "" });
+        setSearchParams((current) => {
+            if (!current.has("form") && !current.has("assetId")) return current;
+            const next = new URLSearchParams(current);
+            next.delete("form");
+            next.delete("assetId");
+            return next;
         });
-      } catch (requestError) { error = requestError; }
+    }, [targetBranch, setSearchParams]);
 
-      setSavingAsset(false);
-      if (error) {
-        console.error("Failed to update asset:", error);
-        toast(appUiText("Error"), error.message || appUiText("Failed to update asset"), "error");
-        return;
-      }
+    const setAssetModal = useCallback(
+        (open: boolean) => {
+            if (!open) closeAssetForm();
+        },
+        [closeAssetForm],
+    );
 
-      setEditingAsset(null);
-      setAssetModal(false);
-      toast(appUiText("Asset Updated"), appUiText("Asset record details updated."), "success");
-      logActivity({
-        module: "it",
-        action: "updated",
-        entityType: "it_asset",
-        entityId: editingAsset.id,
-        actorName,
-        actorRole,
-        description: `Updated IT asset "${assetForm.name}" (${assetForm.asset_tag})`,
-      });
-      loadData();
-    },
-    [editingAsset, canManage, savingAsset, assetForm, targetBranch, actorName, actorRole, loadData]
-  );
+    const openCreateAsset = useCallback(
+        (category = "") => {
+            if (!canManage) return;
+            setEditingAsset(null);
+            setAssetForm({
+                ...INITIAL_ASSET_FORM,
+                purchase_date: "",
+                branch_id: targetBranch || "",
+                category,
+            });
+            setSearchParams((current) => {
+                const next = new URLSearchParams(current);
+                next.set("form", "create");
+                next.delete("assetId");
+                next.delete("detail");
+                return next;
+            });
+        },
+        [canManage, targetBranch, setSearchParams],
+    );
 
-  const handleDeleteAsset = useCallback(
-    async (asset: ITAsset) => {
-      if (!canManage) return;
-      if (
-        !confirm(
-          appUiText("Remove \"{{value0}}\" ({{value1}}) from the active hardware register? It will be moved to the Recycle Bin.", { value0: (asset.name), value1: (asset.asset_tag) })
-        )
-      )
-        return;
+    const handleAssignAsset = useCallback(
+        async (asset: ITAsset, employeeId: string, record: AssetRecordInfo = {}) => {
+            if (!canManage || mutationPending.current) return false;
+            mutationPending.current = true;
+            try {
+                await api.post("/it/assets/assign", { asset_id: asset.id, employee_id: employeeId, ...record });
+                toast(appUiText("Asset Assigned"), asset.name, "success");
+                await loadData();
+                return true;
+            } catch (error) {
+                toast(
+                    appUiText("Error"),
+                    error instanceof Error ? error.message : appUiText("Failed to update asset"),
+                    "error",
+                );
+                return false;
+            } finally {
+                mutationPending.current = false;
+            }
+        },
+        [canManage, loadData],
+    );
 
-      let error: any = null;
-      try { await api.delete(`/it/assets/${encodeURIComponent(asset.id)}`); }
-      catch (requestError) { error = requestError; }
+    const handleAssetBatch = useCallback(
+        async (mode: "assign" | "return", body: AssetBatchAssignment | AssetBatchReturn) => {
+            if (!canManage || mutationPending.current) return false;
+            mutationPending.current = true;
+            try {
+                await api.post(`/it/assets/${mode}-batch`, body);
+                toast(
+                    appUiText(mode === "assign" ? "Asset Assigned" : "Asset Returned"),
+                    appUiText("Saved successfully."),
+                    "success",
+                );
+                await loadData();
+                return true;
+            } catch (error) {
+                toast(
+                    appUiText("Error"),
+                    error instanceof Error ? error.message : appUiText("Failed to update asset"),
+                    "error",
+                );
+                return false;
+            } finally {
+                mutationPending.current = false;
+            }
+        },
+        [canManage, loadData],
+    );
 
-      if (error) {
-        toast(appUiText("Error"), appUiText("Failed to delete asset"), "error");
-        return;
-      }
+    const handleReturnAsset = useCallback(
+        async (asset: ITAsset, record: AssetRecordInfo = {}) => {
+            if (!canManage || mutationPending.current) return false;
+            mutationPending.current = true;
+            try {
+                await api.post(`/it/assets/${encodeURIComponent(asset.id)}/return`, {
+                    expected_employee_id: asset.employee_id,
+                    ...record,
+                });
+                toast(
+                    appUiText("Asset Returned"),
+                    appUiText("{{value0}} returned to stock.", { value0: asset.name }),
+                    "success",
+                );
+                await loadData();
+                return true;
+            } catch (error) {
+                toast(
+                    appUiText("Error"),
+                    error instanceof Error ? error.message : appUiText("Failed to update asset"),
+                    "error",
+                );
+                return false;
+            } finally {
+                mutationPending.current = false;
+            }
+        },
+        [canManage, loadData],
+    );
 
-      toast(appUiText("Asset Removed"), appUiText("Moved to Recycle Bin."), "success");
-      logActivity({
-        module: "it",
-        action: "deleted",
-        entityType: "it_asset",
-        entityId: asset.id,
-        actorName,
-        actorRole,
-        description: `Moved IT asset "${asset.name}" (${asset.asset_tag}) to the Recycle Bin`,
-      });
-      loadData();
-    },
-    [canManage, actorName, actorRole, loadData]
-  );
+    const handleCreateAsset = useCallback(
+        async (e: React.FormEvent) => {
+            e.preventDefault();
+            const model = assetForm.branch_model.trim();
+            if (!model || !canManage || savingAsset) return;
+            setSavingAsset(true);
 
-  return {
-    assetModal,
-    setAssetModal,
-    editingAsset,
-    setEditingAsset,
-    savingAsset,
-    assetForm,
-    setAssetForm,
-    handleCreateAsset,
-    openEditAsset,
-    handleSaveAssetEdit,
-    handleDeleteAsset,
-  };
+            const resolvedBranch = assetForm.branch_id || targetBranch || null;
+            const resolvedTag = assetForm.asset_tag?.trim() || null;
+            const resolvedCategory = assetForm.category || assetForm.type || "Other";
+            const resolvedType = assetForm.type || null;
+
+            let error: any = null;
+            let createdCount = 1;
+            try {
+                const scopedCategories =
+                    resolvedBranch && resolvedBranch !== targetBranch
+                        ? ((
+                              await api.get<{ categories: AssetCategoryCardConfig[] | null }>(
+                                  `/it/assets/categories?branchId=${encodeURIComponent(resolvedBranch)}`,
+                              )
+                          ).categories ?? STANDARD_ASSET_CATEGORIES)
+                        : categories;
+                const policy = categoryPolicy(scopedCategories, assetForm.category, assetForm.type);
+                const created = await api.post<{ created_count?: number }>("/it/assets", {
+                    name: model,
+                    ...(policy.tagging ? { asset_tag: Number(assetForm.quantity) > 1 ? null : resolvedTag } : {}),
+                    quantity: Number(assetForm.quantity) || 1,
+                    type: resolvedType,
+                    use_for: assetForm.use_for.trim() || null,
+                    brand: assetForm.brand || null,
+                    branch_model: model,
+                    specs: assetForm.specs.trim() || null,
+                    lifecycle_years: assetForm.lifecycle_years === "" ? null : Number(assetForm.lifecycle_years),
+                    vendor_supplier: assetForm.vendor_supplier.trim() || null,
+                    ...(policy.warranty ? warrantyPayload(assetForm) : {}),
+                    category: resolvedCategory,
+                    purchase_date: assetForm.purchase_date || null,
+                    description: assetForm.description || null,
+                    condition: assetForm.condition || null,
+                    price: Number(assetForm.price) || 0,
+                    price_currency: assetForm.price_currency || "USD",
+                    site: assetForm.site || null,
+                    ...(policy.serial ? { serial_number: assetForm.serial_number || null } : {}),
+                    branch_id: resolvedBranch,
+                    employee_id: assetForm.employee_id || null,
+                    status: assetForm.employee_id ? "active" : assetForm.status || "inventory",
+                    photo_url: assetForm.photo_url || null,
+                    attachments: assetForm.attachments || [],
+                });
+                createdCount = created.created_count || 1;
+            } catch (requestError) {
+                error = requestError;
+            }
+
+            setSavingAsset(false);
+            if (error) {
+                console.error("Failed to register asset:", error);
+                toast(appUiText("Error"), error.message || appUiText("Failed to register asset"), "error");
+                return;
+            }
+
+            closeAssetForm();
+            toast(
+                appUiText("Asset Registered"),
+                appUiText("Added {{count}} unit(s) of {{name}} to asset inventory.", {
+                    count: createdCount,
+                    name: model,
+                }),
+                "success",
+            );
+            loadData();
+        },
+        [assetForm, canManage, savingAsset, targetBranch, loadData, categories, closeAssetForm],
+    );
+
+    const openEditAsset = useCallback(
+        (asset: ITAsset) => {
+            if (!canManage) return;
+            setAssetForm(formFromAsset(asset, targetBranch));
+            setEditingAsset(asset);
+            setSearchParams((current) => {
+                const next = new URLSearchParams(current);
+                next.set("form", "edit");
+                next.set("assetId", asset.id);
+                next.delete("detail");
+                return next;
+            });
+        },
+        [canManage, targetBranch, setSearchParams],
+    );
+
+    const handleSaveAssetEdit = useCallback(
+        async (e: React.FormEvent) => {
+            e.preventDefault();
+            const model = assetForm.branch_model.trim();
+            if (!model || !editingAsset || !canManage || savingAsset) return;
+            setSavingAsset(true);
+
+            const resolvedBranch = assetForm.branch_id || targetBranch || null;
+            const resolvedCategory = assetForm.category || assetForm.type || "Other";
+            const resolvedType = assetForm.type || null;
+
+            let error: any = null;
+            try {
+                const scopedCategories =
+                    resolvedBranch && resolvedBranch !== targetBranch
+                        ? ((
+                              await api.get<{ categories: AssetCategoryCardConfig[] | null }>(
+                                  `/it/assets/categories?branchId=${encodeURIComponent(resolvedBranch)}`,
+                              )
+                          ).categories ?? STANDARD_ASSET_CATEGORIES)
+                        : categories;
+                const policy = categoryPolicy(scopedCategories, assetForm.category, assetForm.type);
+                await api.put(`/it/assets/${encodeURIComponent(editingAsset.id)}`, {
+                    name: model,
+                    ...(policy.tagging ? { asset_tag: assetForm.asset_tag } : {}),
+                    type: resolvedType,
+                    use_for: assetForm.use_for.trim() || null,
+                    brand: assetForm.brand || null,
+                    branch_model: model,
+                    specs: assetForm.specs.trim() || null,
+                    lifecycle_years: assetForm.lifecycle_years === "" ? null : Number(assetForm.lifecycle_years),
+                    vendor_supplier: assetForm.vendor_supplier.trim() || null,
+                    ...(policy.warranty ? warrantyPayload(assetForm) : {}),
+                    category: resolvedCategory,
+                    description: assetForm.description || null,
+                    condition: assetForm.condition || null,
+                    price: Number(assetForm.price) || 0,
+                    price_currency: assetForm.price_currency || "USD",
+                    site: assetForm.site || null,
+                    ...(policy.serial ? { serial_number: assetForm.serial_number || null } : {}),
+                    ...(resolvedBranch !== editingAsset.branch_id ? { branch_id: resolvedBranch } : {}),
+                    ...(assetForm.status !== editingAsset.status ? { status: assetForm.status } : {}),
+                    photo_url: assetForm.photo_url || null,
+                    attachments: assetForm.attachments || [],
+                });
+            } catch (requestError) {
+                error = requestError;
+            }
+
+            setSavingAsset(false);
+            if (error) {
+                console.error("Failed to update asset:", error);
+                toast(appUiText("Error"), error.message || appUiText("Failed to update asset"), "error");
+                return;
+            }
+
+            closeAssetForm();
+            toast(appUiText("Asset Updated"), appUiText("Asset record details updated."), "success");
+            loadData();
+        },
+        [editingAsset, canManage, savingAsset, assetForm, targetBranch, loadData, categories, closeAssetForm],
+    );
+
+    const handleDeleteAsset = useCallback(
+        async (asset: ITAsset) => {
+            if (!canManage || mutationPending.current) return false;
+            mutationPending.current = true;
+            try {
+                await api.delete(`/it/assets/${encodeURIComponent(asset.id)}`);
+                toast(appUiText("Asset Removed"), appUiText("Moved to Recycle Bin."), "success");
+                await loadData();
+                return true;
+            } catch (error) {
+                toast(
+                    appUiText("Error"),
+                    error instanceof Error ? error.message : appUiText("Failed to delete asset"),
+                    "error",
+                );
+                return false;
+            } finally {
+                mutationPending.current = false;
+            }
+        },
+        [canManage, loadData],
+    );
+
+    const handleChangeAssetRecord = useCallback(
+        async (id: string, revision: string, values?: { date: string; remark: string }) => {
+            if (!canManage || mutationPending.current) return false;
+            mutationPending.current = true;
+            try {
+                const body = { expected_revision: revision, ...values };
+                const url = `/it/assets/records/${encodeURIComponent(id)}`;
+                if (values) await api.put(url, body);
+                else await api.delete(url, { body: JSON.stringify(body) });
+                await loadData();
+                toast(
+                    appUiText("Saved"),
+                    appUiText(values ? "Record updated successfully." : "Record deleted successfully."),
+                    "success",
+                );
+                return true;
+            } catch (error) {
+                toast(
+                    appUiText("Error"),
+                    error instanceof Error ? error.message : appUiText("Failed to update record"),
+                    "error",
+                );
+                await loadData();
+                return false;
+            } finally {
+                mutationPending.current = false;
+            }
+        },
+        [canManage, loadData],
+    );
+
+    return {
+        handleAssetBatch,
+        handleChangeAssetRecord,
+        openCreateAsset,
+        handleReturnAsset,
+        handleAssignAsset,
+        assetModal,
+        setAssetModal,
+        editingAsset,
+        setEditingAsset,
+        savingAsset,
+        assetForm,
+        setAssetForm,
+        handleCreateAsset,
+        openEditAsset,
+        handleSaveAssetEdit,
+        handleDeleteAsset,
+    };
 }

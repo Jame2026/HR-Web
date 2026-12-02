@@ -9,6 +9,7 @@ import { isPhoneSyntheticEmail, syntheticEmailToPhone } from "@/lib/phoneUtils";
 import { formatBiometricId } from "@/lib/biometricUtils";
 import { DefaultAvatarSvg } from "@/components/DefaultAvatarSvg";
 import { formatKhmerFullName } from "@/shared/lib/employeeName";
+import { employeeDirectoryDisplay } from "../employeeDirectoryDisplay";
 
 interface EmployeesGridViewProps {
   employees: Employee[];
@@ -68,14 +69,16 @@ export const EmployeesGridView = memo(function EmployeesGridView({
                 </div>
               </div>
               {visibleColumns.status && (
-                <span
-                  className={`inline-flex items-center gap-1 text-xs font-medium px-2.5 py-1 rounded-full ${
-                    getStatusMeta(e.status).bg
-                  } ${getStatusMeta(e.status).text}`}
-                >
-                  <span className={`w-1.5 h-1.5 rounded-full ${getStatusMeta(e.status).dot}`} />
-                  {tx(getStatusMeta(e.status).label)}
-                </span>
+                <div className="flex max-w-[55%] flex-col items-end gap-1">
+                  <span
+                    className={`inline-flex items-center gap-1 text-xs font-medium px-2.5 py-1 rounded-full ${
+                      getStatusMeta(e.status).bg
+                    } ${getStatusMeta(e.status).text}`}
+                  >
+                    <span className={`w-1.5 h-1.5 rounded-full ${getStatusMeta(e.status).dot}`} />
+                    {tx(getStatusMeta(e.status).label)}
+                  </span>
+                </div>
               )}
             </div>
             <div className="flex items-center justify-between gap-2 mb-1">
@@ -107,10 +110,10 @@ export const EmployeesGridView = memo(function EmployeesGridView({
               )}
             </p>
             <div className="space-y-2">
-              {visibleColumns.role && e.role && (
+              {visibleColumns.role && (e.role || e.position) && (
                 <div className="ui-text-body flex items-center gap-2">
                   <i className="ri-briefcase-line text-muted-foreground" />
-                  {e.role}
+                  {employeeDirectoryDisplay(e).position}
                 </div>
               )}
               {visibleColumns.department && e.department && (

@@ -2,6 +2,7 @@ import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React, { memo, useState } from "react";
 import type { BenefitPlan, Employee } from "../types";
 import { initials } from "../constants";
+import { formatEmployeePosition } from "@/shared/lib/employeeName";
 
 interface BatchEnrollModalProps {
   isOpen: boolean;
@@ -200,7 +201,7 @@ export const BatchEnrollModal = memo(function BatchEnrollModal({
                               {emp.last_name} {emp.first_name}
                             </p>
                             <p className="text-[11px] text-muted-foreground truncate">
-                              {[emp.role, emp.department].filter(Boolean).join(" · ") || "—"}
+                              {[formatEmployeePosition((emp as any).position || emp.role, (emp as any).employee_level), emp.department].filter(Boolean).join(" · ") || "—"}
                             </p>
                           </div>
 

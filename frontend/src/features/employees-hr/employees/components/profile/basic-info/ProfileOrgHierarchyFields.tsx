@@ -3,7 +3,7 @@ import { memo, useState, useEffect } from "react";
 import { api } from "@/shared/lib/apiClient";
 import type { BasicInfoOrgProps } from "./types";
 import { SearchableSelect } from "@/components/SearchableSelect";
-import { formatKhmerFullName } from "@/shared/lib/employeeName";
+import { formatKhmerFullName, formatEmployeeDesignation, formatEmployeePosition } from "@/shared/lib/employeeName";
 import { cleanOrgUnitName } from "../../../orgUnitUtils";
 
 export const ProfileOrgHierarchyFields = memo(function ProfileOrgHierarchyFields({
@@ -125,7 +125,7 @@ export const ProfileOrgHierarchyFields = memo(function ProfileOrgHierarchyFields
             className="w-full px-3 py-2 rounded-xl border border-input text-xs font-bold focus:outline-none focus:border-primary"
           />
         ) : (
-          <p className="text-xs text-foreground font-bold">{employee.position || employee.role}</p>
+          <p className="text-xs text-foreground font-bold">{formatEmployeePosition(employee.position || employee.role, employee.employee_level)}</p>
         )}
       </div>
 
@@ -143,7 +143,7 @@ export const ProfileOrgHierarchyFields = memo(function ProfileOrgHierarchyFields
             options={allEmployees.map((e) => ({
               value: e.id,
               label: formatKhmerFullName(e),
-              sublabel: e.role || e.department || "",
+              sublabel: formatEmployeeDesignation(e) || e.department || "",
             }))}
             value={form.reports_to || ""}
             onChange={(val) => {
@@ -163,7 +163,7 @@ export const ProfileOrgHierarchyFields = memo(function ProfileOrgHierarchyFields
             <i className="ri-user-star-line text-primary text-xs" />
             <span className="text-xs font-bold text-foreground">
               {manager
-                ? $ui("{{value0}} ({{value1}})", { value0: (formatKhmerFullName(manager)), value1: (manager.role) })
+                ? $ui("{{value0}} ({{value1}})", { value0: formatKhmerFullName(manager), value1: formatEmployeeDesignation(manager) || manager.role || $ui("Staff") })
                 : employee.line_manager || $ui("No manager")}
             </span>
           </div>

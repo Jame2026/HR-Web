@@ -1,6 +1,7 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo, useRef, useState } from "react";
 import type { ExitFormState } from "../../types";
+import { FieldRow } from "@/features/employees-hr/employees/components/change-status/FieldRow";
 
 interface ExitAttachmentSectionProps {
   form: ExitFormState;
@@ -34,13 +35,11 @@ export const ExitAttachmentSection = memo(function ExitAttachmentSection({
   };
 
   return (
-    <div className="space-y-4 pt-2">
-      <div className="text-xs font-black tracking-wider text-sky-600 uppercase border-b border-border pb-1.5">{$ui("Attachment Info")}</div>
+    <div className="bg-white dark:bg-card rounded-2xl border border-slate-200/80 dark:border-border p-6 shadow-xs">
+      <h3 className="text-sm font-bold text-[#0284c7] uppercase tracking-wider mb-5">{$ui("ATTACHMENT INFO")}</h3>
 
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-2 md:gap-4 items-center">
-        <label className="text-xs font-bold text-foreground">{$ui("Attachment")}</label>
-
-        <div className="md:col-span-3">
+      <FieldRow label={$ui("Attachment")}>
+        <div>
           <input
             type="file"
             ref={fileInputRef}
@@ -54,18 +53,18 @@ export const ExitAttachmentSection = memo(function ExitAttachmentSection({
           />
 
           {form.document_url ? (
-            <div className="flex items-center justify-between p-3 rounded-lg border border-border bg-muted">
+            <div className="flex items-center justify-between p-3 rounded-[6px] border border-slate-200 dark:border-border bg-muted">
               <div className="flex items-center gap-2.5 min-w-0">
-                <i className="ri-file-text-line text-primary text-lg flex-shrink-0" />
+                <i className="ri-file-text-line text-[#0284c7] text-lg flex-shrink-0" />
                 <div className="min-w-0">
-                  <p className="text-xs font-bold text-foreground truncate">
+                  <p className="text-sm font-semibold text-foreground truncate">
                     {form.document_name || $ui("Attachment")}
                   </p>
                   <a
                     href={form.document_url}
                     target="_blank"
                     rel="noreferrer"
-                    className="text-[11px] text-primary hover:underline"
+                    className="text-xs text-[#0284c7] hover:underline"
                   >{$ui("View file")}</a>
                 </div>
               </div>
@@ -85,23 +84,24 @@ export const ExitAttachmentSection = memo(function ExitAttachmentSection({
               onClick={() => fileInputRef.current?.click()}
               onDragOver={(e) => e.preventDefault()}
               onDrop={handleDrop}
-              className="border border-dashed border-input rounded-lg py-4 px-4 text-center cursor-pointer hover:border-primary hover:bg-accent transition-all group"
+              className="border border-dashed border-slate-300 dark:border-border rounded-[6px] p-4 text-center cursor-pointer hover:border-sky-500 dark:hover:border-sky-400 bg-slate-50 dark:bg-muted/40 transition-colors group"
             >
               {uploading ? (
-                <div className="flex items-center justify-center gap-2 text-xs text-muted-foreground">
-                  <div className="w-4 h-4 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+                <div className="flex items-center justify-center gap-2 text-sm text-muted-foreground">
+                  <div className="w-4 h-4 border-2 border-[#0284c7] border-t-transparent rounded-full animate-spin" />
                   <span>{$ui("Uploading attachment to AWS S3…")}</span>
                 </div>
               ) : (
-                <div className="flex items-center justify-center gap-1.5 text-xs text-foreground">
-                  <i className="ri-upload-cloud-2-line text-sm text-primary" />
-                  <span>{$ui("Drop file here or")}{" "}<span className="text-primary font-bold underline">{$ui("Browse")}</span></span>
+                <div className="flex items-center justify-center gap-2 text-sm text-muted-foreground">
+                  <i className="ri-upload-cloud-2-line text-base text-muted-foreground" />
+                  <span>{$ui("Drop file here or")}</span>
+                  <span className="text-[#0284c7] hover:underline font-medium">{$ui("Browse")}</span>
                 </div>
               )}
             </div>
           )}
         </div>
-      </div>
+      </FieldRow>
     </div>
   );
 });

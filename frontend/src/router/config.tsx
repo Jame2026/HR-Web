@@ -43,6 +43,7 @@ const Onboarding = lazy(() => import("@/features/recruitment-onboarding/onboardi
 const Leave = lazy(() => import("@/features/leave-holidays").then((feature) => ({ default: feature.LeavePage })));
 const PayrollModule = lazy(() => import("@/features/payroll-finance/payroll/page"));
 const Finance = lazy(() => import("@/features/payroll-finance/finance/page"));
+const AssetInventoryRoute = lazy(() => import("@/features/it-assets-tools/it/AssetInventoryRoute"));
 const ITManagement = lazy(() => import("@/features/it-assets-tools").then((feature) => ({ default: feature.ITManagementPage })));
 const Hire = lazy(() => import("@/features/recruitment-onboarding/recruitment/page"));
 const CandidateDetail = lazy(() => import("@/features/recruitment-onboarding/recruitment/CandidateDetail"));
@@ -83,7 +84,6 @@ const Missions = lazy(() => import("@/features/missions/pages/MissionsPage"));
 const WorkingOutside = lazy(() => import("@/features/working-outside/page"));
 const MissionSettingsPage = lazy(() => import("@/features/missions/settings/MissionSettingsPage"));
 const CreateMissionPage = lazy(() => import("@/features/missions/pages/CreateMissionPage"));
-const CreateWorkingOutsidePage = lazy(() => import("@/features/missions/pages/CreateMissionPage"));
 const ViewMissionDetailPage = lazy(() => import("@/features/missions/pages/ViewMissionDetailPage"));
 
 const fallback = <PageLoadingSkeleton />;
@@ -115,8 +115,8 @@ const routes: RouteObject[] = [
       { path: "leave", element: mod(["leave", "leave-calendar"], <Leave />) },
       { path: "payroll-module", element: mod("payroll", <PayrollModule />) },
       { path: "finance", element: mod("finance", <Finance />) },
-      { path: "it-management", element: mod("it-management", <ITManagement />) },
-      { path: "assets", element: mod("it-management", <ITManagement />) },
+      { path: "it-management", element: mod(["it-management", "assets"], <ITManagement />) },
+      { path: "assets", element: <Suspense fallback={fallback}><AssetInventoryRoute /></Suspense> },
       { path: "hire", element: mod("hire", <Hire />) },
       { path: "hire/candidate/:id", element: mod("hire", <CandidateDetail />) },
       { path: "hire/candidates/:id", element: mod("hire", <CandidateDetail />) },
@@ -148,8 +148,6 @@ const routes: RouteObject[] = [
       { path: "missions/create", element: mod("missions", <CreateMissionPage />) },
       { path: "missions/view/:id", element: mod("missions", <ViewMissionDetailPage />) },
       { path: "missions/:id", element: mod("missions", <ViewMissionDetailPage />) },
-      { path: "working-outside/create", element: mod("working-outside", <CreateWorkingOutsidePage />) },
-      { path: "working-outside/request", element: mod("working-outside", <CreateWorkingOutsidePage />) },
       { path: "missions/settings", element: mod(["missions", "settings"], <MissionSettingsPage />) },
       { path: "working-outside", element: mod("working-outside", <WorkingOutside />) },
       { path: "attendance", element: mod(["attendance", "shifts"], <Attendance />) },

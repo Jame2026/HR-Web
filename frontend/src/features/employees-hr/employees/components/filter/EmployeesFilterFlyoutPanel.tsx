@@ -2,6 +2,7 @@ import { uiText as appUiText } from "@/i18n/ui-text";
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { useUiText } from "@/hooks/useUiText";
 import { memo, useState, useMemo, useEffect, useCallback } from "react";
+import { cn } from "@/lib/utils";
 
 export interface FilterOptionItem {
   id: string;
@@ -18,6 +19,7 @@ interface EmployeesFilterFlyoutPanelProps {
   onApply: () => void;
   onReset: () => void;
   categoryLabel?: string;
+  className?: string;
 }
 
 export const EmployeesFilterFlyoutPanel = memo(function EmployeesFilterFlyoutPanel({
@@ -28,6 +30,7 @@ export const EmployeesFilterFlyoutPanel = memo(function EmployeesFilterFlyoutPan
   onApply,
   onReset,
   categoryLabel,
+  className,
 }: EmployeesFilterFlyoutPanelProps) {
   const $ui = useAppUiText();
   const tx = useUiText();
@@ -75,40 +78,47 @@ export const EmployeesFilterFlyoutPanel = memo(function EmployeesFilterFlyoutPan
   }, [isFiltering, onToggleAll, filteredItems, selectedSet, onToggleItem]);
 
   return (
-    <div className="w-64 py-2 px-2.5 flex flex-col bg-white border-r border-border">
+    <div
+      className={cn(
+        "flex w-80 max-w-[calc(100vw-2rem)] flex-col rounded-md border border-border bg-card text-sm leading-5 text-foreground shadow-lg",
+        className
+      )}
+    >
       {/* Quick Search inside filter category */}
-      <div className="relative mb-2">
-        <i className="ri-search-line absolute left-2 top-1/2 -translate-y-1/2 text-muted-foreground text-xs pointer-events-none" />
-        <input
-          type="text"
-          value={searchTerm}
-          onChange={(e) => {
-            setSearchTerm(e.target.value);
-            setDisplayLimit(30);
-          }}
-          placeholder={categoryLabel ? tx('Search {{category}}...', { category: tx(categoryLabel) }) : tx('Search...')}
-          className="w-full pl-7 pr-6 py-1 text-xs border border-border rounded bg-muted focus:bg-white focus:outline-none focus:border-primary text-foreground placeholder-slate-400 transition-colors"
-        />
-        {searchTerm && (
-          <button
-            type="button"
-            onClick={() => setSearchTerm("")}
-            className="absolute right-1.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground p-0.5 rounded cursor-pointer"
-          >
-            <i className="ri-close-line text-xs" />
-          </button>
-        )}
+      <div className="px-3 pt-3">
+        <div className="relative">
+          <i className="ri-search-line pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-base text-muted-foreground" />
+          <input
+            type="text"
+            value={searchTerm}
+            onChange={(e) => {
+              setSearchTerm(e.target.value);
+              setDisplayLimit(30);
+            }}
+            placeholder={categoryLabel ? tx('Search {{category}}...', { category: tx(categoryLabel) }) : tx('Search...')}
+            className="h-9 w-full rounded-md border border-border bg-muted pl-8 pr-8 text-sm leading-5 text-foreground placeholder-slate-400 transition-colors focus:border-primary focus:bg-card focus:outline-none"
+          />
+          {searchTerm && (
+            <button
+              type="button"
+              onClick={() => setSearchTerm("")}
+              className="absolute right-2 top-1/2 -translate-y-1/2 cursor-pointer rounded text-base text-muted-foreground hover:text-foreground"
+            >
+              <i className="ri-close-line text-base" />
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Scrollable Checkbox List */}
-      <div className="max-h-56 overflow-y-auto space-y-1.5 pr-1 text-xs text-foreground">
+      <div className="mt-2 max-h-64 overflow-y-auto pb-1">
         {/* 'All' Checkbox */}
-        <label className="flex items-center gap-2 px-1.5 py-1 hover:bg-accent rounded cursor-pointer select-none">
+        <label className="flex min-h-10 cursor-pointer select-none items-center gap-2.5 px-3 hover:bg-accent">
           <input
             type="checkbox"
             checked={allSelected}
             onChange={handleToggleAllOrFiltered}
-            className="w-3.5 h-3.5 rounded border-input text-primary focus:ring-primary cursor-pointer"
+            className="size-4 shrink-0 cursor-pointer rounded border-input text-primary focus:ring-primary"
           />
           <span className="font-medium text-foreground">
             {tx(isFiltering ? "Select All Matches" : "All")}
@@ -117,24 +127,31 @@ export const EmployeesFilterFlyoutPanel = memo(function EmployeesFilterFlyoutPan
 
         {/* Item Checkboxes */}
         {visibleItems.length === 0 ? (
-          <div className="py-4 text-center text-xs text-muted-foreground">{tx("No matching options")}</div>
+          <div className="px-3 py-6 text-center text-sm text-muted-foreground">{tx("No matching options")}</div>
         ) : (
           visibleItems.map((item) => {
             const isChecked = selectedSet.has(item.id);
             return (
               <label
                 key={item.id}
-                className={`flex items-center gap-2 px-1.5 py-0.5 hover:bg-accent rounded cursor-pointer select-none ${
-                  item.isSubItem ? "pl-5 text-muted-foreground" : ""
-                }`}
+                className={cn(
+                  "flex min-h-10 cursor-pointer select-none items-center gap-2.5 px-3 hover:bg-accent",
+                  item.isSubItem && "pl-6"
+                )}
               >
                 <input
                   type="checkbox"
                   checked={isChecked}
                   onChange={() => onToggleItem(item.id)}
-                  className="w-3.5 h-3.5 rounded border-input text-primary focus:ring-primary cursor-pointer"
+                  className="size-4 shrink-0 cursor-pointer rounded border-input text-primary focus:ring-primary"
                 />
-                <span className="truncate text-foreground" title={item.fullLabel || item.label}>
+                <span
+                  className={cn(
+                    "truncate text-foreground",
+                    isChecked && "font-medium"
+                  )}
+                  title={item.fullLabel || item.label}
+                >
                   {$ui(item.label)}
                 </span>
               </label>
@@ -147,30 +164,30 @@ export const EmployeesFilterFlyoutPanel = memo(function EmployeesFilterFlyoutPan
           <button
             type="button"
             onClick={() => setDisplayLimit((prev) => prev + 30)}
-            className="w-full text-left px-1.5 py-1 text-[11px] text-primary hover:underline flex items-center gap-1 cursor-pointer font-medium"
+            className="flex w-full cursor-pointer items-center gap-1.5 px-3 py-2 text-left text-sm font-medium text-primary hover:underline"
           >
-            <i className="ri-refresh-line text-xs" />
+            <i className="ri-refresh-line text-base" />
             <span>{tx('Load More ({{shown}}/{{total}})', { shown: visibleItems.length, total: filteredItems.length })}</span>
           </button>
         )}
       </div>
 
       {/* Bottom Action Buttons matching screenshot */}
-      <div className="mt-2.5 pt-2 border-t border-border flex items-center gap-2">
+      <div className="flex shrink-0 items-center gap-2 border-t border-border p-2.5">
         <button
           type="button"
           onClick={onApply}
-          className="flex-1 px-3 py-1.5 bg-primary hover:bg-[#1E3066] text-primary-foreground text-xs font-semibold rounded flex items-center justify-center gap-1.5 shadow-2xs transition-colors cursor-pointer"
+          className="flex h-9 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground shadow-xs transition-colors hover:bg-[#1E3066]"
         >
-          <i className="ri-filter-3-fill text-xs" />
+          <i className="ri-filter-3-fill text-base" />
           <span>{tx("Apply")}</span>
         </button>
         <button
           type="button"
           onClick={onReset}
-          className="px-3 py-1.5 bg-slate-200/80 hover:bg-slate-300 text-foreground text-xs font-medium rounded flex items-center justify-center gap-1 transition-colors cursor-pointer"
+          className="flex h-9 cursor-pointer items-center justify-center gap-1 rounded-md bg-slate-200/80 px-3 text-sm font-medium text-foreground transition-colors hover:bg-slate-300"
         >
-          <i className="ri-refresh-line text-xs" />
+          <i className="ri-refresh-line text-base" />
           <span>{tx("Reset")}</span>
         </button>
       </div>

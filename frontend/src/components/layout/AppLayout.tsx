@@ -5,7 +5,7 @@ import { Outlet, useLocation } from "react-router-dom";
 import Sidebar from "./Sidebar";
 import TopBar from "./TopBar";
 import BottomNav from "./BottomNav";
-import { SidebarProvider, useSidebar } from "./SidebarContext";
+import { SIDEBAR_WIDTH, SidebarProvider, useSidebar } from "./SidebarContext";
 import { useFCM } from "@/hooks/useFCM";
 import { useAuth, usePermissions, isBootstrapAdminEmail } from "@/features/auth";
 import GeofenceCheckInAlert from "@/components/GeofenceCheckInAlert";
@@ -46,7 +46,9 @@ function LayoutContent() {
     return <NotInDirectoryScreen />;
   }
 
-  const sidebarWidth = collapsed ? 72 : 280;
+  const sidebarWidth = collapsed ? SIDEBAR_WIDTH.collapsed : SIDEBAR_WIDTH.expanded;
+  // The floating progress button overlaps the employee directory rows, so it is not shown there.
+  const showScrollToTop = location.pathname !== "/employees";
 
   return (
     <div className="flex min-h-screen bg-background w-full max-w-full overflow-x-hidden">
@@ -71,7 +73,7 @@ function LayoutContent() {
       </div>
       <GeofenceCheckInAlert />
       <UrgentAnnouncementAlert />
-      <ScrollToTopButton />
+      {showScrollToTop && <ScrollToTopButton />}
     </div>
   );
 }

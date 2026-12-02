@@ -1,3 +1,4 @@
+import { confirmAction } from '@/shared/components/ui/confirmation';
 import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useEffect, useCallback } from "react";
 import { api } from "@/shared/lib/apiClient";
@@ -67,7 +68,7 @@ export function usePositions(branchId?: string) {
   };
 
   const handleDeletePosition = async (pos: Position) => {
-    if (!confirm(appUiText("Delete position \"{{value0}}\"?", { value0: (pos.name) }))) return;
+    if (!await confirmAction(appUiText("Delete position \"{{value0}}\"?", { value0: (pos.name) }))) return;
     try {
       await api.delete(`/organization/positions/${pos.id}`);
       toast(appUiText("Position \"{{value0}}\" deleted", { value0: (pos.name) }), "success");
@@ -79,7 +80,7 @@ export function usePositions(branchId?: string) {
 
   const handleBulkDeletePositions = async (ids: string[]) => {
     if (!ids?.length) return;
-    if (!confirm(appUiText("Delete {{value0}} selected position(s)?", { value0: (ids.length) }))) return;
+    if (!await confirmAction(appUiText("Delete {{value0}} selected position(s)?", { value0: (ids.length) }))) return;
     try {
       await api.post("/organization/positions/bulk-delete", { ids });
       toast(appUiText("Deleted {{value0}} position(s)", { value0: (ids.length) }), "success");

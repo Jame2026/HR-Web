@@ -58,6 +58,7 @@ export interface Employee {
   employee_code?: string | null;
   biometric_user_id?: string | null;
   position?: string | null;
+  employee_level?: string | null;
   division?: string | null;
   site?: string | null;
   bu_full_name?: string | null;
@@ -88,7 +89,8 @@ export interface LeaveFormData {
   leave_type: string;
   start_date: string;
   end_date: string;
-  annual_period?: "daily" | "hourly" | "half";
+  annual_period?: "daily" | "half";
+  /** "hh:mm AM|PM", used to record which half of the shift a half-shift leave covers. */
   annual_start_time?: string;
   annual_end_time?: string;
   reason: string;
@@ -106,6 +108,8 @@ export interface LeaveTypeBalanceStats {
   used: number;
   available: number | string;
   pending: number;
+  /** Annual leave carried from last year, already included in balance and available. */
+  carriedForward?: number;
   isUnpaid?: boolean;
 }
 

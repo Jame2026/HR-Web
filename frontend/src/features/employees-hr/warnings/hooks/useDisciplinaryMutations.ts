@@ -1,3 +1,4 @@
+import { confirmAction } from '@/shared/components/ui/confirmation';
 import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useCallback } from "react";
 import { toast } from "@/components/Toast";
@@ -126,7 +127,7 @@ export function useDisciplinaryMutations({
 
   const handleVoidRecord = useCallback(
     async (record: DisciplinaryRecord) => {
-      if (!confirm(appUiText("Are you sure you want to void this employee warning?"))) return;
+      if (!await confirmAction(appUiText("Are you sure you want to void this employee warning?"))) return;
       try {
         const { error } = await recordTable("disciplinary_records").update({ status: "voided" }).eq("id", record.id);
         if (error) {
@@ -152,7 +153,7 @@ export function useDisciplinaryMutations({
 
   const handleDeleteRecord = useCallback(
     async (record: DisciplinaryRecord) => {
-      if (!confirm(appUiText("Are you sure you want to delete this employee warning?"))) return;
+      if (!await confirmAction(appUiText("Are you sure you want to delete this employee warning?"))) return;
       try {
         const { error } = await recordTable("disciplinary_records")
           .update({ deleted_at: new Date().toISOString(), deleted_by: actorName })

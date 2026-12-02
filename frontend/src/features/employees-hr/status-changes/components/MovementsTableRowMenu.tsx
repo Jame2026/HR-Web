@@ -1,13 +1,20 @@
+import { confirmAction } from '@/shared/components/ui/confirmation';
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { uiText as appUiText } from "@/i18n/ui-text";
 import React from "react";
 import type { EmployeeMovement } from "../types";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/shared/components/ui/dropdown-menu";
+import { Button } from "@/shared/components/ui/button";
+import { AppIcon } from "@/shared/components/ui/app-icon";
+import { formatKhmerFullName } from "@/shared/lib/employeeName";
 
 interface MovementsTableRowMenuProps {
   movement: EmployeeMovement;
-  isOpen: boolean;
-  actionRef: React.RefObject<HTMLTableCellElement | null>;
-  onToggle: (id: string) => void;
   onSelect: (m: EmployeeMovement) => void;
   onEdit?: (m: EmployeeMovement) => void;
   onDelete?: (m: EmployeeMovement) => void;
@@ -15,81 +22,70 @@ interface MovementsTableRowMenuProps {
 
 export const MovementsTableRowMenu: React.FC<MovementsTableRowMenuProps> = ({
   movement: m,
-  isOpen,
-  actionRef,
-  onToggle,
   onSelect,
   onEdit,
   onDelete,
 }) => {
   const $ui = useAppUiText();
-  return (
-    <td className="py-3.5 px-4 text-center relative" ref={isOpen ? actionRef : null}>
-      <button
-        type="button"
-        onClick={(e) => {
-          e.stopPropagation();
-          onToggle(m.id);
-        }}
-        className={`h-8 w-12 rounded-[3px] inline-flex items-center justify-center gap-1 cursor-pointer transition-colors shadow-2xs ${
-          isOpen
-            ? "bg-[#2990ea] text-white border border-[#2990ea]"
-            : "bg-white text-[#2990ea] border border-[#2990ea] hover:bg-sky-50"
-        }`}
-      >
-        <i className="ri-settings-3-fill text-sm" />
-        <i className="ri-arrow-down-s-line text-xs" />
-      </button>
+  const employeeName = formatKhmerFullName(m.employees);
+  // The Join record is the employee's starting point; it can be corrected but never deleted.
+  const isJoin = m.title?.trim().toLowerCase() === "join";
 
-      {isOpen && (
-        <div
-          onClick={(e) => e.stopPropagation()}
-          className="absolute right-2 top-[44px] w-56 bg-white border border-border rounded-sm shadow-md py-1.5 z-50 text-sm animate-in fade-in zoom-in-95 duration-100 text-left"
-        >
-          <button
+  return (
+    <td className="py-3.5 px-4 text-center relative">
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button
             type="button"
-            onClick={() => {
-              onToggle("");
-              onSelect(m);
-            }}
-            className="w-full text-left px-4 py-2 text-foreground hover:bg-accent dark:text-slate-200 dark:hover:bg-slate-700/50 flex items-center gap-2.5 cursor-pointer font-normal leading-snug transition-colors"
+            variant="ghost"
+            size="icon-sm"
+            aria-label={$ui("Actions for {{name}}", { name: employeeName })}
+            onClick={(e) => e.stopPropagation()}
+            className="text-muted-foreground hover:text-foreground hover:bg-muted/60 data-[state=open]:bg-accent data-[state=open]:text-foreground"
+          >
+            <AppIcon className="ri-settings-3-line size-4" />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="w-56 bg-white p-0 py-1.5 text-sm text-left">
+          <DropdownMenuItem
+            onSelect={() => onSelect(m)}
+            className="w-full text-left rounded-none px-4 py-2 text-foreground hover:bg-accent dark:text-slate-200 dark:hover:bg-slate-700/50 gap-2.5 cursor-pointer font-normal leading-snug"
           >
             <i className="ri-eye-line text-sm text-muted-foreground shrink-0" />
             <span>{$ui("View this change status")}</span>
-          </button>
+          </DropdownMenuItem>
 
           {onEdit && (
-            <button
-              type="button"
-              onClick={() => {
-                onToggle("");
-                onEdit(m);
-              }}
-              className="w-full text-left px-4 py-2 text-foreground hover:bg-accent dark:text-slate-200 dark:hover:bg-slate-700/50 flex items-center gap-2.5 cursor-pointer font-normal leading-snug transition-colors"
+            <DropdownMenuItem
+              onSelect={() => onEdit(m)}
+              className="w-full text-left rounded-none px-4 py-2 text-foreground hover:bg-accent dark:text-slate-200 dark:hover:bg-slate-700/50 gap-2.5 cursor-pointer font-normal leading-snug"
             >
               <i className="ri-edit-box-line text-sm text-muted-foreground shrink-0" />
               <span>{$ui("Edit this change status")}</span>
-            </button>
+            </DropdownMenuItem>
           )}
 
-          {onDelete && (
-            <button
-              type="button"
-              onClick={() => {
-                onToggle("");
-                if (window.confirm(appUiText("Are you sure you want to delete this change status record?"))) {
+          {onDelete && !isJoin && (
+            <DropdownMenuItem
+              onSelect={async () => {
+                if (await confirmAction({
+                  title: $ui("Delete this record?"),
+                  message: appUiText("Are you sure you want to delete this change status record?"),
+                  confirmLabel: $ui("Delete"),
+                  tone: 'danger',
+                  placement: 'right',
+                })) {
                   onDelete(m);
                 }
               }}
-              className="w-full text-left px-4 py-2 text-foreground hover:bg-accent dark:text-slate-200 dark:hover:bg-slate-700/50 flex items-center gap-2.5 cursor-pointer font-normal leading-snug transition-colors"
+              className="w-full text-left rounded-none px-4 py-2 text-foreground hover:bg-accent dark:text-slate-200 dark:hover:bg-slate-700/50 gap-2.5 cursor-pointer font-normal leading-snug"
             >
               <i className="ri-delete-bin-line text-sm text-muted-foreground shrink-0" />
               <span>{$ui("Delete this Change Status")}</span>
-            </button>
+            </DropdownMenuItem>
           )}
-        </div>
-      )}
+        </DropdownMenuContent>
+      </DropdownMenu>
     </td>
   );
 };
-

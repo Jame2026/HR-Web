@@ -1,3 +1,4 @@
+import { confirmAction } from '@/shared/components/ui/confirmation';
 import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useCallback } from "react";
 import { api } from "@/shared/lib/apiClient";
@@ -153,7 +154,7 @@ export function useDocumentMutations({
 
   const handleDelete = useCallback(
     async (doc: Document) => {
-      if (!confirm(appUiText("Are you sure you want to delete \"{{value0}}\"?", { value0: (doc.title) }))) return;
+      if (!await confirmAction(appUiText("Are you sure you want to delete \"{{value0}}\"?", { value0: (doc.title) }))) return;
       try { await api.delete(`/documents/${encodeURIComponent(doc.id)}`); }
       catch (error) {
         toast(appUiText("Error"), error instanceof Error ? error.message : appUiText("Failed to delete document"), "error");

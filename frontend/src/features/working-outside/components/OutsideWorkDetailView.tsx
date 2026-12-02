@@ -1,13 +1,25 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
-import React, { useMemo } from "react";
+import React, { useEffect, useMemo } from "react";
 import type { OutsideWorkDetailViewProps } from "../types";
-import { parseDateSegments, formatTime, formatDuration, getWorkType, extractAllMedia } from "../utils";
+import { formatTime, formatDuration, getWorkType, extractAllMedia } from "../utils";
+import { Button } from "@/shared/components/ui/button";
+import { AppIcon } from "@/shared/components/ui/app-icon";
+import { ViewMissionHeader } from "@/features/missions/components/view-detail/ViewMissionHeader";
+import { formatRequestedOn, formatWeekdayDMY } from "@/features/missions/utils/missionDateUtils";
 import { OutsideWorkEmployeeCard } from "./OutsideWorkEmployeeCard";
-import { DetailOverviewCard } from "./DetailOverviewCard";
-import { DetailTimeCard } from "./DetailTimeCard";
 import { DetailLocationCard } from "./DetailLocationCard";
 import { DetailMediaCard } from "./DetailMediaCard";
 
+function locationText(address?: string | null, lat?: number | null, lng?: number | null): string {
+  if (address?.trim()) return address.trim();
+  if (lat != null && lng != null && Number.isFinite(lat) && Number.isFinite(lng)) return `${lat}, ${lng}`;
+  return "—";
+}
+
+/**
+ * Full-page Working Outside detail, laid out like View Mission Detail:
+ * header + Back, Employee Info card, then a label/value info list.
+ */
 export function OutsideWorkDetailView({
   record,
   onBack,
@@ -15,13 +27,12 @@ export function OutsideWorkDetailView({
   onOpenLightbox,
 }: OutsideWorkDetailViewProps) {
   const $ui = useAppUiText();
-  const dateBase =
-    record.work_checked_in_at ||
-    record.from_date ||
-    record.due_date ||
-    record.created_at;
 
-  const dateSegments = useMemo(() => parseDateSegments(dateBase), [dateBase]);
+  useEffect(() => {
+    window.scrollTo({ top: 0 });
+  }, [record.id]);
+
+  const dateBase = record.work_checked_in_at || record.from_date || record.due_date || record.created_at;
   const workType = getWorkType(record);
   const inTime = formatTime(record.work_checked_in_at);
   const outTime = formatTime(record.work_checked_out_at);
@@ -36,75 +47,83 @@ export function OutsideWorkDetailView({
   const checkOutLat = record.work_check_out_lat != null ? Number(record.work_check_out_lat) : null;
   const checkOutLng = record.work_check_out_lng != null ? Number(record.work_check_out_lng) : null;
 
+  const detail = record.description?.trim() || "—";
+
+  let statusText = "Pending";
+  let statusClass = "bg-amber-500";
+  if (isCheckedOut) {
+    statusText = "Done";
+    statusClass = "bg-emerald-500";
+  } else if (isCheckedIn) {
+    statusText = "In Progress";
+    statusClass = "bg-[#0284c7]";
+  }
+
+  const rows: { label: string; value: React.ReactNode; pre?: boolean }[] = [
+    { label: $ui("Work Type"), value: workType },
+    { label: $ui("Date"), value: formatWeekdayDMY(dateBase) },
+    { label: $ui("Check-in Time"), value: inTime },
+    { label: $ui("Check-out Time"), value: outTime },
+    { label: $ui("Total Duration"), value: duration },
+    { label: $ui("Check-in Location"), value: locationText(record.work_address, checkInLat, checkInLng) },
+    { label: $ui("Check-out Location"), value: locationText(record.work_check_out_address, checkOutLat, checkOutLng) },
+    { label: $ui("Detail"), value: detail, pre: true },
+    { label: $ui("Requested on:"), value: formatRequestedOn(record.created_at) },
+  ];
+
   return (
-    <div className="w-full space-y-2.5 pb-6">
-      <div>
-        <button
-          type="button"
-          onClick={onBack}
-          className="inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-semibold text-blue-700 dark:text-blue-400 bg-white border border-blue-200/70 dark:border-slate-700 rounded-md hover:bg-blue-50/80 dark:hover:bg-slate-700/60 shadow-2xs transition-colors cursor-pointer"
-        >
-          <i className="ri-arrow-left-line text-xs" />{$ui("Back to Working Outside")}</button>
-      </div>
+    <div className="p-4 sm:p-6 max-w-[1400px] mx-auto min-h-screen space-y-6 relative pb-16">
+      <ViewMissionHeader
+        title={$ui("View Working Outside Detail")}
+        onBack={onBack}
+        actions={
+          isCheckedIn && onCheckOut ? (
+            <Button type="button" onClick={() => onCheckOut(record)}>
+              <AppIcon className="ri-logout-circle-r-line size-4" />
+              <span>{$ui("Check Out")}</span>
+            </Button>
+          ) : null
+        }
+      />
 
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-        <div>
-          <h1 className="text-base sm:text-lg font-bold text-foreground tracking-tight">{$ui("Working Outside Detail")}</h1>
-          <p className="text-[11px] text-muted-foreground mt-0.5">{$ui("View detailed information about this outside work record.")}</p>
-        </div>
+      <OutsideWorkEmployeeCard key={record.id} record={record} />
 
-        <div className="flex items-center gap-2">
-          {isCheckedIn && onCheckOut && (
-            <button
-              type="button"
-              onClick={() => onCheckOut(record)}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-semibold rounded-md text-white bg-blue-600 hover:bg-blue-700 shadow-2xs transition-colors cursor-pointer"
-            >
-              <i className="ri-logout-circle-r-line" />{$ui("Check Out Now")}</button>
-          )}
-
-          {isCheckedOut ? (
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 text-[11px] font-semibold rounded-full bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800/80">
-              <i className="ri-checkbox-circle-fill text-emerald-600 text-xs" />{$ui("Done")}</span>
-          ) : isCheckedIn ? (
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 text-[11px] font-semibold rounded-full bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200/80 dark:border-blue-800/80">
-              <span className="w-1.5 h-1.5 rounded-full bg-blue-600 animate-pulse" />{$ui("In Progress")}</span>
-          ) : (
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 text-[11px] font-semibold rounded-full bg-muted text-foreground border border-border">
-              <i className="ri-time-line text-[11px]" />{$ui("Pending")}</span>
-          )}
+      <div className="space-y-4 pt-4">
+        <h2 className="text-xs font-bold text-[#0284c7] uppercase tracking-wider">{$ui("WORKING OUTSIDE INFO")}</h2>
+        <div className="grid grid-cols-[130px_minmax(0,1fr)] sm:grid-cols-[200px_minmax(0,1fr)] gap-y-3 text-xs">
+          {rows.map((row) => (
+            <React.Fragment key={row.label}>
+              <div className="text-foreground font-normal">{row.label}</div>
+              <div className={`text-foreground font-normal break-words${row.pre ? " whitespace-pre-wrap" : ""}`}>
+                {row.value}
+              </div>
+            </React.Fragment>
+          ))}
+          <div className="text-foreground font-normal pt-1">{$ui("Status")}</div>
+          <div className="pt-1">
+            <span className={`px-3 py-1 ${statusClass} text-white text-[11px] font-semibold rounded-xs shadow-2xs inline-block`}>
+              {$ui(statusText)}
+            </span>
+          </div>
         </div>
       </div>
 
-      <OutsideWorkEmployeeCard record={record} />
+      <div className="space-y-3 pt-4">
+        <h2 className="text-xs font-bold text-[#0284c7] uppercase tracking-wider">{$ui("LOCATION INFO")}</h2>
+        <DetailLocationCard
+          checkInAddress={record.work_address}
+          checkInLat={checkInLat}
+          checkInLng={checkInLng}
+          checkOutAddress={record.work_check_out_address}
+          checkOutLat={checkOutLat}
+          checkOutLng={checkOutLng}
+        />
+      </div>
 
-      <DetailOverviewCard
-        dateSegments={dateSegments}
-        workType={workType}
-        inTime={inTime}
-        outTime={outTime}
-        duration={duration}
-      />
-
-      <DetailTimeCard
-        inTime={inTime}
-        outTime={outTime}
-        duration={duration}
-      />
-
-      <DetailLocationCard
-        checkInAddress={record.work_address}
-        checkInLat={checkInLat}
-        checkInLng={checkInLng}
-        checkOutAddress={record.work_check_out_address}
-        checkOutLat={checkOutLat}
-        checkOutLng={checkOutLng}
-      />
-
-      <DetailMediaCard
-        mediaList={mediaList}
-        onOpenLightbox={onOpenLightbox}
-      />
+      <div className="space-y-3 pt-4">
+        <h2 className="text-xs font-bold text-[#0284c7] uppercase tracking-wider">{$ui("ATTACHMENT INFO")}</h2>
+        <DetailMediaCard mediaList={mediaList} onOpenLightbox={onOpenLightbox} />
+      </div>
     </div>
   );
 }

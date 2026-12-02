@@ -10,6 +10,9 @@ import { toYMD } from "../dateUtils";
 import { getLeaveTypeSlug } from "../services/leaveSettingsService";
 import { resolveEmployeeEntitlement } from "./leaveEntitlementResolver";
 
+/** Annual leave carried from the previous year is capped at this many days. */
+export const ANNUAL_CARRY_FORWARD_CAP = 6;
+
 interface UseLeaveBalancesProps {
   requests: LeaveRequest[];
   calendarRequests: LeaveRequest[];
@@ -41,47 +44,69 @@ export function useLeaveBalances({
     [employees, myEmployee, leaveTypePolicies, currentYear]
   );
 
-  const getUsedDays = useCallback(
-    (employeeId: string, type: string): number => {
+  const getDaysInYear = useCallback(
+    (employeeId: string, type: string, status: LeaveRequest["status"], year: number): number => {
       const targetSlug = getLeaveTypeSlug(type);
       return requests
         .filter(
           (r) =>
             r.employee_id === employeeId &&
             (getLeaveTypeSlug(r.leave_type) === targetSlug || r.leave_type === type) &&
-            r.status === "approved" &&
-            new Date(r.start_date).getFullYear() === currentYear
+            r.status === status &&
+            new Date(r.start_date).getFullYear() === year
         )
         .reduce((sum, r) => sum + (r.days || 0), 0);
     },
-    [requests, currentYear]
+    [requests]
+  );
+
+  const getUsedDays = useCallback(
+    (employeeId: string, type: string): number =>
+      getDaysInYear(employeeId, type, "approved", currentYear),
+    [getDaysInYear, currentYear]
   );
 
   const getPendingDays = useCallback(
-    (employeeId: string, type: string): number => {
-      const targetSlug = getLeaveTypeSlug(type);
-      return requests
-        .filter(
-          (r) =>
-            r.employee_id === employeeId &&
-            (getLeaveTypeSlug(r.leave_type) === targetSlug || r.leave_type === type) &&
-            r.status === "pending" &&
-            new Date(r.start_date).getFullYear() === currentYear
-        )
-        .reduce((sum, r) => sum + (r.days || 0), 0);
+    (employeeId: string, type: string): number =>
+      getDaysInYear(employeeId, type, "pending", currentYear),
+    [getDaysInYear, currentYear]
+  );
+
+  /**
+   * Annual leave left unused last year, carried into this year and capped at
+   * ANNUAL_CARRY_FORWARD_CAP: 10 days left over carries 6, 4 days carries 4.
+   */
+  const getCarryForwardDays = useCallback(
+    (employeeId: string): number => {
+      const previousYear = currentYear - 1;
+      const previousEntitlement = resolveEmployeeEntitlement({
+        employeeId,
+        type: "annual",
+        employees,
+        myEmployee,
+        leaveTypePolicies,
+        currentYear: previousYear,
+      });
+      if (previousEntitlement === null) return 0;
+      const leftover =
+        previousEntitlement -
+        getDaysInYear(employeeId, "annual", "approved", previousYear) -
+        getDaysInYear(employeeId, "annual", "pending", previousYear);
+      return Math.min(Math.max(0, leftover), ANNUAL_CARRY_FORWARD_CAP);
     },
-    [requests, currentYear]
+    [currentYear, employees, myEmployee, leaveTypePolicies, getDaysInYear]
   );
 
   const getRemaining = useCallback(
     (employeeId: string, type: string): number | null => {
       const entitlement = getEntitlement(employeeId, type);
       if (entitlement === null) return null;
+      const carried = getLeaveTypeSlug(type) === "annual" ? getCarryForwardDays(employeeId) : 0;
       const used = getUsedDays(employeeId, type);
       const pending = getPendingDays(employeeId, type);
-      return Math.max(0, entitlement - used - pending);
+      return Math.max(0, entitlement + carried - used - pending);
     },
-    [getEntitlement, getUsedDays, getPendingDays]
+    [getEntitlement, getCarryForwardDays, getUsedDays, getPendingDays]
   );
 
   const getLeaveTypeStats = useCallback(
@@ -92,6 +117,7 @@ export function useLeaveBalances({
       const entitlement = getEntitlement(employeeId, type);
       const used = getUsedDays(employeeId, type);
       const pending = getPendingDays(employeeId, type);
+      const carriedForward = slug === "annual" ? getCarryForwardDays(employeeId) : 0;
 
       if (isUnpaid) {
         return {
@@ -103,7 +129,7 @@ export function useLeaveBalances({
         };
       }
 
-      const numEntitlement = entitlement !== null ? entitlement : 0;
+      const numEntitlement = (entitlement !== null ? entitlement : 0) + carriedForward;
       const available = Math.max(0, numEntitlement - used - pending);
 
       return {
@@ -111,19 +137,21 @@ export function useLeaveBalances({
         used,
         available,
         pending,
+        carriedForward,
         isUnpaid: false,
       };
     },
-    [getEntitlement, getUsedDays, getPendingDays, leaveTypePolicies]
+    [getEntitlement, getCarryForwardDays, getUsedDays, getPendingDays, leaveTypePolicies]
   );
 
   const stats: LeaveStats = useMemo(() => {
     const targetEmpId = myEmployee?.id || "";
     const myAnnualUsed = targetEmpId ? getUsedDays(targetEmpId, "annual") : 0;
     const myAnnualPending = targetEmpId ? getPendingDays(targetEmpId, "annual") : 0;
-    const myAnnualEntitlement = targetEmpId
+    const myAnnualBase = targetEmpId
       ? (getEntitlement(targetEmpId, "annual") ?? (myEmployee?.annual_leave_days ?? 18))
       : (myEmployee?.annual_leave_days ?? 18);
+    const myAnnualEntitlement = myAnnualBase + (targetEmpId ? getCarryForwardDays(targetEmpId) : 0);
     const myAnnualRemaining = targetEmpId
       ? getRemaining(targetEmpId, "annual") ?? myAnnualEntitlement
       : myAnnualEntitlement;
@@ -146,7 +174,7 @@ export function useLeaveBalances({
       myAnnualUsed,
       myAnnualPending,
     };
-  }, [myEmployee, requests, calendarRequests, getUsedDays, getPendingDays, getRemaining, getEntitlement]);
+  }, [myEmployee, requests, calendarRequests, getUsedDays, getPendingDays, getRemaining, getEntitlement, getCarryForwardDays]);
 
   return {
     getEntitlement,

@@ -3,6 +3,7 @@ import React, { useState, useEffect } from "react";
 import type { MissionDateRange } from "../../types";
 import { DatePickerDMY } from "@/components/common/DatePickerDMY";
 import { formatDMY, formatDateToInput } from "../../utils/missionDateUtils";
+import { FilterDropdownTrigger } from "./FilterDropdownTrigger";
 
 interface MissionDateRangeDropdownProps {
   isOpen: boolean;
@@ -64,22 +65,13 @@ export const MissionDateRangeDropdown: React.FC<MissionDateRangeDropdownProps> =
 
   return (
     <div className="relative">
-      <button
-        type="button"
-        onClick={onToggle}
-        className={`px-3 py-1.5 rounded-full border text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer shadow-2xs ${
-          dateRange.start || dateRange.end
-            ? "border-sky-500 bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 font-semibold"
-            : "border-sky-400 bg-white text-sky-600 dark:text-sky-400 hover:bg-sky-50 dark:hover:bg-sky-950/30"
-        }`}
-      >
+      <FilterDropdownTrigger isOpen={isOpen} active={Boolean(dateRange.start || dateRange.end)} onClick={onToggle}>
         <i className="ri-calendar-line text-xs" />
         <span className="truncate max-w-[170px]">{dateRange.label || $ui("Date Range")}</span>
-        <i className={`ri-arrow-down-s-line text-xs transition-transform ${isOpen ? "rotate-180" : ""}`} />
-      </button>
+      </FilterDropdownTrigger>
 
       {isOpen && (
-        <div className="absolute right-0 mt-1.5 w-72 rounded-xl shadow-xl bg-white border border-border py-1.5 z-40 animate-in fade-in-50 text-xs">
+        <div className="absolute right-0 z-40 mt-1 w-72 rounded-md border border-border bg-white py-1 text-xs shadow-lg animate-in fade-in-50 dark:bg-popover">
           {!showCustom ? (
             <>
               <button

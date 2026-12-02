@@ -1,3 +1,4 @@
+import { confirmAction } from '@/shared/components/ui/confirmation';
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { uiText as appUiText } from "@/i18n/ui-text";
 import { FormEvent, useCallback, useEffect, useState } from "react";
@@ -75,7 +76,7 @@ export function HolidaySettingsView({ onBack }: { onBack: () => void }) {
     } finally { setSaving(false); }
   };
   const remove = async (item: HolidayTypeItem) => {
-    if (!item.id || item.id.startsWith("default-") || !confirm(appUiText("Delete {{value0}}?", { value0: (item.code) }))) return;
+    if (!item.id || item.id.startsWith("default-") || !await confirmAction(appUiText("Delete {{value0}}?", { value0: (item.code) }))) return;
     try { await api.delete(`/holidays/types/${item.id}`); await load(); }
     catch (error) { toast(appUiText("Error"), error instanceof Error ? error.message : appUiText("Unable to delete holiday type"), "error"); }
   };

@@ -1,5 +1,6 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
-import React from "react";
+import React, { useState } from "react";
+import { cn } from "@/lib/utils";
 
 interface LocationCardItemProps {
   label: "Check-in Location" | "Check-out Location";
@@ -18,35 +19,58 @@ function LocationCardItem({
   lng,
 }: LocationCardItemProps) {
   const $ui = useAppUiText();
-  const hasCoords = lat != null && lng != null;
+  const hasCoords =
+    lat != null && lng != null && Number.isFinite(lat) && Number.isFinite(lng);
+  const mapUrl = hasCoords
+    ? `https://www.openstreetmap.org/export/embed.html?bbox=${lng - 0.005}%2C${lat - 0.004}%2C${lng + 0.005}%2C${lat + 0.004}&layer=mapnik&marker=${lat}%2C${lng}`
+    : null;
+  const [loadedUrl, setLoadedUrl] = useState<string | null>(null);
+  const mapLoaded = mapUrl !== null && loadedUrl === mapUrl;
+
+  const addressText =
+    address?.trim() ||
+    (hasCoords ? $ui("{{value0}}, {{value1}}", { value0: (lat), value1: (lng) }) : $ui("Location unavailable"));
 
   return (
-    <div className="border border-border bg-muted rounded-lg p-2.5 space-y-2">
+    <div className="min-w-0 border border-border bg-muted rounded-lg p-3 space-y-2">
       <div className="flex items-start gap-2">
         <i className={`${pinIconClass} text-sm mt-0.5 shrink-0`} />
         <div className="min-w-0 flex-1">
           <p className="text-[11px] font-semibold text-foreground">
             {$ui(label)}
           </p>
-          <p className="text-[11px] text-muted-foreground mt-0.5 line-clamp-2">
-            {address || (hasCoords ? $ui("{{value0}}, {{value1}}", { value0: (lat), value1: (lng) }) : "--")}
+          <p
+            title={addressText}
+            className={cn(
+              "text-[11px] mt-0.5 line-clamp-2 break-words text-muted-foreground",
+              !hasCoords && "font-medium",
+            )}
+          >
+            {addressText}
           </p>
         </div>
       </div>
 
       {hasCoords ? (
-        <div className="rounded-md overflow-hidden border border-border bg-white relative">
+        <div className="relative h-32 rounded-md overflow-hidden border border-border bg-muted" aria-busy={!mapLoaded}>
           <iframe
             title={$ui(label)}
-            width="100%"
-            height="125"
-            frameBorder="0"
-            scrolling="no"
-            marginHeight={0}
-            marginWidth={0}
-            src={`https://www.openstreetmap.org/export/embed.html?bbox=${lng - 0.005}%2C${lat - 0.004}%2C${lng + 0.005}%2C${lat + 0.004}&layer=mapnik&marker=${lat}%2C${lng}`}
-            className="w-full h-32 block"
+            src={mapUrl}
+            onLoad={() => setLoadedUrl(mapUrl)}
+            className={cn(
+              "absolute inset-0 w-full h-full block border-0 transition-opacity duration-300",
+              mapLoaded ? "opacity-100" : "opacity-0",
+            )}
           />
+          {!mapLoaded && (
+            <div
+              className="absolute inset-0 flex flex-col items-center justify-center gap-2 animate-pulse bg-muted"
+              aria-hidden="true"
+            >
+              <i className="ri-map-2-line text-lg text-muted-foreground/60" />
+              <span className="h-2 w-16 rounded-full bg-border" />
+            </div>
+          )}
           <a
             href={`https://www.google.com/maps?q=${lat},${lng}`}
             target="_blank"
@@ -56,8 +80,8 @@ function LocationCardItem({
             <i className="ri-external-link-line" />{$ui("Google Maps")}</a>
         </div>
       ) : (
-        <div className="h-32 rounded-md border border-dashed border-border flex flex-col items-center justify-center text-muted-foreground bg-muted">
-          <i className="ri-map-2-line text-xl mb-1 text-slate-300 dark:text-foreground" />
+        <div className="h-32 rounded-md border border-dashed border-border flex flex-col items-center justify-center gap-1 bg-muted px-3 text-center">
+          <i className="ri-map-2-line text-xl text-slate-300 dark:text-foreground" aria-hidden="true" />
           <p className="text-[11px] font-medium text-muted-foreground">{$ui("No location recorded")}</p>
         </div>
       )}
@@ -90,7 +114,7 @@ export function DetailLocationCard({
         <h3 className="text-xs font-bold text-foreground">{$ui("Location Information")}</h3>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-3 p-3">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-3 p-3 [&>*]:min-w-0">
         <LocationCardItem
           label={$ui("Check-in Location")}
           iconColor="emerald"

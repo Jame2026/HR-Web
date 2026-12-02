@@ -39,22 +39,20 @@ export const DetailEmployeeInfo: React.FC<DetailEmployeeInfoProps> = ({
       <h2 className="text-xs font-bold text-primary uppercase tracking-wider mb-4">{$ui("EMPLOYEE INFO")}</h2>
 
       <div className="flex flex-col md:flex-row items-start gap-6 pt-1">
-        <div className="flex flex-col items-center justify-center shrink-0 w-24">
-          <div className="w-16 h-16 rounded-full overflow-hidden border border-border shadow-xs flex items-center justify-center bg-muted">
+        <div className="flex flex-col items-center justify-center shrink-0 w-48 sm:w-60 text-center">
+          <div className="w-32 h-32 sm:w-40 sm:h-40 rounded-full overflow-hidden border border-border shadow-xs flex items-center justify-center bg-muted">
             {emp?.avatar_url ? (
               <img src={emp.avatar_url} alt={fullName} className="w-full h-full object-cover" />
             ) : (
               <DefaultAvatarSvg className="w-full h-full" />
             )}
           </div>
-          <span className="inline-block text-[10px] font-medium px-2.5 py-0.5 rounded-[2px] bg-[#2ecc71] text-white leading-tight whitespace-nowrap mt-2.5">{$ui("Employed")}</span>
+          <p className="font-semibold text-foreground text-sm sm:text-base mt-2 text-center break-words w-full">{fullName}</p>
+          <span className="inline-block text-[10px] font-medium px-2.5 py-0.5 rounded-[2px] bg-[#2ecc71] text-white leading-tight whitespace-nowrap mt-1.5">{$ui("Employed")}</span>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 flex-1 text-xs">
           <div className="space-y-3">
-            <div>
-              <p className="font-semibold text-foreground text-xs">{fullName}</p>
-            </div>
             <div>
               <p className="font-normal text-foreground text-xs">{employeeCode}</p>
               <p className="text-[10px] text-muted-foreground mt-0.5">{$ui("Employee Code")}</p>

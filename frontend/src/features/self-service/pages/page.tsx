@@ -88,10 +88,13 @@ export default function SelfServicePage() {
       {/* Mobile View: Presence Structure (< md) */}
       {isMobile && (
         <div className="block md:hidden max-w-xl mx-auto space-y-5">
-          <div>
-            <h1 className="text-xl font-semibold tracking-tight text-foreground">{$ui("Employee Self-Service")}</h1>
-            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{employeeName}</p>
-          </div>
+          {/* The presence home opens with the blue hero banner, so the page title shows only on tabs. */}
+          {!(selectedEmployee && mobileViewMode === "presence") && (
+            <div>
+              <h1 className="text-xl font-semibold tracking-tight text-foreground">{$ui("Employee Self-Service")}</h1>
+              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{employeeName}</p>
+            </div>
+          )}
           {selectedEmployee && mobileViewMode === "presence" ? (
             <MobilePresenceAttendance
               employee={selectedEmployee}

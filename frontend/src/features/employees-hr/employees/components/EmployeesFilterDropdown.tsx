@@ -1,8 +1,10 @@
-import { useUiText as useAppUiText } from "@/hooks/useUiText";
-import { useUiText } from "@/hooks/useUiText";
-import { memo, useState, useRef, useEffect, useMemo, useCallback } from "react";
+import { memo, useState, useEffect, useMemo, useCallback } from "react";
 import type { Branch } from "../types";
-import { EmployeesFilterFlyoutPanel, type FilterOptionItem } from "./filter/EmployeesFilterFlyoutPanel";
+import type { FilterOptionItem } from "./filter/EmployeesFilterFlyoutPanel";
+import {
+  HierarchicalFilterDropdown,
+  type FilterCategoryItem,
+} from "@/shared/components/ui/hierarchical-filter-dropdown";
 
 interface EmployeesFilterDropdownProps {
   filterBranch: string;
@@ -28,7 +30,14 @@ interface EmployeesFilterDropdownProps {
   employeeLevels?: string[];
 }
 
-type ActiveCategory = "bu" | "site" | "division" | "department" | "position" | "employee_type" | "employee_level";
+type ActiveCategory =
+  | "bu"
+  | "site"
+  | "division"
+  | "department"
+  | "position"
+  | "employee_type"
+  | "employee_level";
 
 type DraftFilters = Record<ActiveCategory, Set<string>>;
 
@@ -58,12 +67,6 @@ export const EmployeesFilterDropdown = memo(function EmployeesFilterDropdown({
   employeeTypes = [],
   employeeLevels = [],
 }: EmployeesFilterDropdownProps) {
-  const $ui = useAppUiText();
-  const tx = useUiText();
-  const [isOpen, setIsOpen] = useState(false);
-  const [activeCategory, setActiveCategory] = useState<ActiveCategory>("bu");
-  const containerRef = useRef<HTMLDivElement>(null);
-
   const [draftFilters, setDraftFilters] = useState<DraftFilters>(() => ({
     bu: parseSet(filterBranch),
     site: parseSet(filterWorkLocation),
@@ -74,52 +77,35 @@ export const EmployeesFilterDropdown = memo(function EmployeesFilterDropdown({
     employee_level: parseSet(filterEmployeeLevel),
   }));
 
-  // Re-synchronize drafts whenever the flyout is opened or external filters change
+  // Re-synchronize drafts whenever external filters change
   useEffect(() => {
-    if (isOpen) {
-      setDraftFilters({
-        bu: parseSet(filterBranch),
-        site: parseSet(filterWorkLocation),
-        division: parseSet(filterDivision),
-        department: parseSet(filterDept),
-        position: parseSet(filterRole),
-        employee_type: parseSet(filterEmployeeType),
-        employee_level: parseSet(filterEmployeeLevel),
-      });
-    }
-  }, [isOpen, filterBranch, filterWorkLocation, filterDivision, filterDept, filterRole, filterEmployeeType, filterEmployeeLevel]);
-
-  useEffect(() => {
-    function handleClickOutside(event: MouseEvent) {
-      if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
-        setIsOpen(false);
-      }
-    }
-    if (isOpen) document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, [isOpen]);
+    setDraftFilters({
+      bu: parseSet(filterBranch),
+      site: parseSet(filterWorkLocation),
+      division: parseSet(filterDivision),
+      department: parseSet(filterDept),
+      position: parseSet(filterRole),
+      employee_type: parseSet(filterEmployeeType),
+      employee_level: parseSet(filterEmployeeLevel),
+    });
+  }, [
+    filterBranch,
+    filterWorkLocation,
+    filterDivision,
+    filterDept,
+    filterRole,
+    filterEmployeeType,
+    filterEmployeeLevel,
+  ]);
 
   const hasActiveFilter = Boolean(
     filterBranch ||
-    (filterWorkLocation && filterWorkLocation !== "all") ||
-    filterDivision ||
-    filterDept ||
-    filterRole ||
-    filterEmployeeType ||
-    filterEmployeeLevel
-  );
-
-  const categories = useMemo(
-    () => [
-      { id: "bu" as const, label: "BU", count: draftFilters.bu.size, active: draftFilters.bu.size > 0 },
-      { id: "site" as const, label: "Site", count: draftFilters.site.size, active: draftFilters.site.size > 0 },
-      { id: "division" as const, label: "Division", count: draftFilters.division.size, active: draftFilters.division.size > 0 },
-      { id: "department" as const, label: "Department", count: draftFilters.department.size, active: draftFilters.department.size > 0 },
-      { id: "position" as const, label: "Position", count: draftFilters.position.size, active: draftFilters.position.size > 0 },
-      { id: "employee_type" as const, label: "Employee Type", count: draftFilters.employee_type.size, active: draftFilters.employee_type.size > 0 },
-      { id: "employee_level" as const, label: "Employee Level", count: draftFilters.employee_level.size, active: draftFilters.employee_level.size > 0 },
-    ],
-    [draftFilters]
+      (filterWorkLocation && filterWorkLocation !== "all") ||
+      filterDivision ||
+      filterDept ||
+      filterRole ||
+      filterEmployeeType ||
+      filterEmployeeLevel
   );
 
   const buOptions = useMemo<FilterOptionItem[]>(() => {
@@ -167,30 +153,9 @@ export const EmployeesFilterDropdown = memo(function EmployeesFilterDropdown({
     [employeeLevels]
   );
 
-  const currentCategoryItems = useMemo<FilterOptionItem[]>(() => {
-    switch (activeCategory) {
-      case "bu":
-        return buOptions;
-      case "site":
-        return siteOptions;
-      case "division":
-        return divisionOptions;
-      case "department":
-        return deptOptions;
-      case "position":
-        return positionOptions;
-      case "employee_type":
-        return typeOptions;
-      case "employee_level":
-        return levelOptions;
-      default:
-        return [];
-    }
-  }, [activeCategory, buOptions, siteOptions, divisionOptions, deptOptions, positionOptions, typeOptions, levelOptions]);
-
-  const handleToggleItem = useCallback((id: string) => {
+  const handleToggleItem = useCallback((category: ActiveCategory, id: string) => {
     setDraftFilters((prev) => {
-      const nextSet = new Set(prev[activeCategory]);
+      const nextSet = new Set(prev[category]);
       if (nextSet.has(id)) {
         nextSet.delete(id);
       } else {
@@ -198,37 +163,48 @@ export const EmployeesFilterDropdown = memo(function EmployeesFilterDropdown({
       }
       return {
         ...prev,
-        [activeCategory]: nextSet,
+        [category]: nextSet,
       };
     });
-  }, [activeCategory]);
+  }, []);
 
-  const handleToggleAll = useCallback(() => {
-    setDraftFilters((prev) => {
-      const currentSet = prev[activeCategory];
-      const allSelected = currentCategoryItems.length > 0 && currentCategoryItems.every((i) => currentSet.has(i.id));
-      const nextSet = new Set(currentSet);
-      if (allSelected) {
-        currentCategoryItems.forEach((i) => nextSet.delete(i.id));
-      } else {
-        currentCategoryItems.forEach((i) => nextSet.add(i.id));
-      }
-      return {
-        ...prev,
-        [activeCategory]: nextSet,
-      };
-    });
-  }, [activeCategory, currentCategoryItems]);
+  const handleToggleAll = useCallback(
+    (category: ActiveCategory, items: FilterOptionItem[]) => {
+      setDraftFilters((prev) => {
+        const currentSet = prev[category];
+        const allSelected = items.length > 0 && items.every((i) => currentSet.has(i.id));
+        const nextSet = new Set(currentSet);
+        if (allSelected) {
+          items.forEach((i) => nextSet.delete(i.id));
+        } else {
+          items.forEach((i) => nextSet.add(i.id));
+        }
+        return {
+          ...prev,
+          [category]: nextSet,
+        };
+      });
+    },
+    []
+  );
+
+  const handleResetCategory = useCallback((category: ActiveCategory) => {
+    setDraftFilters((prev) => ({
+      ...prev,
+      [category]: new Set<string>(),
+    }));
+  }, []);
 
   const handleApply = useCallback(() => {
     setFilterBranch(Array.from(draftFilters.bu).join(","));
-    setFilterWorkLocation?.(draftFilters.site.size > 0 ? Array.from(draftFilters.site).join(",") : "all");
+    setFilterWorkLocation?.(
+      draftFilters.site.size > 0 ? Array.from(draftFilters.site).join(",") : "all"
+    );
     setFilterDivision?.(Array.from(draftFilters.division).join(","));
     setFilterDept(Array.from(draftFilters.department).join(","));
     setFilterRole(Array.from(draftFilters.position).join(","));
     setFilterEmployeeType(Array.from(draftFilters.employee_type).join(","));
     setFilterEmployeeLevel(Array.from(draftFilters.employee_level).join(","));
-    setIsOpen(false);
   }, [
     draftFilters,
     setFilterBranch,
@@ -240,71 +216,100 @@ export const EmployeesFilterDropdown = memo(function EmployeesFilterDropdown({
     setFilterEmployeeLevel,
   ]);
 
-  const handleReset = useCallback(() => {
-    setDraftFilters((prev) => ({
-      ...prev,
-      [activeCategory]: new Set<string>(),
-    }));
-  }, [activeCategory]);
+  const categories = useMemo<FilterCategoryItem[]>(
+    () => [
+      {
+        id: "bu",
+        label: "BU",
+        items: buOptions,
+        selectedSet: draftFilters.bu,
+        count: draftFilters.bu.size,
+        onToggleItem: (id) => handleToggleItem("bu", id),
+        onToggleAll: () => handleToggleAll("bu", buOptions),
+        onReset: () => handleResetCategory("bu"),
+      },
+      {
+        id: "site",
+        label: "Site",
+        items: siteOptions,
+        selectedSet: draftFilters.site,
+        count: draftFilters.site.size,
+        onToggleItem: (id) => handleToggleItem("site", id),
+        onToggleAll: () => handleToggleAll("site", siteOptions),
+        onReset: () => handleResetCategory("site"),
+      },
+      {
+        id: "division",
+        label: "Division",
+        items: divisionOptions,
+        selectedSet: draftFilters.division,
+        count: draftFilters.division.size,
+        onToggleItem: (id) => handleToggleItem("division", id),
+        onToggleAll: () => handleToggleAll("division", divisionOptions),
+        onReset: () => handleResetCategory("division"),
+      },
+      {
+        id: "department",
+        label: "Department",
+        items: deptOptions,
+        selectedSet: draftFilters.department,
+        count: draftFilters.department.size,
+        onToggleItem: (id) => handleToggleItem("department", id),
+        onToggleAll: () => handleToggleAll("department", deptOptions),
+        onReset: () => handleResetCategory("department"),
+      },
+      {
+        id: "position",
+        label: "Position",
+        items: positionOptions,
+        selectedSet: draftFilters.position,
+        count: draftFilters.position.size,
+        onToggleItem: (id) => handleToggleItem("position", id),
+        onToggleAll: () => handleToggleAll("position", positionOptions),
+        onReset: () => handleResetCategory("position"),
+      },
+      {
+        id: "employee_type",
+        label: "Employee Type",
+        items: typeOptions,
+        selectedSet: draftFilters.employee_type,
+        count: draftFilters.employee_type.size,
+        onToggleItem: (id) => handleToggleItem("employee_type", id),
+        onToggleAll: () => handleToggleAll("employee_type", typeOptions),
+        onReset: () => handleResetCategory("employee_type"),
+      },
+      {
+        id: "employee_level",
+        label: "Employee Level",
+        items: levelOptions,
+        selectedSet: draftFilters.employee_level,
+        count: draftFilters.employee_level.size,
+        onToggleItem: (id) => handleToggleItem("employee_level", id),
+        onToggleAll: () => handleToggleAll("employee_level", levelOptions),
+        onReset: () => handleResetCategory("employee_level"),
+      },
+    ],
+    [
+      draftFilters,
+      buOptions,
+      siteOptions,
+      divisionOptions,
+      deptOptions,
+      positionOptions,
+      typeOptions,
+      levelOptions,
+      handleToggleItem,
+      handleToggleAll,
+      handleResetCategory,
+    ]
+  );
 
   return (
-    <div className="relative" ref={containerRef}>
-      <button
-        type="button"
-        onClick={() => setIsOpen(!isOpen)}
-        className={`h-9 px-3 rounded-md border text-xs font-medium flex items-center gap-1.5 transition-all cursor-pointer ${
-          isOpen || hasActiveFilter
-            ? "border-primary bg-primary text-primary-foreground shadow-xs"
-            : "border-primary/40 text-primary bg-white hover:bg-primary/5"
-        }`}
-      >
-        <span>{tx("Filter")}</span>
-        <i className="ri-arrow-down-s-line text-xs opacity-90" />
-      </button>
-
-      {isOpen && (
-        <div
-          onClick={(e) => e.stopPropagation()}
-          className="absolute left-0 top-full mt-2 flex max-w-[calc(100vw-2rem)] bg-white border border-border rounded shadow-xl z-50 text-xs animate-in fade-in zoom-in-95 duration-100"
-        >
-          <EmployeesFilterFlyoutPanel
-            items={currentCategoryItems}
-            selectedSet={draftFilters[activeCategory]}
-            onToggleItem={handleToggleItem}
-            onToggleAll={handleToggleAll}
-            onApply={handleApply}
-            onReset={handleReset}
-            categoryLabel={categories.find((c) => c.id === activeCategory)?.label ? tx(categories.find((c) => c.id === activeCategory)!.label) : undefined}
-          />
-
-          <div className="w-36 py-1 bg-white">
-            {categories.map((cat) => {
-              const isActive = activeCategory === cat.id;
-              return (
-                <button
-                  key={cat.id}
-                  type="button"
-                  onMouseEnter={() => setActiveCategory(cat.id)}
-                  onClick={() => setActiveCategory(cat.id)}
-                  className={`w-full px-3 py-2 text-left flex items-center justify-between text-xs transition-colors cursor-pointer ${
-                    isActive ? "bg-muted text-foreground font-semibold" : "text-foreground hover:bg-accent"
-                  }`}
-                >
-                  <div className="flex items-center gap-1.5 min-w-0">
-                    <span className="truncate">{tx(cat.label)}</span>
-                    {cat.active && (
-                      <span className="px-1.5 py-0.2 bg-primary text-primary-foreground text-[10px] font-bold rounded-full leading-none shrink-0">
-                        {cat.count}
-                      </span>
-                    )}
-                  </div>
-                  <i className={`ri-arrow-left-s-fill text-xs transition-colors ${isActive ? "text-muted-foreground" : "text-slate-300"}`} />
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      )}
-    </div>
+    <HierarchicalFilterDropdown
+      buttonLabel="Filter"
+      hasActiveFilter={hasActiveFilter}
+      categories={categories}
+      onApply={handleApply}
+    />
   );
 });

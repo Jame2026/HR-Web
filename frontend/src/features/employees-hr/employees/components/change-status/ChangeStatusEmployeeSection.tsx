@@ -1,6 +1,35 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React, { type RefObject } from "react";
-import { formatKhmerFullName } from "@/shared/lib/employeeName";
+import { FieldRow } from "./FieldRow";
+import { formatEmployeePosition } from "@/shared/lib/employeeName";
+
+/** Trimmed copy of the Leave module helpers so Change Status matches its picker exactly. */
+function employeeName(emp?: {
+  first_name?: string | null;
+  last_name?: string | null;
+  display_name?: string | null;
+  full_name?: string | null;
+} | null): string {
+  if (!emp) return "";
+  return (
+    emp.display_name?.trim() ||
+    emp.full_name?.trim() ||
+    `${emp.last_name || ""} ${emp.first_name || ""}`.trim()
+  );
+}
+
+function employeeInitials(emp?: {
+  first_name?: string | null;
+  last_name?: string | null;
+  display_name?: string | null;
+  full_name?: string | null;
+} | null): string {
+  const name = employeeName(emp);
+  if (!name) return "E";
+  const parts = name.split(/\s+/).filter(Boolean);
+  if (parts.length >= 2) return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+  return (name[0] || "E").toUpperCase();
+}
 
 interface Props {
   empSearchQuery: string;
@@ -25,14 +54,18 @@ export const ChangeStatusEmployeeSection: React.FC<Props> = ({
 }) => {
   const $ui = useAppUiText();
   return (
-    <div>
-      <h3 className="text-[11px] font-bold text-[#0284c7] uppercase tracking-wider mb-3">{$ui("EMPLOYEE INFO")}</h3>
+    <div className="bg-white dark:bg-card rounded-2xl border border-slate-200/80 dark:border-border p-6 shadow-xs">
+      <h3 className="text-sm font-bold text-[#0284c7] uppercase tracking-wider mb-5">{$ui("EMPLOYEE INFO")}</h3>
 
-      <div className="grid grid-cols-1 md:grid-cols-12 gap-2 items-center">
-        <label className="md:col-span-3 text-xs font-medium text-foreground md:text-right pr-2">{$ui("Employee")}<span className="text-rose-500">*</span>
-        </label>
-        <div className="md:col-span-9 relative" ref={empDropdownRef}>
-          <div className="relative">
+      <FieldRow label={$ui("Employee Name")} required>
+        <div className="relative" ref={empDropdownRef}>
+          <div
+            className={`flex h-[36px] w-full items-center rounded-[6px] border bg-white transition-all dark:bg-background ${
+              isEmpDropdownOpen
+                ? "border-[#0284c7] ring-1 ring-[#0284c7]"
+                : "border-slate-200 hover:border-slate-300 dark:border-border"
+            }`}
+          >
             <input
               type="text"
               value={empSearchQuery}
@@ -42,50 +75,78 @@ export const ChangeStatusEmployeeSection: React.FC<Props> = ({
               }}
               onFocus={() => setIsEmpDropdownOpen(true)}
               placeholder={$ui("Search...")}
-              className="w-full px-3 py-1.5 border border-input rounded bg-white text-foreground text-xs focus:outline-none focus:border-[#0284c7] focus:ring-1 focus:ring-[#0284c7]"
+              className="h-full w-full cursor-text bg-transparent px-3.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none"
             />
-            <i className="ri-arrow-down-s-line absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none text-xs" />
+            <button
+              type="button"
+              onClick={() => setIsEmpDropdownOpen(!isEmpDropdownOpen)}
+              className="cursor-pointer px-2 py-1 text-muted-foreground transition-colors hover:text-foreground dark:hover:text-slate-200 flex items-center"
+              title={$ui("Toggle list")}
+            >
+              <i className={`ri-arrow-${isEmpDropdownOpen ? "up" : "down"}-s-fill text-xs`} />
+            </button>
           </div>
 
           {isEmpDropdownOpen && (
-            <div className="absolute left-0 right-0 top-full mt-1 bg-white border border-border rounded-md shadow-xl max-h-60 overflow-y-auto z-30 py-1">
+            <div className="absolute left-0 right-0 z-40 mt-1 max-h-72 overflow-y-auto rounded-lg border border-border bg-white p-1.5 shadow-xl animate-in fade-in-50 duration-100 dark:bg-popover">
+              <div className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                {filteredEmployees.length}{" "}{$ui("employee")}{filteredEmployees.length === 1 ? "" : "s"}
+              </div>
+
               {filteredEmployees.length === 0 ? (
-                <div className="px-3 py-3 text-center text-muted-foreground text-xs">{$ui("No employees found matching \"")}{empSearchQuery}"
+                <div className="py-4 text-center text-xs text-muted-foreground">
+                  {$ui("No employees found matching \"")}{empSearchQuery}&quot;
                 </div>
               ) : (
-                filteredEmployees.map((emp) => {
-                  const isSelected = emp.id === selectedEmpId;
-                  return (
-                    <button
-                      key={emp.id}
-                      type="button"
-                      onClick={() => onSelectEmployee(emp)}
-                      className={`w-full text-left px-3 py-2 flex items-center justify-between hover:bg-accent cursor-pointer ${
-                        isSelected ? "bg-sky-50 dark:bg-sky-950/40" : ""
-                      }`}
-                    >
-                      <div className="flex items-center gap-2.5">
-                        <div className="w-6 h-6 rounded-full bg-slate-200 dark:bg-slate-700 flex items-center justify-center font-bold text-[10px] text-foreground uppercase">
-                          {emp.last_name?.[0] || emp.first_name?.[0] || "?"}
+                <div className="divide-y divide-border">
+                  {filteredEmployees.map((emp) => {
+                    const isSelected = emp.id === selectedEmpId;
+                    return (
+                      <div
+                        key={emp.id}
+                        onMouseDown={(e) => {
+                          e.preventDefault();
+                          // The parent stores the selected employee's formatted name in the same
+                          // field, mirroring the Leave picker's collapsed state.
+                          onSelectEmployee(emp);
+                          setIsEmpDropdownOpen(false);
+                        }}
+                        className={`flex cursor-pointer items-center justify-between rounded p-2 text-xs transition-colors ${
+                          isSelected
+                            ? "bg-blue-50 font-bold text-[#0284c7] dark:bg-blue-950/60"
+                            : "text-foreground hover:bg-accent"
+                        }`}
+                      >
+                        <div className="flex min-w-0 items-center gap-2">
+                          {emp.avatar_url ? (
+                            <img src={emp.avatar_url} alt="" className="h-6 w-6 shrink-0 rounded-full border border-border object-cover" />
+                          ) : (
+                            <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-border bg-muted text-[9px] font-bold text-foreground">
+                              {employeeInitials(emp)}
+                            </div>
+                          )}
+                          <div className="min-w-0">
+                            <span className="mr-2 truncate text-xs font-semibold text-foreground">
+                              {employeeName(emp)}
+                            </span>
+                            <span className="text-[10px] text-muted-foreground">
+                              {formatEmployeePosition(emp.position || emp.role, emp.employee_level) || emp.department || $ui("Staff")}
+                            </span>
+                          </div>
                         </div>
-                        <div>
-                          <div className="font-medium text-foreground">
-                            {$ui(formatKhmerFullName(emp))}
-                          </div>
-                          <div className="text-[10px] text-muted-foreground">
-                            {emp.branches?.name || emp.bu_full_name || emp.company || emp.code_bu || $ui("HQ")} · {emp.department || $ui("General")} · {emp.role || emp.position || $ui("Staff")}
-                          </div>
+
+                        <div className="ml-2 flex shrink-0 items-center gap-1.5">
+                          {isSelected && <i className="ri-check-line font-bold text-[#0284c7]" />}
                         </div>
                       </div>
-                      {isSelected && <i className="ri-check-line text-sky-600 text-sm" />}
-                    </button>
-                  );
-                })
+                    );
+                  })}
+                </div>
               )}
             </div>
           )}
         </div>
-      </div>
+      </FieldRow>
     </div>
   );
 };

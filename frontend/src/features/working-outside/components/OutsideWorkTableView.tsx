@@ -38,7 +38,7 @@ export function OutsideWorkTableView({
     <div className="bg-white border border-border rounded-2xl shadow-xs overflow-hidden">
       <div className="overflow-x-auto min-h-[240px]">
         <table className="w-full text-left border-collapse">
-          <thead>
+          <thead className="max-sm:[&_th]:whitespace-nowrap">
             <tr className="bg-muted border-b border-border text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
               <th className="py-3 px-3.5">{$ui("Date")}</th>
               <th className="py-3 px-3.5">{$ui("Employee")}</th>

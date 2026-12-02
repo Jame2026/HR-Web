@@ -2,6 +2,7 @@ import { Request, Response, NextFunction } from 'express';
 import { AppError } from '../../utils/http-error.js';
 import { logger } from '../../config/logger.js';
 import { env } from '../../config/env.js';
+import { Prisma } from '@prisma/client';
 
 export function errorHandler(
   err: Error,
@@ -33,6 +34,16 @@ export function errorHandler(
 
   // Unhandled internal errors
   logger.error(`${reqId} [Unhandled Internal Error]:`, err);
+
+  // Connector errors can include SQL, paths and full failing rows. Keep those
+  // details in server logs, including when running the app in development.
+  if (err instanceof Prisma.PrismaClientKnownRequestError || err instanceof Prisma.PrismaClientUnknownRequestError || err instanceof Prisma.PrismaClientValidationError || err instanceof Prisma.PrismaClientInitializationError) {
+    return res.status(500).json({
+      success: false,
+      message: 'The database could not save this change. Please contact your administrator.',
+      ...(req.id ? { requestId: req.id } : {}),
+    });
+  }
 
   return res.status(500).json({
     success: false,

@@ -2,10 +2,9 @@ import { useEffect, useMemo, useState } from "react";
 import { useBranchScope } from "@/context/BranchContext";
 import { attendanceCache } from "../../services/attendanceCacheService";
 import type { WorkLocation } from "../../types";
-import type { FilterOptionItem } from "./AttendanceFilterFlyoutPanel";
-import type { ActiveCategory } from "./filterFlyoutTypes";
+import type { ActiveCategory, FilterOptionItem } from "./filterFlyoutTypes";
 
-interface FilterOptions {
+export interface FilterOptions {
   branches: { id: string; name: string }[];
   workLocations: WorkLocation[];
   divisions: string[];
@@ -25,37 +24,73 @@ function sortedOptions(values: string[]): FilterOptionItem[] {
   return unique.map((value) => ({ id: value, label: value }));
 }
 
-export function useFilterFlyoutOptions({ branches, workLocations, divisions, depts, positions, employeeTypes, employeeLevels }: FilterOptions, activeCategory: ActiveCategory): FilterOptionItem[] {
+export function useAllFilterFlyoutOptions({
+  branches,
+  workLocations,
+  divisions,
+  depts,
+  positions,
+  employeeTypes,
+  employeeLevels,
+}: FilterOptions): Record<ActiveCategory, FilterOptionItem[]> {
   const { visibleBranches, branches: scopeBranches } = useBranchScope();
-  const [fetchedBranches, setFetchedBranches] = useState<{ id: string; name: string }[]>(() => attendanceCache.getCachedBranches() || []);
-  const [fetchedWorkLocations, setFetchedWorkLocations] = useState<WorkLocation[]>(() => attendanceCache.getCachedWorkLocations() || []);
-  const [fetchedDivisions, setFetchedDivisions] = useState<string[]>(() => attendanceCache.getCachedTableValues("divisions") || []);
-  const [fetchedDepts, setFetchedDepts] = useState<string[]>(() => attendanceCache.getCachedTableValues("departments") || []);
-  const [fetchedPositions, setFetchedPositions] = useState<string[]>(() => attendanceCache.getCachedTableValues("positions") || []);
+  const [fetchedBranches, setFetchedBranches] = useState<{ id: string; name: string }[]>(
+    () => attendanceCache.getCachedBranches() || []
+  );
+  const [fetchedWorkLocations, setFetchedWorkLocations] = useState<WorkLocation[]>(
+    () => attendanceCache.getCachedWorkLocations() || []
+  );
+  const [fetchedDivisions, setFetchedDivisions] = useState<string[]>(
+    () => attendanceCache.getCachedTableValues("divisions") || []
+  );
+  const [fetchedDepts, setFetchedDepts] = useState<string[]>(
+    () => attendanceCache.getCachedTableValues("departments") || []
+  );
+  const [fetchedPositions, setFetchedPositions] = useState<string[]>(
+    () => attendanceCache.getCachedTableValues("positions") || []
+  );
 
   useEffect(() => {
-    attendanceCache.getBranches().then((data) => {
-      if (data && data.length > 0) setFetchedBranches(data);
-    }).catch(() => setFetchedBranches([]));
-    attendanceCache.getWorkLocations().then((data) => {
-      if (data && data.length > 0) setFetchedWorkLocations(data);
-    }).catch(() => setFetchedWorkLocations([]));
-    attendanceCache.getTableValues("divisions", []).then((data) => {
-      if (data && data.length > 0) setFetchedDivisions(data);
-    }).catch(() => setFetchedDivisions([]));
-    attendanceCache.getTableValues("departments", []).then((data) => {
-      if (data && data.length > 0) setFetchedDepts(data);
-    }).catch(() => setFetchedDepts([]));
-    attendanceCache.getTableValues("positions", []).then((data) => {
-      if (data && data.length > 0) setFetchedPositions(data);
-    }).catch(() => setFetchedPositions([]));
+    attendanceCache
+      .getBranches()
+      .then((data) => {
+        if (data && data.length > 0) setFetchedBranches(data);
+      })
+      .catch(() => setFetchedBranches([]));
+    attendanceCache
+      .getWorkLocations()
+      .then((data) => {
+        if (data && data.length > 0) setFetchedWorkLocations(data);
+      })
+      .catch(() => setFetchedWorkLocations([]));
+    attendanceCache
+      .getTableValues("divisions", [])
+      .then((data) => {
+        if (data && data.length > 0) setFetchedDivisions(data);
+      })
+      .catch(() => setFetchedDivisions([]));
+    attendanceCache
+      .getTableValues("departments", [])
+      .then((data) => {
+        if (data && data.length > 0) setFetchedDepts(data);
+      })
+      .catch(() => setFetchedDepts([]));
+    attendanceCache
+      .getTableValues("positions", [])
+      .then((data) => {
+        if (data && data.length > 0) setFetchedPositions(data);
+      })
+      .catch(() => setFetchedPositions([]));
   }, []);
 
   const effectiveBranches = useMemo(() => {
     if (branches && branches.length > 0) return branches.filter((b: any) => !b.is_site);
-    if (visibleBranches && visibleBranches.length > 0) return visibleBranches.map((b) => ({ id: b.id, name: b.name }));
-    if (scopeBranches && scopeBranches.length > 0) return scopeBranches.filter((b) => !b.is_site).map((b) => ({ id: b.id, name: b.name }));
-    if (fetchedBranches && fetchedBranches.length > 0) return fetchedBranches.filter((b: any) => !b.is_site);
+    if (visibleBranches && visibleBranches.length > 0)
+      return visibleBranches.map((b) => ({ id: b.id, name: b.name }));
+    if (scopeBranches && scopeBranches.length > 0)
+      return scopeBranches.filter((b) => !b.is_site).map((b) => ({ id: b.id, name: b.name }));
+    if (fetchedBranches && fetchedBranches.length > 0)
+      return fetchedBranches.filter((b: any) => !b.is_site);
     const cached = attendanceCache.getCachedBranches();
     if (cached && cached.length > 0) return cached;
     return [];
@@ -63,20 +98,8 @@ export function useFilterFlyoutOptions({ branches, workLocations, divisions, dep
 
   const effectiveWorkLocations = useMemo(() => {
     if (workLocations && workLocations.length > 0) return workLocations;
-    if (fetchedWorkLocations && fetchedWorkLocations.length > 0) return fetchedWorkLocations;
-    const cached = attendanceCache.getCachedWorkLocations();
-    if (cached && cached.length > 0) return cached;
-    if (scopeBranches && scopeBranches.length > 0) {
-      return scopeBranches
-        .filter((b) => b.is_site)
-        .map((s) => ({
-          id: s.id.replace(/^site:/, ""),
-          name: s.name,
-          branch_id: s.branch_id || "",
-        } as WorkLocation));
-    }
-    return [];
-  }, [workLocations, fetchedWorkLocations, scopeBranches]);
+    return fetchedWorkLocations;
+  }, [workLocations, fetchedWorkLocations]);
 
   const effectiveDivisions = useMemo(() => {
     if (divisions && divisions.length > 0) return divisions;
@@ -129,7 +152,19 @@ export function useFilterFlyoutOptions({ branches, workLocations, divisions, dep
     [effectiveTypes]
   );
 
-  const defaultLevels = useMemo(() => ["Intern", "Junior", "Mid-level", "Senior", "Lead", "Manager", "Director", "Executive"], []);
+  const defaultLevels = useMemo(
+    () => [
+      "Intern",
+      "Junior",
+      "Mid-level",
+      "Senior",
+      "Lead",
+      "Manager",
+      "Director",
+      "Executive",
+    ],
+    []
+  );
   const effectiveLevels = useMemo(() => {
     if (employeeLevels && employeeLevels.length > 0) return employeeLevels;
     const cached = attendanceCache.getCachedTableValues("employee_levels");
@@ -142,26 +177,32 @@ export function useFilterFlyoutOptions({ branches, workLocations, divisions, dep
     [effectiveLevels]
   );
 
-  const currentCategoryItems = useMemo<FilterOptionItem[]>(() => {
-    switch (activeCategory) {
-      case "bu":
-        return buOptions;
-      case "site":
-        return siteOptions;
-      case "division":
-        return divisionOptions;
-      case "department":
-        return deptOptions;
-      case "position":
-        return positionOptions;
-      case "employee_type":
-        return typeOptions;
-      case "employee_level":
-        return levelOptions;
-      default:
-        return [];
-    }
-  }, [activeCategory, buOptions, siteOptions, divisionOptions, deptOptions, positionOptions, typeOptions, levelOptions]);
+  return useMemo<Record<ActiveCategory, FilterOptionItem[]>>(
+    () => ({
+      bu: buOptions,
+      site: siteOptions,
+      division: divisionOptions,
+      department: deptOptions,
+      position: positionOptions,
+      employee_type: typeOptions,
+      employee_level: levelOptions,
+    }),
+    [
+      buOptions,
+      siteOptions,
+      divisionOptions,
+      deptOptions,
+      positionOptions,
+      typeOptions,
+      levelOptions,
+    ]
+  );
+}
 
-  return currentCategoryItems;
+export function useFilterFlyoutOptions(
+  options: FilterOptions,
+  activeCategory: ActiveCategory
+): FilterOptionItem[] {
+  const all = useAllFilterFlyoutOptions(options);
+  return all[activeCategory] || [];
 }

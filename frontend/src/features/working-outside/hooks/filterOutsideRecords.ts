@@ -11,6 +11,7 @@ const acceptedStatuses = new Map<string, string[]>([
 function matchesStatus(record: MissionRecord, selectedStatus: string) {
   const status = (record.status || "").toLowerCase();
   const workStatus = (record.work_status || "").toLowerCase();
+  if (selectedStatus === "checked_in" || selectedStatus === "checked_out") return workStatus === selectedStatus;
   const accepted = acceptedStatuses.get(selectedStatus);
   return !accepted || accepted.includes(status) || (selectedStatus === "approved" && ["checked_in", "checked_out"].includes(workStatus));
 }

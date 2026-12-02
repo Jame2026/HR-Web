@@ -1,3 +1,4 @@
+import { confirmAction } from '@/shared/components/ui/confirmation';
 import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useEffect, useCallback } from "react";
 import { api } from "@/shared/lib/apiClient";
@@ -102,7 +103,7 @@ export function useDivisions(branchId?: string) {
   };
 
   const handleDeleteDivision = async (div: Division) => {
-    if (!confirm(appUiText("Delete division \"{{value0}}\"?", { value0: (div.name) }))) return;
+    if (!await confirmAction(appUiText("Delete division \"{{value0}}\"?", { value0: (div.name) }))) return;
     try {
       await api.delete(`/organization/divisions/${div.id}`);
       toast(appUiText("Division \"{{value0}}\" deleted", { value0: (div.name) }), "success");

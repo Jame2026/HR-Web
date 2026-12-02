@@ -4,6 +4,7 @@ import { fetchEmployeeById } from "@/features/employees-hr";
 import type { LeaveRequest } from "../../types";
 import { formatDMY, getLeaveEmployeeName, getLeaveEmployeeInitials } from "../../utils/leaveDisplayUtils";
 import { formatDepartmentName } from "@/features/employees-hr";
+import { formatEmployeePosition } from "@/shared/lib/employeeName";
 
 interface LeaveDetailEmployeeInfoProps {
   request: LeaveRequest;
@@ -100,7 +101,7 @@ export const LeaveDetailEmployeeInfo = memo(function LeaveDetailEmployeeInfo({
         {/* Designation */}
         <div className="flex items-center gap-2 text-foreground font-medium">
           <i className="ri-id-card-line text-muted-foreground text-sm shrink-0" />
-          <span className="truncate">{emp?.role || $ui("Software Developer Intern")}</span>
+          <span className="truncate">{formatEmployeePosition((emp as any)?.position || emp?.role, (emp as any)?.employee_level) || $ui("Software Developer Intern")}</span>
         </div>
 
         {/* Department */}

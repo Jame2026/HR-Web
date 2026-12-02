@@ -21,6 +21,7 @@ const calculateSchema = z.object({
 
 function invalidate() {
   cacheService.invalidatePrefix('leaves:');
+  cacheService.invalidatePrefix('attendance:');
   cacheService.invalidatePrefix('http:');
 }
 function assertCanDelete(access: ModuleAccess, leave: LeaveMutationRow) {
@@ -67,7 +68,7 @@ export class LeaveRequestMutationController {
       const row = await this.service.create({
         employeeId: target.id, leaveType: input.leave_type, startDate: input.start_date, endDate: input.end_date,
         days: calculated?.days ?? input.days, reason: input.reason, status: input.status,
-        period: period ? { period, start_minute: period === 'hourly' ? input.start_minute : null, end_minute: period === 'hourly' ? input.end_minute : null } : undefined,
+        period: period ? { period, start_minute: period === 'daily' ? null : input.start_minute ?? null, end_minute: period === 'daily' ? null : input.end_minute ?? null } : undefined,
       });
       await this.service.audit(req, input.status === 'approved' ? 'approved' : 'created', row.id, `${input.status === 'approved' ? 'Created and approved' : 'Submitted'} ${input.leave_type} leave for ${row.days} day(s) (${input.start_date} to ${input.end_date})`, target.branch_id);
       invalidate();

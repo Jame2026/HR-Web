@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { OutsideCheckoutAttachmentSchema } from './attendance.validator.js';
 import { uuidSchema } from '../../../validators/missions.validator.js';
 
 const workStatusEnum = z.enum(['pending', 'checked_in', 'checked_out']);
@@ -35,11 +36,16 @@ const gpsFields = {
   media_urls:    z.array(z.url()).max(20).optional(),
 };
 
-export const CheckInSchema  = z.object(gpsFields).strict().refine(
+export const CheckInSchema  = z.object({
+  ...gpsFields,
+  // Optional guided check-in reason. Stored on the record so the session shows why
+  // the employee was working outside; callers that omit it are unaffected.
+  reason: z.string().trim().max(2000).nullable().optional(),
+}).strict().refine(
   (d) => Boolean(d.record_id || d.employee_code),
   { message: 'Provide either record_id (UUID) or employee_code' }
 );
-export const CheckOutSchema = z.object(gpsFields).strict().refine(
+export const CheckOutSchema = z.object({ ...gpsFields, reason: z.string().trim().min(1).max(2000).optional(), attachment: OutsideCheckoutAttachmentSchema.optional(), finish_day: z.boolean().optional(), early_reason: z.string().trim().max(2000).optional() }).strict().refine(
   (d) => Boolean(d.record_id || d.employee_code),
   { message: 'Provide either record_id (UUID) or employee_code' }
 );

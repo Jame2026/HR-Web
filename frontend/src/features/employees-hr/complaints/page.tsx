@@ -1,3 +1,4 @@
+import { confirmAction } from '@/shared/components/ui/confirmation';
 import { uiText as appUiText } from "@/i18n/ui-text";
 import React, { useState, useCallback } from "react";
 import { useAuth } from "@/features/auth";
@@ -78,7 +79,7 @@ export default function ComplaintsPage() {
   }, []);
 
   const handleDelete = useCallback(async (id: string) => {
-    if (window.confirm(appUiText("Are you sure you want to delete this record?"))) {
+    if (await confirmAction(appUiText("Are you sure you want to delete this record?"))) {
       await deleteComplaint(id);
       if (selectedRecord?.id === id) setSelectedRecord(null);
     }

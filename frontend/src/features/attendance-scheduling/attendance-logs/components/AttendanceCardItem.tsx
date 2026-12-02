@@ -2,7 +2,8 @@ import { getUiLocale } from "@/i18n/locale";
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import type { AttendanceRecord } from "../types";
-import { STATUS_CONFIG, formatTime, calcHours } from "../constants";
+import { STATUS_CONFIG, calcHours } from "../constants";
+import { AttendanceCardPunches } from "./AttendanceCardPunches";
 import { formatBiometricId } from "@/lib/biometricUtils";
 import type { Holiday } from "@/features/leave-holidays";
 import { getAttendanceEmployeeName, getAttendanceEmployeeInitials } from "../utils/employeeNameUtils";
@@ -33,7 +34,6 @@ export const AttendanceCardItem = memo(function AttendanceCardItem({
   holiday,
   todayYMD,
   canManage,
-  isFourPunchMode = false,
   onSelectRecord,
   onEditRecord,
   onDeleteRecord,
@@ -42,22 +42,27 @@ export const AttendanceCardItem = memo(function AttendanceCardItem({
   const $ui = useAppUiText();
   let cfg = STATUS_CONFIG[r.status] || STATUS_CONFIG.ontime || STATUS_CONFIG.present;
   let badgeLabel = cfg.label;
-  if (r.status === "holiday" || (!r.clock_in && holiday)) {
+  if (holiday) {
     cfg = STATUS_CONFIG.holiday;
-    badgeLabel = holiday ? `Holiday · ${holiday.name}` : "Holiday / Off";
+    badgeLabel = r.clock_in ? "Holiday Work (2.0x OT)" : `Holiday · ${holiday.name}`;
   } else if (r.status === "late" || (r.late_minutes != null && r.late_minutes > 0)) {
     cfg = STATUS_CONFIG.late;
     badgeLabel = r.late_minutes ? `Late (${r.late_minutes}m)` : "Late Arrival";
-  } else if (r.clock_in && holiday) {
-    cfg = STATUS_CONFIG.holiday;
-    badgeLabel = "Holiday Work (2.0x OT)";
   } else if ((r.status === "early" || (r.early_leave_minutes != null && r.early_leave_minutes > 0)) && r.clock_out) {
     cfg = STATUS_CONFIG.early;
     badgeLabel = r.early_leave_minutes ? `Early Leave (${r.early_leave_minutes}m)` : "Early Check Out";
   }
-  if (!r.clock_in && !r.clock_out && r.status !== "holiday" && !holiday) {
+  const isSundayDate = new Date(`${r.date}T00:00:00`).getDay() === 0;
+  // Calendar rows for rest days carry status "holiday"; only a real holiday counts as Holiday.
+  // An unscheduled Sunday is a rest day; a scheduled one still needs punches.
+  const isDayOff = !holiday && !r.clock_in && !r.clock_out &&
+    (r.status === "holiday" || (isSundayDate && !r.shift_name));
+  if (isDayOff) {
+    cfg = STATUS_CONFIG.holiday;
+    badgeLabel = "Day Off";
+  } else if (!r.clock_in && !r.clock_out && !holiday) {
     cfg = STATUS_CONFIG.absent;
-    badgeLabel = "No Clock in";
+    badgeLabel = r.date > todayYMD ? "Scheduled" : "No Clock in / No Clock Out";
   } else if (!r.clock_in && r.clock_out) {
     cfg = STATUS_CONFIG.absent;
     badgeLabel = "No Clock in";
@@ -71,7 +76,6 @@ export const AttendanceCardItem = memo(function AttendanceCardItem({
     cfg = STATUS_CONFIG.working;
     badgeLabel = STATUS_CONFIG.working.label;
   }
-  const isCardFourPunch = isFourPunchMode && Boolean(r.work_location?.is_four_punch_enabled ?? true);
   const isDeletableToday = canManage && isPersistedAttendanceRecordId(r.id) && isWithin24Hours(r.date);
 
   return (
@@ -117,7 +121,7 @@ export const AttendanceCardItem = memo(function AttendanceCardItem({
 
           <div className="flex flex-col items-end gap-1 shrink-0">
             {r.date <= todayYMD && badgeLabel !== "Present" && (
-              <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-none text-[10px] font-bold ${cfg.bg} ${cfg.text} border ${cfg.border}`}>
+              <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-[4px] text-[10px] font-bold ${cfg.bg} ${cfg.text} border ${cfg.border}`}>
                 <i className={cfg.icon} />
                 {$ui(badgeLabel)}
               </span>
@@ -125,52 +129,7 @@ export const AttendanceCardItem = memo(function AttendanceCardItem({
           </div>
         </div>
 
-        {(() => {
-          const isTR = Boolean(r.notes?.includes("[Time Request]"));
-          const isRej = isTR && Boolean(
-            r.notes?.toLowerCase().includes("reject") ||
-            (r.status === "absent" && r.notes?.toLowerCase().includes("reject"))
-          );
-          const isLate = isTR && (r.status === "late" || Boolean(r.late_minutes && r.late_minutes > 0));
-          const isLateOrRej = isLate || isRej;
-
-          return (
-            <div className={`grid grid-cols-2 gap-2 p-3 rounded-2xl mb-3 text-center transition-all ${
-              isTR
-                ? isRej
-                  ? "border border-red-500 bg-red-50/40 dark:bg-red-950/20 shadow-2xs"
-                  : isLate
-                    ? "border border-orange-500 bg-orange-50/40 dark:bg-orange-950/20 shadow-2xs"
-                    : "border border-emerald-500 bg-emerald-50/40 dark:bg-emerald-950/20 shadow-2xs"
-                : "border border-border bg-muted"
-            }`}>
-              {isTR && (
-                <div className="col-span-2 flex justify-center pb-0.5">
-                  <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[9px] font-bold text-white shadow-2xs ${
-                    isRej
-                      ? "bg-red-600 dark:bg-red-700"
-                      : isLate
-                        ? "bg-orange-500 dark:bg-orange-600"
-                        : "bg-emerald-600 dark:bg-emerald-700"
-                  }`}>
-                    <i className={`${isRej ? "ri-close-circle-line" : "ri-history-line"} text-[9px]`} />
-                    {isRej ? $ui("Rejected") : $ui("Time Request")}
-                  </span>
-                </div>
-              )}
-              <div>
-                <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider block">{$ui("Check In")}</span>
-                <p className="font-extrabold text-foreground text-xs mt-0.5">{formatTime(r.clock_in)}</p>
-              </div>
-              <div>
-                <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider block">{$ui("Check Out")}</span>
-                <p className="font-extrabold text-foreground text-xs mt-0.5">
-                  {isWorkingNow ? <span className="text-sky-600 dark:text-sky-400 font-bold flex items-center justify-center gap-1"><span className="w-1.5 h-1.5 rounded-full bg-sky-500 animate-pulse" />{$ui("Working")}</span> : formatTime(r.clock_out)}
-                </p>
-              </div>
-            </div>
-          );
-        })()}
+        <AttendanceCardPunches record={r} isWorkingNow={Boolean(isWorkingNow)} />
 
         <div className="mb-2.5 flex items-center justify-between gap-2 text-[11px]">
           <div className="flex items-center gap-1.5 min-w-0">

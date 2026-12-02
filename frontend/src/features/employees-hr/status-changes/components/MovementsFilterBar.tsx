@@ -2,7 +2,7 @@ import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React, { useState } from "react";
 import { AppIcon } from "@/shared/components/ui/app-icon";
 import { Button } from "@/shared/components/ui/button";
-import { FilterToolbar } from "@/shared/components/ui/filter-toolbar";
+import { FilterToolbar, filterSelectClassName } from "@/shared/components/ui/filter-toolbar";
 import { MovementsExportMenu } from "./MovementsExportMenu";
 import { MovementsDateRangeFilter } from "./filters/MovementsDateRangeFilter";
 import { EmployeesContractTypeFilter } from "@/features/employees-hr/employees/components/EmployeesContractTypeFilter";
@@ -106,7 +106,7 @@ export const MovementsFilterBar: React.FC<MovementsFilterBarProps> = (props) => 
       searchPlaceholder={$ui("Search...")}
       searchAriaLabel={$ui("Search...")}
       actions={<>
-          <Button type="button" variant={showFilters ? "secondary" : "outline"} size="sm" onClick={() => setShowFilters((open) => !open)} aria-expanded={showFilters} aria-controls="movement-filters">
+          <Button type="button" variant="outline" size="sm" onClick={() => setShowFilters((open) => !open)} aria-expanded={showFilters} aria-controls="movement-filters">
             <AppIcon className="ri-filter-3-line size-4" />
             {$ui("Filters")}
             {filterCount > 0 && <span className="rounded bg-primary/10 px-1.5 text-primary tabular-nums">{filterCount}</span>}
@@ -119,7 +119,7 @@ export const MovementsFilterBar: React.FC<MovementsFilterBarProps> = (props) => 
             aria-label={$ui("Status")}
             value={selectedStatus}
             onChange={(event) => onStatusChange?.(event.target.value)}
-            className="h-9 max-w-full rounded-md border border-input bg-card px-3 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className={filterSelectClassName}
           >
             <option value="">{$ui("Status")}</option>
             <option value="active">{$ui("Active")}</option>

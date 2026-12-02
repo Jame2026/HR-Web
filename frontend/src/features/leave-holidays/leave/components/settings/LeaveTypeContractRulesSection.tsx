@@ -1,6 +1,10 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React, { useState } from "react";
 import { AVAILABLE_CONTRACT_TYPES } from "../../hooks/useLeaveSettings";
+import { LeaveFormSection } from "../form/LeaveFormSection";
+import { FieldRow } from "@/features/employees-hr/employees/components/change-status/FieldRow";
+import { Button } from "@/shared/components/ui/button";
+import { AppIcon } from "@/shared/components/ui/app-icon";
 
 interface LeaveTypeContractRulesSectionProps {
   excludedContractTypes: string[];
@@ -35,94 +39,120 @@ export const LeaveTypeContractRulesSection: React.FC<LeaveTypeContractRulesSecti
   };
 
   return (
-    <div className="bg-white rounded-2xl border border-border p-5 sm:p-6 shadow-2xs space-y-4">
-      <div className="flex items-center justify-between">
-        <h2 className="text-xs font-extrabold text-primary uppercase tracking-wider">{$ui("Leave Request Info")}</h2>
-        <button
+    <LeaveFormSection
+      title="Leave Request Info"
+      headerExtra={(
+        <Button
           type="button"
+          variant="outline"
+          size="sm"
           onClick={() => setShowContractPicker(!showContractPicker)}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-primary/10 hover:bg-primary/20 text-primary rounded-lg text-xs font-bold transition-all cursor-pointer"
+          aria-expanded={showContractPicker}
+          aria-controls="leave-type-contract-picker"
+          className="gap-1.5 text-xs font-semibold"
         >
-          <i className="ri-add-line" />{$ui("Add Contract Type")}</button>
-      </div>
-
-      {showContractPicker && (
-        <div className="flex items-center gap-2 p-3 bg-muted border border-border rounded-xl">
-          <select
-            value={selectedContract}
-            onChange={(e) => setSelectedContract(e.target.value)}
-            className="flex-1 px-3 py-2 bg-white border border-border rounded-lg text-xs"
-          >
-            <option value="">{$ui("Select contract type...")}</option>
-            {AVAILABLE_CONTRACT_TYPES.filter((c) => !excludedContractTypes.includes(c)).map((c) => (
-              <option key={c} value={c}>
-                {c}
-              </option>
-            ))}
-          </select>
-          <button
-            type="button"
-            onClick={handleAddContract}
-            disabled={!selectedContract}
-            className="px-3.5 py-2 bg-primary text-primary-foreground text-xs font-bold rounded-lg disabled:opacity-50 cursor-pointer"
-          >{$ui("Add")}</button>
-        </div>
+          <AppIcon className="ri-add-line size-3.5" />
+          <span>{$ui("Add Contract Type")}</span>
+        </Button>
       )}
+    >
+      <div className="space-y-[14px]">
+        {showContractPicker && (
+          <div id="leave-type-contract-picker" className="rounded-lg border border-border bg-muted/40 p-3">
+            <FieldRow label="Contract Type" htmlFor="leave-type-excluded-contract">
+              <div className="flex min-w-0 flex-col gap-2 sm:flex-row">
+                <select
+                  id="leave-type-excluded-contract"
+                  name="excluded_contract_type"
+                  value={selectedContract}
+                  onChange={(e) => setSelectedContract(e.target.value)}
+                  className="h-[36px] min-w-0 flex-1 cursor-pointer rounded-[6px] border border-slate-200 bg-white text-sm text-foreground shadow-xs focus:border-[#0284c7] focus:outline-none focus:ring-1 focus:ring-[#0284c7] dark:border-border dark:bg-background"
+                >
+                  <option value="">{$ui("Select contract type...")}</option>
+                  {AVAILABLE_CONTRACT_TYPES.filter((c) => !excludedContractTypes.includes(c)).map((c) => (
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
+                  ))}
+                </select>
+                <Button
+                  type="button"
+                  size="sm"
+                  onClick={handleAddContract}
+                  disabled={!selectedContract}
+                  className="text-xs font-semibold"
+                >
+                  {$ui("Add")}
+                </Button>
+              </div>
+            </FieldRow>
+          </div>
+        )}
 
-      <p className="text-xs text-muted-foreground">{$ui("Not allow for these contract types:")}</p>
-      <div className="border border-border rounded-xl overflow-hidden">
-        <table className="w-full text-left text-xs">
-          <thead className="bg-muted border-b border-border text-foreground font-bold">
-            <tr>
-              <th className="p-3 w-16">{$ui("No.")}</th>
-              <th className="p-3">{$ui("Contract Type")}</th>
-              <th className="p-3 text-right w-20">{$ui("Action")}</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-border">
-            {excludedContractTypes.length === 0 ? (
+        <p className="text-sm text-muted-foreground">{$ui("Not allow for these contract types:")}</p>
+        <div className="overflow-hidden rounded-lg border border-border">
+          <table className="w-full text-left text-sm">
+            <thead className="border-b border-border bg-muted/50 text-xs font-semibold text-foreground">
               <tr>
-                <td colSpan={3} className="p-4 text-center text-muted-foreground">{$ui("No records found")}</td>
+                <th className="w-16 px-3.5 py-2.5 font-semibold text-muted-foreground">{$ui("No.")}</th>
+                <th className="px-3.5 py-2.5 font-semibold text-muted-foreground">{$ui("Contract Type")}</th>
+                <th className="w-20 px-3.5 py-2.5 text-right font-semibold text-muted-foreground">{$ui("Action")}</th>
               </tr>
-            ) : (
-              excludedContractTypes.map((type, idx) => (
-                <tr key={type} className="hover:bg-accent">
-                  <td className="p-3 font-semibold text-muted-foreground">{idx + 1}</td>
-                  <td className="p-3 font-bold text-foreground">{type}</td>
-                  <td className="p-3 text-right">
-                    <button
-                      type="button"
-                      onClick={() => handleRemoveContract(type)}
-                      className="text-rose-500 hover:text-rose-700 text-sm cursor-pointer"
-                    >
-                      <i className="ri-delete-bin-line" />
-                    </button>
-                  </td>
+            </thead>
+            <tbody className="divide-y divide-border">
+              {excludedContractTypes.length === 0 ? (
+                <tr>
+                  <td colSpan={3} className="p-4 text-center text-muted-foreground">{$ui("No records found")}</td>
                 </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
+              ) : (
+                excludedContractTypes.map((type, idx) => (
+                  <tr key={type} className="transition-colors hover:bg-muted/40">
+                    <td className="px-3.5 py-2 font-semibold text-muted-foreground">{idx + 1}</td>
+                    <td className="px-3.5 py-2 font-medium text-foreground">{type}</td>
+                    <td className="px-3.5 py-2 text-right">
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-sm"
+                        onClick={() => handleRemoveContract(type)}
+                        className="text-rose-500 hover:bg-rose-50 hover:text-rose-700 dark:hover:bg-rose-950/40"
+                      >
+                        <AppIcon className="ri-delete-bin-line size-4" />
+                        <span className="sr-only">{$ui("Delete")}</span>
+                      </Button>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
 
-      <div className="space-y-2 pt-2">
-        <label className="inline-flex items-center gap-2 text-xs font-semibold cursor-pointer">
-          <input
-            type="checkbox"
-            checked={requestInAdvance}
-            onChange={(e) => setRequestInAdvance(e.target.checked)}
-            className="accent-primary rounded"
-          />{$ui("Request In Advance")}</label>
-        <div>
-          <label className="inline-flex items-center gap-2 text-xs font-semibold cursor-pointer">
+        <div className="space-y-2 pt-2">
+          <label className="inline-flex min-h-9 cursor-pointer items-center gap-2 text-sm font-medium text-foreground sm:min-h-0">
             <input
               type="checkbox"
-              checked={requireAttachment}
-              onChange={(e) => setRequireAttachment(e.target.checked)}
-              className="accent-primary rounded"
-            />{$ui("Require Attachment")}</label>
+              name="request_in_advance"
+              checked={requestInAdvance}
+              onChange={(e) => setRequestInAdvance(e.target.checked)}
+              className="size-4 rounded accent-[#0284c7]"
+            />
+            <span>{$ui("Request In Advance")}</span>
+          </label>
+          <div>
+            <label className="inline-flex min-h-9 cursor-pointer items-center gap-2 text-sm font-medium text-foreground sm:min-h-0">
+              <input
+                type="checkbox"
+                name="require_attachment"
+                checked={requireAttachment}
+                onChange={(e) => setRequireAttachment(e.target.checked)}
+                className="size-4 rounded accent-[#0284c7]"
+              />
+              <span>{$ui("Require Attachment")}</span>
+            </label>
+          </div>
         </div>
       </div>
-    </div>
+    </LeaveFormSection>
   );
 };

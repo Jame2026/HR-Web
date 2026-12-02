@@ -1,5 +1,6 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React from "react";
+import { Button } from "@/shared/components/ui/button";
 
 interface LeaveFormActionsProps {
   submitting: boolean;
@@ -19,35 +20,38 @@ export function LeaveFormActions({
   const isDirectCreate = formMode === "direct_create";
 
   return (
-    <div className="pt-2 flex items-center gap-2.5">
-      <button
+    <div className="flex flex-wrap items-center gap-3 border-t border-border pt-3">
+      <Button
         type="submit"
+        size="lg"
         disabled={submitting}
-        className="inline-flex items-center gap-2 px-4 py-2 bg-[#0284c7] hover:bg-[#0369a1] active:scale-[0.99] text-white font-bold rounded-lg text-xs shadow-2xs transition-all cursor-pointer disabled:opacity-50"
+        className="min-w-[12.5rem] px-6 text-sm font-semibold shadow-sm"
       >
         {submitting ? (
           <>
-            <i className="ri-loader-4-line animate-spin text-sm" />
+            <i className="ri-loader-4-line animate-spin text-base" />
             <span>{$ui("Saving...")}</span>
           </>
         ) : (
           <>
-            <i className="ri-send-plane-fill text-sm" />
+            <i className="ri-save-line text-base" />
             <span>{isDirectCreate ? $ui("Save Leave") : $ui("Submit Leave Request")}</span>
           </>
         )}
-      </button>
+      </Button>
 
       {onBack && (
-        <button
+        <Button
           type="button"
+          variant="outline"
+          size="lg"
           onClick={onBack}
           disabled={submitting}
-          className="inline-flex items-center gap-1.5 px-4 py-2 bg-muted hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 active:scale-[0.99] text-foreground border border-border font-bold rounded-lg text-xs shadow-2xs transition-all cursor-pointer disabled:opacity-50"
+          className="min-w-[12.5rem] bg-muted px-6 text-sm font-semibold shadow-sm hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700"
         >
-          <i className="ri-close-line text-sm" />
+          <i className="ri-close-line text-base" />
           <span>{$ui("Discard")}</span>
-        </button>
+        </Button>
       )}
     </div>
   );

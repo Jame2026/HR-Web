@@ -81,6 +81,16 @@ export const OrgJoiningInfoSection = memo(function OrgJoiningInfoSection({
     ...(currentLvl ? [currentLvl] : []),
     ...employeeLevels,
   ]));
+  // Stored types are written as "FULL-TIME"/"Full Time" while the option list may use
+  // another spelling; match loosely so the saved value still displays when editing.
+  const typeKey = (value: string) => value.toLowerCase().replace(/[^a-z]/g, "");
+  const currentType = form.employment_type || "";
+  const matchedType = employeeTypes.find((type) => typeKey(type) === typeKey(currentType));
+  const allEmployeeTypes = matchedType
+    ? employeeTypes
+    : currentType
+      ? [currentType, ...employeeTypes]
+      : employeeTypes;
 
   return (
     <div className="space-y-4">
@@ -172,8 +182,8 @@ export const OrgJoiningInfoSection = memo(function OrgJoiningInfoSection({
           </label>
           <div className="sm:col-span-2">
             <SearchableSelect
-              options={employeeTypes}
-              value={form.employment_type || "Full-Time"}
+              options={allEmployeeTypes}
+              value={matchedType || currentType}
               onChange={(val) => onChange("employment_type", val)}
               placeholder={$ui("Select Employee Type")}
               searchPlaceholder="Search employee type..."

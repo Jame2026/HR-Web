@@ -7,7 +7,8 @@ import {
   deleteLocalMovements,
 } from "./movementStorage";
 import { buildMovementChanges, type MovementEmployeeInput } from "./movementPayloadBuilder";
-import { updateEmployeeOnMovement, persistMovementRecord, recordInitialJoiningMovement } from "./movementDbSync";
+import { persistMovementRecord, recordInitialJoiningMovement } from "./movementDbSync";
+export { movementSaveMessage } from "./movementDbSync";
 import { recordTable } from "@/shared/api/recordTable";
 import { asResult } from "@/shared/api/recordLookups";
 import { api, ApiClientError } from "@/shared/lib/apiClient";
@@ -80,6 +81,24 @@ export async function fetchMovementsByEmployeeId(employeeId: string): Promise<Em
   return all.filter((m) => m.employee_id === employeeId || m.employees?.id === employeeId);
 }
 
+export interface LatestContractInfo {
+  contractType: string;
+  startDate: string;
+  endDate: string;
+  movementId: string | null;
+}
+
+/** Current contract comes from the authoritative employee row, never movement history. */
+export async function fetchLatestContractForEmployee(employeeId: string): Promise<LatestContractInfo | null> {
+  const employee = await api.get<MovementEmployeeInput>(`/employees/${encodeURIComponent(employeeId)}`);
+  return {
+    contractType: employee.contract_type || "",
+    startDate: employee.contract_effective_date?.split("T")[0] || "",
+    endDate: employee.contract_end_date?.split("T")[0] || "",
+    movementId: null,
+  };
+}
+
 export class MovementDeletionError extends Error {
   readonly failedIds: string[];
 
@@ -101,7 +120,11 @@ export async function deleteMovements(ids: string[]): Promise<boolean> {
   const results = await Promise.allSettled(uniqueIds.map(async (id) => {
     if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
       try {
-        await api.delete(`/hr/movements/${encodeURIComponent(id)}`);
+        const path = `/hr/movements/${encodeURIComponent(id)}`;
+        const movement = await api.get<EmployeeMovement>(path);
+        const query = movement.updated_at ? `?expected_updated_at=${encodeURIComponent(movement.updated_at)}` : "";
+        await api.delete(`${path}${query}`);
+        window.dispatchEvent(new CustomEvent("employee-movement-created", { detail: { employee_id: movement.employee_id } }));
       } catch (error) {
         // A 404 means an earlier request already removed this soft-deleted row.
         if (!(error instanceof ApiClientError) || error.statusCode !== 404) throw error;
@@ -111,7 +134,6 @@ export async function deleteMovements(ids: string[]): Promise<boolean> {
     }
     deleteLocalMovement(id);
   }));
-  window.dispatchEvent(new CustomEvent("employee-movement-created"));
   const failures = results.filter((result): result is PromiseRejectedResult => result.status === "rejected");
   if (failures.length) {
     throw new MovementDeletionError(
@@ -126,64 +148,34 @@ interface CreateMovementParams {
   form: MovementFormData;
   employee: MovementEmployeeInput;
   currentUser?: { id?: string; email?: string; displayName?: string } | null;
+  applyToEmployee?: boolean;
 }
 
 export async function recordEmployeeMovement({
-  form, employee, currentUser,
+  form, employee, applyToEmployee = true,
 }: CreateMovementParams): Promise<EmployeeMovement> {
   let documentUrl: string | null = null;
   let documentName: string | null = null;
 
   if (form.document_file) {
-    try {
-      const s3Item = await uploadFileToS3(form.document_file, `employees/${employee.id}/movements`);
-      documentUrl = s3Item.url;
-      documentName = form.document_file.name;
-    } catch {
-      documentName = form.document_file.name;
-      documentUrl = URL.createObjectURL(form.document_file);
-    }
+    const s3Item = await uploadFileToS3(form.document_file, `employees/${employee.id}/movements`);
+    documentUrl = s3Item.url;
+    documentName = form.document_file.name;
   }
 
   const { title, prev, next, employeeUpdates } = buildMovementChanges(form, employee);
-  await updateEmployeeOnMovement(employee.id, employeeUpdates);
-
-  const actorName = currentUser?.displayName || currentUser?.email || "HR Admin";
-  const tempMovement: EmployeeMovement = {
-    id: "",
+  return persistMovementRecord({
     employee_id: employee.id,
     movement_type: form.movement_type,
     title,
-    effective_date: form.effective_date || new Date().toISOString().split("T")[0],
+    effective_date: form.effective_date,
     previous_values: prev,
     new_values: next,
-    remarks: form.remarks || "",
+    remarks: form.remarks,
     document_url: documentUrl,
     document_name: documentName,
-    branch_id: form.target_branch_id || employee.branch_id || null,
-    created_by: currentUser?.id || null,
-    created_by_name: actorName,
-    created_at: new Date().toISOString(),
-    employees: {
-      id: employee.id,
-      first_name: employee.first_name,
-      last_name: employee.last_name,
-      role: employeeUpdates.role || employee.role,
-      department: employeeUpdates.department || employee.department,
-      avatar_url: employee.avatar_url,
-      branch_id: employeeUpdates.branch_id || employee.branch_id,
-      branches: employee.branches,
-      work_locations: employee.work_locations,
-    },
-  };
-
-  const dbId = await persistMovementRecord(tempMovement);
-  const newMovement: EmployeeMovement = {
-    ...tempMovement,
-    id: dbId || `mov-${Date.now()}`,
-  };
-
-  window.dispatchEvent(new CustomEvent("employee-movement-created", { detail: newMovement }));
-  return newMovement;
+    branch_id: form.target_branch_id !== undefined ? form.target_branch_id : employee.branch_id,
+    employee_changes: applyToEmployee ? employeeUpdates : {},
+  });
 }
 

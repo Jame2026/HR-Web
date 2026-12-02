@@ -78,8 +78,8 @@ export class BiometricMonitor extends BiometricProtocol {
   }
 
   /**
-   * Offline Watchdog: Checks communication health of all active biometric terminals
-   */
+  * Offline Watchdog: Checks communication health of all active biometric terminals
+  */
   async checkBiometricDeviceHealth(): Promise<void> {
     try {
       const enabledSetting = await this.biometricRepo.getSystemSetting('biometric_offline_alert_enabled');
@@ -98,39 +98,19 @@ export class BiometricMonitor extends BiometricProtocol {
 
       const now = Date.now();
 
-      for (const dev of devices) {
-        if (dev.status === 'inactive') continue;
-        if (dev.alerted_offline) continue;
-        if (!dev.last_sync_at) continue;
+      const offlineDevices = devices
+        .filter((dev) => dev.status !== 'inactive' && !dev.alerted_offline && dev.last_sync_at)
+        .map((dev) => ({
+          dev,
+          elapsedMinutes: Math.floor((now - new Date(dev.last_sync_at!).getTime()) / 60000),
+        }))
+        .filter(({ elapsedMinutes }) => elapsedMinutes >= thresholdMinutes);
 
-        const lastSyncTime = new Date(dev.last_sync_at).getTime();
-        const elapsedMinutes = Math.floor((now - lastSyncTime) / 60000);
+      if (offlineDevices.length === 0) return;
 
-        if (elapsedMinutes >= thresholdMinutes) {
+      const results = await Promise.allSettled(
+        offlineDevices.map(async ({ dev, elapsedMinutes }) => {
           logger.warn(`[ZKTeco Watchdog] Device ${dev.device_name} is OFFLINE for ${elapsedMinutes}m. Dispatching alert...`);
-
-          const branchName = dev.branches?.name || 'Branch Office';
-          const lastSeenFormatted = new Intl.DateTimeFormat('en-US', {
-            timeZone: 'Asia/Phnom_Penh',
-            month: 'short',
-            day: 'numeric',
-            hour: '2-digit',
-            minute: '2-digit',
-            hour12: true,
-          }).format(new Date(dev.last_sync_at));
-
-          const alertMsg = [
-            '⚠️ <b>Biometric Device Offline Alert</b>',
-            '',
-            `📍 <b>Location / Branch:</b> ${branchName}`,
-            `📟 <b>Device:</b> ${dev.device_name} (<code>${dev.device_serial || 'N/A'}</code>)`,
-            `🕒 <b>Last Heartbeat:</b> ${lastSeenFormatted} (<b>${elapsedMinutes} mins ago</b>)`,
-            '',
-            '🔴 <b>Action Required:</b>',
-            '• Check power to the ZKTeco terminal and router.',
-            '• Verify 4G SIM mobile credit/data connectivity.',
-            '• Ensure Ethernet cable is connected tightly.',
-          ].join('\n');
 
           await this.biometricRepo.updateDevice(dev.id, {
             status: 'offline',
@@ -138,12 +118,49 @@ export class BiometricMonitor extends BiometricProtocol {
             last_offline_alert_at: new Date(),
           });
 
-          await this.sendDeviceTelegramNotification(alertMsg);
+          await this.sendDeviceTelegramNotification(this.buildOfflineAlertMessage(dev, elapsedMinutes));
+        }),
+      );
+
+      results.forEach((result, i) => {
+        if (result.status === 'rejected') {
+          const reason: any = result.reason;
+          logger.error(
+            `[ZKTeco Watchdog] Failed to process offline device ${offlineDevices[i].dev.device_name}:`,
+            reason?.message || reason,
+          );
         }
-      }
+      });
     } catch (err: any) {
       logger.error('[ZKTeco Watchdog] Error checking device health:', err?.message || err);
     }
   }
 
+  /**
+   * Builds the Telegram offline alert message for a device
+   */
+  private buildOfflineAlertMessage(dev: any, elapsedMinutes: number): string {
+    const branchName = dev.branches?.name || 'Branch Office';
+    const lastSeenFormatted = new Intl.DateTimeFormat('en-US', {
+      timeZone: 'Asia/Phnom_Penh',
+      month: 'short',
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: true,
+    }).format(new Date(dev.last_sync_at));
+
+    return [
+      '⚠️ <b>Biometric Device Offline Alert</b>',
+      '',
+      `📍 <b>Location / Branch:</b> ${branchName}`,
+      `📟 <b>Device:</b> ${dev.device_name} (<code>${dev.device_serial || 'N/A'}</code>)`,
+      `🕒 <b>Last Heartbeat:</b> ${lastSeenFormatted} (<b>${elapsedMinutes} mins ago</b>)`,
+      '',
+      '🔴 <b>Action Required:</b>',
+      '• Check power to the ZKTeco terminal and router.',
+      '• Verify 4G SIM mobile credit/data connectivity.',
+      '• Ensure Ethernet cable is connected tightly.',
+    ].join('\n');
+  }
 }

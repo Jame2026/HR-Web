@@ -1,6 +1,7 @@
 import type { Request } from 'express';
 import { prisma } from '../../../config/database.js';
-import { NotFoundError } from '../../../utils/http-error.js';
+import { ConflictError, NotFoundError } from '../../../utils/http-error.js';
+import { leaveRepository } from '../repositories/leave.repository.js';
 
 export type LeaveMutationRow = { id: string; employee_id: string; status: string; reason: string | null; branchId: string | null };
 
@@ -26,12 +27,26 @@ export class LeaveRequestMutationService {
     employeeId: string; leaveType: string; startDate: string; endDate: string; days: number; reason: string; status: string;
     period?: { period: string; start_minute?: number | null; end_minute?: number | null };
   }) {
-    return prisma.leave_requests.create({ data: {
-      employee_id: employeeId, leave_type: leaveType,
-      start_date: new Date(`${startDate}T00:00:00.000Z`), end_date: new Date(`${endDate}T00:00:00.000Z`),
-      days: period ? days : Math.max(1, Math.round(days)), reason, status,
-      ...period,
-    } as any });
+    const start = new Date(`${startDate}T00:00:00.000Z`);
+    const end = new Date(`${endDate}T00:00:00.000Z`);
+    return prisma.$transaction(async (tx) => {
+      // Serialize per employee so two simultaneous submissions cannot both pass
+      // the overlap check and create duplicate leave.
+      await tx.$queryRaw`SELECT id FROM public.employees WHERE id = ${employeeId}::uuid FOR UPDATE`;
+      const overlaps = await leaveRepository.findOverlapping(employeeId, start, end, tx);
+      if (overlaps.length > 0) {
+        const conflict = overlaps[0];
+        throw new ConflictError(
+          `This employee already has a pending or approved leave from ${conflict.start_date.toISOString().slice(0, 10)} to ${conflict.end_date.toISOString().slice(0, 10)}`,
+        );
+      }
+      return tx.leave_requests.create({ data: {
+        employee_id: employeeId, leave_type: leaveType,
+        start_date: start, end_date: end,
+        days: period ? days : Math.max(1, Math.round(days)), reason, status,
+        ...period,
+      } as any });
+    });
   }
   bulkDelete(ids: string[], deletedBy: string) {
     return prisma.leave_requests.updateMany({ where: { id: { in: ids }, deleted_at: null }, data: { deleted_at: new Date(), deleted_by: deletedBy } });

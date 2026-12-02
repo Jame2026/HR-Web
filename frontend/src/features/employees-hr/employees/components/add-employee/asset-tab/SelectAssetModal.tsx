@@ -130,7 +130,7 @@ export const SelectAssetModal = memo(function SelectAssetModal({
                     <i className="ri-arrow-up-down-line text-muted-foreground text-[10px]" />
                   </div>
                 </th>
-                <th className="py-2 px-3">{$ui("Name")}</th>
+                <th className="py-2 px-3">{$ui("Asset Model")}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border bg-white">

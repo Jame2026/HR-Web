@@ -1,62 +1,28 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
-
 interface AssetCategoryHeaderActionsProps {
-  showCategoryDropdown: boolean;
-  setShowCategoryDropdown: (val: boolean) => void;
-  onOpenCreateCategory: () => void;
-  onOpenRegisterAsset: () => void;
+    canManage?: boolean;
+    onOpenCreateCategory: () => void;
 }
 
 export const AssetCategoryHeaderActions = memo(function AssetCategoryHeaderActions({
-  showCategoryDropdown,
-  setShowCategoryDropdown,
-  onOpenCreateCategory,
-  onOpenRegisterAsset,
+    canManage = false,
+    onOpenCreateCategory,
 }: AssetCategoryHeaderActionsProps) {
-  const $ui = useAppUiText();
-  return (
-    <div className="flex items-center justify-between pt-1">
-      <h2 className="text-xl font-normal text-foreground tracking-tight">{$ui("Asset Category")}</h2>
-
-      <div className="relative">
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            setShowCategoryDropdown(!showCategoryDropdown);
-          }}
-          className="px-3.5 py-1.5 rounded-sm bg-primary hover:bg-[#1E2E5D] text-primary-foreground text-xs font-medium flex items-center gap-2 transition-all cursor-pointer shadow-2xs"
-        >
-          <span>{$ui("Category")}</span>
-          <i className="ri-arrow-down-s-line text-xs" />
-        </button>
-
-        {/* Dropdown Menu */}
-        {showCategoryDropdown && (
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="absolute right-0 top-9 w-48 rounded-md bg-white border border-border shadow-xl py-1.5 z-40 animate-in fade-in zoom-in-95 duration-100 text-xs"
-          >
-            <button
-              type="button"
-              onClick={onOpenCreateCategory}
-              className="w-full text-left px-4 py-2 text-xs font-medium text-foreground hover:bg-accent flex items-center gap-2 cursor-pointer"
-            >
-              <i className="ri-add-circle-line text-base text-muted-foreground" />
-              <span>{$ui("Create Category")}</span>
-            </button>
-            <button
-              type="button"
-              onClick={onOpenRegisterAsset}
-              className="w-full text-left px-4 py-2 text-xs font-medium text-foreground hover:bg-accent flex items-center gap-2 cursor-pointer"
-            >
-              <i className="ri-box-3-line text-base text-muted-foreground" />
-              <span>{$ui("Register Asset")}</span>
-            </button>
-          </div>
-        )}
-      </div>
-    </div>
-  );
+    const $ui = useAppUiText();
+    return (
+        <div className="flex items-center justify-between pt-1">
+            <h2 className="text-base font-medium text-foreground tracking-tight">{$ui("Asset Category")}</h2>
+            {canManage && (
+                <button
+                    type="button"
+                    onClick={onOpenCreateCategory}
+                    className="asset-action inline-flex items-center gap-2 rounded-sm bg-primary px-3.5 py-1.5 text-xs font-medium text-primary-foreground hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                    <i className="ri-add-circle-line" aria-hidden="true" />
+                    {$ui("Create Category")}
+                </button>
+            )}
+        </div>
+    );
 });

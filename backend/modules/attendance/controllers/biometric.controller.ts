@@ -3,9 +3,26 @@ import { BaseController } from '../../../controllers/base.controller.js';
 import { BiometricService, biometricService } from '../integrations/biometric/biometric.service.js';
 import { logger } from '../../../config/logger.js';
 
+type PunchRecord = Parameters<BiometricService['processPunchRecord']>[0];
+
 export class BiometricController extends BaseController {
   constructor(private readonly service: BiometricService = biometricService) {
     super();
+  }
+
+  /**
+   * Processes punches one by one, in the order the device sent them.
+   * A failing punch is logged and skipped so it doesn't drop the rest of the batch.
+   */
+  private async processPunchesInBackground(punches: PunchRecord[]): Promise<void> {
+    for (const punch of punches) {
+      try {
+        // Sequential on purpose: punch order matters for check-in/check-out logic
+        await this.service.processPunchRecord(punch); // NOSONAR
+      } catch (err) {
+        logger.error('[ZKTeco ADMS] Failed to process punch record:', err);
+      }
+    }
   }
 
   /**
@@ -42,14 +59,8 @@ export class BiometricController extends BaseController {
           res.setHeader('Content-Type', 'text/plain');
           res.status(200).send(`OK: ${punches.length}\r\n`);
 
-          // Process punches asynchronously in background
-          (async () => {
-            for (const punch of punches) {
-              await this.service.processPunchRecord(punch);
-            }
-          })().catch((err) => {
-            logger.error('[ZKTeco ADMS] Background punch processing error:', err);
-          });
+          // Process punches asynchronously in background (fire-and-forget, errors handled inside)
+          void this.processPunchesInBackground(punches);
           return;
         }
 

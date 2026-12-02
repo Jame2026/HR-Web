@@ -20,6 +20,18 @@ interface LeaveRequestsTabContentProps {
   departmentFilter: string;
   setDepartmentFilter: (dept: string) => void;
   departments: string[];
+  buFilter: string;
+  setBuFilter: (value: string) => void;
+  siteFilter: string;
+  setSiteFilter: (value: string) => void;
+  divisionFilter: string;
+  setDivisionFilter: (value: string) => void;
+  positionFilter: string;
+  setPositionFilter: (value: string) => void;
+  buOptions: string[];
+  siteOptions: string[];
+  divisions: string[];
+  positions: string[];
   pageSize: number;
   setPageSize: (size: number) => void;
   page: number;
@@ -59,7 +71,10 @@ interface LeaveRequestsTabContentProps {
 export const LeaveRequestsTabContent = memo(function LeaveRequestsTabContent(props: LeaveRequestsTabContentProps) {
   const {
     searchQuery, setSearchQuery, statusFilter, setStatusFilter, leaveTypeFilter, setLeaveTypeFilter,
-    departmentFilter, setDepartmentFilter, departments, pageSize, setPageSize, page: _p, setPage,
+    departmentFilter, setDepartmentFilter, departments,
+    buFilter, setBuFilter, siteFilter, setSiteFilter, divisionFilter, setDivisionFilter,
+    positionFilter, setPositionFilter, buOptions, siteOptions, divisions, positions,
+    pageSize, setPageSize, page: _p, setPage,
     pagedRows, totalRows, pageStart, pageEnd, safePage, totalPages, canApproveLeave,
     myEmployeeId, myDepartment, actorRole, isSuperAdmin, isBranchAdmin,
     hasRoleApprovalAccess, hasManagerEndorseAccess, hasBuAdminEndorseAccess,
@@ -127,8 +142,18 @@ export const LeaveRequestsTabContent = memo(function LeaveRequestsTabContent(pro
         departmentFilter={departmentFilter}
         setDepartmentFilter={setDepartmentFilter}
         departments={departments}
-        pageSize={pageSize}
-        setPageSize={setPageSize}
+        buFilter={buFilter}
+        setBuFilter={setBuFilter}
+        siteFilter={siteFilter}
+        setSiteFilter={setSiteFilter}
+        divisionFilter={divisionFilter}
+        setDivisionFilter={setDivisionFilter}
+        positionFilter={positionFilter}
+        setPositionFilter={setPositionFilter}
+        buOptions={buOptions}
+        siteOptions={siteOptions}
+        divisions={divisions}
+        positions={positions}
         setPage={setPage}
         filteredRequests={filteredRequests}
         selectedRequests={selectedRequests}
@@ -143,7 +168,7 @@ export const LeaveRequestsTabContent = memo(function LeaveRequestsTabContent(pro
         onClear={handleClearSelection}
       />
 
-      <div className="bg-transparent lg:bg-white rounded-3xl lg:border lg:border-border lg:shadow-2xs">
+      <div className="bg-transparent lg:overflow-hidden lg:rounded-xl lg:border lg:border-border lg:bg-card lg:shadow-sm">
         {totalRows === 0 ? (
           <LeaveEmptyState activeScope={activeScope} onRequestLeave={onRequestLeave} />
         ) : (

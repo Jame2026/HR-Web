@@ -33,8 +33,10 @@ export function createStorageId(): string {
   return Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
-async function getUploadUrl(key: string, contentType: string): Promise<{ uploadUrl: string; publicUrl: string }> {
-  return api.post<{ uploadUrl: string; publicUrl: string }>("/storage/upload-url", { key, contentType });
+async function getUploadUrl(key: string, contentType: string) {
+  return api.post<{ uploadUrl: string; publicUrl: string; key: string; headers?: Record<string, string> }>(
+    "/storage/upload-url", { key, contentType }
+  );
 }
 
 export async function deleteS3File(key: string): Promise<void> {
@@ -63,7 +65,8 @@ export function getS3KeyFromUrl(url: string): string | null {
 export async function uploadFileToS3(
   file: File,
   folder: string,
-  onProgress?: (pct: number) => void
+  onProgress?: (pct: number) => void,
+  options?: { objectBaseName?: string },
 ): Promise<S3FileItem> {
   const isImage = file.type.startsWith("image/");
   let uploadFile: File = file;
@@ -77,17 +80,26 @@ export async function uploadFileToS3(
   }
 
   const cleanName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_").replace(/\.{2,}/g, "_");
-  const storedName = uploadFile !== file ? `${cleanName.replace(/\.[^.]*$/, "")}.jpg` : cleanName;
+  const extension = cleanName.match(/\.[a-zA-Z0-9]+$/)?.[0] || "";
+  const baseName = options?.objectBaseName?.trim().toLowerCase()
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "")
+    .slice(0, 100);
+  const storedName = baseName
+    ? `${baseName}${uploadFile !== file ? ".jpg" : extension}`
+    : uploadFile !== file ? `${cleanName.replace(/\.[^.]*$/, "")}.jpg` : cleanName;
   const key = `${getStorageFolder(uploadFile, folder)}/${createStorageId()}_${storedName}`;
 
   onProgress?.(15);
-  const { uploadUrl, publicUrl } = await getUploadUrl(key, uploadFile.type || "application/octet-stream");
+  const { uploadUrl, publicUrl, key: storedKey, headers } = await getUploadUrl(key, uploadFile.type || "application/octet-stream");
   onProgress?.(45);
 
   const res = await fetch(uploadUrl, {
     method: "PUT",
     body: uploadFile,
-    headers: { "Content-Type": uploadFile.type || "application/octet-stream", "If-None-Match": "*" },
+    headers: { "Content-Type": uploadFile.type || "application/octet-stream", "If-None-Match": "*", ...headers },
   });
   if (!res.ok) throw new Error("Failed to upload file to AWS S3");
 
@@ -97,7 +109,7 @@ export async function uploadFileToS3(
     name: file.name,
     size: file.size,
     type: uploadFile.type || "application/octet-stream",
-    key,
+    key: storedKey,
   };
 }
 
@@ -143,13 +155,13 @@ export async function uploadMediaToS3(
   const key = `${getStorageFolder(uploadFile, folder)}/${createStorageId()}.${isImage ? "jpg" : ext}`;
 
   onProgress?.(10);
-  const { uploadUrl, publicUrl } = await getUploadUrl(key, uploadFile.type || "application/octet-stream");
+  const { uploadUrl, publicUrl, headers } = await getUploadUrl(key, uploadFile.type || "application/octet-stream");
   onProgress?.(40);
 
   const res = await fetch(uploadUrl, {
     method: "PUT",
     body: uploadFile,
-    headers: { "Content-Type": uploadFile.type || "application/octet-stream", "If-None-Match": "*" },
+    headers: { "Content-Type": uploadFile.type || "application/octet-stream", "If-None-Match": "*", ...headers },
   });
   if (!res.ok) throw new Error("Failed to upload file to S3");
 

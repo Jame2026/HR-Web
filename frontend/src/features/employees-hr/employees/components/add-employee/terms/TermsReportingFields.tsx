@@ -3,7 +3,7 @@ import { memo, useMemo } from "react";
 import type { EmployeeFormState } from "../../../types";
 import type { ModalManagerEmployee } from "../types";
 import { SearchableSelect } from "@/components/SearchableSelect";
-import { formatKhmerFullName } from "@/shared/lib/employeeName";
+import { formatKhmerFullName, formatEmployeeDesignation } from "@/shared/lib/employeeName";
 
 interface TermsReportingFieldsProps {
   form: EmployeeFormState;
@@ -45,7 +45,7 @@ export const TermsReportingFields = memo(function TermsReportingFields({
       list.push({
         value: name,
         label: name,
-        sublabel: m.realRole || m.department || "Manager",
+        sublabel: formatEmployeeDesignation(m) || m.realRole || m.department || "Manager",
         badge: "Manager",
       });
     });
@@ -54,7 +54,7 @@ export const TermsReportingFields = memo(function TermsReportingFields({
       list.push({
         value: name,
         label: name,
-        sublabel: c.realRole || "Executive",
+        sublabel: formatEmployeeDesignation(c) || c.realRole || "Executive",
         badge: "Executive",
       });
     });

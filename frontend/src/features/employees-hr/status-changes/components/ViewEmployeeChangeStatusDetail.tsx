@@ -2,12 +2,16 @@ import { getUiLocale } from "@/i18n/locale";
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React, { useState, useEffect } from "react";
 import type { EmployeeMovement } from "../types";
-import { formatKhmerFullName } from "@/shared/lib/employeeName";
+import { formatKhmerFullName, formatEmployeePosition } from "@/shared/lib/employeeName";
 import { DetailEmployeeInfo } from "./detail/DetailEmployeeInfo";
 import { DetailContractAndRateItems } from "./detail/DetailContractAndRateItems";
 import { EmployeeMovementCard } from "@/features/employees-hr/employees/components/overview/movements/EmployeeMovementCard";
 import { fetchMovementsByEmployeeId } from "../services/movementService";
-import { DEFAULT_PAYROLL_RATE_ITEMS } from "@/features/employees-hr/employees/constants";
+import { calculateContractEndDate, getContractPeriodMonths } from "@/features/employees-hr/employees/utils/contractDateUtils";
+import { displaySupervisorName, movementDisplayValues } from "@/features/employees-hr/employees/components/overview/movements/movementDisplayUtils";
+import { useMergedRateItems } from "@/features/employees-hr/employees/settings/useMergedRateItems";
+import { Button } from "@/shared/components/ui/button";
+import { AppIcon } from "@/shared/components/ui/app-icon";
 
 interface ViewEmployeeChangeStatusDetailProps {
   movement: EmployeeMovement;
@@ -37,7 +41,7 @@ const resolveSalaryNum = (...candidates: any[]): string => {
       }
     }
   }
-  return "100.00";
+  return "-";
 };
 
 export const ViewEmployeeChangeStatusDetail: React.FC<ViewEmployeeChangeStatusDetailProps> = ({
@@ -72,81 +76,77 @@ export const ViewEmployeeChangeStatusDetail: React.FC<ViewEmployeeChangeStatusDe
   const activeMovement = allMovements.find((m) => m.id === selectedRecordId) || movement;
   const emp = activeMovement.employees || movement.employees;
   const fullName = formatKhmerFullName(emp);
+  // Every change record renders its own saved snapshot, never today's employee row.
+  const values = movementDisplayValues(activeMovement, emp);
 
-  const employeeCode = (emp as any)?.employee_code || (emp as any)?.candidate_code || (emp as any)?.id?.slice(0, 8) || movement.employee_id?.slice(0, 8) || "117";
-  const designation = activeMovement.new_values?.position || activeMovement.new_values?.role || (emp as any)?.position || emp?.role || "Staff";
-  const department = (activeMovement.new_values?.department || emp?.department || "—").toUpperCase();
-  const supervisorName = activeMovement.new_values?.supervisor || (emp as any)?.line_manager || (emp as any)?.supervisor || (emp as any)?.reports_to || "—";
-  const employmentType = (activeMovement.new_values?.employment_type || (emp as any)?.employment_type || "FULL-TIME").toUpperCase();
-  const contractType = activeMovement.new_values?.contract_type || (emp as any)?.contract_type || "2-YEAR FDC";
-  const siteName = activeMovement.new_values?.site || (emp as any)?.work_locations?.name || (emp as any)?.site || "—";
+  const employeeCode = (emp as any)?.employee_code || (emp as any)?.candidate_code || (emp as any)?.id?.slice(0, 8) || movement.employee_id?.slice(0, 8) || "-";
+  // Position plus the level recorded on this change status (snapshot only, never today's row).
+  const designation = formatEmployeePosition(values.position || values.role, values.employee_level) || "-";
+  const department = (values.department || "-").toUpperCase();
+  const supervisorName = displaySupervisorName(values.supervisor || values.line_manager || values.target_reports_to);
+  const employmentType = (values.employment_type || "-").toUpperCase();
+  const contractType = values.contract_type || "-";
+  const siteName = values.site || "-";
   const joiningDate = formatDate((emp as any)?.join_date || (emp as any)?.start_date || activeMovement.effective_date);
 
   const salary = resolveSalaryNum(
-    activeMovement.new_values?.salary,
-    activeMovement.new_values?.new_salary,
-    activeMovement.new_values?.rate,
-    (emp as any)?.contract_rate,
-    (emp as any)?.basic_salary
+    values.salary,
+    values.new_salary,
+    values.rate,
+    values.contract_rate,
+    values.basic_salary
   );
 
-  const contractStart = formatDate((emp as any)?.contract_start_date || (emp as any)?.start_date || activeMovement.effective_date);
-  let contractEnd = (emp as any)?.contract_end_date ? formatDate((emp as any)?.contract_end_date) : "";
+  const contractStart = formatDate(values.contract_effective_date || (emp as any)?.contract_start_date || (emp as any)?.start_date || activeMovement.effective_date);
+  const contractEndValue = values.contract_end_date;
+  let contractEnd = contractEndValue ? formatDate(contractEndValue) : "";
   if (!contractEnd || contractEnd === "—") {
-    if (contractType.toUpperCase().includes("2-YEAR") || contractType.toUpperCase().includes("2 YEAR")) {
-      try {
-        const s = new Date((emp as any)?.start_date || activeMovement.effective_date);
-        if (!isNaN(s.getTime())) {
-          const end = new Date(s);
-          end.setFullYear(end.getFullYear() + 2);
-          contractEnd = formatDate(end.toISOString());
-        }
-      } catch {
-        contractEnd = "Ongoing";
-      }
-    } else {
-      contractEnd = "Ongoing";
-    }
+    const computedEnd = calculateContractEndDate(
+      values.contract_effective_date || (emp as any)?.start_date || activeMovement.effective_date,
+      getContractPeriodMonths(contractType)
+    );
+    contractEnd = computedEnd ? formatDate(computedEnd) : "Ongoing";
   }
 
-  const rateItems = (emp as any)?.rate_items && (emp as any).rate_items.length > 0
-    ? (emp as any).rate_items
-    : DEFAULT_PAYROLL_RATE_ITEMS;
+  // Amounts come from the record's own snapshot; names/order/remarks from the setup page.
+  const rateItems = useMergedRateItems(Array.isArray(values.rate_items) ? values.rate_items : []);
 
   return (
     <div className="min-h-screen bg-white p-4 sm:p-6 font-sans space-y-6">
-      <div className="flex items-center justify-between pb-2 border-b border-border">
-        <h1 className="text-xl font-normal text-foreground tracking-tight">{$ui("View Employee Change Status Detail")}</h1>
-        <button
+      <div className="flex items-center justify-between pb-3 border-b border-border">
+        <h1 className="text-xl font-normal text-foreground tracking-tight sm:text-2xl">{$ui("View Employee Change Status Detail")}</h1>
+        <Button
           type="button"
+          variant="outline"
           onClick={onBack}
-          className="px-3.5 py-1 rounded-sm bg-[#e2e8f0] hover:bg-[#cbd5e1] text-foreground text-xs font-medium flex items-center gap-1.5 cursor-pointer transition-colors shadow-2xs"
         >
-          <i className="ri-arrow-left-line text-xs" />
+          <AppIcon className="ri-arrow-left-line size-4" />
           <span>{$ui("Back")}</span>
-        </button>
+        </Button>
       </div>
 
-      <div className="bg-white border border-border p-6 sm:p-8 space-y-8 rounded-none shadow-2xs">
-        <DetailEmployeeInfo
-          emp={emp}
-          fullName={fullName}
-          employeeCode={employeeCode}
-          designation={designation}
-          department={department}
-          supervisorName={supervisorName}
-          employmentType={employmentType}
-          contractType={contractType}
-          siteName={siteName}
-          joiningDate={joiningDate}
-          salary={salary}
-          showRate={showRate}
-          onToggleRate={() => setShowRate(!showRate)}
-        />
+      <div className="space-y-6">
+        <div className="bg-white dark:bg-card rounded-2xl border border-slate-200/80 dark:border-border p-6 shadow-xs">
+          <DetailEmployeeInfo
+            emp={emp}
+            fullName={fullName}
+            employeeCode={employeeCode}
+            designation={designation}
+            department={department}
+            supervisorName={supervisorName}
+            employmentType={employmentType}
+            contractType={contractType}
+            siteName={siteName}
+            joiningDate={joiningDate}
+            salary={salary}
+            showRate={showRate}
+            onToggleRate={() => setShowRate(!showRate)}
+          />
+        </div>
 
-        <div className="space-y-4">
+        <div className="bg-white dark:bg-card rounded-2xl border border-slate-200/80 dark:border-border p-6 shadow-xs space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-border pb-2">
-            <h2 className="text-xs font-bold text-primary uppercase tracking-wider">{$ui("CHANGE STATUS INFO")}{allMovements.length > 1 && $ui("({{value0}} Records)", { value0: (allMovements.length) })}
+            <h2 className="text-sm font-bold text-[#0284c7] uppercase tracking-wider">{$ui("CHANGE STATUS INFO")}{allMovements.length > 1 && $ui("({{value0}} Records)", { value0: (allMovements.length) })}
             </h2>
 
             {allMovements.length > 1 && (

@@ -15,7 +15,10 @@ export default function BottomNav() {
   const items = [
     {
       id: "home",
-      path: can("dashboard") ? "/dashboard" : "/self-service",
+      // This dock only renders on phones, so Home opens the mobile self-service
+      // presence screen (the dashboard stays a desktop surface). Falls back to the
+      // dashboard when the self-service module is not granted.
+      path: can("self-service") ? "/self-service" : "/dashboard",
       label: "Home",
       shortLabel: "Home",
       icon: "ri-home-5-line",

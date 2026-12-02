@@ -1,9 +1,13 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
-import { memo } from "react";
+import { memo, useState } from "react";
 import type { DatePreset, WorkLocation, AttendanceRecord, EmployeeSummaryItem } from "../types";
+import { Button } from "@/shared/components/ui/button";
+import { AppIcon } from "@/shared/components/ui/app-icon";
+import { FilterToolbar, filterSelectClassName } from "@/shared/components/ui/filter-toolbar";
 import { AttendanceDateRangePicker } from "./AttendanceDateRangePicker";
-import { AttendanceFilterSelects } from "./AttendanceFilterSelects";
 import { AttendanceExportMenu } from "./AttendanceExportMenu";
+import { FilterFlyoutMenu } from "./filters/FilterFlyoutMenu";
+import { STATUS_CONFIG } from "../constants";
 
 interface AttendanceControlBarProps {
   filteredRecordsCount: number;
@@ -48,12 +52,20 @@ export const AttendanceControlBar = memo(function AttendanceControlBar({
   shifts = [],
 }: AttendanceControlBarProps) {
   const $ui = useAppUiText();
-  const isFiltered = Boolean(
-    searchQuery || (filterBranch && filterBranch !== "all") || (filterDivision && filterDivision !== "all") || (filterDepartment && filterDepartment !== "all") || (filterRole && filterRole !== "all") ||
-    (filterEmploymentType && filterEmploymentType !== "all") || Boolean(filterEmployeeLevel) ||
-    (filterStatus && filterStatus !== "all") || (filterWorkLocation && filterWorkLocation !== "all") ||
-    (filterDatePreset && filterDatePreset !== "today")
-  );
+  const [showFilters, setShowFilters] = useState(false);
+
+  const activeFilterCount = [
+    filterBranch && filterBranch !== "all",
+    filterDivision && filterDivision !== "all",
+    filterDepartment && filterDepartment !== "all",
+    filterRole && filterRole !== "all",
+    filterEmploymentType && filterEmploymentType !== "all",
+    filterEmployeeLevel,
+    filterWorkLocation && filterWorkLocation !== "all",
+    filterDatePreset && filterDatePreset !== "today",
+  ].filter(Boolean).length;
+
+  const isFiltered = Boolean(searchQuery) || activeFilterCount > 0;
 
   const handleResetFilters = () => {
     setSearchQuery(""); setFilterBranch?.(""); setFilterDivision?.("all"); setFilterDepartment("all"); setFilterRole?.("all");
@@ -65,36 +77,33 @@ export const AttendanceControlBar = memo(function AttendanceControlBar({
   };
 
   return (
-    <div className="bg-white border-b border-border pb-3 pt-1 mb-4">
-      <div className="flex flex-wrap items-center justify-between gap-2.5">
-        {/* Left: Records Count Pill */}
-        <div className="px-3.5 py-1 rounded-full bg-muted text-xs font-semibold text-primary dark:text-sky-300 flex items-center gap-2 shadow-2xs">
-          <i className="ri-calendar-check-line text-xs text-primary dark:text-sky-400" />
-          <span>{$ui("Attendance Records")}</span>
-          <span className="px-2 py-0.2 rounded-full bg-primary text-primary-foreground text-[10px] font-bold">
-            {filteredRecordsCount}
-          </span>
-        </div>
+    <section aria-label={$ui("Attendance Records")} className="mb-4 rounded-xl border border-border bg-card shadow-sm">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-4 sm:px-5">
+        <h2 className="text-sm font-semibold text-foreground">{$ui("Attendance Records")}</h2>
+        <span className="text-xs font-medium text-muted-foreground tabular-nums">
+          {$ui(filteredRecordsCount === 1 ? "{{value0}} record" : "{{value0}} records", { value0: filteredRecordsCount.toLocaleString() })}
+        </span>
+      </div>
 
-        {/* Right: Search, Date Range, Filters */}
-        <div className="flex items-center gap-2 flex-wrap">
-          <div className="flex items-center rounded-full border border-input bg-white px-3 py-1 h-8 w-56 md:w-64 focus-within:border-primary shadow-2xs">
-            <i className="ri-search-line text-muted-foreground text-xs mr-2" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder={$ui("Search name, notes")}
-              className="flex-1 text-xs text-foreground placeholder-slate-400 bg-transparent focus:outline-none"
-            />
-            {searchQuery && (
-              <button type="button" onClick={() => setSearchQuery("")} className="text-muted-foreground hover:text-foreground cursor-pointer">
-                <i className="ri-close-line text-xs" />
-              </button>
-            )}
-          </div>
-
-          {/* Export Button (Cloud Download Icon) */}
+      <FilterToolbar
+        className="border-b-0"
+        searchValue={searchQuery}
+        onSearchChange={setSearchQuery}
+        searchPlaceholder={$ui("Search name, notes")}
+        searchAriaLabel={$ui("Search name, notes")}
+        actions={<>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => setShowFilters((open) => !open)}
+            aria-expanded={showFilters}
+            aria-controls="attendance-records-filters"
+          >
+            <AppIcon className="ri-filter-3-line size-4" />
+            {$ui("Filters")}
+            {activeFilterCount > 0 && <span className="rounded bg-primary/10 px-1.5 text-primary tabular-nums">{activeFilterCount}</span>}
+          </Button>
           <AttendanceExportMenu
             activeTab="records"
             records={records}
@@ -102,6 +111,19 @@ export const AttendanceControlBar = memo(function AttendanceControlBar({
             isFourPunchMode={isFourPunchMode}
             shifts={shifts}
           />
+        </>}
+        quickFilters={<>
+          <select
+            aria-label={$ui("Status")}
+            value={filterStatus}
+            onChange={(event) => setFilterStatus(event.target.value)}
+            className={filterSelectClassName}
+          >
+            <option value="all">{$ui("All Statuses")}</option>
+            {Object.entries(STATUS_CONFIG).map(([key, status]) => (
+              <option key={key} value={key}>{$ui(status.label)}</option>
+            ))}
+          </select>
 
           <AttendanceDateRangePicker
             filterDatePreset={filterDatePreset}
@@ -115,45 +137,40 @@ export const AttendanceControlBar = memo(function AttendanceControlBar({
             todayYMD={todayYMD}
           />
 
-          <AttendanceFilterSelects
-            divisions={divisions}
-            filterDivision={filterDivision}
-            setFilterDivision={setFilterDivision}
-            departments={departments}
-            filterDepartment={filterDepartment}
-            setFilterDepartment={setFilterDepartment}
-            roles={roles}
-            filterRole={filterRole}
-            setFilterRole={setFilterRole}
-            employmentTypes={employmentTypes}
-            filterEmploymentType={filterEmploymentType}
-            setFilterEmploymentType={setFilterEmploymentType}
-            employeeLevels={employeeLevels}
-            filterEmployeeLevel={filterEmployeeLevel}
-            setFilterEmployeeLevel={setFilterEmployeeLevel}
-            workLocations={workLocations}
+          {isFiltered && (
+            <Button type="button" variant="ghost" size="sm" onClick={handleResetFilters} className="text-muted-foreground">
+              {$ui("Clear Filters")}
+            </Button>
+          )}
+        </>}
+        advancedOpen={showFilters}
+        advancedId="attendance-records-filters"
+        advancedFilters={
+          <FilterFlyoutMenu
             branches={branches}
+            workLocations={workLocations}
+            divisions={divisions}
+            depts={departments}
+            positions={roles}
+            employeeTypes={employmentTypes}
+            employeeLevels={employeeLevels}
             filterBranch={filterBranch}
             setFilterBranch={setFilterBranch}
             filterWorkLocation={filterWorkLocation}
             setFilterWorkLocation={setFilterWorkLocation}
-            filterStatus={filterStatus}
-            setFilterStatus={setFilterStatus}
+            filterDivision={filterDivision}
+            setFilterDivision={setFilterDivision}
+            filterDepartment={filterDepartment}
+            setFilterDepartment={setFilterDepartment}
+            filterRole={filterRole}
+            setFilterRole={setFilterRole}
+            filterEmploymentType={filterEmploymentType}
+            setFilterEmploymentType={setFilterEmploymentType}
+            filterEmployeeLevel={filterEmployeeLevel}
+            setFilterEmployeeLevel={setFilterEmployeeLevel}
           />
-
-          {isFiltered && (
-            <button
-              type="button"
-              onClick={handleResetFilters}
-              className="px-2.5 py-1 rounded-full border border-input bg-white hover:bg-accent text-muted-foreground hover:text-foreground text-xs font-medium transition-colors cursor-pointer flex items-center gap-1"
-              title={$ui("Reset Filters")}
-            >
-              <i className="ri-refresh-line text-xs" />
-              <span>{$ui("Reset")}</span>
-            </button>
-          )}
-        </div>
-      </div>
-    </div>
+        }
+      />
+    </section>
   );
 });

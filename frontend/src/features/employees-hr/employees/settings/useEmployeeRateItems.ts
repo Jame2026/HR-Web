@@ -4,9 +4,9 @@ import { api } from "@/shared/lib/apiClient";
 import { toast } from "@/components/Toast";
 import type { EmployeeRateItemSetting } from "./types";
 
-export function useEmployeeRateItems() {
+export function useEmployeeRateItems(enabled = true, { silent = false }: { silent?: boolean } = {}) {
   const [rateItems, setRateItems] = useState<EmployeeRateItemSetting[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(enabled);
   const [saving, setSaving] = useState(false);
 
   const loadRateItems = useCallback(async () => {
@@ -16,15 +16,20 @@ export function useEmployeeRateItems() {
       setRateItems(data);
     } catch (err: any) {
       console.error("Failed to load rate items:", err);
-      toast(appUiText("Error"), appUiText("Could not load rate items"), "error");
+      // Read-only surfaces fall back to saved values instead of interrupting with a toast.
+      if (!silent) toast(appUiText("Error"), appUiText("Could not load rate items"), "error");
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [silent]);
 
   useEffect(() => {
-    loadRateItems();
-  }, [loadRateItems]);
+    if (enabled) {
+      loadRateItems();
+    } else {
+      setLoading(false);
+    }
+  }, [enabled, loadRateItems]);
 
   const saveRateItem = useCallback(
     async (item: Partial<EmployeeRateItemSetting> & { name: string }): Promise<boolean> => {

@@ -1,3 +1,4 @@
+import { confirmAction } from '@/shared/components/ui/confirmation';
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { uiText as appUiText } from "@/i18n/ui-text";
 import { memo } from "react";
@@ -103,7 +104,7 @@ export const OnboardingDocumentItem = memo(function OnboardingDocumentItem({
   };
 
   const handleDelete = async () => {
-    if (!confirm(appUiText("Delete checklist item \"{{value0}}\"?", { value0: (doc.document_name) }))) return;
+    if (!await confirmAction(appUiText("Delete checklist item \"{{value0}}\"?", { value0: (doc.document_name) }))) return;
     const { error } = await recordTable("onboarding_documents")
       .update({ deleted_at: new Date().toISOString() })
       .eq("id", doc.id);

@@ -115,7 +115,7 @@ export const MovementsDateRangeFilter = memo(function MovementsDateRangeFilter({
               <input
                 type="tel"
                 inputMode="numeric"
-                pattern="[0-9/]*"
+                pattern="[0-9\/]*"
                 value={formatDisplayDate(startDate)}
                 onChange={(e) => setStartDate(e.target.value)}
                 placeholder={currentDatePlaceholder}
@@ -127,7 +127,7 @@ export const MovementsDateRangeFilter = memo(function MovementsDateRangeFilter({
               <input
                 type="tel"
                 inputMode="numeric"
-                pattern="[0-9/]*"
+                pattern="[0-9\/]*"
                 value={formatDisplayDate(endDate)}
                 onChange={(e) => setEndDate(e.target.value)}
                 placeholder={currentDatePlaceholder}

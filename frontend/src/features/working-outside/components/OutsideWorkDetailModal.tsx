@@ -46,26 +46,29 @@ export function OutsideWorkDetailModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5 overflow-y-auto animate-in fade-in-50"
+      className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-2 sm:p-5 animate-in fade-in-50"
       onClick={onClose}
     >
       <div
-        className="bg-white rounded-2xl shadow-2xl border border-border max-w-3xl w-full my-auto overflow-hidden text-xs flex flex-col max-h-[90vh]"
+        role="dialog"
+        aria-modal="true"
+        aria-label={$ui("Working Outside Detail")}
+        className="bg-white rounded-2xl shadow-2xl border border-border max-w-3xl w-full min-w-0 overflow-hidden text-xs flex flex-col max-h-[calc(100dvh-1rem)] sm:max-h-[calc(100dvh-2.5rem)]"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Header */}
-        <div className="px-5 py-3.5 border-b border-border flex items-center justify-between bg-muted">
-          <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-xl bg-sky-100 dark:bg-sky-950/60 text-sky-600 dark:text-sky-400 flex items-center justify-center font-bold text-sm">
+        {/* Header — stays fixed while only the body scrolls */}
+        <div className="px-3 sm:px-5 py-3.5 border-b border-border flex flex-wrap items-center justify-between gap-3 bg-muted shrink-0">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-8 h-8 shrink-0 rounded-xl bg-sky-100 dark:bg-sky-950/60 text-sky-600 dark:text-sky-400 flex items-center justify-center font-bold text-sm">
               <i className="ri-map-pin-user-line" />
             </div>
-            <div>
-              <h2 className="text-sm font-bold text-foreground">{$ui("Working Outside Detail")}</h2>
-              <p className="text-[11px] text-muted-foreground">{$ui("Detailed GPS, punch log, and media evidence")}</p>
+            <div className="min-w-0">
+              <h2 className="text-sm font-bold text-foreground truncate">{$ui("Working Outside Detail")}</h2>
+              <p className="text-[11px] text-muted-foreground truncate">{$ui("Detailed GPS, punch log, and media evidence")}</p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 ml-auto">
             {isCheckedIn && onCheckOut && (
               <button
                 type="button"
@@ -88,7 +91,7 @@ export function OutsideWorkDetailModal({
             <button
               type="button"
               onClick={onClose}
-              className="w-7 h-7 rounded-lg flex items-center justify-center text-muted-foreground hover:text-foreground dark:hover:text-slate-200 hover:bg-accent transition-colors cursor-pointer"
+              className="w-7 h-7 shrink-0 rounded-lg flex items-center justify-center text-muted-foreground hover:text-foreground dark:hover:text-slate-200 hover:bg-accent transition-colors cursor-pointer"
               aria-label={$ui("Close")}
             >
               <i className="ri-close-line text-base" />
@@ -96,9 +99,9 @@ export function OutsideWorkDetailModal({
           </div>
         </div>
 
-        {/* Scrollable Body */}
-        <div className="p-5 overflow-y-auto space-y-4 flex-1">
-          <OutsideWorkEmployeeCard record={record} />
+        {/* Scrollable Body — the only part of the dialog that scrolls */}
+        <div className="flex-1 min-h-0 min-w-0 overflow-y-auto overflow-x-hidden overscroll-contain p-3 sm:p-5 space-y-4 sm:space-y-5">
+          <OutsideWorkEmployeeCard key={record.id} record={record} />
 
           <DetailOverviewCard
             dateSegments={dateSegments}

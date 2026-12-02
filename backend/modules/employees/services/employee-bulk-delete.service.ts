@@ -26,6 +26,13 @@ export class EmployeeBulkDeleteService {
       });
       if (updated.count !== ids.length) throw new ConflictError('Employees changed during deletion; refresh and try again');
 
+      // A deleted employee's Change Status history (including the Join record) goes with them, so no
+      // movement stays attached to an employee that no longer exists. Soft delete keeps the audit trail.
+      await tx.employee_movements.updateMany({
+        where: { employee_id: { in: ids }, deleted_at: null },
+        data: { deleted_at: now },
+      });
+
       const emails = [...new Set(rows.map((row) => row.email?.trim().toLowerCase()).filter((email): email is string => Boolean(email)))];
       if (emails.length) {
         await tx.user_role_assignments.updateMany({

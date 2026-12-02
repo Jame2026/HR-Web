@@ -1,3 +1,4 @@
+import { confirmAction } from '@/shared/components/ui/confirmation';
 import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useCallback } from "react";
 import { api } from "@/shared/lib/apiClient";
@@ -218,7 +219,7 @@ export function useHiringRequests({
       }
 
       const reqTitle = target?.requisition_id ? `${target.requisition_id} (${target.title || "Requisition"})` : target?.title || "this hiring requisition";
-      if (!confirm(appUiText("Are you sure you want to move {{value0}} to the recycle bin?", { value0: (reqTitle) }))) return;
+      if (!await confirmAction(appUiText("Are you sure you want to move {{value0}} to the recycle bin?", { value0: (reqTitle) }))) return;
 
       try {
         await api.delete(`/recruitment/hiring-requests/${encodeURIComponent(id)}`);

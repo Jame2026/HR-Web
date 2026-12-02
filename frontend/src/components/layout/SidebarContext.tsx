@@ -15,6 +15,12 @@ const SidebarContext = createContext<SidebarContextType>({
 
 const STORAGE_KEY = "hrsystem-sidebar-collapsed";
 
+/** Rail widths used by `.workspace-sidebar`; overlays on top of the page must match. */
+export const SIDEBAR_WIDTH = { collapsed: 72, expanded: 280 } as const;
+
+/** The sidebar is hidden below this width (see `.desktop-sidebar` breakpoints). */
+export const SIDEBAR_BREAKPOINT = 768;
+
 function getInitialCollapsed(): boolean {
   if (typeof window === "undefined") return true;
   const saved = window.localStorage.getItem(STORAGE_KEY);

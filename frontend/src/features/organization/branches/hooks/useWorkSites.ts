@@ -1,3 +1,4 @@
+import { confirmAction } from '@/shared/components/ui/confirmation';
 import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useEffect, useCallback } from "react";
 import { api } from "@/shared/lib/apiClient";
@@ -135,7 +136,7 @@ export function useWorkSites(branchId?: string) {
   };
 
   const handleDeleteSite = async (site: WorkSite) => {
-    if (!confirm(appUiText("Delete site \"{{value0}}\"?", { value0: (site.name) }))) return;
+    if (!await confirmAction(appUiText("Delete site \"{{value0}}\"?", { value0: (site.name) }))) return;
     try { await api.delete(`/reference/work-locations/${encodeURIComponent(site.id)}`); }
     catch (error) { return toast(appUiText("Error"), error instanceof Error ? error.message : appUiText("Could not delete site"), "error"); }
     toast(appUiText("Deleted"), appUiText("\"{{value0}}\" has been deleted", { value0: (site.name) }), "success");

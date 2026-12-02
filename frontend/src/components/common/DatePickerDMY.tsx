@@ -13,6 +13,13 @@ interface DatePickerDMYProps {
   max?: string;
   id?: string;
   name?: string;
+  /** When false, focusing an empty field does not template the current date. */
+  prefillTodayOnFocus?: boolean;
+  /**
+   * When true, the templated current date is also committed, so a single click selects today.
+   * The segments stay individually editable, which is faster than typing a whole date.
+   */
+  commitPrefillOnFocus?: boolean;
 }
 
 export const DatePickerDMY = memo(function DatePickerDMY({
@@ -26,6 +33,8 @@ export const DatePickerDMY = memo(function DatePickerDMY({
   max,
   id,
   name,
+  prefillTodayOnFocus = true,
+  commitPrefillOnFocus = false,
 }: Readonly<DatePickerDMYProps>) {
   const $ui = useAppUiText();
   // Convert YYYY-MM-DD -> DD/MM/YYYY for display
@@ -54,8 +63,17 @@ export const DatePickerDMY = memo(function DatePickerDMY({
   };
 
   const [text, setText] = useState(() => isoToDmy(value));
+  const textInputRef = useRef<HTMLInputElement>(null);
   const hiddenInputRef = useRef<HTMLInputElement>(null);
   const usingCurrentDateTemplateRef = useRef(false);
+
+  useEffect(() => {
+    const picker = hiddenInputRef.current;
+    if (!picker) return;
+    textInputRef.current?.setCustomValidity(
+      picker.validity.rangeUnderflow || picker.validity.rangeOverflow ? picker.validationMessage : "",
+    );
+  }, [value, min, max]);
 
   useEffect(() => {
     setText(isoToDmy(value));
@@ -78,14 +96,22 @@ export const DatePickerDMY = memo(function DatePickerDMY({
   };
 
   const handleTextFocus = (e: React.FocusEvent<HTMLInputElement>) => {
-    if (text) return;
+    if (text || !prefillTodayOnFocus) return;
 
     const input = e.currentTarget;
     const editableDate = /^\d{2}\/\d{2}\/\d{4}$/.test(placeholder)
       ? placeholder
       : getCurrentDmyDatePlaceholder();
-    usingCurrentDateTemplateRef.current = true;
     setText(editableDate);
+
+    if (commitPrefillOnFocus) {
+      // One click selects today as a real value; the user still edits it segment by segment.
+      usingCurrentDateTemplateRef.current = false;
+      const iso = dmyToIso(editableDate);
+      if (iso) onChange(iso);
+    } else {
+      usingCurrentDateTemplateRef.current = true;
+    }
 
     requestAnimationFrame(() => {
       if (document.activeElement === input) input.setSelectionRange(0, 2);
@@ -171,9 +197,10 @@ export const DatePickerDMY = memo(function DatePickerDMY({
   return (
     <div className="relative inline-flex items-center w-full">
       <input
+        ref={textInputRef}
         type="tel"
         inputMode="numeric"
-        pattern="[0-9/]*"
+        pattern="[0-9\/]*"
         id={id}
         name={name}
         required={required}

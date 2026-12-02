@@ -4,7 +4,7 @@ import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/shared/components/ui/button';
 import { AppIcon } from '@/shared/components/ui/app-icon';
-import { FilterToolbar } from '@/shared/components/ui/filter-toolbar';
+import { FilterToolbar, filterSelectClassName } from '@/shared/components/ui/filter-toolbar';
 import type { EmployeesFilterBarProps } from './filter/filterBarTypes';
 import { EmployeesExportMenu } from './EmployeesExportMenu';
 import { EmployeesAllDateFilter } from './EmployeesAllDateFilter';
@@ -39,7 +39,7 @@ export const EmployeesFilterBar = memo(function EmployeesFilterBar({
     searchAriaLabel={t('employees.search')}
     searchPlaceholder={t('employees.search')}
     actions={<>
-        <Button type="button" variant={showFilters ? 'secondary' : 'outline'} size="sm" onClick={() => setShowFilters(!showFilters)} aria-expanded={showFilters} aria-controls="employee-directory-filters">
+        <Button type="button" variant="outline" size="sm" onClick={() => setShowFilters(!showFilters)} aria-expanded={showFilters} aria-controls="employee-directory-filters">
           <AppIcon className="ri-filter-3-line size-4" />{t('employees.filters')}{filterCount > 0 && <span className="rounded bg-primary/10 px-1.5 text-primary tabular-nums">{filterCount}</span>}
         </Button>
         {onOpenImport && <Button type="button" variant="outline" size="sm" onClick={onOpenImport}><AppIcon className="ri-upload-line size-4" />{t('employees.import')}</Button>}
@@ -52,7 +52,7 @@ export const EmployeesFilterBar = memo(function EmployeesFilterBar({
         </div>
       </>}
     quickFilters={<>
-      <select aria-label={t('employees.status')} value={filterStatus} onChange={e => setFilterStatus(e.target.value)} className="h-9 max-w-full rounded-md border border-input bg-card px-3 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+      <select aria-label={t('employees.status')} value={filterStatus} onChange={e => setFilterStatus(e.target.value)} className={filterSelectClassName}>
         <option value="">{t('employees.allStatuses')}</option>
         {['active','onboarding','on_leave','suspended','inactive'].map(status => <option key={arrayUiText(status)} value={arrayUiText(status)}>{t(`employees.status.${status}`)}</option>)}
       </select>
@@ -76,7 +76,7 @@ export const EmployeesFilterBar = memo(function EmployeesFilterBar({
       <EmployeesAllDateFilter selectedOption={filterDateOption} onApplyDateFilter={setFilterDateOption} />
       <EmployeesContractTypeFilter selectedContracts={filterContractType} contractTypes={contractTypes} onApplyContractFilter={setFilterContractType} />
       <EmployeesJobStatusFilter selectedJobStatuses={filterJobStatus} jobStatuses={jobStatuses} onApplyJobStatusFilter={setFilterJobStatus} />
-      <select aria-label={t('employees.accountStatus')} value={filterAccount} onChange={e => setFilterAccount(e.target.value)} className="h-9 rounded-md border border-input bg-card px-3 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+      <select aria-label={t('employees.accountStatus')} value={filterAccount} onChange={e => setFilterAccount(e.target.value)} className={filterSelectClassName}>
         <option value="">{t('employees.allAccounts')}</option><option value="has_account">{t('employees.hasAccount')}</option><option value="invited">{t('employees.invited')}</option><option value="no_account">{t('employees.noAccount')}</option>
       </select>
     </>}

@@ -2,6 +2,7 @@ import { Request, Response, NextFunction } from 'express';
 import { Prisma } from '@prisma/client';
 import { z } from 'zod';
 import { BaseController } from '../../../controllers/base.controller.js';
+import { prisma } from '../../../config/database.js';
 import { getModuleAccess } from '../../../middleware/guards/module-access.middleware.js';
 import { leaveSettingsDataService } from '../services/leave-settings-data.service.js';
 import { ForbiddenError, ValidationError } from '../../../utils/http-error.js';
@@ -27,6 +28,14 @@ function parseId(id: string) {
   if (!/^[A-Za-z0-9_-]{1,100}$/.test(id)) throw new ValidationError('Invalid rule ID');
   return id;
 }
+async function audit(req: Request, action: string, entityType: string, entityId: string | null, description: string) {
+  try {
+    await prisma.audit_logs.create({ data: {
+      module: 'leave', action, entity_type: entityType, entity_id: entityId,
+      actor_name: req.user?.email || 'Unknown', actor_role: req.user?.role || 'Staff', description,
+    } });
+  } catch { /* Audit must never fail the mutation itself. */ }
+}
 
 export class LeaveSettingsDataController extends BaseController {
   listTypes = async (_req: Request, res: Response, next: NextFunction) => {
@@ -37,7 +46,9 @@ export class LeaveSettingsDataController extends BaseController {
       const input = leaveTypeSchema.safeParse(req.body);
       if (!input.success) throw new ValidationError('Invalid leave type', z.flattenError(input.error));
       await requireGlobalAdmin(req);
-      return this.ok(res, await leaveSettingsDataService.saveType(input.data));
+      const saved = await leaveSettingsDataService.saveType(input.data);
+      await audit(req, input.data.id ? 'updated' : 'created', 'leave_type', saved.id, `Saved leave type ${saved.name} (${saved.code})`);
+      return this.ok(res, saved);
     } catch (error) { next(error); }
   };
   listPolicies = async (_req: Request, res: Response, next: NextFunction) => {
@@ -51,13 +62,17 @@ export class LeaveSettingsDataController extends BaseController {
       const input = ruleSchema.safeParse(req.body);
       if (!input.success) throw new ValidationError('Invalid leave entitlement rule', z.flattenError(input.error));
       await requireGlobalAdmin(req);
-      return this.ok(res, await leaveSettingsDataService.saveRule({ ...input.data, target_criteria: input.data.target_criteria as Prisma.InputJsonValue }));
+      const saved = await leaveSettingsDataService.saveRule({ ...input.data, target_criteria: input.data.target_criteria as Prisma.InputJsonValue });
+      await audit(req, 'updated', 'leave_entitlement_rule', saved.id, `Saved leave entitlement rule ${saved.name} (${saved.code})`);
+      return this.ok(res, saved);
     } catch (error) { next(error); }
   };
   toggleRule = async (req: Request, res: Response, next: NextFunction) => {
     try {
       await requireGlobalAdmin(req);
-      return this.ok(res, await leaveSettingsDataService.toggleRule(parseId((req.params.id as string))));
+      const toggled = await leaveSettingsDataService.toggleRule(parseId((req.params.id as string)));
+      await audit(req, 'updated', 'leave_entitlement_rule', toggled.id, `Set leave entitlement rule ${toggled.name} to ${toggled.status}`);
+      return this.ok(res, toggled);
     } catch (error) { next(error); }
   };
   deleteRule = async (req: Request, res: Response, next: NextFunction) => {
@@ -65,6 +80,7 @@ export class LeaveSettingsDataController extends BaseController {
       await requireGlobalAdmin(req);
       const id = parseId((req.params.id as string));
       await leaveSettingsDataService.deleteRule(id);
+      await audit(req, 'deleted', 'leave_entitlement_rule', id, 'Deleted leave entitlement rule');
       return this.ok(res, { id });
     } catch (error) { next(error); }
   };

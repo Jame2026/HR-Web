@@ -1,3 +1,4 @@
+import { confirmAction } from '@/shared/components/ui/confirmation';
 import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useCallback } from "react";
 import { api } from "@/shared/lib/apiClient";
@@ -122,7 +123,7 @@ export function useFolderMutations({
         toast(appUiText("Cannot Delete"), appUiText("This folder contains subfolders. Please delete or move them first."), "error");
         return;
       }
-      if (!confirm(appUiText("Are you sure you want to delete folder \"{{value0}}\"?", { value0: (folder.label) }))) return;
+      if (!await confirmAction(appUiText("Are you sure you want to delete folder \"{{value0}}\"?", { value0: (folder.label) }))) return;
 
       try {
         await api.delete(`/document-folders/${encodeURIComponent(folder.id)}`);

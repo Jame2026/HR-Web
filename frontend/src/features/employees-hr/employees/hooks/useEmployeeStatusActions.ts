@@ -1,3 +1,4 @@
+import { confirmAction } from '@/shared/components/ui/confirmation';
 import { uiText as appUiText } from "@/i18n/ui-text";
 import { useCallback, useState } from "react";
 import { api } from "@/shared/lib/apiClient";
@@ -11,7 +12,7 @@ export function useEmployeeStatusActions({ actorName, roleName, loadEmployees }:
   const deleteEmployee = useCallback(
     async (emp: Employee) => {
       const empName = formatKhmerFullName(emp);
-      if (!confirm(appUiText("Are you sure you want to delete {{value0}}?", { value0: (empName) }))) return;
+      if (!await confirmAction(appUiText("Are you sure you want to delete {{value0}}?", { value0: (empName) }))) return;
       setDeletingId(emp.id);
       try {
         await api.post("/employees/bulk-delete", { ids: [emp.id] });
@@ -47,7 +48,7 @@ export function useEmployeeStatusActions({ actorName, roleName, loadEmployees }:
       const newStatus = isCurrentlyDisabled ? "active" : "suspended";
       const actionLabel = isCurrentlyDisabled ? "enable" : "disable";
 
-      if (!confirm(appUiText("Are you sure you want to {{value0}} {{value1}} {{value2}}?", { value0: (actionLabel), value1: (emp.last_name || ""), value2: (emp.first_name || "") }))) return;
+      if (!await confirmAction(appUiText("Are you sure you want to {{value0}} {{value1}} {{value2}}?", { value0: (actionLabel), value1: (emp.last_name || ""), value2: (emp.first_name || "") }))) return;
 
       try {
         await api.post(`/employees/${emp.id}/status`, { status: newStatus });
@@ -71,7 +72,7 @@ export function useEmployeeStatusActions({ actorName, roleName, loadEmployees }:
       const newStatus = isCurrentlyDeactivated ? "active" : "inactive";
       const actionLabel = isCurrentlyDeactivated ? "activate" : "deactivate";
 
-      if (!confirm(appUiText("Are you sure you want to {{value0}} {{value1}} {{value2}}?", { value0: (actionLabel), value1: (emp.last_name || ""), value2: (emp.first_name || "") }))) return;
+      if (!await confirmAction(appUiText("Are you sure you want to {{value0}} {{value1}} {{value2}}?", { value0: (actionLabel), value1: (emp.last_name || ""), value2: (emp.first_name || "") }))) return;
 
       try {
         await api.post(`/employees/${emp.id}/status`, { status: newStatus });

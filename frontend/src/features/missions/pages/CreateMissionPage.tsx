@@ -1,5 +1,7 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
-import React from "react";
+import React, { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { SIDEBAR_BREAKPOINT, SIDEBAR_WIDTH, useSidebar } from "@/components/layout/SidebarContext";
 import { useCreateMissionForm } from "../hooks/useCreateMissionForm";
 import { CreateMissionEmployeeSection } from "../components/create-mission/CreateMissionEmployeeSection";
 import { CreateMissionBasicInfoSection } from "../components/create-mission/CreateMissionBasicInfoSection";
@@ -7,9 +9,14 @@ import { CreateMissionOtherEmployeesSection } from "../components/create-mission
 import { AddOtherEmployeesModal } from "../components/create-mission/AddOtherEmployeesModal";
 import { CreateMissionApproverSection } from "../components/create-mission/CreateMissionApproverSection";
 import { CreateMissionAttachmentSection } from "../components/create-mission/CreateMissionAttachmentSection";
+import { SECTION_CARD, SECTION_TITLE } from "../components/create-mission/createFormStyles";
+import { Button } from "@/shared/components/ui/button";
 
 export default function CreateMissionPage() {
   const $ui = useAppUiText();
+  const { collapsed } = useSidebar();
+  const [isMobile, setIsMobile] = useState(() => window.innerWidth < SIDEBAR_BREAKPOINT);
+  const panelRef = useRef<HTMLDivElement>(null);
   const {
     navigate,
     isSelfMode,
@@ -81,29 +88,51 @@ export default function CreateMissionPage() {
     getApproverInitials,
   } = useCreateMissionForm();
 
-  return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4 space-y-6">
-      {/* Top Header */}
-      <div className="flex items-center justify-between pb-2 border-b border-border">
-        <h1 className="text-xl font-normal text-foreground tracking-tight">
+  // Full-screen panel like Create Change Status for both Missions and Working Outside.
+  useEffect(() => {
+    const handleResize = () => setIsMobile(window.innerWidth < SIDEBAR_BREAKPOINT);
+    window.addEventListener("resize", handleResize);
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const focusFrame = requestAnimationFrame(() => panelRef.current?.focus());
+    return () => {
+      cancelAnimationFrame(focusFrame);
+      window.removeEventListener("resize", handleResize);
+      document.body.style.overflow = previousOverflow;
+    };
+  }, []);
+
+  const backPath = isWorkingOutside ? "/working-outside" : "/missions";
+
+  const formContent = (
+    <div ref={panelRef} tabIndex={-1}
+      role="dialog"
+      aria-modal={true}
+      aria-label={$ui(pageTitle)}
+      className="fixed top-[calc(5rem+env(safe-area-inset-top,0px))] bottom-0 right-0 z-30 flex flex-col overflow-hidden border-l border-border bg-white font-display text-xs outline-none"
+      style={{ left: isMobile ? 0 : collapsed ? SIDEBAR_WIDTH.collapsed : SIDEBAR_WIDTH.expanded }}>
+      {/* Top Header — same as Create Change Status */}
+      <div className="flex shrink-0 items-center justify-between border-b border-border bg-white px-6 py-2.5 sm:px-8">
+        <h1 className="text-base font-bold tracking-tight text-foreground sm:text-lg">
           {$ui(pageTitle)}
         </h1>
         <button
           type="button"
-          onClick={() => navigate(isWorkingOutside ? "/working-outside" : "/missions")}
-          className="inline-flex items-center gap-1.5 px-3 py-1 bg-muted hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-foreground text-xs font-medium rounded transition-colors cursor-pointer border border-input/80 shadow-2xs"
+          onClick={() => navigate(backPath)}
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded border border-input bg-muted hover:bg-slate-200 text-xs font-medium text-foreground transition-colors cursor-pointer"
         >
-          <i className="ri-arrow-left-line text-sm" />
+          <i className="ri-arrow-left-s-line text-sm" />
           <span>{$ui("Back")}</span>
         </button>
       </div>
 
       <form
         onSubmit={handleSubmit}
-        className="space-y-8 bg-white border border-border rounded-lg p-6 sm:p-8 shadow-xs"
+        className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain bg-white px-6 py-4 sm:px-8 sm:py-5"
       >
         {/* Section 1: EMPLOYEE INFO */}
         <CreateMissionEmployeeSection
+          isWorkingOutside={isWorkingOutside}
           isSelfMode={isSelfMode}
           selectedEmpId={selectedEmpId}
           setSelectedEmpId={setSelectedEmpId}
@@ -124,8 +153,7 @@ export default function CreateMissionPage() {
           setShowSalary={setShowSalary}
         />
 
-        {/* Section 2: BASIC INFORMATION */}
-        <CreateMissionBasicInfoSection
+        {!isWorkingOutside && <CreateMissionBasicInfoSection
           isWorkingOutside={isWorkingOutside}
           activeMissionTypes={activeMissionTypes}
           missionType={missionType}
@@ -148,11 +176,11 @@ export default function CreateMissionPage() {
           setDetail={setDetail}
           remark={remark}
           setRemark={setRemark}
-        />
+        />}
 
         {isWorkingOutside && (
-          <section className="space-y-4 pt-6 border-t border-border">
-            <h2 className="text-xs font-bold text-[#0284c7] uppercase tracking-wider">{$ui("CURRENT WORK SITE GPS")}{" "}<span className="text-rose-500">*</span></h2>
+          <section className={`${SECTION_CARD} space-y-4`}>
+            <h2 className={`${SECTION_TITLE} mb-5`}>{$ui("CURRENT WORK SITE GPS")}{" "}<span className="text-rose-500">*</span></h2>
             <div className="flex flex-col sm:flex-row gap-3 sm:items-center">
               <button type="button" onClick={captureWorkLocation} disabled={locating} className="px-4 py-2 rounded-md bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold disabled:opacity-50">
                 {locating ? $ui("Getting location...") : workLocation.latitude == null ? $ui("Capture Current GPS") : $ui("Refresh GPS Location")}
@@ -164,13 +192,15 @@ export default function CreateMissionPage() {
           </section>
         )}
 
-        {/* Section 3: EMPLOYEE ON MISSION */}
-        <CreateMissionOtherEmployeesSection
-          isWorkingOutside={isWorkingOutside}
-          selectedOthers={selectedOthers}
-          onOpenAddModal={() => setIsAddOtherModalOpen(true)}
-          onRemoveEmployee={(id) => setSelectedOthers((prev) => prev.filter((o) => o.id !== id))}
-        />
+        {/* Section 3: EMPLOYEE ON MISSION (Missions only) */}
+        {!isWorkingOutside && (
+          <CreateMissionOtherEmployeesSection
+            isWorkingOutside={isWorkingOutside}
+            selectedOthers={selectedOthers}
+            onOpenAddModal={() => setIsAddOtherModalOpen(true)}
+            onRemoveEmployee={(id) => setSelectedOthers((prev) => prev.filter((o) => o.id !== id))}
+          />
+        )}
 
         {isMissionRequest && (
           <CreateMissionApproverSection
@@ -195,34 +225,60 @@ export default function CreateMissionPage() {
           fileInputRef={fileInputRef}
         />
 
-        {/* Section 6: Action Buttons */}
-        <div className="pt-6 border-t border-border flex items-center justify-end gap-3">
-          <button
-            type="button"
-            onClick={() => navigate(isWorkingOutside ? "/working-outside" : "/missions")}
-            className="px-4 py-2 border border-input text-foreground text-xs font-semibold rounded-md hover:bg-accent cursor-pointer shadow-2xs"
-          >{$ui("Cancel")}</button>
-          <button
+        {/* Footer Actions — same as Create Change Status (primary first, then Discard) */}
+        <div className="pt-3 border-t border-border flex flex-wrap items-center gap-3">
+          <Button
             type="submit"
+            size="lg"
             disabled={submitting}
-            className="px-6 py-2 bg-[#0284c7] hover:bg-sky-700 text-white text-xs font-semibold rounded-md shadow-sm disabled:opacity-50 cursor-pointer transition-colors"
+            className="min-w-[12.5rem] px-6 text-sm font-semibold shadow-sm"
           >
-            {submitting ? $ui("Submitting...") : isSelfMode ? $ui("Submit Request") : isWorkingOutside ? $ui("Create Working Outside") : $ui("Submit Mission")}
-          </button>
+            {submitting ? (
+              <>
+                <i className="ri-loader-4-line animate-spin text-base" />
+                <span>{$ui("Submitting...")}</span>
+              </>
+            ) : (
+              <>
+                <i className="ri-save-line text-base" />
+                <span>{isSelfMode ? $ui("Submit Request") : isWorkingOutside ? $ui("Create Working Outside") : $ui("Submit Mission")}</span>
+              </>
+            )}
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            size="lg"
+            onClick={() => navigate(backPath)}
+            disabled={submitting}
+            className="min-w-[12.5rem] px-6 text-sm font-semibold shadow-sm bg-muted hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700"
+          >
+            <i className="ri-close-line text-base" />
+            <span>{$ui("Discard")}</span>
+          </Button>
         </div>
       </form>
 
       {/* Peer Employee Selection Modal */}
-      <AddOtherEmployeesModal
-        isOpen={isAddOtherModalOpen}
-        onClose={() => setIsAddOtherModalOpen(false)}
-        employees={employees}
-        mainEmployeeId={selectedEmpId}
-        selectedOthers={selectedOthers}
-        onAddEmployee={(emp) => setSelectedOthers((prev) => [...prev, emp])}
-        otherSearch={otherSearch}
-        setOtherSearch={setOtherSearch}
-      />
+      {!isWorkingOutside && (
+        <AddOtherEmployeesModal
+          isOpen={isAddOtherModalOpen}
+          onClose={() => setIsAddOtherModalOpen(false)}
+          employees={employees}
+          mainEmployeeId={selectedEmpId}
+          selectedOthers={selectedOthers}
+          onAddEmployee={(emp) => setSelectedOthers((prev) => [...prev, emp])}
+          otherSearch={otherSearch}
+          setOtherSearch={setOtherSearch}
+        />
+      )}
     </div>
   );
+
+  return typeof document !== "undefined"
+    ? createPortal(<>
+        <div aria-hidden="true" className="fixed left-0 right-0 bottom-0 top-[calc(5rem+env(safe-area-inset-top,0px))] z-20 bg-white" />
+        {formContent}
+      </>, document.body)
+    : formContent;
 }

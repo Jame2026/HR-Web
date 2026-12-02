@@ -1,3 +1,4 @@
+import { confirmAction } from '@/shared/components/ui/confirmation';
 import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useEffect, useMemo, useRef } from "react";
 import type { MissionTypeOption } from "../types";
@@ -109,7 +110,7 @@ export function useMissionSettings() {
   };
 
   const handleDelete = async (id: string) => {
-    if (!window.confirm(appUiText("Are you sure you want to delete this mission type?"))) return;
+    if (!await confirmAction(appUiText("Are you sure you want to delete this mission type?"))) return;
     const filtered = types.filter((t) => t.id !== id);
     if (!await persistTypes(filtered)) return;
     toast(appUiText("Deleted"), appUiText("Mission type removed."), "success");

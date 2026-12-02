@@ -9,7 +9,7 @@ interface CacheOptions {
 }
 
 /**
- * Express middleware to cache GET responses with L1/L2 Redis and CDN edge cache headers
+ * Express middleware to cache GET responses in memory with CDN edge cache headers
  */
 export function cacheResponse(optionsOrTtl: number | CacheOptions = 60) {
   const options: CacheOptions =
@@ -32,11 +32,10 @@ export function cacheResponse(optionsOrTtl: number | CacheOptions = 60) {
     const branchId = req.user?.branchId || 'global';
     const cacheKey = `http:${branchId}:${req.originalUrl || req.url}`;
 
-    // 1. Try multi-tier cache (L1 Memory -> L2 Redis)
-    const cachedData = await cacheService.getAsync(cacheKey);
+    // 1. Try the in-memory cache
+    const cachedData = cacheService.get(cacheKey);
     if (cachedData) {
       res.setHeader('X-Cache', 'HIT');
-      res.setHeader('X-Cache-Lookup', 'L1/L2');
       setEdgeCacheHeaders(res, isPrivate, cdnTtl, swr);
       return res.status(200).json(cachedData);
     }

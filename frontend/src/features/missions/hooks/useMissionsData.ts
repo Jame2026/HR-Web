@@ -1,3 +1,4 @@
+import { confirmAction } from '@/shared/components/ui/confirmation';
 import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { useSearchParams } from "react-router-dom";
@@ -236,7 +237,7 @@ export function useMissionsData() {
 
   const handleVoidMission = useCallback(
     async (mission: MissionRecord) => {
-      const confirmed = window.confirm(
+      const confirmed = await confirmAction(
         appUiText("Are you sure you want to void this mission for {{value0}}?", { value0: ((mission.employees as any)?.first_name || "this employee") })
       );
       if (!confirmed) return;
@@ -256,9 +257,14 @@ export function useMissionsData() {
   const handleDeleteMission = useCallback(
     async (mission: MissionRecord) => {
       const empName = (mission.employees as any)?.first_name || "this employee";
-      const confirmed = window.confirm(
-        appUiText("Are you sure you want to delete this mission for {{value0}}? This action cannot be undone.", { value0: (empName) })
-      );
+      // Same right-side confirmation card as Change Status deletion.
+      const confirmed = await confirmAction({
+        title: appUiText("Delete this record?"),
+        message: appUiText("Are you sure you want to delete this mission for {{value0}}? This action cannot be undone.", { value0: (empName) }),
+        confirmLabel: appUiText("Delete"),
+        tone: "danger",
+        placement: "right",
+      });
       if (!confirmed) return;
 
       try {

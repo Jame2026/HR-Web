@@ -43,7 +43,6 @@ export function useSelfServiceLeave({
   // 2. Balances Hook
   const balances = useSelfServiceLeaveBalances({
     requests: data.requests,
-    entitlement: data.entitlement,
     allEmployees: data.allEmployees,
     currentEmployee: data.currentEmployee,
     leaveTypePolicies: data.leaveTypePolicies,

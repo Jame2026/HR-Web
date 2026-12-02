@@ -1,11 +1,11 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import type { Employee } from "../../types";
 import { fetchMovementsByEmployeeId } from "@/features/employees-hr/status-changes/services/movementService";
 import type { EmployeeMovement } from "@/features/employees-hr/status-changes/types";
 import { EmployeeMovementCard } from "./movements/EmployeeMovementCard";
 import { EmployeeMovementAttachmentSection } from "./movements/EmployeeMovementAttachmentSection";
-import { buildInitialEmploymentRecord } from "./movements/movementDisplayUtils";
+import { currentMovementId, withOriginalJoin } from "./movements/movementDisplayUtils";
 
 interface MovementInfoCardProps {
   employee: Employee;
@@ -18,58 +18,63 @@ export const MovementInfoCard: React.FC<MovementInfoCardProps> = ({ employee }) 
   const [privacyHidden, setPrivacyHidden] = useState<boolean>(false);
   const [visibleCount, setVisibleCount] = useState<number>(5);
 
-  const loadEmployeeMovements = useCallback(async () => {
-    setLoading(true);
-    try {
-      const data = await fetchMovementsByEmployeeId(employee.id);
-      const sorted = [...(data || [])].sort((a, b) => {
-        const timeA = new Date(a.effective_date || a.created_at || 0).getTime();
-        const timeB = new Date(b.effective_date || b.created_at || 0).getTime();
-        return timeB - timeA;
-      });
-      const initialJoin = employee ? buildInitialEmploymentRecord(employee)[0] : null;
-      const joinRecord = sorted.find((movement) =>
-        movement.id === initialJoin?.id || movement.title?.trim().toLowerCase() === "join"
-      );
-      const enriched = joinRecord && initialJoin
-        ? sorted.map((movement) => movement.id === joinRecord.id
-            ? { ...initialJoin, ...movement, new_values: { ...initialJoin.new_values, ...movement.new_values } }
-            : movement)
-        : sorted;
-      const combined = initialJoin && !joinRecord ? [...sorted, initialJoin] : enriched;
-      setMovements(combined.sort((a, b) => {
-        const timeA = new Date(a.effective_date || a.created_at || 0).getTime();
-        const timeB = new Date(b.effective_date || b.created_at || 0).getTime();
-        return timeB - timeA;
-      }));
-    } catch (err) {
-      console.warn("Could not load employee movements:", err);
-      if (employee) {
-        setMovements(buildInitialEmploymentRecord(employee));
-      }
-    } finally {
-      setLoading(false);
-    }
-  }, [employee]);
+  const employeeRef = useRef(employee);
+  const refreshRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {
-    loadEmployeeMovements();
-    const handleCreated = (event: Event) => {
-      const created = (event as CustomEvent<EmployeeMovement>).detail;
-      if (created?.employee_id !== employee.id) return;
-      setMovements((prev) => {
-        const next = [created, ...prev.filter((movement) => movement.id !== created.id)];
-        return next.sort((a, b) => {
-          const timeA = new Date(a.effective_date || a.created_at || 0).getTime();
-          const timeB = new Date(b.effective_date || b.created_at || 0).getTime();
-          return timeB - timeA;
-        });
-      });
-    };
-    window.addEventListener("employee-movement-created", handleCreated);
-    return () => window.removeEventListener("employee-movement-created", handleCreated);
-  }, [loadEmployeeMovements, employee.id]);
+    let active = true;
+    let running = false;
+    let queued = false;
+    let debounce: ReturnType<typeof setTimeout> | undefined;
+    const employeeId = employee.id;
+    setMovements([]);
+    setLoading(true);
+    setVisibleCount(5);
 
+    const load = async () => {
+      if (!active) return;
+      if (running) { queued = true; return; }
+      running = true;
+      try {
+        const data = await fetchMovementsByEmployeeId(employeeId);
+        if (active) setMovements(withOriginalJoin(data || [], employeeRef.current));
+      } catch (err) {
+        // Keep the last confirmed history on a transient refresh failure.
+        if (active) console.warn("Could not load employee movements:", err);
+      } finally {
+        running = false;
+        if (active) {
+          setLoading(false);
+          if (queued) { queued = false; schedule(); }
+        }
+      }
+    };
+    const schedule = () => {
+      clearTimeout(debounce);
+      debounce = setTimeout(() => { void load(); }, 150);
+    };
+    const handleCreated = (event: Event) => {
+      if ((event as CustomEvent<EmployeeMovement>).detail?.employee_id === employeeId) schedule();
+    };
+    refreshRef.current = schedule;
+    void load();
+    window.addEventListener("employee-movement-created", handleCreated);
+    return () => {
+      active = false;
+      refreshRef.current = null;
+      clearTimeout(debounce);
+      window.removeEventListener("employee-movement-created", handleCreated);
+    };
+  }, [employee.id]);
+
+  useEffect(() => {
+    // The profile's visible-page refresh also updates pending/applied history.
+    const changed = employeeRef.current !== employee;
+    employeeRef.current = employee;
+    if (changed) refreshRef.current?.();
+  }, [employee]);
+
+  const currentId = currentMovementId(movements);
   const totalCount = movements.length;
   const pagedList = movements.slice(0, visibleCount);
   const currentShown = pagedList.length;
@@ -107,7 +112,7 @@ export const MovementInfoCard: React.FC<MovementInfoCardProps> = ({ employee }) 
               key={m.id || idx}
               movement={m}
               employee={employee}
-              isCurrent={idx === 0}
+              isCurrent={m.id === currentId}
               privacyHidden={privacyHidden}
             />
           ))}

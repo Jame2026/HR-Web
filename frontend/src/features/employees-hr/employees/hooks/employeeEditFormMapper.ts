@@ -29,6 +29,7 @@ export function toEmployeeEditForm(emp: Employee): EmployeeFormState {
         telegram_chat_id: emp.telegram_chat_id || "",
         biometric_user_id: emp.biometric_user_id || "",
         title: emp.title || "Mr",
+        division: emp.division || "",
         department: emp.department || "",
         role: emp.role || "Staff",
         position: emp.position || "",

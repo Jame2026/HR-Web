@@ -3,7 +3,7 @@ import { memo, useMemo } from "react";
 import type { EmployeeFormState } from "../../../types";
 import type { ModalManagerEmployee } from "../types";
 import { SearchableSelect } from "@/components/SearchableSelect";
-import { formatKhmerFullName } from "@/shared/lib/employeeName";
+import { formatKhmerFullName, formatEmployeeDesignation } from "@/shared/lib/employeeName";
 import type { OrgJoiningDepartmentItem } from "./OrgJoiningInfoSection";
 import { HeadOfDivisionDepartmentSelect } from "../../HeadOfDivisionDepartmentSelect";
 
@@ -37,7 +37,7 @@ export const OrgLeadershipFields = memo(function OrgLeadershipFields({
             options={buManagers.map((manager) => ({
               value: manager.id,
               label: formatKhmerFullName(manager),
-              sublabel: manager.realRole || manager.role || manager.position || manager.department || "Staff",
+              sublabel: formatEmployeeDesignation(manager) || manager.realRole || manager.department || "Staff",
             }))}
             value={form.reports_to || form.line_manager || ""}
             onChange={(value) => {

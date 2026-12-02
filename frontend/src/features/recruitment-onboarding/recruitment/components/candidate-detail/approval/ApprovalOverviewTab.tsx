@@ -34,7 +34,6 @@ export const ApprovalOverviewTab = memo(function ApprovalOverviewTab({
           >
             <option value="Female">{$ui("Female")}</option>
             <option value="Male">{$ui("Male")}</option>
-            <option value="Other">{$ui("Other")}</option>
           </select>
         </div>
         <div>

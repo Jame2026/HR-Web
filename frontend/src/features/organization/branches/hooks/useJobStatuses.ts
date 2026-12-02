@@ -1,3 +1,4 @@
+import { confirmAction } from '@/shared/components/ui/confirmation';
 import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useEffect, useCallback } from "react";
 import { api } from "@/shared/lib/apiClient";
@@ -98,7 +99,7 @@ export function useJobStatuses(branchId?: string) {
   };
 
   const handleDeleteJobStatus = async (item: JobStatus) => {
-    if (!confirm(appUiText("Are you sure you want to delete job status \"{{value0}}\"?", { value0: (item.name) }))) return;
+    if (!await confirmAction(appUiText("Are you sure you want to delete job status \"{{value0}}\"?", { value0: (item.name) }))) return;
     try {
       await api.delete(`/reference/job-statuses/${encodeURIComponent(item.id)}`);
       setJobStatuses((prev) => prev.filter((j) => j.id !== item.id));

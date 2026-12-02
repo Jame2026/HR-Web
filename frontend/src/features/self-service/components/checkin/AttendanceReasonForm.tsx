@@ -23,7 +23,7 @@ export function AttendanceReasonForm({ action, processing, onSubmit, onCancel }:
   };
 
   return (
-    <form onSubmit={submit} className="space-y-3 rounded-xl border border-border bg-card p-2" aria-busy={processing}>
+    <form id="attendance-reason-form" onSubmit={submit} className="space-y-3 rounded-xl border border-border bg-card p-2" aria-busy={processing}>
       <label htmlFor={inputId} className="block text-sm font-semibold text-foreground">
         {tx(isCheckIn ? "Late check-in reason" : "Early check-out reason")}
       </label>
@@ -36,6 +36,12 @@ export function AttendanceReasonForm({ action, processing, onSubmit, onCancel }:
         value={reason}
         disabled={processing}
         onChange={event => { setReason(event.target.value); setError(false); }}
+        onKeyDown={event => {
+          if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
+            event.preventDefault();
+            event.currentTarget.form?.requestSubmit();
+          }
+        }}
         aria-invalid={error}
         aria-describedby={error ? `${inputId}-error` : undefined}
         placeholder={tx(isCheckIn ? "Please explain why you are checking in late." : "Please explain why you are leaving early.")}
@@ -43,9 +49,6 @@ export function AttendanceReasonForm({ action, processing, onSubmit, onCancel }:
       />
       {error && <p id={`${inputId}-error`} role="alert" className="text-xs text-destructive">{tx("Please enter a reason.")}</p>}
       <div className="flex flex-wrap gap-2">
-        <Button type="submit" disabled={processing} className="min-h-11 whitespace-normal">
-          {tx(processing ? "Submitting..." : isCheckIn ? "Submit Check In" : "Submit Check Out")}
-        </Button>
         <Button type="button" variant="outline" disabled={processing} onClick={onCancel} className="min-h-11">
           {tx("Cancel")}
         </Button>

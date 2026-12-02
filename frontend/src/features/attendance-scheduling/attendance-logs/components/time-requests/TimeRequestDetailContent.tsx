@@ -1,6 +1,6 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import type { TimeRequest } from "../../types";
-import type { ResolvedShiftSchedule } from "../../utils/scheduleDisplayUtils";
+import type { ResolvedShiftSchedule } from "../../utils/scheduleTypes";
 
 interface TimeRequestDetailContentProps {
   readonly request: TimeRequest;

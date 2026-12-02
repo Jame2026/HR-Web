@@ -1,3 +1,4 @@
+import { confirmAction } from '@/shared/components/ui/confirmation';
 import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useCallback } from "react";
 import { api } from "@/shared/lib/apiClient";
@@ -61,7 +62,7 @@ export function useCandidateMutations({
 
   const deleteCandidate = useCallback(
     async (id: string, name: string) => {
-      if (!confirm(appUiText("Move candidate \"{{value0}}\" to Recycle Bin?", { value0: (name) }))) return;
+      if (!await confirmAction(appUiText("Move candidate \"{{value0}}\" to Recycle Bin?", { value0: (name) }))) return;
       try {
         await api.delete(`/recruitment/candidates/${id}`);
       } catch {

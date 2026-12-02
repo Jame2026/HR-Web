@@ -1,3 +1,4 @@
+import { confirmAction } from '@/shared/components/ui/confirmation';
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { uiText as appUiText } from "@/i18n/ui-text";
 import { memo } from "react";
@@ -96,8 +97,8 @@ export const ComplaintDetailModal = memo(function ComplaintDetailModal({
             {onDelete && (
               <button
                 type="button"
-                onClick={() => {
-                  if (window.confirm(appUiText("Are you sure you want to delete this record?"))) {
+                onClick={async () => {
+                  if (await confirmAction(appUiText("Are you sure you want to delete this record?"))) {
                     onDelete(item.id);
                     onClose();
                   }

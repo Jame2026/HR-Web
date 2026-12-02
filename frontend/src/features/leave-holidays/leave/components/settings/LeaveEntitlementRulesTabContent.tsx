@@ -1,3 +1,4 @@
+import { confirmAction } from '@/shared/components/ui/confirmation';
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { uiText as appUiText } from "@/i18n/ui-text";
 import React, { useState, useMemo, useEffect, useCallback, useRef } from "react";
@@ -9,6 +10,8 @@ import {
   toggleLeaveEntitlementRuleStatus,
 } from "../../services/leaveEntitlementRuleService";
 import { LeaveEntitlementRuleModal } from "./LeaveEntitlementRuleModal";
+import { Button } from "@/shared/components/ui/button";
+import { AppIcon } from "@/shared/components/ui/app-icon";
 
 interface LeaveEntitlementRulesTabContentProps {
   canModify?: boolean;
@@ -214,7 +217,7 @@ export const LeaveEntitlementRulesTabContent: React.FC<LeaveEntitlementRulesTabC
   };
 
   const handleDeleteRule = async (id: string, name: string) => {
-    if (confirm(appUiText("Are you sure you want to delete the \"{{value0}}\" rule?", { value0: (name) }))) {
+    if (await confirmAction(appUiText("Are you sure you want to delete the \"{{value0}}\" rule?", { value0: (name) }))) {
       await deleteLeaveEntitlementRule(id);
       await loadRules();
     }
@@ -249,34 +252,26 @@ export const LeaveEntitlementRulesTabContent: React.FC<LeaveEntitlementRulesTabC
         <div className="flex items-center gap-2.5 flex-wrap">
           {/* Custom Filter Popover */}
           <div className="relative">
-            <button
+            <Button
               ref={filterBtnRef}
               type="button"
+              variant={filterCode !== "all" ? "default" : "outline"}
+              size="sm"
               onClick={() => {
                 setShowFilterDropdown(!showFilterDropdown);
                 setShowStatusDropdown(false);
               }}
-              className={`filter-dropdown-btn inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border text-xs font-bold transition-all shadow-2xs cursor-pointer ${
-                filterCode !== "all"
-                  ? "bg-primary text-primary-foreground border-primary shadow-xs"
-                  : "bg-white border-input text-foreground hover:border-slate-400"
-              }`}
+              className="filter-dropdown-btn text-xs font-semibold gap-1.5"
             >
-              <i
-                className={`ri-equalizer-line text-xs ${
-                  filterCode !== "all"
-                    ? "text-white"
-                    : "text-primary dark:text-blue-400"
-                }`}
-              />
+              <AppIcon className="ri-equalizer-line size-3.5" />
               <span>{$ui("Filter")}{filterCode !== "all" ? $ui(": {{value0}}", { value0: (filterCode) }) : ""}
               </span>
-              <i
-                className={`ri-arrow-down-s-line text-xs transition-transform duration-150 ${
+              <AppIcon
+                className={`ri-arrow-down-s-line size-3.5 transition-transform duration-150 ${
                   showFilterDropdown ? "rotate-180" : ""
                 }`}
               />
-            </button>
+            </Button>
 
             {/* Filter Dropdown Popover */}
             {showFilterDropdown && (
@@ -361,34 +356,32 @@ export const LeaveEntitlementRulesTabContent: React.FC<LeaveEntitlementRulesTabC
 
           {/* Custom Status Popover */}
           <div className="relative">
-            <button
+            <Button
               ref={statusBtnRef}
               type="button"
+              variant={statusFilter !== "all" ? "default" : "outline"}
+              size="sm"
               onClick={() => {
                 setShowStatusDropdown(!showStatusDropdown);
                 setShowFilterDropdown(false);
               }}
-              className={`status-dropdown-btn inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border text-xs font-bold transition-all shadow-2xs cursor-pointer ${
-                statusFilter !== "all"
-                  ? "bg-primary text-primary-foreground border-primary shadow-xs"
-                  : "bg-white border-input text-foreground hover:border-slate-400"
-              }`}
+              className="status-dropdown-btn text-xs font-semibold gap-1.5"
             >
-              <i className="ri-shield-check-line text-xs" />
+              <AppIcon className="ri-shield-check-line size-3.5" />
               <span>{$ui("Status")}{statusFilter !== "all" ? $ui(": {{value0}}", { value0: (statusFilter) }) : ""}
               </span>
-              <i
-                className={`ri-arrow-down-s-line text-xs transition-transform duration-150 ${
+              <AppIcon
+                className={`ri-arrow-down-s-line size-3.5 transition-transform duration-150 ${
                   showStatusDropdown ? "rotate-180" : ""
                 }`}
               />
-            </button>
+            </Button>
 
             {/* Status Dropdown Popover */}
             {showStatusDropdown && (
               <div
                 id="status-dropdown-menu"
-                className="absolute right-0 mt-2 w-52 bg-white border border-border rounded-2xl shadow-xl py-2 z-40 animate-in fade-in zoom-in-95 duration-100"
+                className="absolute right-0 mt-2 w-52 bg-white border border-border rounded-xl shadow-lg py-1.5 z-40 animate-in fade-in zoom-in-95 duration-100"
               >
                 <div className="px-3 py-1.5 border-b border-border text-[11px] text-muted-foreground font-bold uppercase tracking-wider flex items-center justify-between">
                   <span>{$ui("Filter by Status")}</span>
@@ -404,14 +397,14 @@ export const LeaveEntitlementRulesTabContent: React.FC<LeaveEntitlementRulesTabC
                   )}
                 </div>
 
-                <div className="p-1 space-y-1 text-xs">
+                <div className="p-1 space-y-0.5 text-xs">
                   <button
                     type="button"
                     onClick={() => {
                       setStatusFilter("all");
                       setShowStatusDropdown(false);
                     }}
-                    className={`w-full px-3 py-2 text-left rounded-xl flex items-center justify-between cursor-pointer transition-colors ${
+                    className={`w-full px-3 py-1.5 text-left rounded-lg flex items-center justify-between cursor-pointer transition-colors ${
                       statusFilter === "all"
                         ? "bg-blue-50 dark:bg-blue-950/60 text-primary dark:text-blue-300 font-bold"
                         : "hover:bg-accent text-foreground"
@@ -419,7 +412,7 @@ export const LeaveEntitlementRulesTabContent: React.FC<LeaveEntitlementRulesTabC
                   >
                     <span>{$ui("All Status")}</span>
                     {statusFilter === "all" && (
-                      <i className="ri-check-line text-emerald-600 font-bold" />
+                      <AppIcon className="ri-check-line text-emerald-600 font-bold size-3.5" />
                     )}
                   </button>
 
@@ -429,7 +422,7 @@ export const LeaveEntitlementRulesTabContent: React.FC<LeaveEntitlementRulesTabC
                       setStatusFilter("Active");
                       setShowStatusDropdown(false);
                     }}
-                    className={`w-full px-3 py-2 text-left rounded-xl flex items-center justify-between cursor-pointer transition-colors ${
+                    className={`w-full px-3 py-1.5 text-left rounded-lg flex items-center justify-between cursor-pointer transition-colors ${
                       statusFilter === "Active"
                         ? "bg-blue-50 dark:bg-blue-950/60 text-primary dark:text-blue-300 font-bold"
                         : "hover:bg-accent text-foreground"
@@ -440,7 +433,7 @@ export const LeaveEntitlementRulesTabContent: React.FC<LeaveEntitlementRulesTabC
                       <span>{$ui("Active")}</span>
                     </div>
                     {statusFilter === "Active" && (
-                      <i className="ri-check-line text-emerald-600 font-bold" />
+                      <AppIcon className="ri-check-line text-emerald-600 font-bold size-3.5" />
                     )}
                   </button>
 
@@ -450,7 +443,7 @@ export const LeaveEntitlementRulesTabContent: React.FC<LeaveEntitlementRulesTabC
                       setStatusFilter("Disabled");
                       setShowStatusDropdown(false);
                     }}
-                    className={`w-full px-3 py-2 text-left rounded-xl flex items-center justify-between cursor-pointer transition-colors ${
+                    className={`w-full px-3 py-1.5 text-left rounded-lg flex items-center justify-between cursor-pointer transition-colors ${
                       statusFilter === "Disabled"
                         ? "bg-blue-50 dark:bg-blue-950/60 text-primary dark:text-blue-300 font-bold"
                         : "hover:bg-accent text-foreground"
@@ -461,7 +454,7 @@ export const LeaveEntitlementRulesTabContent: React.FC<LeaveEntitlementRulesTabC
                       <span>{$ui("Disabled")}</span>
                     </div>
                     {statusFilter === "Disabled" && (
-                      <i className="ri-check-line text-emerald-600 font-bold" />
+                      <AppIcon className="ri-check-line text-emerald-600 font-bold size-3.5" />
                     )}
                   </button>
                 </div>
@@ -470,8 +463,9 @@ export const LeaveEntitlementRulesTabContent: React.FC<LeaveEntitlementRulesTabC
           </div>
 
           {/* Add Entitlement Rule button */}
-          <button
+          <Button
             type="button"
+            size="sm"
             onClick={() =>
               setModalState({
                 open: true,
@@ -479,16 +473,16 @@ export const LeaveEntitlementRulesTabContent: React.FC<LeaveEntitlementRulesTabC
                 rule: null,
               })
             }
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-primary hover:bg-primary text-primary-foreground rounded-xl text-xs font-bold transition-all shadow-xs cursor-pointer ml-1"
+            className="text-xs font-semibold gap-1.5 ml-1"
           >
-            <i className="ri-add-line text-sm" />
+            <AppIcon className="ri-add-line size-4" />
             <span>{$ui("Add Entitlement Rule")}</span>
-          </button>
+          </Button>
         </div>
       </div>
 
       {/* Entitlement Rules Table Container */}
-      <div className="bg-white rounded-2xl border border-border shadow-2xs min-h-[220px]">
+      <div className="bg-white rounded-xl border border-border shadow-xs min-h-[220px]">
         {loading ? (
           <div className="p-12 text-center text-muted-foreground text-xs">
             <i className="ri-loader-4-line animate-spin text-base inline-block mr-1" />{$ui("Loading leave entitlement rules...")}</div>

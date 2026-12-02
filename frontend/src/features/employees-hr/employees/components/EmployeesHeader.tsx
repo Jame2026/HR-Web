@@ -19,7 +19,6 @@ export const EmployeesHeader = memo(function EmployeesHeader({ canManage, onOpen
       <div>
         <p className="mb-2 text-xs font-medium tracking-wide text-primary">{t('employees.workspace')}</p>
         <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">{t('employees.title')}</h1>
-        <p className="mt-2 max-w-xl text-sm leading-6 text-muted-foreground">{t('employees.subtitle')}</p>
       </div>
       <div className="flex shrink-0 items-center gap-2">
         {canManage && <Button type="button" onClick={onOpenAddModal}><AppIcon className="ri-user-add-line size-4" />{t('employees.add')}</Button>}

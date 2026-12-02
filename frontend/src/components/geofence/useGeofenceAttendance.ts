@@ -1,15 +1,13 @@
 import { useEffect, useRef, useState, useCallback } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { api } from "@/shared/lib/apiClient";
-import { todayYMD, zonedParts } from "@/lib/date";
+import { zonedParts } from "@/lib/date";
 import { getScheduleForDate } from "@/lib/workSchedule";
 import { useAuth } from "@/features/auth";
-import { sendPushNotificationSafe } from "@/lib/pushNotify";
 import { getCurrentUserEmployee } from "@/services/currentUserEmployee";
 import { syncMultiDayOutsideWorkAttendance } from "@/features/working-outside";
-import { getCachedSystemScheduleSettings, getCachedSystemSettingsRows } from "@/services/systemSettingsCache";
+import { getCachedSystemScheduleSettings } from "@/services/systemSettingsCache";
 import type { BranchGeofence, GeofenceAlertState } from "./types";
-import { computeShiftEndMinutes, resolveAutoCheckoutThreshold, formatMinToLabel } from "./geofenceScheduleUtils";
 import { executeAutoCheckout } from "./geofenceAutoCheckout";
 import { handleGeofenceLocationUpdate } from "./geofenceLocationTracker";
 
@@ -21,7 +19,6 @@ export function useGeofenceAttendance() {
 
   const alertedModesRef = useRef<Set<string>>(new Set());
   const watchIdRef = useRef<number | null>(null);
-  const autoCheckedOutRef = useRef(false);
   const geoPresenceRef = useRef<"inside" | "outside" | null>(null);
   const isCheckingRef = useRef(false);
 
@@ -33,23 +30,16 @@ export function useGeofenceAttendance() {
 
   useEffect(() => {
     if (!user?.email) return;
-    if (location.pathname.startsWith("/self-service")) {
-      if (watchIdRef.current !== null) {
-        navigator.geolocation.clearWatch(watchIdRef.current);
-        watchIdRef.current = null;
-      }
-      return;
-    }
-
     let cancelled = false;
 
     const checkAttendance = async () => {
-      if (cancelled || isCheckingRef.current || location.pathname.startsWith("/self-service")) return;
+      if (cancelled || isCheckingRef.current) return;
       isCheckingRef.current = true;
-      const today = todayYMD();
-      const dedupeKey = (m: string) => `att_alert_${m}_${user.id}_${today}`;
 
       try {
+        const scheduleSettings = await getCachedSystemScheduleSettings();
+        const today = zonedParts(new Date(), scheduleSettings.timezone).ymd;
+        const dedupeKey = (m: string) => `att_alert_${m}_${user.id}_${today}`;
         const employee = await getCurrentUserEmployee(user.email);
         if (cancelled || !employee) return;
 
@@ -69,7 +59,7 @@ export function useGeofenceAttendance() {
         const employeeName = `${employee.last_name || ""} ${employee.first_name || ""}`.trim() || user.email || "Employee";
 
         // Query outside tasks, shift assignments, and today's attendance record in parallel
-        const { outsideTasks, shiftAssignments, todayRecord } = await api.get<{
+        const { outsideTasks, todayRecord } = await api.get<{
           outsideTasks: { id: string; due_date: string | null; work_status: string | null; work_checked_in_at: string | null; created_at: string }[];
           shiftAssignments: { id: string; shift: { id: string; start_time: string; end_time: string; shift_date: string; deleted_at: string | null } | null }[];
           todayRecord: { id: string; clock_in: string | null; clock_out: string | null; notes: string | null } | null;
@@ -88,39 +78,17 @@ export function useGeofenceAttendance() {
           return;
         }
 
-        const hasShiftToday = (shiftAssignments || []).some((a) => a.shift?.shift_date?.slice(0, 10) === today && !a.shift.deleted_at);
-        if (hasShiftToday) return;
-
-        const scheduleSettings = await getCachedSystemScheduleSettings();
-        if (!getScheduleForDate(scheduleSettings)) return;
-
         const hasOutsideToday = (outsideTasks || []).some((t) => t.work_status === "checked_in" || (t.due_date?.slice(0, 10) === today && t.work_status !== "checked_out"));
         if (hasOutsideToday) await syncMultiDayOutsideWorkAttendance(employee.id, scheduleSettings.timezone);
 
-        const nowZ = zonedParts(new Date(), scheduleSettings.timezone);
-        const endMinutes = computeShiftEndMinutes(branch, scheduleSettings);
-        const scheduleRows = await getCachedSystemSettingsRows();
-        const { isAutoCheckoutEnabled, thresholdMin } = resolveAutoCheckoutThreshold(employee.branch_id, endMinutes, scheduleRows);
-
-        // 1. AUTO CHECKOUT (Trigger if threshold exceeded)
-        if (isAutoCheckoutEnabled && hasClockedIn && !hasClockedOut && nowZ.minutesOfDay >= thresholdMin && !autoCheckedOutRef.current && !localStorage.getItem(dedupeKey("auto_checkout"))) {
-          autoCheckedOutRef.current = true;
-          localStorage.setItem(dedupeKey("auto_checkout"), "1");
-          const alert = await executeAutoCheckout({ todayRecord, today, autoCheckoutThresholdMin: thresholdMin, endMinutes, scheduleSettings, branch });
-          setAlertState(alert);
-          return;
+        // The server decides eligibility from today's assigned shift/template, not a browser cutoff.
+        if (!hasOutsideToday && hasClockedIn && !hasClockedOut && todayRecord) {
+          const alert = await executeAutoCheckout(todayRecord.id);
+          if (cancelled) return;
+          if (alert) { setAlertState(alert); return; }
         }
 
-        // 2. CHECK-OUT TIME REMINDER (Once per day at shift end time)
-        if (hasClockedIn && !hasClockedOut && nowZ.minutesOfDay >= endMinutes && nowZ.minutesOfDay < thresholdMin && !alertedModesRef.current.has("checkout_time") && !localStorage.getItem(dedupeKey("checkout_time"))) {
-          alertedModesRef.current.add("checkout_time");
-          localStorage.setItem(dedupeKey("checkout_time"), "1");
-          const shiftEndLabel = formatMinToLabel(endMinutes);
-          const title = `Check-out Reminder (${shiftEndLabel})`;
-          const msg = `Scheduled shift ended at ${shiftEndLabel}. Please remember to clock out.`;
-          setAlertState({ branchName: branch?.name, mode: "checkout", title, message: msg });
-          sendPushNotificationSafe({ title, body: msg, data: { link: "/self-service?tab=checkin&quickCheckOut=1" } });
-        }
+        if (location.pathname.startsWith("/self-service") || !getScheduleForDate(scheduleSettings)) return;
 
         // 3. LOW-POWER GEOLOCATION PRESENCE TRACKING
         if (!hasOutsideToday && branch.latitude && branch.longitude && typeof navigator !== "undefined" && navigator.geolocation && !watchIdRef.current) {
@@ -154,14 +122,17 @@ export function useGeofenceAttendance() {
       }
     };
 
+    const onVisible = () => { if (document.visibilityState === "visible") void checkAttendance(); };
+    document.addEventListener("visibilitychange", onVisible);
     checkAttendance();
     const interval = setInterval(() => {
       if (typeof document !== "undefined" && document.visibilityState === "visible") checkAttendance();
-    }, 300000);
+    }, 30000);
 
     return () => {
       cancelled = true;
       clearInterval(interval);
+      document.removeEventListener("visibilitychange", onVisible);
       if (watchIdRef.current !== null) {
         navigator.geolocation.clearWatch(watchIdRef.current);
         watchIdRef.current = null;

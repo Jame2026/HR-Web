@@ -1,3 +1,4 @@
+import { confirmAction } from '@/shared/components/ui/confirmation';
 import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useCallback } from "react";
 import { api } from "@/shared/lib/apiClient";
@@ -73,7 +74,7 @@ export function useEmployeesSelection({
   }, [pagedEmployees, selectedIds, inviteUser]);
 
   const bulkDelete = useCallback(async () => {
-    if (!confirm(appUiText("Are you sure you want to delete {{value0}} employees?", { value0: (selectedIds.size) }))) return;
+    if (!await confirmAction(appUiText("Are you sure you want to delete {{value0}} employees?", { value0: (selectedIds.size) }))) return;
     try {
       const result = await api.post<{ count: number }>("/employees/bulk-delete", {
         ids: Array.from(selectedIds),

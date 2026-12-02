@@ -2,6 +2,7 @@ import { recordEmployeeMovement } from "@/features/employees-hr/status-changes/s
 import type { MovementFormData, MovementType } from "@/features/employees-hr/status-changes/types";
 import { STATUS_TYPES, type BranchOption } from "./types";
 import { getStoredChangeStatusTypes } from "@/features/employees-hr/status-changes/settings/useChangeStatusTypes";
+import type { EmployeeRateItem } from "../../types";
 
 interface SubmitParams {
   selectedEmployee: any;
@@ -16,107 +17,94 @@ interface SubmitParams {
   employeeType: string;
   employeeLevel: string;
   supervisor: string;
+  supervisorId?: string | null;
   headOfDepartment?: string;
   headOfDepartmentId?: string;
   salaryType: string;
   salary: string;
+  salaryCurrency?: string;
+  salaryFreq?: string;
   contractType: string;
   contractStartDate?: string;
   contractEndDate?: string;
   salaryAfterProbation: string;
   salaryAfterCurrency?: string;
   salaryAfterFreq?: string;
+  rateItems: EmployeeRateItem[];
   remark: string;
   attachmentFile: File | null;
   allBuOptions: BranchOption[];
   dbWorkLocations?: Array<{ id: string; name: string; branch_id: string | null }>;
+  dirtyFields?: string[];
   user: any;
 }
 
-export async function submitChangeStatus({
-  selectedEmployee,
-  statusType,
-  effectiveDate,
-  bu,
-  site,
-  division,
-  department,
-  position,
-  designation,
-  employeeType,
-  employeeLevel,
-  supervisor,
-  headOfDepartment,
-  headOfDepartmentId,
-  salaryType,
-  salary,
-  contractType,
-  contractStartDate,
-  contractEndDate,
-  salaryAfterProbation,
-  salaryAfterFreq,
-  remark,
-  attachmentFile,
-  allBuOptions,
-  dbWorkLocations = [],
-  user,
-}: SubmitParams) {
-  const storedTypes = getStoredChangeStatusTypes();
-  const matchedSetting = storedTypes.find((s) => s.name === statusType);
+export function resolveMovementOption<T extends BranchOption>(value: string, options: T[], label: string): T | null {
+  if (!value.trim()) return null;
+  const byId = options.find((option) => option.id === value);
+  if (byId) return byId;
+  const matches = options.filter((option) => option.name.trim().toLowerCase() === value.trim().toLowerCase());
+  if (matches.length !== 1) throw new Error(`Select an unambiguous ${label} from the available options.`);
+  return matches[0];
+}
+
+export async function submitChangeStatus(params: SubmitParams) {
+  const { selectedEmployee, statusType, allBuOptions, dbWorkLocations = [] } = params;
+  const changed = (key: string) => params.dirtyFields === undefined || params.dirtyFields.includes(key);
+  const value = <T,>(key: string, input: T): T | undefined => changed(key) ? input : undefined;
+  const matchedSetting = getStoredChangeStatusTypes().find((s) => s.name === statusType);
   const matched = STATUS_TYPES.find((s) => s.label === statusType);
   const stLower = statusType.toLowerCase();
   const movementType: MovementType = matchedSetting?.change_contract
     ? "change_contract"
     : (stLower.includes("probation") && (stLower.includes("pass") || stLower.includes("confirm"))
-        ? "pass_probation"
-        : matched?.type || "transfer");
+        ? "pass_probation" : matched?.type || "transfer");
 
-  const buQuery = (bu || site || "").toLowerCase();
-  const matchedBranch = allBuOptions.find((b) => b.name.toLowerCase() === buQuery || b.id === buQuery);
-  const siteQuery = (site || "").trim().toLowerCase();
-  const matchedLocation = dbWorkLocations.find(
-    (w) => w.name.trim().toLowerCase() === siteQuery || w.id === site
-  );
-  const resolvedPosition = position || designation || "";
-
+  const branch = changed("bu") ? resolveMovementOption(params.bu || "", allBuOptions, "business unit") : undefined;
+  const branchId = branch === undefined ? selectedEmployee.branch_id : branch?.id ?? null;
+  const location = changed("site") ? resolveMovementOption(params.site || "", dbWorkLocations.filter((w) => !branchId || w.branch_id === branchId), "site") : undefined;
+  if (branch !== undefined && branchId !== selectedEmployee.branch_id && location === undefined && selectedEmployee.default_work_location_id) {
+    throw new Error("Select or clear the site when changing business unit.");
+  }
+  if (changed("supervisor") && params.supervisor && !params.supervisorId) {
+    throw new Error("Select the supervisor from the available employee options.");
+  }
   const formData: MovementFormData = {
     employee_id: selectedEmployee.id,
     movement_type: movementType,
     title: statusType,
-    effective_date: effectiveDate,
-    remarks: remark,
-    document_file: attachmentFile,
-    bu: bu || matchedBranch?.name || undefined,
-    bu_full_name: bu || matchedBranch?.name || undefined,
-    site: matchedLocation?.name || site || undefined,
-    target_branch_id: matchedBranch?.id || selectedEmployee.branch_id,
-    target_work_location_id: matchedLocation?.id || selectedEmployee.default_work_location_id,
-    division: division || undefined,
-    department: department,
-    target_department: department,
-    designation: resolvedPosition,
-    position: resolvedPosition,
-    new_role: resolvedPosition,
-    contract_type: contractType || undefined,
-    contract_start_date: contractStartDate || effectiveDate || undefined,
-    contract_end_date: contractEndDate || undefined,
-    salary_after: salaryAfterProbation !== "" ? Number(salaryAfterProbation) : undefined,
-    salary_after_freq: salaryAfterFreq || "Monthly",
-    employee_type: employeeType,
-    employee_level: employeeLevel || undefined,
-    supervisor: supervisor || undefined,
-    head_of_department: headOfDepartment || undefined,
-    head_of_department_id: headOfDepartmentId || undefined,
-    salary: salary ? parseFloat(salary) : undefined,
-    new_salary: salary ? parseFloat(salary) : undefined,
-    salary_type: salaryType,
-    contract_rate_type: salaryType,
+    effective_date: params.effectiveDate,
+    remarks: params.remark,
+    document_file: params.attachmentFile,
+    bu_full_name: branch === undefined ? undefined : branch?.name ?? null,
+    target_branch_id: branch === undefined ? undefined : branch?.id ?? null,
+    site: location === undefined ? undefined : location?.name ?? null,
+    target_work_location_id: location === undefined ? undefined : location?.id ?? null,
+    division: value("division", params.division),
+    department: value("department", params.department),
+    position: value("position", params.position ?? params.designation),
+    employee_type: value("employeeType", params.employeeType),
+    employee_level: value("employeeLevel", params.employeeLevel),
+    supervisor: value("supervisor", params.supervisor),
+    target_reports_to: value("supervisor", params.supervisor ? params.supervisorId : null),
+    head_of_department: value("headOfDepartment", params.headOfDepartment),
+    head_of_department_id: value("headOfDepartmentId", params.headOfDepartmentId),
+    salary: value("salary", params.salary === "" ? null : Number(params.salary)),
+    salary_type: value("salaryType", params.salaryType),
+    currency: value("salaryCurrency", params.salaryCurrency),
+    salary_freq: value("salaryFreq", params.salaryFreq),
+    contract_type: value("contractType", params.contractType),
+    contract_start_date: value("contractStartDate", params.contractStartDate),
+    contract_end_date: value("contractEndDate", params.contractEndDate),
+    salary_after: value("salaryAfterProbation", params.salaryAfterProbation === "" ? null : Number(params.salaryAfterProbation)),
+    salary_after_currency: value("salaryAfterCurrency", params.salaryAfterCurrency),
+    salary_after_freq: value("salaryAfterFreq", params.salaryAfterFreq),
+    rate_items: value("rateItems", params.rateItems),
+    contract_remark: value("remark", params.remark),
   };
-
-  const savedMovement = await recordEmployeeMovement({
-    form: formData,
-    employee: selectedEmployee,
-    currentUser: { id: user?.id, email: user?.email, displayName: user?.user_metadata?.full_name },
-  });
-  return savedMovement;
+  // The start date is auto-prefilled when a new contract is chosen, not a joining-date update.
+  if (changed("contractType") && params.contractType && formData.contract_start_date === undefined) {
+    formData.contract_start_date = params.contractStartDate || params.effectiveDate;
+  }
+  return recordEmployeeMovement({ form: formData, employee: selectedEmployee });
 }

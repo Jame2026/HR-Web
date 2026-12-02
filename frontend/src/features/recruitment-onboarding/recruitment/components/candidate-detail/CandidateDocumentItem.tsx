@@ -1,3 +1,4 @@
+import { confirmAction } from '@/shared/components/ui/confirmation';
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { uiText as appUiText } from "@/i18n/ui-text";
 import { memo, useState } from "react";
@@ -168,8 +169,8 @@ export const CandidateDocumentItem = memo(function CandidateDocumentItem({
         {onDeleteDocument && (
           <button
             type="button"
-            onClick={() => {
-              if (confirm(appUiText("Remove \"{{value0}}\" from candidate profile?", { value0: (doc.name) }))) {
+            onClick={async () => {
+              if (await confirmAction(appUiText("Remove \"{{value0}}\" from candidate profile?", { value0: (doc.name) }))) {
                 onDeleteDocument(doc.url);
               }
             }}

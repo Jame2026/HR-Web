@@ -191,7 +191,7 @@ export function SearchableSelect({
                   setSearchQuery(e.target.value);
                 }}
                 placeholder={$ui(searchPlaceholder)}
-                className="w-full pl-7 pr-7 py-1.5 bg-muted border border-border rounded-lg text-xs text-foreground placeholder-slate-400 focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
+                className="w-full !pl-9 pr-7 py-2 bg-muted border border-border rounded-lg text-xs text-foreground placeholder-slate-400 focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
               />
               {searchQuery && (
                 <button

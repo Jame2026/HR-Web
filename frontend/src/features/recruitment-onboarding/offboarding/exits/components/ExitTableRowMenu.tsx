@@ -1,14 +1,19 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
-import React from "react";
+import React, { useState } from "react";
 import type { EmployeeExit } from "../types";
 import type { ExitStatusTypeSetting } from "../settings/types";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/shared/components/ui/dropdown-menu";
+import { Popover, PopoverContent, PopoverTrigger } from "@/shared/components/ui/popover";
+import { formatKhmerFullName } from "@/shared/lib/employeeName";
 
 interface ExitTableRowMenuProps {
   exitItem: EmployeeExit;
-  isOpen: boolean;
-  actionRef: React.RefObject<HTMLTableCellElement | null>;
   canManage?: boolean;
-  onToggle: (id: string) => void;
   onView: (exit: EmployeeExit) => void;
   onEdit: (exit: EmployeeExit) => void;
   onDelete: (id: string) => void;
@@ -17,12 +22,17 @@ interface ExitTableRowMenuProps {
   statusTypes?: ExitStatusTypeSetting[];
 }
 
+const triggerClassName =
+  "h-6 w-11 rounded-[3px] inline-flex items-center justify-center gap-1 cursor-pointer transition-colors shadow-2xs bg-white text-[#2990ea] border border-[#2990ea] hover:bg-sky-50 data-[state=open]:bg-[#2990ea] data-[state=open]:text-white data-[state=open]:border-[#2990ea] data-[state=open]:hover:bg-[#2990ea]";
+const menuItemClassName =
+  "w-full text-left rounded-none px-4 py-2 text-foreground hover:bg-accent dark:text-slate-200 dark:hover:bg-slate-700/50 gap-2.5 cursor-pointer font-normal leading-snug";
+const actionButtonClassName =
+  "w-full text-left px-4 py-2 text-foreground hover:bg-accent dark:text-slate-200 dark:hover:bg-slate-700/50 flex items-center gap-2.5 cursor-pointer font-normal leading-snug transition-colors";
+const panelClassName = "w-52 bg-white p-0 py-1.5 text-[13px] text-left";
+
 export const ExitTableRowMenu: React.FC<ExitTableRowMenuProps> = ({
   exitItem: ex,
-  isOpen,
-  actionRef,
   canManage = false,
-  onToggle,
   onView,
   onEdit,
   onDelete,
@@ -36,91 +46,118 @@ export const ExitTableRowMenu: React.FC<ExitTableRowMenuProps> = ({
   ],
 }) => {
   const $ui = useAppUiText();
-  return (
-    <td className="py-2.5 px-3 text-center relative" ref={isOpen ? actionRef : null}>
-      <button
-        type="button"
-        onClick={(e) => {
-          e.stopPropagation();
-          onToggle(ex.id);
-        }}
-        className={`h-6 w-11 rounded-[3px] inline-flex items-center justify-center gap-1 cursor-pointer transition-colors shadow-2xs ${
-          isOpen
-            ? "bg-[#2990ea] text-white border border-[#2990ea]"
-            : "bg-white text-[#2990ea] border border-[#2990ea] hover:bg-sky-50"
-        }`}
-      >
-        <i className="ri-settings-3-fill text-xs" />
-        <i className="ri-arrow-down-s-line text-[11px]" />
-      </button>
+  const [recoveryOpen, setRecoveryOpen] = useState(false);
+  const employeeName = formatKhmerFullName(ex.employees);
 
-      {isOpen && (
-        <div
-          onClick={(e) => e.stopPropagation()}
-          className="absolute right-2 top-[34px] w-52 bg-white border border-border rounded-sm shadow-md py-1.5 z-50 text-[13px] animate-in fade-in zoom-in-95 duration-100 text-left"
-        >
-          {ex.is_status_recovery ? (
-            canManage && <div className="px-3 py-2">
-              <label htmlFor={`exit-status-${ex.employee_id}`} className="mb-1 block text-[11px] font-semibold text-foreground">{$ui("Set employee status")}</label>
-              <select id={`exit-status-${ex.employee_id}`} defaultValue={String((ex.employees as any)?.status || "inactive").toLowerCase()} onChange={(event) => { onToggle(""); onRecover?.({ ...ex, reason_type: event.target.value }); }} className="w-full border border-input bg-white px-2 py-1.5 text-xs">
-                {statusTypes.filter(({ name, status }) => status === "active" || name.trim().toLowerCase() === "exited").map(({ name }) => <option key={name} value={name.toLowerCase().replace(/[\s-]+/g, "_")}>{name}</option>)}
-                <option value="active">{$ui("Restore to Active")}</option>
-              </select>
-            </div>
-          ) : <button
-            type="button"
-            onClick={() => {
-              onToggle("");
-              onView(ex);
-            }}
-            className="w-full text-left px-4 py-2 text-foreground hover:bg-accent dark:text-slate-200 dark:hover:bg-slate-700/50 flex items-center gap-2.5 cursor-pointer font-normal leading-snug transition-colors"
+  const trigger = (
+    <button
+      type="button"
+      aria-label={$ui("Actions for {{name}}", { name: employeeName })}
+      onClick={(e) => e.stopPropagation()}
+      className={triggerClassName}
+    >
+      <i className="ri-settings-3-fill text-xs" />
+      <i className="ri-arrow-down-s-line text-[11px]" />
+    </button>
+  );
+
+  if (ex.is_status_recovery) {
+    return (
+      <td className="py-2.5 px-3 text-center relative">
+        <Popover open={recoveryOpen} onOpenChange={setRecoveryOpen}>
+          <PopoverTrigger asChild>{trigger}</PopoverTrigger>
+          <PopoverContent
+            align="end"
+            sideOffset={4}
+            collisionPadding={8}
+            data-motion="none"
+            className={panelClassName}
           >
+            {canManage && (
+              <div className="px-3 py-2">
+                <label htmlFor={`exit-status-${ex.employee_id}`} className="mb-1 block text-[11px] font-semibold text-foreground">{$ui("Set employee status")}</label>
+                <select id={`exit-status-${ex.employee_id}`} defaultValue={String((ex.employees as any)?.status || "inactive").toLowerCase()} onChange={(event) => { setRecoveryOpen(false); onRecover?.({ ...ex, reason_type: event.target.value }); }} className="w-full border border-input bg-white px-2 py-1.5 text-xs">
+                  {statusTypes.filter(({ name, status }) => status === "active" || name.trim().toLowerCase() === "exited").map(({ name }) => <option key={name} value={name.toLowerCase().replace(/[\s-]+/g, "_")}>{name}</option>)}
+                  <option value="active">{$ui("Restore to Active")}</option>
+                </select>
+              </div>
+            )}
+
+            {canManage && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setRecoveryOpen(false);
+                    onEdit(ex);
+                  }}
+                  className={actionButtonClassName}
+                >
+                  <i className="ri-edit-box-line text-sm text-muted-foreground shrink-0" />
+                  <span>{$ui("Edit this exit")}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setRecoveryOpen(false);
+                    onDelete(ex.id);
+                  }}
+                  className={actionButtonClassName}
+                >
+                  <i className="ri-delete-bin-line text-sm text-muted-foreground shrink-0" />
+                  <span>{$ui("Delete this Exits")}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setRecoveryOpen(false);
+                    onInterview?.(ex);
+                  }}
+                  className={actionButtonClassName}
+                >
+                  <i className="ri-chat-1-line text-sm text-muted-foreground shrink-0" />
+                  <span>{$ui("Exit Interview")}</span>
+                </button>
+              </>
+            )}
+          </PopoverContent>
+        </Popover>
+      </td>
+    );
+  }
+
+  return (
+    <td className="py-2.5 px-3 text-center relative">
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>{trigger}</DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className={panelClassName}>
+          <DropdownMenuItem onSelect={() => onView(ex)} className={menuItemClassName}>
             <i className="ri-eye-line text-sm text-muted-foreground shrink-0" />
             <span>{$ui("View this exit")}</span>
-          </button>}
+          </DropdownMenuItem>
 
           {canManage && (
             <>
-              <button
-                type="button"
-                onClick={() => {
-                  onToggle("");
-                  onEdit(ex);
-                }}
-                className="w-full text-left px-4 py-2 text-foreground hover:bg-accent dark:text-slate-200 dark:hover:bg-slate-700/50 flex items-center gap-2.5 cursor-pointer font-normal leading-snug transition-colors"
-              >
+              <DropdownMenuItem onSelect={() => onEdit(ex)} className={menuItemClassName}>
                 <i className="ri-edit-box-line text-sm text-muted-foreground shrink-0" />
                 <span>{$ui("Edit this exit")}</span>
-              </button>
+              </DropdownMenuItem>
 
-              <button
-                type="button"
-                onClick={() => {
-                  onToggle("");
-                  onDelete(ex.id);
-                }}
-                className="w-full text-left px-4 py-2 text-foreground hover:bg-accent dark:text-slate-200 dark:hover:bg-slate-700/50 flex items-center gap-2.5 cursor-pointer font-normal leading-snug transition-colors"
-              >
+              <DropdownMenuItem onSelect={() => onDelete(ex.id)} className={menuItemClassName}>
                 <i className="ri-delete-bin-line text-sm text-muted-foreground shrink-0" />
                 <span>{$ui("Delete this Exits")}</span>
-              </button>
+              </DropdownMenuItem>
 
-              <button
-                type="button"
-                onClick={() => {
-                  onToggle("");
-                  onInterview?.(ex);
-                }}
-                className="w-full text-left px-4 py-2 text-foreground hover:bg-accent dark:text-slate-200 dark:hover:bg-slate-700/50 flex items-center gap-2.5 cursor-pointer font-normal leading-snug transition-colors"
-              >
+              <DropdownMenuItem onSelect={() => onInterview?.(ex)} className={menuItemClassName}>
                 <i className="ri-chat-1-line text-sm text-muted-foreground shrink-0" />
                 <span>{$ui("Exit Interview")}</span>
-              </button>
+              </DropdownMenuItem>
             </>
           )}
-        </div>
-      )}
+        </DropdownMenuContent>
+      </DropdownMenu>
     </td>
   );
 };
-

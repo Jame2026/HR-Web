@@ -122,7 +122,6 @@ export function useSelfServiceLeaveData({
   return {
     requests,
     loading,
-    entitlement: meta.entitlement,
     currentEmployee: meta.currentEmployee,
     allEmployees: meta.allEmployees,
     myApproverName: meta.myApproverName,

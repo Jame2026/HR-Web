@@ -3,7 +3,7 @@ import { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { api } from "@/shared/lib/apiClient";
 import { matchEmployeeSearch } from "@/features/employees-hr/employees/searchUtils";
-import { formatKhmerFullName } from "@/shared/lib/employeeName";
+import { formatKhmerFullName, formatEmployeeDesignation } from "@/shared/lib/employeeName";
 import type { SearchResult } from "./types";
 import { MODULE_SEARCH_RESULTS, pathToModule } from "./constants";
 
@@ -13,6 +13,8 @@ interface EmployeeSearchRow {
   last_name?: string | null;
   kh_name?: string | null;
   role?: string | null;
+  position?: string | null;
+  employee_level?: string | null;
   department?: string | null;
   biometric_user_id?: string | null;
   employee_code?: string | null;
@@ -59,7 +61,8 @@ export function useGlobalSearch(can: (module: string) => boolean) {
           const branchName = employee.branches?.name || "";
           const staffId = employee.biometric_user_id || employee.employee_code || "";
           const idPart = staffId ? `ID: ${staffId}` : "";
-          const sublabel = [idPart, branchName, employee.role || "Staff"].filter(Boolean).join(" · ");
+          const designation = formatEmployeeDesignation(employee, "Staff");
+          const sublabel = [idPart, branchName, designation].filter(Boolean).join(" · ");
           const khmerName = employee.kh_name ? ` (${employee.kh_name})` : "";
           const label = `${formatKhmerFullName(employee)}${khmerName}`.trim();
           results.push({

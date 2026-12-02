@@ -170,14 +170,16 @@ export class AuthService {
   changePassword = changePassword;
   setPassword = setPassword;
 
-  async getCurrentUser(userId: string, email?: string) {
+  async getCurrentUser(userId: string, email?: string, employeeId?: string) {
     const account = await prisma.users.findUnique({ where: { id: userId } });
     const assignedRole = await assignedRoleName(userId, email ?? account?.email);
     let employee = null;
     try {
-      employee = email
-        ? await this.repo.findEmployeeByEmail(email)
-        : await this.repo.findEmployeeById(userId);
+      employee = employeeId
+        ? await this.repo.findEmployeeById(employeeId)
+        : email
+          ? await this.repo.findEmployeeByEmail(email)
+          : await this.repo.findEmployeeById(userId);
     } catch (dbErr: any) {
 
       logger.warn('[Auth] Employee database lookup failed while loading current user:', dbErr?.message || dbErr);
@@ -199,13 +201,16 @@ export class AuthService {
       };
     }
 
+    const employeeName = [employee.last_name?.trim(), employee.first_name?.trim()].filter(Boolean).join(' ')
+      || employee.display_name?.trim() || employee.full_name?.trim();
+
     return {
       id: userId,
       email: employee.email || email,
       role: assignedRole || employee.role || 'STAFF',
       created_at: account?.created_at?.toISOString() ?? null,
       last_sign_in_at: account?.last_sign_in_at?.toISOString() ?? null,
-      user_metadata: metadata,
+      user_metadata: employeeName ? { ...metadata, display_name: employeeName, full_name: employeeName } : metadata,
       app_metadata: appMetadata,
       employee: {
         id: employee.id,

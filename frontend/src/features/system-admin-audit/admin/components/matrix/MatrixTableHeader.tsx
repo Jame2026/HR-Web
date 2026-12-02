@@ -1,3 +1,4 @@
+import { confirmAction } from '@/shared/components/ui/confirmation';
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { uiText as appUiText } from "@/i18n/ui-text";
 import { memo } from "react";
@@ -188,9 +189,9 @@ export const MatrixTableHeader = memo(function MatrixTableHeader({
                                     </button>
                                     <button
                                       type="button"
-                                      onClick={() => {
+                                      onClick={async () => {
                                         setActiveMenuKey(null);
-                                        if (confirm(appUiText("Delete \"{{value0}}\"?", { value0: (pos.name) }))) onDeleteRole(pos.id);
+                                        if (await confirmAction(appUiText("Delete \"{{value0}}\"?", { value0: (pos.name) }))) onDeleteRole(pos.id);
                                       }}
                                       className="p-1 text-muted-foreground hover:text-red-600 cursor-pointer"
                                       title={$ui("Delete")}

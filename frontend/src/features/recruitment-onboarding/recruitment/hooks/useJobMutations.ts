@@ -1,3 +1,4 @@
+import { confirmAction } from '@/shared/components/ui/confirmation';
 import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useCallback } from "react";
 import { api } from "@/shared/lib/apiClient";
@@ -41,7 +42,7 @@ export function useJobMutations({ loadData }: UseJobMutationsProps) {
 
   const deleteJob = useCallback(
     async (id: string, title: string) => {
-      if (!confirm(appUiText("Move job \"{{value0}}\" to Recycle Bin? It can be restored anytime.", { value0: (title) }))) return;
+      if (!await confirmAction(appUiText("Move job \"{{value0}}\" to Recycle Bin? It can be restored anytime.", { value0: (title) }))) return;
       try {
         await api.delete(`/recruitment/jobs/${id}`);
       } catch {

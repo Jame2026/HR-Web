@@ -1,8 +1,10 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React from "react";
-import type { Employee } from "../../types";
+import type { Employee, LeaveTypeBalanceStats } from "../../types";
 import { LeaveEmployeeAutocomplete } from "./LeaveEmployeeAutocomplete";
 import { LeaveEmployeeDetailsCard } from "./LeaveEmployeeDetailsCard";
+import { LeaveFormSection } from "./LeaveFormSection";
+import { LeaveFormTypeBalances } from "./LeaveFormTypeBalances";
 
 interface LeaveFormEmployeeSectionProps {
   selectedEmployee: Employee | null;
@@ -17,6 +19,9 @@ interface LeaveFormEmployeeSectionProps {
   onSelectEmployee: (empId: string) => void;
   supervisorName?: string;
   headOfDepartmentName?: string;
+  /** Balances for the chosen leave type; the summary sits under the selected employee's details. */
+  currentStats?: LeaveTypeBalanceStats;
+  leaveTypeLabel?: string;
 }
 
 export function LeaveFormEmployeeSection({
@@ -32,14 +37,11 @@ export function LeaveFormEmployeeSection({
   onSelectEmployee,
   supervisorName,
   headOfDepartmentName,
+  currentStats,
+  leaveTypeLabel,
 }: LeaveFormEmployeeSectionProps) {
-  const $ui = useAppUiText();
   return (
-    <div className="space-y-4 w-full">
-      <div>
-        <h3 className="text-xs font-bold text-[#0284c7] uppercase tracking-wider">{$ui("EMPLOYEE INFO")}</h3>
-      </div>
-
+    <LeaveFormSection title="EMPLOYEE INFO">
       <LeaveEmployeeAutocomplete
         selectedEmployee={selectedEmployee}
         isEmployeeSelectorEditable={isEmployeeSelectorEditable}
@@ -54,12 +56,19 @@ export function LeaveFormEmployeeSection({
       />
 
       {selectedEmployee && (
-        <LeaveEmployeeDetailsCard
-          selectedEmployee={selectedEmployee}
-          supervisorName={supervisorName}
-          headOfDepartmentName={headOfDepartmentName}
-        />
+        <div className="mt-4 space-y-4">
+          <LeaveEmployeeDetailsCard
+            selectedEmployee={selectedEmployee}
+            supervisorName={supervisorName}
+            headOfDepartmentName={headOfDepartmentName}
+          />
+
+          {/* Leave balances for the chosen type, at the bottom of the selected employee. */}
+          {currentStats && leaveTypeLabel && (
+            <LeaveFormTypeBalances currentStats={currentStats} leaveTypeLabel={leaveTypeLabel} />
+          )}
+        </div>
       )}
-    </div>
+    </LeaveFormSection>
   );
 }

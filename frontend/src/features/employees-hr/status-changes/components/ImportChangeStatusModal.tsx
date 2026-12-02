@@ -1,9 +1,11 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { uiText as appUiText } from "@/i18n/ui-text";
-import { memo, useState, useRef } from "react";
+import { memo, useState } from "react";
+import { createPortal } from "react-dom";
 import { toast } from "@/components/Toast";
 import { utils as xlsxUtils, writeFile as xlsxWriteFile } from "xlsx";
 import { scanSpreadsheetFile } from "@/features/employees-hr/employees/components/import/excelUtils";
+import { ImportDropzone } from "@/features/employees-hr/employees/components/import/ImportDropzone";
 import { parseMovementRows, type ParsedMovementRow } from "./import/importChangeStatusParser";
 import { ImportChangeStatusPreview } from "./import/ImportChangeStatusPreview";
 import { useImportChangeStatus } from "./import/useImportChangeStatus";
@@ -33,11 +35,12 @@ export const ImportChangeStatusModal = memo(function ImportChangeStatusModal({
   const [parsedRows, setParsedRows] = useState<ParsedMovementRow[]>([]);
   const [isScanning, setIsScanning] = useState(false);
   const [step, setStep] = useState<"upload" | "preview">("upload");
-  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const { isImporting, commitImport } = useImportChangeStatus({
     branches,
     workLocations,
+    employees,
+    movements,
     onSuccess,
     onClose,
   });
@@ -46,26 +49,33 @@ export const ImportChangeStatusModal = memo(function ImportChangeStatusModal({
 
   const handleDownloadTemplate = async () => {
     const emp0 = employees[0];
+    const currentSalary = emp0?.contract_rate ?? emp0?.basic_salary;
+    const formatSalary = (value: unknown, frequency?: string) => {
+      if (value === null || value === undefined || value === "") return "—";
+      const amount = Number(value);
+      return Number.isFinite(amount) ? `$${amount.toFixed(2)} (${frequency || "Monthly"})` : "—";
+    };
     const sampleRows = [
       {
         "No": 1,
         "Effective date": "19/02/2025",
-        "Status Type": "Join",
+        "Status Type": "Promotion",
         "Employee Code": emp0?.employee_code || "EMP001",
         "Employee Name": emp0 ? `${emp0.last_name || ""} ${emp0.first_name || ""}`.trim() || emp0.display_name : "Chea Tiengchanvathna",
-        "Division": emp0?.division || "HR & ADMIN",
-        "Department": emp0?.department || "HR & ADMIN",
-        "Position": emp0?.role || "HR & Admin Officer",
-        "Business Unit": branches[0]?.name || "Main BU",
-        "Site": workLocations[0]?.name || "Main Office",
-        "Contract Type": emp0?.contract_type || "FDC",
+        "Division": emp0?.division || "—",
+        "Department": emp0?.department || "—",
+        "Position": emp0?.position || emp0?.role || "—",
+        "Business Unit": emp0?.branches?.name || emp0?.bu_full_name || branches[0]?.name || "—",
+        "Site": emp0?.work_locations?.name || emp0?.site || workLocations[0]?.name || "—",
+        "Contract Type": emp0?.contract_type || "—",
         "Contract Date": "19/02/2025 - 19/02/2027",
-        "Employee Level": emp0?.employee_level || "Officer",
-        "Employee Type": emp0?.employment_type || "Full Time",
-        "Supervisor": "Pin Pisey",
-        "Salary": "$500.00 (Monthly)",
-        "Salary After Probation": "$600.00 (Monthly)",
-        "Remark": "Join Status",
+        "Employee Level": emp0?.employee_level || "—",
+        "Employee Type": emp0?.employment_type || "—",
+        "Supervisor": emp0?.line_manager || emp0?.supervisor || "—",
+        "Head of Div. / Depart.": emp0?.head_of_department || "—",
+        "Salary": formatSalary(currentSalary, emp0?.contract_rate_frequency),
+        "Salary After Probation": formatSalary(emp0?.contract_rate_after, emp0?.contract_rate_after_frequency),
+        "Remark": "Promotion",
         "Status": "Recorded",
       },
     ];
@@ -105,70 +115,132 @@ export const ImportChangeStatusModal = memo(function ImportChangeStatusModal({
     }
   };
 
+  const resetFile = () => {
+    setStep("upload");
+    setFile(null);
+    setParsedRows([]);
+  };
+
   const validCount = parsedRows.filter((r) => r.isValid && !r.isDuplicate).length;
   const invalidCount = parsedRows.length - validCount;
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs overflow-y-auto animate-in fade-in-50">
-      <div className="bg-white border border-border rounded-none shadow-2xl w-full max-w-4xl overflow-hidden my-auto flex flex-col max-h-[90vh]">
-        <div className="px-6 py-4 border-b border-border flex items-center justify-between bg-white">
+  return createPortal(
+    <div className="fixed inset-0 z-[80] flex items-center justify-center overflow-y-auto bg-slate-900/60 p-3 backdrop-blur-xs animate-in fade-in duration-150 sm:p-4">
+      <div role="dialog" aria-modal="true" aria-label={$ui("Import Employee Change Status")} className="bg-white rounded-2xl max-w-7xl w-full max-h-[94dvh] flex flex-col shadow-2xl border border-border overflow-hidden text-xs">
+        <div className="px-6 py-5 border-b border-border flex flex-wrap gap-3 items-center justify-between bg-white">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded bg-primary/10 text-primary flex items-center justify-center">
-              <i className="ri-upload-cloud-2-line text-lg" />
+            <div className="w-8 h-8 rounded-md bg-primary text-primary-foreground flex items-center justify-center text-sm shadow-2xs">
+              <i className="ri-file-excel-2-line text-base" />
             </div>
             <div>
-              <h2 className="text-sm font-semibold text-foreground">{$ui("Import Employee Change Status")}</h2>
+              <h3 className="font-semibold text-foreground text-sm">
+                {$ui("Import Employee Change Status")}{" · "}{step === "upload" ? $ui("Upload File") : $ui("Preview & Verify")}
+              </h3>
               <p className="text-[11px] text-muted-foreground">{$ui("Upload spreadsheet (.xlsx, .csv). Existing records are automatically skipped.")}</p>
             </div>
           </div>
-          <button type="button" onClick={onClose} className="w-7 h-7 rounded border border-border text-muted-foreground hover:text-foreground hover:bg-accent flex items-center justify-center cursor-pointer">
-            <i className="ri-close-line text-base" />
-          </button>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={handleDownloadTemplate}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white border border-input hover:border-primary text-primary dark:text-[#7ba3d4] text-xs font-medium rounded shadow-2xs transition-colors cursor-pointer"
+            >
+              <i className="ri-download-2-line text-xs" />
+              <span>{$ui("Template (.xlsx)")}</span>
+            </button>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label={$ui("Close import")}
+              className="w-7 h-7 rounded text-muted-foreground hover:text-foreground hover:bg-accent flex items-center justify-center transition-colors cursor-pointer"
+            >
+              <i className="ri-close-line text-base" />
+            </button>
+          </div>
         </div>
 
-        <div className="p-6 overflow-y-auto flex-1 space-y-5 text-xs">
-          {step === "upload" ? (
-            <div className="space-y-4">
-              <div onClick={() => fileInputRef.current?.click()} className="border-2 border-dashed border-input hover:border-primary rounded-lg p-10 text-center cursor-pointer transition-colors bg-muted hover:bg-primary/2">
-                <input ref={fileInputRef} type="file" accept=".xlsx, .xls, .csv" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) processSpreadsheet(f); }} />
-                <div className="w-12 h-12 rounded-full bg-primary/10 text-primary flex items-center justify-center mx-auto mb-3">
-                  <i className="ri-file-excel-2-line text-2xl" />
-                </div>
-                <h3 className="font-semibold text-foreground text-sm">{isScanning ? $ui("Scanning file...") : $ui("Click or drag spreadsheet here")}</h3>
-              <p className="text-xs text-muted-foreground mt-1">{$ui("Supports .csv, .xlsx, .xls")}</p>
-              </div>
+        <div className="px-5 py-3 bg-muted border-b border-border flex items-center gap-4 overflow-x-auto shrink-0 text-xs font-medium text-muted-foreground">
+          <span className={`flex items-center gap-1.5 ${step === "upload" ? "text-primary dark:text-[#7ba3d4] font-semibold" : ""}`}>
+            <span className="w-4 h-4 rounded-full bg-slate-200 dark:bg-slate-700 text-[10px] flex items-center justify-center">1</span>
+            <span className="sm:hidden">{$ui("Upload")}</span><span className="hidden sm:inline">{$ui("Upload Spreadsheet")}</span>
+          </span>
+          <i className="ri-arrow-right-s-line text-muted-foreground" />
+          <span className={`flex items-center gap-1.5 ${step === "preview" ? "text-primary dark:text-[#7ba3d4] font-semibold" : ""}`}>
+            <span className="w-4 h-4 rounded-full bg-slate-200 dark:bg-slate-700 text-[10px] flex items-center justify-center">2</span>
+            <span className="sm:hidden">{$ui("Review")}</span><span className="hidden sm:inline">{$ui("Preview & Confirm")}</span>
+          </span>
+        </div>
 
-              <div className="flex items-center justify-between p-3.5 bg-sky-50/60 border border-sky-200/80 rounded">
-                <div className="flex items-center gap-2">
-                  <i className="ri-information-line text-sky-600 text-base" />
-                  <span className="text-foreground text-xs">{$ui("Need a formatted template with all required columns?")}</span>
-                </div>
-                <button type="button" onClick={handleDownloadTemplate} className="px-3 py-1.5 rounded bg-white border border-sky-300 text-sky-700 hover:bg-sky-50 font-medium text-xs flex items-center gap-1.5 cursor-pointer shadow-2xs">
-                  <i className="ri-download-2-line" />
-                  <span>{$ui("Download Sample Template")}</span>
-                </button>
-              </div>
+        <div className="p-5 overflow-y-auto flex-1 min-h-0 space-y-4">
+          {step === "upload" && (
+            <ImportDropzone
+              file={file}
+              onFileSelected={processSpreadsheet}
+              accept=".xlsx,.xls,.csv"
+              supportText={$ui("Supports .csv, .xlsx, .xls")}
+            />
+          )}
+
+          {isScanning && (
+            <div className="py-6 text-center">
+              <div className="w-6 h-6 border-2 border-primary border-t-transparent rounded-full animate-spin mx-auto mb-2" />
+              <p className="text-xs text-muted-foreground">{$ui("Scanning spreadsheet headers and rows...")}</p>
             </div>
-          ) : (
+          )}
+
+          {step === "preview" && (
             <ImportChangeStatusPreview
               fileName={file?.name}
               parsedRows={parsedRows}
               validCount={validCount}
               invalidCount={invalidCount}
-              onReset={() => { setStep("upload"); setFile(null); setParsedRows([]); }}
             />
           )}
         </div>
 
-        <div className="px-6 py-3.5 border-t border-border flex items-center justify-between bg-muted">
-          <button type="button" onClick={onClose} className="px-4 py-1.5 rounded border border-input hover:bg-accent text-foreground text-xs font-medium cursor-pointer">{$ui("Cancel")}</button>
-          {step === "preview" && (
-            <button type="button" disabled={validCount === 0 || isImporting} onClick={() => commitImport(parsedRows)} className="px-5 py-1.5 rounded bg-primary hover:bg-[#1e3066] text-primary-foreground text-xs font-semibold flex items-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shadow-xs">
-              {isImporting ? <> <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" /> <span>{$ui("Importing Records...")}</span> </> : <> <i className="ri-check-line text-sm" /> <span>{$ui("Confirm & Import (")}{validCount}{" "}{$ui("Records)")}</span> </>}
-            </button>
-          )}
+        <div className="px-5 py-4 border-t border-border bg-white flex flex-wrap gap-3 items-center justify-between shrink-0">
+          <div>
+            {step === "upload" ? (
+              <button
+                type="button"
+                onClick={onClose}
+                className="px-3.5 py-1.5 text-xs text-foreground hover:bg-slate-200/60 rounded transition-colors cursor-pointer"
+              >{$ui("Cancel")}</button>
+            ) : (
+              <button
+                type="button"
+                onClick={resetFile}
+                className="px-3 py-1.5 text-xs text-foreground hover:bg-slate-200/60 rounded transition-colors cursor-pointer"
+              >{"← "}{$ui("Choose Different File")}</button>
+            )}
+          </div>
+
+          <div className="flex items-center gap-2">
+            {step === "preview" && (
+              <button
+                type="button"
+                onClick={() => commitImport(parsedRows)}
+                disabled={validCount === 0 || isImporting}
+                className="inline-flex items-center gap-1.5 px-4 py-1.5 bg-primary hover:bg-primary text-primary-foreground text-xs font-medium rounded shadow-2xs transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {isImporting ? (
+                  <>
+                    <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                    <span>{$ui("Importing...")}</span>
+                  </>
+                ) : (
+                  <>
+                    <i className="ri-check-double-line text-xs" />
+                    <span>{$ui("Confirm & Import (")}{validCount}{" "}{$ui("Valid)")}</span>
+                  </>
+                )}
+              </button>
+            )}
+          </div>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 });

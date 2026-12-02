@@ -12,7 +12,6 @@ interface Props {
   loading: boolean;
   hasRecords: boolean;
   isPartnerBranchBlocked: boolean;
-  currentTime: Date;
   activeTab?: any;
   dateRangeBounds: any;
   userBranchName?: string;
@@ -37,7 +36,6 @@ export const AttendanceFullViewOverlay = memo(function AttendanceFullViewOverlay
   loading,
   hasRecords,
   isPartnerBranchBlocked,
-  currentTime,
   activeTab,
   dateRangeBounds,
   userBranchName,
@@ -71,7 +69,6 @@ export const AttendanceFullViewOverlay = memo(function AttendanceFullViewOverlay
     return (
       <div className="attendance-hub min-h-screen bg-[#F8F9FB] p-5 sm:p-7 lg:p-8 font-sans">
         <AttendanceHeader
-          currentTime={currentTime}
           activeTab={activeTab}
           dateRangeBounds={dateRangeBounds}
           canViewAll={false}

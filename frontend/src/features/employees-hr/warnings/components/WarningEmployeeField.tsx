@@ -2,7 +2,8 @@ import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo, useMemo } from "react";
 import { compareBiometricIds } from "@/lib/biometricUtils";
 import type { Employee, NewRecord } from "../types";
-import { formatKhmerFullName } from "@/shared/lib/employeeName";
+import { formatKhmerFullName, formatEmployeePosition } from "@/shared/lib/employeeName";
+import { ChangeStatusEmployeeSummary } from "@/features/employees-hr/employees/components/change-status/ChangeStatusEmployeeSummary";
 
 interface WarningEmployeeFieldProps {
   employees: Employee[];
@@ -17,6 +18,11 @@ export const WarningEmployeeField = memo(function WarningEmployeeField({
   handleFieldChange,
 }: WarningEmployeeFieldProps) {
   const $ui = useAppUiText();
+  const selectedEmployee = useMemo(
+    () => employees.find((x) => x.id === newRecord.employee_id) || null,
+    [employees, newRecord.employee_id]
+  );
+
   const sortedEmployees = useMemo(() => {
     const list = [...employees];
     list.sort((a, b) => {
@@ -54,7 +60,7 @@ export const WarningEmployeeField = memo(function WarningEmployeeField({
             {sortedEmployees.map((emp) => {
               const fullName = formatKhmerFullName(emp);
               const bio = emp.employee_id ? `(${emp.employee_id})` : "";
-              const roleOrDept = emp.role || emp.department || "Staff";
+              const roleOrDept = formatEmployeePosition(emp.position || emp.role, emp.employee_level) || emp.department || "Staff";
               return (
                 <option key={emp.id} value={emp.id}>
                   {fullName} {bio} - {roleOrDept}
@@ -65,6 +71,8 @@ export const WarningEmployeeField = memo(function WarningEmployeeField({
           <i className="ri-arrow-down-s-line absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground text-xs pointer-events-none" />
         </div>
       </div>
+
+      {selectedEmployee && <ChangeStatusEmployeeSummary employee={selectedEmployee} />}
     </div>
   );
 });

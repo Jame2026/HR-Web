@@ -53,7 +53,7 @@ export default function Leave() {
   if (l.isPartnerBranchBlocked) {
     return (
       <div className="min-h-screen bg-muted p-4 sm:p-6 lg:p-8 space-y-6">
-        <LeaveHeader onLeaveTodayCount={0} filteredRequests={[]} onRequestLeave={() => {}} />
+        <LeaveHeader onLeaveTodayCount={0} onRequestLeave={() => {}} />
         <PartnerBranchPrivacyShield moduleName="Leave Management" userBranchName={l.userBranchName} hasNoBranch={!l.userBranchId} />
       </div>
     );
@@ -111,39 +111,37 @@ export default function Leave() {
   if (viewMode === "create_type") {
     if (!canModifyLeaveSettings) {
       return (
-        <div className="min-h-screen bg-muted p-6 font-sans">
-          <div className="p-6 bg-white border border-border rounded-2xl max-w-md mx-auto text-center space-y-3">
+        <div className="min-h-screen bg-background p-6 font-sans">
+          <div className="p-6 bg-white border border-border rounded-xl max-w-md mx-auto text-center space-y-3 shadow-xs">
             <i className="ri-shield-keyhole-line text-3xl text-rose-500" />
             <h3 className="text-base font-bold text-foreground">{$ui("Permission Denied")}</h3>
             <p className="text-xs text-muted-foreground">{$ui("Only BU Admin and Super Admin have permission to create or modify leave types.")}</p>
-            <button onClick={() => setViewMode("hub")} className="px-4 py-2 bg-primary text-primary-foreground text-xs font-bold rounded-xl cursor-pointer">{$ui("Back to Leave Hub")}</button>
+            <button onClick={() => setViewMode("hub")} className="px-4 py-2 bg-primary text-primary-foreground text-xs font-bold rounded cursor-pointer">{$ui("Back to Leave Hub")}</button>
           </div>
         </div>
       );
     }
 
     return (
-      <div className="min-h-screen bg-muted p-4 sm:p-6 lg:p-8 space-y-6">
-        <LeaveTypeForm
-          initialData={settings.editingType}
-          onSave={async (data) => {
-            const success = await settings.handleSave(data);
-            if (success) setViewMode("settings");
-            return success;
-          }}
-          onBack={() => {
-            settings.setEditingType(null);
-            setViewMode("settings");
-          }}
-          saving={settings.saving}
-        />
-      </div>
+      <LeaveTypeForm
+        initialData={settings.editingType}
+        onSave={async (data) => {
+          const success = await settings.handleSave(data);
+          if (success) setViewMode("settings");
+          return success;
+        }}
+        onBack={() => {
+          settings.setEditingType(null);
+          setViewMode("settings");
+        }}
+        saving={settings.saving}
+      />
     );
   }
 
   if (viewMode === "settings") {
     return (
-      <div className="min-h-screen bg-muted p-4 sm:p-6 lg:p-8 space-y-6">
+      <div className="min-h-screen bg-background p-4 sm:p-6 lg:p-8 space-y-6 max-w-[1680px] mx-auto font-sans">
         {settings.toast && (
           <div className={`fixed bottom-5 right-5 z-50 px-4 py-3 rounded-2xl shadow-xl border text-xs font-extrabold flex items-center gap-2 ${settings.toast.type === "success" ? "bg-emerald-50 text-emerald-800 border-emerald-200" : "bg-rose-50 text-rose-800 border-rose-200"}`}>
             <span>{settings.toast.message}</span>
@@ -201,7 +199,6 @@ export default function Leave() {
           l.setFormData({ ...INITIAL_LEAVE_FORM, employee_id: "" });
           l.setShowForm(true);
         }}
-        onRequestLeaveForEmp={handleOpenRequestModalForEmp}
         onOpenApprovalModal={handleOpenApprovalModal}
         onOpenCancelModal={handleOpenCancelModal}
         showHolidaysModal={showHolidaysModal}

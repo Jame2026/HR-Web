@@ -1,3 +1,5 @@
+import { getAssetAccess } from '../../it-management/assets/services/it-asset-access.js';
+import { canAccessEmployeeInOrg } from '../../it-management/assets/services/asset-org-scope.js';
 import { routeParam } from '../../../utils/route-param.js';
 import { Request, Response, NextFunction } from 'express';
 import { z } from 'zod';
@@ -5,7 +7,7 @@ import { BaseController } from '../../../controllers/base.controller.js';
 import { EmployeeService, employeeService } from '../services/employee.service.js';
 import { assertRecordAccess, getModuleAccess, requireModuleAccess, type ModuleAccess } from '../../../middleware/guards/module-access.middleware.js';
 import { canAccessRecord } from '../../../services/module-access-policy.js';
-import { projectEmployee } from '../mappers/employee-projection.js';
+import { projectDirectoryEmployee, projectEmployee } from '../mappers/employee-projection.js';
 import { ForbiddenError, NotFoundError, ValidationError } from '../../../utils/http-error.js';
 
 /** Full rows for employees the caller may manage ('employees' module + branch) or themselves; basic fields otherwise. */
@@ -91,7 +93,10 @@ export class EmployeeController extends BaseController {
         typeof req.query.employeeCode === 'string' ? req.query.employeeCode : undefined,
         includeDeleted && access.global,
       );
-      return this.ok(res, rows.map((row) => project(access, row)));
+      return this.ok(res, rows.map((row) => projectDirectoryEmployee(
+        row,
+        canAccessRecord(access, { employeeId: row.id, branchId: row.branch_id ?? null }),
+      )));
     }
     catch (err) { next(err); }
   };
@@ -123,11 +128,13 @@ export class EmployeeController extends BaseController {
     try {
       const query = z.object({ branchId: z.uuid().optional() }).strict().safeParse(req.query);
       if (!query.success) throw new ValidationError('Invalid asset catalog filters', z.flattenError(query.error));
+      const assetAccess = await getAssetAccess(req);
+      if (assetAccess.employeeOnly) throw new ForbiddenError('Employees can only view their assigned assets');
       const access = await getModuleAccess(req, 'employees');
       if (!access.global && !access.hasModule) throw new ForbiddenError('Employee management access is required');
       if (query.data.branchId) assertRecordAccess(access, { branchId: query.data.branchId }, { allowOwn: false });
       const branchId = query.data.branchId || (access.global ? null : access.branchId);
-      return this.ok(res, await this.service.listAssetCatalog(branchId));
+      return this.ok(res, await this.service.listAssetCatalog(branchId, access.global, assetAccess.orgScope));
     } catch (error) { next(error); }
   };
 
@@ -135,10 +142,16 @@ export class EmployeeController extends BaseController {
     try {
       const id = z.uuid().safeParse(req.params.id);
       if (!id.success) throw new ValidationError('Invalid employee ID');
+      const assetAccess = await getAssetAccess(req);
+      if (assetAccess.employeeOnly && assetAccess.employeeId !== id.data) throw new ForbiddenError('Employees can only view their assigned assets');
       const employee = await this.service.getEmployeeById(id.data);
+      if (assetAccess.scopedByOrg && assetAccess.employeeId !== id.data && !canAccessEmployeeInOrg(assetAccess.orgScope, employee))
+        throw new ForbiddenError('You can only view assets within your department or division');
       const access = await getModuleAccess(req, 'employees');
       assertRecordAccess(access, { employeeId: id.data, branchId: employee.branch_id ?? null }, { allowOwn: true });
-      return this.ok(res, await this.service.listEmployeeAssets(id.data));
+      return this.ok(res, await this.service.listEmployeeAssets(id.data, (branchId) =>
+        !assetAccess.employeeOnly && !assetAccess.isChairperson && canAccessRecord(assetAccess, { branchId }, { allowOwn: false }) && canAccessEmployeeInOrg(assetAccess.orgScope, employee),
+      ));
     } catch (error) { next(error); }
   };
 

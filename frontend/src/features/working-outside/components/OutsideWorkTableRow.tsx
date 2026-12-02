@@ -181,6 +181,9 @@ export function OutsideWorkTableRow({
               createPortal(
                 <div
                   id={`outside-work-menu-${r.id}`}
+                  // React bubbles portal clicks to the <tr>; stop them so menu
+                  // actions (e.g. Delete) don't also open the detail page.
+                  onClick={(e) => e.stopPropagation()}
                   style={{
                     position: "fixed",
                     top: `${coords.top}px`,

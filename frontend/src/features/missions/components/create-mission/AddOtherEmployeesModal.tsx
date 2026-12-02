@@ -1,6 +1,7 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React, { useMemo } from "react";
 import type { FullEmployee } from "@/features/attendance-scheduling";
+import { formatEmployeeDesignation } from "@/shared/lib/employeeName";
 
 interface AddOtherEmployeesModalProps {
   isOpen: boolean;
@@ -107,7 +108,7 @@ export const AddOtherEmployeesModal: React.FC<AddOtherEmployeesModalProps> = ({
                         {name}
                       </span>
                       <span className="text-[11px] text-muted-foreground font-mono">
-                        {emp.employee_code || emp.biometric_user_id || "—"} • {emp.department || $ui("No Dept")} • {emp.role || $ui("Employee")}
+                        {emp.employee_code || emp.biometric_user_id || "—"} • {emp.department || $ui("No Dept")} • {formatEmployeeDesignation(emp, $ui("Employee"))}
                       </span>
                     </div>
                   </div>

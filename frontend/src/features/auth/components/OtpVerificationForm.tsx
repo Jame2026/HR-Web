@@ -43,7 +43,7 @@ export const OtpVerificationForm = memo(function OtpVerificationForm({
       <div className="text-center">
         {isPhone ? (
           <>
-            <div className="mx-auto mb-2 flex h-10 w-10 items-center justify-center rounded-xl bg-[#229ED9]/10 text-[#229ED9]">
+            <div className="mx-auto mb-2 flex h-10 w-10 items-center justify-center rounded-xl bg-[#229ED9]/10 text-[#229ED9] dark:bg-[#229ED9]/20">
               <i className="ri-telegram-fill text-2xl" />
             </div>
             <p className="text-xs text-slate-600">{$ui("We sent a 6-digit verification code to Telegram")}</p>
@@ -56,7 +56,7 @@ export const OtpVerificationForm = memo(function OtpVerificationForm({
         ) : (
           <>
             <div className="mx-auto mb-2 flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50">
-              <i className="ri-shield-check-line text-2xl text-[#2161d1]" />
+              <i className="ri-shield-check-line text-2xl text-[#2161d1] dark:text-primary" />
             </div>
             <p className="text-xs text-slate-600">{$ui("We sent a 6-digit code to")}</p>
             <p className="mt-1 break-all text-sm font-semibold text-slate-800">{email}</p>
@@ -77,7 +77,7 @@ export const OtpVerificationForm = memo(function OtpVerificationForm({
             value={digit}
             onChange={(e) => onOtpChange(i, e.target.value)}
             onKeyDown={(e) => onOtpKeyDown(i, e)}
-            className="h-11 w-full min-w-0 rounded-md border border-[#cbd5e1] bg-[#fbfdff] text-center text-xl font-semibold text-slate-800 outline-none transition-all focus:border-[#2474e5] focus:bg-white focus:ring-2 focus:ring-blue-100 sm:h-12"
+            className="h-11 w-full min-w-0 rounded-md border border-[#cbd5e1] bg-[#fbfdff] text-center text-xl font-semibold text-slate-800 outline-none transition-all focus:border-[#2474e5] focus:bg-white focus:ring-2 focus:ring-blue-100 dark:focus:ring-primary/30 sm:h-12"
           />
         ))}
       </div>
@@ -108,14 +108,14 @@ export const OtpVerificationForm = memo(function OtpVerificationForm({
             <button
               type="button"
               onClick={onResend}
-              className="cursor-pointer font-semibold text-[#2161d1] hover:underline"
+              className="cursor-pointer font-semibold text-[#2161d1] hover:underline dark:text-primary"
             >{$ui("Resend Code")}</button>
           )}
         </p>
         <button
           type="button"
           onClick={onBackToLogin}
-          className="cursor-pointer text-xs text-slate-500 transition-colors hover:text-slate-800"
+          className="cursor-pointer text-xs text-slate-500 transition-colors hover:text-slate-800 dark:hover:text-foreground"
         >
           <i className="ri-arrow-left-line mr-1" />{$ui("Back to Sign In")}</button>
       </div>

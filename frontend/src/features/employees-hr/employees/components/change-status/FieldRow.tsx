@@ -5,18 +5,26 @@ interface FieldRowProps {
   label: string;
   required?: boolean;
   children: React.ReactNode;
+  className?: string;
+  htmlFor?: string;
 }
 
 export const FieldRow: React.FC<FieldRowProps> = ({
   label,
   required,
   children,
-}) => { const $ui = useAppUiText(); return ((
-  <div className="grid grid-cols-1 md:grid-cols-12 gap-2 items-center">
-    <label className="md:col-span-3 text-xs font-medium text-foreground md:text-right pr-2">
-      {$ui(label)} {required && <span className="text-rose-500">*</span>}
-    </label>
-    <div className="md:col-span-9">{children}</div>
-  </div>
-)); };
+  className = "",
+  htmlFor,
+}) => {
+  const $ui = useAppUiText();
+  return (
+    <div className={`flex flex-col sm:flex-row sm:items-center gap-[6px] ${className}`}>
+      <label htmlFor={htmlFor} className="sm:w-52 shrink-0 text-sm font-semibold text-slate-800 dark:text-slate-200 text-left flex items-center">
+        <span>{$ui(label)}</span>
+        {required && <span className="text-red-500 font-bold ml-1">*</span>}
+      </label>
+      <div className="flex-1 min-w-0">{children}</div>
+    </div>
+  );
+};
 

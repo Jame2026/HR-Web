@@ -18,6 +18,7 @@ export { INITIAL_LEAVE_FORM } from "./leave/constants";
 export { calculateDays, rangesOverlap } from "./leave/dateUtils";
 export { normalizeLeaveRequest } from "./leave/hooks/useLeaveData";
 export { calculateAnnualLeaveFromJoinDate } from "./leave/utils/annualLeaveProrateUtils";
+export { resolveEmployeeEntitlement } from "./leave/hooks/leaveEntitlementResolver";
 export {
   createLeaveRequest,
   cancelLeaveRequest,

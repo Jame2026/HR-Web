@@ -1,3 +1,4 @@
+import { confirmAction } from '@/shared/components/ui/confirmation';
 import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useCallback } from "react";
 import { toast } from "@/components/Toast";
@@ -147,7 +148,7 @@ export function useFinanceMutations({
   const handleDeleteExpense = useCallback(
     async (expenseOrId: Expense | string) => {
       const id = typeof expenseOrId === "string" ? expenseOrId : expenseOrId.id;
-      if (!canManage || !confirm(appUiText("Are you sure you want to delete this expense record?"))) return;
+      if (!canManage || !await confirmAction(appUiText("Are you sure you want to delete this expense record?"))) return;
       const { error } = await recordTable("expense_records").update({ deleted_at: new Date().toISOString() }).eq("id", id);
       if (error) {
         toast(appUiText("Error"), appUiText("Failed to delete expense"), "error");

@@ -7,6 +7,8 @@ export interface SearchableEmployee {
   email?: string | null;
   phone?: string | null;
   role?: string | null;
+  position?: string | null;
+  employee_level?: string | null;
   department?: string | null;
   division?: string | null;
   biometric_user_id?: string | null;
@@ -28,6 +30,10 @@ export function matchEmployeeSearch(e: SearchableEmployee, query: string): boole
   const email = (e.email || "").toLowerCase();
   const phone = (e.phone || "").toLowerCase();
   const role = (e.role || "").toLowerCase();
+  // Position and its level are what the pickers display, so typing "senior" or the
+  // job title must match even when the login role string differs.
+  const position = (e.position || "").toLowerCase();
+  const level = (e.employee_level || "").toLowerCase();
   const dept = (e.department || "").toLowerCase();
   const division = (e.division || "").toLowerCase();
   const buName = (e.branches?.name || "").toLowerCase();
@@ -59,6 +65,8 @@ export function matchEmployeeSearch(e: SearchableEmployee, query: string): boole
       buName.includes(tok) ||
       fullBuId.includes(tok) ||
       role.includes(tok) ||
+      position.includes(tok) ||
+      level.includes(tok) ||
       dept.includes(tok) ||
       division.includes(tok) ||
       email.includes(tok) ||

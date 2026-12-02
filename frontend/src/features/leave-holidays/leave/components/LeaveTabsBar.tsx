@@ -3,8 +3,8 @@ import { memo } from "react";
 import { usePermissions } from "@/features/auth";
 
 interface LeaveTabsBarProps {
-  activeTab: "requests" | "balances" | "calendar";
-  setActiveTab: (tab: "requests" | "balances" | "calendar") => void;
+  activeTab: "requests" | "calendar";
+  setActiveTab: (tab: "requests" | "calendar") => void;
   pendingCount: number;
   onLeaveTodayCount: number;
   onOpenHolidaysModal?: () => void;
@@ -28,9 +28,6 @@ export const LeaveTabsBar = memo(function LeaveTabsBar({
     ...(canRequests
       ? [{ key: "requests" as const, label: "Leave Requests", icon: "ri-file-list-3-line", count: pendingCount }]
       : []),
-    ...(isSuperAdmin
-      ? [{ key: "balances" as const, label: "Balances & Entitlements", icon: "ri-pie-chart-line", count: null }]
-      : []),
     ...(canCalendar
       ? [{ key: "calendar" as const, label: "Leave Calendar", icon: "ri-calendar-event-line", count: onLeaveTodayCount > 0 ? onLeaveTodayCount : null }]
       : []),
@@ -48,7 +45,7 @@ export const LeaveTabsBar = memo(function LeaveTabsBar({
           </div>
           <select
             value={activeTab}
-            onChange={(e) => setActiveTab(e.target.value as "requests" | "balances" | "calendar")}
+            onChange={(e) => setActiveTab(e.target.value as "requests" | "calendar")}
             className="w-full pl-9 pr-8 py-2.5 bg-white border border-border rounded-xl text-xs font-bold text-foreground shadow-2xs appearance-none focus:outline-none focus:border-primary cursor-pointer"
           >
             {tabs.map((t) => (

@@ -30,3 +30,38 @@ export function formatKhmerFullName(
   if (emp.full_name?.trim()) return emp.full_name.trim();
   return "—";
 }
+
+/**
+ * Position with the employee level appended, e.g. "Senior HR & Admin Officer (Senior)".
+ * Every employee list, picker and detail card shows position this way, matching the
+ * Change Status / movement card. A position that already carries its level is left alone.
+ */
+export function formatEmployeePosition(
+  position?: string | null,
+  level?: string | null,
+): string {
+  const role = (position || "").trim();
+  const employeeLevel = (level || "").trim();
+  if (!role) return "";
+  if (!employeeLevel) return role;
+  if (role.toLowerCase().includes(`(${employeeLevel.toLowerCase()})`)) return role;
+  return `${role} (${employeeLevel})`;
+}
+
+/**
+ * Designation for an employee record: position (falling back to role) plus its level,
+ * e.g. "Senior HR & Admin Officer (Senior)". Every employee search result and picker
+ * shows position this way, so the level never disappears depending on which screen the
+ * employee was chosen from.
+ */
+export function formatEmployeeDesignation(
+  emp?: {
+    position?: string | null;
+    role?: string | null;
+    employee_level?: string | null;
+  } | null,
+  fallback = "",
+): string {
+  if (!emp) return fallback;
+  return formatEmployeePosition(emp.position || emp.role, emp.employee_level) || fallback;
+}

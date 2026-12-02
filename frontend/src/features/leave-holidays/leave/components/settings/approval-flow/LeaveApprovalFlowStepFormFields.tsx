@@ -1,6 +1,7 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React from "react";
 import { getLeaveEmployeeName } from "../../../utils/leaveDisplayUtils";
+import { formatEmployeePosition } from "@/shared/lib/employeeName";
 
 interface StepFormFieldsProps {
   approvalCondition: "AND" | "OR" | "CC";
@@ -121,7 +122,7 @@ export function LeaveApprovalFlowStepFormFields({
             <option value="">{$ui("Select an employee")}</option>
             {dynamicEmployees.map((employee) => (
               <option key={employee.id} value={employee.id}>
-                {getLeaveEmployeeName(employee)}{employee.position || employee.role ? $ui("({{value0}})", { value0: (employee.position || employee.role) }) : ""}
+                {getLeaveEmployeeName(employee)}{formatEmployeePosition(employee.position || employee.role, (employee as any).employee_level) ? $ui("({{value0}})", { value0: formatEmployeePosition(employee.position || employee.role, (employee as any).employee_level) }) : ""}
               </option>
             ))}
           </select>
@@ -139,7 +140,7 @@ export function LeaveApprovalFlowStepFormFields({
               {flowType.includes("HR") && <option value="HR Division and Department">{$ui("HR Division and Department (Auto by Settings)")}</option>}
               {dynamicEmployees.map((emp) => {
                 const name = getLeaveEmployeeName(emp);
-                return <option key={emp.id} value={name}>{emp.position || emp.role ? $ui("{{value0}} ({{value1}})", { value0: (name), value1: (emp.position || emp.role) }) : name}</option>;
+                return <option key={emp.id} value={name}>{formatEmployeePosition(emp.position || emp.role, (emp as any).employee_level) ? $ui("{{value0}} ({{value1}})", { value0: (name), value1: formatEmployeePosition(emp.position || emp.role, (emp as any).employee_level) }) : name}</option>;
               })}
             </datalist>
           </div>

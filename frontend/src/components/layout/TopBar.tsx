@@ -1,4 +1,7 @@
 import { useEffect } from "react";
+import { Link } from "react-router-dom";
+import { useUiText } from "@/hooks/useUiText";
+import ThemeToggle from "./topbar/ThemeToggle";
 import { useTopBar } from "./topbar/useTopBar";
 import MobileDrawer from "./topbar/MobileDrawer";
 import GlobalSearch from "./topbar/GlobalSearch";
@@ -6,6 +9,7 @@ import NotificationDropdown from "./topbar/NotificationDropdown";
 import ProfileDropdown from "./topbar/ProfileDropdown";
 
 export default function TopBar() {
+  const $ui = useUiText();
 
   const {
     user,
@@ -57,11 +61,22 @@ export default function TopBar() {
         style={{ paddingTop: "env(safe-area-inset-top, 0px)" }}
       >
         <div className="flex min-h-20 items-center gap-3 px-4 py-4 sm:gap-5 md:px-6 lg:px-8">
+          {/* Mobile brand (desktop shows the sidebar logo instead) */}
+          <Link to="/" className="flex min-w-0 items-center gap-2 md:hidden" aria-label={$ui("HRSystem")}>
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border/70 bg-white p-1">
+              <img src="/logo-mark.png" alt="" className="h-full w-full object-contain" />
+            </span>
+            <span className="truncate text-sm font-bold tracking-tight text-foreground">{$ui("HRSystem")}</span>
+          </Link>
+
           {/* Spacer to push controls to the right */}
           <div className="flex-1 min-w-0" />
 
           {/* Search, notification, and profile controls grouped together on the right */}
-          <div className="ml-auto flex shrink-0 items-center gap-3 sm:gap-5">
+          <div className="topbar-controls ml-auto flex shrink-0 items-center gap-1 sm:gap-5">
+            <div className="md:hidden">
+              <ThemeToggle />
+            </div>
             <GlobalSearch
               searchQuery={searchQuery}
               setSearchQuery={setSearchQuery}

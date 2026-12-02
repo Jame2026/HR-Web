@@ -1,5 +1,6 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React from "react";
+import { FilterDropdownTrigger } from "./FilterDropdownTrigger";
 
 interface MissionTypeDropdownProps {
   isOpen: boolean;
@@ -19,49 +20,40 @@ export const MissionTypeDropdown: React.FC<MissionTypeDropdownProps> = ({
   const $ui = useAppUiText();
   return (
     <div className="relative">
-      <button
-        type="button"
-        onClick={onToggle}
-        className={`px-3 py-1.5 rounded-full border text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer shadow-2xs ${
-          selectedType
-            ? "border-sky-500 bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 font-semibold"
-            : "border-sky-400 bg-white text-sky-600 dark:text-sky-400 hover:bg-sky-50 dark:hover:bg-sky-950/30"
-        }`}
-      >
+      <FilterDropdownTrigger isOpen={isOpen} active={Boolean(selectedType)} onClick={onToggle}>
         <span className="truncate max-w-[140px]">
           {selectedType || $ui("Mission Type")}
         </span>
-        <i className={`ri-arrow-down-s-line text-xs transition-transform ${isOpen ? "rotate-180" : ""}`} />
-      </button>
+      </FilterDropdownTrigger>
 
       {isOpen && (
-        <div className="absolute left-0 mt-1.5 w-60 rounded-xl shadow-lg bg-white border border-border py-1.5 z-30 max-h-60 overflow-y-auto animate-in fade-in-50">
+        <div className="absolute left-0 mt-1 z-30 w-60 max-h-60 overflow-y-auto rounded-md border border-border bg-white py-1 text-xs shadow-lg animate-in fade-in-50 dark:bg-popover">
           <button
             type="button"
             onClick={() => onSelect("")}
-            className={`w-full text-left px-3.5 py-1.5 text-xs flex items-center justify-between cursor-pointer transition-colors ${
+            className={`flex w-full cursor-pointer items-center justify-between px-3 py-1.5 text-left transition-colors ${
               !selectedType
-                ? "bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 font-bold"
+                ? "bg-accent font-bold text-accent-foreground"
                 : "text-foreground hover:bg-accent"
             }`}
           >
             <span>{$ui("All Types")}</span>
-            {!selectedType && <i className="ri-check-line text-sky-600" />}
+            {!selectedType && <i className="ri-check-line text-primary" />}
           </button>
-          <div className="border-t border-border my-1" />
+          <div className="my-1 border-t border-border" />
           {missionTypes.map((t) => (
             <button
               key={t}
               type="button"
               onClick={() => onSelect(t)}
-              className={`w-full text-left px-3.5 py-1.5 text-xs flex items-center justify-between cursor-pointer transition-colors ${
+              className={`flex w-full cursor-pointer items-center justify-between px-3 py-1.5 text-left transition-colors ${
                 selectedType === t
-                  ? "bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 font-bold"
+                  ? "bg-accent font-bold text-accent-foreground"
                   : "text-foreground hover:bg-accent"
               }`}
             >
               <span className="truncate pr-2">{t}</span>
-              {selectedType === t && <i className="ri-check-line text-sky-600 shrink-0" />}
+              {selectedType === t && <i className="ri-check-line shrink-0 text-primary" />}
             </button>
           ))}
         </div>
@@ -69,4 +61,3 @@ export const MissionTypeDropdown: React.FC<MissionTypeDropdownProps> = ({
     </div>
   );
 };
-

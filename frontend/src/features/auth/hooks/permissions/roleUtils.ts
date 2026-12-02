@@ -26,6 +26,7 @@ export function toUserRole(data: any): UserRole | null {
     id: r.id,
     name: r.name,
     category,
+    branch_id: r.branch_id ?? null,
     description: r.description,
     color: r.color,
     is_admin: r.is_admin,

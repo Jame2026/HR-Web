@@ -1,5 +1,6 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo, useState, useEffect, useRef, useCallback } from "react";
+import { Button } from "@/shared/components/ui/button";
 import type { AttendanceRecord, EmployeeSummaryItem, AttendanceTabKey } from "../types";
 import {
   exportAttendanceRecordsPDF,
@@ -52,10 +53,10 @@ export const AttendanceExportMenu = memo(function AttendanceExportMenu({
         if (activeTab === "summary" || activeTab === "live") {
           if (fmt === "pdf") exportAttendanceSummaryPDF(summaries);
           else if (fmt === "xlsx") await exportAttendanceSummaryXLSX(summaries);
-        } else {
-          // Default: records / matrix
-          if (fmt === "pdf") exportAttendanceRecordsPDF(records, "Time & Attendance Records Report", isFourPunchMode, shifts);
-          else if (fmt === "xlsx") await exportAttendanceRecordsXLSX(records, isFourPunchMode, shifts);
+        } else if (fmt === "pdf") {
+          exportAttendanceRecordsPDF(records, "Time & Attendance Records Report", isFourPunchMode, shifts);
+        } else if (fmt === "xlsx") {
+          await exportAttendanceRecordsXLSX(records, isFourPunchMode, shifts);
         }
       } finally {
         setTimeout(() => setExporting(null), 700);
@@ -97,22 +98,28 @@ export const AttendanceExportMenu = memo(function AttendanceExportMenu({
 
   return (
     <div className="relative inline-block" ref={menuRef}>
-      <button
+      <Button
         type="button"
+        variant="outline"
+        size="sm"
         onClick={() => setOpen((prev) => !prev)}
         disabled={disabled}
-        className="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-sky-400 hover:border-sky-500 bg-white hover:bg-sky-50/70 dark:hover:bg-slate-700/70 text-sky-500 shadow-2xs transition-colors cursor-pointer disabled:opacity-50"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        className="gap-1.5"
         title={$ui("Export Attendance Records")}
       >
         {exporting ? (
-          <span className="w-3.5 h-3.5 border-2 border-sky-500 border-t-transparent rounded-full animate-spin" />
+          <span className="w-3 h-3 border-2 border-primary dark:border-blue-400 border-t-transparent rounded-full animate-spin" />
         ) : (
-          <i className="ri-download-cloud-2-line text-base text-sky-500" />
+          <i className="ri-download-line text-xs text-primary dark:text-blue-400" />
         )}
-      </button>
+        <span>{exporting ? $ui("Exporting...") : $ui("Export")}</span>
+        <i className={`ri-arrow-down-s-line text-xs text-muted-foreground transition-transform duration-150 ${open ? "rotate-180" : ""}`} />
+      </Button>
 
       {open && (
-        <div className="absolute left-0 top-full mt-1.5 w-64 max-w-[calc(100vw-2rem)] bg-white border border-border rounded-2xl shadow-xl p-2 z-50">
+        <div className="absolute right-0 top-full mt-1.5 w-64 max-w-[calc(100vw-2rem)] bg-white border border-border rounded-md shadow-lg p-2 z-50">
           <div className="px-3 py-1.5 border-b border-border mb-1 flex items-center justify-between">
             <span className="text-[10px] font-extrabold text-muted-foreground uppercase tracking-wider">
               {$ui(getScopeLabel())}

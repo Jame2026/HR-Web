@@ -1,3 +1,4 @@
+import { confirmAction } from '@/shared/components/ui/confirmation';
 import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useCallback, useEffect } from "react";
 import { toast } from "@/components/Toast";
@@ -81,7 +82,7 @@ export function useAttendanceOvertime({
   }, [myEmployeeId, fetchOvertime]);
 
   const handleDelete = useCallback(async (id: string) => {
-    if (!window.confirm(appUiText("Are you sure you want to delete this overtime record?"))) return;
+    if (!await confirmAction(appUiText("Are you sure you want to delete this overtime record?"))) return;
     const ok = await deleteOvertimeRecord(id);
     if (ok) {
       toast(appUiText("Success"), appUiText("Overtime record deleted"), "success");

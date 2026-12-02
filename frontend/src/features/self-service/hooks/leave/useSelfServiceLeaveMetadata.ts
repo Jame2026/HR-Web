@@ -14,7 +14,6 @@ export function useSelfServiceLeaveMetadata({
   employeeId,
   initialEmployee,
 }: UseLeaveMetadataParams) {
-  const [entitlement, setEntitlement] = useState(18);
   const [currentEmployee, setCurrentEmployee] = useState<Employee | null>(
     initialEmployee || null
   );
@@ -41,7 +40,6 @@ export function useSelfServiceLeaveMetadata({
 
         if (activeEmp && isMounted) {
           setCurrentEmployee(activeEmp);
-          setEntitlement(activeEmp.annual_leave_days ?? 18);
         }
 
         let mgr: Employee | null = null;
@@ -81,7 +79,6 @@ export function useSelfServiceLeaveMetadata({
   }, [employeeId]);
 
   return {
-    entitlement,
     currentEmployee,
     allEmployees,
     myApproverName,

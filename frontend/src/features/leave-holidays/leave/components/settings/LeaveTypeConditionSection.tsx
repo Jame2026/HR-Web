@@ -1,5 +1,7 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React from "react";
+import { LeaveFormSection } from "../form/LeaveFormSection";
+import { FieldRow } from "@/features/employees-hr/employees/components/change-status/FieldRow";
 
 interface LeaveTypeConditionSectionProps {
   eligibleFor: "both" | "male" | "female";
@@ -12,22 +14,20 @@ export const LeaveTypeConditionSection: React.FC<LeaveTypeConditionSectionProps>
 }) => {
   const $ui = useAppUiText();
   return (
-    <div className="bg-white rounded-2xl border border-border p-5 sm:p-6 shadow-2xs space-y-4">
-      <h2 className="text-xs font-extrabold text-primary uppercase tracking-wider mb-2">{$ui("Condition")}</h2>
-      <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
-        <label className="md:col-span-3 text-xs font-bold text-foreground">{$ui("Eligible For (Entitlement Balance)")}</label>
-        <div className="md:col-span-9">
-          <select
-            value={eligibleFor}
-            onChange={(e) => setEligibleFor(e.target.value as "both" | "male" | "female")}
-            className="w-full px-3.5 py-2.5 bg-muted border border-border rounded-xl text-xs font-medium text-foreground focus:bg-white focus:outline-none focus:border-primary cursor-pointer"
-          >
-            <option value="both">{$ui("Both (All Employees)")}</option>
-            <option value="male">{$ui("Male Only")}</option>
-            <option value="female">{$ui("Female Only")}</option>
-          </select>
-        </div>
-      </div>
-    </div>
+    <LeaveFormSection title="Condition">
+      <FieldRow label="Eligible For (Entitlement Balance)" htmlFor="leave-type-eligible-for">
+        <select
+          id="leave-type-eligible-for"
+          name="eligible_for"
+          value={eligibleFor}
+          onChange={(e) => setEligibleFor(e.target.value as "both" | "male" | "female")}
+          className="h-[36px] w-full cursor-pointer rounded-[6px] border border-slate-200 bg-white text-sm text-foreground shadow-xs focus:border-[#0284c7] focus:outline-none focus:ring-1 focus:ring-[#0284c7] dark:border-border dark:bg-background"
+        >
+          <option value="both">{$ui("Both (All Employees)")}</option>
+          <option value="male">{$ui("Male Only")}</option>
+          <option value="female">{$ui("Female Only")}</option>
+        </select>
+      </FieldRow>
+    </LeaveFormSection>
   );
 };

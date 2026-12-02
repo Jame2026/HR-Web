@@ -14,15 +14,30 @@ function rowXml(row: EmployeeXlsxValue[], index: number, khmerFont: EmployeeKhme
   return `<row r="${index + 3}" ht="${height}" customHeight="1">${row.map((value, column) => cellXml(value, column, index + 3, khmerFont)).join("")}</row>`;
 }
 
-function dateSerial(value: EmployeeXlsxValue): number | null {
-  if (typeof value !== "string" || !value) return null;
+function calendarDate(value: string) {
   const ymd = value.match(/^(\d{4})-(\d{2})-(\d{2})(?:T.*)?$/);
   const dmy = value.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
   if (!ymd && !dmy) return null;
   const [year, month, day] = ymd ? ymd.slice(1).map(Number) : [Number(dmy![3]), Number(dmy![2]), Number(dmy![1])];
   const date = new Date(Date.UTC(year, month - 1, day));
   if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) return null;
-  return (date.getTime() - Date.UTC(1899, 11, 30)) / 86_400_000;
+  return {
+    year: String(year),
+    month: String(month).padStart(2, "0"),
+    day: String(day).padStart(2, "0"),
+    serial: (date.getTime() - Date.UTC(1899, 11, 30)) / 86_400_000,
+  };
+}
+
+function dateSerial(value: EmployeeXlsxValue): number | null {
+  return typeof value === "string" && value ? calendarDate(value)?.serial ?? null : null;
+}
+
+function formatDateText(value: string): string {
+  return value.replace(/\d{4}-\d{2}-\d{2}(?:T[^\s]*)?/g, match => {
+    const date = calendarDate(match);
+    return date ? `${date.day}/${date.month}/${date.year}` : match;
+  });
 }
 
 function cellXml(value: EmployeeXlsxValue, column: number, row: number, khmerFont: EmployeeKhmerFont): string {
@@ -30,6 +45,7 @@ function cellXml(value: EmployeeXlsxValue, column: number, row: number, khmerFon
   const reference = `${name}${row}`;
   // Data cells keep the reference formatting; colors are customized only in headers.
   let style = dataStyles.get(name) || "12";
+  if (EMPLOYEE_XLSX_DATE_COLUMNS.includes(column) && typeof value === "string") value = formatDateText(value);
   const date = EMPLOYEE_XLSX_DATE_COLUMNS.includes(column) ? dateSerial(value) : null;
   if (date !== null) { style = style === "9" || style === "10" || style === "11" ? "11" : "14"; value = date; }
   if (EMPLOYEE_XLSX_NUMBER_COLUMNS.includes(column) && typeof value === "string" && /^-?\d+(?:\.\d+)?$/.test(value)) value = Number(value);

@@ -5,6 +5,8 @@ import type { LeaveTypeSetting } from "../../services/leaveSettingsService";
 import { LeaveEntitlementRulesTabContent } from "./LeaveEntitlementRulesTabContent";
 import { LeaveApprovalFlowTabContent } from "./approval-flow/LeaveApprovalFlowTabContent";
 import { LeaveHrReviewerSetting } from "./LeaveHrReviewerSetting";
+import { Button } from "@/shared/components/ui/button";
+import { AppIcon } from "@/shared/components/ui/app-icon";
 
 interface LeaveSettingsViewProps {
   leaveTypes: LeaveTypeSetting[];
@@ -206,89 +208,89 @@ export const LeaveSettingsView: React.FC<LeaveSettingsViewProps> = ({
 
   return (
     <div className="w-full space-y-5 font-sans pb-12">
-      {/* Page Title & Back Button (Matching Screenshot 1) */}
+      {/* Page Title & Back Button */}
       <div className="flex items-center justify-between pb-3 border-b border-border">
         <h1 className="text-xl sm:text-2xl font-normal text-foreground tracking-tight">{$ui("Leave Setting")}</h1>
 
-        <button
+        <Button
           type="button"
+          variant="outline"
           onClick={onBack}
-          className="inline-flex items-center gap-1.5 px-3 py-1 bg-[#e2e8f0] hover:bg-[#cbd5e1] text-foreground text-xs font-medium rounded transition-colors cursor-pointer shadow-2xs"
         >
-          <i className="ri-arrow-left-line text-xs" />
+          <AppIcon className="ri-arrow-left-line size-4" />
           <span>{$ui("Back")}</span>
-        </button>
+        </Button>
       </div>
 
-      {/* 7 System Tabs — Matching Screenshot 1 Underline Style */}
-      <div className="w-full border-b border-border flex items-center gap-6 overflow-x-auto text-xs font-normal">
+      {/* 7 System Tabs */}
+      <div className="w-full border-b border-border flex items-center gap-6 sm:gap-8 overflow-x-auto text-sm sm:text-base font-normal">
         <button
           type="button"
           onClick={() => handleSelectTab("leave_type")}
-          className={`pb-2 whitespace-nowrap transition-colors cursor-pointer ${
+          className={`pb-2.5 pt-0.5 whitespace-nowrap transition-colors cursor-pointer ${
             activeTab === "leave_type"
               ? "text-foreground font-bold border-b-2 border-primary -mb-px"
-              : "text-muted-foreground hover:text-foreground"
+              : "text-muted-foreground hover:text-foreground font-medium"
           }`}
         >{$ui("Leave Type")}</button>
 
         <button
           type="button"
           onClick={() => handleSelectTab("entitlement_rule")}
-          className={`pb-2 whitespace-nowrap transition-colors cursor-pointer ${
+          className={`pb-2.5 pt-0.5 whitespace-nowrap transition-colors cursor-pointer ${
             activeTab === "entitlement_rule"
               ? "text-foreground font-bold border-b-2 border-primary -mb-px"
-              : "text-muted-foreground hover:text-foreground"
+              : "text-muted-foreground hover:text-foreground font-medium"
           }`}
         >{$ui("Leave Entitlement Rule")}</button>
 
         <button
           type="button"
           onClick={() => handleSelectTab("blackout_date")}
-          className={`pb-2 whitespace-nowrap transition-colors cursor-pointer ${
+          className={`pb-2.5 pt-0.5 whitespace-nowrap transition-colors cursor-pointer ${
             activeTab === "blackout_date"
               ? "text-foreground font-bold border-b-2 border-primary -mb-px"
-              : "text-muted-foreground hover:text-foreground"
+              : "text-muted-foreground hover:text-foreground font-medium"
           }`}
         >{$ui("Blackout Date Rule")}</button>
 
         <button
           type="button"
           onClick={() => handleSelectTab("compensatory_rule")}
-          className={`pb-2 whitespace-nowrap transition-colors cursor-pointer ${
+          className={`pb-2.5 pt-0.5 whitespace-nowrap transition-colors cursor-pointer ${
             activeTab === "compensatory_rule"
               ? "text-foreground font-bold border-b-2 border-primary -mb-px"
-              : "text-muted-foreground hover:text-foreground"
+              : "text-muted-foreground hover:text-foreground font-medium"
           }`}
         >{$ui("Compensatory Rule")}</button>
 
         <button
           type="button"
           onClick={() => handleSelectTab("leave_hourly")}
-          className={`pb-2 whitespace-nowrap transition-colors cursor-pointer ${
+          className={`pb-2.5 pt-0.5 whitespace-nowrap transition-colors cursor-pointer ${
             activeTab === "leave_hourly"
               ? "text-foreground font-bold border-b-2 border-primary -mb-px"
-              : "text-muted-foreground hover:text-foreground"
+              : "text-muted-foreground hover:text-foreground font-medium"
           }`}
         >{$ui("Leave Hourly Rule")}</button>
 
         <button
           type="button"
           onClick={() => handleSelectTab("approval_flow")}
-          className={`pb-2 whitespace-nowrap transition-colors cursor-pointer ${
+          className={`pb-2.5 pt-0.5 whitespace-nowrap transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 rounded-sm ${
             activeTab === "approval_flow"
               ? "text-foreground font-bold border-b-2 border-primary -mb-px"
-              : "text-muted-foreground hover:text-foreground"
+              : "text-muted-foreground hover:text-foreground font-medium"
           }`}
         >{$ui("Approval Flow")}</button>
 
         <button
           type="button"
           onClick={() => handleSelectTab("settings")}
-          className={`pb-2 whitespace-nowrap transition-colors cursor-pointer ${
+          className={`pb-2.5 pt-0.5 whitespace-nowrap transition-colors cursor-pointer ${
             activeTab === "settings"
               ? "text-foreground font-bold border-b-2 border-primary -mb-px"
-              : "text-muted-foreground hover:text-foreground"
+              : "text-muted-foreground hover:text-foreground font-medium"
           }`}
         >{$ui("Settings")}</button>
       </div>
@@ -314,42 +316,34 @@ export const LeaveSettingsView: React.FC<LeaveSettingsViewProps> = ({
             <div className="flex items-center gap-2.5 flex-wrap">
               {/* Period Type Filter Popover */}
               <div className="relative">
-                <button
+                <Button
                   type="button"
+                  variant={periodFilter !== "all" ? "default" : "outline"}
+                  size="sm"
                   onClick={() => {
                     setShowPeriodDropdown(!showPeriodDropdown);
                     setShowStatusDropdown(false);
                   }}
-                  className={`period-dropdown-btn inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border text-xs font-bold transition-all shadow-2xs cursor-pointer ${
-                    periodFilter !== "all"
-                      ? "bg-primary text-primary-foreground border-primary shadow-xs"
-                      : "bg-white border-input text-foreground hover:border-slate-400"
-                  }`}
+                  className="period-dropdown-btn text-xs font-semibold gap-1.5"
                 >
-                  <i
-                    className={`ri-equalizer-line text-xs ${
-                      periodFilter !== "all"
-                        ? "text-white"
-                        : "text-primary dark:text-blue-400"
-                    }`}
-                  />
+                  <AppIcon className="ri-equalizer-line size-3.5" />
                   <span>{$ui("Filter")}{periodFilter !== "all" ? $ui(": {{value0}}", { value0: (periodFilter) }) : ""}
                   </span>
-                  <i
-                    className={`ri-arrow-down-s-line text-xs transition-transform duration-150 ${
+                  <AppIcon
+                    className={`ri-arrow-down-s-line size-3.5 transition-transform duration-150 ${
                       showPeriodDropdown ? "rotate-180" : ""
                     }`}
                   />
-                </button>
+                </Button>
 
                 {showPeriodDropdown && (
                   <div
                     id="period-dropdown-menu"
-                    className="absolute right-0 mt-2 w-52 bg-white border border-border rounded-2xl shadow-xl py-2 z-40 animate-in fade-in zoom-in-95 duration-100"
+                    className="absolute right-0 mt-2 w-52 bg-white border border-border rounded-xl shadow-lg py-1.5 z-40 animate-in fade-in zoom-in-95 duration-100"
                   >
                     <div className="px-3 py-1.5 border-b border-border text-[11px] text-muted-foreground font-bold uppercase tracking-wider flex items-center justify-between">
                       <span className="flex items-center gap-1.5">
-                        <i className="ri-equalizer-line text-xs text-primary dark:text-blue-400" />
+                        <AppIcon className="ri-equalizer-line size-3.5 text-primary dark:text-blue-400" />
                         <span>{$ui("Period Type")}</span>
                       </span>
                       {periodFilter !== "all" && (
@@ -364,14 +358,14 @@ export const LeaveSettingsView: React.FC<LeaveSettingsViewProps> = ({
                       )}
                     </div>
 
-                    <div className="p-1 space-y-1 text-xs">
+                    <div className="p-1 space-y-0.5 text-xs">
                       <button
                         type="button"
                         onClick={() => {
                           setPeriodFilter("all");
                           setShowPeriodDropdown(false);
                         }}
-                        className={`w-full px-3 py-2 text-left rounded-xl flex items-center justify-between cursor-pointer transition-colors ${
+                        className={`w-full px-3 py-1.5 text-left rounded-lg flex items-center justify-between cursor-pointer transition-colors ${
                           periodFilter === "all"
                             ? "bg-blue-50 dark:bg-blue-950/60 text-primary dark:text-blue-300 font-bold"
                             : "hover:bg-accent text-foreground"
@@ -379,7 +373,7 @@ export const LeaveSettingsView: React.FC<LeaveSettingsViewProps> = ({
                       >
                         <span>{$ui("All Period Types")}</span>
                         {periodFilter === "all" && (
-                          <i className="ri-check-line text-emerald-600 font-bold" />
+                          <AppIcon className="ri-check-line text-emerald-600 font-bold size-3.5" />
                         )}
                       </button>
 
@@ -389,7 +383,7 @@ export const LeaveSettingsView: React.FC<LeaveSettingsViewProps> = ({
                           setPeriodFilter("daily");
                           setShowPeriodDropdown(false);
                         }}
-                        className={`w-full px-3 py-2 text-left rounded-xl flex items-center justify-between cursor-pointer transition-colors ${
+                        className={`w-full px-3 py-1.5 text-left rounded-lg flex items-center justify-between cursor-pointer transition-colors ${
                           periodFilter === "daily"
                             ? "bg-blue-50 dark:bg-blue-950/60 text-primary dark:text-blue-300 font-bold"
                             : "hover:bg-accent text-foreground"
@@ -397,7 +391,7 @@ export const LeaveSettingsView: React.FC<LeaveSettingsViewProps> = ({
                       >
                         <span>{$ui("Daily")}</span>
                         {periodFilter === "daily" && (
-                          <i className="ri-check-line text-emerald-600 font-bold" />
+                          <AppIcon className="ri-check-line text-emerald-600 font-bold size-3.5" />
                         )}
                       </button>
 
@@ -407,7 +401,7 @@ export const LeaveSettingsView: React.FC<LeaveSettingsViewProps> = ({
                           setPeriodFilter("hourly");
                           setShowPeriodDropdown(false);
                         }}
-                        className={`w-full px-3 py-2 text-left rounded-xl flex items-center justify-between cursor-pointer transition-colors ${
+                        className={`w-full px-3 py-1.5 text-left rounded-lg flex items-center justify-between cursor-pointer transition-colors ${
                           periodFilter === "hourly"
                             ? "bg-blue-50 dark:bg-blue-950/60 text-primary dark:text-blue-300 font-bold"
                             : "hover:bg-accent text-foreground"
@@ -415,7 +409,7 @@ export const LeaveSettingsView: React.FC<LeaveSettingsViewProps> = ({
                       >
                         <span>{$ui("Hourly")}</span>
                         {periodFilter === "hourly" && (
-                          <i className="ri-check-line text-emerald-600 font-bold" />
+                          <AppIcon className="ri-check-line text-emerald-600 font-bold size-3.5" />
                         )}
                       </button>
                     </div>
@@ -425,32 +419,30 @@ export const LeaveSettingsView: React.FC<LeaveSettingsViewProps> = ({
 
               {/* Status Filter Popover */}
               <div className="relative">
-                <button
+                <Button
                   type="button"
+                  variant={statusFilter !== "all" ? "default" : "outline"}
+                  size="sm"
                   onClick={() => {
                     setShowStatusDropdown(!showStatusDropdown);
                     setShowPeriodDropdown(false);
                   }}
-                  className={`status-dropdown-btn inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border text-xs font-bold transition-all shadow-2xs cursor-pointer ${
-                    statusFilter !== "all"
-                      ? "bg-primary text-primary-foreground border-primary shadow-xs"
-                      : "bg-white border-input text-foreground hover:border-slate-400"
-                  }`}
+                  className="status-dropdown-btn text-xs font-semibold gap-1.5"
                 >
-                  <i className="ri-shield-check-line text-xs" />
+                  <AppIcon className="ri-shield-check-line size-3.5" />
                   <span>{$ui("Status")}{statusFilter !== "all" ? $ui(": {{value0}}", { value0: (statusFilter) }) : ""}
                   </span>
-                  <i
-                    className={`ri-arrow-down-s-line text-xs transition-transform duration-150 ${
+                  <AppIcon
+                    className={`ri-arrow-down-s-line size-3.5 transition-transform duration-150 ${
                       showStatusDropdown ? "rotate-180" : ""
                     }`}
                   />
-                </button>
+                </Button>
 
                 {showStatusDropdown && (
                   <div
                     id="status-dropdown-menu"
-                    className="absolute right-0 mt-2 w-52 bg-white border border-border rounded-2xl shadow-xl py-2 z-40 animate-in fade-in zoom-in-95 duration-100"
+                    className="absolute right-0 mt-2 w-52 bg-white border border-border rounded-xl shadow-lg py-1.5 z-40 animate-in fade-in zoom-in-95 duration-100"
                   >
                     <div className="px-3 py-1.5 border-b border-border text-[11px] text-muted-foreground font-bold uppercase tracking-wider flex items-center justify-between">
                       <span>{$ui("Status")}</span>
@@ -466,14 +458,14 @@ export const LeaveSettingsView: React.FC<LeaveSettingsViewProps> = ({
                       )}
                     </div>
 
-                    <div className="p-1 space-y-1 text-xs">
+                    <div className="p-1 space-y-0.5 text-xs">
                       <button
                         type="button"
                         onClick={() => {
                           setStatusFilter("all");
                           setShowStatusDropdown(false);
                         }}
-                        className={`w-full px-3 py-2 text-left rounded-xl flex items-center justify-between cursor-pointer transition-colors ${
+                        className={`w-full px-3 py-1.5 text-left rounded-lg flex items-center justify-between cursor-pointer transition-colors ${
                           statusFilter === "all"
                             ? "bg-blue-50 dark:bg-blue-950/60 text-primary dark:text-blue-300 font-bold"
                             : "hover:bg-accent text-foreground"
@@ -481,7 +473,7 @@ export const LeaveSettingsView: React.FC<LeaveSettingsViewProps> = ({
                       >
                         <span>{$ui("All Status")}</span>
                         {statusFilter === "all" && (
-                          <i className="ri-check-line text-emerald-600 font-bold" />
+                          <AppIcon className="ri-check-line text-emerald-600 font-bold size-3.5" />
                         )}
                       </button>
 
@@ -491,7 +483,7 @@ export const LeaveSettingsView: React.FC<LeaveSettingsViewProps> = ({
                           setStatusFilter("active");
                           setShowStatusDropdown(false);
                         }}
-                        className={`w-full px-3 py-2 text-left rounded-xl flex items-center justify-between cursor-pointer transition-colors ${
+                        className={`w-full px-3 py-1.5 text-left rounded-lg flex items-center justify-between cursor-pointer transition-colors ${
                           statusFilter === "active"
                             ? "bg-blue-50 dark:bg-blue-950/60 text-primary dark:text-blue-300 font-bold"
                             : "hover:bg-accent text-foreground"
@@ -502,7 +494,7 @@ export const LeaveSettingsView: React.FC<LeaveSettingsViewProps> = ({
                           <span>{$ui("Active")}</span>
                         </div>
                         {statusFilter === "active" && (
-                          <i className="ri-check-line text-emerald-600 font-bold" />
+                          <AppIcon className="ri-check-line text-emerald-600 font-bold size-3.5" />
                         )}
                       </button>
 
@@ -512,7 +504,7 @@ export const LeaveSettingsView: React.FC<LeaveSettingsViewProps> = ({
                           setStatusFilter("disabled");
                           setShowStatusDropdown(false);
                         }}
-                        className={`w-full px-3 py-2 text-left rounded-xl flex items-center justify-between cursor-pointer transition-colors ${
+                        className={`w-full px-3 py-1.5 text-left rounded-lg flex items-center justify-between cursor-pointer transition-colors ${
                           statusFilter === "disabled"
                             ? "bg-blue-50 dark:bg-blue-950/60 text-primary dark:text-blue-300 font-bold"
                             : "hover:bg-accent text-foreground"
@@ -523,7 +515,7 @@ export const LeaveSettingsView: React.FC<LeaveSettingsViewProps> = ({
                           <span>{$ui("Disabled")}</span>
                         </div>
                         {statusFilter === "disabled" && (
-                          <i className="ri-check-line text-emerald-600 font-bold" />
+                          <AppIcon className="ri-check-line text-emerald-600 font-bold size-3.5" />
                         )}
                       </button>
                     </div>
@@ -532,20 +524,21 @@ export const LeaveSettingsView: React.FC<LeaveSettingsViewProps> = ({
               </div>
 
               {canModify && (
-                <button
+                <Button
                   type="button"
                   onClick={onCreateNew}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-primary hover:bg-primary text-primary-foreground rounded text-xs font-bold transition-all shadow-xs cursor-pointer ml-auto sm:ml-0"
+                  size="sm"
+                  className="ml-auto sm:ml-0 text-xs font-semibold gap-1.5"
                 >
-                  <i className="ri-add-line text-sm" />
+                  <AppIcon className="ri-add-line size-4" />
                   <span>{$ui("Create Leave Type")}</span>
-                </button>
+                </Button>
               )}
             </div>
           </div>
 
           {/* Table Matching Mockup */}
-          <div className="bg-white rounded-2xl border border-border shadow-2xs overflow-visible">
+          <div className="bg-white rounded-xl border border-border shadow-xs overflow-visible">
             {loading ? (
               <div className="p-8 text-center text-muted-foreground text-xs">
                 <i className="ri-loader-4-line animate-spin text-base inline-block mr-1" />{$ui("Loading leave types...")}</div>
@@ -553,49 +546,49 @@ export const LeaveSettingsView: React.FC<LeaveSettingsViewProps> = ({
               <div className="p-8 text-center text-muted-foreground text-xs">{$ui("No leave types found.")}</div>
             ) : (
               <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs border-collapse">
-                  <thead className="bg-muted border-b border-border text-foreground font-bold">
+                <table className="w-full text-left text-xs sm:text-sm border-collapse">
+                  <thead className="bg-muted/60 border-b border-border text-foreground font-bold text-xs sm:text-[13px]">
                     <tr>
-                      <th className="py-2.5 px-3.5 text-center w-12">{$ui("No.")}</th>
-                      <th className="py-2.5 px-3.5">{$ui("Period Type")}</th>
-                      <th className="py-2.5 px-3.5">{$ui("Leave Type Code")}</th>
-                      <th className="py-2.5 px-3.5">{$ui("Leave Type Name")}</th>
-                      <th className="py-2.5 px-3.5 text-center">{$ui("Total")}</th>
-                      <th className="py-2.5 px-3.5 text-center">{$ui("Status")}</th>
-                      <th className="py-2.5 px-3.5 text-center w-20">
+                      <th className="py-3 px-3.5 text-center w-12">{$ui("No.")}</th>
+                      <th className="py-3 px-3.5">{$ui("Period Type")}</th>
+                      <th className="py-3 px-3.5">{$ui("Leave Type Code")}</th>
+                      <th className="py-3 px-3.5">{$ui("Leave Type Name")}</th>
+                      <th className="py-3 px-3.5 text-center">{$ui("Total")}</th>
+                      <th className="py-3 px-3.5 text-center">{$ui("Status")}</th>
+                      <th className="py-3 px-3.5 text-center w-20">
                         <span className="inline-flex items-center justify-center" title={$ui("Settings")}>
                           <i className="ri-equalizer-line text-sm text-muted-foreground" />
                         </span>
                       </th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-border">
+                  <tbody className="divide-y divide-border text-xs sm:text-sm">
                     {filteredTypes.map((item, idx) => (
                       <tr
                         key={item.id}
                         className="hover:bg-accent transition-colors"
                       >
                         {/* No. */}
-                        <td className="py-2.5 px-3.5 text-center text-muted-foreground font-semibold">
+                        <td className="py-3 px-3.5 text-center text-muted-foreground font-semibold">
                           {idx + 1}
                         </td>
 
                         {/* Period Type */}
-                        <td className="py-2.5 px-3.5 capitalize font-medium text-foreground">
+                        <td className="py-3 px-3.5 capitalize font-medium text-foreground">
                           {item.period_type}
                         </td>
 
                         {/* Leave Type Code */}
-                        <td className="py-2.5 px-3.5 font-bold text-foreground">
-                          <span className="px-2 py-0.5 rounded bg-muted font-mono text-[11px]">
+                        <td className="py-3 px-3.5 font-bold text-foreground">
+                          <span className="px-2 py-0.5 rounded bg-muted font-mono text-xs">
                             {item.code}
                           </span>
                         </td>
 
                         {/* Leave Type Name with Khmer text */}
-                        <td className="py-2.5 px-3.5">
+                        <td className="py-3 px-3.5">
                           <div className="flex items-center gap-1.5">
-                            <span className="font-semibold text-foreground">
+                            <span className="font-semibold text-foreground text-xs sm:text-sm">
                               {item.name}
                             </span>
                             {item.require_attachment && (
@@ -627,29 +620,27 @@ export const LeaveSettingsView: React.FC<LeaveSettingsViewProps> = ({
 
                         {/* Settings Action Button */}
                         <td className="py-2.5 px-3.5 text-center">
-                          <button
+                          <Button
                             type="button"
+                            variant={activeActionItem?.id === item.id ? "default" : "outline"}
+                            size="sm"
                             onClick={(e) => handleOpenSettingsMenu(e, item)}
-                            className={`leave-type-settings-btn px-2.5 py-1.5 text-xs font-bold rounded-xl border transition-all shadow-2xs inline-flex items-center gap-1 cursor-pointer ${
-                              activeActionItem?.id === item.id
-                                ? "bg-slate-900 text-white border-slate-900 dark:bg-white dark:text-foreground"
-                                : "bg-white border-border text-foreground hover:border-primary hover:text-primary"
-                            }`}
+                            className="leave-type-settings-btn h-7 px-2.5 text-xs font-semibold gap-1"
                             title={$ui("Settings")}
                           >
-                            <i
-                              className={`ri-equalizer-line text-sm ${
+                            <AppIcon
+                              className={`ri-equalizer-line size-3.5 ${
                                 activeActionItem?.id === item.id
-                                  ? "text-white dark:text-foreground"
+                                  ? "text-primary-foreground"
                                   : "text-primary dark:text-blue-400"
                               }`}
                             />
-                            <i
-                              className={`ri-arrow-down-s-line text-xs transition-transform duration-150 ${
+                            <AppIcon
+                              className={`ri-arrow-down-s-line size-3.5 transition-transform duration-150 ${
                                 activeActionItem?.id === item.id ? "rotate-180" : ""
                               }`}
                             />
-                          </button>
+                          </Button>
                         </td>
                       </tr>
                     ))}
@@ -880,37 +871,6 @@ export const LeaveSettingsView: React.FC<LeaveSettingsViewProps> = ({
             employees={employees}
             availableLeaveCodes={availableLeaveCodes}
           />
-
-          {/* Statutory Allowances Guidelines Reference */}
-          <div className="p-4 bg-white rounded-2xl border border-border shadow-2xs space-y-3">
-            <h2 className="text-base font-bold text-foreground flex items-center gap-2">
-              <i className="ri-scales-3-line text-primary text-lg" />
-              <span>{$ui("Leave Entitlement Rules & Statutory Allowances")}</span>
-            </h2>
-            <p className="text-xs text-muted-foreground leading-relaxed">{$ui("Based on the Kingdom of Cambodia Labour Law (Articles 166, 171, 182) and Company Internal HR Regulations.")}</p>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2">
-              <div className="p-3.5 rounded-xl border border-border bg-muted space-y-2">
-                <h3 className="font-bold text-xs text-foreground">{$ui("Annual Leave Accrual & Seniority (Art. 166)")}</h3>
-                <p className="text-xs text-foreground">{$ui("Standard entitlement is")}<strong>{$ui("18 working days/year")}</strong>{$ui(". An additional")}{" "}<strong>{$ui("+1 day")}</strong>{" "}{$ui("is awarded for every")}{" "}<strong>{$ui("3 years of continuous service")}</strong>{$ui("with the company.")}</p>
-              </div>
-
-              <div className="p-3.5 rounded-xl border border-border bg-muted space-y-2">
-                <h3 className="font-bold text-xs text-foreground">{$ui("Special Statutory Leave (Art. 171)")}</h3>
-                <p className="text-xs text-foreground">{$ui("Employees are entitled to up to")}<strong>{$ui("7 days")}</strong>{$ui("for special family events (marriage of employee, childbirth by spouse, marriage of children, bereavement of spouse/children/parents). Supporting documentation required.")}</p>
-              </div>
-
-              <div className="p-3.5 rounded-xl border border-border bg-muted space-y-2">
-                <h3 className="font-bold text-xs text-foreground">{$ui("Maternity Leave (Art. 182)")}</h3>
-                <p className="text-xs text-foreground">{$ui("Female staff with at least 1 year continuous service are granted")}<strong>{$ui("90 continuous days")}</strong>{$ui("of maternity leave at 50% statutory wage.")}</p>
-              </div>
-
-              <div className="p-3.5 rounded-xl border border-border bg-muted space-y-2">
-                <h3 className="font-bold text-xs text-foreground">{$ui("Sick Leave & Hospitalization")}</h3>
-                <p className="text-xs text-foreground">{$ui("Up to")}<strong>{$ui("30 calendar days")}</strong>{$ui("with official medical certificate. Prolonged sick leave beyond 30 days requires hospital admission proof and Division Director approval.")}</p>
-              </div>
-            </div>
-          </div>
         </div>
       )}
 

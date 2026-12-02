@@ -1,3 +1,4 @@
+import { confirmAction } from '@/shared/components/ui/confirmation';
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { uiText as appUiText } from "@/i18n/ui-text";
 import { memo, useState, useMemo, useCallback } from "react";
@@ -64,7 +65,7 @@ export const HolidaysModal = memo(function HolidaysModal({
   }, [onSync, year]);
 
   const handleDelete = useCallback(async (h: Holiday) => {
-    if (!confirm(appUiText("Are you sure you want to remove holiday: \"{{value0}}\"?", { value0: (h.name) }))) return;
+    if (!await confirmAction(appUiText("Are you sure you want to remove holiday: \"{{value0}}\"?", { value0: (h.name) }))) return;
     const res = await onDeleteHoliday(h.id || h.date, year);
     if (res.success) {
       toast(appUiText("Deleted"), appUiText("Removed holiday: {{value0}}", { value0: (h.name) }), "info");

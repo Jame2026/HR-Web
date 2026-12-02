@@ -43,24 +43,30 @@ export async function exportMovementsXLSX(movements: EmployeeMovement[]): Promis
           const site = m.new_values?.site || (emp as any)?.work_locations?.name || (emp as any)?.site || "—";
           const contractType = (m.new_values?.contract_type || (emp as any)?.contract_type || "—").toUpperCase();
           
-          const contractStart = formatDate((emp as any)?.contract_start_date || (emp as any)?.contract_effective_date || (emp as any)?.join_date || (emp as any)?.start_date || m.effective_date);
-          const contractEnd = (emp as any)?.contract_end_date ? formatDate((emp as any)?.contract_end_date) : "Ongoing";
+          const movementContractStart = m.new_values?.contract_start_date ?? m.new_values?.contract_effective_date;
+          const contractStart = formatDate(movementContractStart || (emp as any)?.contract_start_date || (emp as any)?.contract_effective_date || (emp as any)?.join_date || (emp as any)?.start_date || m.effective_date);
+          const hasMovementContractEnd = ["contract_end_date", "fdc_end_date"].some((key) => Object.prototype.hasOwnProperty.call(m.new_values || {}, key));
+          const contractEndValue = hasMovementContractEnd
+            ? m.new_values?.contract_end_date ?? m.new_values?.fdc_end_date ?? null
+            : (emp as any)?.contract_end_date || (emp as any)?.fdc_end_date;
+          const contractEnd = contractEndValue ? formatDate(contractEndValue) : "Ongoing";
           const contractDate = `${contractStart} - ${contractEnd}`;
 
           const employeeLevel = m.new_values?.employee_level || (emp as any)?.employee_level || (emp as any)?.level || "—";
           const employeeType = m.new_values?.employment_type || (emp as any)?.employment_type || "Full Time";
           const supervisor = formatSupervisor(m.new_values?.supervisor || m.new_values?.target_reports_to || (emp as any)?.line_manager || (emp as any)?.reports_to);
+          const headOfDepartment = m.new_values?.head_of_department || (emp as any)?.head_of_department || "—";
 
-          const salVal = m.new_values?.salary ?? m.new_values?.new_salary ?? (emp as any)?.contract_rate ?? (emp as any)?.basic_salary;
+          const salVal = m.new_values?.salary ?? m.new_values?.new_salary ?? m.new_values?.basic_salary ?? m.new_values?.contract_rate ?? (emp as any)?.contract_rate ?? (emp as any)?.basic_salary;
           const salary = salVal !== null && salVal !== undefined && !isNaN(Number(salVal)) ? `${Number(salVal).toFixed(2)}` : "—";
 
-          const salAfterVal = m.new_values?.salary_after_contract ?? (emp as any)?.contract_rate_after;
+          const salAfterVal = m.new_values?.salary_after_contract ?? m.new_values?.contract_rate_after ?? (emp as any)?.contract_rate_after;
           const salaryAfterProbation = salAfterVal !== null && salAfterVal !== undefined && !isNaN(Number(salAfterVal)) && Number(salAfterVal) > 0 ? `${Number(salAfterVal).toFixed(2)}` : "—";
 
           return {
             "No": idx + 1,
             "Effective date": formatDate(m.effective_date),
-            "Status Type": typeConfig?.label || m.movement_type?.replace(/_/g, " ") || "Change Status",
+            "Status Type": m.title || typeConfig?.label || m.movement_type?.replace(/_/g, " ") || "Change Status",
             "Employee Code": empCode,
             "Employee Name": fullName,
             "Division": division,
@@ -73,6 +79,7 @@ export async function exportMovementsXLSX(movements: EmployeeMovement[]): Promis
             "Employee Level": employeeLevel,
             "Employee Type": employeeType,
             "Supervisor": supervisor,
+            "Head of Div. / Depart.": headOfDepartment,
             "Salary": salary,
             "Salary After Probation": salaryAfterProbation,
             "Remark": m.remarks || "—",
@@ -96,6 +103,7 @@ export async function exportMovementsXLSX(movements: EmployeeMovement[]): Promis
             "Employee Level": "—",
             "Employee Type": "—",
             "Supervisor": "—",
+            "Head of Div. / Depart.": "—",
             "Salary": "—",
             "Salary After Probation": "—",
             "Remark": "—",

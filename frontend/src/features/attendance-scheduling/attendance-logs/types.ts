@@ -8,6 +8,7 @@ export interface Employee {
   division?: string | null;
   role: string;
   position?: string | null;
+  employee_level?: string | null;
   avatar_url: string | null;
   branch_id?: string | null;
   branches?: { id: string; name: string } | null;

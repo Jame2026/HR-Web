@@ -2,6 +2,7 @@ import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import type { Employee } from "../../types";
 import { getShiftEmployeeName, getShiftEmployeeInitials } from "../../utils";
+import { formatEmployeePosition } from "@/shared/lib/employeeName";
 
 interface AssignStaffCardProps {
   emp: Employee;
@@ -48,7 +49,7 @@ export const AssignStaffCard = memo(function AssignStaffCard({
             )}
           </div>
           <p className="text-[10px] text-muted-foreground truncate">
-            {emp.role || $ui("Staff")}{" "}{$ui("&middot;")}{" "}{emp.department}
+            {formatEmployeePosition((emp as any).position || emp.role, (emp as any).employee_level) || $ui("Staff")}{" "}{$ui("&middot;")}{" "}{emp.department}
           </p>
         </div>
       </div>

@@ -5,6 +5,10 @@ import {
   SPECIAL_LEAVE_LABOUR_LAW_CATEGORIES,
   MATERNITY_LEAVE_LABOUR_LAW_CATEGORIES,
 } from "../../constants";
+import { FieldRow } from "@/features/employees-hr/employees/components/change-status/FieldRow";
+
+const selectClassName =
+  "h-[36px] w-full cursor-pointer appearance-none rounded-[6px] border border-slate-200 bg-white pr-8 text-sm text-foreground focus:border-[#0284c7] focus:outline-none focus:ring-1 focus:ring-[#0284c7] dark:border-border dark:bg-background";
 
 interface LeaveLabourLawSelectorsProps {
   formData: LeaveFormData;
@@ -37,6 +41,11 @@ export function LeaveLabourLawSelectors({
     );
   }, [activeTypeCfg?.eligibleFor, selectedEmployee?.gender]);
 
+  // The chosen event is stored as its display name (used in the reason text and the leave slip),
+  // but the options are keyed by id, so match on either to keep the selection visible.
+  const selectedSpecialId = SPECIAL_LEAVE_LABOUR_LAW_CATEGORIES
+    .find((cat) => cat.id === formData.category_law || cat.name === formData.category_law)?.id ?? "";
+
   const isContractExcluded = React.useMemo(() => {
     if (!activeTypeCfg?.excludedContractTypes || activeTypeCfg.excludedContractTypes.length === 0) return false;
     if (!selectedEmployee?.contract_type) return false;
@@ -48,12 +57,10 @@ export function LeaveLabourLawSelectors({
   return (
     <>
       {formData.leave_type === "special" && (
-        <div className="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-6">
-          <label className="sm:w-36 md:w-44 text-left sm:text-right text-xs font-medium text-foreground shrink-0">{$ui("Event (Art. 171)")}<span className="text-rose-500">*</span>
-          </label>
-          <div className="w-full max-w-md relative">
+        <FieldRow label={$ui("Event (Art. 171)")} required>
+          <div className="relative max-w-md">
             <select
-              value={formData.category_law || ""}
+              value={selectedSpecialId}
               onChange={(e) => {
                 if (handleSelectSpecialCategory) {
                   handleSelectSpecialCategory(e.target.value);
@@ -61,27 +68,25 @@ export function LeaveLabourLawSelectors({
                   setFormData((prev) => ({ ...prev, category_law: e.target.value }));
                 }
               }}
-              className="w-full py-1.5 px-3 bg-white border border-input rounded text-xs text-foreground focus:outline-none focus:border-[#0284c7] focus:ring-1 focus:ring-[#0284c7] cursor-pointer appearance-none pr-8"
+              className={selectClassName}
             >
-              <option value="">{$ui("Select Cambodia Labour Law Event...")}</option>
+              <option value="">{$ui("Select special leave type...")}</option>
               {SPECIAL_LEAVE_LABOUR_LAW_CATEGORIES.map((cat) => (
                 <option key={cat.id} value={cat.id}>
-                  {cat.name} — {cat.lawRef}
+                  {cat.name}
                 </option>
               ))}
             </select>
-            <div className="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground">
+            <div className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground">
               <i className="ri-arrow-down-s-fill text-xs" />
             </div>
           </div>
-        </div>
+        </FieldRow>
       )}
 
       {formData.leave_type === "maternity" && (
-        <div className="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-6">
-          <label className="sm:w-36 md:w-44 text-left sm:text-right text-xs font-medium text-foreground shrink-0">{$ui("Delivery (Art. 182)")}<span className="text-rose-500">*</span>
-          </label>
-          <div className="w-full max-w-md relative">
+        <FieldRow label={$ui("Delivery (Art. 182)")} required>
+          <div className="relative max-w-md">
             <select
               value={formData.category_law || ""}
               onChange={(e) => {
@@ -91,7 +96,7 @@ export function LeaveLabourLawSelectors({
                   setFormData((prev) => ({ ...prev, category_law: e.target.value }));
                 }
               }}
-              className="w-full py-1.5 px-3 bg-white border border-input rounded text-xs text-foreground focus:outline-none focus:border-[#0284c7] focus:ring-1 focus:ring-[#0284c7] cursor-pointer appearance-none pr-8"
+              className={selectClassName}
             >
               <option value="">{$ui("Select Delivery Option...")}</option>
               {MATERNITY_LEAVE_LABOUR_LAW_CATEGORIES.map((cat) => (
@@ -100,17 +105,16 @@ export function LeaveLabourLawSelectors({
                 </option>
               ))}
             </select>
-            <div className="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground">
+            <div className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground">
               <i className="ri-arrow-down-s-fill text-xs" />
             </div>
           </div>
-        </div>
+        </FieldRow>
       )}
 
       {(isGenderRestricted || isContractExcluded) && (
-        <div className="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-6">
-          <div className="hidden sm:block sm:w-36 md:w-44 shrink-0" />
-          <div className="w-full max-w-md">
+        <FieldRow label="">
+          <div className="max-w-md">
             {isGenderRestricted && (
               <div className="p-2 rounded bg-amber-50 dark:bg-amber-950/40 border border-amber-200 text-amber-800 dark:text-amber-300 text-[11px]">{$ui("Notice: Designated for")}{activeTypeCfg?.eligibleFor}{$ui("employees.")}</div>
             )}
@@ -119,7 +123,7 @@ export function LeaveLabourLawSelectors({
               </div>
             )}
           </div>
-        </div>
+        </FieldRow>
       )}
     </>
   );

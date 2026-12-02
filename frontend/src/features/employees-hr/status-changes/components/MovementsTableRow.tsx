@@ -3,16 +3,13 @@ import React from "react";
 import type { EmployeeMovement } from "../types";
 import { MOVEMENT_TYPES } from "../constants";
 import { DefaultAvatarSvg } from "@/components/DefaultAvatarSvg";
-import { formatKhmerFullName } from "@/shared/lib/employeeName";
+import { formatKhmerFullName, formatEmployeePosition } from "@/shared/lib/employeeName";
 import { MovementsTableRowMenu } from "./MovementsTableRowMenu";
 
 interface MovementsTableRowProps {
   movement: EmployeeMovement;
   index: number;
   showSalary?: boolean;
-  openDropdownId: string | null;
-  actionRef: React.RefObject<HTMLTableCellElement | null>;
-  onToggleDropdown: (id: string) => void;
   onSelectMovement: (m: EmployeeMovement) => void;
   onEditMovement?: (m: EmployeeMovement) => void;
   onDeleteMovement?: (m: EmployeeMovement) => void;
@@ -42,9 +39,6 @@ export const MovementsTableRow: React.FC<MovementsTableRowProps> = ({
   movement: m,
   index,
   showSalary = false,
-  openDropdownId,
-  actionRef,
-  onToggleDropdown,
   onSelectMovement,
   onEditMovement,
   onDeleteMovement,
@@ -56,7 +50,10 @@ export const MovementsTableRow: React.FC<MovementsTableRowProps> = ({
   const employeeCode = (emp as any)?.employee_code || (emp as any)?.candidate_code || (emp as any)?.biometric_user_id || "—";
   const division = m.new_values?.division || (emp as any)?.division || "—";
   const department = (m.new_values?.department || emp?.department || "—").toUpperCase();
-  const position = m.new_values?.position || m.new_values?.role || (emp as any)?.position || emp?.role || "—";
+  const employeeLevel = m.new_values?.employee_level || (emp as any)?.employee_level || (emp as any)?.level || "—";
+  const rawPosition = m.new_values?.position || m.new_values?.role || (emp as any)?.position || emp?.role || "—";
+  // Same level the Employee Level column shows, so the position reads "Senior HR & Admin Officer (Senior)".
+  const position = formatEmployeePosition(rawPosition, employeeLevel === "—" ? null : employeeLevel);
   const buName = m.new_values?.bu || m.new_values?.branch_name || (emp as any)?.bu_full_name || emp?.branches?.name || "—";
   const site = m.new_values?.site || (emp as any)?.work_locations?.name || (emp as any)?.site || "—";
   const contractType = (m.new_values?.contract_type || (emp as any)?.contract_type || "—").toUpperCase();
@@ -65,9 +62,9 @@ export const MovementsTableRow: React.FC<MovementsTableRowProps> = ({
   const contractEnd = (emp as any)?.contract_end_date ? formatDate((emp as any)?.contract_end_date) : "Ongoing";
   const contractDate = `${contractStart} - ${contractEnd}`;
 
-  const employeeLevel = m.new_values?.employee_level || (emp as any)?.employee_level || (emp as any)?.level || "—";
   const employeeType = m.new_values?.employment_type || (emp as any)?.employment_type || "Full Time";
   const supervisor = formatSupervisor(m.new_values?.supervisor || m.new_values?.target_reports_to || (emp as any)?.line_manager || (emp as any)?.reports_to);
+  const headOfDepartment = m.new_values?.head_of_department || (emp as any)?.head_of_department || "—";
 
   const salVal = m.new_values?.salary ?? m.new_values?.new_salary ?? (emp as any)?.contract_rate ?? (emp as any)?.basic_salary;
   const salary = salVal != null && !isNaN(Number(salVal)) ? (showSalary ? `${Number(salVal).toFixed(2)}` : "*****") : "—";
@@ -87,7 +84,7 @@ export const MovementsTableRow: React.FC<MovementsTableRowProps> = ({
 
       <td className="py-3.5 px-4">
         <span className="inline-block px-2.5 py-1 rounded text-xs font-semibold bg-sky-50 dark:bg-sky-950 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800">
-          {typeConfig?.label || m.movement_type?.replace(/_/g, " ") || $ui("Change Status")}
+          {$ui(m.title || typeConfig?.label || m.movement_type?.replace(/_/g, " ") || "Change Status")}
         </span>
       </td>
 
@@ -97,7 +94,7 @@ export const MovementsTableRow: React.FC<MovementsTableRowProps> = ({
 
       <td className="py-3.5 px-4">
         <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-full overflow-hidden bg-muted border border-border shrink-0 flex items-center justify-center font-bold text-xs">
+          <div className="w-10 h-10 rounded-full overflow-hidden bg-muted border border-border shrink-0 flex items-center justify-center font-bold text-xs">
             {emp?.avatar_url ? (
               <img src={emp.avatar_url} alt="" className="w-full h-full object-cover" />
             ) : (
@@ -128,6 +125,8 @@ export const MovementsTableRow: React.FC<MovementsTableRowProps> = ({
 
       <td className="py-3.5 px-4 text-foreground">{supervisor}</td>
 
+      <td className="py-3.5 px-4 text-foreground">{headOfDepartment}</td>
+
       <td className="py-3.5 px-4 font-mono text-foreground">{salary}</td>
 
       <td className="py-3.5 px-4 font-mono text-foreground">{salaryAfterProbation}</td>
@@ -142,9 +141,6 @@ export const MovementsTableRow: React.FC<MovementsTableRowProps> = ({
 
       <MovementsTableRowMenu
         movement={m}
-        isOpen={openDropdownId === m.id}
-        actionRef={actionRef}
-        onToggle={onToggleDropdown}
         onSelect={onSelectMovement}
         onEdit={onEditMovement}
         onDelete={onDeleteMovement}

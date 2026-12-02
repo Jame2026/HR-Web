@@ -7,7 +7,7 @@
 .self-service-profile-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 1.25rem;
+  gap: 1rem;
 }
 
 .self-service-profile-attendance {
@@ -16,10 +16,8 @@
 
 @container (min-width: 30rem) {
   .self-service-profile-layout {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
   }
 
-  .self-service-profile-attendance {
-    padding-top: 0.75rem;
-  }
+  .self-service-profile-attendance { min-block-size: 20rem; }
 }

@@ -2,6 +2,7 @@ import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { useState, useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
 import { api } from "@/shared/lib/apiClient";
+import { formatKhmerFullName } from "@/shared/lib/employeeName";
 import { useAuth } from "@/features/auth";
 import { usePermissions } from "@/features/auth";
 import { useUnreadNotifications } from "@/features/notifications-announcements";
@@ -51,7 +52,7 @@ export default function SelfServiceHome() {
   }, [user?.email]);
 
   const displayName = me
-    ? (me.display_name?.trim() || me.full_name?.trim() || `${me.last_name} ${me.first_name}`.trim())
+    ? formatKhmerFullName(me)
     : (user?.user_metadata?.display_name as string) || user?.email?.split("@")[0] || "there";
   const hour = new Date().getHours();
   const greeting = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";

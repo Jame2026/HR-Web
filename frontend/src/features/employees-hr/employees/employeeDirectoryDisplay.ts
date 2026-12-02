@@ -16,7 +16,13 @@ export function employeeDirectoryDisplay(employee: Employee, showSalary = false)
   return {
     name: formatKhmerFullName(employee),
     code: employee.employee_code || employee.id.slice(0, 8),
-    position: employee.position || employee.role || 'Staff',
+    position: (() => {
+      const position = employee.position || employee.role || 'Staff';
+      const level = employee.employee_level?.trim();
+      return level && !position.toLowerCase().endsWith(`(${level.toLowerCase()})`)
+        ? `${position} (${level})`
+        : position;
+    })(),
     employmentType: employee.employment_type || 'Full Time',
     division: employee.division || '-',
     department: employee.department || '-',

@@ -1,6 +1,7 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React from "react";
 import { MISSION_STATUS_LABELS } from "../../constants";
+import { FilterDropdownTrigger } from "./FilterDropdownTrigger";
 
 interface MissionStatusDropdownProps {
   isOpen: boolean;
@@ -18,21 +19,12 @@ export const MissionStatusDropdown: React.FC<MissionStatusDropdownProps> = ({
   const $ui = useAppUiText();
   return (
     <div className="relative">
-      <button
-        type="button"
-        onClick={onToggle}
-        className={`px-3 py-1.5 rounded-full border text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer shadow-2xs ${
-          selectedStatus !== "all"
-            ? "border-sky-500 bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 font-semibold"
-            : "border-sky-400 bg-white text-sky-600 dark:text-sky-400 hover:bg-sky-50 dark:hover:bg-sky-950/30"
-        }`}
-      >
+      <FilterDropdownTrigger isOpen={isOpen} active={selectedStatus !== "all"} onClick={onToggle}>
         <span>{selectedStatus === "all" ? $ui("Status") : MISSION_STATUS_LABELS[selectedStatus] || $ui("Status")}</span>
-        <i className={`ri-arrow-down-s-line text-xs transition-transform ${isOpen ? "rotate-180" : ""}`} />
-      </button>
+      </FilterDropdownTrigger>
 
       {isOpen && (
-        <div className="absolute left-0 mt-1.5 w-44 rounded-xl shadow-lg bg-white border border-border py-1.5 z-30 animate-in fade-in-50">
+        <div className="absolute left-0 mt-1 z-30 w-44 rounded-md border border-border bg-white py-1 text-xs shadow-lg animate-in fade-in-50 dark:bg-popover">
           {Object.entries(MISSION_STATUS_LABELS).map(([k, label]) => (
             <button
               key={k}

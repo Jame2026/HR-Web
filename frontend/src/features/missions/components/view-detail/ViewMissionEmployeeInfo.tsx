@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import type { Employee } from "../../types";
 import { formatKhmerFullName } from "@/shared/lib/employeeName";
 import { formatDMY } from "../../utils/missionDateUtils";
+import { formatEmployeePosition } from "@/shared/lib/employeeName";
 
 interface ViewMissionEmployeeInfoProps {
   employee: Employee | null | undefined;
@@ -20,7 +21,7 @@ export const ViewMissionEmployeeInfo: React.FC<ViewMissionEmployeeInfoProps> = (
 
   const fullName = emp ? formatKhmerFullName(emp) : "—";
   const employeeCode = emp?.employee_code || emp?.biometric_user_id || "—";
-  const designation = emp?.position || emp?.role || "—";
+  const designation = formatEmployeePosition((emp as any)?.position || emp?.role, (emp as any)?.employee_level) || "—";
   const department = emp?.department || "—";
 
   const resolvedSupervisor =
@@ -53,8 +54,8 @@ export const ViewMissionEmployeeInfo: React.FC<ViewMissionEmployeeInfoProps> = (
       <div className="border border-border rounded-sm p-6 sm:p-7 bg-white shadow-2xs">
         <div className="flex flex-col md:flex-row items-start gap-8 sm:gap-12">
           {/* Avatar & Employed Badge */}
-          <div className="flex flex-col items-center shrink-0 w-28 sm:w-32">
-            <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-full overflow-hidden border border-border bg-muted flex items-center justify-center">
+          <div className="flex flex-col items-center shrink-0 w-36 sm:w-44">
+            <div className="w-32 h-32 sm:w-40 sm:h-40 rounded-full overflow-hidden border border-border bg-muted flex items-center justify-center">
               {emp?.avatar_url ? (
                 <img
                   src={emp.avatar_url}
@@ -62,7 +63,7 @@ export const ViewMissionEmployeeInfo: React.FC<ViewMissionEmployeeInfoProps> = (
                   className="w-full h-full object-cover"
                 />
               ) : (
-                <span className="text-xl font-bold text-muted-foreground">
+                <span className="text-2xl font-bold text-muted-foreground">
                   {fullName !== "—" ? fullName.slice(0, 2).toUpperCase() : $ui("EM")}
                 </span>
               )}
@@ -91,7 +92,7 @@ export const ViewMissionEmployeeInfo: React.FC<ViewMissionEmployeeInfoProps> = (
                 <p className="font-semibold text-foreground text-xs">
                   {designation}
                 </p>
-                <p className="text-[11px] text-muted-foreground mt-0.5 font-normal">{$ui("Designation")}</p>
+                <p className="text-[11px] text-muted-foreground mt-0.5 font-normal">{$ui("Position")}</p>
               </div>
               <div>
                 <p className="font-semibold text-foreground text-xs uppercase leading-relaxed">

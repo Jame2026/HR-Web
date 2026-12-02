@@ -2,6 +2,7 @@ import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import type { Dispatch, RefObject, SetStateAction } from "react";
 import type { Employee } from "../../types";
 import { LeaveEmployeeDetailsCard } from "@/features/leave-holidays";
+import { formatEmployeeDesignation } from "@/shared/lib/employeeName";
 
 interface Props {
   formId: string; isSelfRequest: boolean; selectedEmployee: Employee | null;
@@ -75,7 +76,7 @@ export function TimeRequestFormEmployee({ formId, isSelfRequest, selectedEmploye
                         filteredEmployees.map((emp, i) => {
                           const isHighlighted = i === highlightedIndex;
                           const code = emp.employee_code || "Code N/A";
-                          const designation = emp.role || (emp as any).position || "Staff";
+                          const designation = formatEmployeeDesignation(emp, "Staff");
 
                           return (
                             <button

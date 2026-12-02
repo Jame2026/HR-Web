@@ -11,6 +11,7 @@ export interface FullEmployee {
   biometric_user_id?: string | null;
   role?: string | null;
   position?: string | null;
+  employee_level?: string | null;
   department?: string | null;
   avatar_url?: string | null;
   join_date?: string | null;
@@ -62,11 +63,11 @@ export const CellLeaveEmployeeCard = memo(function CellLeaveEmployeeCard({
     <div className="sm:ml-[25%] bg-white border border-border rounded-xl p-5 shadow-2xs">
       <div className="flex flex-col sm:flex-row items-start sm:items-center gap-5">
         <div className="flex flex-col items-center shrink-0">
-          <div className="w-16 h-16 rounded-full bg-muted border-2 border-border flex items-center justify-center overflow-hidden text-muted-foreground">
+          <div className="w-32 h-32 sm:w-36 sm:h-36 rounded-full bg-muted border-2 border-border flex items-center justify-center overflow-hidden text-muted-foreground">
             {employee?.avatar_url ? (
               <img src={employee.avatar_url} alt="" className="w-full h-full object-cover" />
             ) : (
-              <svg className="w-10 h-10 fill-current text-slate-300 dark:text-muted-foreground" viewBox="0 0 24 24">
+              <svg className="w-20 h-20 fill-current text-slate-300 dark:text-muted-foreground" viewBox="0 0 24 24">
                 <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z" />
               </svg>
             )}

@@ -96,17 +96,23 @@ export const AttendanceTableRow = memo(function AttendanceTableRow({
   };
 
   const badges: { label: string; bg: string; text: string }[] = [];
-  if (r.status === "holiday" || isHoliday) {
+  if (isHoliday) {
     badges.push({ label: "Holiday", bg: "bg-blue-600", text: "text-white" });
-  } else if ((isSunday || isOffScheduled) && !hasClockIn && !hasClockOut) {
-    badges.push({ label: "Off", bg: "bg-purple-600 dark:bg-purple-700", text: "text-white" });
+  } else if (
+    ((r.status === "holiday") || isSunday || isOffScheduled) &&
+    !hasClockIn && !hasClockOut && totalShiftHours === 0
+  ) {
+    // Calendar rows for rest days carry status "holiday"; only a real holiday is labelled Holiday.
+    // A scheduled Sunday still needs punches, so it falls through to the rules below.
+    badges.push({ label: "Day Off", bg: "bg-purple-600 dark:bg-purple-700", text: "text-white" });
   } else if (isSaturday && !hasClockIn && !hasClockOut && totalShiftHours === 0) {
-    badges.push({ label: "Off", bg: "bg-muted-foreground dark:bg-slate-600", text: "text-white" });
+    badges.push({ label: "Day Off", bg: "bg-muted-foreground dark:bg-slate-600", text: "text-white" });
   } else if (!hasClockIn && !hasClockOut) {
     if (r.date > todayYMD) {
       badges.push({ label: "Scheduled", bg: "bg-muted", text: "text-slate-100 dark:text-slate-100" });
     } else {
-      badges.push({ label: "Off", bg: "bg-slate-400 dark:bg-slate-600", text: "text-white" });
+      // A scheduled working day with neither punch means both were missed.
+      badges.push({ label: "No Clock in / No Clock Out", bg: "bg-rose-500", text: "text-white" });
     }
   } else if (!hasClockIn) {
     badges.push({ label: "No Clock in", bg: "bg-rose-500", text: "text-white" });
@@ -233,7 +239,7 @@ export const AttendanceTableRow = memo(function AttendanceTableRow({
             badges.map((b, idx) => (
               <span
                 key={idx}
-                className={`px-2 py-0.5 rounded-none border border-black/10 dark:border-white/15 text-[11px] font-bold inline-block shadow-2xs ${b.bg} ${b.text}`}
+                className={`px-2 py-0.5 rounded-[4px] border border-black/10 dark:border-white/15 text-[11px] font-bold inline-block shadow-2xs ${b.bg} ${b.text}`}
               >
                 {$ui(b.label)}
               </span>

@@ -1,7 +1,10 @@
 import type { Employee } from "../types";
+import type { EmployeeMovement } from "@/features/employees-hr/status-changes/types";
 import { groupedRecordValues } from "./employeeFormXlsxRecords";
+import { contractMovementRecords, findJoinMovement, latestAppliedMovementValues } from "./employeeFormXlsxMovements";
 
 export type EmployeeXlsxSource = Partial<Employee> & {
+  employee_movements?: EmployeeMovement[];
   hiring_info?: {
     nssf_info?: Employee["nssf_info"];
     day_in_month_value?: string | number;
@@ -21,8 +24,19 @@ export function getEmployeeFormXlsxRows(source: EmployeeXlsxSource, employeeNumb
   const fullName = source.full_name || [source.last_name, source.first_name].filter(Boolean).join(" ");
   const nssf = source.nssf_info || source.hiring_info?.nssf_info;
   const registration = source.register_nssf ?? nssf?.register_nssf;
-  const joiningDate = source.join_date || source.start_date;
+  const joinMovement = findJoinMovement(source.employee_movements);
+  const joinValues = joinMovement?.new_values || {};
+  // The joining date is not a movement-tracked column. It stays with the original Join record and
+  // only falls back to the current-date-eligible applied status when no joining date exists at all.
+  const appliedValues = latestAppliedMovementValues(source.employee_movements);
+  const joiningDate = present(joinValues.join_date, joinValues.start_date, joinMovement?.effective_date, source.join_date, source.start_date, appliedValues?.join_date, appliedValues?.start_date);
+  // Other Joining Info fields follow the current applied status, exactly like the profile.
+  const joiningValues = appliedValues ?? joinValues;
   const workingSchedule = source.working_hour?.replace(/\s*\(44 hrs\/wk\)/gi, "").trim();
+  const movementContracts = contractMovementRecords(source.employee_movements);
+  const contract = movementContracts.length > 0
+    ? groupedRecordValues(movementContracts, ["contract_type", "contract_effective_date", "contract_end_date", "contract_rate", "contract_rate_after", "contract_remark"])
+    : [source.contract_type, source.contract_effective_date, present(source.contract_end_date, source.fdc_end_date), present(source.contract_rate, source.basic_salary), source.contract_rate_after, source.contract_remark];
   const rateAmount = (name: string) => {
     const normalize = (value: string) => value.toLowerCase().replace(/[^a-z0-9]/g, "");
     return source.rate_items?.find(item => normalize(item.name) === normalize(name))?.amount ?? "";
@@ -48,8 +62,8 @@ export function getEmployeeFormXlsxRows(source: EmployeeXlsxSource, employeeNumb
     ...groupedRecordValues(source.employment_history, ["company_name", "start_date", "end_date", "designation", "supervisor_name", "supervisor_phone_number", "remark", "rate", "reason_for_leaving"]),
     ...groupedRecordValues(source.achievement_history, ["title", "year_awarded", "country", "program_name", "organizer_name", "remark"]),
     registration == null ? "" : registration ? "Yes" : "No", present(nssf?.identity_code, source.nssf_number), joiningDate || nssf?.joining_date, nssf?.first_name_latin, nssf?.last_name_latin, nssf?.first_name_kh, nssf?.last_name_kh, nssf?.monthly_wage_type, nssf?.monthly_wage, nssf?.seniority_pension_fund, nssf?.remark,
-    joiningDate, source.division, source.department, present(source.bu_full_name, source.branches?.name, source.code_bu), present(source.site, source.work_locations?.name, source.working_location), present(source.position, source.role), source.employment_type, source.employee_level, source.line_manager, source.head_of_department, source.leave_approval_condition, workingSchedule, present(source.basic_salary, source.contract_rate), source.payroll_structure,
-    source.contract_type, source.contract_effective_date, present(source.contract_end_date, source.fdc_end_date), present(source.contract_rate, source.basic_salary), source.contract_rate_after, source.contract_remark,
+    joiningDate, present(joiningValues.division, source.division), present(joiningValues.department, source.department), present(joiningValues.bu_full_name, joiningValues.bu, joiningValues.branch_name, source.bu_full_name, source.branches?.name, source.code_bu), present(joiningValues.site, joiningValues.work_location_name, source.site, source.work_locations?.name, source.working_location), present(joiningValues.position, joiningValues.role, joiningValues.designation, source.position, source.role), present(joiningValues.employment_type, joiningValues.employee_type, source.employment_type), present(joiningValues.employee_level, source.employee_level), present(joiningValues.line_manager, joiningValues.supervisor, source.line_manager), present(joiningValues.head_of_department, source.head_of_department), source.leave_approval_condition, workingSchedule, present(joiningValues.basic_salary, joiningValues.contract_rate, source.basic_salary, source.contract_rate), present(joiningValues.payroll_structure, joiningValues.salary_type, source.payroll_structure),
+    ...contract,
     source.apply_day_in_month ? present(source.day_in_month_value, source.hiring_info?.day_in_month_value, source.day_in_month_mode, source.hiring_info?.day_in_month_mode) : source.apply_day_in_month === false ? "No" : "", source.apply_working_hours_per_day ? present(source.working_hours_per_day_value, source.hiring_info?.working_hours_per_day_value, source.working_hours_per_day_mode, source.hiring_info?.working_hours_per_day_mode) : source.apply_working_hours_per_day === false ? "No" : "", source.tax_salary,
     ...["Gasoline", "Attendance", "Accommodation", "Transportation", "Parking", "Phone", "13th month salary", "N.OT Allowance", "Position"].map(rateAmount),
   ];

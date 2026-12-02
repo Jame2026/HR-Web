@@ -1,3 +1,4 @@
+import { confirmAction } from '@/shared/components/ui/confirmation';
 import { uiText as appUiText } from "@/i18n/ui-text";
 import { filterOutsideRecords } from "./filterOutsideRecords";
 import { useState, useEffect, useCallback, useMemo } from "react";
@@ -11,7 +12,7 @@ import type { OutsideWorkRecord } from "@/features/self-service";
 import type { MissionDateRange } from "@/features/missions";
 import { formatDMY } from "@/features/missions";
 import { formatKhmerFullName } from "@/shared/lib/employeeName";
-import { fetchAllOutsideWork, deleteOutsideWork } from "../services/outsideWorkService";
+import { fetchOutsideCheckoutContext, type OutsideCheckoutContext, fetchAllOutsideWork, deleteOutsideWork } from "../services/outsideWorkService";
 
 export function useWorkingOutsideData() {
   const { isLineManager, isAdmin, isSuperAdmin, isEmployee } = usePermissions();
@@ -19,8 +20,12 @@ export function useWorkingOutsideData() {
   const { targetBranch } = useBranchScope();
 
   const [records, setRecords] = useState<MissionRecord[]>([]);
+  const [checkoutContext, setCheckoutContext] = useState<OutsideCheckoutContext | null>(null);
   const [loading, setLoading] = useState(true);
-  const [activeOutsideRecord, setActiveOutsideRecord] = useState<OutsideWorkRecord | null>(null);
+  const activeOutsideRecord = useMemo(() => {
+    if (!myEmployee?.id) return null;
+    return (records.find(t => t.assigned_to === myEmployee.id && t.work_status === "checked_in") as unknown as OutsideWorkRecord) || null;
+  }, [records, myEmployee?.id]);
 
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedType, setSelectedType] = useState("");
@@ -39,18 +44,15 @@ export function useWorkingOutsideData() {
   const loadData = useCallback(async () => {
     setLoading(true);
     try {
-      const data = await fetchAllOutsideWork();
-      setRecords(data);
-      if (myEmployee?.id) {
-        const active = data.find((t) => t.assigned_to === myEmployee.id && t.work_status === "checked_in");
-        setActiveOutsideRecord((active as unknown as OutsideWorkRecord) || null);
-      }
+      const [data, context] = await Promise.allSettled([fetchAllOutsideWork(), fetchOutsideCheckoutContext()]);
+      if (data.status === 'fulfilled') setRecords(data.value);
+      setCheckoutContext(context.status === 'fulfilled' ? context.value : null);
     } catch (err) {
       console.error("Failed to load working outside records:", err);
     } finally {
       setLoading(false);
     }
-  }, [myEmployee?.id]);
+  }, []);
 
   useEffect(() => {
     loadData();
@@ -194,7 +196,14 @@ export function useWorkingOutsideData() {
   }, [filteredRecords]);
 
   const handleDelete = async (m: MissionRecord) => {
-    if (!window.confirm(appUiText("Are you sure you want to delete \"{{value0}}\"?", { value0: (m.title) }))) return;
+    // Same right-side confirmation card as Change Status deletion.
+    if (!await confirmAction({
+      title: appUiText("Delete this record?"),
+      message: appUiText("Are you sure you want to delete \"{{value0}}\"?", { value0: (m.title) }),
+      confirmLabel: appUiText("Delete"),
+      tone: "danger",
+      placement: "right",
+    })) return;
     try {
       await deleteOutsideWork(m.id);
       toast.success(appUiText("Record deleted successfully."));
@@ -209,6 +218,7 @@ export function useWorkingOutsideData() {
     setRecords,
     loading,
     activeOutsideRecord,
+    checkoutContext,
     searchQuery,
     setSearchQuery,
     selectedType,

@@ -60,6 +60,67 @@
 @tailwind components;
 @tailwind utilities;
 
+/*
+ * Global form controls.
+ * Shared baseline for every form in the app, taken from the Change Status form:
+ * 14px text, 6px radius, 14px horizontal padding, 36px minimum control height.
+ * These rules sit after the Tailwind layers and keep element-level specificity,
+ * so field-level utilities still win and compact controls (h-8 filter bars,
+ * popover search boxes, table inputs) keep their own sizing.
+ */
+input:where(:not([type="checkbox"], [type="radio"], [type="file"], [type="hidden"], [type="range"], [type="color"], [type="image"], [type="submit"], [type="reset"], [type="button"])),
+select,
+textarea,
+button:where([aria-haspopup="listbox"]) {
+  font-family: inherit;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  padding-top: 0.25rem;
+  padding-bottom: 0.25rem;
+  padding-left: 14px;
+  padding-right: 14px;
+  border-radius: 6px;
+}
+
+/* Only controls without their own height or vertical padding get the 36px floor. */
+input:where(:not([type="checkbox"], [type="radio"], [type="file"], [type="hidden"], [type="range"], [type="color"], [type="image"], [type="submit"], [type="reset"], [type="button"])):not([class*="h-"]):not([class*="py-"]),
+select:not([class*="h-"]):not([class*="py-"]),
+button:where([aria-haspopup="listbox"]):not([class*="h-"]):not([class*="py-"]) {
+  min-height: 36px;
+}
+
+@media (pointer: coarse) {
+  input:where(:not([type="checkbox"], [type="radio"], [type="file"], [type="hidden"], [type="range"], [type="color"], [type="image"], [type="submit"], [type="reset"], [type="button"])):not([class*="h-"]):not([class*="py-"]),
+  select:not([class*="h-"]):not([class*="py-"]),
+  button:where([aria-haspopup="listbox"]):not([class*="h-"]):not([class*="py-"]) {
+    min-height: 36px;
+  }
+}
+
+label {
+  font-size: 0.875rem;
+  line-height: 1.25;
+}
+
+h3:where(.uppercase) {
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
+textarea {
+  min-height: 5rem;
+}
+
+/* Compact the shared rate-items table wherever it is rendered. */
+[data-ui="rate-item-table"] :is(th, td) {
+  padding-top: 0.4rem;
+  padding-bottom: 0.4rem;
+}
+
+[data-ui="rate-item-table"] td {
+  font-size: 0.875rem;
+}
+
 /* Keep navigation and self-service on the same tablet breakpoint. */
 .app-content {
   margin-left: 0;
@@ -103,4 +164,34 @@
   .topbar-global-search {
     display: block;
   }
+}
+/* Global confirmations use the browser top layer for focus and stacking. */
+.confirmation-dialog {
+  overscroll-behavior: contain;
+}
+
+.confirmation-dialog::backdrop {
+  background: rgb(15 23 42 / 0.55);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+.confirmation-dialog--right {
+  top: 50%;
+  right: clamp(16px, 3vw, 48px);
+  bottom: auto;
+  left: auto;
+  margin: 0;
+  transform: translateY(-50%);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .confirmation-dialog--right[open] {
+    animation: confirmation-slide-from-right 220ms ease-out both;
+  }
+}
+
+@keyframes confirmation-slide-from-right {
+  from { opacity: 0; transform: translate(64px, -50%); }
+  to { opacity: 1; transform: translate(0, -50%); }
 }

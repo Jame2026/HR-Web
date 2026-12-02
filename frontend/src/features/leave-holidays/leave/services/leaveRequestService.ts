@@ -14,18 +14,24 @@ export interface CreateLeaveInput {
   end_minute?: number;
 }
 
-const minutes = (value: string | undefined) => {
-  if (!value || !/^\d{2}:\d{2}$/.test(value)) throw new Error("Select the leave start and end times.");
-  const [hour, minute] = value.split(":").map(Number);
-  if (hour > 23 || minute > 59) throw new Error("Select valid leave times.");
+/** "08:30 AM" -> 510 minutes past midnight. */
+const clockMinutes = (value: string | undefined) => {
+  const match = /^(\d{1,2}):(\d{2})\s*(AM|PM)?$/i.exec((value || "").trim());
+  if (!match) return undefined;
+  const hour = Number(match[1]) % 12 + (match[3]?.toUpperCase() === "PM" ? 12 : 0);
+  const minute = Number(match[2]);
+  if (minute > 59) return undefined;
   return hour * 60 + minute;
 };
 
 export const annualLeaveInput = (employeeId: string, form: LeaveFormData) => {
   const period = form.annual_period || "daily";
+  const startMinute = clockMinutes(form.annual_start_time);
+  const endMinute = clockMinutes(form.annual_end_time);
   return {
     employee_id: employeeId, start_date: form.start_date, end_date: form.end_date, period,
-    ...(period === "hourly" ? { start_minute: minutes(form.annual_start_time), end_minute: minutes(form.annual_end_time) } : {}),
+    ...(period !== "daily" && startMinute !== undefined && endMinute !== undefined
+      ? { start_minute: startMinute, end_minute: endMinute } : {}),
   };
 };
 

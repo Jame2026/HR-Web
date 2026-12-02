@@ -1,0 +1,92 @@
+import { useEffect, useRef, useState } from 'react';
+import { useUiText } from '@/hooks/useUiText';
+import { confirmAction, settleConfirmation, subscribeConfirmation, type ConfirmationOptions } from './confirmation';
+
+type Pending = { options: ConfirmationOptions; resolve: (confirmed: boolean) => void };
+
+const toneClasses = {
+  danger: 'bg-destructive text-destructive-foreground hover:bg-destructive/90',
+  warning: 'bg-amber-600 text-white hover:bg-amber-700',
+  information: 'bg-sky-600 text-white hover:bg-sky-700',
+  standard: 'bg-primary text-primary-foreground hover:bg-primary/90',
+};
+const icons = { danger: 'ri-error-warning-line', warning: 'ri-alert-line', information: 'ri-information-line', standard: 'ri-question-line' };
+
+function inferTone(message: string): keyof typeof toneClasses {
+  if (/delete|remove|void|revoke|discard|clear|recycle bin/i.test(message)) return 'danger';
+  if (/reset|cancel|withdraw|reject|deactivate|rebuild/i.test(message)) return 'warning';
+  if (/approve|activate|restore|complete/i.test(message)) return 'information';
+  return 'standard';
+}
+
+export function ConfirmationHost() {
+  const $ui = useUiText();
+  const dialog = useRef<HTMLDialogElement>(null);
+  const busy = useRef(false);
+  const [request, setRequest] = useState<Pending | null>(null);
+  const [processing, setProcessing] = useState(false);
+  const [error, setError] = useState('');
+
+  useEffect(() => subscribeConfirmation(setRequest), []);
+  useEffect(() => {
+    const element = dialog.current;
+    if (request && element && !element.open) element.showModal();
+    if (!request && element?.open) element.close();
+  }, [request]);
+
+  const options = request?.options;
+  const tone = options?.tone ?? inferTone(options?.message ?? '');
+  const style = options?.style ?? 'minimal';
+  const title = options?.title ?? (tone === 'danger' ? $ui('Confirm action') : $ui('Please confirm'));
+  const actionLabel = options?.confirmLabel ?? (/\b(remove|restore|approve|reject|cancel|withdraw|activate|deactivate|reset|revoke|archive|discard|rebuild|clear|void)\b/i.exec(options?.message ?? '')?.[1] ?? (/\bdelete\b/i.test(options?.message ?? '') ? 'Delete' : 'Confirm'));
+  const finish = (confirmed: boolean) => {
+    if (busy.current) return;
+    dialog.current?.close();
+    settleConfirmation(confirmed);
+  };
+  const accept = async () => {
+    if (!options || busy.current) return;
+    if (!options.onConfirm) { finish(true); return; }
+    busy.current = true;
+    setProcessing(true);
+    setError('');
+    try {
+      await options.onConfirm();
+      busy.current = false;
+      settleConfirmation(true);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : $ui('Action failed. Please try again.'));
+    } finally {
+      busy.current = false;
+      setProcessing(false);
+    }
+  };
+  const rect = style === 'popover' ? options?.anchor?.getBoundingClientRect() : null;
+  const position = rect ? {
+    left: Math.max(12, Math.min(rect.left, window.innerWidth - 332)),
+    top: rect.bottom + 12 + 220 > window.innerHeight ? Math.max(12, rect.top - 220) : rect.bottom + 12,
+    margin: 0,
+  } : undefined;
+
+  return <dialog ref={dialog} aria-labelledby="global-confirm-title" aria-describedby="global-confirm-message"
+    onCancel={(event) => { event.preventDefault(); finish(false); }}
+    style={position}
+    className={`confirmation-dialog ${options?.placement === 'right' ? 'confirmation-dialog--right' : ''} fixed z-[1000] max-h-[calc(100dvh-24px)] w-[calc(100vw-24px)] overflow-y-auto rounded-xl border border-border bg-card p-0 text-card-foreground shadow-2xl ${style === 'popover' ? 'max-w-xs' : style === 'detailed' ? 'max-w-lg' : 'max-w-sm'}`}>
+    <div className={style === 'popover' ? 'p-4' : 'p-6'}>
+      <div className="mb-3 flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-muted-foreground">
+        <i className={`${icons[tone]} text-lg ${tone === 'danger' ? 'text-destructive' : tone === 'warning' ? 'text-amber-600' : 'text-primary'}`} aria-hidden="true" />
+        {$ui('Confirm action')}
+      </div>
+      <h2 id="global-confirm-title" className="text-base font-semibold">{title}</h2>
+      <p id="global-confirm-message" className="mt-3 break-words text-sm leading-6 text-muted-foreground">{options?.message}</p>
+      {style === 'detailed' && options?.details && <div className="mt-4 break-words rounded-md border border-border bg-muted p-3 text-sm">{options.details}</div>}
+      {error && <p role="alert" className="mt-3 text-sm text-destructive">{error}</p>}
+      <div className="mt-6 flex gap-2 max-[360px]:flex-col">
+        <button type="button" disabled={processing} onClick={() => finish(false)} className="min-h-10 flex-1 rounded-md border border-border bg-background px-4 text-sm font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50">{$ui(options?.cancelLabel ?? 'Cancel')}</button>
+        <button type="button" disabled={processing} onClick={() => void accept()} className={`min-h-10 flex-1 rounded-md px-4 text-sm font-medium capitalize focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50 ${toneClasses[tone]}`}>{processing ? $ui('Processing...') : $ui(actionLabel)}</button>
+      </div>
+    </div>
+  </dialog>;
+}
+
+export { confirmAction };

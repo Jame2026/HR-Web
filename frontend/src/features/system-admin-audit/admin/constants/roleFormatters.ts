@@ -6,6 +6,14 @@ export function getRoleCategoryKey(role: {
   category?: string | null;
   id?: number;
 }): string {
+  const n = (role.name || "").toLowerCase();
+  if (
+    role.category === "admin" &&
+    !role.is_admin &&
+    /\b(line\s*manager|supervisor|hod)\b|\bhead\s+of\b/i.test(n)
+  ) {
+    return "line_manager";
+  }
   if (role.category && ROLE_CATEGORIES.some((c) => c.key === role.category)) {
     return role.category;
   }
@@ -22,11 +30,10 @@ export function getRoleCategoryKey(role: {
   if (role.is_admin || (role.name || "").trim().toLowerCase() === "super admin") {
     return "super_admin";
   }
-  const n = (role.name || "").toLowerCase();
   if (/chair/i.test(n)) {
     return "chairperson";
   }
-  if (/line\s*manager|supervisor/i.test(n)) {
+  if (/line\s*manager|supervisor|head\s*of|\bhod\b/i.test(n)) {
     return "line_manager";
   }
   if (/employee|staff/i.test(n) && !/admin|manager/i.test(n)) {

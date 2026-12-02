@@ -1,3 +1,4 @@
+import { useStorageImage } from "@/hooks/useStorageImage";
 import { useUiText } from "@/hooks/useUiText";
 import { AppIcon } from "@/shared/components/ui/app-icon";
 import { Link, useLocation, useNavigate } from "react-router-dom";
@@ -9,7 +10,16 @@ import { NavItem } from "./sidebar/NavItem";
 import { SidebarFooter } from "./sidebar/SidebarFooter";
 import { useMyEmployee } from "@/hooks/useMyEmployee";
 import { formatKhmerFullName } from "@/shared/lib/employeeName";
+import { assetNavigationItems } from "@/features/it-assets-tools/it/assetNavigationItems";
 import { useSidebarHover } from "./sidebar/useSidebarHover";
+
+const getAssetGroup = (canManage: boolean) => ({
+  path: "/assets",
+  label: "Assets",
+  icon: "ri-computer-line",
+  module: "assets",
+  children: assetNavigationItems.filter((item) => canManage || !item.manageOnly).map(({ key, label, icon, action }) => ({ path: `/assets?tab=${key}${action ? `&action=${action}` : ""}`, label, icon })),
+});
 
 export default function Sidebar() {
   const tx = useUiText();
@@ -17,12 +27,16 @@ export default function Sidebar() {
   const { collapsed, toggle } = useSidebar();
   const { user, logout } = useAuth();
   const { employee } = useMyEmployee();
+  const avatarUrl = useStorageImage(employee?.avatar_url);
   const navigate = useNavigate();
-  const { can, isAdmin, isBranchAdmin } = usePermissions();
+  const { can, isAdmin, isBranchAdmin, isChairperson, isEmployee, loading: permissionsLoading } = usePermissions();
   const canOpenRecycleBin = isAdmin || isBranchAdmin || isBootstrapAdminEmail(user?.email);
   const [signingOut, setSigningOut] = useState(false);
   const { hovered, ...hoverHandlers } = useSidebarHover();
 
+  const showAssetGroup = !isEmployee && can("assets");
+  const canManageAssets = !permissionsLoading && !isEmployee && !isChairperson && can("assets");
+  const assetGroup = getAssetGroup(canManageAssets);
   const visibleGroups = navGroups
     .map((g) => ({
       ...g,
@@ -30,9 +44,10 @@ export default function Sidebar() {
         .filter((item) => item.module !== "notifications")
         .map((i) => {
           if (i.children) {
-            const allowed = i.children.filter((c) => c.path === "/recycle-bin"
-              ? canOpenRecycleBin
-              : can(c.module || i.module));
+            const allowed = i.children.filter((c) => {
+              if (showAssetGroup && c.path === "/assets") return false;
+              return c.path === "/recycle-bin" ? canOpenRecycleBin : can(c.module || i.module);
+            });
             // If only 1 child has permission, do not display dropdown — flatten to that single item
             if (allowed.length === 1) {
               const onlyChild = allowed[0];
@@ -58,11 +73,10 @@ export default function Sidebar() {
           return can(i.module);
         }),
     }))
-    .filter((g) => g.items.length > 0);
+    .filter((g) => g.items.length > 0 || (g.label === "Operations" && showAssetGroup));
 
   const isExpanded = !collapsed || hovered;
-  const displayName = employee?.display_name?.trim() || employee?.full_name?.trim() ||
-    (employee ? formatKhmerFullName(employee) : "") || user?.user_metadata?.display_name || user?.email?.split("@")[0] || tx("Employee");
+  const displayName = (employee && formatKhmerFullName(employee)) || user?.user_metadata?.display_name || user?.email?.split("@")[0] || tx("Employee");
   const handleSignOut = async () => {
     setSigningOut(true);
     try {
@@ -96,12 +110,13 @@ export default function Sidebar() {
             {isExpanded && <p className="sidebar-group-label">{tx(group.label)}</p>}
             <div className="sidebar-nav-rows">
               {group.items.map((item) => <NavItem key={item.path} item={item} location={location} isExpanded={isExpanded} unreadCount={0} />)}
+              {group.label === "Operations" && showAssetGroup && <NavItem item={assetGroup} location={location} isExpanded={isExpanded} unreadCount={0} />}
             </div>
           </div>
         ))}
         {can("settings") && <NavItem item={{ path: "/settings", label: "Settings", icon: "ri-settings-3-line", module: "settings" }} location={location} isExpanded={isExpanded} unreadCount={0} />}
       </nav>
-      <SidebarFooter isExpanded={isExpanded} displayName={displayName} avatarUrl={employee?.avatar_url} userEmail={user?.email} signingOut={signingOut} onSignOut={() => { void handleSignOut(); }} />
+      <SidebarFooter isExpanded={isExpanded} displayName={displayName} avatarUrl={avatarUrl} userEmail={user?.email} signingOut={signingOut} onSignOut={() => { void handleSignOut(); }} />
     </aside>
   );
 }

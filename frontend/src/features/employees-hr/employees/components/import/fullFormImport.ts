@@ -9,6 +9,7 @@ function parseEmployee(rows: Record<string, unknown>[], mapping: ColumnMappingSt
   const errors: string[] = [];
   const get = (key: string) => importCellText(row[mapping[key]]);
   const first = (key: string) => importCellText(splitGroupedRecordValue(get(key))[0]);
+  const latestText = (value: string) => importCellText(splitGroupedRecordValue(value).at(-1));
   const read = (section: string, label: string) => fullFormValue(row, section, label, mapping);
   const date = (value: string, label: string) => {
     const parsed = parseExcelDate(value);
@@ -34,10 +35,10 @@ function parseEmployee(rows: Record<string, unknown>[], mapping: ColumnMappingSt
     blood_group: read("Employee Info", "Blood Group"), religion: read("Employee Info", "Religion"),
     home_phone: read("Contact Info", "Home Phone"), office_phone: read("Contact Info", "Office Phone"), telegram_username: read("Contact Info", "Telegram Username"),
     head_of_department: read("Joining Info", "Head of Department"), leave_approval_condition: read("Joining Info", "Approval Condition"), working_hour: read("Joining Info", "Working Schedule"),
-    contract_effective_date: date(read("Contract Info", "Effective Date*"), "Contract Effective Date") || "",
-    contract_rate: amount(read("Contract Info", "Salary*"), "Contract Salary"),
-    contract_rate_after: amount(read("Contract Info", "Salary After Probation*"), "Salary After Probation"),
-    contract_remark: read("Contract Info", "Remark"),
+    contract_effective_date: date(latestText(read("Contract Info", "Effective Date*")), "Contract Effective Date") || "",
+    contract_rate: amount(latestText(read("Contract Info", "Salary*")), "Contract Salary"),
+    contract_rate_after: amount(latestText(read("Contract Info", "Salary After Probation*")), "Salary After Probation"),
+    contract_remark: latestText(read("Contract Info", "Remark")),
     tax_salary: amount(read("Tax Info", "Tax Salary"), "Tax Salary"),
     register_nssf: importBoolean(read("NSSF Info", "NSSF Registered")),
     nssf_info: {
@@ -58,11 +59,12 @@ function parseEmployee(rows: Record<string, unknown>[], mapping: ColumnMappingSt
   };
   const dob = date(get("dob"), "Date of Birth");
   const basicSalary = amount(get("basicSalary"), "Salary");
+  const contractEndDate = latestText(read("Contract Info", "End Date"));
   return {
     rowNumber: Number(row.__rowNumber), fullName, firstName, lastName, khName: get("khName"), employeeCode: get("employeeCode"), title: get("title"),
     gender: normalizeGender(get("gender")), dob, maritalStatus: get("maritalStatus") || "Single", nationality: get("nationality"), nationalId: first("nationalId"), taxNumber: get("taxNumber"),
     buName: get("buName"), siteName: get("siteName"), department: get("department"), division: get("division"), position: get("position"), role: get("position"), reportsTo: get("reportsTo"),
-    employmentType: get("employmentType"), employeeLevel: get("employeeLevel"), joinDate, contractType: get("contractType"), contractEndDate: date(get("contractEndDate"), "Contract End Date"), status: normalizeStatus(get("status")),
+    employmentType: get("employmentType"), employeeLevel: get("employeeLevel"), joinDate, contractType: latestText(read("Contract Info", "Contract Type*")), contractEndDate: date(/^(ongoing|never|continuous)$/i.test(contractEndDate) ? "" : contractEndDate, "Contract End Date"), status: normalizeStatus(get("status")),
     basicSalary, bankName: first("bankName"), bankAccountNumber: first("bankAccountNumber"), nssfNumber, payrollStructure: get("payrollStructure"),
     email: get("email"), phone: get("phone"), currentAddress: get("currentAddress"), permanentAddress: get("permanentAddress"), emergencyContactName: first("emergencyContactName"), emergencyPhone: first("emergencyPhone"),
     employeeData: extras as Partial<EmployeeFormState>, isValid: errors.length === 0, errors,

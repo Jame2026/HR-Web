@@ -1,3 +1,4 @@
+import { confirmAction } from '@/shared/components/ui/confirmation';
 import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useCallback } from "react";
 import { toast } from "@/components/Toast";
@@ -88,7 +89,7 @@ export function useOffboardMutations({
 
   const deleteOffboarding = useCallback(
     async (id: string, empName: string) => {
-      if (!confirm(appUiText("Move offboarding record for \"{{value0}}\" to Recycle Bin?", { value0: (empName) }))) return;
+      if (!await confirmAction(appUiText("Move offboarding record for \"{{value0}}\" to Recycle Bin?", { value0: (empName) }))) return;
       const { error } = await recordTable("offboarding_requests")
         .update({ deleted_at: new Date().toISOString(), deleted_by: actorName })
         .eq("id", id);

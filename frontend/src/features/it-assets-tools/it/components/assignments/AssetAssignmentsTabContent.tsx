@@ -1,206 +1,656 @@
-import { useUiText as useAppUiText } from "@/hooks/useUiText";
-import { uiText as appUiText } from "@/i18n/ui-text";
-import React, { useState, useMemo } from "react";
-import type { ITAsset, ITTabType } from "../../types";
-import { AssetNavDropdown } from "../navigation/AssetNavDropdown";
-import { toast } from "@/components/Toast";
+import { AssetExportMenu } from "../assets/AssetExportMenu";
+import { useAssetDetail } from "../../hooks/useAssetDetail";
+import { AssetSearchClear } from '@/features/it-assets-tools/it/components/shared/AssetSearchClear';
+import { AssetSelect } from '@/features/it-assets-tools/it/components/shared/AssetSelect';
+import { confirmAction } from '@/shared/components/ui/confirmation';
+import { useUiText } from '@/hooks/useUiText';
+import { useMemo, useRef, useState } from 'react';
+import {
+    DropdownMenu,
+    DropdownMenuTrigger,
+    DropdownMenuContent,
+    DropdownMenuItem,
+} from '@/shared/components/ui/dropdown-menu';
+import { Popover, PopoverTrigger, PopoverContent } from '@/shared/components/ui/popover';
+import { toast } from '@/components/Toast';
+import type { ITAsset, AssetHistoryEvent, Employee, AssetBatchAssignment, AssetBatchReturn } from '../../types';
+import { exportAssetRows, type AssetExportFormat } from '../../exportUtils';
+import { AssetAssignmentForm } from './AssetAssignmentForm';
+import { AssignmentRecordDetail } from './AssignmentRecordDetail';
+import { AssignmentRecordEditModal } from './AssignmentRecordEditModal';
+import {
+    buildAssignmentRecords,
+    formatRecordDate,
+    type AssignmentRecord,
+    type AssignmentTab,
+} from './assignmentRecords';
 
 interface AssetAssignmentsTabContentProps {
-  assets: ITAsset[];
-  canManage?: boolean;
-  onSelectTab: (tab: ITTabType) => void;
-  onUpdateAsset?: (asset: ITAsset) => void;
+    assets: ITAsset[];
+    history: AssetHistoryEvent[];
+    employees: Employee[];
+    onCreateAsset: () => void;
+    onSaveBatch: (mode: 'assign' | 'return', body: AssetBatchAssignment | AssetBatchReturn) => Promise<boolean>;
+    canManage?: boolean;
+    listTab?: AssignmentTab;
+    onChangeRecord: (id: string, revision: string, values?: { date: string; remark: string }) => Promise<boolean>;
 }
 
-export const AssetAssignmentsTabContent: React.FC<AssetAssignmentsTabContentProps> = ({
-  assets,
-  canManage = true,
-  onSelectTab,
-  onUpdateAsset,
-}) => {
-  const $ui = useAppUiText();
-  const [searchQuery, setSearchQuery] = useState("");
-  const [statusFilter, setStatusFilter] = useState<"All" | "Assigned" | "Returned">("All");
-
-  // Track assigned assets
-  const assignmentsList = useMemo(() => {
-    return assets.map((a, idx) => ({
-      id: a.id,
-      assetName: a.name,
-      assetTag: a.asset_tag,
-      type: a.type || a.category || "General",
-      assignedTo: a.employees
-        ? `${a.employees.last_name} ${a.employees.first_name}`
-        : a.employee_id
-        ? "Assigned User"
-        : null,
-      department: a.employees?.department || "General",
-      assignedDate: a.purchase_date || "2026-01-15",
-      returnDate: a.status === "inventory" ? "2026-02-01" : null,
-      condition: a.condition || "Good",
-      status: a.status === "active" || a.employee_id ? "Assigned" : "Returned",
-      rawAsset: a,
-      no: idx + 1,
-    }));
-  }, [assets]);
-
-  const filteredAssignments = useMemo(() => {
-    return assignmentsList.filter((item) => {
-      if (statusFilter !== "All" && item.status !== statusFilter) return false;
-      if (searchQuery.trim()) {
-        const q = searchQuery.toLowerCase().trim();
-        return (
-          item.assetName.toLowerCase().includes(q) ||
-          item.assetTag.toLowerCase().includes(q) ||
-          (item.assignedTo && item.assignedTo.toLowerCase().includes(q)) ||
-          item.department.toLowerCase().includes(q)
+type SortKey = 'employeeName' | 'date' | 'remark' | 'status';
+export function AssetAssignmentsTabContent({
+    assets,
+    history,
+    employees,
+    onCreateAsset,
+    onSaveBatch,
+    canManage = false,
+    listTab,
+    onChangeRecord,
+}: AssetAssignmentsTabContentProps) {
+    const $ui = useUiText();
+    const records = useMemo(() => buildAssignmentRecords(assets, history, employees), [assets, history, employees]);
+    const [tab, setTab] = useState<AssignmentTab>(listTab ?? 'Assigned');
+    const [search, setSearch] = useState('');
+    const [status, setStatus] = useState('all');
+    const [employeeFilter, setEmployeeFilter] = useState('all');
+    const [from, setFrom] = useState('');
+    const [to, setTo] = useState('');
+    const [sort, setSort] = useState<{ key: SortKey; asc: boolean }>({ key: 'date', asc: false });
+    const [selected, setSelected] = useState<string[]>([]);
+    const { id: detailId, open: openDetail, close: closeDetail } = useAssetDetail("assignment");
+    const [editing, setEditing] = useState<AssignmentRecord | null>(null);
+    const [action, setAction] = useState<{ mode: 'assign' | 'return'; assetIds?: string[] } | null>(null);
+    const [busy, setBusy] = useState(false);
+    const pending = useRef(false);
+    const query = search.trim().toLowerCase();
+    const filtered = records
+        .filter(
+            (record) =>
+                record.kind === tab &&
+                (status === 'all' || record.status === status) &&
+                (employeeFilter === 'all' || record.employeeId === employeeFilter) &&
+                (!from || (!!record.date && record.date >= from)) &&
+                (!to || (!!record.date && record.date <= to)) &&
+                (!query ||
+                    [record.employeeName, record.employeeCode, record.assetName, record.assetTag, record.remark].some(
+                        (value) => value.toLowerCase().includes(query),
+                    )),
+        )
+        .sort((a, b) => (sort.asc ? 1 : -1) * a[sort.key].localeCompare(b[sort.key], undefined, { numeric: true }));
+    const selectedRecords = filtered.filter((record) => selected.includes(record.id));
+    const allSelected = filtered.length > 0 && filtered.every((record) => selected.includes(record.id));
+    const canDelete = (record: AssignmentRecord) =>
+        !!record.sourceId &&
+        record.status !== 'Assigned' &&
+        (record.kind === 'Returned' || record.status === 'Full Return');
+    const sortable = (key: SortKey) => setSort((current) => ({ key, asc: current.key === key ? !current.asc : true }));
+    const change = async (record: AssignmentRecord, values?: { date: string; remark: string }) => {
+        if (!canManage || !record.sourceId || pending.current) return false;
+        pending.current = true;
+        setBusy(true);
+        try {
+            return await onChangeRecord(record.sourceId, record.revision, values);
+        } finally {
+            pending.current = false;
+            setBusy(false);
+        }
+    };
+    const deleteOne = async (record: AssignmentRecord) => {
+        if (
+            !canDelete(record) ||
+            !(await confirmAction($ui('Delete this record for "{{name}}"?', { name: record.employeeName })))
+        )
+            return;
+        await change(record);
+    };
+    const bulk = async (mode: 'return' | 'delete') => {
+        const choices = selectedRecords.filter((record) =>
+            mode === 'return' ? !!record.currentAsset : canDelete(record),
         );
-      }
-      return true;
-    });
-  }, [assignmentsList, searchQuery, statusFilter]);
-
-  const handleReturnAsset = (item: (typeof assignmentsList)[0]) => {
-    if (!canManage) return;
-    if (window.confirm(appUiText("Mark {{value0}} as returned to inventory?", { value0: (item.assetName) }))) {
-      if (onUpdateAsset) {
-        onUpdateAsset({
-          ...item.rawAsset,
-          employee_id: null,
-          status: "inventory",
-        });
-      }
-      toast(appUiText("Asset Returned"), appUiText("{{value0}} returned to stock.", { value0: (item.assetName) }), "success");
-    }
-  };
-
-  return (
-    <div className="space-y-4 select-none">
-      {/* Top Header */}
-      <div className="flex items-center justify-between gap-4">
-        <h1 className="text-xl font-normal text-foreground tracking-tight">{$ui("Assignment and Return")}</h1>
-      </div>
-
-      {/* Asset Navigation Trigger on left */}
-      <div className="flex items-center gap-4">
-        <AssetNavDropdown currentTab="assignments" onSelectTab={onSelectTab} />
-      </div>
-
-      {/* Filter Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 bg-transparent">
-        {/* Search */}
-        <div className="flex items-center rounded-sm border border-input focus-within:border-primary bg-white overflow-hidden shadow-2xs max-w-xs w-full transition-colors h-8">
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder={$ui("Search assignments...")}
-            className="flex-1 px-3 py-1 text-xs text-foreground placeholder-slate-400 focus:outline-none bg-transparent"
-          />
-          {searchQuery && (
-            <button
-              type="button"
-              onClick={() => setSearchQuery("")}
-              className="p-1 text-muted-foreground hover:text-foreground transition-colors"
-            >
-              <i className="ri-close-line text-xs" />
-            </button>
-          )}
-          <div className="bg-primary text-primary-foreground px-3 h-full flex items-center justify-center">
-            <i className="ri-search-line text-xs" />
-          </div>
+        if (mode === 'return') {
+            if (!choices.length) return;
+            if (new Set(choices.map((record) => record.employeeId)).size !== 1) {
+                toast($ui('Select one employee'), $ui('Select assets assigned to the same employee.'), 'error');
+                return;
+            }
+            setAction({ mode: 'return', assetIds: choices.map((record) => record.assetId) });
+            return;
+        }
+        if (
+            !canManage ||
+            !choices.length ||
+            pending.current ||
+            !(await confirmAction($ui('Delete {{count}} selected records?', { count: choices.length })))
+        )
+            return;
+        pending.current = true;
+        setBusy(true);
+        let failed = 0;
+        try {
+            for (const record of choices) {
+                const saved = await onChangeRecord(record.sourceId!, record.revision);
+                if (!saved) failed++;
+            }
+            setSelected([]);
+            if (failed)
+                toast(
+                    $ui('Some actions failed'),
+                    $ui('{{count}} records could not be processed. Refresh and try again.', { count: failed }),
+                    'error',
+                );
+        } finally {
+            pending.current = false;
+            setBusy(false);
+        }
+    };
+    const exportRows = (rows: AssignmentRecord[], format: AssetExportFormat) =>
+        exportAssetRows(
+            rows.map((record) => ({
+                employee_name: record.employeeName,
+                employee_code: record.employeeCode,
+                date: record.date || null,
+                item_count: 1,
+                asset_name: record.assetName,
+                asset_tag: record.assetTag,
+                remark: record.remark,
+                status: record.status,
+            })),
+            tab === 'Assigned' ? 'asset_assignments' : 'asset_returns',
+            format,
+        );
+    const detail = records.find((record) => record.id === detailId);
+    if (canManage && action)
+        return (
+            <AssetAssignmentForm
+                key={`${action.mode}-${action.assetIds?.join(',') || ''}`}
+                mode={action.mode}
+                initialAssetIds={action.assetIds}
+                assets={assets}
+                employees={employees}
+                history={history}
+                onClose={() => {
+                    setAction(null);
+                    setSelected([]);
+                }}
+                onSave={onSaveBatch}
+            />
+        );
+    if (detail) return (
+        <div key={detail.id} className="asset-page-enter">
+            <AssignmentRecordDetail record={detail} onBack={closeDetail} />
         </div>
-
-        {/* Status filters */}
-        <div className="flex items-center gap-2">
-          {(["All", "Assigned", "Returned"] as const).map((st) => (
-            <button
-              key={st}
-              type="button"
-              onClick={() => setStatusFilter(st)}
-              className={`px-3 py-1 rounded-full text-xs font-semibold border transition-colors cursor-pointer ${
-                statusFilter === st
-                  ? "bg-primary text-primary-foreground border-primary"
-                  : "bg-white text-foreground border-border hover:bg-accent"
-              }`}
+    );
+    const control =
+        'inline-flex min-h-9 items-center gap-2 rounded-lg border border-input bg-card px-3 py-1.5 text-xs text-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50';
+    const field = 'w-full rounded border border-input bg-white px-3 py-2 text-sm';
+    const filterEmployees = [
+        ...new Map(
+            records
+                .filter((record) => record.kind === tab && record.employeeId)
+                .map((record) => [record.employeeId, record.employeeName]),
+        ).entries(),
+    ];
+    const selectTab = (value: AssignmentTab) => {
+        setTab(value);
+        setSelected([]);
+        setStatus('all');
+        setEmployeeFilter('all');
+        setSearch('');
+    };
+    return (
+        <div key="assignment-list" className="asset-page-enter min-w-0 w-full space-y-4">
+            {!listTab && <div
+                role="tablist"
+                aria-label={$ui('Assignment and Return')}
+                className="flex gap-5 border-b border-border"
+                onKeyDown={(event) => {
+                    if (busy || !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+                    event.preventDefault();
+                    const value: AssignmentTab =
+                        event.key === 'Home'
+                            ? 'Assigned'
+                            : event.key === 'End'
+                              ? 'Returned'
+                              : tab === 'Assigned'
+                                ? 'Returned'
+                                : 'Assigned';
+                    selectTab(value);
+                    document.getElementById(`asset-${value}-tab`)?.focus();
+                }}
             >
-              {st}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* Assignments Table */}
-      <div className="overflow-x-auto bg-white border border-border rounded-sm shadow-2xs">
-        <table className="w-full text-left text-xs border-collapse">
-          <thead>
-            <tr className="border-b border-border bg-white text-[11px] font-semibold text-foreground">
-              <th className="px-4 py-3 w-14">{$ui("No.")}</th>
-              <th className="px-4 py-3">{$ui("Asset")}</th>
-              <th className="px-4 py-3">{$ui("Tag #")}</th>
-              <th className="px-4 py-3">{$ui("Assigned To")}</th>
-              <th className="px-4 py-3">{$ui("Department")}</th>
-              <th className="px-4 py-3">{$ui("Assigned Date")}</th>
-              <th className="px-4 py-3">{$ui("Condition")}</th>
-              <th className="px-4 py-3">{$ui("Status")}</th>
-              {canManage && <th className="px-4 py-3 text-right">{$ui("Action")}</th>}
-            </tr>
-          </thead>
-          <tbody>
-            {filteredAssignments.length === 0 ? (
-              <tr>
-                <td
-                  colSpan={canManage ? 9 : 8}
-                  className="py-6 px-4 text-center bg-[#f4f6f9] border-t border-border text-xs font-bold text-foreground"
-                >{$ui("No records found")}</td>
-              </tr>
-            ) : (
-              filteredAssignments.map((item, idx) => (
-                <tr key={item.id} className="border-b border-border hover:bg-accent transition-colors">
-                  <td className="px-4 py-3 text-foreground font-medium">{idx + 1}</td>
-                  <td className="px-4 py-3 font-medium text-foreground">{item.assetName}</td>
-                  <td className="px-4 py-3 text-foreground">{item.assetTag}</td>
-                  <td className="px-4 py-3 text-foreground font-medium">{item.assignedTo || "—"}</td>
-                  <td className="px-4 py-3 text-foreground">{item.department}</td>
-                  <td className="px-4 py-3 text-foreground">{item.assignedDate}</td>
-                  <td className="px-4 py-3">
-                    <span className="px-2 py-0.5 rounded text-[11px] font-medium bg-muted text-foreground">
-                      {item.condition}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3">
-                    <span
-                      className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold border ${
-                        item.status === "Assigned"
-                          ? "bg-primary/10 text-primary border-primary/20"
-                          : "bg-emerald-50 text-emerald-700 border-emerald-200"
-                      }`}
+                {(['Assigned', 'Returned'] as const).map((value) => (
+                    <button
+                        key={value}
+                        id={`asset-${value}-tab`}
+                        type="button"
+                        role="tab"
+                        tabIndex={tab === value ? 0 : -1}
+                        aria-selected={tab === value}
+                        aria-controls="asset-assignment-panel"
+                        disabled={busy}
+                        onClick={() => selectTab(value)}
+                        className={`border-b-2 pb-3 text-sm ${tab === value ? 'border-primary font-medium text-primary' : 'border-transparent text-muted-foreground'}`}
                     >
-                      {item.status}
-                    </span>
-                  </td>
-                  {canManage && (
-                    <td className="px-4 py-3 text-right">
-                      {item.status === "Assigned" ? (
-                        <button
-                          type="button"
-                          onClick={() => handleReturnAsset(item)}
-                          className="px-2.5 py-1 text-xs text-primary hover:bg-primary/10 rounded font-semibold transition-colors cursor-pointer inline-flex items-center gap-1"
-                        >
-                          <i className="ri-arrow-go-back-line text-xs" />
-                          <span>{$ui("Return")}</span>
-                        </button>
-                      ) : (
-                        <span className="text-muted-foreground text-xs">—</span>
-                      )}
-                    </td>
-                  )}
-                </tr>
-              ))
+                        {$ui(value === 'Assigned' ? 'Asset Assignment' : 'Return')}
+                    </button>
+                ))}
+            </div>}
+            <div className="flex flex-wrap items-center justify-between gap-3">
+                <h2 className="asset-directory-heading">{$ui(tab === 'Assigned' ? 'Asset Assignment' : listTab ? 'Return Asset' : 'Return')}</h2>
+                {canManage && (listTab ? (
+                    <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => setAction({ mode: listTab === 'Assigned' ? 'assign' : 'return' })}
+                        className="asset-directory-create bg-primary text-primary-foreground"
+                    >
+                        {$ui(listTab === 'Assigned' ? 'Assign Asset' : 'Return Asset')}
+                    </button>
+                ) : (
+                    <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                            <button
+                                type="button"
+                                disabled={busy}
+                                aria-label={$ui('Assignment actions')}
+                                className="asset-action inline-flex items-center gap-2 rounded bg-primary px-3 py-2 text-xs text-primary-foreground"
+                            >
+                                {$ui(tab === 'Assigned' ? 'Asset Assignment' : 'Return')}
+                                <i className="ri-arrow-down-s-line" aria-hidden="true" />
+                            </button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                            <DropdownMenuItem
+                                disabled={!assets.some((asset) => !asset.employee_id && asset.status === 'inventory')}
+                                onSelect={() => setAction({ mode: 'assign' })}
+                            >
+                                {$ui('Assign Asset')}
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                                disabled={!assets.some((asset) => asset.employee_id)}
+                                onSelect={() => setAction({ mode: 'return' })}
+                            >
+                                {$ui('Return Asset')}
+                            </DropdownMenuItem>
+                            <DropdownMenuItem onSelect={onCreateAsset}>{$ui('Create Asset')}</DropdownMenuItem>
+                        </DropdownMenuContent>
+                    </DropdownMenu>
+                ))}
+            </div>
+            <section
+                id="asset-assignment-panel"
+                role={listTab ? undefined : "tabpanel"}
+                aria-labelledby={listTab ? undefined : `asset-${tab}-tab`}
+                className="asset-directory"
+            >
+                <h3 className="asset-directory-title">
+                    {$ui(tab === 'Assigned' ? 'Assignment Records' : 'Return Records')}
+                </h3>
+                <div className="asset-directory-toolbar flex flex-wrap items-center justify-between gap-3">
+                    <div className="relative w-full sm:max-w-sm">
+                        <label htmlFor="asset-assignment-search" className="sr-only">
+                            {$ui(tab === 'Assigned' ? 'Search assignments' : 'Search returns')}
+                        </label>
+                        <input
+                            id="asset-assignment-search"
+                            value={search}
+                            onChange={(event) => {
+                                setSearch(event.target.value);
+                                setSelected([]);
+                            }}
+                            placeholder={$ui('Search...')}
+                            className={`${field} h-10 rounded-lg bg-muted/40 pr-16`}
+                        />
+                        {search ? (
+                            <AssetSearchClear
+                                onClear={() => {
+                                    setSearch('');
+                                    setSelected([]);
+                                }}
+                                className="absolute right-1 top-1/2 -translate-y-1/2"
+                            />
+                        ) : (
+                            <i
+                                className="ri-search-line absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground"
+                                aria-hidden="true"
+                            />
+                        )}
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                        {canManage && (
+                            <>
+                                <DropdownMenu>
+                                    <DropdownMenuTrigger asChild>
+                                        <button
+                                            type="button"
+                                            disabled={!selectedRecords.length || busy}
+                                            className={control}
+                                        >
+                                            {$ui('Bulk Action')}
+                                            <i className="ri-arrow-down-s-line" aria-hidden="true" />
+                                        </button>
+                                    </DropdownMenuTrigger>
+                                    <DropdownMenuContent align="end">
+                                        <DropdownMenuItem
+                                            disabled={
+                                                !selectedRecords.length ||
+                                                selectedRecords.some((record) => !canDelete(record))
+                                            }
+                                            className="text-destructive focus:text-destructive"
+                                            onSelect={() => void bulk('delete')}
+                                        >
+                                            {$ui('Delete Selected')}
+                                        </DropdownMenuItem>
+                                    </DropdownMenuContent>
+                                </DropdownMenu>
+                                {tab === 'Assigned' && (
+                                    <button
+                                        type="button"
+                                        disabled={busy || !selectedRecords.some((record) => record.currentAsset)}
+                                        onClick={() => void bulk('return')}
+                                        className={control}
+                                    >
+                                        {$ui('Return Selected')}
+                                    </button>
+                                )}
+                            </>
+                        )}
+                        <AssetExportMenu disabled={!filtered.length}
+                            onExport={(format) => exportRows(selectedRecords.length ? selectedRecords : filtered, format)} />
+                        <Popover>
+                            <PopoverTrigger asChild>
+                                <button type="button" className={control}>
+                                    <i className="ri-calendar-line" aria-hidden="true" />
+                                    {from || to ? `${from || '…'} – ${to || '…'}` : $ui('Date Range')}
+                                </button>
+                            </PopoverTrigger>
+                            <PopoverContent align="end" className="max-w-[calc(100vw-32px)] space-y-3">
+                                <div>
+                                    <label htmlFor="record-date-from" className="mb-1 block text-xs">
+                                        {$ui('From')}
+                                    </label>
+                                    <input
+                                        id="record-date-from"
+                                        type="date"
+                                        value={from}
+                                        max={to || undefined}
+                                        onChange={(event) => {
+                                            setFrom(event.target.value);
+                                            setSelected([]);
+                                        }}
+                                        className={field}
+                                    />
+                                </div>
+                                <div>
+                                    <label htmlFor="record-date-to" className="mb-1 block text-xs">
+                                        {$ui('To')}
+                                    </label>
+                                    <input
+                                        id="record-date-to"
+                                        type="date"
+                                        value={to}
+                                        min={from || undefined}
+                                        onChange={(event) => {
+                                            setTo(event.target.value);
+                                            setSelected([]);
+                                        }}
+                                        className={field}
+                                    />
+                                </div>
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        setFrom('');
+                                        setTo('');
+                                        setSelected([]);
+                                    }}
+                                    className="text-xs text-primary"
+                                >
+                                    {$ui('Clear')}
+                                </button>
+                            </PopoverContent>
+                        </Popover>
+                        <Popover>
+                            <PopoverTrigger asChild>
+                                <button type="button" className={control}>
+                                    {$ui('Filter')}
+                                    <i className="ri-arrow-down-s-line" aria-hidden="true" />
+                                </button>
+                            </PopoverTrigger>
+                            <PopoverContent align="end" className="max-w-[calc(100vw-32px)] space-y-3">
+                                <div>
+                                    <label htmlFor="record-status-filter" className="mb-1 block text-xs">
+                                        {$ui('Status')}
+                                    </label>
+                                    <AssetSelect
+                                        id="record-status-filter"
+                                        value={status}
+                                        onChange={(event) => {
+                                            setStatus(event.target.value);
+                                            setSelected([]);
+                                        }}
+                                        className={field}
+                                    >
+                                        <option value="all">{$ui('All Statuses')}</option>
+                                        {(tab === 'Assigned'
+                                            ? ['Assigned', 'Full Return', 'Unknown']
+                                            : ['Returned']
+                                        ).map((value) => (
+                                            <option key={value} value={value}>
+                                                {$ui(value)}
+                                            </option>
+                                        ))}
+                                    </AssetSelect>
+                                </div>
+                                <div>
+                                    <label htmlFor="record-employee-filter" className="mb-1 block text-xs">
+                                        {$ui('Employee Name')}
+                                    </label>
+                                    <AssetSelect
+                                        id="record-employee-filter"
+                                        value={employeeFilter}
+                                        onChange={(event) => {
+                                            setEmployeeFilter(event.target.value);
+                                            setSelected([]);
+                                        }}
+                                        className={field}
+                                    >
+                                        <option value="all">{$ui('All Employees')}</option>
+                                        {filterEmployees.map(([id, name]) => (
+                                            <option key={id} value={id}>
+                                                {name}
+                                            </option>
+                                        ))}
+                                    </AssetSelect>
+                                </div>
+                            </PopoverContent>
+                        </Popover>
+                    </div>
+                </div>
+                <div className="asset-directory-scroll">
+                    <table className="asset-directory-table w-full text-left text-xs">
+                        <thead>
+                            <tr className="border-b border-border text-muted-foreground">
+                                {canManage && (
+                                    <th className="px-3 py-3">
+                                        <input
+                                            type="checkbox"
+                                            aria-label={$ui('Select all records')}
+                                            checked={allSelected}
+                                            ref={(element) => {
+                                                if (element)
+                                                    element.indeterminate = selectedRecords.length > 0 && !allSelected;
+                                            }}
+                                            onChange={() =>
+                                                setSelected(allSelected ? [] : filtered.map((record) => record.id))
+                                            }
+                                            disabled={busy}
+                                        />
+                                    </th>
+                                )}
+                                <th className="w-12 px-3 py-3 font-medium">{$ui('No.')}</th>
+                                {(
+                                    [
+                                        ['employeeName', 'Employee Name'],
+                                        ['date', tab === 'Assigned' ? 'Assign Date' : 'Return Date'],
+                                    ] as const
+                                ).map(([key, label]) => (
+                                    <th
+                                        key={key}
+                                        aria-sort={sort.key === key ? (sort.asc ? 'ascending' : 'descending') : 'none'}
+                                        className="px-3 py-3 font-medium"
+                                    >
+                                        <button
+                                            type="button"
+                                            onClick={() => sortable(key)}
+                                            className="inline-flex items-center gap-2 whitespace-nowrap"
+                                        >
+                                            {$ui(label)}
+                                            <i className="ri-arrow-up-down-line" aria-hidden="true" />
+                                        </button>
+                                    </th>
+                                ))}
+                                <th className="px-3 py-3 font-medium">{$ui('Item Count')}</th>
+                                <th
+                                    aria-sort={sort.key === 'remark' ? (sort.asc ? 'ascending' : 'descending') : 'none'}
+                                    className="px-3 py-3 font-medium"
+                                >
+                                    <button type="button" onClick={() => sortable('remark')}>
+                                        {$ui('Remark')}
+                                    </button>
+                                </th>
+                                <th className="px-3 py-3 font-medium">{$ui('Status')}</th>
+                                <th className="relative w-14 px-3 py-3">
+                                    <span className="sr-only">{$ui('Actions')}</span>
+                                </th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {filtered.map((record, index) => (
+                                <tr
+                                    key={record.id}
+                                    className="border-b border-border last:border-b-0 hover:bg-accent/40"
+                                >
+                                    {canManage && (
+                                        <td className="px-3 py-3">
+                                            <input
+                                                type="checkbox"
+                                                aria-label={`${$ui('Select record')}: ${record.employeeName} · ${record.assetName}`}
+                                                checked={selected.includes(record.id)}
+                                                onChange={() =>
+                                                    setSelected((current) =>
+                                                        current.includes(record.id)
+                                                            ? current.filter((id) => id !== record.id)
+                                                            : [...current, record.id],
+                                                    )
+                                                }
+                                                disabled={busy}
+                                            />
+                                        </td>
+                                    )}
+                                    <td className="px-3 py-3">{index + 1}</td>
+                                    <td className="min-w-40 px-3 py-3">
+                                        <button
+                                            type="button"
+                                            onClick={() => openDetail(record.id)}
+                                            className="text-left font-medium hover:text-primary"
+                                        >
+                                            {record.employeeName}
+                                        </button>
+                                        {record.employeeCode && (
+                                            <p className="mt-1 text-xs text-muted-foreground">{record.employeeCode}</p>
+                                        )}
+                                    </td>
+                                    <td className="whitespace-nowrap px-3 py-3">{formatRecordDate(record.date)}</td>
+                                    <td className="px-3 py-3">1</td>
+                                    <td className="min-w-48 max-w-lg px-3 py-3">
+                                        <p className="whitespace-pre-wrap break-words">{record.remark || '—'}</p>
+                                        <p className="mt-1 text-xs text-muted-foreground">{record.assetName}</p>
+                                    </td>
+                                    <td className="px-3 py-3">
+                                        <div className="flex flex-col items-start gap-1">
+                                            <span className="rounded border border-border bg-muted px-2 py-0.5 text-[11px]">
+                                                {$ui(record.sourceId ? 'Record' : 'Current')}
+                                            </span>
+                                            <span
+                                                className={`whitespace-nowrap rounded px-2 py-0.5 text-[11px] ${record.status === 'Assigned' ? 'bg-primary/10 text-primary' : 'bg-emerald-50 text-emerald-700'}`}
+                                            >
+                                                {$ui(record.status)}
+                                            </span>
+                                        </div>
+                                    </td>
+                                    <td className="px-3 py-3 text-right">
+                                        <DropdownMenu>
+                                            <DropdownMenuTrigger asChild>
+                                                <button
+                                                    type="button"
+                                                    disabled={busy}
+                                                    aria-label={`${$ui('Record actions')}: ${record.employeeName} · ${record.assetName}`}
+                                                    className="inline-flex h-8 w-8 items-center justify-center rounded hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                                >
+                                                    <i className="ri-more-2-fill text-lg" aria-hidden="true" />
+                                                </button>
+                                            </DropdownMenuTrigger>
+                                            <DropdownMenuContent align="end">
+                                                <DropdownMenuItem onSelect={() => openDetail(record.id)}>
+                                                    {$ui('View')}
+                                                </DropdownMenuItem>
+                                                {canManage && (
+                                                    <>
+                                                        {record.currentAsset && (
+                                                            <DropdownMenuItem
+                                                                onSelect={() =>
+                                                                    setAction({
+                                                                        mode: 'return',
+                                                                        assetIds: [record.assetId],
+                                                                    })
+                                                                }
+                                                            >
+                                                                {$ui('Return')}
+                                                            </DropdownMenuItem>
+                                                        )}
+                                                        <DropdownMenuItem
+                                                            disabled={!record.sourceId}
+                                                            onSelect={() => setEditing(record)}
+                                                        >
+                                                            {$ui('Edit')}
+                                                        </DropdownMenuItem>
+                                                        <DropdownMenuItem
+                                                            disabled={!canDelete(record)}
+                                                            className="text-destructive focus:bg-destructive/10 focus:text-destructive"
+                                                            onSelect={() => void deleteOne(record)}
+                                                        >
+                                                            {$ui('Delete')}
+                                                        </DropdownMenuItem>
+                                                    </>
+                                                )}
+                                            </DropdownMenuContent>
+                                        </DropdownMenu>
+                                    </td>
+                                </tr>
+                            ))}
+                            {!filtered.length && (
+                                <tr>
+                                    <td
+                                        colSpan={canManage ? 8 : 7}
+                                        className="px-3 py-8 text-center text-muted-foreground"
+                                    >
+                                        {$ui('No records found')}
+                                    </td>
+                                </tr>
+                            )}
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+            {canManage && editing && (
+                <AssignmentRecordEditModal
+                    key={editing.id}
+                    record={editing}
+                    onClose={() => setEditing(null)}
+                    onSave={change}
+                />
             )}
-          </tbody>
-        </table>
-      </div>
-    </div>
-  );
-};
+        </div>
+    );
+}

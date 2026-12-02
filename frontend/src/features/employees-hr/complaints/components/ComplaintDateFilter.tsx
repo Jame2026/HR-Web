@@ -1,4 +1,5 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
+import { Button } from "@/shared/components/ui/button";
 import { memo, useState, useRef, useEffect } from "react";
 import { DatePickerDMY } from "@/components/common/DatePickerDMY";
 import { formatDMY } from "@/features/employees-hr/employees/dateUtils";
@@ -99,19 +100,18 @@ export const ComplaintDateFilter = memo(function ComplaintDateFilter({
 
   return (
     <div className="relative" ref={popoverRef}>
-      <button
+      <Button
         type="button"
+        variant={isActive ? "default" : "outline"}
+        size="sm"
         onClick={handleOpen}
-        className={`px-3 py-1 text-xs rounded-full flex items-center gap-1.5 cursor-pointer transition-colors shadow-2xs font-medium border ${
-          isActive
-            ? "bg-primary text-primary-foreground border-primary"
-            : "bg-white text-foreground border-input hover:bg-accent"
-        }`}
+        aria-expanded={isOpen}
+        className="gap-1.5"
       >
         <i className={`ri-calendar-line text-xs ${isActive ? "text-white" : "text-primary"}`} />
         <span>{$ui(getLabel())}</span>
         <i className={`ri-arrow-down-s-line text-xs ${isActive ? "text-white/80" : "text-muted-foreground"}`} />
-      </button>
+      </Button>
 
       {isOpen && (
         <div

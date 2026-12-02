@@ -1,3 +1,4 @@
+import { confirmAction } from '@/shared/components/ui/confirmation';
 import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { toast } from "@/components/Toast";
@@ -222,7 +223,7 @@ export function useTerminalData() {
   };
 
   const handleDeleteLocation = async (loc: ClockLocation) => {
-    if (!confirm(appUiText("Are you sure you want to delete clock location \"{{value0}}\"?", { value0: (loc.name) }))) {
+    if (!await confirmAction(appUiText("Are you sure you want to delete clock location \"{{value0}}\"?", { value0: (loc.name) }))) {
       return;
     }
     try {
@@ -267,7 +268,7 @@ export function useTerminalData() {
   };
 
   const handleDeleteDevice = async (device: TerminalDevice) => {
-    if (!confirm(appUiText("Are you sure you want to delete terminal \"{{value0}}\" ({{value1}})?", { value0: (device.device_name), value1: (device.device_serial) }))) {
+    if (!await confirmAction(appUiText("Are you sure you want to delete terminal \"{{value0}}\" ({{value1}})?", { value0: (device.device_name), value1: (device.device_serial) }))) {
       return;
     }
     try {

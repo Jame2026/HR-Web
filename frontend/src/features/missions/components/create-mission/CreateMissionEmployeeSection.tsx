@@ -2,8 +2,11 @@ import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React from "react";
 import { LeaveEmployeeDetailsCard } from "@/features/leave-holidays";
 import type { FullEmployee } from "@/features/attendance-scheduling";
+import { formatEmployeeDesignation } from "@/shared/lib/employeeName";
+import { FieldRow, SECTION_CARD, SECTION_TITLE } from "./createFormStyles";
 
 interface CreateMissionEmployeeSectionProps {
+  isWorkingOutside?: boolean;
   isSelfMode: boolean;
   selectedEmpId: string;
   setSelectedEmpId: (id: string) => void;
@@ -25,6 +28,7 @@ interface CreateMissionEmployeeSectionProps {
 }
 
 export const CreateMissionEmployeeSection: React.FC<CreateMissionEmployeeSectionProps> = ({
+  isWorkingOutside = false,
   isSelfMode,
   selectedEmpId,
   setSelectedEmpId,
@@ -46,21 +50,22 @@ export const CreateMissionEmployeeSection: React.FC<CreateMissionEmployeeSection
 }) => {
   const $ui = useAppUiText();
   return (
-    <div className="space-y-4">
-      <h2 className="text-xs font-bold text-[#0284c7] uppercase tracking-wider">{$ui("EMPLOYEE INFO")}</h2>
+    <div className={`${SECTION_CARD} space-y-4`}>
+      <h2 className={`${SECTION_TITLE} mb-5`}>{$ui("EMPLOYEE INFO")}</h2>
 
       {!isSelfMode && (
-        <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
-          <label className="sm:col-span-2 sm:text-right font-medium text-foreground text-xs">{$ui("Employee Name")}<span className="text-rose-500">*</span>
-          </label>
-
-          <div className="sm:col-span-10 relative" ref={empDropdownRef}>
+        <FieldRow label={$ui("Employee Name")} required>
+          <div className="relative" ref={empDropdownRef}>
             <div
               onClick={() => {
                 if (!shouldLoadEmployees) setShouldLoadEmployees(true);
                 setIsEmpDropdownOpen((prev) => !prev);
               }}
-              className="w-full flex items-center justify-between px-3 py-2 bg-white border border-input rounded-md text-xs text-foreground cursor-pointer hover:border-slate-400 focus-within:border-sky-500 transition-colors shadow-2xs"
+              className={`flex h-[36px] w-full items-center justify-between rounded-[6px] border bg-white px-3.5 text-sm text-foreground cursor-pointer transition-all dark:bg-background ${
+                isEmpDropdownOpen
+                  ? "border-[#0284c7] ring-1 ring-[#0284c7]"
+                  : "border-slate-200 hover:border-slate-300 dark:border-border"
+              }`}
             >
               <span className={selectedEmpName ? "font-medium" : "text-muted-foreground"}>
                 {selectedEmpName || $ui("Select employee...")}
@@ -146,7 +151,7 @@ export const CreateMissionEmployeeSection: React.FC<CreateMissionEmployeeSection
                             )}
                             <div className="truncate">
                               <span className="font-semibold block truncate">{name}</span>
-                              <span className="text-[10px] text-muted-foreground font-mono">{$ui("ID:")}{emp.employee_code || emp.biometric_user_id || "—"} • {emp.department || $ui("No Dept")}
+                              <span className="text-[10px] text-muted-foreground font-mono">{$ui("ID:")}{emp.employee_code || emp.biometric_user_id || "—"} • {emp.department || $ui("No Dept")} • {formatEmployeeDesignation(emp, $ui("Employee"))}
                               </span>
                             </div>
                           </div>
@@ -159,7 +164,7 @@ export const CreateMissionEmployeeSection: React.FC<CreateMissionEmployeeSection
               </div>
             )}
           </div>
-        </div>
+        </FieldRow>
       )}
 
       {selectedEmployee && (

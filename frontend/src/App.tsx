@@ -9,6 +9,7 @@ import { ThemeProvider } from "@/app/providers/ThemeContext";
 import { BranchProvider } from "@/features/organization";
 import { ToastContainer } from "@/components/Toast";
 import { SystemMotion } from "@/app/providers/SystemMotion";
+import { ConfirmationHost } from "@/shared/components/ui/ConfirmationHost";
 
 function App() {
   const $ui = useAppUiText();
@@ -22,6 +23,7 @@ function App() {
               <SystemMotion />
               <AppRoutes />
               <ToastContainer />
+              <ConfirmationHost />
             </BrowserRouter>
           </BranchProvider>
         </AuthProvider>

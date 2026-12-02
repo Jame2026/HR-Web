@@ -1,227 +1,509 @@
-import { useUiText as useAppUiText } from "@/hooks/useUiText";
-import React from "react";
-import { getCurrentIsoDatePlaceholder } from "@/components/common/datePlaceholders";
-import type { AssetFormState, Branch } from "../../types";
-import { ASSET_CATEGORIES, ASSET_CONDITIONS } from "../../constants";
+import { DatePickerDMY } from '@/components/common/DatePickerDMY';
+import { AssetSelect } from '@/features/it-assets-tools/it/components/shared/AssetSelect';
+import { updateWarrantyDates } from '../../warrantyDates';
+import { categoryPolicy } from '../../categoryPolicy';
+import { assetCategoryId } from '../categories/tab/assetCategoryMembership';
+import { useUiText } from '@/hooks/useUiText';
+import type { Dispatch, ReactNode, SetStateAction } from 'react';
+import type { AssetConditionItem, AssetFormState, Branch } from '../../types';
+import type { AssetCategoryCardConfig } from '../../constants';
 
-interface AssetModalFormFieldsProps {
-  assetForm: AssetFormState;
-  setAssetForm: React.Dispatch<React.SetStateAction<AssetFormState>>;
-  branches: Branch[];
-  workSites?: Array<{ id: string; name: string; branch_id: string | null }>;
-  activeBranchName?: string | null;
-  onRefreshSites?: () => void;
-  refreshingSites: boolean;
+interface Props {
+    categories: AssetCategoryCardConfig[];
+    assetForm: AssetFormState;
+    setAssetForm: Dispatch<SetStateAction<AssetFormState>>;
+    branches: Branch[];
+    conditions: AssetConditionItem[];
+    existingCondition?: string;
+    existingPurpose?: string;
+    purposes?: AssetConditionItem[];
+    brands?: AssetConditionItem[];
+    existingSite?: string;
+    workSites?: Array<{ id: string; name: string; branch_id: string | null }>;
+    activeBranchName?: string | null;
+    onRefreshSites?: () => void;
+    refreshingSites: boolean;
+    branchLocked?: boolean;
+    editing?: boolean;
+    tagPreview?: { auto: boolean; tag: string; loading: boolean; error: boolean; refresh: () => void };
+    mode?: 'inventory' | 'purchase' | 'repair';
 }
 
-export const AssetModalFormFields: React.FC<AssetModalFormFieldsProps> = ({
-  assetForm,
-  setAssetForm,
-  branches,
-  workSites = [],
-  activeBranchName,
-  onRefreshSites,
-  refreshingSites,
-}) => {
-  const $ui = useAppUiText();
-  const selectedBranchId = assetForm.branch_id || (activeBranchName ? branches.find((b) => b.name === activeBranchName)?.id : branches[0]?.id) || "";
-  const currentBranch = branches.find((b) => b.id === selectedBranchId);
-
-  const availableSites = workSites.filter((s) => !s.branch_id || s.branch_id === selectedBranchId);
-
-  return (
-    <div className="space-y-3.5">
-      {/* 1. Asset Category */}
-      <div className="grid grid-cols-1 sm:grid-cols-[160px_1fr] items-center gap-4">
-        <label className="text-xs font-medium text-foreground sm:text-right pr-1">{$ui("Asset Category")}<span className="text-red-500">*</span>
-        </label>
-        <div>
-          <select
-            required
-            value={assetForm.category || assetForm.type || ""}
-            onChange={(e) => {
-              const val = e.target.value;
-              setAssetForm((prev) => ({
-                ...prev,
-                category: val,
-                type: val,
-              }));
-            }}
-            className="w-full px-3 py-1.5 rounded border border-input text-xs text-foreground bg-white focus:outline-none focus:border-[#3498db] cursor-pointer transition-colors"
-          >
-            <option value="">{$ui("Select")}</option>
-            {ASSET_CATEGORIES.map((cat) => (
-              <option key={cat} value={cat}>
-                {cat}
-              </option>
-            ))}
-          </select>
-        </div>
-      </div>
-
-      {/* 2. Name */}
-      <div className="grid grid-cols-1 sm:grid-cols-[160px_1fr] items-center gap-4">
-        <label className="text-xs font-medium text-foreground sm:text-right pr-1">{$ui("Name")}<span className="text-red-500">*</span>
-        </label>
-        <div>
-          <input
-            type="text"
-            required
-            value={assetForm.name}
-            onChange={(e) => setAssetForm((prev) => ({ ...prev, name: e.target.value }))}
-            placeholder={$ui("Name")}
-            className="w-full px-3 py-1.5 rounded border border-input text-xs text-foreground placeholder-gray-400 focus:outline-none focus:border-[#3498db] bg-white transition-colors"
-          />
-        </div>
-      </div>
-
-      {/* 3. Purchase Date */}
-      <div className="grid grid-cols-1 sm:grid-cols-[160px_1fr] items-center gap-4">
-        <label className="text-xs font-medium text-foreground sm:text-right pr-1">{$ui("Purchase Date")}<span className="text-red-500">*</span>
-        </label>
-        <div className="relative">
-          <input
-            type="date"
-            required
-            value={assetForm.purchase_date || ""}
-            onChange={(e) => setAssetForm((prev) => ({ ...prev, purchase_date: e.target.value }))}
-            placeholder={getCurrentIsoDatePlaceholder()}
-            className="w-full px-3 py-1.5 rounded border border-input text-xs text-foreground focus:outline-none focus:border-[#3498db] bg-white transition-colors"
-          />
-        </div>
-      </div>
-
-      {/* 4. Description */}
-      <div className="grid grid-cols-1 sm:grid-cols-[160px_1fr] items-start gap-4">
-        <label className="text-xs font-medium text-foreground sm:text-right pr-1 pt-1.5">{$ui("Description")}</label>
-        <div>
-          <textarea
-            rows={3}
-            value={assetForm.description || ""}
-            onChange={(e) => setAssetForm((prev) => ({ ...prev, description: e.target.value }))}
-            placeholder={$ui("Description")}
-            className="w-full px-3 py-1.5 rounded border border-input text-xs text-foreground placeholder-gray-400 focus:outline-none focus:border-[#3498db] bg-white resize-y transition-colors"
-          />
-        </div>
-      </div>
-
-      {/* 5. Condition */}
-      <div className="grid grid-cols-1 sm:grid-cols-[160px_1fr] items-center gap-4">
-        <label className="text-xs font-medium text-foreground sm:text-right pr-1">{$ui("Condition")}<span className="text-red-500">*</span>
-        </label>
-        <div>
-          <select
-            required
-            value={assetForm.condition || ""}
-            onChange={(e) => setAssetForm((prev) => ({ ...prev, condition: e.target.value }))}
-            className="w-full px-3 py-1.5 rounded border border-input text-xs text-foreground bg-white focus:outline-none focus:border-[#3498db] cursor-pointer transition-colors"
-          >
-            <option value="">{$ui("Select")}</option>
-            {ASSET_CONDITIONS.map((cond) => (
-              <option key={cond} value={cond}>
-                {cond}
-              </option>
-            ))}
-          </select>
-        </div>
-      </div>
-
-      {/* 6. Price */}
-      <div className="grid grid-cols-1 sm:grid-cols-[160px_1fr] items-center gap-4">
-        <label className="text-xs font-medium text-foreground sm:text-right pr-1">{$ui("Price")}</label>
-        <div className="flex rounded border border-input bg-white overflow-hidden focus-within:border-[#3498db] transition-colors">
-          <span className="px-3 py-1.5 bg-muted text-foreground font-medium text-xs uppercase border-r border-input select-none flex items-center">
-            USD
-          </span>
-          <input
-            type="number"
-            min="0"
-            step="0.01"
-            value={assetForm.price ?? 0}
-            onChange={(e) => setAssetForm((prev) => ({ ...prev, price: e.target.value }))}
-            placeholder="0"
-            className="flex-1 px-3 py-1.5 text-xs text-foreground placeholder-gray-400 focus:outline-none bg-white"
-          />
-        </div>
-      </div>
-
-      {/* 7. Business Unit (BU) Selector */}
-      {branches.length > 0 && (
-        <div className="grid grid-cols-1 sm:grid-cols-[160px_1fr] items-center gap-4">
-          <label className="text-xs font-medium text-foreground sm:text-right pr-1">{$ui("Business Unit")}<span className="text-red-500">*</span>
-          </label>
-          <div>
-            <select
-              required
-              value={selectedBranchId}
-              onChange={(e) => {
-                const bId = e.target.value;
-                const bObj = branches.find((b) => b.id === bId);
-                setAssetForm((prev) => ({
-                  ...prev,
-                  branch_id: bId,
-                  site: bObj?.name || prev.site,
-                }));
-              }}
-              className="w-full px-3 py-1.5 rounded border border-input text-xs text-foreground bg-white focus:outline-none focus:border-[#3498db] cursor-pointer transition-colors"
-            >
-              {branches.map((b) => (
-                <option key={b.id} value={b.id}>
-                  {b.name}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
-      )}
-
-      {/* 8. Site / Location inside the selected BU with Refresh Button */}
-      <div className="grid grid-cols-1 sm:grid-cols-[160px_1fr] items-center gap-4">
-        <label className="text-xs font-medium text-foreground sm:text-right pr-1">{$ui("Site")}<span className="text-red-500">*</span>
-        </label>
-        <div>
-          <div className="flex items-center gap-2">
-            <div className="relative flex-1">
-              <select
-                required
-                value={assetForm.site || ""}
-                onChange={(e) => {
-                  const val = e.target.value;
-                  setAssetForm((prev) => ({
-                    ...prev,
-                    site: val,
-                  }));
-                }}
-                className="w-full px-3 py-1.5 pr-8 rounded border border-input text-xs text-foreground bg-white focus:outline-none focus:border-[#3498db] cursor-pointer transition-colors"
-              >
-                <option value="">{$ui("Select Site Location")}</option>
-                {availableSites.length > 0 ? (
-                  availableSites.map((s) => (
-                    <option key={s.id} value={s.name}>
-                      {s.name}
-                    </option>
-                  ))
-                ) : (
-                  <option value={currentBranch?.name || "Main Office"}>
-                    {currentBranch ? $ui("{{value0}} (Main Office)", { value0: (currentBranch.name) }) : $ui("Main Office")}
-                  </option>
+export function AssetModalFormFields({
+    categories,
+    assetForm: form,
+    setAssetForm,
+    branches,
+    conditions,
+    existingCondition,
+    existingPurpose,
+    purposes = [],
+    brands = [],
+    existingSite,
+    workSites = [],
+    onRefreshSites,
+    refreshingSites,
+    branchLocked,
+    editing,
+    tagPreview,
+    mode = 'inventory',
+}: Props) {
+    const $ui = useUiText();
+    const repair = mode === 'repair';
+    const inventory = mode === 'inventory';
+    const policy = categoryPolicy(categories, form.category, form.type);
+    const set = (field: keyof AssetFormState, value: string) =>
+        setAssetForm((previous) =>
+            field === 'warranty_months' || field === 'warranty_from' || field === 'warranty_to'
+                ? updateWarrantyDates(previous, field, value)
+                : { ...previous, [field]: value },
+        );
+    const field = (id: string, label: string, control: ReactNode, span: boolean | 'full' = false, required = false) => (
+        <div className={`asset-inventory-field${span === 'full' ? ' asset-inventory-full' : span ? ' asset-inventory-wide' : ''}`}>
+            <label htmlFor={id}>
+                {$ui(label)}
+                {required && (
+                    <span className="text-destructive" aria-hidden="true">
+                        {' '}
+                        *
+                    </span>
                 )}
-              </select>
-
-              <button
-                type="button"
-                onClick={onRefreshSites}
-                disabled={refreshingSites}
-                title={$ui("Refresh Sites")}
-                className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-[#3498db] p-1 cursor-pointer transition-colors"
-              >
-                <i className={`ri-refresh-line text-xs ${refreshingSites ? "animate-spin text-[#3498db]" : ""}`} />
-              </button>
-            </div>
-          </div>
+            </label>
+            {control}
         </div>
-      </div>
-    </div>
-  );
-};
-
+    );
+    const text = (id: string, label: string, key: keyof AssetFormState, maxLength = 255, required = false, span: boolean | 'full' = false) =>
+        field(
+            id,
+            label,
+            <input
+                disabled={repair && key !== 'vendor_supplier'}
+                id={id}
+                value={String(form[key] ?? '')}
+                onChange={(event) => set(key, event.target.value)}
+                maxLength={maxLength}
+                required={required}
+            />,
+            span,
+            required,
+        );
+    const years = (id: string, label: string, key: 'lifecycle_years', max: number) =>
+        field(
+            id,
+            label,
+            <div className="asset-inventory-unit">
+                <input
+                    disabled={repair}
+                    id={id}
+                    type="number"
+                    min="0"
+                    max={max}
+                    step="1"
+                    value={form[key]}
+                    onChange={(event) => set(key, event.target.value)}
+                />
+                <span>{$ui('years')}</span>
+            </div>,
+        );
+    const sites = workSites.filter((site) => site.branch_id === form.branch_id);
+    const selectedCategory = form.category
+        ? categories.find((category) => category.id === assetCategoryId({ category: form.category }, categories))
+        : undefined;
+    const categoryType = repair ? form.type : (selectedCategory?.subType ?? (editing ? form.type : ''));
+    return (
+        <div className="asset-inventory-sections">
+            <section aria-labelledby="asset-identification-heading">
+                <h3 id="asset-identification-heading">{$ui('Asset Identification')}</h3>
+                <div className="asset-inventory-grid asset-inventory-thirds">
+                    {field(
+                        'asset-branch',
+                        'Business Unit (BU)',
+                        <AssetSelect
+                            id="asset-branch"
+                            required
+                            disabled={branchLocked}
+                            value={form.branch_id}
+                            onChange={(event) =>
+                                setAssetForm((previous) => ({
+                                    ...previous,
+                                    branch_id: event.target.value,
+                                    category: '',
+                                    type: '',
+                                    use_for: '',
+                                    brand: '',
+                                    quantity: 1,
+                                    site: '',
+                                    condition: '',
+                                    employee_id: '',
+                                    status: previous.employee_id ? 'inventory' : previous.status,
+                                }))
+                            }
+                        >
+                            <option value="">{$ui('Select business unit')}</option>
+                            {branches.map((branch) => (
+                                <option key={branch.id} value={branch.id}>
+                                    {branch.name}
+                                </option>
+                            ))}
+                        </AssetSelect>,
+                        false,
+                        true,
+                    )}
+                    {inventory && field(
+                        'asset-brand',
+                        'Brand',
+                        <AssetSelect
+                            id="asset-brand"
+                            disabled={refreshingSites || !form.branch_id}
+                            value={form.brand}
+                            onChange={(event) => set('brand', event.target.value)}
+                        >
+                            <option value="">{$ui('Select brand')}</option>
+                            {form.brand && !brands.some((brand) => brand.name === form.brand) && (
+                                <option value={form.brand}>{form.brand}</option>
+                            )}
+                            {brands.map((brand) => (
+                                <option key={brand.id} value={brand.name}>{brand.name}</option>
+                            ))}
+                        </AssetSelect>,
+                    )}
+                    {inventory && text('asset-model', 'Asset Model', 'branch_model', 255, true)}
+                    {policy.serial &&
+                        text(
+                            'asset-serial-number',
+                            'Serial Number',
+                            'serial_number',
+                            255,
+                            inventory && policy.configured,
+                        )}
+                    {field(
+                        'asset-use-for',
+                        'Use For',
+                        <AssetSelect
+                            id="asset-use-for"
+                            disabled={repair || refreshingSites}
+                            value={form.use_for}
+                            onChange={(event) => set('use_for', event.target.value)}
+                        >
+                            <option value="">{$ui('Select purpose')}</option>
+                            {existingPurpose && !purposes.some((purpose) => purpose.name === existingPurpose) && (
+                                <option value={existingPurpose}>{existingPurpose}</option>
+                            )}
+                            {purposes.map((purpose) => (
+                                <option key={purpose.id} value={purpose.name}>
+                                    {purpose.name}
+                                </option>
+                            ))}
+                        </AssetSelect>,
+                    )}
+                    {inventory &&
+                        field(
+                            'asset-specs',
+                            'Specs',
+                            <textarea
+                                id="asset-specs"
+                                maxLength={2000}
+                                rows={3}
+                                value={form.specs}
+                                onChange={(event) => set('specs', event.target.value)}
+                            />,
+                            'full',
+                        )}
+                    {field(
+                        'asset-category',
+                        'Category',
+                        <AssetSelect
+                            id="asset-category"
+                            disabled={repair}
+                            required
+                            value={form.category}
+                            onChange={(event) =>
+                                setAssetForm((previous) => ({
+                                    ...previous,
+                                    category: event.target.value,
+                                    type:
+                                        categories.find((category) => category.name === event.target.value)?.subType ||
+                                        '',
+                                    quantity: 1,
+                                }))
+                            }
+                        >
+                            <option value="">{$ui('Select category')}</option>
+                            {[
+                                ...new Set(
+                                    [
+                                        ...categories
+                                            .filter((category) => category.status !== 'Inactive')
+                                            .map((category) => category.name),
+                                        form.category,
+                                    ].filter(Boolean),
+                                ),
+                            ].map((category) => (
+                                <option key={category} value={category}>
+                                    {category}
+                                </option>
+                            ))}
+                        </AssetSelect>,
+                        false,
+                        true,
+                    )}
+                    {field('asset-type', 'Type', <input id="asset-type" readOnly value={categoryType} />)}
+                    {!inventory && text('asset-name', 'Asset Model', 'name', 255, true)}
+                    {policy.tagging &&
+                        field(
+                            'asset-tag',
+                            'Asset Tag ID',
+                            <div>
+                                <input
+                                    id="asset-tag"
+                                    disabled={repair || Number(form.quantity) > 1}
+                                    value={
+                                        Number(form.quantity) > 1
+                                            ? ''
+                                            : form.asset_tag || (tagPreview?.auto ? tagPreview.tag : '')
+                                    }
+                                    maxLength={100}
+                                    placeholder={$ui(
+                                        tagPreview?.loading ? 'Loading...' : 'Enter existing tag or leave blank',
+                                    )}
+                                    onChange={(event) => set('asset_tag', event.target.value)}
+                                />
+                                {tagPreview?.auto && tagPreview.tag && !form.asset_tag && (
+                                    <p className="asset-inventory-hint">
+                                        {$ui('Assigned on save.')}
+                                    </p>
+                                )}
+                                {tagPreview?.error && (
+                                    <button
+                                        type="button"
+                                        onClick={tagPreview.refresh}
+                                        className="mt-1 text-xs text-primary underline"
+                                    >
+                                        {$ui('Retry')}
+                                    </button>
+                                )}
+                            </div>,
+                        )}
+                    {field(
+                        'asset-site',
+                        'Physical Location / Branch',
+                        <div className="asset-inventory-location">
+                            <AssetSelect
+                                id="asset-site"
+                                required={inventory}
+                                disabled={repair || refreshingSites}
+                                value={form.site}
+                                onChange={(event) => set('site', event.target.value)}
+                            >
+                                <option value="">{$ui('Select location')}</option>
+                                {existingSite && !sites.some((site) => site.name === existingSite) && (
+                                    <option value={existingSite}>{existingSite}</option>
+                                )}
+                                {sites.map((site) => (
+                                    <option key={site.id} value={site.name}>
+                                        {site.name}
+                                    </option>
+                                ))}
+                            </AssetSelect>
+                            <button
+                                type="button"
+                                aria-label={$ui('Refresh Sites')}
+                                onClick={onRefreshSites}
+                                disabled={repair || refreshingSites}
+                            >
+                                <i
+                                    className={`ri-refresh-line ${refreshingSites ? 'animate-spin' : ''}`}
+                                    aria-hidden="true"
+                                />
+                            </button>
+                        </div>,
+                        false,
+                        inventory,
+                    )}
+                    {field(
+                        'asset-condition',
+                        'Condition',
+                        <AssetSelect
+                            id="asset-condition"
+                            required={inventory}
+                            disabled={repair || refreshingSites}
+                            value={form.condition}
+                            onChange={(event) => set('condition', event.target.value)}
+                        >
+                            <option value="">{$ui('Select condition')}</option>
+                            {existingCondition &&
+                                !conditions.some((condition) => condition.name === existingCondition) && (
+                                    <option value={existingCondition}>{existingCondition}</option>
+                                )}
+                            {conditions.map((condition) => (
+                                <option key={condition.id} value={condition.name}>
+                                    {condition.name}
+                                </option>
+                            ))}
+                        </AssetSelect>,
+                        false,
+                        inventory,
+                    )}
+                    {field(
+                        'asset-status',
+                        'Status',
+                        <AssetSelect
+                            id="asset-status"
+                            value={form.status}
+                            disabled={!inventory || !!form.employee_id}
+                            onChange={(event) => set('status', event.target.value)}
+                        >
+                            {!!form.employee_id && <option value="active">{$ui('Assigned')}</option>}
+                            <option value="inventory">{$ui('In Stock / Ready')}</option>
+                            <option value="maintenance">{$ui('Under Repair')}</option>
+                            <option value="retired">{$ui('Retired / Decommissioned')}</option>
+                        </AssetSelect>,
+                    )}
+                    {(!editing || !inventory) &&
+                        policy.quantity &&
+                        field(
+                            'asset-quantity',
+                            'Quantity',
+                            <div>
+                                <input
+                                    id="asset-quantity"
+                                    type="number"
+                                    min="1"
+                                    max={inventory && policy.serial ? 1 : 100}
+                                    disabled={repair}
+                                    step="1"
+                                    required
+                                    value={form.quantity}
+                                    onChange={(event) => set('quantity', event.target.value)}
+                                />
+                                <p className="asset-inventory-hint">
+                                    {$ui(
+                                        inventory && policy.serial
+                                            ? 'Enter serial-tracked assets one unit at a time.'
+                                            : 'Each unit gets its own inventory and assignment history. Cost is per unit.',
+                                    )}
+                                </p>
+                            </div>,
+                            false,
+                            true,
+                        )}
+                    {field(
+                        'asset-description',
+                        inventory ? 'Accessory' : 'Remark',
+                        <textarea
+                            id="asset-description"
+                            disabled={repair}
+                            required={mode === 'purchase'}
+                            maxLength={2000}
+                            rows={3}
+                            value={form.description}
+                            placeholder={$ui('Laptop + Charger + Mouse + Pad + Bag')}
+                            onChange={(event) => set('description', event.target.value)}
+                        />,
+                        'full',
+                        mode === 'purchase',
+                    )}
+                </div>
+                {!refreshingSites && !sites.length && (
+                    <p className="asset-inventory-hint">{$ui('No sites configured for this business unit.')}</p>
+                )}
+                {!refreshingSites && !conditions.length && (
+                    <p className="asset-inventory-hint">
+                        {$ui('No active conditions. Add a condition in Asset Inventory settings.')}
+                    </p>
+                )}
+            </section>
+            <section aria-labelledby="asset-financial-heading">
+                <h3 id="asset-financial-heading">{$ui('Financial & Lifecycle')}</h3>
+                <div className="asset-inventory-grid asset-inventory-thirds">
+                    {years('asset-lifecycle-years', 'Lifecycle Period', 'lifecycle_years', 200)}
+                    {text('asset-vendor-supplier', 'Vendor / Supplier', 'vendor_supplier')}
+                    {field(
+                        'asset-price',
+                        repair ? 'Estimated Repair Cost' : mode === 'purchase' ? 'Estimated Unit Cost' : 'Asset Cost',
+                        <div className="asset-inventory-unit">
+                            <AssetSelect
+                                aria-label={$ui('Asset cost currency')}
+                                value={form.price_currency}
+                                onChange={(event) => set('price_currency', event.target.value)}
+                            >
+                                {[...new Set(['USD', 'KHR', form.price_currency].filter(Boolean))].map((currency) => (
+                                    <option key={currency} value={currency}>
+                                        {currency}
+                                    </option>
+                                ))}
+                            </AssetSelect>
+                            <input
+                                id="asset-price"
+                                type="number"
+                                min="0"
+                                max="9999999999.99"
+                                step="0.01"
+                                required={!inventory}
+                                value={form.price}
+                                onChange={(event) => set('price', event.target.value)}
+                            />
+                        </div>,
+                        false,
+                        !inventory,
+                    )}
+                    {policy.warranty &&
+                        field(
+                            'asset-warranty-months',
+                            'Warranty Period',
+                            <div className="asset-inventory-unit">
+                                <input
+                                    id="asset-warranty-months"
+                                    disabled={repair}
+                                    type="number"
+                                    min="0"
+                                    max="1200"
+                                    step="1"
+                                    required={inventory && policy.configured}
+                                    value={form.warranty_months}
+                                    onChange={(event) => set('warranty_months', event.target.value)}
+                                />
+                                <span>{$ui('months')}</span>
+                            </div>,
+                            false,
+                            inventory && policy.configured,
+                        )}
+                    {policy.warranty &&
+                        field(
+                            'asset-warranty-from',
+                            'Warranty From',
+                            <DatePickerDMY
+                                id="asset-warranty-from"
+                                disabled={repair}
+                                required={(inventory && policy.configured) || form.warranty_months !== ''}
+                                value={form.warranty_from}
+                                onChange={(value) => set('warranty_from', value)}
+                            />,
+                            false,
+                            (inventory && policy.configured) || form.warranty_months !== '',
+                        )}
+                    {policy.warranty &&
+                        field(
+                            'asset-warranty-to',
+                            'Warranty To',
+                            <DatePickerDMY
+                                id="asset-warranty-to"
+                                disabled={repair}
+                                required={(inventory && policy.configured) || form.warranty_months !== ''}
+                                value={form.warranty_to}
+                                min={form.warranty_from || undefined}
+                                onChange={(value) => set('warranty_to', value)}
+                            />,
+                            false,
+                            (inventory && policy.configured) || form.warranty_months !== '',
+                        )}
+                </div>
+                {policy.warranty && (
+                    <p className="asset-inventory-hint">
+                        {$ui('12 months = 1 year. The dates define the exact warranty period.')}
+                    </p>
+                )}
+            </section>
+        </div>
+    );
+}

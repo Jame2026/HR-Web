@@ -1,3 +1,4 @@
+import { confirmAction } from '@/shared/components/ui/confirmation';
 import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useCallback } from "react";
 import { api } from "@/shared/lib/apiClient";
@@ -159,7 +160,7 @@ export function useAnnouncementMutations({
     async (a: Announcement, e?: React.MouseEvent) => {
       if (e) e.stopPropagation();
       if (!canManage) return;
-      if (!confirm(appUiText("Move announcement \"{{value0}}\" to the Recycle Bin? It can be restored later.", { value0: (a.title) }))) return;
+      if (!await confirmAction(appUiText("Move announcement \"{{value0}}\" to the Recycle Bin? It can be restored later.", { value0: (a.title) }))) return;
 
       try {
         await deleteAnnouncementRecord({

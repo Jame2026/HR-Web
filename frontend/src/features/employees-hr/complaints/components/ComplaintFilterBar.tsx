@@ -1,5 +1,8 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
-import { memo, useState } from "react";
+import { memo, useEffect, useRef, useState } from "react";
+import { AppIcon } from "@/shared/components/ui/app-icon";
+import { Button } from "@/shared/components/ui/button";
+import { FilterToolbar, filterSelectClassName } from "@/shared/components/ui/filter-toolbar";
 import { ComplaintDateFilter } from "./ComplaintDateFilter";
 import { COMPLAINT_STATUS_CONFIG, COMPLAINT_STATUS_ORDER } from "../constants";
 
@@ -32,79 +35,60 @@ export const ComplaintFilterBar = memo(function ComplaintFilterBar({
 }: ComplaintFilterBarProps) {
   const $ui = useAppUiText();
   const [showExport, setShowExport] = useState(false);
+  const exportRef = useRef<HTMLDivElement>(null);
+  const hasFilters = Boolean(searchQuery || filterStatus !== "all" || filterDateOption !== "all");
+
+  useEffect(() => {
+    if (!showExport) return;
+    const closeMenu = (event: MouseEvent) => {
+      if (exportRef.current && !exportRef.current.contains(event.target as Node)) setShowExport(false);
+    };
+    document.addEventListener("mousedown", closeMenu);
+    return () => document.removeEventListener("mousedown", closeMenu);
+  }, [showExport]);
+
+  const clearFilters = () => {
+    setSearchQuery("");
+    setFilterStatus("all");
+    setFilterDateOption("all");
+    setStartDate("");
+    setEndDate("");
+  };
 
   return (
-    <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-2.5 mb-3">
-      {/* Left: Search input with Blue Search button in logo primary color #253C7D */}
-      <div className="flex items-center w-full md:w-72">
-        <div className="relative flex-1">
-          <input
-            type="text"
-            placeholder={$ui("Search...")}
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-3 pr-2 py-1.5 text-xs bg-white border border-r-0 border-input rounded-l focus:outline-none focus:border-primary text-foreground"
-          />
+    <FilterToolbar
+      searchValue={searchQuery}
+      onSearchChange={setSearchQuery}
+      searchAriaLabel={$ui("Search...")}
+      searchPlaceholder={$ui("Search...")}
+      actions={onExportXLSX ? (
+        <div className="relative" ref={exportRef}>
+          <Button type="button" variant="outline" size="sm" onClick={() => setShowExport((open) => !open)} aria-haspopup="menu" aria-expanded={showExport} aria-controls="complaint-export-menu">
+            <AppIcon className="ri-download-2-line size-4" />
+            {$ui("Export")}
+            <i className={`ri-arrow-down-s-line text-xs transition-transform ${showExport ? "rotate-180" : ""}`} aria-hidden="true" />
+          </Button>
+          {showExport && (
+            <div id="complaint-export-menu" className="absolute right-0 top-full z-50 mt-2 w-40 rounded-md border border-border bg-popover p-1 shadow-lg">
+              <button
+                type="button"
+                onClick={() => { setShowExport(false); onExportXLSX(); }}
+                className="flex w-full items-center gap-2 rounded-sm px-3 py-2 text-left text-xs text-foreground hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
+              >
+                <i className="ri-file-excel-2-line text-sm text-emerald-600" aria-hidden="true" />
+                <span>{$ui("Excel (.xlsx)")}</span>
+              </button>
+            </div>
+          )}
         </div>
-        <button
-          type="button"
-          title={$ui("Search")}
-          className="px-3 py-1.5 bg-primary hover:bg-[#1E3066] text-primary-foreground border border-primary rounded-r flex items-center justify-center cursor-pointer transition-colors shadow-2xs"
-        >
-          <i className="ri-search-line text-xs" />
-        </button>
-      </div>
-
-      {/* Right: Pill Filters matching Exit, Warning & Employee filter bars */}
-      <div className="flex items-center gap-1.5 flex-wrap justify-end">
-        {/* Export Dropdown Pill */}
-        {(onExportXLSX) && (
-          <div className="relative">
-            <button
-              type="button"
-              onClick={() => setShowExport(!showExport)}
-              className="px-2.5 py-1 text-xs border border-input rounded-full bg-white text-foreground hover:bg-accent flex items-center gap-1 cursor-pointer transition-colors shadow-2xs"
-            >
-              <i className="ri-download-2-line text-xs" />
-              <span>{$ui("Export")}</span>
-              <i className="ri-arrow-down-s-line text-[10px] text-muted-foreground" />
-            </button>
-            {showExport && (
-              <div className="absolute right-0 top-7 w-36 bg-white border border-border rounded shadow-lg py-1 z-50 text-xs animate-in fade-in zoom-in-95 duration-100">
-                {onExportXLSX && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setShowExport(false);
-                      onExportXLSX();
-                    }}
-                    className="w-full text-left px-3 py-1.5 hover:bg-accent text-foreground flex items-center gap-2 cursor-pointer"
-                  >
-                    <i className="ri-file-excel-2-line text-emerald-600 text-sm" />
-                    <span>{$ui("Excel (.xlsx)")}</span>
-                  </button>
-                )}
-
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* Status Dropdown Pill */}
-        <select
-          value={filterStatus}
-          onChange={(e) => setFilterStatus(e.target.value)}
-          className="px-3 py-1 text-xs border border-input rounded-full bg-white text-foreground hover:bg-accent cursor-pointer focus:outline-none focus:border-primary shadow-2xs"
-        >
+      ) : null}
+      quickFilters={<>
+        <select aria-label={$ui("Status")} value={filterStatus} onChange={(event) => setFilterStatus(event.target.value)} className={filterSelectClassName}>
           <option value="all">{$ui("Status")}</option>
-          {COMPLAINT_STATUS_ORDER.map((s) => (
-            <option key={s} value={s}>
-              {COMPLAINT_STATUS_CONFIG[s]?.label || s}
-            </option>
+          {COMPLAINT_STATUS_ORDER.map((status) => (
+            <option key={status} value={status}>{COMPLAINT_STATUS_CONFIG[status]?.label || status}</option>
           ))}
         </select>
-
-        {/* Date Filter Pill */}
         <ComplaintDateFilter
           filterDateOption={filterDateOption}
           setFilterDateOption={setFilterDateOption}
@@ -113,16 +97,8 @@ export const ComplaintFilterBar = memo(function ComplaintFilterBar({
           endDate={endDate}
           setEndDate={setEndDate}
         />
-
-        {/* Filter Setting Icon Button */}
-        <button
-          type="button"
-          title={$ui("Filter Settings")}
-          className="w-7 h-7 rounded-full border border-input bg-white text-foreground hover:bg-accent flex items-center justify-center cursor-pointer shadow-2xs transition-colors"
-        >
-          <i className="ri-settings-3-line text-xs" />
-        </button>
-      </div>
-    </div>
+        {hasFilters && <Button type="button" variant="ghost" size="sm" onClick={clearFilters} className="text-muted-foreground">{$ui("Clear Filters")}</Button>}
+      </>}
+    />
   );
 });

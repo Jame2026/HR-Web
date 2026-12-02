@@ -1,3 +1,4 @@
+import { confirmAction } from '@/shared/components/ui/confirmation';
 import { uiText as appUiText } from "@/i18n/ui-text";
 import { syncCourseEnrollments, syncCourseRoom } from "./courseSync";
 import { useState, useCallback } from "react";
@@ -205,7 +206,7 @@ export function useCourseMutations({
   const deleteCourse = useCallback(
     async (course: Course) => {
       if (!canManage) return;
-      if (!confirm(appUiText("Delete \"{{value0}}\"? It will be moved to the Recycle Bin and can be restored later.", { value0: (course.title) }))) return;
+      if (!await confirmAction(appUiText("Delete \"{{value0}}\"? It will be moved to the Recycle Bin and can be restored later.", { value0: (course.title) }))) return;
 
       const { error } = await recordTable("training_courses")
         .update({ deleted_at: new Date().toISOString(), deleted_by: actorName })

@@ -2,6 +2,7 @@ import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React from "react";
 import type { Employee } from "../../types";
 import { getLeaveEmployeeName, getLeaveEmployeeInitials } from "../../utils/leaveDisplayUtils";
+import { formatEmployeeDesignation } from "@/shared/lib/employeeName";
 
 interface Props {
   selectedEmployee: Employee;
@@ -37,7 +38,7 @@ export function LeaveEmployeeDetailsCard({
   const empCode = selectedEmployee.employee_code || selectedEmployee.biometric_user_id || selectedEmployee.employee_id || "0";
   const department = selectedEmployee.department || "—";
   const site = selectedEmployee.site || selectedEmployee.branches?.name || selectedEmployee.branches?.location || "—";
-  const position = selectedEmployee.position || selectedEmployee.role || "—";
+  const position = formatEmployeeDesignation(selectedEmployee, "—");
   const businessUnit = selectedEmployee.bu_full_name || selectedEmployee.branches?.name || selectedEmployee.code_bu || "—";
   const joiningDate = formatDMY(selectedEmployee.join_date || selectedEmployee.start_date);
   const division = selectedEmployee.division || "—";
@@ -46,21 +47,21 @@ export function LeaveEmployeeDetailsCard({
   const employeeType = (selectedEmployee.employment_type || "FULL-TIME").toUpperCase();
 
   return (
-    <div className="border border-border rounded bg-white p-4 sm:p-6 shadow-2xs">
+    <section aria-label={$ui("EMPLOYEE INFO")} className="rounded-lg border border-border bg-slate-50/60 p-4 dark:bg-muted/20 sm:p-5">
       <div className="flex flex-col sm:flex-row items-center sm:items-start gap-4 sm:gap-8">
-        <div className="flex flex-col items-center shrink-0">
-          <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-full overflow-hidden border border-border bg-muted flex items-center justify-center shadow-xs">
+        <div className="flex shrink-0 flex-col items-center gap-2 sm:w-64 sm:border-r sm:border-border sm:pr-4">
+          <div className="w-32 h-32 sm:w-40 sm:h-40 rounded-full overflow-hidden border border-border bg-muted flex items-center justify-center shadow-xs">
             {selectedEmployee.avatar_url ? (
               <img src={selectedEmployee.avatar_url} alt={empName} className="w-full h-full object-cover object-top" />
             ) : (
-              <span className="text-xl sm:text-2xl font-bold text-foreground">{empInitials}</span>
+              <span className="text-3xl sm:text-4xl font-bold text-foreground">{empInitials}</span>
             )}
           </div>
           <span className="mt-2.5 px-3 py-0.5 rounded bg-[#10b981] text-white text-[10px] font-bold tracking-wide shadow-2xs">{$ui("Employed")}</span>
         </div>
 
         <div className="flex-1 min-w-0 w-full text-left">
-          <h4 className="text-sm sm:text-base font-bold text-foreground mb-3">
+          <h4 className="mb-3 text-base font-bold text-foreground">
             {empName}
           </h4>
 
@@ -68,7 +69,7 @@ export function LeaveEmployeeDetailsCard({
             {/* Column 1: Code, Position, Division */}
             <div className="space-y-3">
               <div>
-                <div className="font-semibold text-foreground">{empCode}</div>
+                <div className="text-sm font-semibold text-foreground">{empCode}</div>
                 <div className="text-[11px] text-muted-foreground font-normal">{$ui("Employee Code")}</div>
               </div>
               <div>
@@ -119,6 +120,6 @@ export function LeaveEmployeeDetailsCard({
           </div>
         </div>
       </div>
-    </div>
+    </section>
   );
 }

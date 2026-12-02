@@ -51,9 +51,15 @@ export function branchRecordRouter(config: BranchRecordConfig): Router {
 
   async function assertWrite(req: Request, branchId: string | null, keys: string[]) {
     if (!(await allowed(req, config.module, branchId))) throw new ForbiddenError(`Access to ${config.module} is not permitted for this branch`);
-    for (const key of keys) {
+    const restrictedFields = keys.flatMap((key) => {
       const module = config.fieldModules?.[key];
-      if (module && !(await allowed(req, module, branchId))) throw new ForbiddenError(`${module} access is required to change ${key}`);
+      return module ? [{ key, module }] : [];
+    });
+    const permissions = await Promise.all(restrictedFields.map(({ module }) => allowed(req, module, branchId)));
+    const deniedIndex = permissions.findIndex((permitted) => !permitted);
+    if (deniedIndex !== -1) {
+      const { key, module } = restrictedFields[deniedIndex];
+      throw new ForbiddenError(`${module} access is required to change ${key}`);
     }
   }
   async function parentBranch(value: unknown) {

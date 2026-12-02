@@ -203,7 +203,11 @@ export function initAssistiveTouchChat(): () => void {
 
     for (const sel of selectors) {
       const el = document.querySelector(sel);
-      if (el instanceof HTMLElement && !el.closest("#root")) {
+      if (
+        el instanceof HTMLElement &&
+        !el.closest("#root") &&
+        !el.closest("[data-radix-popper-content-wrapper]")
+      ) {
         const rect = el.getBoundingClientRect();
         if (rect.width > 28 && rect.width < 140 && rect.height > 28 && rect.height < 140) {
           return el;

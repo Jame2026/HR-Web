@@ -126,6 +126,8 @@ export class EmployeeService {
       where,
       orderBy: [{ first_name: 'asc' }, { last_name: 'asc' }],
       ...(search?.trim() ? { take: 40 } : {}),
+      // No change-status data: the directory shows the employee record only, so movements are
+      // never loaded here.
       include: {
         branches: { select: { id: true, name: true } },
         work_locations: { select: { id: true, name: true } },

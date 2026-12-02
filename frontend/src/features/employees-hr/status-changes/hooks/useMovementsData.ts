@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { fetchAllMovements } from "../services/movementService";
 import type { EmployeeMovement } from "../types";
 import { asResult, listBranches } from "@/shared/api/recordLookups";
@@ -17,9 +17,10 @@ export function useMovementsData() {
   const [contractTypes, setContractTypes] = useState<string[]>([]);
   const [jobStatuses, setJobStatuses] = useState<string[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
+  const hasLoaded = useRef(false);
 
   const loadData = useCallback(async () => {
-    setLoading(true);
+    if (!hasLoaded.current) setLoading(true);
     try {
       const [movementsData, { data: empData, error: empErr }] = await Promise.all([
         fetchAllMovements(),
@@ -45,33 +46,10 @@ export function useMovementsData() {
       });
 
       setMovements(enrichedMovements);
-
-      const { data: branchData } = await asResult(listBranches());
-      if (branchData) setBranches(branchData);
-
-      const { data: locData } = await asResult(api.get<any[]>("/reference/work-locations"));
-      if (locData) setWorkLocations(locData as any);
-
-      const loadLookup = async (path: string, setter: (vals: string[]) => void, fallback: string[] = []) => {
-        const { data, error } = await asResult(api.get<Array<{ name?: string | null }>>(`/reference/${path}`));
-        if (!error && data) {
-          const vals = Array.from(new Set(data.map((d) => d.name).filter(Boolean))) as string[];
-          vals.sort((a, b) => a.localeCompare(b));
-          setter(vals.length > 0 ? vals : fallback);
-        } else if (fallback.length > 0) {
-          setter(fallback);
-        }
-      };
-
-      loadLookup("departments", setDepartments);
-      loadLookup("divisions", setDivisions);
-      loadLookup("positions", setPositions);
-      loadLookup("employee-levels", setEmployeeLevels, ["Intern", "Junior", "Mid-level", "Senior", "Lead", "Manager", "Director", "Executive"]);
-      loadLookup("contract-types", setContractTypes);
-      loadLookup("job-statuses", setJobStatuses);
     } catch (err) {
       console.error("Error loading movements page data:", err);
     } finally {
+      hasLoaded.current = true;
       setLoading(false);
     }
   }, []);
@@ -83,6 +61,29 @@ export function useMovementsData() {
     window.addEventListener("employee-movement-created", handleCreated);
     return () => window.removeEventListener("employee-movement-created", handleCreated);
   }, [loadData]);
+
+  useEffect(() => {
+    const loadLookup = async (path: string, setter: (vals: string[]) => void, fallback: string[] = []) => {
+      const { data, error } = await asResult(api.get<Array<{ name?: string | null }>>(`/reference/${path}`));
+      if (!error && data) {
+        const vals = Array.from(new Set(data.map((d) => d.name).filter(Boolean))) as string[];
+        vals.sort((a, b) => a.localeCompare(b));
+        setter(vals.length > 0 ? vals : fallback);
+      } else if (fallback.length > 0) {
+        setter(fallback);
+      }
+    };
+
+    listBranches().then(setBranches).catch(() => {});
+    api.get<{ id: string; name: string; branch_id: string }[]>("/reference/work-locations")
+      .then(setWorkLocations).catch(() => {});
+    loadLookup("departments", setDepartments);
+    loadLookup("divisions", setDivisions);
+    loadLookup("positions", setPositions);
+    loadLookup("employee-levels", setEmployeeLevels, ["Intern", "Junior", "Mid-level", "Senior", "Lead", "Manager", "Director", "Executive"]);
+    loadLookup("contract-types", setContractTypes);
+    loadLookup("job-statuses", setJobStatuses);
+  }, []);
 
   return {
     movements,

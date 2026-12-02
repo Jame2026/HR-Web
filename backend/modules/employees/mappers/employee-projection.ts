@@ -25,3 +25,12 @@ export function projectEmployee<T extends Record<string, unknown>>(row: T, full:
     .map(([key, value]) => [key, DATE_ONLY.has(key) && value instanceof Date ? value.toISOString().slice(0, 10) : value]);
   return Object.fromEntries(entries) as Partial<T>;
 }
+
+/**
+ * Directory rows never carry movement data: the employee list shows the employee record only,
+ * so a change status is not surfaced there at all.
+ */
+export function projectDirectoryEmployee<T extends Record<string, unknown> & { employee_movements?: unknown }>(row: T, full: boolean) {
+  const { employee_movements: _movements, ...employee } = row;
+  return projectEmployee(employee, full);
+}

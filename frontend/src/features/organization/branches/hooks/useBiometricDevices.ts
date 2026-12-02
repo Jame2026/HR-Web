@@ -1,3 +1,4 @@
+import { confirmAction } from '@/shared/components/ui/confirmation';
 import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useEffect, useCallback } from "react";
 import { api } from "@/shared/lib/apiClient";
@@ -75,7 +76,7 @@ export function useBiometricDevices(branchId: string) {
   };
 
   const handleDeleteDevice = async (dev: BiometricDevice) => {
-    if (!confirm(appUiText("Delete device \"{{value0}}\" ({{value1}})?", { value0: (dev.device_name), value1: (dev.device_serial) }))) return;
+    if (!await confirmAction(appUiText("Delete device \"{{value0}}\" ({{value1}})?", { value0: (dev.device_name), value1: (dev.device_serial) }))) return;
     try { await api.delete(`/terminal/devices/${encodeURIComponent(dev.id)}`); }
     catch (error) {
       toast(appUiText("Error"), error instanceof Error ? error.message : appUiText("Could not delete device"), "error");

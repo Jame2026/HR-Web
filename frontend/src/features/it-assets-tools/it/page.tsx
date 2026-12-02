@@ -1,10 +1,22 @@
+import { useAssetDetail } from "./hooks/useAssetDetail";
+import { AssetDetails } from "./components/assets/AssetDetails";
+import { AssetFormPage } from "./components/assets/AssetFormPage";
+import type { AssetNavigationAction } from "./assetNavigationItems";
 import { uiText as appUiText } from "@/i18n/ui-text";
-import { useState } from "react";
+import { useBranchScope } from "@/context/BranchContext";
+import { usePermissions } from "@/features/auth";
+import { AssetBusinessUnitSettings } from "./components/settings/AssetBusinessUnitSettings";
+import { useEffect, useMemo, useState } from "react";
+import { useLocation, useSearchParams } from "react-router-dom";
+import { useInventoryRequests } from "./hooks/useInventoryRequests";
+import { latestAssetLifecycleDates } from "./components/assignments/assignmentRecords";
+import { AssetWorkflowForm } from "./components/assignments/AssetWorkflowForm";
 import { ITHeader } from "./components/ITHeader";
 import { ITTabsBar } from "./components/ITTabsBar";
 import { AssetsFilterBar } from "./components/assets/AssetsFilterBar";
 import { AssetsTabContent } from "./components/assets/AssetsTabContent";
 import { AssetInventorySettings } from "./components/settings/AssetInventorySettings";
+import { AssetRequests } from "./components/assignments/AssetRequests";
 import { AssetAssignmentsTabContent } from "./components/assignments/AssetAssignmentsTabContent";
 import { AssetHistoryTabContent } from "./components/history/AssetHistoryTabContent";
 import { TicketsFilterBar } from "./components/tickets/TicketsFilterBar";
@@ -19,318 +31,535 @@ import { useITManagement } from "./hooks/useITManagement";
 import PageLoadingSkeleton from "@/components/PageLoadingSkeleton";
 import { exportAssetsToExcel, exportToJSON } from "./exportUtils";
 import { toast } from "@/components/Toast";
-import type { ITTabType } from "./types";
+import type { ITAsset, ITTabType } from "./types";
+import { DeleteAssetsDialog } from "./components/modals/DeleteAssetsDialog";
+import "./asset-ui.css";
+import { AssetNavigation } from "./components/navigation/AssetNavigation";
+import { AssetOverview } from "./components/assets/AssetOverview";
+import { selectedVisibleAssets } from "./inventoryFilters";
+import { ImportAssetsDialog } from "./components/modals/ImportAssetsDialog";
 
 export default function ITManagement() {
-  const it = useITManagement();
-  const [selectedAssetIds, setSelectedAssetIds] = useState<string[]>([]);
-  const [assetConditionFilter, setAssetConditionFilter] = useState("all");
-  const [dateRangeLabel, setDateRangeLabel] = useState("01/01/2026 - 31/12/2026");
-
-  const activeBranch = it.branches.find((b) => b.id === (it.targetBranch || it.userBranchId));
-  const activeBranchName = activeBranch?.name;
-
-  const [slideDirection, setSlideDirection] = useState<"next" | "prev">("next");
-
-  const IT_TAB_ORDER: ITTabType[] = [
-    "categories",
-    "assets",
-    "assignments",
-    "history",
-    "settings",
-    "tickets",
-    "stationery",
-    "security",
-  ];
-
-  const handleSelectTab = (newTab: ITTabType) => {
-    const currentIdx = IT_TAB_ORDER.indexOf(it.tab);
-    const targetIdx = IT_TAB_ORDER.indexOf(newTab);
-    setSlideDirection(targetIdx >= currentIdx ? "next" : "prev");
-    it.setTab(newTab);
-  };
-
-  const isAssetModuleTab =
-    it.tab === "assets" ||
-    it.tab === "categories" ||
-    it.tab === "assignments" ||
-    it.tab === "history" ||
-    it.tab === "settings";
-
-  // Selection handlers
-  const handleToggleSelectAsset = (id: string) => {
-    setSelectedAssetIds((prev) =>
-      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+    const it = useITManagement();
+    const inventoryDetail = useAssetDetail("asset");
+    const { pathname } = useLocation();
+    const usesAssetSidebar = pathname === "/assets" || pathname === "/assets/";
+    const branchScope = useBranchScope();
+    const { can, role, loading: permissionsLoading } = usePermissions();
+    const canCreateBusinessUnit = it.canManageSettings && !permissionsLoading && can("branches") &&
+        !!role && !role.branch_id;
+    const [params, setParams] = useSearchParams();
+    const assetAction = params.get("action");
+    const requestKind = it.tab === "assets" && (assetAction === "purchase" || assetAction === "repair") ? assetAction : null;
+    const registerList = it.tab === "assets" && !requestKind;
+    const lifecycleDates = useMemo(
+        () => registerList && it.assetViewMode === "table" ? latestAssetLifecycleDates(it.history) : undefined,
+        [registerList, it.assetViewMode, it.history],
     );
-  };
+    const assignmentList = assetAction === "assign" ? "Assigned" : assetAction === "return" ? "Returned" : undefined;
+    const [requestRevision, setRequestRevision] = useState(0);
+    const inventoryRequests = useInventoryRequests(it.targetBranch, it.canManage, requestRevision);
+    const requestChanged = async () => {
+        setRequestRevision((value) => value + 1);
+        await it.loadData();
+    };
+    const openRequest = (id: string) => {
+        setParams((current) => {
+            const next = new URLSearchParams(current);
+            next.set("tab", "requests");
+            next.delete("action");
+            next.set("detail", `request:${id}`);
+            return next;
+        });
+    };
+    const openRepairForm = (assetId?: string) => {
+        setParams((current) => {
+            const next = new URLSearchParams(current);
+            next.set("form", "repair");
+            next.delete("detail");
+            if (assetId) next.set("assetId", assetId);
+            else next.delete("assetId");
+            return next;
+        });
+    };
+    const closeRepairForm = () => {
+        setParams((current) => {
+            const next = new URLSearchParams(current);
+            next.delete("form");
+            next.delete("assetId");
+            return next;
+        }, { replace: true });
+    };
+    const [selectedAssetIds, setSelectedAssetIds] = useState<string[]>([]);
+    const [importOpen, setImportOpen] = useState(false);
+    const [deleteTarget, setDeleteTarget] = useState<{ assets: ITAsset[]; branchId: string | null | undefined } | null>(
+        null,
+    );
+    useEffect(() => {
+        setDeleteTarget(null);
+        setSelectedAssetIds([]);
+        setImportOpen(false);
+    }, [it.targetBranch]);
 
-  const handleToggleSelectAllAssets = () => {
-    if (selectedAssetIds.length === it.filteredAssets.length) {
-      setSelectedAssetIds([]);
-    } else {
-      setSelectedAssetIds(it.filteredAssets.map((a) => a.id));
+    const activeBranch = it.branches.find((b) => b.id === (it.targetBranch || it.userBranchId));
+    const activeBranchName = activeBranch?.name;
+
+    const [slideDirection, setSlideDirection] = useState<"next" | "prev">("next");
+
+    const IT_TAB_ORDER: ITTabType[] = [
+        "categories",
+        "assets",
+        "assignments",
+        "history",
+        "requests",
+        "settings",
+        "tickets",
+        "stationery",
+        "security",
+    ];
+
+    const handleSelectTab = (newTab: ITTabType, action?: AssetNavigationAction) => {
+        const currentIdx = IT_TAB_ORDER.indexOf(it.tab);
+        const targetIdx = IT_TAB_ORDER.indexOf(newTab);
+        setSlideDirection(targetIdx >= currentIdx ? "next" : "prev");
+        it.setTab(newTab, action);
+    };
+
+    const isAssetModuleTab =
+        it.tab === "assets" ||
+        it.tab === "categories" ||
+        it.tab === "assignments" ||
+        it.tab === "history" ||
+        it.tab === "requests" ||
+        it.tab === "settings";
+
+    // Selection handlers
+    const handleToggleSelectAsset = (id: string) => {
+        setSelectedAssetIds((prev) => (prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]));
+    };
+
+    const handleToggleSelectAllAssets = () => {
+        if (it.filteredAssets.length > 0 && it.filteredAssets.every((asset) => selectedAssetIds.includes(asset.id))) {
+            setSelectedAssetIds([]);
+        } else {
+            setSelectedAssetIds(it.filteredAssets.map((a) => a.id));
+        }
+    };
+
+    const handleSelectAllAssets = () => {
+        setSelectedAssetIds(it.filteredAssets.map((a) => a.id));
+    };
+
+    const handleClearAssetSelection = () => {
+        setSelectedAssetIds([]);
+    };
+
+    const handleBulkDeleteAssets = () => {
+        if (!it.canManage) return;
+        const assets = selectedVisibleAssets(it.filteredAssets, selectedAssetIds);
+        if (assets.length) setDeleteTarget({ assets, branchId: it.targetBranch });
+    };
+
+    const handleExportAssets = async (format: "excel" | "json") => {
+        const selected = selectedVisibleAssets(it.filteredAssets, selectedAssetIds);
+        const dataToExport = selected.length ? selected : it.filteredAssets;
+        try {
+            if (format === "excel") await exportAssetsToExcel(dataToExport);
+            else exportToJSON(dataToExport, "asset_inventory");
+            toast(appUiText("Export Started"), appUiText("Downloading assets..."), "info");
+        } catch (error) {
+            toast(
+                appUiText("Error"),
+                error instanceof Error ? error.message : appUiText("Failed to export assets"),
+                "error",
+            );
+        }
+    };
+
+    if (it.loading) {
+        return <PageLoadingSkeleton />;
     }
-  };
 
-  const handleSelectAllAssets = () => {
-    setSelectedAssetIds(it.filteredAssets.map((a) => a.id));
-  };
-
-  const handleClearAssetSelection = () => {
-    setSelectedAssetIds([]);
-  };
-
-  const handleBulkDeleteAssets = async () => {
-    if (selectedAssetIds.length === 0) return;
-    if (!window.confirm(appUiText("Are you sure you want to delete {{value0}} selected asset(s)?", { value0: (selectedAssetIds.length) }))) return;
-
-    for (const id of selectedAssetIds) {
-      const asset = it.assets.find((a) => a.id === id);
-      if (asset) {
-        await it.handleDeleteAsset(asset);
-      }
+    if (it.isPartnerBranchBlocked) {
+        return (
+            <div className="p-4 sm:p-6 lg:p-8 max-w-[1600px] mx-auto space-y-6">
+                <ITHeader canManage={false} onOpenAssetModal={() => {}} />
+                <PartnerBranchPrivacyShield
+                    moduleName="IT Assets &amp; Helpdesk"
+                    userBranchName={activeBranchName}
+                    hasNoBranch={!it.userBranchId}
+                />
+            </div>
+        );
     }
-    setSelectedAssetIds([]);
-    toast(appUiText("Bulk Delete Completed"), appUiText("Successfully removed selected assets."), "success");
-  };
 
-  const handleExportAssets = (format: "excel" | "json") => {
-    const dataToExport =
-      selectedAssetIds.length > 0
-        ? it.assets.filter((a) => selectedAssetIds.includes(a.id))
-        : it.filteredAssets;
+    const assetNavigation = (
+        <div className={usesAssetSidebar ? "md:hidden" : undefined}>
+            <AssetNavigation currentTab={it.tab} currentAction={assetAction} canManage={it.canManage} onSelectTab={handleSelectTab} />
+        </div>
+    );
 
-    if (format === "excel") {
-      exportAssetsToExcel(dataToExport);
-      toast(appUiText("Export Started"), appUiText("Downloading assets Excel spreadsheet..."), "info");
-    } else {
-      exportToJSON(dataToExport, "asset_inventory");
-      toast(appUiText("Export Started"), appUiText("Downloading assets JSON file..."), "info");
+    if ((it.tab === "settings" || it.tab === "categories") && !it.canManageSettings) {
+        return (
+            <div data-asset-ui="" className="space-y-4 p-4 sm:p-5 lg:p-6">
+                {assetNavigation}
+                <div role="alert" className="rounded-lg border border-border bg-white p-6 space-y-2">
+                    <h2 className="text-base font-semibold text-foreground">{appUiText("Access Denied")}</h2>
+                    <p className="text-sm text-muted-foreground">
+                        {appUiText("Please contact your HR Administrator or System Administrator to grant access.")}
+                    </p>
+                </div>
+            </div>
+        );
     }
-  };
 
-  if (it.loading) {
-    return <PageLoadingSkeleton />;
-  }
+    if (isAssetModuleTab && ((!it.targetBranch && !(it.tab === "settings" && canCreateBusinessUnit)) || it.loadError))
+        return (
+            <div data-asset-ui="" className="space-y-4 p-4 sm:p-5 lg:p-6">
+                {assetNavigation}
+                {!it.targetBranch && canCreateBusinessUnit && it.tab === "assets" && (
+                    <button type="button" className="asset-directory-create border border-input bg-card" onClick={() => handleSelectTab("settings")}>
+                        {appUiText("Setting")}
+                    </button>
+                )}
+                <div className="rounded-lg border border-border bg-white p-6">
+                    {it.loadError ? (
+                        <div role="alert">
+                            <p className="text-sm text-destructive">{it.loadError}</p>
+                            <button
+                                type="button"
+                                onClick={() => void it.loadData()}
+                                className="mt-3 rounded border border-input px-3 py-2 text-sm text-primary"
+                            >
+                                {appUiText("Retry")}
+                            </button>
+                        </div>
+                    ) : (
+                        <p className="text-sm text-muted-foreground">
+                            {appUiText("Select a business unit to view its assets and categories.")}
+                        </p>
+                    )}
+                </div>
+            </div>
+        );
 
-  if (it.isPartnerBranchBlocked) {
+    if (it.canManage && it.assetModal) {
+        return (
+            <div data-asset-ui="" data-asset-editor="" className="min-h-full w-full bg-background">
+                <AssetFormPage
+                    key={it.editingAsset?.id ?? "create-asset"}
+                    categories={it.categories}
+                    onClose={() => it.setAssetModal(false)}
+                    editingAsset={it.editingAsset}
+                    assetForm={it.assetForm}
+                    setAssetForm={it.setAssetForm}
+                    saving={it.savingAsset}
+                    branches={it.branches}
+                    activeBranchId={it.targetBranch || it.userBranchId || activeBranch?.id || null}
+                    activeBranchName={activeBranchName || null}
+                    onSubmit={it.editingAsset ? it.handleSaveAssetEdit : it.handleCreateAsset}
+                />
+            </div>
+        );
+    }
+
+    if (it.canManage && it.targetBranch && (registerList || requestKind === "repair" || it.tab === "requests") && params.get("form") === "repair") {
+        const assetId = params.get("assetId") || undefined;
+        return (
+            <AssetWorkflowForm
+                key={`${it.targetBranch}-repair-${assetId || ""}`}
+                branchId={it.targetBranch}
+                assets={it.assets}
+                branches={it.branches}
+                accessScope={it.accessScope}
+                kind="repair"
+                assetId={assetId}
+                onClose={closeRepairForm}
+                onSaved={requestChanged}
+            />
+        );
+    }
+
+    const detailAsset = it.assets.find((asset) => asset.id === inventoryDetail.id);
+    const isInventoryView = registerList;
+    if (isInventoryView && it.canManage && detailAsset) {
+        return (
+            <div data-asset-ui="" className="flex w-full flex-col gap-2 px-4 pb-4 pt-2 sm:px-5 sm:pb-5 lg:px-6 lg:pb-6">
+                {assetNavigation}
+                <div key={detailAsset.id} className="asset-page-enter">
+                    <AssetDetails asset={detailAsset} onClose={inventoryDetail.close} />
+                </div>
+            </div>
+        );
+    }
+
     return (
-      <div className="p-4 sm:p-6 lg:p-8 max-w-[1600px] mx-auto space-y-6">
-        <ITHeader
-          canManage={false}
-          onOpenAssetModal={() => {}}
-        />
-        <PartnerBranchPrivacyShield
-          moduleName="IT Assets &amp; Helpdesk"
-          userBranchName={activeBranchName}
-          hasNoBranch={!it.userBranchId}
-        />
-      </div>
+        <div
+            data-asset-ui={isAssetModuleTab ? "" : undefined}
+            className={`p-4 sm:p-5 lg:p-6 space-y-4 ${isAssetModuleTab ? "w-full" : "max-w-[1440px] mx-auto"}${isInventoryView ? " asset-page-enter" : ""}`}
+        >
+            {isAssetModuleTab && assetNavigation}
+            {!isAssetModuleTab && (
+                <ITHeader
+                    canManage={it.canManage}
+                    onOpenAssetModal={() => {
+                        it.openCreateAsset();
+                    }}
+                    onOpenSettings={it.canManageSettings ? () => handleSelectTab("settings") : undefined}
+                    tab={it.tab}
+                />
+            )}
+
+            {registerList && (
+                <ITHeader
+                    canManage={it.canManage}
+                    registerList
+                    onOpenAssetModal={() => {
+                        it.openCreateAsset();
+                    }}
+                    onOpenSettings={it.canManageSettings ? () => handleSelectTab("settings") : undefined}
+                    tab={it.tab}
+                />
+            )}
+
+            {!isAssetModuleTab && (
+                <ITTabsBar
+                    activeTab={it.tab}
+                    setActiveTab={handleSelectTab}
+                    assetsCount={it.assets.length}
+                    openTicketsCount={it.openTickets}
+                    stationeryItemsCount={it.stationery.items.length}
+                    pendingRequestsCount={it.stationery.pendingRequestsCount}
+                />
+            )}
+
+            {registerList && (
+                <AssetOverview
+                    assets={it.assets}
+                    requests={it.canManage ? inventoryRequests.rows : undefined}
+                    requestsLoading={inventoryRequests.loading}
+                    requestsError={inventoryRequests.error}
+                />
+            )}
+
+            {/* Slide Presentation Transition Container */}
+            <div
+                key={it.tab}
+                className={`w-full ${isInventoryView ? "" : slideDirection === "next" ? "animate-cover-next" : "animate-cover-prev"}`}
+            >
+                {it.canManageSettings && (it.tab === "settings" || it.tab === "categories") && (
+                    <AssetInventorySettings
+                        key={it.targetBranch}
+                        branchId={it.targetBranch}
+                        onBack={() => handleSelectTab("assets")}
+                        businessUnitSettings={canCreateBusinessUnit ? (
+                            <AssetBusinessUnitSettings
+                                branches={it.branches}
+                                onCreated={(id) => {
+                                    void branchScope.refreshBranches();
+                                    if (branchScope.isSuperAdmin || branchScope.isHrDivision) branchScope.setSelectedBranchId(id);
+                                    else void it.loadData();
+                                }}
+                            />
+                        ) : undefined}
+                        canManage={it.canManageSettings}
+                        initialSection={
+                            params.get("detail")?.startsWith("category-type:") ? "types" :
+                            it.tab === "categories" || params.get("detail")?.startsWith("category:") ? "category" : undefined
+                        }
+                        renderCategorySettings={(section) => (
+                            <AssetCategoriesTabContent
+                                branchId={it.targetBranch}
+                                section={section}
+                                categories={it.categories}
+                                onSaveCategories={it.saveCategories}
+                                assets={it.assets}
+                                canManage={it.canManageSettings}
+                                onSelectCategory={(categoryName) => {
+                                    it.setAssetSearch(categoryName);
+                                    handleSelectTab("assets");
+                                }}
+                                onOpenAssetModalForCategory={it.openCreateAsset}
+                            />
+                        )}
+                    />
+                )}
+
+                {registerList && (
+                    <section className="asset-directory" aria-labelledby="asset-inventory-list">
+                        <h2 id="asset-inventory-list" className="asset-directory-title">
+                            {appUiText("Registered Assets")}
+                        </h2>
+                        <div className="asset-directory-toolbar">
+                            <AssetsFilterBar
+                                canManage={it.canManage}
+                                assets={it.assets}
+                                assetSearch={it.assetSearch}
+                                setAssetSearch={it.setAssetSearch}
+                                assetTypeFilter={it.assetTypeFilter}
+                                setAssetTypeFilter={it.setAssetTypeFilter}
+                                assetStatusFilter={it.assetStatusFilter}
+                                setAssetStatusFilter={it.setAssetStatusFilter}
+                                assetConditionFilter={it.assetConditionFilter}
+                                setAssetConditionFilter={it.setAssetConditionFilter}
+                                assetBranchFilter={it.assetBranchFilter}
+                                setAssetBranchFilter={it.setAssetBranchFilter}
+                                dateRangeLabel={it.dateRangeLabel}
+                                setDateRangeLabel={it.setDateRangeLabel}
+                                assetViewMode={it.assetViewMode}
+                                setAssetViewMode={it.setAssetViewMode}
+                                branches={it.branches}
+                                selectedAssetIds={selectedVisibleAssets(it.filteredAssets, selectedAssetIds).map(
+                                    (asset) => asset.id,
+                                )}
+                                onSelectAll={handleSelectAllAssets}
+                                onClearSelection={handleClearAssetSelection}
+                                onBulkDelete={handleBulkDeleteAssets}
+                                onExport={handleExportAssets}
+                                onImport={() => {
+                                    if (it.canManage && it.targetBranch) setImportOpen(true);
+                                }}
+                            />
+                        </div>
+                        {inventoryRequests.error && (
+                            <p role="alert" className="px-5 py-3 text-sm text-destructive">
+                                {appUiText("Failed to load asset request statuses.")} {inventoryRequests.error}
+                                <button
+                                    type="button"
+                                    className="ml-2 underline"
+                                    onClick={() => setRequestRevision((value) => value + 1)}
+                                >
+                                    {appUiText("Retry")}
+                                </button>
+                            </p>
+                        )}
+                        <AssetsTabContent
+                            lifecycleDates={lifecycleDates}
+                            requests={inventoryRequests.rows}
+                            onOpenRequest={openRequest}
+                            assets={it.filteredAssets}
+                            viewMode={it.assetViewMode}
+                            canManage={it.canManage}
+                            onOpenAssetModal={() => {
+                                it.openCreateAsset();
+                            }}
+                            onViewAsset={inventoryDetail.open}
+                            onEditAsset={it.openEditAsset}
+                            onRequestRepair={(asset) => openRepairForm(asset.id)}
+                            onDeleteAsset={(asset) => {
+                                if (it.canManage) setDeleteTarget({ assets: [asset], branchId: it.targetBranch });
+                            }}
+                            selectedAssetIds={selectedVisibleAssets(it.filteredAssets, selectedAssetIds).map(
+                                (asset) => asset.id,
+                            )}
+                            onToggleSelect={handleToggleSelectAsset}
+                            onToggleSelectAll={handleToggleSelectAllAssets}
+                        />
+                    </section>
+                )}
+
+                {(it.tab === "requests" || requestKind) && (
+                    <AssetRequests
+                        key={`${it.targetBranch}:${requestKind ?? "all"}`}
+                        kind={requestKind ?? undefined}
+                        branchId={it.targetBranch}
+                        management
+                        assets={it.assets}
+                        branches={it.branches}
+                        accessScope={it.accessScope}
+                        onChanged={requestChanged}
+                        onRequestRepair={openRepairForm}
+                        showCreateActions={!!requestKind && it.canManage}
+                    />
+                )}
+
+                {it.tab === "assignments" && (
+                    <AssetAssignmentsTabContent
+                        key={`${it.targetBranch}:${assignmentList ?? "all"}`}
+                        employees={it.employees}
+                        onCreateAsset={() => it.openCreateAsset()}
+                        onSaveBatch={it.handleAssetBatch}
+                        assets={it.assets}
+                        history={it.history}
+                        canManage={it.canManage}
+                        listTab={assignmentList}
+                        onChangeRecord={it.handleChangeAssetRecord}
+                    />
+                )}
+
+                {it.tab === "history" && (
+                    <AssetHistoryTabContent
+                        key={it.targetBranch}
+                        history={it.history}
+                        assets={it.assets}
+                        categories={it.categories}
+                    />
+                )}
+
+                {it.tab === "tickets" && (
+                    <>
+                        <TicketsFilterBar
+                            ticketSearch={it.ticketSearch}
+                            setTicketSearch={it.setTicketSearch}
+                            ticketStatusFilter={it.ticketStatusFilter}
+                            setTicketStatusFilter={it.setTicketStatusFilter}
+                            ticketPriorityFilter={it.ticketPriorityFilter}
+                            setTicketPriorityFilter={it.setTicketPriorityFilter}
+                            ticketCategoryFilter={it.ticketCategoryFilter}
+                            setTicketCategoryFilter={it.setTicketCategoryFilter}
+                        />
+                        <TicketsTabContent
+                            tickets={it.filteredTickets}
+                            onSelectTicket={it.setSelectedTicket}
+                            onUpdateStatus={it.updateTicketStatus}
+                            onDeleteTicket={it.handleDeleteTicket}
+                            onOpenTicketModal={() => it.setTicketModal(true)}
+                        />
+                    </>
+                )}
+
+                {it.tab === "stationery" && (
+                    <StationeryTabContent stationery={it.stationery} canManage={it.canManage} />
+                )}
+
+                {it.tab === "security" && <SecurityTabContent />}
+            </div>
+
+            <TicketDetailDrawer
+                selectedTicket={it.selectedTicket}
+                onClose={() => it.setSelectedTicket(null)}
+                onUpdateStatus={it.updateTicketStatus}
+                onDeleteTicket={it.handleDeleteTicket}
+            />
+
+            <ITModalsContainer
+                ticketModal={it.ticketModal}
+                setTicketModal={it.setTicketModal}
+                ticketForm={it.ticketForm}
+                setTicketForm={it.setTicketForm}
+                savingTicket={it.savingTicket}
+                handleCreateTicket={it.handleCreateTicket}
+            />
+            {it.canManage && importOpen && it.targetBranch && (
+                <ImportAssetsDialog
+                    key={it.targetBranch}
+                    branchId={it.targetBranch}
+                    branchName={activeBranchName || ""}
+                    assets={it.assets}
+                    categories={it.categories}
+                    onClose={() => setImportOpen(false)}
+                    onImported={it.loadData}
+                />
+            )}
+            {it.canManage && deleteTarget && deleteTarget.branchId === it.targetBranch && (
+                <DeleteAssetsDialog
+                    key={deleteTarget.branchId}
+                    assets={deleteTarget.assets}
+                    onDelete={it.handleDeleteAsset}
+                    onDeleted={(ids) => setSelectedAssetIds((current) => current.filter((id) => !ids.includes(id)))}
+                    onClose={() => setDeleteTarget(null)}
+                />
+            )}
+        </div>
     );
-  }
-
-  return (
-    <div className="p-4 sm:p-6 lg:p-8 max-w-[1600px] mx-auto space-y-4">
-      {!isAssetModuleTab && (
-        <ITHeader
-          canManage={it.canManage}
-          onOpenAssetModal={() => {
-            it.setEditingAsset(null);
-            it.setAssetModal(true);
-          }}
-          onOpenSettings={() => handleSelectTab("settings")}
-          tab={it.tab}
-        />
-      )}
-
-      {it.tab === "assets" && (
-        <ITHeader
-          canManage={it.canManage}
-          onOpenAssetModal={() => {
-            it.setEditingAsset(null);
-            it.setAssetModal(true);
-          }}
-          onOpenSettings={() => handleSelectTab("settings")}
-          tab={it.tab}
-        />
-      )}
-
-      {!isAssetModuleTab && (
-        <ITTabsBar
-          activeTab={it.tab}
-          setActiveTab={handleSelectTab}
-          assetsCount={it.assets.length}
-          openTicketsCount={it.openTickets}
-          stationeryItemsCount={it.stationery.items.length}
-          pendingRequestsCount={it.stationery.pendingRequestsCount}
-        />
-      )}
-
-      {/* Slide Presentation Transition Container */}
-      <div
-        key={it.tab}
-        className={`w-full ${
-          slideDirection === "next" ? "animate-cover-next" : "animate-cover-prev"
-        }`}
-      >
-        {it.tab === "settings" && (
-          <AssetInventorySettings
-            onBack={() => handleSelectTab("assets")}
-            canManage={it.canManage}
-          />
-        )}
-
-        {it.tab === "assets" && (
-          <>
-            <AssetsFilterBar
-              assetSearch={it.assetSearch}
-              setAssetSearch={it.setAssetSearch}
-              assetTypeFilter={it.assetTypeFilter}
-              setAssetTypeFilter={it.setAssetTypeFilter}
-              assetStatusFilter={it.assetStatusFilter}
-              setAssetStatusFilter={it.setAssetStatusFilter}
-              assetConditionFilter={assetConditionFilter}
-              setAssetConditionFilter={setAssetConditionFilter}
-              assetBranchFilter={it.assetBranchFilter}
-              setAssetBranchFilter={it.setAssetBranchFilter}
-              dateRangeLabel={dateRangeLabel}
-              setDateRangeLabel={setDateRangeLabel}
-              assetViewMode={it.assetViewMode}
-              setAssetViewMode={it.setAssetViewMode}
-              branches={it.branches}
-              selectedAssetIds={selectedAssetIds}
-              onSelectAll={handleSelectAllAssets}
-              onClearSelection={handleClearAssetSelection}
-              onBulkDelete={handleBulkDeleteAssets}
-              onExport={handleExportAssets}
-              onImport={() => {
-                it.setEditingAsset(null);
-                it.setAssetModal(true);
-              }}
-              onSelectTab={handleSelectTab}
-            />
-            <AssetsTabContent
-              assets={it.filteredAssets.filter((a) =>
-                assetConditionFilter === "all" ? true : a.condition === assetConditionFilter
-              )}
-              assetTypeStats={it.assetTypeStats}
-              totalAssetsCount={it.assets.length}
-              viewMode={it.assetViewMode}
-              canManage={it.canManage}
-              onOpenAssetModal={() => {
-                it.setEditingAsset(null);
-                it.setAssetModal(true);
-              }}
-              onEditAsset={it.openEditAsset}
-              onDeleteAsset={it.handleDeleteAsset}
-              selectedAssetIds={selectedAssetIds}
-              onToggleSelect={handleToggleSelectAsset}
-              onToggleSelectAll={handleToggleSelectAllAssets}
-            />
-          </>
-        )}
-
-        {it.tab === "categories" && (
-          <AssetCategoriesTabContent
-            assets={it.assets}
-            canManage={it.canManage}
-            onSelectTab={handleSelectTab}
-            onSelectCategory={(categoryName) => {
-              it.setAssetSearch(categoryName.split(":")[0] || categoryName);
-              handleSelectTab("assets");
-            }}
-            onOpenAssetModalForCategory={(categoryName) => {
-              it.setEditingAsset(null);
-              it.setAssetForm((prev) => ({
-                ...prev,
-                category: categoryName,
-                type: categoryName.includes("Laptop") ? "Laptop" :
-                  categoryName.includes("Desktop") ? "Display" :
-                  categoryName.includes("Phone") || categoryName.includes("Contact") ? "Mobile" : "Other",
-              }));
-              it.setAssetModal(true);
-            }}
-          />
-        )}
-
-        {it.tab === "assignments" && (
-          <AssetAssignmentsTabContent
-            assets={it.assets}
-            canManage={it.canManage}
-            onSelectTab={handleSelectTab}
-            onUpdateAsset={(updated) => {
-              it.setEditingAsset(updated);
-            }}
-          />
-        )}
-
-        {it.tab === "history" && (
-          <AssetHistoryTabContent
-            assets={it.assets}
-            onSelectTab={handleSelectTab}
-          />
-        )}
-
-        {it.tab === "tickets" && (
-          <>
-            <TicketsFilterBar
-              ticketSearch={it.ticketSearch}
-              setTicketSearch={it.setTicketSearch}
-              ticketStatusFilter={it.ticketStatusFilter}
-              setTicketStatusFilter={it.setTicketStatusFilter}
-              ticketPriorityFilter={it.ticketPriorityFilter}
-              setTicketPriorityFilter={it.setTicketPriorityFilter}
-              ticketCategoryFilter={it.ticketCategoryFilter}
-              setTicketCategoryFilter={it.setTicketCategoryFilter}
-            />
-            <TicketsTabContent
-              tickets={it.filteredTickets}
-              onSelectTicket={it.setSelectedTicket}
-              onUpdateStatus={it.updateTicketStatus}
-              onDeleteTicket={it.handleDeleteTicket}
-              onOpenTicketModal={() => it.setTicketModal(true)}
-            />
-          </>
-        )}
-
-        {it.tab === "stationery" && (
-          <StationeryTabContent
-            stationery={it.stationery}
-            canManage={it.canManage}
-          />
-        )}
-
-        {it.tab === "security" && <SecurityTabContent />}
-      </div>
-
-      <TicketDetailDrawer
-        selectedTicket={it.selectedTicket}
-        onClose={() => it.setSelectedTicket(null)}
-        onUpdateStatus={it.updateTicketStatus}
-        onDeleteTicket={it.handleDeleteTicket}
-      />
-
-      <ITModalsContainer
-        assetModal={it.assetModal}
-        setAssetModal={it.setAssetModal}
-        editingAsset={it.editingAsset}
-        setEditingAsset={it.setEditingAsset}
-        assetForm={it.assetForm}
-        setAssetForm={it.setAssetForm}
-        savingAsset={it.savingAsset}
-        employees={it.employees}
-        branches={it.branches}
-        activeBranchId={it.targetBranch || it.userBranchId || activeBranch?.id || null}
-        activeBranchName={activeBranchName || null}
-        handleSaveAssetEdit={it.handleSaveAssetEdit}
-        handleCreateAsset={it.handleCreateAsset}
-        ticketModal={it.ticketModal}
-        setTicketModal={it.setTicketModal}
-        ticketForm={it.ticketForm}
-        setTicketForm={it.setTicketForm}
-        savingTicket={it.savingTicket}
-        handleCreateTicket={it.handleCreateTicket}
-      />
-    </div>
-  );
 }
