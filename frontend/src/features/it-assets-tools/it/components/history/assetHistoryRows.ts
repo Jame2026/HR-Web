@@ -1,4 +1,4 @@
-import type { AssetHistoryEvent, ITAsset } from "../../types";
+import type { AssetHistoryEvent, Employee, ITAsset } from "../../types";
 import type { AssetCategoryCardConfig } from "../../constants";
 
 export type HistorySearchField = "name" | "category" | "tag" | "serialNumber";
@@ -38,14 +38,24 @@ export interface AssetHistoryRow {
     actor: string;
     employee: string;
     description: string;
+    assetId: string;
+    employeeCode: string;
+    department: string;
+    position: string;
+    assignedDate: string;
+    assignFor: string;
+    toDate: string;
+    toDateNever: boolean;
 }
 
 export function buildAssetHistoryRows(
     history: AssetHistoryEvent[],
     assets: ITAsset[],
     categories: AssetCategoryCardConfig[],
+    employees: Employee[] = [],
 ): AssetHistoryRow[] {
     const events = new Map(history.map((event) => [event.id, event]));
+    const employeeMap = new Map(employees.map((employee) => [employee.id, employee]));
     const assetMap = new Map(assets.map((asset) => [asset.id, asset]));
     return history.map((event) => {
         const source = event.metadata?.record_id ? events.get(event.metadata.record_id) : undefined;
@@ -92,8 +102,19 @@ export function buildAssetHistoryRows(
             remark:
                 event.action === "Record Deleted" ? event.description || "" : field("remark", event.description || ""),
             actor: event.actor_name || "",
-            employee: field("employee_name"),
+            // Saved name, unless the employee now has an explicit display name (as the Leave form shows).
+            employee:
+                employeeMap.get(field("employee_id"))?.display_name?.replace(/\s+/g, " ").trim() ||
+                field("employee_name"),
             description: event.description || "",
+            assetId: source?.entity_id || event.entity_id,
+            employeeCode: field("employee_code"),
+            department: field("department"),
+            position: field("position"),
+            assignedDate: field("assigned_at").slice(0, 10),
+            assignFor: field("assign_for"),
+            toDate: field("to_date").slice(0, 10),
+            toDateNever: metadata.to_date_never === true,
         };
     });
 }

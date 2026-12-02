@@ -1,7 +1,7 @@
 import { AssetExportMenu } from "./components/assets/AssetExportMenu";
 import { exportAssetRows } from "./exportUtils";
 import { useAssetDetail } from "./hooks/useAssetDetail";
-import { AssetSearchClear } from "./components/shared/AssetSearchClear";
+import { AssetSearchInput } from "./components/shared/AssetSearchInput";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/features/auth";
 import { useUiText } from "@/hooks/useUiText";
@@ -80,7 +80,7 @@ export default function EmployeeAssetsPage() {
             {failed && (
                 <div
                     role="alert"
-                    className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-border bg-white p-4 text-sm"
+                    className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-white p-4 text-sm"
                 >
                     <span>{$ui("Unable to load your assets.")}</span>
                     <button
@@ -92,18 +92,7 @@ export default function EmployeeAssetsPage() {
                     </button>
                 </div>
             )}
-            <div className="asset-search">
-                <i className="ri-search-line self-center pl-3 text-muted-foreground" aria-hidden="true" />
-                <input
-                    aria-label={$ui("Search assets")}
-                    type="search"
-                    value={search}
-                    onChange={(event) => setSearch(event.target.value)}
-                    placeholder={$ui("Search by model, tag, or serial number")}
-                    className="asset-search-input [&::-webkit-search-cancel-button]:appearance-none"
-                />
-                {search && <AssetSearchClear onClear={() => setSearch("")} />}
-            </div>
+            <AssetSearchInput type="search" value={search} onValueChange={setSearch} aria-label={$ui("Search assets")} placeholder={$ui("Search by model, tag, or serial number")} />
             {terms.length > 0 && assets.length > 0 && !failed && (
                 <p role="status" className="text-xs text-muted-foreground">
                     {$ui("{{count}} of {{total}} assets", { count: visible.length, total: assets.length })}

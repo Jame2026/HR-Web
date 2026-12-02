@@ -6,6 +6,7 @@ import { AssetBulkActionMenu } from './AssetBulkActionMenu';
 import { AssetExportMenu } from './AssetExportMenu';
 import { AssetDateRangeFilter } from './AssetDateRangeFilter';
 import { AssetFilterDropdown } from './AssetFilterDropdown';
+import { AssetSelect } from '../shared/AssetSelect';
 
 export type { AssetsFilterBarProps };
 
@@ -19,6 +20,7 @@ export const AssetsFilterBar = memo(function AssetsFilterBar({
     setAssetStatusFilter,
     assetConditionFilter = 'all',
     setAssetConditionFilter,
+    canViewAllBranches = false,
     assetBranchFilter,
     setAssetBranchFilter,
     dateRangeLabel = '01/01/2026 - 31/12/2026',
@@ -55,40 +57,55 @@ export const AssetsFilterBar = memo(function AssetsFilterBar({
                     onSubmit={handleSearchSubmit}
                     role="search"
                     aria-label={$ui('Search assets')}
-                    className="asset-search"
+                    className="relative w-full sm:max-w-sm"
                 >
                     <input
                         type="text"
                         value={searchInput}
                         onChange={(e) => {
                             setSearchInput(e.target.value);
-                            if (!e.target.value) setAssetSearch('');
+                            setAssetSearch(e.target.value);
                         }}
-                        placeholder={$ui('Search assets...')}
+                        placeholder={$ui('Search...')}
                         aria-label={$ui('Search assets')}
-                        className="asset-search-input"
+                        className="h-10 w-full !rounded-lg border border-input bg-muted/40 px-3 pr-20 text-sm focus:border-primary focus:outline-none"
                     />
-                    {searchInput && (
+                    {searchInput ? (
                         <AssetSearchClear
                             onClear={() => {
                                 setSearchInput('');
                                 setAssetSearch('');
                             }}
-                            className="asset-search-clear"
+                            className="absolute right-1 top-1/2 -translate-y-1/2"
                         />
-                    )}
+                    ) : (
                     <button
                         type="submit"
-                        className="asset-search-submit"
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground"
                         aria-label={$ui('Search')}
                         title={$ui('Search')}
                     >
                         <i className="ri-search-line" aria-hidden="true" />
                     </button>
+                    )}
                 </form>
 
                 {/* Right Toolbar Action Buttons */}
                 <div className="asset-directory-tools flex items-center gap-2 flex-wrap">
+                    <AssetSelect
+                        aria-label={$ui('Business Unit (BU)')}
+                        value={assetBranchFilter}
+                        onChange={(event) => setAssetBranchFilter(event.target.value)}
+                        disabled={!canViewAllBranches && branches.length < 2}
+                        className="w-full sm:w-56 [&_.asset-select-trigger]:!rounded-lg"
+                    >
+                        {canViewAllBranches
+                            ? <option value="all">{$ui('All Business Units (BU)')}</option>
+                            : <option value="all" disabled>{$ui('Select Business Unit (BU)')}</option>}
+                        {branches.map((branch) => (
+                            <option key={branch.id} value={branch.id}>{branch.name}</option>
+                        ))}
+                    </AssetSelect>
                     <AssetBulkActionMenu
                         selectedAssetIds={selectedAssetIds}
                         onSelectAll={onSelectAll}
@@ -102,7 +119,7 @@ export const AssetsFilterBar = memo(function AssetsFilterBar({
                             type="button"
                             onClick={onImport}
                             title={$ui('Import Assets (CSV / Excel)')}
-                            className="w-7 h-7 rounded-sm border border-primary/30 bg-white hover:bg-primary/5 text-primary flex items-center justify-center transition-all shadow-none cursor-pointer"
+                            className="w-7 h-7 rounded-lg border border-primary/30 bg-white hover:bg-primary/5 text-primary flex items-center justify-center transition-all shadow-none cursor-pointer"
                         >
                             <i className="ri-upload-2-line" aria-hidden="true" />
                             {$ui("Import")}
@@ -120,9 +137,6 @@ export const AssetsFilterBar = memo(function AssetsFilterBar({
                         setAssetStatusFilter={setAssetStatusFilter}
                         assetConditionFilter={assetConditionFilter}
                         setAssetConditionFilter={setAssetConditionFilter}
-                        assetBranchFilter={assetBranchFilter}
-                        setAssetBranchFilter={setAssetBranchFilter}
-                        branches={branches}
                         conditions={[
                             ...new Set(assets.flatMap((asset) => (asset.condition ? [asset.condition] : []))),
                         ].sort()}
@@ -138,7 +152,7 @@ export const AssetsFilterBar = memo(function AssetsFilterBar({
                                 aria-label={$ui(mode === 'table' ? 'Table view' : 'Card view')}
                                 aria-pressed={assetViewMode === mode}
                                 onClick={() => setAssetViewMode(mode)}
-                                className={`grid size-8 place-items-center rounded-md ${assetViewMode === mode ? 'bg-card shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
+                                className={`grid size-8 place-items-center rounded-lg ${assetViewMode === mode ? 'bg-card shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
                             >
                                 <i className={mode === 'table' ? 'ri-table-line' : 'ri-layout-grid-line'} aria-hidden="true" />
                             </button>

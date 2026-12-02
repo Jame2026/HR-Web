@@ -22,7 +22,7 @@ export function AssignmentRecordDetail({ record, onBack }: { record: AssignmentR
                 <button
                     type="button"
                     onClick={onBack}
-                    className="inline-flex items-center gap-2 rounded border border-input bg-white px-3 py-2 text-xs hover:bg-accent"
+                    className="inline-flex items-center gap-2 rounded-lg border border-input bg-white px-3 py-2 text-xs hover:bg-accent"
                 >
                     <i className="ri-arrow-left-line" aria-hidden="true" />
                     {$ui("Back")}
@@ -36,7 +36,7 @@ export function AssignmentRecordDetail({ record, onBack }: { record: AssignmentR
                     >
                         {$ui("EMPLOYEE INFO")}
                     </h3>
-                    <div className="mt-4 flex flex-col gap-5 rounded border border-border p-4 sm:flex-row">
+                    <div className="mt-4 flex flex-col gap-5 rounded-lg border border-border p-4 sm:flex-row">
                         <div className="flex shrink-0 items-center gap-3 sm:w-40 sm:flex-col sm:items-start">
                             {record.avatarUrl ? (
                                 <img src={record.avatarUrl} alt="" className="h-16 w-16 rounded-full object-cover" />

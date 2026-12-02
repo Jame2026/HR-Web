@@ -9,9 +9,18 @@ import type {
     Employee,
     ITAsset,
 } from '../../types';
-import { buildAssignmentRecords, formatRecordDate } from './assignmentRecords';
+import { canReceiveAssets, employeeDisplayName, employeePickerOption, buildAssignmentRecords, formatRecordDate } from './assignmentRecords';
 import { AssetSelectionDialog } from './AssetSelectionDialog';
-import { formatEmployeeDesignation, formatEmployeePosition } from '@/shared/lib/employeeName';
+import { useAssetPickerInventory } from '../../hooks/useAssetPickerInventory';
+import {
+    AssignmentEmployeeCard,
+    AssignmentFieldRow,
+    AssignmentFormHeader,
+    AssignmentFormSection,
+    formField,
+    formTextarea,
+} from './assignmentFormLayout';
+import { formatEmployeeDesignation } from '@/shared/lib/employeeName';
 
 interface Props {
     mode: 'assign' | 'return';
@@ -29,7 +38,7 @@ const today = () => {
 
 export function AssetAssignmentForm({
     mode,
-    assets,
+    assets: scopedAssets,
     employees,
     history,
     initialAssetIds = [],
@@ -39,7 +48,7 @@ export function AssetAssignmentForm({
     const $ui = useUiText();
     const returning = mode === 'return';
     const initialEmployeeId = returning
-        ? assets.find((asset) => initialAssetIds.includes(asset.id))?.employee_id || ''
+        ? scopedAssets.find((asset) => initialAssetIds.includes(asset.id))?.employee_id || ''
         : '';
     const [employeeId, setEmployeeId] = useState(initialEmployeeId);
     const [selectedIds, setSelectedIds] = useState(initialAssetIds);
@@ -48,8 +57,11 @@ export function AssetAssignmentForm({
     const [toDate, setToDate] = useState(today);
     const [never, setNever] = useState(false);
     const [assignFor, setAssignFor] = useState<NonNullable<AssetRecordInfo['assign_for']>>('Full Day');
-    const [remark, setRemark] = useState('');
+    const [remarkInput, setRemarkInput] = useState('');
+    const [remarkEdited, setRemarkEdited] = useState(false);
     const [picker, setPicker] = useState(false);
+    const inventory = useAssetPickerInventory(picker && !returning, scopedAssets);
+    const assets = returning ? scopedAssets : inventory.assets;
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState('');
     const pending = useRef(false);
@@ -61,15 +73,14 @@ export function AssetAssignmentForm({
                 options.set(asset.employee_id, { ...asset.employees, department: asset.employees.department || '' });
             }
         return [...options.values()].filter(
-            (employee) => returning || !employee.status || employee.status === 'active',
+            (employee) => returning || canReceiveAssets(employee),
         );
     }, [assets, employees, returning]);
     const employee = employeeOptions.find((item) => item.id === employeeId);
     const available = assets.filter(
         (asset) =>
-            !asset.employee_id &&
-            asset.status === 'inventory' &&
-            (!asset.branch_id || !employee?.branch_id || asset.branch_id === employee.branch_id),
+            // Any business unit: assets may be assigned to employees of other units.
+            !asset.employee_id && asset.status === 'inventory',
     );
     const rows = returning
         ? assets.filter((asset) => asset.employee_id === employeeId)
@@ -78,6 +89,11 @@ export function AssetAssignmentForm({
     const assignment = (id: string) =>
         records.find((record) => record.kind === 'Assigned' && record.currentAsset?.id === id);
     const selectedRows = rows.filter((asset) => selectedIds.includes(asset.id));
+    // Returns start from the remarks recorded at assignment until the user types their own.
+    const assignedRemark = returning
+        ? [...new Set(selectedRows.map((asset) => assignment(asset.id)?.remark?.trim()).filter(Boolean))].join('\n')
+        : '';
+    const remark = remarkEdited || !returning ? remarkInput : assignedRemark;
     const selection = returning ? selectedIds : checkedIds;
     const allSelected = rows.length > 0 && rows.every((asset) => selection.includes(asset.id));
     const setSelection = returning ? setSelectedIds : setCheckedIds;
@@ -86,6 +102,8 @@ export function AssetAssignmentForm({
         setCheckedIds([]);
         setError('');
         setSelectedIds(returning ? assets.filter((asset) => asset.employee_id === id).map((asset) => asset.id) : []);
+        setRemarkEdited(false);
+        setRemarkInput('');
     };
     const submit = async (event: React.FormEvent) => {
         event.preventDefault();
@@ -142,41 +160,43 @@ export function AssetAssignmentForm({
             setSaving(false);
         }
     };
-    const field = 'w-full rounded border border-input bg-white px-3 py-2 text-sm disabled:bg-muted';
-    const row = 'grid items-start gap-2 sm:grid-cols-[150px_minmax(0,1fr)] sm:gap-5';
-    const label = 'pt-2 text-sm sm:text-right';
-    const heading = 'border-b border-border pb-3 text-sm font-semibold text-primary';
-    const name = employee ? `${employee.last_name} ${employee.first_name}` : '';
-    return (
-        <div className="min-w-0 space-y-4">
-            <div className="flex items-center justify-between gap-3">
-                <h2 className="text-xl font-medium">
-                    {$ui(returning ? 'Create Asset Return' : 'Create Asset Assignment')}
-                </h2>
-                <button
-                    type="button"
-                    disabled={saving}
-                    onClick={onClose}
-                    className="rounded border border-input bg-white px-3 py-2 text-sm disabled:opacity-50"
-                >
-                    <i className="ri-arrow-left-line mr-1" aria-hidden="true" />
-                    {$ui('Back')}
-                </button>
-            </div>
-            <form
-                onSubmit={submit}
-                aria-busy={saving}
-                className="min-w-0 space-y-7 rounded-lg border border-border bg-white p-4 sm:p-6"
+    const name = employee ? employeeDisplayName(employee) : '';
+    const buttons = !returning ? (
+        <div className="flex flex-wrap justify-end gap-2">
+            <button
+                type="button"
+                disabled={saving || !checkedIds.length}
+                onClick={() => {
+                    setSelectedIds((ids) => ids.filter((id) => !checkedIds.includes(id)));
+                    setCheckedIds([]);
+                }}
+                className="inline-flex items-center gap-1 rounded-lg border border-destructive px-3 py-1.5 text-xs font-medium text-destructive disabled:opacity-50"
             >
-                <fieldset disabled={saving} className="min-w-0 space-y-7">
-                    <section aria-labelledby="assignment-employee-info" className="space-y-4">
-                        <h3 id="assignment-employee-info" className={heading}>
-                            {$ui('EMPLOYEE INFO')}
-                        </h3>
-                        <div className={`${row} mx-auto max-w-3xl`}>
-                            <label htmlFor="assignment-employee" className={label}>
-                                {$ui('Employee Name')} <span className="text-destructive">*</span>
-                            </label>
+                <i className="ri-delete-bin-line" aria-hidden="true" />
+                {$ui('Remove Asset')}
+            </button>
+            <button
+                type="button"
+                disabled={saving || !employeeId}
+                onClick={() => setPicker(true)}
+                className="inline-flex items-center gap-1 rounded-lg border border-primary px-3 py-1.5 text-xs font-medium text-primary disabled:opacity-50"
+            >
+                <i className="ri-add-circle-line" aria-hidden="true" />
+                {$ui('Add Asset')}
+            </button>
+        </div>
+    ) : undefined;
+    return (
+        <div className="min-w-0 space-y-5">
+            <AssignmentFormHeader
+                title={returning ? 'Create Asset Return' : 'Create Asset Assignment'}
+                onBack={onClose}
+                disabled={saving}
+            />
+            <form onSubmit={submit} aria-busy={saving} className="min-w-0 space-y-5">
+                <fieldset disabled={saving} className="min-w-0 space-y-5">
+                    <AssignmentFormSection title="EMPLOYEE INFO" id="assignment-employee-info">
+                        <AssignmentFieldRow label="Employee Name" htmlFor="assignment-employee" required>
                             <SearchableSelect
                                 id="assignment-employee"
                                 showClear
@@ -184,79 +204,16 @@ export function AssetAssignmentForm({
                                 value={employeeId}
                                 onChange={changeEmployee}
                                 placeholder={$ui('Search...')}
-                                options={employeeOptions.map((item) => ({
-                                    value: item.id,
-                                    label: `${item.last_name} ${item.first_name}`,
-                                    sublabel: [item.employee_code, item.department, formatEmployeeDesignation(item)]
-                                        .filter(Boolean)
-                                        .join(' · '),
-                                }))}
+                                options={employeeOptions.map((item) => employeePickerOption(item, formatEmployeeDesignation(item)))}
                             />
-                        </div>
-                        {employee && (
-                            <div className="flex flex-col gap-6 border border-border p-5 sm:flex-row sm:items-center">
-                                <div className="flex shrink-0 flex-col items-center gap-2 sm:w-40">
-                                    {employee.avatar_url ? (
-                                        <img
-                                            src={employee.avatar_url}
-                                            alt=""
-                                            className="h-24 w-24 rounded-full object-cover"
-                                        />
-                                    ) : (
-                                        <div className="flex h-24 w-24 items-center justify-center rounded-full bg-primary/10 text-2xl text-primary">
-                                            {name
-                                                .split(/\s+/)
-                                                .map((word) => word[0])
-                                                .slice(0, 2)
-                                                .join('')}
-                                        </div>
-                                    )}
-                                    <span className="rounded bg-muted px-2 py-0.5 text-xs">
-                                        {$ui(employee.status || 'Assigned')}
-                                    </span>
-                                </div>
-                                <div className="min-w-0 flex-1">
-                                    <p className="mb-4 font-medium">{name}</p>
-                                    <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                                        {[
-                                            ['Employee Code', employee.employee_code],
-                                            ['Supervisor', employee.line_manager],
-                                            ['Site', employee.work_locations?.name],
-                                            [
-                                                'Designation',
-                                                formatEmployeePosition(
-                                                    employee.position || employee.role,
-                                                    employee.employee_level,
-                                                ),
-                                            ],
-                                            ['Employee Type', employee.employment_type],
-                                            ['Contract Type', employee.contract_type],
-                                            ['Department', employee.department],
-                                            ['Joining Date', formatRecordDate(employee.join_date || '')],
-                                        ].map(([title, value]) => (
-                                            <div key={title}>
-                                                <dd className="break-words text-sm">{value || '—'}</dd>
-                                                <dt className="mt-1 text-xs text-muted-foreground">{$ui(title!)}</dt>
-                                            </div>
-                                        ))}
-                                    </dl>
-                                </div>
-                            </div>
-                        )}
-                    </section>
-                    <section aria-labelledby="assignment-info" className="min-w-0 space-y-5">
-                        <h3 id="assignment-info" className={heading}>
-                            {$ui(returning ? 'RETURN INFO' : 'ASSIGN INFO')}
-                        </h3>
-                        <div className="mx-auto max-w-3xl space-y-4">
+                        </AssignmentFieldRow>
+                        {employee && <AssignmentEmployeeCard employee={employee} />}
+                    </AssignmentFormSection>
+                    <AssignmentFormSection title={returning ? 'RETURN INFO' : 'ASSIGN INFO'} id="assignment-info">
+                        <div className="space-y-[14px]">
                             {!returning && (
-                                <div className={row}>
-                                    <span className={label}>{$ui('Assign For')}</span>
-                                    <div
-                                        role="radiogroup"
-                                        aria-label={$ui('Assign For')}
-                                        className="flex flex-wrap gap-5 pt-2"
-                                    >
+                                <AssignmentFieldRow label="Assign For">
+                                    <div role="radiogroup" aria-label={$ui('Assign For')} className="flex flex-wrap gap-5">
                                         {(['Full Day', 'Half Day', 'Hourly'] as const).map((value) => (
                                             <label key={value} className="inline-flex items-center gap-2 text-sm">
                                                 <input
@@ -270,28 +227,21 @@ export function AssetAssignmentForm({
                                             </label>
                                         ))}
                                     </div>
-                                </div>
+                                </AssignmentFieldRow>
                             )}
-                            <div className={row}>
-                                <label htmlFor="assignment-date" className={label}>
-                                    {$ui(returning ? 'Return Date' : 'From Date')}{' '}
-                                    <span className="text-destructive">*</span>
-                                </label>
+                            <AssignmentFieldRow label={returning ? 'Return Date' : 'From Date'} htmlFor="assignment-date" required>
                                 <input
                                     id="assignment-date"
                                     type="date"
                                     required
                                     value={date}
                                     onChange={(event) => setDate(event.target.value)}
-                                    className={field}
+                                    className={`${formField} max-w-md`}
                                 />
-                            </div>
+                            </AssignmentFieldRow>
                             {!returning && (
-                                <div className={row}>
-                                    <span className={label}>
-                                        {$ui('To Date')} <span className="text-destructive">*</span>
-                                    </span>
-                                    <div role="radiogroup" aria-label={$ui('To Date')} className="space-y-3">
+                                <AssignmentFieldRow label="To Date" required alignTop>
+                                    <div role="radiogroup" aria-label={$ui('To Date')} className="max-w-md space-y-2">
                                         <label className="flex items-center gap-2 pt-2 text-sm">
                                             <input
                                                 type="radio"
@@ -320,54 +270,31 @@ export function AssetAssignmentForm({
                                                 min={date}
                                                 value={toDate}
                                                 onChange={(event) => setToDate(event.target.value)}
-                                                className={field}
+                                                className={formField}
                                             />
                                         </div>
                                     </div>
-                                </div>
+                                </AssignmentFieldRow>
                             )}
-                            <div className={row}>
-                                <label htmlFor="assignment-remark" className={label}>
-                                    {$ui('Remark')} <span className="text-destructive">*</span>
-                                </label>
+                            <AssignmentFieldRow label="Remark" htmlFor="assignment-remark" required alignTop>
                                 <textarea
                                     id="assignment-remark"
                                     required
                                     maxLength={2000}
                                     rows={4}
                                     value={remark}
-                                    onChange={(event) => setRemark(event.target.value)}
-                                    placeholder={$ui('Remark')}
-                                    className={field}
-                                />
-                            </div>
-                        </div>
-                        {!returning && (
-                            <div className="flex justify-end gap-2">
-                                <button
-                                    type="button"
-                                    disabled={!checkedIds.length}
-                                    onClick={() => {
-                                        setSelectedIds((ids) => ids.filter((id) => !checkedIds.includes(id)));
-                                        setCheckedIds([]);
+                                    onChange={(event) => {
+                                        setRemarkEdited(true);
+                                        setRemarkInput(event.target.value);
                                     }}
-                                    className="rounded border border-destructive px-3 py-2 text-sm text-destructive disabled:opacity-50"
-                                >
-                                    <i className="ri-delete-bin-line mr-1" aria-hidden="true" />
-                                    {$ui('Remove Asset')}
-                                </button>
-                                <button
-                                    type="button"
-                                    disabled={!employeeId}
-                                    onClick={() => setPicker(true)}
-                                    className="rounded border border-primary px-3 py-2 text-sm text-primary disabled:opacity-50"
-                                >
-                                    <i className="ri-add-circle-line mr-1" aria-hidden="true" />
-                                    {$ui('Add Asset')}
-                                </button>
-                            </div>
-                        )}
-                        <div className="max-w-full overflow-x-auto rounded border border-border">
+                                    placeholder={$ui('Remark')}
+                                    className={`${formTextarea} max-w-md`}
+                                />
+                            </AssignmentFieldRow>
+                        </div>
+                    </AssignmentFormSection>
+                    <AssignmentFormSection title="ASSET INFO" id="assignment-assets" headerExtra={buttons}>
+                        <div className="max-w-full overflow-x-auto rounded-lg border border-border">
                             <table className="w-full min-w-[750px] text-left text-sm">
                                 <thead className="bg-muted/40">
                                     <tr>
@@ -478,18 +405,18 @@ export function AssetAssignmentForm({
                                 </tbody>
                             </table>
                         </div>
-                    </section>
+                    </AssignmentFormSection>
                 </fieldset>
                 {error && (
                     <p role="alert" className="text-sm text-destructive">
                         {error}
                     </p>
                 )}
-                <div className="flex items-center gap-2 border-t border-border pt-5">
+                <div className="flex items-center gap-2 rounded-lg border border-slate-200/80 bg-white p-4 shadow-xs dark:border-border dark:bg-card sm:px-6">
                     <button
                         type="submit"
                         disabled={saving || !employeeId || !selectedRows.length}
-                        className="inline-flex items-center gap-2 rounded bg-primary px-4 py-2 text-sm text-primary-foreground disabled:opacity-50"
+                        className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm text-primary-foreground disabled:opacity-50"
                     >
                         <i className={saving ? 'ri-loader-4-line animate-spin' : 'ri-save-line'} aria-hidden="true" />
                         {$ui(saving ? 'Saving...' : 'Save')}
@@ -498,7 +425,7 @@ export function AssetAssignmentForm({
                         type="button"
                         disabled={saving}
                         onClick={onClose}
-                        className="rounded border border-input bg-muted px-4 py-2 text-sm disabled:opacity-50"
+                        className="rounded-lg border border-input bg-muted px-4 py-2 text-sm disabled:opacity-50"
                     >
                         {$ui('Discard')}
                     </button>
@@ -507,6 +434,10 @@ export function AssetAssignmentForm({
             {picker && (
                 <AssetSelectionDialog
                     assets={available}
+                    branches={inventory.branches}
+                    loading={inventory.loading}
+                    error={inventory.error}
+                    onRetry={inventory.retry}
                     selectedIds={selectedIds}
                     onSelect={setSelectedIds}
                     onClose={() => setPicker(false)}

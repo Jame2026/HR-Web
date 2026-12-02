@@ -296,15 +296,23 @@ async function canAccessWorkflowRequestInOrg(tx: Tx, scope: AssetOrgScope, row: 
 export async function assetRequests(req: Request, res: Response, next: NextFunction) {
     try {
         const query = z
-            .object({ scope: z.enum(['management', 'approvals']).optional(), branchId: z.uuid().optional() })
+            .object({
+                scope: z.enum(['management', 'approvals']).optional(),
+                branchId: z.uuid().optional(),
+                all: z.enum(['true']).optional(),
+            })
             .strict()
             .parse(req.query);
         const access = await getAssetAccess(req);
         if (access.employeeOnly) throw new ForbiddenError('Employees have view-only asset access');
         const manager = !access.employeeOnly && !access.isChairperson && access.hasModule;
         if (req.method === 'GET') {
+            // Every business unit at once: super admins only (Assets → All Business Units).
+            const allBranches = query.scope === 'management' && query.all === 'true';
+            if (allBranches && (!manager || !access.isSuperAdmin)) throw new ForbiddenError();
             if (
                 query.scope === 'management' &&
+                !allBranches &&
                 (!manager ||
                     !query.branchId ||
                     !canAccessRecord(access, { branchId: query.branchId }, { allowOwn: false }))
@@ -313,7 +321,7 @@ export async function assetRequests(req: Request, res: Response, next: NextFunct
             const records = await prisma.it_asset_requests.findMany({
                 where:
                     query.scope === 'management'
-                        ? { branch_id: query.branchId! }
+                        ? allBranches ? {} : { branch_id: query.branchId! }
                         : {
                               OR: [
                                   { employee_id: req.user?.employeeId || '00000000-0000-0000-0000-000000000000' },

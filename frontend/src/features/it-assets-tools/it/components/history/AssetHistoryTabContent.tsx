@@ -9,7 +9,7 @@ import {
     DropdownMenuItem,
     DropdownMenuTrigger,
 } from "@/shared/components/ui/dropdown-menu";
-import type { AssetHistoryEvent, ITAsset } from "../../types";
+import type { AssetHistoryEvent, Employee, ITAsset } from "../../types";
 import type { AssetCategoryCardConfig } from "../../constants";
 import { exportAssetRows, type AssetExportFormat } from "../../exportUtils";
 import { formatRecordDate } from "../assignments/assignmentRecords";
@@ -25,6 +25,7 @@ import {
 interface AssetHistoryTabContentProps {
     history: AssetHistoryEvent[];
     assets: ITAsset[];
+    employees?: Employee[];
     categories: AssetCategoryCardConfig[];
 }
 type SortField = "date" | "category" | "name" | "condition" | "remark";
@@ -36,9 +37,9 @@ const COLUMNS: [SortField, string][] = [
     ["remark", "Remark"],
 ];
 
-export function AssetHistoryTabContent({ history, assets, categories }: AssetHistoryTabContentProps) {
+export function AssetHistoryTabContent({ history, assets, categories, employees = [] }: AssetHistoryTabContentProps) {
     const $ui = useUiText();
-    const rows = useMemo(() => buildAssetHistoryRows(history, assets, categories), [history, assets, categories]);
+    const rows = useMemo(() => buildAssetHistoryRows(history, assets, categories, employees), [history, assets, categories, employees]);
     const [searchField, setSearchField] = useState<HistorySearchField>("name");
     const [searchInput, setSearchInput] = useState("");
     const [search, setSearch] = useState("");
@@ -96,7 +97,7 @@ export function AssetHistoryTabContent({ history, assets, categories }: AssetHis
             "asset_history",
             format,
         );
-    if (detail) return <AssetHistoryDetail row={detail} onClose={closeDetail} />;
+    if (detail) return <AssetHistoryDetail row={detail} asset={assets.find((asset) => asset.id === detail.assetId)} onClose={closeDetail} />;
 
     return (
         <div className="min-w-0 w-full space-y-4">
@@ -108,7 +109,7 @@ export function AssetHistoryTabContent({ history, assets, categories }: AssetHis
                     searchInput={searchInput}
                     onSearchInput={(value) => {
                         setSearchInput(value);
-                        if (!value) setSearch("");
+                        setSearch(value);
                     }}
                     onSearch={() => setSearch(searchInput)}
                     filters={filters}
@@ -207,12 +208,12 @@ export function AssetHistoryTabContent({ history, assets, categories }: AssetHis
                                                 <button
                                                     type="button"
                                                     aria-label={`${$ui("History actions")}: ${row.name || $ui("Asset")} · ${formatRecordDate(row.date)} · ${$ui(historyActionLabel(row.action))}`}
-                                                    className="inline-flex h-8 w-8 items-center justify-center rounded hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                                                 >
                                                     <i className="ri-more-2-fill text-lg" aria-hidden="true" />
                                                 </button>
                                             </DropdownMenuTrigger>
-                                            <DropdownMenuContent align="end">
+                                            <DropdownMenuContent data-asset-popup="" align="end">
                                                 <DropdownMenuItem onSelect={() => openDetail(row.id)}>
                                                     <i className="ri-eye-line" aria-hidden="true" />
                                                     {$ui("View")}
@@ -245,7 +246,7 @@ export function AssetHistoryTabContent({ history, assets, categories }: AssetHis
                             id="asset-history-page-size"
                             value={pageSize}
                             onChange={(event) => setPageSize(Number(event.target.value))}
-                            className="h-9 w-20 rounded border border-input bg-white px-2 text-sm"
+                            className="h-9 w-20 rounded-lg border border-input bg-white px-2 text-sm"
                         >
                             {[10, 25, 50, 100].map((size) => (
                                 <option key={size} value={size}>
@@ -258,7 +259,7 @@ export function AssetHistoryTabContent({ history, assets, categories }: AssetHis
                             aria-label={$ui("Previous")}
                             disabled={currentPage === 1}
                             onClick={() => setPage(currentPage - 1)}
-                            className="h-9 w-9 rounded border border-input disabled:opacity-40"
+                            className="h-9 w-9 rounded-lg border border-input disabled:opacity-40"
                         >
                             <i className="ri-arrow-left-s-line" aria-hidden="true" />
                         </button>
@@ -270,7 +271,7 @@ export function AssetHistoryTabContent({ history, assets, categories }: AssetHis
                             aria-label={$ui("Next")}
                             disabled={currentPage === pageCount}
                             onClick={() => setPage(currentPage + 1)}
-                            className="h-9 w-9 rounded border border-input disabled:opacity-40"
+                            className="h-9 w-9 rounded-lg border border-input disabled:opacity-40"
                         >
                             <i className="ri-arrow-right-s-line" aria-hidden="true" />
                         </button>

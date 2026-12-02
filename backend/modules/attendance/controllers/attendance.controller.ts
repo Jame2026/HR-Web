@@ -44,7 +44,7 @@ export class AttendanceController extends BaseController {
   private toTime(value?: string | null): Date | null {
     if (!value) return null;
     const time = value.length === 5 ? `${value}:00` : value;
-    return new Date(`1970-01-01T${time}`);
+    return new Date(`1970-01-01T${time}Z`);
   }
 
   createRecord = async (req: Request, res: Response, next: NextFunction) => {

@@ -4,6 +4,15 @@ import { useUiText } from '@/hooks/useUiText';
 import type { ITAsset } from '../../types';
 import type { AssetWorkflowRequest } from '../assignments/workflowTypes';
 
+const ICON_COLORS: Record<string, string> = {
+    'Total Assets': '!text-violet-600 dark:!text-violet-400',
+    Assigned: '!text-blue-600 dark:!text-blue-400',
+    Available: '!text-emerald-600 dark:!text-emerald-400',
+    'Under Repair': '!text-amber-600 dark:!text-amber-400',
+    'Repair Requests': '!text-orange-600 dark:!text-orange-400',
+    'Purchase Requests': '!text-cyan-600 dark:!text-cyan-400',
+};
+
 export const AssetOverview = memo(function AssetOverview({
     assets,
     requests,
@@ -53,7 +62,7 @@ export const AssetOverview = memo(function AssetOverview({
                 <div key={label} className="asset-overview-item">
                     <dt>
                         <span>{$ui(label)}</span>
-                        <i className={icon} aria-hidden="true" />
+                        <i className={`${icon} ${ICON_COLORS[label]}`} aria-hidden="true" />
                     </dt>
                     <dd aria-label={value === null ? $ui(requestsLoading ? 'Loading...' : 'Unavailable') : undefined}>
                         {value === null ? '—' : value.toLocaleString()}

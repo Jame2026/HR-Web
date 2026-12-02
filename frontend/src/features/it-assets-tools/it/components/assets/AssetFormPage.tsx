@@ -12,6 +12,7 @@ import { STANDARD_ASSET_CATEGORIES, type AssetCategoryCardConfig } from "../../c
 import { api } from "@/shared/lib/apiClient";
 import { AssetPhotoCard } from "./AssetPhotoCard";
 import { assetCategoryId } from "../categories/tab/assetCategoryMembership";
+import { updateWarrantyDates, warrantyToday } from "../../warrantyDates";
 
 interface AssetFormPageProps {
     categories: AssetCategoryCardConfig[];
@@ -79,6 +80,18 @@ export const AssetFormPage = memo(function AssetFormPage({
         if (!assetForm.branch_id && selectedBranchId) setAssetForm((previous) => ({ ...previous, branch_id: selectedBranchId }));
     }, [assetForm.branch_id, selectedBranchId, setAssetForm]);
 
+    // New assets start with a 12-month warranty from today (To = today + 12 months - 1 day); once, so it can still be cleared.
+    const warrantyDefaulted = useRef(false);
+    useEffect(() => {
+        if (editingAsset || warrantyDefaulted.current) return;
+        warrantyDefaulted.current = true;
+        setAssetForm((previous) =>
+            previous.warranty_from || previous.warranty_to || previous.warranty_months !== ''
+                ? previous
+                : updateWarrantyDates({ ...previous, warranty_from: warrantyToday() }, 'warranty_months', '12'),
+        );
+    }, [editingAsset, setAssetForm]);
+
     const uploadPhoto = async (file: File) => {
         setUploadingPhoto(true);
         try {
@@ -143,7 +156,7 @@ export const AssetFormPage = memo(function AssetFormPage({
                     type="button"
                     disabled={saving || uploadingPhoto || uploadingDocument}
                     onClick={onClose}
-                    className="inline-flex items-center gap-1.5 rounded border border-input bg-muted px-3 py-1.5 text-xs font-medium hover:bg-accent disabled:opacity-50"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-input bg-muted px-3 py-1.5 text-xs font-medium hover:bg-accent disabled:opacity-50"
                 >
                     <i className="ri-arrow-left-line" aria-hidden="true" />
                     {$ui("Back")}
@@ -206,19 +219,19 @@ export const AssetFormPage = memo(function AssetFormPage({
                                 onRemove={handleRemoveDocument}
                             />
                         </div>
-                        <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border pt-4">
+                        <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border pt-4 lg:pr-20">
                             <button
                                 type="button"
                                 onClick={onClose}
                                 disabled={saving || uploadingPhoto || uploadingDocument}
-                                className="inline-flex h-10 items-center gap-1.5 rounded-[5px] border border-input bg-white px-4 text-sm font-medium text-foreground hover:bg-accent disabled:opacity-50"
+                                className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-input bg-white px-4 text-sm font-medium text-foreground hover:bg-accent disabled:opacity-50"
                             >
                                 {$ui("Cancel")}
                             </button>
                             <button
                                 type="submit"
                                 disabled={submitDisabled}
-                                className="inline-flex h-10 items-center gap-1.5 rounded-[5px] bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
+                                className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
                             >
                                 {saving && <i className="ri-loader-4-line animate-spin" aria-hidden="true" />}
                                 <span>{$ui("Save")}</span>

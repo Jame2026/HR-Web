@@ -2,7 +2,8 @@ import { AssetExportMenu } from "@/features/it-assets-tools/it/components/assets
 import { exportAssetRows } from "@/features/it-assets-tools/it/exportUtils";
 import { useAssetDetail } from "@/features/it-assets-tools/it/hooks/useAssetDetail";
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
+import { toast } from "@/components/Toast";
 import { api } from "@/shared/lib/apiClient";
 import { AssetDetails, type AssetDetailsRecord } from "@/features/it-assets-tools/it/components/assets/AssetDetails";
 import { formatAssetDate } from "@/features/it-assets-tools/it/assetDates";
@@ -13,6 +14,12 @@ import { EmployeeMovementAttachmentSection } from "./movements/EmployeeMovementA
 
 type EmployeeAssetRecord = AssetDetailsRecord & {
   management?: boolean;
+  /** Returned rows carry the asset id separately (their id is the return record). */
+  asset_id?: string | null;
+  /** True when the asset was deleted after this return (history only). */
+  asset_deleted?: boolean;
+  /** Set when this returned asset is now under repair. */
+  repair_started_at?: string | null;
 };
 
 interface AssetInfoCardProps {
@@ -60,7 +67,30 @@ export const AssetInfoCard: React.FC<AssetInfoCardProps> = ({ employee, onCountL
     };
   }, [employee.id]);
 
+  // Reload without clearing the list, so an open detail page stays open.
+  const refreshAssets = useCallback(async () => {
+    try {
+      setDbAssets(await api.get<EmployeeAssetRecord[]>(`/employees/${encodeURIComponent(employee.id)}/assets`));
+    } catch (err) {
+      console.warn("Could not refresh employee assets:", err);
+    }
+  }, [employee.id]);
+
   const selectedAsset = dbAssets.find((asset) => asset.id === selectedId);
+  // Same upload/remove as the asset page; only for users who manage this asset, and not once it is deleted.
+  const saveAttachments = selectedAsset?.management && !selectedAsset.asset_deleted
+    ? async (attachments: NonNullable<AssetDetailsRecord["attachments"]>) => {
+        const assetId = selectedAsset.asset_id || selectedAsset.id;
+        try {
+          await api.put(`/it/assets/${encodeURIComponent(assetId)}`, { attachments });
+          await refreshAssets();
+          return true;
+        } catch (error) {
+          toast($ui("Error"), error instanceof Error ? error.message : $ui("Failed to update asset"), "error");
+          return false;
+        }
+      }
+    : undefined;
   const assignedCount = dbAssets.filter((asset) => !asset.return_record).length;
   useEffect(() => {
     onCountLoaded?.(assignedCount);
@@ -77,6 +107,7 @@ export const AssetInfoCard: React.FC<AssetInfoCardProps> = ({ employee, onCountL
         department: employee.department,
       }}
       onClose={closeDetail}
+      onAttachmentsChange={saveAttachments}
     />
   );
 
@@ -86,9 +117,11 @@ export const AssetInfoCard: React.FC<AssetInfoCardProps> = ({ employee, onCountL
         <h3 className="text-[13px] font-bold uppercase tracking-wider text-sky-600 dark:text-sky-400">{$ui("ASSET INFO")}</h3>
         <AssetExportMenu disabled={loading || loadError || !dbAssets.length} onExport={(format) => exportAssetRows(
           dbAssets.map((asset) => ({
-            "Asset Model": asset.branch_model?.trim() || asset.name,
+            Model: asset.branch_model?.trim() || asset.name,
             "Asset Tag": asset.asset_tag,
-            "Asset Return": formatAssetDate(asset.return_record?.returned_at),
+            Assigned: formatAssetDate(asset.assignment?.assigned_at ?? asset.return_record?.assigned_at),
+            Return: formatAssetDate(asset.return_record?.returned_at),
+            Repair: formatAssetDate(asset.repair_started_at),
             "Business Unit": asset.branches?.name,
             "Use For": asset.use_for,
             "Serial Number": asset.serial_number,
@@ -105,8 +138,10 @@ export const AssetInfoCard: React.FC<AssetInfoCardProps> = ({ employee, onCountL
           <thead>
             <tr className="bg-muted border-b border-border text-foreground font-semibold">
               <th className="py-2.5 px-3 border-r border-border w-16">{$ui("No.")}</th>
-              <th scope="col" className="py-2.5 px-3">{$ui("Asset Model")}</th>
-              <th scope="col" className="whitespace-nowrap py-2.5 px-3">{$ui("Asset Return")}</th>
+              <th scope="col" className="py-2.5 px-3">{$ui("Model")}</th>
+              {["Assigned", "Return", "Repair"].map((label) => (
+                <th key={label} scope="col" className="whitespace-nowrap py-2.5 px-3">{$ui(label)}</th>
+              ))}
               {["Business Unit (BU)", "Use For", "Serial Number", "Asset Cost", "Location", "Condition"].map((label) => (
                 <th key={label} scope="col" className="whitespace-nowrap py-2.5 px-3">{$ui(label)}</th>
               ))}
@@ -116,7 +151,7 @@ export const AssetInfoCard: React.FC<AssetInfoCardProps> = ({ employee, onCountL
           <tbody>
             {loading ? (
               <tr>
-                <td colSpan={10} className="py-6 text-center text-muted-foreground">
+                <td colSpan={12} className="py-6 text-center text-muted-foreground">
                   <div className="inline-flex items-center gap-2">
                     <span className="w-4 h-4 border-2 border-sky-500 border-t-transparent rounded-full animate-spin" />
                     <span>{$ui("Loading assets...")}</span>
@@ -126,7 +161,7 @@ export const AssetInfoCard: React.FC<AssetInfoCardProps> = ({ employee, onCountL
             ) : loadError || dbAssets.length === 0 ? (
               <tr>
                 <td
-                  colSpan={10}
+                  colSpan={12}
                   className="py-5 text-center font-bold text-foreground text-[13px] tracking-tight"
                 >{$ui(loadError ? "Failed to load assets" : "No records found")}</td>
               </tr>
@@ -143,8 +178,14 @@ export const AssetInfoCard: React.FC<AssetInfoCardProps> = ({ employee, onCountL
                     {item.branch_model?.trim() || item.name}
                     {item.asset_tag && <span className="mt-1 block text-xs text-muted-foreground">{item.asset_tag}</span>}
                   </td>
-                  <td className="py-2 px-3 border-r border-border">
+                  <td className="whitespace-nowrap py-2 px-3 border-r border-border">
+                    {formatAssetDate(item.assignment?.assigned_at ?? item.return_record?.assigned_at)}
+                  </td>
+                  <td className="whitespace-nowrap py-2 px-3 border-r border-border">
                     {formatAssetDate(item.return_record?.returned_at)}
+                  </td>
+                  <td className="whitespace-nowrap py-2 px-3 border-r border-border">
+                    {formatAssetDate(item.repair_started_at)}
                   </td>
                   <td className="px-3 py-2">{item.branches?.name || "—"}</td>
                   <td className="px-3 py-2">{item.use_for || "—"}</td>

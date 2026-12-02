@@ -1,12 +1,14 @@
 import { randomUUID } from 'node:crypto';
-import { Prisma, type it_assets } from '@prisma/client';
+import { Prisma, type audit_logs, type it_assets } from '@prisma/client';
 import { prisma } from '../../../../config/database.js';
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../../../../utils/http-error.js';
-import { effectiveRecordDate, resolveAssetRecord } from './asset-record-state.js';
+import { effectiveRecordDate, isRevertedRecord, resolveAssetRecord } from './asset-record-state.js';
+import { resolveActorNames } from './asset-actor-names.js';
 import { assetCategoriesFor, applyAssetCategoryPolicy } from './asset-category-policy.js';
 import { nextAssetTag } from './asset-tagging.js';
 import { validateAssetBrand, validateAssetPurpose } from './asset-purpose-policy.js';
 import { type AssetOrgScope, canAccessAssetInOrg } from './asset-org-scope.js';
+import { DEFAULT_ASSET_STATUS_TYPES, readSharedAssetSetting, SHARED_ASSET_SETTING_KEYS } from './shared-asset-settings.js';
 
 type Tx = Prisma.TransactionClient;
 type Input = Record<string, unknown>;
@@ -127,8 +129,14 @@ export class ItAssetService {
                 };
             }),
         );
-        return records
-            .filter((record) => record !== null)
+        const visible = records.filter((record) => record !== null);
+        // Show who received the return by name, not by their login email.
+        const actors = await resolveActorNames(prisma, visible.map((record) => record.return_record.returned_by));
+        return visible
+            .map((record) => {
+                const name = record.return_record.returned_by && actors.get(record.return_record.returned_by);
+                return name ? { ...record, return_record: { ...record.return_record, returned_by: name } } : record;
+            })
             .sort((a, b) => b.return_record.returned_at.localeCompare(a.return_record.returned_at));
     }
     async listMine(employeeId?: string) {
@@ -179,12 +187,13 @@ export class ItAssetService {
         const resolved = await Promise.all(
             events.map(async (event) => ({ event, ...(await resolveAssetRecord(prisma, event)) })),
         );
+        const actors = await resolveActorNames(prisma, events.map((event) => event.actor_name));
         return assets.map((asset) => {
             // Display deletion does not undo a completed handover or reopen an old cycle.
             const history = resolved.filter((record) => record.event.entity_id === asset.id);
             const returned = new Set(
                 history
-                    .filter((record) => record.event.action === 'Returned')
+                    .filter((record) => record.event.action === 'Returned' && !isRevertedRecord(record))
                     .map((record) => record.metadata.assignment_id),
             );
             const open = history.filter(
@@ -203,7 +212,7 @@ export class ItAssetService {
                 ...asset,
                 assignment: current
                     ? {
-                          assigned_by: current.event.actor_name,
+                          assigned_by: (current.event.actor_name && actors.get(current.event.actor_name)) || current.event.actor_name,
                           assigned_at: effectiveRecordDate(current.event, current.metadata),
                           assign_for: text('assign_for'),
                           to_date: text('to_date'),
@@ -280,11 +289,6 @@ export class ItAssetService {
             employees: asset.employees ?? null,
         };
     }
-    assertAssignmentBranch(assetBranchId: string | null, employeeBranchId: string | null) {
-        if (assetBranchId && assetBranchId !== employeeBranchId) {
-            throw new ForbiddenError('An asset can only be assigned to an employee in the same branch');
-        }
-    }
     private normalize(data: Input) {
         return {
             ...data,
@@ -306,10 +310,12 @@ export class ItAssetService {
             to = day(data.warranty_to);
         if (from && to && to < from) throw new ValidationError('Warranty To must be on or after Warranty From');
     }
-    private async employee(tx: Tx, id: string, branchId: string | null) {
+    // Assets may be assigned across business units; callers check access to both the asset's and the employee's unit.
+    private async employee(tx: Tx, id: string, forAssignment = true) {
         const employee = await tx.employees.findFirst({ where: { id, deleted_at: null } });
         if (!employee) throw new NotFoundError('Employee not found');
-        this.assertAssignmentBranch(branchId, employee.branch_id);
+        if (forAssignment && employee.status !== 'active')
+            throw new ValidationError('Only active employees can receive assets');
         return employee;
     }
     private async currentAssignment(tx: Tx, assetId: string, employeeId: string | null) {
@@ -321,12 +327,16 @@ export class ItAssetService {
                 action: { in: ['Assigned', 'Returned'] },
             },
         });
-        const returned = new Set(
-            events
-                .filter((event) => event.action === 'Returned')
-                .map((event) => (event.metadata as Record<string, unknown> | null)?.assignment_id),
+        const resolved = await Promise.all(
+            events.map(async (event) => ({ event, ...(await resolveAssetRecord(tx, event)) })),
         );
-        const open = events.filter((event) => {
+        // A return undone by an edit (reverted) reopens its cycle; a display-only deletion does not.
+        const returned = new Set(
+            resolved
+                .filter((record) => record.event.action === 'Returned' && !isRevertedRecord(record))
+                .map((record) => (record.event.metadata as Record<string, unknown> | null)?.assignment_id),
+        );
+        const open = resolved.filter((record) => !record.deleted).map((record) => record.event).filter((event) => {
             const metadata = event.metadata as Record<string, unknown> | null;
             return (
                 event.action === 'Assigned' &&
@@ -363,6 +373,14 @@ export class ItAssetService {
         }
         const categories = await assetCategoriesFor(tx, asset.branch_id);
         const categoryType = categories?.find((category) => category.name === asset.category)?.subType;
+        const branch = asset.branch_id
+            ? await tx.branches.findUnique({ where: { id: asset.branch_id }, select: { name: true } })
+            : null;
+        const employeeBranch = employee?.branch_id
+            ? employee.branch_id === asset.branch_id
+                ? branch
+                : await tx.branches.findUnique({ where: { id: employee.branch_id }, select: { name: true } })
+            : null;
         return tx.audit_logs.create({
             data: {
                 module: 'it',
@@ -375,11 +393,20 @@ export class ItAssetService {
                 metadata: {
                     asset_name: asset.name,
                     asset_tag: asset.asset_tag,
+                    asset_branch_name: branch?.name ?? null,
+                    asset_type: asset.type,
+                    asset_status: asset.status,
+                    use_for: asset.use_for,
+                    accessory: asset.description,
                     employee_id: employeeId,
-                    employee_name: employee ? `${employee.last_name} ${employee.first_name}` : null,
+                    // Display name first, as the Leave form shows it.
+                    employee_name: employee
+                        ? employee.display_name?.replace(/\s+/g, ' ').trim() || `${employee.last_name} ${employee.first_name}`
+                        : null,
                     department: employee?.department ?? null,
                     condition: asset.condition,
                     employee_code: employee?.employee_code ?? null,
+                    employee_branch_name: employeeBranch?.name ?? null,
                     position: employee?.position ?? null,
                     employment_type: employee?.employment_type ?? null,
                     contract_type: employee?.contract_type ?? null,
@@ -449,7 +476,7 @@ export class ItAssetService {
     ) {
         const uniqueTags = [...new Set(tags)];
         return prisma.$transaction(async (tx) => {
-            const employee = await this.employee(tx, employeeId, branchId);
+            const employee = await this.employee(tx, employeeId);
             const assets = await tx.it_assets.findMany({
                 where: {
                     asset_tag: { in: uniqueTags },
@@ -486,7 +513,7 @@ export class ItAssetService {
                 if (!data.branch_id && data.employee_id)
                     data = {
                         ...data,
-                        branch_id: (await this.employee(tx, data.employee_id as string, null)).branch_id,
+                        branch_id: (await this.employee(tx, data.employee_id as string)).branch_id,
                     };
                 const quantity = Number(data.quantity ?? 1);
                 if (quantity > 1 && data.asset_tag)
@@ -542,7 +569,7 @@ export class ItAssetService {
         await validateAssetPurpose(tx, data);
         this.validateWarranty(data);
         const employeeId = data.employee_id as string | null | undefined;
-        const employee = employeeId ? await this.employee(tx, employeeId, data.branch_id as string | null) : null;
+        const employee = employeeId ? await this.employee(tx, employeeId) : null;
         const status = data.status ?? (employeeId ? 'active' : 'inventory');
         if ((employeeId && status !== 'active') || (!employeeId && status === 'active'))
             throw new ValidationError('Active assets must have an assigned employee');
@@ -636,7 +663,7 @@ export class ItAssetService {
             throw new ConflictError('Return the asset before transferring it to another branch');
         let branchId = (Object.hasOwn(data, 'branch_id') ? data.branch_id : existing.branch_id) as string | null;
         if (employeeId) {
-            const employee = await this.employee(tx, employeeId, branchId);
+            const employee = await this.employee(tx, employeeId, assigning);
             branchId ??= employee.branch_id;
         }
         const status = data.status ?? (assigning ? 'active' : returning ? 'inventory' : existing.status);
@@ -724,6 +751,254 @@ export class ItAssetService {
                     );
                 }
                 return results;
+            },
+            { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+        );
+    }
+    /**
+     * Replaces an assignment/return record with a new one for a different employee or asset.
+     * The old record is marked reverted (kept for audit), the asset state it caused is undone,
+     * then the new assignment/return runs through the normal lifecycle checks.
+     */
+    async reviseRecordInTransaction(
+        tx: Tx,
+        source: audit_logs,
+        revision: string,
+        values: AssetRecordInfo & { employee_id: string; asset_id: string; date: string; remark: string },
+        actor: string,
+        targetBranchId: string | null,
+    ) {
+        const meta = (source.metadata ?? {}) as Record<string, unknown>;
+        const employeeId = typeof meta.employee_id === 'string' ? meta.employee_id : null;
+        const assignmentId = typeof meta.assignment_id === 'string' ? meta.assignment_id : null;
+        if (!employeeId || !assignmentId)
+            throw new ConflictError('This older record cannot change employee or asset. Delete it and create a new one');
+        const asset = source.entity_id
+            ? await tx.it_assets.findFirst({ where: { id: source.entity_id, deleted_at: null } })
+            : null;
+        if (!asset) throw new ConflictError('The original asset no longer exists');
+        const later = await tx.audit_logs.findMany({
+            where: {
+                module: 'it',
+                entity_type: 'it_asset',
+                entity_id: asset.id,
+                action: { in: ['Assigned', 'Returned'] },
+                created_at: { gt: source.created_at },
+            },
+        });
+        for (const event of later)
+            if (!(await resolveAssetRecord(tx, event)).deleted)
+                throw new ConflictError('This asset has newer assignment records. Edit the latest record instead');
+        if (source.action === 'Returned') {
+            if (asset.employee_id || asset.status !== 'inventory')
+                throw new ConflictError('This asset was assigned again after this return. Edit the latest record instead');
+            await this.revertRecord(tx, source, revision, actor);
+            await this.change(tx, asset, { employee_id: employeeId, status: 'active' });
+            const target = await tx.it_assets.findFirst({ where: { id: values.asset_id, deleted_at: null } });
+            if (!target || target.employee_id !== values.employee_id)
+                throw new ValidationError('The selected asset is not assigned to the selected employee');
+            const open = await this.currentAssignment(tx, target.id, values.employee_id);
+            return this.updateInTransaction(
+                tx,
+                target.id,
+                { employee_id: null, status: 'inventory' },
+                actor,
+                targetBranchId,
+                true,
+                values.employee_id,
+                {
+                    date: values.date,
+                    remark: values.remark,
+                    expected_assignment_id:
+                        typeof (open?.metadata as Record<string, unknown> | null)?.assignment_id === 'string'
+                            ? ((open!.metadata as Record<string, unknown>).assignment_id as string)
+                            : undefined,
+                },
+            );
+        }
+        const open = await this.currentAssignment(tx, asset.id, employeeId);
+        if (
+            asset.employee_id !== employeeId ||
+            asset.status !== 'active' ||
+            (open?.metadata as Record<string, unknown> | null)?.assignment_id !== assignmentId
+        )
+            throw new ConflictError('Only an active assignment can change employee or asset. Edit its return record instead');
+        await this.revertRecord(tx, source, revision, actor);
+        await this.change(tx, asset, { employee_id: null, status: 'inventory' });
+        const target = await tx.it_assets.findFirst({ where: { id: values.asset_id, deleted_at: null } });
+        if (!target || target.employee_id || target.status !== 'inventory')
+            throw new ValidationError('The selected asset is not available for assignment');
+        return this.updateInTransaction(
+            tx,
+            target.id,
+            { employee_id: values.employee_id, status: 'active' },
+            actor,
+            targetBranchId,
+            false,
+            undefined,
+            {
+                date: values.date,
+                remark: values.remark,
+                assign_for: values.assign_for,
+                to_date_never: values.to_date_never,
+                to_date: values.to_date ?? null,
+            },
+            true,
+        );
+    }
+    async forceDeleteAssignmentInTransaction(tx: Tx, source: audit_logs, revision: string, actor: string) {
+        if (source.action !== 'Assigned' || !source.entity_id)
+            throw new ValidationError('Only a current assignment can be force deleted');
+        const asset = await tx.it_assets.findFirst({ where: { id: source.entity_id, deleted_at: null } });
+        const meta = source.metadata as Record<string, unknown> | null;
+        if (!asset || asset.status !== 'active' || !asset.employee_id || asset.employee_id !== meta?.employee_id)
+            throw new ConflictError('This assignment is no longer current. Refresh and try again');
+        const current = await this.currentAssignment(tx, asset.id, asset.employee_id);
+        if (current?.id !== source.id)
+            throw new ConflictError('This assignment is no longer current. Refresh and try again');
+        await this.change(tx, asset, { employee_id: null, status: 'inventory' });
+        return this.revertRecord(tx, source, revision, actor, true);
+    }
+    private revertRecord(tx: Tx, source: audit_logs, revision: string, actor: string, force = false) {
+        const meta = (source.metadata ?? {}) as Record<string, unknown>;
+        return tx.audit_logs.create({
+            data: {
+                module: 'it',
+                entity_type: 'it_asset_record',
+                entity_id: source.id,
+                branch_id: source.branch_id,
+                action: 'Record Deleted',
+                actor_name: actor,
+                description: `${source.action} record ${force ? 'force deleted' : 'replaced by an edit'}: ${meta.asset_name || source.entity_id}`,
+                metadata: {
+                    record_id: source.id,
+                    previous_revision: revision,
+                    record_action: source.action,
+                    asset_name: meta.asset_name ?? null,
+                    asset_tag: meta.asset_tag ?? null,
+                    reverted: true,
+                    ...(force ? { force_deleted: true } : {}),
+                } as Prisma.InputJsonObject,
+            },
+        });
+    }
+    /**
+     * Asset Change Status: moves an asset (in stock or assigned) to another business unit and/or site and records
+     * a movement entry. Applied immediately; the effective date is kept for history.
+     * Logged as the DB-allowed 'Status Change' action; its `status_type` marks it as an asset Change Status.
+     */
+    async changeStatus(
+        id: string,
+        input: { type_id: string; effective_date: string; branch_id: string; site: string; remark?: string; expected_branch_id: string | null },
+        actor: string,
+    ) {
+        return prisma.$transaction(
+            async (tx) => {
+                const existing = await tx.it_assets.findFirst({ where: { id, deleted_at: null } });
+                if (!existing) throw new NotFoundError('IT asset not found');
+                if (existing.branch_id !== input.expected_branch_id)
+                    throw new ConflictError('Asset changed. Refresh and try again');
+                const site = input.site.trim();
+                if (existing.branch_id === input.branch_id && (existing.site ?? '') === site)
+                    throw new ValidationError('Choose a different business unit or site');
+                const saved = await readSharedAssetSetting<{ id: string; name: string; status: string }>(
+                    tx,
+                    SHARED_ASSET_SETTING_KEYS.statusTypes,
+                    'statusTypes',
+                    existing.branch_id,
+                );
+                const type = (saved.items ?? DEFAULT_ASSET_STATUS_TYPES).find((item) => item.id === input.type_id);
+                if (!type || type.status !== 'Active') throw new ValidationError('Choose an active change status type');
+                if (existing.branch_id !== input.branch_id) {
+                    // Tags and serial numbers are unique per business unit.
+                    const clash = await tx.it_assets.findFirst({
+                        where: {
+                            id: { not: id },
+                            deleted_at: null,
+                            branch_id: input.branch_id,
+                            OR: [
+                                ...(existing.asset_tag ? [{ asset_tag: existing.asset_tag }] : []),
+                                ...(existing.serial_number ? [{ serial_number: existing.serial_number }] : []),
+                            ],
+                        },
+                        select: { asset_tag: true, serial_number: true },
+                    });
+                    if (clash)
+                        throw new ConflictError(
+                            clash.asset_tag && clash.asset_tag === existing.asset_tag
+                                ? 'Asset Tag ID already exists in the target business unit'
+                                : 'Serial Number already exists in the target business unit',
+                        );
+                }
+                const branches = await tx.branches.findMany({
+                    where: { id: { in: [existing.branch_id, input.branch_id].filter((value): value is string => !!value) } },
+                    select: { id: true, name: true },
+                });
+                const branchName = (branchId: string | null) => branches.find((branch) => branch.id === branchId)?.name ?? null;
+                const updated = await this.change(tx, existing, { branch_id: input.branch_id, site });
+                await tx.audit_logs.create({
+                    data: {
+                        module: 'it',
+                        entity_type: 'it_asset',
+                        entity_id: id,
+                        action: 'Status Change',
+                        actor_name: actor,
+                        branch_id: input.branch_id,
+                        description: `Status Changed (${type.name}): ${existing.name} (${existing.asset_tag || 'No tag'})`,
+                        metadata: {
+                            asset_name: existing.name,
+                            asset_tag: existing.asset_tag,
+                            serial_number: existing.serial_number,
+                            status_type_id: type.id,
+                            status_type: type.name,
+                            effective_date: input.effective_date,
+                            from_branch_id: existing.branch_id,
+                            from_branch_name: branchName(existing.branch_id),
+                            to_branch_id: input.branch_id,
+                            to_branch_name: branchName(input.branch_id),
+                            from_site: existing.site,
+                            to_site: site,
+                            remark: input.remark?.trim() || null,
+                        } as Prisma.InputJsonObject,
+                    },
+                });
+                return updated;
+            },
+            { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+        );
+    }
+    /**
+     * Deletes an asset Change Status entry from the movement history. Audit-safe: the original event is
+     * kept and a 'Record Deleted' change marks it deleted. The asset itself is not moved back.
+     */
+    async deleteStatusChange(eventId: string, actor: string) {
+        return prisma.$transaction(
+            async (tx) => {
+                const source = await tx.audit_logs.findFirst({
+                    where: { id: eventId, module: 'it', entity_type: 'it_asset', action: 'Status Change' },
+                });
+                const meta = source?.metadata as Record<string, unknown> | null;
+                if (!source || !meta?.status_type) throw new NotFoundError('Change status record not found');
+                const current = await resolveAssetRecord(tx, source);
+                if (current.deleted) throw new ConflictError('This record was already deleted. Refresh and try again');
+                return tx.audit_logs.create({
+                    data: {
+                        module: 'it',
+                        entity_type: 'it_asset_record',
+                        entity_id: source.id,
+                        branch_id: source.branch_id,
+                        action: 'Record Deleted',
+                        actor_name: actor,
+                        description: `Status Change record deleted: ${meta.asset_name || source.entity_id}`,
+                        metadata: {
+                            record_id: source.id,
+                            previous_revision: current.revision,
+                            record_action: 'Status Change',
+                            asset_name: meta.asset_name ?? null,
+                            asset_tag: meta.asset_tag ?? null,
+                        } as Prisma.InputJsonObject,
+                    },
+                });
             },
             { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
         );

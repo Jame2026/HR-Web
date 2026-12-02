@@ -36,7 +36,7 @@ export function AssetExportMenu({ onExport, disabled }: {
                     <i className="ri-arrow-down-s-line" aria-hidden="true" />
                 </button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
+            <DropdownMenuContent data-asset-popup="" align="end">
                 <DropdownMenuLabel>{tx("Export Data")}</DropdownMenuLabel>
                 <DropdownMenuItem onSelect={() => void download("excel")}>
                     <i className="ri-file-excel-line text-emerald-700" aria-hidden="true" />

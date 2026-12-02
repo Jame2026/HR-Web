@@ -63,9 +63,9 @@ export function DeleteAssetsDialog({ assets, onDelete, onDeleted, onClose }: Pro
                 if (!open && !pending.current) onClose();
             }}
         >
-            <DialogContent
+            <DialogContent data-asset-popup=""
                 role="alertdialog"
-                className={`w-[calc(100vw-32px)] max-w-md gap-0 overflow-hidden rounded-xl p-0 ${deleting ? "[&>button]:pointer-events-none [&>button]:opacity-40" : ""}`}
+                className={`w-[calc(100vw-32px)] max-w-md gap-0 overflow-hidden rounded-lg p-0 ${deleting ? "[&>button]:pointer-events-none [&>button]:opacity-40" : ""}`}
                 aria-busy={deleting}
                 onOpenAutoFocus={(event) => {
                     event.preventDefault();

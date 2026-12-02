@@ -23,13 +23,14 @@ export function useITManagement() {
     const canManageSettings = canManage && !isLineManager && data.accessScope.canManageSettings;
 
     // 2. Filters & metrics
-    const filters = useITFilters(data.assets, data.tickets, setSelectedTicket);
+    const filters = useITFilters(data.viewAssets, data.tickets, setSelectedTicket);
 
     // 3. Asset mutations
     const assetMutations = useAssetMutations({
-        assets: data.assets,
+        // Edit finds the asset in any BU shown; saving uses that asset's own BU.
+        assets: data.viewAssets,
         categories: data.categories,
-        canManage,
+        canManage: canManage && !data.refreshing,
         actorName,
         actorRole,
         targetBranch: data.targetBranch,

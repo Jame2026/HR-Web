@@ -24,14 +24,14 @@ export const ASSET_STATUS_CONFIG: Record<
     { label: string; bg: string; text: string; border: string; dot: string }
 > = {
     active: {
-        label: "Active / Deployed",
+        label: "Assigned",
         bg: "bg-emerald-50",
         text: "text-emerald-700",
         border: "border-emerald-200",
         dot: "bg-emerald-500",
     },
     inventory: {
-        label: "In Stock / Ready",
+        label: "In Stock",
         bg: "bg-muted",
         text: "text-foreground",
         border: "border-border",

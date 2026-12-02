@@ -1,0 +1,71 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { buildAssetMovements } from '../src/features/it-assets-tools/it/components/movement/assetMovement';
+import type { AssetHistoryEvent, ITAsset } from '../src/features/it-assets-tools/it/types';
+
+const asset: ITAsset = { id: 'asset', name: 'Laptop', asset_tag: 'OPS-001', type: 'Equipment',
+    employee_id: 'dara', branch_id: 'ops', status: 'active', serial_number: 'serial' };
+function event(id: string, action: string, date: string, metadata: AssetHistoryEvent['metadata'] = {}): AssetHistoryEvent {
+    return { id, action, entity_id: asset.id, created_at: `${date}T10:00:00Z`, actor_name: 'Admin', description: null, metadata };
+}
+const registered = event('reg', 'Created', '2026-01-01');
+const assigned = event('a1', 'Assigned', '2026-01-02', { employee_id: 'sokha', employee_name: 'Sokha', assignment_id: 'cycle1', effective_date: '2026-01-02' });
+const returned = event('r1', 'Returned', '2026-01-10', { employee_id: 'sokha', assignment_id: 'cycle1', effective_date: '2026-01-10' });
+const next = event('a2', 'Assigned', '2026-01-11', { employee_id: 'dara', employee_name: 'Dara', assignment_id: 'cycle2', effective_date: '2026-01-11' });
+const plan = event('plan', 'Transfer Planned', '2026-01-12', { employee_id: 'vanna', employee_name: 'Vanna', effective_date: '2026-02-01' });
+
+test('registration, returned holder, current holder and pending recipient form one asset journey', () => {
+    const row = buildAssetMovements([asset], [plan, next, registered, returned, assigned], [])[0];
+    assert.equal(row.registration?.id, 'reg');
+    assert.equal(row.cycles.length, 2);
+    assert.equal(row.cycles[0].returned?.date, '2026-01-10');
+    assert.equal(row.cycles[0].current, false);
+    assert.equal(row.cycles[1].current, true);
+    assert.equal(row.pending?.id, 'plan');
+});
+
+test('return of the current asset keeps the next recipient pending', () => {
+    const row = buildAssetMovements([{ ...asset, employee_id: null, status: 'inventory' }],
+        [registered, next, plan, event('r2', 'Returned', '2026-01-15', { employee_id: 'dara', assignment_id: 'cycle2' })], [])[0];
+    assert.equal(row.cycles[0].returned?.id, 'r2');
+    assert.equal(row.cycles.some((cycle) => cycle.current), false);
+    assert.equal(row.pending?.id, 'plan');
+});
+
+test('cancellation and actual assignment clear a pending plan', () => {
+    for (const action of ['Transfer Cancelled', 'Assigned']) {
+        const row = buildAssetMovements([asset], [plan, event('later', action, '2026-02-01')], [])[0];
+        assert.equal(row.pending, undefined);
+    }
+});
+
+test('repeat assignments to the same employee match by cycle ID', () => {
+    const row = buildAssetMovements([{ ...asset, employee_id: 'sokha' }], [assigned, returned,
+        event('a2', 'Assigned', '2026-01-11', { employee_id: 'sokha', assignment_id: 'cycle2' })], [])[0];
+    assert.equal(row.cycles[0].returned?.id, 'r1');
+    assert.equal(row.cycles[1].returned, undefined);
+    assert.equal(row.cycles[1].current, true);
+});
+
+test('record edits and reverted returns are respected', () => {
+    const edit = event('edit', 'Record Updated', '2026-01-12', { record_id: 'a1', previous_revision: 'a1', effective_date: '2026-01-03' });
+    const revert = event('revert', 'Record Deleted', '2026-01-13', { record_id: 'r1', previous_revision: 'r1', reverted: true });
+    const row = buildAssetMovements([{ ...asset, employee_id: 'sokha' }], [assigned, returned, edit, revert], [])[0];
+    assert.equal(row.cycles[0].assignment.date, '2026-01-03');
+    assert.equal(row.cycles[0].returned, undefined);
+    assert.equal(row.cycles[0].current, true);
+});
+
+test('legacy current assets have an unknown assignment date rather than an invented date', () => {
+    const row = buildAssetMovements([asset], [], [])[0];
+    assert.equal(row.registration, undefined);
+    assert.equal(row.cycles.length, 1);
+    assert.equal(row.cycles[0].current, true);
+    assert.equal(row.cycles[0].assignment.date, '');
+});
+
+test('missing assignment records preserve standalone returns', () => {
+    const row = buildAssetMovements([{ ...asset, employee_id: null, status: 'inventory' }], [returned], [])[0];
+    assert.equal(row.cycles.length, 0);
+    assert.equal(row.unmatchedReturns[0].id, 'r1');
+});

@@ -117,7 +117,7 @@ export const CreateAssetCategoryModal = memo(function CreateAssetCategoryModal({
                         type="submit"
                         form="asset-category-form"
                         disabled={saving || !formData.name.trim() || !formData.type || loadingTypes || typesError}
-                        className="px-4 py-1.5 rounded bg-primary hover:bg-primary/90 disabled:opacity-50 text-white text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer shadow-none"
+                        className="px-4 py-1.5 rounded-lg bg-primary hover:bg-primary/90 disabled:opacity-50 text-white text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer shadow-none"
                     >
                         <i className="ri-checkbox-circle-fill text-xs" />
                         <span>{$ui("Done")}</span>
@@ -125,7 +125,7 @@ export const CreateAssetCategoryModal = memo(function CreateAssetCategoryModal({
                     <button
                         type="button"
                         onClick={onClose}
-                        className="px-4 py-1.5 rounded border border-input bg-white hover:bg-accent text-foreground text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer shadow-none"
+                        className="px-4 py-1.5 rounded-lg border border-input bg-white hover:bg-accent text-foreground text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer shadow-none"
                     >
                         <i className="ri-close-fill text-xs text-foreground" />
                         <span>{$ui("Cancel")}</span>

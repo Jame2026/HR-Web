@@ -1,7 +1,7 @@
 import { AssetSelect } from '@/features/it-assets-tools/it/components/shared/AssetSelect';
 import { useUiText as useAppUiText } from '@/hooks/useUiText';
-import { memo, useState, useRef, useEffect } from 'react';
-import type { Branch } from '../../types';
+import { memo, useState } from 'react';
+import { Popover, PopoverTrigger, PopoverContent } from '@/shared/components/ui/popover';
 
 interface AssetFilterDropdownProps {
     assetTypeFilter: string;
@@ -10,9 +10,6 @@ interface AssetFilterDropdownProps {
     setAssetStatusFilter: (status: string) => void;
     assetConditionFilter?: string;
     setAssetConditionFilter?: (condition: string) => void;
-    assetBranchFilter: string;
-    setAssetBranchFilter: (branch: string) => void;
-    branches: Branch[];
     conditions: string[];
     categories: string[];
 }
@@ -24,55 +21,35 @@ export const AssetFilterDropdown = memo(function AssetFilterDropdown({
     setAssetStatusFilter,
     assetConditionFilter = 'all',
     setAssetConditionFilter,
-    assetBranchFilter,
-    setAssetBranchFilter,
-    branches,
     conditions,
     categories,
 }: AssetFilterDropdownProps) {
     const $ui = useAppUiText();
     const [showFilterMenu, setShowFilterMenu] = useState(false);
-    const filterRef = useRef<HTMLDivElement>(null);
-
-    useEffect(() => {
-        const handleClickOutside = (e: MouseEvent) => {
-            if (filterRef.current && !filterRef.current.contains(e.target as Node)) {
-                setShowFilterMenu(false);
-            }
-        };
-        document.addEventListener('mousedown', handleClickOutside);
-        return () => document.removeEventListener('mousedown', handleClickOutside);
-    }, []);
-
-    const hasActiveFilters =
-        assetTypeFilter !== 'all' ||
-        assetStatusFilter !== 'all' ||
-        assetConditionFilter !== 'all' ||
-        assetBranchFilter !== 'all';
+    const activeCount = [assetTypeFilter, assetStatusFilter, assetConditionFilter].filter((value) => value !== 'all').length;
+    const hasActiveFilters = activeCount > 0;
 
     const clearAllFilters = () => {
         setAssetTypeFilter('all');
         setAssetStatusFilter('all');
         if (setAssetConditionFilter) setAssetConditionFilter('all');
-        setAssetBranchFilter('all');
         setShowFilterMenu(false);
     };
 
     return (
-        <div className="relative" ref={filterRef}>
-            <button
-                type="button"
-                onClick={() => setShowFilterMenu((prev) => !prev)}
-                className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-primary/30 bg-white hover:bg-primary/5 text-primary text-xs font-medium transition-all shadow-none cursor-pointer h-7 ${
-                    hasActiveFilters ? 'ring-2 ring-primary/20 font-medium' : ''
-                }`}
-            >
-                <span>{$ui('Filter')}</span>
-                <i className="ri-arrow-down-s-line text-xs" />
-            </button>
-
-            {showFilterMenu && (
-                <div className="absolute right-0 mt-1.5 w-64 bg-white rounded-lg shadow-md border border-border p-4 z-40 animate-in fade-in zoom-in-95 duration-100 text-xs space-y-3">
+        <div className="relative">
+            <Popover open={showFilterMenu} onOpenChange={setShowFilterMenu}>
+                <PopoverTrigger asChild>
+                    <button
+                        type="button"
+                        className={`inline-flex h-10 items-center gap-2 rounded-lg border bg-card px-3 text-sm font-medium text-foreground outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring ${hasActiveFilters ? 'border-primary/50' : 'border-input'}`}
+                    >
+                        <span>{$ui('Filter')}</span>
+                        {hasActiveFilters && <span className="inline-flex size-5 items-center justify-center rounded-full bg-primary/10 text-[11px] text-primary">{activeCount}</span>}
+                        <i className="ri-arrow-down-s-line text-xs text-muted-foreground" aria-hidden="true" />
+                    </button>
+                </PopoverTrigger>
+                <PopoverContent data-asset-popup="" align="end" sideOffset={8} aria-label={$ui('Filter Assets')} className="w-80 max-w-[calc(100vw-24px)] space-y-4 rounded-lg bg-popover p-4 text-sm">
                     <div className="flex items-center justify-between pb-2 border-b border-border">
                         <span className="font-medium text-foreground uppercase tracking-wider text-[11px]">
                             {$ui('Filter Assets')}
@@ -94,9 +71,10 @@ export const AssetFilterDropdown = memo(function AssetFilterDropdown({
                             {$ui('Asset Category')}
                         </label>
                         <AssetSelect
+                            aria-label={$ui('Asset Category')}
                             value={assetTypeFilter}
                             onChange={(e) => setAssetTypeFilter(e.target.value)}
-                            className="w-full px-2.5 py-1.5 rounded-md border border-border bg-muted text-xs font-medium text-foreground focus:bg-white focus:outline-none focus:border-primary"
+                            className="w-full"
                         >
                             <option value="all">{$ui('All Categories')}</option>
                             {categories.map((cat) => (
@@ -111,13 +89,14 @@ export const AssetFilterDropdown = memo(function AssetFilterDropdown({
                     <div>
                         <label className="block text-[11px] font-medium text-foreground mb-1">{$ui('Status')}</label>
                         <AssetSelect
+                            aria-label={$ui('Status')}
                             value={assetStatusFilter}
                             onChange={(e) => setAssetStatusFilter(e.target.value)}
-                            className="w-full px-2.5 py-1.5 rounded-md border border-border bg-muted text-xs font-medium text-foreground focus:bg-white focus:outline-none focus:border-primary"
+                            className="w-full"
                         >
                             <option value="all">{$ui('All Statuses')}</option>
-                            <option value="active">{$ui('Active / Deployed')}</option>
-                            <option value="inventory">{$ui('In Stock / Ready')}</option>
+                            <option value="active">{$ui('Assigned')}</option>
+                            <option value="inventory">{$ui('In Stock')}</option>
                             <option value="maintenance">{$ui('Under Repair')}</option>
                             <option value="retired">{$ui('Retired')}</option>
                         </AssetSelect>
@@ -130,9 +109,10 @@ export const AssetFilterDropdown = memo(function AssetFilterDropdown({
                                 {$ui('Condition')}
                             </label>
                             <AssetSelect
+                                aria-label={$ui('Condition')}
                                 value={assetConditionFilter}
                                 onChange={(e) => setAssetConditionFilter(e.target.value)}
-                                className="w-full px-2.5 py-1.5 rounded-md border border-border bg-muted text-xs font-medium text-foreground focus:bg-white focus:outline-none focus:border-primary"
+                                className="w-full"
                             >
                                 <option value="all">{$ui('All Conditions')}</option>
                                 {conditions.map((cond) => (
@@ -143,29 +123,8 @@ export const AssetFilterDropdown = memo(function AssetFilterDropdown({
                             </AssetSelect>
                         </div>
                     )}
-
-                    {/* Site / Branch Filter */}
-                    {branches.length > 0 && (
-                        <div>
-                            <label className="block text-[11px] font-medium text-foreground mb-1">
-                                {$ui('Work Site / Branch')}
-                            </label>
-                            <AssetSelect
-                                value={assetBranchFilter}
-                                onChange={(e) => setAssetBranchFilter(e.target.value)}
-                                className="w-full px-2.5 py-1.5 rounded-md border border-border bg-muted text-xs font-medium text-foreground focus:bg-white focus:outline-none focus:border-primary"
-                            >
-                                <option value="all">{$ui('All Sites')}</option>
-                                {branches.map((b) => (
-                                    <option key={b.id} value={b.id}>
-                                        {b.name}
-                                    </option>
-                                ))}
-                            </AssetSelect>
-                        </div>
-                    )}
-                </div>
-            )}
+                </PopoverContent>
+            </Popover>
         </div>
     );
 });

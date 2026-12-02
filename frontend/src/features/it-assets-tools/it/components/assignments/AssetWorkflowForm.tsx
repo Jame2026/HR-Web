@@ -1,11 +1,12 @@
 import { AssetSelect } from '@/features/it-assets-tools/it/components/shared/AssetSelect';
+import { DatePickerDMY } from '@/components/common/DatePickerDMY';
+import { warrantyToday } from '../../warrantyDates';
 import { SearchableSelect } from '@/components/SearchableSelect';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { api } from '@/shared/lib/apiClient';
 import { useUiText } from '@/hooks/useUiText';
 import { uploadFileToS3 } from '@/lib/s3-storage';
 import type { AssetFormState, Branch, ITAsset, ITAssetAccessScope } from '../../types';
-import { Dialog, DialogContent, DialogTitle } from '@/shared/components/ui/dialog';
 import { AssetModalFormFields } from '../modals/AssetModalFormFields';
 import { AssetModalAdditionalFields } from '../modals/AssetModalAdditionalFields';
 import { useAssetFormOptions } from '../../hooks/useAssetFormOptions';
@@ -74,7 +75,8 @@ export function AssetWorkflowForm({
 
     const [loadedBranchId, setLoadedBranchId] = useState<string | null>(null);
     const [reason, setReason] = useState(''),
-        [date, setDate] = useState('');
+        // Required (completion) date starts on today (Cambodia time); users can change or clear it.
+        [date, setDate] = useState(() => warrantyToday());
     const [requestedFor, setRequestedFor] = useState(defaultScopedTarget),
         [repairWork, setRepairWork] = useState(''),
         [repairAccessories, setRepairAccessories] = useState('');
@@ -161,7 +163,8 @@ export function AssetWorkflowForm({
         setUploadProgress(0);
         setError('');
         try {
-            const saved = await uploadFileToS3(file, 'assets/requests', (progress) => {
+            // Stored as private/it-assets-docs/purchase-requests/ or .../repair-requests/.
+            const saved = await uploadFileToS3(file, repair ? 'assets/repair-requests' : 'assets/purchase-requests', (progress) => {
                 if (mounted.current) setUploadProgress(progress);
             });
             if (mounted.current)
@@ -242,8 +245,8 @@ export function AssetWorkflowForm({
     const title = $ui(repair ? 'Request Repair' : 'Request Purchase');
     const heading = useRef<HTMLHeadingElement>(null);
     useEffect(() => {
-        if (repair) heading.current?.focus();
-    }, [repair]);
+        heading.current?.focus();
+    }, []);
 
     const removePhoto = () => setForm((previous) => ({
         ...previous,
@@ -252,7 +255,7 @@ export function AssetWorkflowForm({
     }));
 
     const requestFields = (
-        <div className={repair ? 'max-w-[620px] space-y-3' : 'asset-dialog-body'}>
+        <div className="max-w-[620px] space-y-3">
             <p id="asset-request-description" className="mb-3 text-sm text-muted-foreground">
                 {$ui('Submitting a request does not create or change inventory.')}
             </p>
@@ -269,7 +272,7 @@ export function AssetWorkflowForm({
                     {$ui('Configure BU and Finance approvers for this business unit before submitting.')}
                 </p>
             )}
-            {context.requester && (
+            {kind !== 'repair' && context.requester && (
                 <p className="mb-3 text-sm">
                     {$ui('Requested By')}: {context.requester}
                 </p>
@@ -374,11 +377,12 @@ export function AssetWorkflowForm({
                             <span>
                                 {$ui(kind === 'repair' ? 'Required Completion Date' : 'Required Date')}
                             </span>
-                            <input
-                                type="date"
+                            <DatePickerDMY
                                 value={date}
-                                onChange={(event) => setDate(event.target.value)}
-                                className={field}
+                                onChange={setDate}
+                                placeholder="DD/MM/YYYY"
+                                prefillTodayOnFocus={false}
+                                className={`${field} pr-9`}
                             />
                         </label>
                     </div>
@@ -451,9 +455,7 @@ export function AssetWorkflowForm({
     );
     const requestActions = (
         <div
-            className={repair
-                ? 'mt-5 flex max-w-[620px] flex-wrap justify-end gap-2 border-t border-border pt-4'
-                : 'asset-dialog-footer'}
+            className="mt-5 flex max-w-[620px] flex-wrap justify-end gap-2 border-t border-border pt-4"
         >
             <button
                 type="submit"
@@ -467,7 +469,7 @@ export function AssetWorkflowForm({
                     !!options.error ||
                     (kind === 'purchase' && !categories.length)
                 }
-                className="rounded bg-primary px-4 py-2 text-white disabled:opacity-50"
+                className="rounded-lg bg-primary px-4 py-2 text-white disabled:opacity-50"
             >
                 {$ui(saving ? 'Submitting...' : 'Submit Request')}
             </button>
@@ -475,14 +477,14 @@ export function AssetWorkflowForm({
                 type="button"
                 disabled={saving || uploading}
                 onClick={onClose}
-                className="rounded border border-input px-4 py-2"
+                className="rounded-lg border border-input px-4 py-2"
             >
                 {$ui('Cancel')}
             </button>
         </div>
     );
-    if (repair) {
-        return (
+    // Purchase and repair share the full-page editor layout (no dialog).
+    return (
             <section data-asset-ui="" data-asset-editor="" className="asset-inventory-page min-w-0 bg-background">
                 <header className="asset-editor-header flex items-center justify-between gap-3 border-b border-border bg-card px-4 py-3.5 sm:px-8">
                     <h1 ref={heading} tabIndex={-1} className="text-base font-normal tracking-tight text-foreground focus:outline-none sm:text-lg">
@@ -492,7 +494,7 @@ export function AssetWorkflowForm({
                         type="button"
                         onClick={onClose}
                         disabled={saving || uploading}
-                        className="inline-flex items-center gap-1.5 rounded border border-input bg-muted px-3 py-1.5 text-xs font-medium hover:bg-accent disabled:opacity-50"
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-input bg-muted px-3 py-1.5 text-xs font-medium hover:bg-accent disabled:opacity-50"
                     >
                         <i className="ri-arrow-left-line" aria-hidden="true" />
                         {$ui('Back')}
@@ -505,7 +507,7 @@ export function AssetWorkflowForm({
                                 photoUrl={form.photo_url}
                                 fallbackPhotoUrl={repairAsset?.photo_url}
                                 uploading={uploading}
-                                disabled={loading || saving || !repairAsset}
+                                disabled={loading || saving || (repair && !repairAsset)}
                                 uploadDisabled={(form.attachments?.length || 0) >= 10}
                                 onUpload={(file) => void upload(file, true)}
                                 onRemove={removePhoto}
@@ -518,31 +520,5 @@ export function AssetWorkflowForm({
                     </div>
                 </form>
             </section>
-        );
-    }
-
-    return (
-        <Dialog
-            open
-            onOpenChange={(open) => {
-                if (!open && !saving && !uploading) onClose();
-            }}
-        >
-            <DialogContent
-                data-asset-dialog=""
-                className="asset-inventory-dialog"
-                aria-describedby="asset-request-description"
-            >
-                <div className="asset-dialog-header">
-                    <DialogTitle className="asset-dialog-title">
-                        {title}
-                    </DialogTitle>
-                </div>
-                <form className="asset-dialog-form" onSubmit={submit}>
-                    {requestFields}
-                    {requestActions}
-                </form>
-            </DialogContent>
-        </Dialog>
     );
 }

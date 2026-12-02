@@ -115,7 +115,7 @@ export const AssetsTableView = memo(function AssetsTableView({
                             </div>
                         </th>
 
-                        {['Asset Assigned', 'Asset Return', 'Business Unit (BU)', 'Use For', 'Serial Number', 'Asset Cost', 'Location'].map((label) => (
+                        {['Assigned', 'Return', 'In Repair', 'Business Unit (BU)', 'Use For', 'Serial Number', 'Asset Cost', 'Location'].map((label) => (
                             <th key={label} scope="col" className="whitespace-nowrap px-4 py-3 font-medium">
                                 {$ui(label)}
                             </th>
@@ -155,7 +155,7 @@ export const AssetsTableView = memo(function AssetsTableView({
                         /* Empty State matching Screenshot 1 */
                         <tr>
                             <td
-                                colSpan={canManage ? 13 : 12}
+                                colSpan={canManage ? 14 : 13}
                                 className="py-3 px-4 text-center bg-[#f4f6f9] border-t border-border text-xs font-medium text-foreground"
                             >
                                 {$ui('No records found')}
@@ -218,6 +218,12 @@ export const AssetsTableView = memo(function AssetsTableView({
                                     <td className="whitespace-nowrap px-4 py-3">
                                         {formatAssetDate(lifecycleDates?.returned.get(asset.id))}
                                     </td>
+                                    {/* Repair start date, only while the asset is under repair. */}
+                                    <td className="whitespace-nowrap px-4 py-3">
+                                        {asset.status === 'maintenance'
+                                            ? formatAssetDate(lifecycleDates?.repair.get(asset.id))
+                                            : '—'}
+                                    </td>
                                     <td className="px-4 py-3">{asset.branches?.name || '—'}</td>
                                     <td className="px-4 py-3">{asset.use_for || '—'}</td>
                                     <td className="whitespace-nowrap px-4 py-3">{asset.serial_number || '—'}</td>
@@ -251,12 +257,12 @@ export const AssetsTableView = memo(function AssetsTableView({
                                                     <button
                                                         type="button"
                                                         aria-label={`${$ui('Actions')}: ${model}`}
-                                                        className="inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring data-[state=open]:bg-accent"
+                                                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring data-[state=open]:bg-accent"
                                                     >
                                                         <i className="ri-more-2-fill text-lg" aria-hidden="true" />
                                                     </button>
                                                 </DropdownMenuTrigger>
-                                                <DropdownMenuContent align="end" className="min-w-[8rem]">
+                                                <DropdownMenuContent data-asset-popup="" align="end" className="min-w-[8rem]">
                                                     <DropdownMenuItem onSelect={() => onView(asset.id)}>
                                                         <i className="ri-eye-line" aria-hidden="true" />
                                                         {$ui('View Details')}

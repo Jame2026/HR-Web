@@ -1,19 +1,27 @@
 import { Popover, PopoverContent, PopoverTrigger } from '@/shared/components/ui/popover';
-import { AssetSearchClear } from '@/features/it-assets-tools/it/components/shared/AssetSearchClear';
+import { AssetSearchInput } from '@/features/it-assets-tools/it/components/shared/AssetSearchInput';
 import { AssetSelect } from '@/features/it-assets-tools/it/components/shared/AssetSelect';
 import { useState } from 'react';
 import { useUiText } from '@/hooks/useUiText';
 import { Dialog, DialogContent, DialogTitle } from '@/shared/components/ui/dialog';
-import type { ITAsset } from '../../types';
+import type { Branch, ITAsset } from '../../types';
 import { formatRecordDate } from './assignmentRecords';
 
 export function AssetSelectionDialog({
     assets,
+    branches = [],
+    loading = false,
+    error = '',
+    onRetry,
     selectedIds,
     onSelect,
     onClose,
 }: {
     assets: ITAsset[];
+    branches?: Branch[];
+    loading?: boolean;
+    error?: string;
+    onRetry?: () => void;
     selectedIds: string[];
     onSelect: (ids: string[]) => void;
     onClose: () => void;
@@ -21,27 +29,32 @@ export function AssetSelectionDialog({
     const $ui = useUiText();
     const [search, setSearch] = useState('');
     const [category, setCategory] = useState('');
-    const [site, setSite] = useState('');
+    const [businessUnit, setBusinessUnit] = useState('');
     const [condition, setCondition] = useState('');
     const [showFilters, setShowFilters] = useState(false);
     const [selection, setSelection] = useState(selectedIds);
     const availableIds = new Set(assets.map((asset) => asset.id));
     const validSelection = selection.filter((id) => availableIds.has(id));
     const query = search.trim().toLowerCase();
+    const businessUnits = [...new Map([
+        ...assets.flatMap((asset) => asset.branch_id ? [[asset.branch_id, asset.branches?.name || $ui('Unknown')] as const] : []),
+        ...branches.map((branch) => [branch.id, branch.name] as const),
+    ]).entries()]
+        .sort((a, b) => a[1].localeCompare(b[1]));
     const visible = assets.filter(
         (asset) =>
+            (!businessUnit || asset.branch_id === businessUnit) &&
             (!category || asset.category === category) &&
-            (!site || asset.site === site) &&
             (!condition || asset.condition === condition) &&
             (!query ||
-                [asset.name, asset.asset_tag, asset.category, asset.serial_number, asset.description].some((value) =>
+                [asset.name, asset.asset_tag, asset.category, asset.serial_number, asset.description, asset.branches?.name].some((value) =>
                     value?.toLowerCase().includes(query),
                 )),
     );
     const all = visible.length > 0 && visible.every((asset) => selection.includes(asset.id));
     const toggle = (id: string) =>
         setSelection((current) => (current.includes(id) ? current.filter((value) => value !== id) : [...current, id]));
-    const field = 'w-full rounded border border-input bg-white px-3 py-2 text-sm';
+    const field = 'w-full rounded-lg border border-input bg-white px-3 py-2 text-sm';
     return (
         <Dialog
             open
@@ -49,7 +62,7 @@ export function AssetSelectionDialog({
                 if (!open) onClose();
             }}
         >
-            <DialogContent
+            <DialogContent data-asset-popup=""
                 aria-describedby={undefined}
                 className="flex w-[calc(100vw-32px)] max-w-5xl flex-col gap-0 overflow-hidden p-0"
             >
@@ -58,46 +71,36 @@ export function AssetSelectionDialog({
                 </div>
                 <div className="space-y-3 border-b border-border p-4">
                     <div className="flex items-center justify-between gap-3">
-                        <div className="asset-picker-search">
-                            <label className="sr-only" htmlFor="asset-picker-search">
-                                {$ui('Search assets')}
-                            </label>
-                            <input
-                                autoFocus
-                                id="asset-picker-search"
-                                placeholder={$ui('Search assets...')}
-                                value={search}
-                                onChange={(event) => setSearch(event.target.value)}
-                                className="asset-picker-search-input"
-                            />
-                            {search ? (
-                                <AssetSearchClear
-                                    onClear={() => {
-                                        setSearch('');
-                                    }}
-                                    className="asset-picker-search-clear"
-                                />
-                            ) : (
-                                <span className="asset-picker-search-icon" aria-hidden="true">
-                                    <i className="ri-search-line" />
-                                </span>
-                            )}
-                        </div>
+                        <AssetSearchInput autoFocus id="asset-picker-search" value={search} onValueChange={setSearch} aria-label={$ui('Search assets')} />
                         <Popover open={showFilters} onOpenChange={setShowFilters}>
                             <PopoverTrigger asChild>
                                 <button
                                     type="button"
-                                    className="inline-flex shrink-0 items-center gap-2 rounded-full border border-primary px-4 py-2 text-sm text-primary"
+                                    className="inline-flex shrink-0 items-center gap-2 rounded-lg border border-primary px-4 py-2 text-sm text-primary"
                                 >
                                     {$ui('Filter')}
-                                    {(category || site || condition) && (
+                                    {(businessUnit || category || condition) && (
                                         <span className="h-1.5 w-1.5 rounded-full bg-primary" aria-hidden="true" />
                                     )}
                                     <i className="ri-arrow-down-s-line" aria-hidden="true" />
                                 </button>
                             </PopoverTrigger>
-                            <PopoverContent align="end" className="w-80 max-w-[calc(100vw-32px)] space-y-3 rounded-lg">
+                            <PopoverContent data-asset-popup="" align="end" className="w-80 max-w-[calc(100vw-32px)] space-y-3 rounded-lg">
                                 <div id="asset-picker-filters" className="grid gap-3">
+                                    <div>
+                                        <label htmlFor="asset-picker-bu" className="mb-1 block text-xs text-muted-foreground">
+                                            {$ui('Business Unit (BU)')}
+                                        </label>
+                                        <AssetSelect id="asset-picker-bu" aria-label={$ui('Business Unit (BU)')}
+                                            value={businessUnit}
+                                            onChange={(event) => {
+                                                setBusinessUnit(event.target.value);
+                                            }}
+                                            className={field}>
+                                            <option value="">{$ui('All Business Units (BU)')}</option>
+                                            {businessUnits.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+                                        </AssetSelect>
+                                    </div>
                                     <div>
                                         <label
                                             htmlFor="asset-picker-category"
@@ -116,29 +119,6 @@ export function AssetSelectionDialog({
                                                 .sort()
                                                 .map((value) => (
                                                     <option key={value} value={value}>
-                                                        {value}
-                                                    </option>
-                                                ))}
-                                        </AssetSelect>
-                                    </div>
-                                    <div>
-                                        <label
-                                            htmlFor="asset-picker-site"
-                                            className="mb-1 block text-xs text-muted-foreground"
-                                        >
-                                            {$ui('Asset Site')}
-                                        </label>
-                                        <AssetSelect
-                                            id="asset-picker-site"
-                                            value={site}
-                                            onChange={(event) => setSite(event.target.value)}
-                                            className={field}
-                                        >
-                                            <option value="">{$ui('All Sites')}</option>
-                                            {[...new Set(assets.map((asset) => asset.site).filter(Boolean))]
-                                                .sort()
-                                                .map((value) => (
-                                                    <option key={value} value={value!}>
                                                         {value}
                                                     </option>
                                                 ))}
@@ -171,7 +151,7 @@ export function AssetSelectionDialog({
                                     type="button"
                                     onClick={() => {
                                         setCategory('');
-                                        setSite('');
+                                        setBusinessUnit('');
                                         setCondition('');
                                     }}
                                     className="text-sm text-primary hover:underline"
@@ -190,6 +170,7 @@ export function AssetSelectionDialog({
                                     <input
                                         type="checkbox"
                                         aria-label={$ui('Select all visible assets')}
+                                        disabled={loading || !!error || !visible.length}
                                         checked={all}
                                         ref={(node) => {
                                             if (node)
@@ -205,7 +186,7 @@ export function AssetSelectionDialog({
                                         }
                                     />
                                 </th>
-                                {['No.', 'Category', 'Asset Model', 'Serial Number', 'Date', 'Condition', 'Status', 'Actions'].map(
+                                {['No.', 'Category', 'Business Unit (BU)', 'Asset Model', 'Serial Number', 'Date', 'Condition', 'Status', 'Actions'].map(
                                     (label) => (
                                         <th key={label} className="whitespace-nowrap px-3 py-3 font-medium">
                                             {$ui(label)}
@@ -214,8 +195,8 @@ export function AssetSelectionDialog({
                                 )}
                             </tr>
                         </thead>
-                        <tbody>
-                            {visible.map((asset, index) => (
+                        <tbody aria-busy={loading}>
+                            {!loading && !error && visible.map((asset, index) => (
                                 <tr
                                     key={asset.id}
                                     className={`border-b border-border ${selection.includes(asset.id) ? 'bg-primary/5' : 'hover:bg-muted/50'}`}
@@ -230,6 +211,7 @@ export function AssetSelectionDialog({
                                     </td>
                                     <td className="p-3">{index + 1}</td>
                                     <td className="min-w-40 p-3">{asset.category || asset.type || '—'}</td>
+                                    <td className="min-w-40 p-3">{asset.branches?.name || '—'}</td>
                                     <td className="min-w-52 p-3">
                                         <p>{asset.name}</p>
                                         <p className="mt-1 text-xs text-muted-foreground">{asset.asset_tag}</p>
@@ -254,7 +236,7 @@ export function AssetSelectionDialog({
                                             onClick={() => {
                                                 setSelection((current) => [...new Set([...current, asset.id])]);
                                             }}
-                                            className="inline-flex items-center gap-1.5 rounded bg-primary px-3 py-2 text-sm text-primary-foreground hover:bg-primary/90 disabled:cursor-default disabled:opacity-50"
+                                            className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-2 text-sm text-primary-foreground hover:bg-primary/90 disabled:cursor-default disabled:opacity-50"
                                         >
                                             <i className="ri-user-add-line" aria-hidden="true" />
                                             {$ui(selection.includes(asset.id) ? 'Selected' : 'Assign')}
@@ -262,10 +244,15 @@ export function AssetSelectionDialog({
                                     </td>
                                 </tr>
                             ))}
-                            {!visible.length && (
+                            {(loading || error || !visible.length) && (
                                 <tr>
-                                    <td colSpan={9} className="p-10 text-center text-muted-foreground">
-                                        {$ui('No matching assets found')}
+                                    <td colSpan={10} className="p-10 text-center text-muted-foreground">
+                                        {loading ? <span role="status">{$ui('Loading...')}</span> : error ? (
+                                            <div role="alert" className="space-y-2">
+                                                <p>{error}</p>
+                                                {onRetry && <button type="button" onClick={onRetry} className="text-primary hover:underline">{$ui('Retry')}</button>}
+                                            </div>
+                                        ) : $ui('No matching assets found')}
                                     </td>
                                 </tr>
                             )}
@@ -279,20 +266,20 @@ export function AssetSelectionDialog({
                     <div className="flex gap-2">
                         <button
                             type="button"
-                            disabled={validSelection.length === 0}
+                            disabled={loading || !!error || validSelection.length === 0}
                             onClick={() => {
                                 if (!validSelection.length) return;
                                 onSelect(validSelection);
                                 onClose();
                             }}
-                            className="rounded bg-primary px-4 py-2 text-sm text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50"
+                            className="rounded-lg bg-primary px-4 py-2 text-sm text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50"
                         >
                             {$ui('Select')}
                         </button>
                         <button
                             type="button"
                             onClick={onClose}
-                            className="rounded border border-input px-4 py-2 text-sm"
+                            className="rounded-lg border border-input px-4 py-2 text-sm"
                         >
                             {$ui('Discard')}
                         </button>

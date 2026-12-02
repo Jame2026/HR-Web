@@ -52,6 +52,8 @@ export function AssetModalFormFields({
     const repair = mode === 'repair';
     const inventory = mode === 'inventory';
     const policy = categoryPolicy(categories, form.category, form.type);
+    // Warranty fields always show (create and edit alike); the category only decides if they are required.
+    const warrantyRequired = inventory && policy.configured && policy.warranty;
     const set = (field: keyof AssetFormState, value: string) =>
         setAssetForm((previous) =>
             field === 'warranty_months' || field === 'warranty_from' || field === 'warranty_to'
@@ -354,7 +356,7 @@ export function AssetModalFormFields({
                             onChange={(event) => set('status', event.target.value)}
                         >
                             {!!form.employee_id && <option value="active">{$ui('Assigned')}</option>}
-                            <option value="inventory">{$ui('In Stock / Ready')}</option>
+                            <option value="inventory">{$ui('In Stock')}</option>
                             <option value="maintenance">{$ui('Under Repair')}</option>
                             <option value="retired">{$ui('Retired / Decommissioned')}</option>
                         </AssetSelect>,
@@ -447,8 +449,7 @@ export function AssetModalFormFields({
                         false,
                         !inventory,
                     )}
-                    {policy.warranty &&
-                        field(
+                    {field(
                             'asset-warranty-months',
                             'Warranty Period',
                             <div className="asset-inventory-unit">
@@ -459,50 +460,46 @@ export function AssetModalFormFields({
                                     min="0"
                                     max="1200"
                                     step="1"
-                                    required={inventory && policy.configured}
+                                    required={warrantyRequired}
                                     value={form.warranty_months}
                                     onChange={(event) => set('warranty_months', event.target.value)}
                                 />
                                 <span>{$ui('months')}</span>
                             </div>,
                             false,
-                            inventory && policy.configured,
+                            warrantyRequired,
                         )}
-                    {policy.warranty &&
-                        field(
+                    {field(
                             'asset-warranty-from',
                             'Warranty From',
                             <DatePickerDMY
                                 id="asset-warranty-from"
                                 disabled={repair}
-                                required={(inventory && policy.configured) || form.warranty_months !== ''}
+                                required={warrantyRequired || form.warranty_months !== ''}
                                 value={form.warranty_from}
                                 onChange={(value) => set('warranty_from', value)}
                             />,
                             false,
-                            (inventory && policy.configured) || form.warranty_months !== '',
+                            warrantyRequired || form.warranty_months !== '',
                         )}
-                    {policy.warranty &&
-                        field(
+                    {field(
                             'asset-warranty-to',
                             'Warranty To',
                             <DatePickerDMY
                                 id="asset-warranty-to"
                                 disabled={repair}
-                                required={(inventory && policy.configured) || form.warranty_months !== ''}
+                                required={warrantyRequired || form.warranty_months !== ''}
                                 value={form.warranty_to}
                                 min={form.warranty_from || undefined}
                                 onChange={(value) => set('warranty_to', value)}
                             />,
                             false,
-                            (inventory && policy.configured) || form.warranty_months !== '',
+                            warrantyRequired || form.warranty_months !== '',
                         )}
                 </div>
-                {policy.warranty && (
-                    <p className="asset-inventory-hint">
-                        {$ui('12 months = 1 year. The dates define the exact warranty period.')}
-                    </p>
-                )}
+                <p className="asset-inventory-hint">
+                    {$ui('12 months = 1 year. The dates define the exact warranty period.')}
+                </p>
             </section>
         </div>
     );

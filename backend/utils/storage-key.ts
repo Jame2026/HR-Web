@@ -60,7 +60,12 @@ export function physicalStorageKey(key: string, prefixes: { privatePrefix: strin
 export function getStorageScopeSegments(key: string): string[] {
   const segments = key.split('/');
   if (segments[0] === 'avatars' || segments[0] === 'documents') return segments.slice(1);
-  if (segments[0] === 'private') return toFeaturePath(segments.slice(1), PRIVATE_MODULES);
+  if (segments[0] === 'private') {
+    const path = segments.slice(1);
+    // This branch previously stored logical groups under private/. Keep those keys readable.
+    if (path[0] === 'avatars' || path[0] === 'documents') return path.slice(1);
+    return toFeaturePath(path, PRIVATE_MODULES);
+  }
   if (segments[0] === 'public') return toFeaturePath(segments.slice(1), PUBLIC_MODULES);
   return segments;
 }

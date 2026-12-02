@@ -1,6 +1,6 @@
 import { AssetExportMenu } from "../assets/AssetExportMenu";
 import { exportAssetRows } from "../../exportUtils";
-import { AssetSearchClear } from "../shared/AssetSearchClear";
+import { AssetSearchInput } from "../shared/AssetSearchInput";
 import { AssetSelect } from "../shared/AssetSelect";
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { Checkbox } from "@/shared/components/ui/checkbox";
@@ -38,6 +38,8 @@ export const InventorySettingsTable = memo(function InventorySettingsTable({
     importControl,
 }: InventorySettingsTableProps) {
     const $ui = useAppUiText();
+    // Locations come from every business unit, so show which BU each one belongs to.
+    const showBusinessUnit = activeTab === "locations";
     const nameColumnTitle =
         activeTab === "locations" ? "Location Name" : activeTab === "conditions" ? "Condition Name" : "Name";
 
@@ -67,22 +69,7 @@ export const InventorySettingsTable = memo(function InventorySettingsTable({
                             <option value="Inactive">{$ui("Inactive")}</option>
                         </AssetSelect>
                     </div>
-                    <div className="asset-search">
-                        <input
-                            type="text"
-                            value={searchQuery}
-                            onChange={(event) => onSearchChange(event.target.value)}
-                            placeholder={$ui("Search...")}
-                            aria-label={$ui("Search")}
-                            className="asset-search-input"
-                        />
-                        {searchQuery && (
-                            <AssetSearchClear onClear={() => onSearchChange("")} className="asset-search-clear" />
-                        )}
-                        <span aria-hidden="true" className="asset-search-submit">
-                            <i className="ri-search-line" />
-                        </span>
-                    </div>
+                    <AssetSearchInput value={searchQuery} onValueChange={onSearchChange} aria-label={$ui("Search")} />
                 </div>
 
                 <div className="asset-directory-tools flex flex-wrap items-center gap-2">
@@ -103,7 +90,12 @@ export const InventorySettingsTable = memo(function InventorySettingsTable({
                         onExport={(format) =>
                             exportAssetRows(
                                 (selected.length ? items.filter((item) => selected.includes(item.id)) : items).map(
-                                    (item) => ({ Name: item.name, Remark: item.remark, Status: item.status }),
+                                    (item) => ({
+                                        Name: item.name,
+                                        ...(showBusinessUnit ? { "Business Unit": (item as AssetLocation).businessUnit || "" } : {}),
+                                        Remark: item.remark,
+                                        Status: item.status,
+                                    }),
                                 ),
                                 `asset_${activeTab}`,
                                 format,
@@ -129,6 +121,7 @@ export const InventorySettingsTable = memo(function InventorySettingsTable({
                             )}
                             <th className="px-4 py-3 w-16 text-foreground font-medium">{$ui("No.")}</th>
                             <th className="px-4 py-3 text-foreground font-medium">{$ui(nameColumnTitle)}</th>
+                            {showBusinessUnit && <th className="px-4 py-3 text-foreground font-medium">{$ui("Business Unit (BU)")}</th>}
                             <th className="px-4 py-3 text-foreground font-medium">{$ui("Remark")}</th>
                             <th className="px-4 py-3 w-28 text-foreground font-medium">{$ui("Status")}</th>
                             {canManage && (
@@ -140,7 +133,7 @@ export const InventorySettingsTable = memo(function InventorySettingsTable({
                         {items.length === 0 ? (
                             <tr>
                                 <td
-                                    colSpan={canManage ? 6 : 4}
+                                    colSpan={(canManage ? 6 : 4) + (showBusinessUnit ? 1 : 0)}
                                     className="px-4 py-8 text-center text-xs text-muted-foreground"
                                 >
                                     {$ui("No records found")}
@@ -167,6 +160,7 @@ export const InventorySettingsTable = memo(function InventorySettingsTable({
                                     )}
                                     <td className="px-4 py-3 text-foreground font-medium">{index + 1}</td>
                                     <td className="px-4 py-3 text-foreground font-medium">{item.name}</td>
+                                    {showBusinessUnit && <td className="px-4 py-3 text-foreground">{(item as AssetLocation).businessUnit || "—"}</td>}
                                     <td className="px-4 py-3 text-foreground">{item.remark || "—"}</td>
                                     <td className="px-4 py-3">
                                         <span
@@ -186,7 +180,7 @@ export const InventorySettingsTable = memo(function InventorySettingsTable({
                                                     type="button"
                                                     disabled={disabled}
                                                     onClick={() => onEdit(item)}
-                                                    className="p-1 text-muted-foreground hover:text-primary hover:bg-accent rounded transition-colors cursor-pointer"
+                                                    className="p-1 text-muted-foreground hover:text-primary hover:bg-accent rounded-lg transition-colors cursor-pointer"
                                                     title={$ui("Edit")}
                                                 >
                                                     <i className="ri-edit-line text-xs" />
@@ -195,7 +189,7 @@ export const InventorySettingsTable = memo(function InventorySettingsTable({
                                                     type="button"
                                                     disabled={disabled}
                                                     onClick={() => void remove([item.id])}
-                                                    className="p-1 text-muted-foreground hover:text-rose-600 hover:bg-rose-50 rounded transition-colors cursor-pointer"
+                                                    className="p-1 text-muted-foreground hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
                                                     title={$ui("Delete")}
                                                 >
                                                     <i className="ri-delete-bin-line text-xs" />
