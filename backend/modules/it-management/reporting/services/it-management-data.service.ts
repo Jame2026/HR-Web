@@ -61,7 +61,7 @@ export class ItManagementDataService {
 
     const [branches, sharedCategories, activeDepts, activeDivs] = await Promise.all([
       prisma.branches.findMany({
-        where: { deleted_at: null, ...(!global ? { id: access.branchId ?? '00000000-0000-0000-0000-000000000000' } : {}) },
+        where: { deleted_at: null, ...(!global && !allBranches ? { id: access.branchId ?? '00000000-0000-0000-0000-000000000000' } : {}) },
         select: { id: true, name: true },
         orderBy: { name: 'asc' },
       }),

@@ -4,16 +4,24 @@ import { AssetSelect } from '@/features/it-assets-tools/it/components/shared/Ass
 import { useState } from 'react';
 import { useUiText } from '@/hooks/useUiText';
 import { Dialog, DialogContent, DialogTitle } from '@/shared/components/ui/dialog';
-import type { ITAsset } from '../../types';
+import type { Branch, ITAsset } from '../../types';
 import { formatRecordDate } from './assignmentRecords';
 
 export function AssetSelectionDialog({
     assets,
+    branches = [],
+    loading = false,
+    error = '',
+    onRetry,
     selectedIds,
     onSelect,
     onClose,
 }: {
     assets: ITAsset[];
+    branches?: Branch[];
+    loading?: boolean;
+    error?: string;
+    onRetry?: () => void;
     selectedIds: string[];
     onSelect: (ids: string[]) => void;
     onClose: () => void;
@@ -28,8 +36,10 @@ export function AssetSelectionDialog({
     const availableIds = new Set(assets.map((asset) => asset.id));
     const validSelection = selection.filter((id) => availableIds.has(id));
     const query = search.trim().toLowerCase();
-    const businessUnits = [...new Map(assets.flatMap((asset) => asset.branch_id
-        ? [[asset.branch_id, asset.branches?.name || $ui('Unknown')] as const] : [])).entries()]
+    const businessUnits = [...new Map([
+        ...assets.flatMap((asset) => asset.branch_id ? [[asset.branch_id, asset.branches?.name || $ui('Unknown')] as const] : []),
+        ...branches.map((branch) => [branch.id, branch.name] as const),
+    ]).entries()]
         .sort((a, b) => a[1].localeCompare(b[1]));
     const visible = assets.filter(
         (asset) =>
@@ -160,6 +170,7 @@ export function AssetSelectionDialog({
                                     <input
                                         type="checkbox"
                                         aria-label={$ui('Select all visible assets')}
+                                        disabled={loading || !!error || !visible.length}
                                         checked={all}
                                         ref={(node) => {
                                             if (node)
@@ -184,8 +195,8 @@ export function AssetSelectionDialog({
                                 )}
                             </tr>
                         </thead>
-                        <tbody>
-                            {visible.map((asset, index) => (
+                        <tbody aria-busy={loading}>
+                            {!loading && !error && visible.map((asset, index) => (
                                 <tr
                                     key={asset.id}
                                     className={`border-b border-border ${selection.includes(asset.id) ? 'bg-primary/5' : 'hover:bg-muted/50'}`}
@@ -233,10 +244,15 @@ export function AssetSelectionDialog({
                                     </td>
                                 </tr>
                             ))}
-                            {!visible.length && (
+                            {(loading || error || !visible.length) && (
                                 <tr>
                                     <td colSpan={10} className="p-10 text-center text-muted-foreground">
-                                        {$ui('No matching assets found')}
+                                        {loading ? <span role="status">{$ui('Loading...')}</span> : error ? (
+                                            <div role="alert" className="space-y-2">
+                                                <p>{error}</p>
+                                                {onRetry && <button type="button" onClick={onRetry} className="text-primary hover:underline">{$ui('Retry')}</button>}
+                                            </div>
+                                        ) : $ui('No matching assets found')}
                                     </td>
                                 </tr>
                             )}
@@ -250,7 +266,7 @@ export function AssetSelectionDialog({
                     <div className="flex gap-2">
                         <button
                             type="button"
-                            disabled={validSelection.length === 0}
+                            disabled={loading || !!error || validSelection.length === 0}
                             onClick={() => {
                                 if (!validSelection.length) return;
                                 onSelect(validSelection);

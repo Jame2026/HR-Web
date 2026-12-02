@@ -4,6 +4,7 @@ import { SearchableSelect } from "@/components/SearchableSelect";
 import { formatEmployeeDesignation } from "@/shared/lib/employeeName";
 import type { AssetRecordEdit, Employee, ITAsset } from "../../types";
 import { AssetSelectionDialog } from "./AssetSelectionDialog";
+import { useAssetPickerInventory } from '../../hooks/useAssetPickerInventory';
 import {
     AssignmentEmployeeCard,
     AssignmentFieldRow,
@@ -29,10 +30,10 @@ interface Props {
  * Edits an assignment/return record with the same flow and inputs as the create form.
  * Changing the employee or asset makes the server replace the record (undo + redo).
  */
-export function AssignmentRecordEditForm({ record, records, assets, employees, onSave, onClose }: Props) {
+export function AssignmentRecordEditForm({ record, records, assets: scopedAssets, employees, onSave, onClose }: Props) {
     const $ui = useUiText();
     const returning = record.kind === "Returned";
-    const original = assets.find((asset) => asset.id === record.assetId);
+    const original = scopedAssets.find((asset) => asset.id === record.assetId);
     const returnRecord = record.assignmentId
         ? records.find((item) => item.kind === "Returned" && item.assignmentId === record.assignmentId)
         : undefined;
@@ -54,6 +55,8 @@ export function AssignmentRecordEditForm({ record, records, assets, employees, o
     const [never, setNever] = useState(record.toDateNever !== false);
     const [toDate, setToDate] = useState(record.toDate?.slice(0, 10) || record.date);
     const [picker, setPicker] = useState(false);
+    const inventory = useAssetPickerInventory(picker, scopedAssets);
+    const assets = inventory.assets;
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState("");
     const pending = useRef(false);
@@ -394,6 +397,10 @@ export function AssignmentRecordEditForm({ record, records, assets, employees, o
             {picker && (
                 <AssetSelectionDialog
                     assets={available}
+                    branches={inventory.branches}
+                    loading={inventory.loading}
+                    error={inventory.error}
+                    onRetry={inventory.retry}
                     selectedIds={assetId ? [assetId] : []}
                     onSelect={(ids) => {
                         // Single-asset record: keep the newly picked asset if several are ticked.

@@ -11,6 +11,7 @@ import type {
 } from '../../types';
 import { canReceiveAssets, employeeDisplayName, employeePickerOption, buildAssignmentRecords, formatRecordDate } from './assignmentRecords';
 import { AssetSelectionDialog } from './AssetSelectionDialog';
+import { useAssetPickerInventory } from '../../hooks/useAssetPickerInventory';
 import {
     AssignmentEmployeeCard,
     AssignmentFieldRow,
@@ -37,7 +38,7 @@ const today = () => {
 
 export function AssetAssignmentForm({
     mode,
-    assets,
+    assets: scopedAssets,
     employees,
     history,
     initialAssetIds = [],
@@ -47,7 +48,7 @@ export function AssetAssignmentForm({
     const $ui = useUiText();
     const returning = mode === 'return';
     const initialEmployeeId = returning
-        ? assets.find((asset) => initialAssetIds.includes(asset.id))?.employee_id || ''
+        ? scopedAssets.find((asset) => initialAssetIds.includes(asset.id))?.employee_id || ''
         : '';
     const [employeeId, setEmployeeId] = useState(initialEmployeeId);
     const [selectedIds, setSelectedIds] = useState(initialAssetIds);
@@ -59,6 +60,8 @@ export function AssetAssignmentForm({
     const [remarkInput, setRemarkInput] = useState('');
     const [remarkEdited, setRemarkEdited] = useState(false);
     const [picker, setPicker] = useState(false);
+    const inventory = useAssetPickerInventory(picker && !returning, scopedAssets);
+    const assets = returning ? scopedAssets : inventory.assets;
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState('');
     const pending = useRef(false);
@@ -431,6 +434,10 @@ export function AssetAssignmentForm({
             {picker && (
                 <AssetSelectionDialog
                     assets={available}
+                    branches={inventory.branches}
+                    loading={inventory.loading}
+                    error={inventory.error}
+                    onRetry={inventory.retry}
                     selectedIds={selectedIds}
                     onSelect={setSelectedIds}
                     onClose={() => setPicker(false)}

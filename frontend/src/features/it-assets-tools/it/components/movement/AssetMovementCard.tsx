@@ -133,16 +133,16 @@ export function AssetMovementCard({ movement, branchName, canManage, onCancelPla
                                 ...(meta?.to_site ? { site: meta.to_site } : {}),
                             }}
                             extraFields={[['Transfer', `${from} → ${to}`]]} />
-                        {meta?.remark && <section aria-label={$ui('Remarks')} className="mt-4">
-                            <h4 className="mb-3 text-base font-semibold text-foreground">{$ui('Remarks')}</h4>
-                            <p className="whitespace-pre-wrap break-words text-sm">{meta.remark}</p>
+                        {(meta?.remark || (canManage && onDeleteStatusChange)) && <section aria-label={$ui('Remarks')} className="mt-4">
+                            {meta?.remark && <h4 className="mb-3 text-base font-semibold text-foreground">{$ui('Remarks')}</h4>}
+                            <div className="flex items-start justify-between gap-4">
+                                {meta?.remark && <p className="min-w-0 flex-1 whitespace-pre-wrap break-words text-sm">{meta.remark}</p>}
+                                {canManage && onDeleteStatusChange && <button type="button" onClick={() => onDeleteStatusChange(event.id)}
+                                    className="ml-auto inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-destructive/40 px-3 py-1.5 text-xs font-medium text-destructive hover:bg-destructive/10 focus-visible:ring-2 focus-visible:ring-ring">
+                                    <i className="ri-delete-bin-line" aria-hidden="true" />{$ui('Delete')}
+                                </button>}
+                            </div>
                         </section>}
-                        {canManage && onDeleteStatusChange && <div className="mt-4 flex justify-end">
-                            <button type="button" onClick={() => onDeleteStatusChange(event.id)}
-                                className="inline-flex items-center gap-1.5 rounded-lg border border-destructive/40 px-3 py-1.5 text-xs font-medium text-destructive hover:bg-destructive/10 focus-visible:ring-2 focus-visible:ring-ring">
-                                <i className="ri-delete-bin-line" aria-hidden="true" />{$ui('Delete')}
-                            </button>
-                        </div>}
                     </li>;
                 })}
                 {pending && <li className="rounded-lg border border-border border-l-4 border-l-sky-500 p-4">
