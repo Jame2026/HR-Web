@@ -101,20 +101,19 @@ export function AssetMovementCard({ movement, branchName, canManage, onAction }:
                     <dl className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
                         <Info label="Employee Code" value={assignment.employeeCode} />
                         <Info label="Department" value={assignment.department} />
-                        {returned && <Info label="Condition when returned" value={returned.condition} />}
                     </dl>
                     <div className="mt-4 border-t border-border">
                         <MovementAssetInfo asset={asset} branchName={branchName} snapshot={assignment.assetSnapshot} fallbackStatus="active" showStatus={false} />
                     </div>
-                    {(assignment.remark || returned?.remark) && <section aria-label={$ui('Note')} className="mt-4">
-                        <h4 className="mb-3 text-lg font-normal text-foreground">{$ui('Note')}</h4>
+                    {(assignment.remark || returned?.remark) && <section aria-label={$ui('Remarks')} className="mt-4">
+                        <h4 className="mb-3 text-base font-semibold text-foreground">{$ui('Remarks')}</h4>
                         <dl className="grid grid-cols-[minmax(0,10rem)_minmax(0,1fr)] gap-x-3 gap-y-2 text-sm sm:grid-cols-[max-content_minmax(0,1fr)]">
                         {assignment.remark && <>
-                            <dt className="break-words font-normal text-muted-foreground">{$ui('Assignment remarks')}:</dt>
+                            <dt className="break-words font-normal text-muted-foreground">{$ui('At assignment')}:</dt>
                             <dd className="min-w-0 whitespace-pre-wrap break-words text-foreground">{assignment.remark}</dd>
                         </>}
                         {returned?.remark && <>
-                            <dt className="break-words font-normal text-muted-foreground">{$ui('Return remarks')}:</dt>
+                            <dt className="break-words font-normal text-muted-foreground">{$ui('At return')}:</dt>
                             <dd className="min-w-0 whitespace-pre-wrap break-words text-foreground">{returned.remark}</dd>
                         </>}
                         </dl>
