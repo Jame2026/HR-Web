@@ -1,4 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react';
+import { AssetBusinessUnitSelect } from '../shared/AssetBusinessUnitSelect';
 import { useSearchParams } from 'react-router-dom';
 import { useUiText } from '@/hooks/useUiText';
 import { DatePickerDMY } from '@/components/common/DatePickerDMY';
@@ -61,7 +62,8 @@ export function AssetReportTabContent({ assets, history, employees, requests, re
         to: params.get('to') ?? today,
         location: params.get('location') ?? '',
         category: params.get('category') ?? '',
-        department: params.get('department') ?? '',
+        // The Department filter was removed from this page; old links with ?department= are ignored.
+        department: '',
     };
     const setFilter = (key: keyof AssetReportFilters, value: string) =>
         setParams(
@@ -91,7 +93,7 @@ export function AssetReportTabContent({ assets, history, employees, requests, re
         [assets, records, requests, filters.from, filters.to, filters.location, filters.category, filters.department, today],
     );
     const { summary } = report;
-    const filtered = !!(filters.location || filters.category || filters.department || params.get('from') || params.get('to'));
+    const filtered = !!(filters.location || filters.category || params.get('from') || params.get('to'));
 
     const cards: Array<{ label: string; value: ReactNode; icon: string; caption?: string }> = [
         { label: 'Total Stock', value: summary.stock, icon: 'ri-stack-line', caption: 'Excludes retired' },
@@ -189,7 +191,8 @@ export function AssetReportTabContent({ assets, history, employees, requests, re
 
             {/* Filters: one row above the content. */}
             <section className="asset-directory asset-report-no-print" aria-label={$ui('Report filters')}>
-                <div className="grid grid-cols-2 items-end gap-3 p-4 sm:grid-cols-3 lg:grid-cols-6">
+                <div className="flex flex-wrap items-end gap-3 p-4 [&>div:not(:last-child)]:min-w-[140px] [&>div:not(:last-child)]:flex-1">
+                    <AssetBusinessUnitSelect className="w-full" labelClassName={label} />
                     <div>
                         <label htmlFor="report-from" className={label}>{$ui('From')}</label>
                         <DatePickerDMY id="report-from" value={filters.from} max={filters.to || undefined} onChange={(value) => setFilter('from', value)} />
@@ -201,7 +204,6 @@ export function AssetReportTabContent({ assets, history, employees, requests, re
                     {([
                         ['location', 'Location', options.locations, 'All Locations'],
                         ['category', 'Category', options.categories, 'All Categories'],
-                        ['department', 'Department', options.departments, 'All Departments'],
                     ] as const).map(([key, text, values, all]) => (
                         <div key={key}>
                             <label htmlFor={`report-${key}`} className={label}>{$ui(text)}</label>
@@ -218,8 +220,9 @@ export function AssetReportTabContent({ assets, history, employees, requests, re
                             </AssetSelect>
                         </div>
                     ))}
-                    <div>
-                        <button type="button" onClick={resetFilters} disabled={!filtered} className={`${control} w-full justify-center`}>
+                    <div className="ml-auto flex shrink-0 justify-end">
+                        <button type="button" onClick={resetFilters} disabled={!filtered}
+                            className="inline-flex h-10 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-input bg-card px-4 text-sm font-medium text-foreground outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring/30 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-card">
                             <i className="ri-refresh-line" aria-hidden="true" />
                             {$ui('Reset')}
                         </button>

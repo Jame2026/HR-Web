@@ -202,10 +202,9 @@ export function formatRecordDate(date: string) {
         : "—";
 }
 
-/** Statuses that can receive assets: working staff, including new hires still onboarding. */
-const ASSIGNABLE_STATUSES = new Set(["active", "onboarding"]);
+/** Only employed staff can receive new assets; onboarding staff are not eligible yet. */
 export function canReceiveAssets(employee: Pick<Employee, "status">) {
-    return !employee.status || ASSIGNABLE_STATUSES.has(employee.status);
+    return employee.status === "active";
 }
 
 /** Name shown in pickers and cards: display name first (as the Leave form does), then "Last First". */

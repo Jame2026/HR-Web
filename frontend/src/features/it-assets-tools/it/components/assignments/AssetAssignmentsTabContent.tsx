@@ -1,4 +1,5 @@
 import { AssetExportMenu } from "../assets/AssetExportMenu";
+import { AssetBusinessUnitSelect } from '../shared/AssetBusinessUnitSelect';
 import { useAssetDetail } from "../../hooks/useAssetDetail";
 import { AssetSearchClear } from '@/features/it-assets-tools/it/components/shared/AssetSearchClear';
 import { AssetSelect } from '@/features/it-assets-tools/it/components/shared/AssetSelect';
@@ -34,10 +35,17 @@ interface AssetAssignmentsTabContentProps {
     onCreateAsset: () => void;
     onSaveBatch: (mode: 'assign' | 'return', body: AssetBatchAssignment | AssetBatchReturn) => Promise<boolean>;
     canManage?: boolean;
+    loading?: boolean;
+    scopeKey?: string;
     listTab?: AssignmentTab;
-    onChangeRecord: (id: string, revision: string, values?: AssetRecordEdit) => Promise<boolean>;
+    onChangeRecord: (id: string, revision: string, values?: AssetRecordEdit, force?: boolean) => Promise<boolean>;
     /** Assets moved out of this BU by Change Status; used only to show their records (BU, cost, status). */
     movedOutAssets?: ITAsset[];
+    /**
+     * All Business Units view: every BU's assets, history and staff. Records, returns and record edits
+     * use it; the Assign form keeps this BU's assets and staff.
+     */
+    listData?: { assets: ITAsset[]; history: AssetHistoryEvent[]; employees: Employee[] };
 }
 
 type SortKey = 'employeeName' | 'date' | 'remark' | 'status';
@@ -48,15 +56,27 @@ export function AssetAssignmentsTabContent({
     onCreateAsset,
     onSaveBatch,
     canManage = false,
+    loading = false,
+    scopeKey = '',
     listTab,
     onChangeRecord,
     movedOutAssets,
+    listData,
 }: AssetAssignmentsTabContentProps) {
     const $ui = useUiText();
     // Records also resolve assets moved to another BU (e.g. changed status while assigned), so they keep
     // their status, BU and cost instead of 'Unknown'. The assign/return forms still use this BU's assets.
-    const recordAssets = useMemo(() => (movedOutAssets?.length ? [...assets, ...movedOutAssets] : assets), [assets, movedOutAssets]);
-    const records = useMemo(() => buildAssignmentRecords(recordAssets, history, employees), [recordAssets, history, employees]);
+    const listAssets = listData?.assets ?? assets;
+    const listHistory = listData?.history ?? history;
+    const listEmployees = listData?.employees ?? employees;
+    const recordAssets = useMemo(
+        () => (movedOutAssets?.length ? [...listAssets, ...movedOutAssets] : listAssets),
+        [listAssets, movedOutAssets],
+    );
+    const records = useMemo(
+        () => buildAssignmentRecords(recordAssets, listHistory, listEmployees),
+        [recordAssets, listHistory, listEmployees],
+    );
     const assetById = useMemo(() => new Map(recordAssets.map((asset) => [asset.id, asset])), [recordAssets]);
     const photoUrls = useMemo(() => recordAssets.flatMap((asset) => (asset.photo_url ? [asset.photo_url] : [])), [recordAssets]);
     const imageUrls = useStorageImages(photoUrls);
@@ -148,13 +168,15 @@ export function AssetAssignmentsTabContent({
         !!record.sourceId &&
         record.status !== 'Assigned' &&
         (record.kind === 'Returned' || record.status === 'Full Return');
+    const canForceDelete = (record: AssignmentRecord) =>
+        !!record.sourceId && record.kind === 'Assigned' && record.status === 'Assigned' && !!record.currentAsset;
     const sortable = (key: SortKey) => setSort((current) => ({ key, asc: current.key === key ? !current.asc : true }));
-    const change = async (record: AssignmentRecord, values?: AssetRecordEdit) => {
+    const change = async (record: AssignmentRecord, values?: AssetRecordEdit, force = false) => {
         if (!canManage || !record.sourceId || pending.current) return false;
         pending.current = true;
         setBusy(true);
         try {
-            return await onChangeRecord(record.sourceId, record.revision, values);
+            return await onChangeRecord(record.sourceId, record.revision, values, force);
         } finally {
             pending.current = false;
             setBusy(false);
@@ -168,9 +190,13 @@ export function AssetAssignmentsTabContent({
             return;
         await change(record);
     };
-    const bulk = async (mode: 'return' | 'delete') => {
+    const forceDeleteOne = async (record: AssignmentRecord) => {
+        if (!canForceDelete(record) || !await confirmAction($ui('Force delete this assignment? The asset will be unassigned and returned to stock. Audit history will be kept.'))) return;
+        await change(record, undefined, true);
+    };
+    const bulk = async (mode: 'return' | 'delete' | 'force') => {
         const choices = selectedRecords.filter((record) =>
-            mode === 'return' ? !!record.currentAsset : canDelete(record),
+            mode === 'return' ? !!record.currentAsset : mode === 'force' ? canForceDelete(record) : canDelete(record),
         );
         if (mode === 'return') {
             if (!choices.length) return;
@@ -185,7 +211,9 @@ export function AssetAssignmentsTabContent({
             !canManage ||
             !choices.length ||
             pending.current ||
-            !(await confirmAction($ui('Delete {{count}} selected records?', { count: choices.length })))
+            !(await confirmAction(mode === 'force'
+                ? $ui('Force delete {{count}} assignments? The assets will be unassigned and returned to stock. Audit history will be kept.', { count: choices.length })
+                : $ui('Delete {{count}} selected records?', { count: choices.length })))
         )
             return;
         pending.current = true;
@@ -193,7 +221,7 @@ export function AssetAssignmentsTabContent({
         let failed = 0;
         try {
             for (const record of choices) {
-                const saved = await onChangeRecord(record.sourceId!, record.revision);
+                const saved = await onChangeRecord(record.sourceId!, record.revision, undefined, mode === 'force');
                 if (!saved) failed++;
             }
             setSelected([]);
@@ -237,12 +265,12 @@ export function AssetAssignmentsTabContent({
     if (canManage && action)
         return (
             <AssetAssignmentForm
-                key={`${action.mode}-${action.assetIds?.join(',') || ''}`}
+                key={`${scopeKey}:${action.mode}-${action.assetIds?.join(',') || ''}`}
                 mode={action.mode}
                 initialAssetIds={action.assetIds}
-                assets={assets}
-                employees={employees}
-                history={history}
+                assets={action.mode === 'return' ? listAssets : assets}
+                employees={action.mode === 'return' ? listEmployees : employees}
+                history={action.mode === 'return' ? listHistory : history}
                 onClose={() => {
                     setAction(null);
                     setSelected([]);
@@ -256,8 +284,8 @@ export function AssetAssignmentsTabContent({
                 key={editing.id}
                 record={editing}
                 records={records}
-                assets={assets}
-                employees={employees}
+                assets={listAssets}
+                employees={listEmployees}
                 onClose={() => setEditing(null)}
                 onSave={change}
             />
@@ -354,7 +382,7 @@ export function AssetAssignmentsTabContent({
                                 {$ui('Assign Asset')}
                             </DropdownMenuItem>
                             <DropdownMenuItem
-                                disabled={!assets.some((asset) => asset.employee_id)}
+                                disabled={!listAssets.some((asset) => asset.employee_id)}
                                 onSelect={() => setAction({ mode: 'return' })}
                             >
                                 {$ui('Return Asset')}
@@ -404,6 +432,7 @@ export function AssetAssignmentsTabContent({
                         )}
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
+                        <AssetBusinessUnitSelect onChange={() => setSelected([])} />
                         {canManage && (
                             <>
                                 <DropdownMenu>
@@ -428,6 +457,13 @@ export function AssetAssignmentsTabContent({
                                         >
                                             {$ui('Delete Selected')}
                                         </DropdownMenuItem>
+                                        {tab === 'Assigned' && <DropdownMenuItem
+                                            disabled={!selectedRecords.length || selectedRecords.some((record) => !canForceDelete(record))}
+                                            className="text-destructive focus:text-destructive"
+                                            onSelect={() => void bulk('force')}
+                                        >
+                                            {$ui('Force Delete Selected')}
+                                        </DropdownMenuItem>}
                                     </DropdownMenuContent>
                                 </DropdownMenu>
                                 {tab === 'Assigned' && (
@@ -615,7 +651,7 @@ export function AssetAssignmentsTabContent({
                                 </th>
                             </tr>
                         </thead>
-                        <tbody>
+                        <tbody aria-busy={loading}>
                             {filtered.map((record, index) => {
                                 const info = assetInfo(record);
                                 return (
@@ -741,6 +777,12 @@ export function AssetAssignmentsTabContent({
                                                         >
                                                             {$ui('Delete')}
                                                         </DropdownMenuItem>
+                                                        {canForceDelete(record) && <DropdownMenuItem
+                                                            className="text-destructive focus:bg-destructive/10 focus:text-destructive"
+                                                            onSelect={() => void forceDeleteOne(record)}
+                                                        >
+                                                            {$ui('Force Delete')}
+                                                        </DropdownMenuItem>}
                                                     </>
                                                 )}
                                             </DropdownMenuContent>
@@ -755,7 +797,7 @@ export function AssetAssignmentsTabContent({
                                         colSpan={canManage ? 11 : 10}
                                         className="px-3 py-8 text-center text-muted-foreground"
                                     >
-                                        {$ui('No records found')}
+                                        <span role={loading ? 'status' : undefined}>{$ui(loading ? 'Loading...' : 'No records found')}</span>
                                     </td>
                                 </tr>
                             )}

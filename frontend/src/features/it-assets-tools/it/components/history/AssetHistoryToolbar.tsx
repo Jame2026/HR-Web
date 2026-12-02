@@ -1,4 +1,5 @@
 import { AssetSearchInput } from '../shared/AssetSearchInput';
+import { AssetBusinessUnitSelect } from '../shared/AssetBusinessUnitSelect';
 import { AssetBulkActionMenu } from "../assets/AssetBulkActionMenu";
 import { AssetExportMenu } from "../assets/AssetExportMenu";
 import type { AssetExportFormat } from "../../exportUtils";
@@ -85,6 +86,7 @@ export function AssetHistoryToolbar({
                     aria-label={$ui('Search history')} />
             </form>
             <div className="flex flex-wrap items-center gap-2">
+                <AssetBusinessUnitSelect onChange={onClearSelection} />
                 {canExport && <AssetBulkActionMenu selectedAssetIds={selectedIds}
                     onSelectAll={onSelectAll} onClearSelection={onClearSelection} />}
                 <AssetExportMenu disabled={!canExport} onExport={onExport} />

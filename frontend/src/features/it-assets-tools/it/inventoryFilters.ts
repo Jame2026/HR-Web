@@ -15,6 +15,26 @@ export function assetDateRanges(now = new Date()) {
     ];
 }
 
+/** Shared bounds for the date dropdown and inclusive purchase-date filtering. */
+export function assetDateRangeBounds(range: string, now = new Date()) {
+    let from = '',
+        to = '';
+    const days = range === 'Last 30 Days' ? 30 : range === 'Last 90 Days' ? 90 : 0;
+    if (days) {
+        const start = new Date(now);
+        start.setDate(start.getDate() - days + 1);
+        from = isoDay(start);
+        to = isoDay(now);
+    } else {
+        const match = range.match(/^(\d{2})\/(\d{2})\/(\d{4}) - (\d{2})\/(\d{2})\/(\d{4})$/);
+        if (match) {
+            from = `${match[3]}-${match[2]}-${match[1]}`;
+            to = `${match[6]}-${match[5]}-${match[4]}`;
+        }
+    }
+    return { from, to };
+}
+
 export function filterInventory(
     assets: ITAsset[],
     filters: {
@@ -27,21 +47,7 @@ export function filterInventory(
     },
     now = new Date(),
 ) {
-    let from = '',
-        to = '';
-    const days = filters.range === 'Last 30 Days' ? 30 : filters.range === 'Last 90 Days' ? 90 : 0;
-    if (days) {
-        const start = new Date(now);
-        start.setDate(start.getDate() - days + 1);
-        from = isoDay(start);
-        to = isoDay(now);
-    } else {
-        const match = filters.range.match(/^(\d{2})\/(\d{2})\/(\d{4}) - (\d{2})\/(\d{2})\/(\d{4})$/);
-        if (match) {
-            from = `${match[3]}-${match[2]}-${match[1]}`;
-            to = `${match[6]}-${match[5]}-${match[4]}`;
-        }
-    }
+    const { from, to } = assetDateRangeBounds(filters.range, now);
     const query = filters.search.trim().toLowerCase();
     return assets.filter((asset) => {
         if (filters.type !== 'all' && (asset.category || asset.type) !== filters.type) return false;

@@ -6204,7 +6204,12 @@ export default {
   "ui.Local": "ក្នុងស្រុក",
   "ui.Test": "សាកល្បង",
   "ui.Save Settings": "រក្សាទុកការកំណត់",
+  "ui.Force Delete": "បង្ខំលុប",
+  "ui.Force Delete Selected": "បង្ខំលុបធាតុដែលបានជ្រើសរើស",
+  "ui.Force delete this assignment? The asset will be unassigned and returned to stock. Audit history will be kept.": "តើបង្ខំលុបការចាត់តាំងនេះឬ? ទ្រព្យសម្បត្តិនឹងត្រូវដកការចាត់តាំង និងត្រឡប់ចូលស្តុកវិញ។ ប្រវត្តិសវនកម្មនឹងត្រូវរក្សាទុក។",
+  "ui.Force delete {{count}} assignments? The assets will be unassigned and returned to stock. Audit history will be kept.": "តើបង្ខំលុបការចាត់តាំងចំនួន {{count}} ឬ? ទ្រព្យសម្បត្តិនឹងត្រូវដកការចាត់តាំង និងត្រឡប់ចូលស្តុកវិញ។ ប្រវត្តិសវនកម្មនឹងត្រូវរក្សាទុក។",
   "ui.Unsaved changes": "ការផ្លាស់ប្តូរដែលមិនបានរក្សាទុក",
+  "ui.Return assigned assets before deleting them.": "សូមប្រគល់ទ្រព្យសម្បត្តិដែលបានចាត់តាំងមកវិញ មុនពេលលុបវា។",
   "ui.Save or discard changes before switching BUs.": "សូមរក្សាទុក ឬបោះបង់ការផ្លាស់ប្ដូរ មុនពេលប្ដូរអង្គភាពអាជីវកម្ម។",
   "ui.Test email recipient...": "សាកល្បងអ្នកទទួលអ៊ីមែល...",
   "ui.Sending...": "កំពុងផ្ញើ...",
@@ -9587,5 +9592,9 @@ export default {
   "ui.Show token": "បង្ហាញ token",
   "ui.Paste a new bot token from @BotFather": "បិទភ្ជាប់ bot token ថ្មីពី @BotFather",
   "ui.Verify & Replace Token": "ផ្ទៀងផ្ទាត់ និងប្ដូរ Token",
-  "ui.The token is checked with Telegram before it is saved, and it is never shown again. It takes effect immediately for reminders, OTP codes and alerts.": "Token ត្រូវបានផ្ទៀងផ្ទាត់ជាមួយ Telegram មុនពេលរក្សាទុក ហើយនឹងមិនបង្ហាញម្ដងទៀតទេ។ វាមានប្រសិទ្ធភាពភ្លាមៗសម្រាប់ការរំលឹក លេខកូដ OTP និងការជូនដំណឹង។"
+  "ui.The token is checked with Telegram before it is saved, and it is never shown again. It takes effect immediately for reminders, OTP codes and alerts.": "Token ត្រូវបានផ្ទៀងផ្ទាត់ជាមួយ Telegram មុនពេលរក្សាទុក ហើយនឹងមិនបង្ហាញម្ដងទៀតទេ។ វាមានប្រសិទ្ធភាពភ្លាមៗសម្រាប់ការរំលឹក លេខកូដ OTP និងការជូនដំណឹង។",
+  "ui.Asset Tag ID": "លេខសម្គាល់ទ្រព្យសម្បត្តិ",
+  "ui.Next recipient": "អ្នកទទួលបន្ទាប់",
+  "ui.Last Return Date": "កាលបរិច្ឆេទប្រគល់ចុងក្រោយ",
+  "ui.Asset Model / Asset Tag ID": "ម៉ូដែលទ្រព្យសម្បត្តិ / លេខសម្គាល់"
 };

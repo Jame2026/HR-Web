@@ -1043,6 +1043,9 @@ div:has(> .app-content :is([data-asset-editor], [data-asset-detail])),
     box-shadow: none;
     border-color: hsl(var(--primary));
 }
+:is([data-asset-ui], [data-asset-dialog]) .asset-select-trigger:focus-visible {
+    box-shadow: 0 0 0 3px hsl(var(--primary) / 0.12);
+}
 .asset-inventory-location > [data-asset-select] {
     flex: 1;
 }
@@ -1497,7 +1500,7 @@ div:has(> .app-content :is([data-asset-editor], [data-asset-detail])),
 [data-asset-ui] .asset-directory-tools > button,
 [data-asset-ui] .asset-directory-tools > .relative > button {
     width: auto;
-    height: 36px;
+    height: 40px;
     gap: 8px;
     padding-inline: 12px;
     border-color: hsl(var(--input));

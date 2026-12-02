@@ -311,9 +311,11 @@ export class ItAssetService {
         if (from && to && to < from) throw new ValidationError('Warranty To must be on or after Warranty From');
     }
     // Assets may be assigned across business units; callers check access to both the asset's and the employee's unit.
-    private async employee(tx: Tx, id: string) {
+    private async employee(tx: Tx, id: string, forAssignment = true) {
         const employee = await tx.employees.findFirst({ where: { id, deleted_at: null } });
         if (!employee) throw new NotFoundError('Employee not found');
+        if (forAssignment && employee.status !== 'active')
+            throw new ValidationError('Only active employees can receive assets');
         return employee;
     }
     private async currentAssignment(tx: Tx, assetId: string, employeeId: string | null) {
@@ -661,7 +663,7 @@ export class ItAssetService {
             throw new ConflictError('Return the asset before transferring it to another branch');
         let branchId = (Object.hasOwn(data, 'branch_id') ? data.branch_id : existing.branch_id) as string | null;
         if (employeeId) {
-            const employee = await this.employee(tx, employeeId);
+            const employee = await this.employee(tx, employeeId, assigning);
             branchId ??= employee.branch_id;
         }
         const status = data.status ?? (assigning ? 'active' : returning ? 'inventory' : existing.status);
@@ -844,7 +846,20 @@ export class ItAssetService {
             true,
         );
     }
-    private revertRecord(tx: Tx, source: audit_logs, revision: string, actor: string) {
+    async forceDeleteAssignmentInTransaction(tx: Tx, source: audit_logs, revision: string, actor: string) {
+        if (source.action !== 'Assigned' || !source.entity_id)
+            throw new ValidationError('Only a current assignment can be force deleted');
+        const asset = await tx.it_assets.findFirst({ where: { id: source.entity_id, deleted_at: null } });
+        const meta = source.metadata as Record<string, unknown> | null;
+        if (!asset || asset.status !== 'active' || !asset.employee_id || asset.employee_id !== meta?.employee_id)
+            throw new ConflictError('This assignment is no longer current. Refresh and try again');
+        const current = await this.currentAssignment(tx, asset.id, asset.employee_id);
+        if (current?.id !== source.id)
+            throw new ConflictError('This assignment is no longer current. Refresh and try again');
+        await this.change(tx, asset, { employee_id: null, status: 'inventory' });
+        return this.revertRecord(tx, source, revision, actor, true);
+    }
+    private revertRecord(tx: Tx, source: audit_logs, revision: string, actor: string, force = false) {
         const meta = (source.metadata ?? {}) as Record<string, unknown>;
         return tx.audit_logs.create({
             data: {
@@ -854,7 +869,7 @@ export class ItAssetService {
                 branch_id: source.branch_id,
                 action: 'Record Deleted',
                 actor_name: actor,
-                description: `${source.action} record replaced by an edit: ${meta.asset_name || source.entity_id}`,
+                description: `${source.action} record ${force ? 'force deleted' : 'replaced by an edit'}: ${meta.asset_name || source.entity_id}`,
                 metadata: {
                     record_id: source.id,
                     previous_revision: revision,
@@ -862,6 +877,7 @@ export class ItAssetService {
                     asset_name: meta.asset_name ?? null,
                     asset_tag: meta.asset_tag ?? null,
                     reverted: true,
+                    ...(force ? { force_deleted: true } : {}),
                 } as Prisma.InputJsonObject,
             },
         });

@@ -6,6 +6,7 @@ import { AssetBulkActionMenu } from './AssetBulkActionMenu';
 import { AssetExportMenu } from './AssetExportMenu';
 import { AssetDateRangeFilter } from './AssetDateRangeFilter';
 import { AssetFilterDropdown } from './AssetFilterDropdown';
+import { AssetSelect } from '../shared/AssetSelect';
 
 export type { AssetsFilterBarProps };
 
@@ -19,6 +20,7 @@ export const AssetsFilterBar = memo(function AssetsFilterBar({
     setAssetStatusFilter,
     assetConditionFilter = 'all',
     setAssetConditionFilter,
+    canViewAllBranches = false,
     assetBranchFilter,
     setAssetBranchFilter,
     dateRangeLabel = '01/01/2026 - 31/12/2026',
@@ -90,6 +92,20 @@ export const AssetsFilterBar = memo(function AssetsFilterBar({
 
                 {/* Right Toolbar Action Buttons */}
                 <div className="asset-directory-tools flex items-center gap-2 flex-wrap">
+                    <AssetSelect
+                        aria-label={$ui('Business Unit (BU)')}
+                        value={assetBranchFilter}
+                        onChange={(event) => setAssetBranchFilter(event.target.value)}
+                        disabled={!canViewAllBranches && branches.length < 2}
+                        className="w-full sm:w-56 [&_.asset-select-trigger]:!rounded-lg"
+                    >
+                        {canViewAllBranches
+                            ? <option value="all">{$ui('All Business Units (BU)')}</option>
+                            : <option value="all" disabled>{$ui('Select Business Unit (BU)')}</option>}
+                        {branches.map((branch) => (
+                            <option key={branch.id} value={branch.id}>{branch.name}</option>
+                        ))}
+                    </AssetSelect>
                     <AssetBulkActionMenu
                         selectedAssetIds={selectedAssetIds}
                         onSelectAll={onSelectAll}
@@ -121,9 +137,6 @@ export const AssetsFilterBar = memo(function AssetsFilterBar({
                         setAssetStatusFilter={setAssetStatusFilter}
                         assetConditionFilter={assetConditionFilter}
                         setAssetConditionFilter={setAssetConditionFilter}
-                        assetBranchFilter={assetBranchFilter}
-                        setAssetBranchFilter={setAssetBranchFilter}
-                        branches={branches}
                         conditions={[
                             ...new Set(assets.flatMap((asset) => (asset.condition ? [asset.condition] : []))),
                         ].sort()}

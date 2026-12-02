@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { api } from '@/shared/lib/apiClient';
 import { confirmAction } from '@/shared/components/ui/confirmation';
 import { toast } from '@/components/Toast';
@@ -8,10 +8,13 @@ import { buildAssetMovements } from './assetMovement';
 import { AssetMovementCard } from './AssetMovementCard';
 import { AssetMovementDialog } from './AssetMovementDialog';
 import { AssetSelect } from '../shared/AssetSelect';
+import { AssetBusinessUnitSelect } from '../shared/AssetBusinessUnitSelect';
 import { AssetSearchClear } from '../shared/AssetSearchClear';
 import { personName } from '../assignments/assignmentRecords';
 import { useAssetDetail } from '../../hooks/useAssetDetail';
 import { AssetMovementTable } from './AssetMovementTable';
+import { useAssetRowSelection } from '../../hooks/useAssetRowSelection';
+import { DeleteAssetsDialog } from '../modals/DeleteAssetsDialog';
 import { AssetChangeStatusForm } from './AssetChangeStatusForm';
 import { AssetStatusSettingsPage } from './AssetStatusSettingsPage';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/shared/components/ui/dropdown-menu';
@@ -21,49 +24,23 @@ const PAGE_SIZE = 10;
 export interface AssetMovementPageProps {
     assets: ITAsset[]; history: AssetHistoryEvent[]; employees: Employee[]; branches: Branch[];
     canManage: boolean;
+    onDeleteAsset: (asset: ITAsset) => Promise<boolean>;
     onSaveBatch: (mode: 'assign' | 'return', body: AssetBatchAssignment | AssetBatchReturn) => Promise<boolean>;
     onChanged: () => Promise<void>;
     /** Business Unit settings (shown as a tab in Change Status Setting). */
     businessUnitSettings?: ReactNode;
-    /** Super admins can view every business unit at once. */
-    canViewAllBranches?: boolean;
     /** Assets moved out of the selected BU by Change Status; listed with their current BU and site. */
     movedOutAssets?: ITAsset[];
 }
 
-type AllBranchData = { assets: ITAsset[]; history: AssetHistoryEvent[]; employees: Employee[] };
-
 export function AssetMovementPage({
-    assets: branchAssets, history: branchHistory, employees: branchEmployees, branches, canManage, onSaveBatch,
-    onChanged: onBranchChanged, businessUnitSettings, canViewAllBranches = false, movedOutAssets = [],
+    assets: viewAssets, history, employees, branches, canManage, onSaveBatch, onDeleteAsset,
+    onChanged, businessUnitSettings, movedOutAssets = [],
 }: AssetMovementPageProps) {
     const $ui = useUiText();
-    // Business Unit scope: '' = the selected BU; 'all' or a BU id = cross-BU view (super admins only, default 'all').
-    const [buScope, setBuScope] = useState(canViewAllBranches ? 'all' : '');
-    const [allData, setAllData] = useState<AllBranchData | null>(null);
-    const [allLoading, setAllLoading] = useState(false);
-    const loadAll = useCallback(async () => {
-        setAllLoading(true);
-        try {
-            setAllData(await api.get<AllBranchData>('/it/management-data?all=true'));
-        } finally {
-            setAllLoading(false);
-        }
-    }, []);
-    const crossBu = canViewAllBranches && buScope !== '';
-    useEffect(() => {
-        if (crossBu && !allData) void loadAll().catch(() => setBuScope(''));
-    }, [crossBu, allData, loadAll]);
-    // The selected BU also lists assets it transferred out, so its old records stay visible.
-    const selectedBuAssets = useMemo(() => [...branchAssets, ...movedOutAssets], [branchAssets, movedOutAssets]);
-    const source = crossBu && allData ? allData : { assets: selectedBuAssets, history: branchHistory, employees: branchEmployees };
-    const assets = crossBu && allData && buScope !== 'all' ? source.assets.filter((asset) => asset.branch_id === buScope) : source.assets;
-    const { history, employees } = source;
-    // Changes reload the selected BU and, in the cross-BU view, the all-BU data too.
-    const onChanged = useCallback(async () => {
-        await onBranchChanged();
-        if (crossBu) await loadAll();
-    }, [onBranchChanged, crossBu, loadAll]);
+    // `assets` is every BU's assets in the All Business Units view, else the selected BU's. The selected BU
+    // also lists assets it transferred out, so its old records stay visible.
+    const assets = useMemo(() => [...viewAssets, ...movedOutAssets], [viewAssets, movedOutAssets]);
     const [search, setSearch] = useState('');
     const [filter, setFilter] = useState('all');
     const [page, setPage] = useState(1);
@@ -71,6 +48,7 @@ export function AssetMovementPage({
     const [cancelPlanFor, setCancelPlanFor] = useState<string | null>(null);
     const [changeStatus, setChangeStatus] = useState(false);
     const [statusSettings, setStatusSettings] = useState(false);
+    const [deleteTargets, setDeleteTargets] = useState<ITAsset[] | null>(null);
     const detail = useAssetDetail('movement');
     // Removes a Change Status record from the movement history (the asset stays where it is).
     const deleteStatusChange = async (eventId: string) => {
@@ -93,6 +71,8 @@ export function AssetMovementPage({
         (filter === 'all' || (filter === 'assigned' && !!asset.employee_id) ||
             (filter === 'available' && !asset.employee_id && asset.status === 'inventory') ||
             (filter === 'pending' && !!pending)));
+    const deletable = filtered.filter(({ asset }) => !asset.employee_id).map(({ asset }) => asset);
+    const selection = useAssetRowSelection(deletable);
     const count = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
     const currentPage = Math.min(page, count);
     const selected = cancelPlanFor ? movements.find(({ asset }) => asset.id === cancelPlanFor) : null;
@@ -145,13 +125,14 @@ export function AssetMovementPage({
                     : <i className="ri-search-line absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />}
             </div>
             <div className="flex flex-wrap items-center gap-3">
-            {canViewAllBranches && <AssetSelect aria-label={$ui('Business Unit')} value={buScope} className="w-56 [&_.asset-select-trigger]:!rounded-lg"
-                onChange={(event) => { setBuScope(event.target.value); setPage(1); detail.close(); }}>
-                <option value="">{$ui('Selected business unit')}</option>
-                <option value="all">{$ui('All Business Units')}</option>
-                {branches.map((branch) => <option key={branch.id} value={branch.id}>{branch.name}</option>)}
-            </AssetSelect>}
-            {allLoading && <span role="status" className="text-xs text-muted-foreground">{$ui('Loading...')}</span>}
+            {canManage && selection.ids.length > 0 && <>
+                <span className="text-xs text-muted-foreground" aria-live="polite">{$ui('{{count}} selected', { count: selection.ids.length })}</span>
+                <button type="button" onClick={() => setDeleteTargets(deletable.filter((asset) => selection.ids.includes(asset.id)))}
+                    className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-destructive px-3 text-sm font-medium text-destructive hover:bg-destructive/10">
+                    <i className="ri-delete-bin-line" aria-hidden="true" />{$ui('Delete')}
+                </button>
+            </>}
+            <AssetBusinessUnitSelect className="w-56" onChange={() => { setPage(1); detail.close(); }} />
             <AssetSelect aria-label={$ui('Movement status')} value={filter} className="w-48 [&_.asset-select-trigger]:!rounded-lg"
                 onChange={(event) => { setFilter(event.target.value); setPage(1); }}>
                 <option value="all">{$ui('All assets')}</option><option value="assigned">{$ui('Assigned')}</option>
@@ -161,7 +142,9 @@ export function AssetMovementPage({
             </div>
         </div>
         {!!filtered.length && <AssetMovementTable movements={filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE)}
-            offset={(currentPage - 1) * PAGE_SIZE} branches={branches} onView={detail.open} />}
+            offset={(currentPage - 1) * PAGE_SIZE} branches={branches} onView={detail.open}
+            selection={canManage ? { ids: selection.ids, toggle: selection.toggle, checked: selection.checked,
+                toggleAll: selection.toggleAll, disabled: !deletable.length } : undefined} />}
         {!filtered.length && <div className="px-5 py-12 text-center">
             <i className="ri-route-line text-3xl text-muted-foreground" aria-hidden="true" />
             <p className="mt-3 text-sm">{$ui(assets.length ? 'No matching assets found' : 'No registered assets yet')}</p>
@@ -173,5 +156,8 @@ export function AssetMovementPage({
         </nav>}
         </div>
         {dialog}
+        {canManage && deleteTargets && <DeleteAssetsDialog assets={deleteTargets} onDelete={onDeleteAsset}
+            onClose={() => setDeleteTargets(null)}
+            onDeleted={() => selection.clear()} />}
     </section>;
 }

@@ -1,4 +1,5 @@
 import { AssetExportMenu } from "../assets/AssetExportMenu";
+import { AssetBusinessUnitSelect } from '../shared/AssetBusinessUnitSelect';
 import { exportAssetRows } from "../../exportUtils";
 import { AssetBulkActionMenu } from "../assets/AssetBulkActionMenu";
 import { Checkbox } from "@/shared/components/ui/checkbox";
@@ -18,6 +19,7 @@ export function AssetRequests({
     branchId,
     kind,
     management = false,
+    allBranches = false,
     onChanged,
     assets = [],
     branches = [],
@@ -28,6 +30,8 @@ export function AssetRequests({
     branchId?: string | null;
     kind?: "purchase" | "repair";
     management?: boolean;
+    /** Super admins' All Business Units view: list every BU's requests. */
+    allBranches?: boolean;
     onChanged?: () => Promise<void>;
     assets?: ITAsset[];
     branches?: Branch[];
@@ -58,14 +62,16 @@ export function AssetRequests({
     const [decision, setDecision] = useState<{ row: AssetWorkflowRequest; action: AssetRequestAction } | null>(null);
     const { id: detailId, open: openDetail, close: closeDetail } = useAssetDetail("request");
     const url = management
-        ? `/it/assets/requests?scope=management&branchId=${encodeURIComponent(branchId || '')}`
+        ? allBranches
+            ? '/it/assets/requests?scope=management&all=true'
+            : `/it/assets/requests?scope=management&branchId=${encodeURIComponent(branchId || '')}`
         : '/it/assets/requests?scope=approvals';
     useEffect(() => {
         let cancelled = false;
         setRows([]);
         setError('');
         setLoading(true);
-        if (management && !branchId) {
+        if (management && !branchId && !allBranches) {
             setLoading(false);
             return;
         }
@@ -82,7 +88,7 @@ export function AssetRequests({
         return () => {
             cancelled = true;
         };
-    }, [url, management, branchId, revision]);
+    }, [url, management, branchId, allBranches, revision]);
     const refresh = async () => {
         setRevision((value) => value + 1);
         await onChanged?.();
@@ -170,6 +176,7 @@ export function AssetRequests({
                                 </AssetSelect>
                             </div>
                             <div className="flex flex-wrap items-center gap-2">
+                                {management && <AssetBusinessUnitSelect />}
                                 {!!visible.length && <AssetBulkActionMenu selectedAssetIds={selection.ids}
                                     onSelectAll={selection.selectAll} onClearSelection={selection.clear} />}
                                 <AssetExportMenu disabled={loading || !visible.length} onExport={(format) => exportAssetRows(

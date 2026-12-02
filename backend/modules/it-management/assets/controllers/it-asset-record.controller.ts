@@ -18,6 +18,7 @@ export async function changeAssetRecord(req: Request, res: Response, next: NextF
         const input = z
             .object({
                 expected_revision: z.uuid(),
+                force: z.boolean().optional(),
                 date: z.iso.date().optional(),
                 remark: z.string().trim().max(2000).optional(),
                 // Optional: changing these replaces the record (undo + redo) instead of correcting it.
@@ -30,8 +31,8 @@ export async function changeAssetRecord(req: Request, res: Response, next: NextF
             .strict()
             .refine((value) =>
                 removing
-                    ? Object.keys(value).length === 1
-                    : value.date !== undefined && value.remark !== undefined,
+                    ? Object.keys(value).every((key) => ['expected_revision', 'force'].includes(key))
+                    : value.force === undefined && value.date !== undefined && value.remark !== undefined,
             )
             .refine(
                 (value) =>
@@ -99,6 +100,17 @@ export async function changeAssetRecord(req: Request, res: Response, next: NextF
                 const revision = current.revision;
                 if (current.deleted || revision !== input.data.expected_revision)
                     throw new ConflictError('Record changed. Refresh and try again');
+                if (removing && input.data.force) {
+                    const asset = source.entity_id ? await tx.it_assets.findFirst({
+                        where: { id: source.entity_id, deleted_at: null }, include: { employees: true },
+                    }) : null;
+                    if (!asset) throw new NotFoundError('Asset not found');
+                    if (!canAccessRecord(access, { branchId: asset.branch_id }, { allowOwn: false }) ||
+                        !canAccessAssetInOrg(access.orgScope, asset, asset.employees)) throw new ForbiddenError();
+                    return itAssetService.forceDeleteAssignmentInTransaction(
+                        tx, source, revision, req.user?.email || req.user!.id,
+                    );
+                }
                 const assignFields =
                     input.data.assign_for !== undefined ||
                     input.data.to_date_never !== undefined ||

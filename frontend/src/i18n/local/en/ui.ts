@@ -6204,7 +6204,12 @@ export default {
   "ui.Local": "Local",
   "ui.Test": "Test",
   "ui.Save Settings": "Save Settings",
+  "ui.Force Delete": "Force Delete",
+  "ui.Force Delete Selected": "Force Delete Selected",
+  "ui.Force delete this assignment? The asset will be unassigned and returned to stock. Audit history will be kept.": "Force delete this assignment? The asset will be unassigned and returned to stock. Audit history will be kept.",
+  "ui.Force delete {{count}} assignments? The assets will be unassigned and returned to stock. Audit history will be kept.": "Force delete {{count}} assignments? The assets will be unassigned and returned to stock. Audit history will be kept.",
   "ui.Unsaved changes": "Unsaved changes",
+  "ui.Return assigned assets before deleting them.": "Return assigned assets before deleting them.",
   "ui.Save or discard changes before switching BUs.": "Save or discard changes before switching BUs.",
   "ui.Test email recipient...": "Test email recipient...",
   "ui.Sending...": "Sending...",
@@ -9587,5 +9592,9 @@ export default {
   "ui.Show token": "Show token",
   "ui.Paste a new bot token from @BotFather": "Paste a new bot token from @BotFather",
   "ui.Verify & Replace Token": "Verify & Replace Token",
-  "ui.The token is checked with Telegram before it is saved, and it is never shown again. It takes effect immediately for reminders, OTP codes and alerts.": "The token is checked with Telegram before it is saved, and it is never shown again. It takes effect immediately for reminders, OTP codes and alerts."
+  "ui.The token is checked with Telegram before it is saved, and it is never shown again. It takes effect immediately for reminders, OTP codes and alerts.": "The token is checked with Telegram before it is saved, and it is never shown again. It takes effect immediately for reminders, OTP codes and alerts.",
+  "ui.Asset Tag ID": "Asset Tag ID",
+  "ui.Next recipient": "Next recipient",
+  "ui.Last Return Date": "Last Return Date",
+  "ui.Asset Model / Asset Tag ID": "Asset Model / Asset Tag ID"
 };

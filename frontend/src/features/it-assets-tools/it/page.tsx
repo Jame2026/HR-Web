@@ -39,6 +39,7 @@ import "./asset-ui.css";
 import { AssetNavigation } from "./components/navigation/AssetNavigation";
 import { AssetOverview } from "./components/assets/AssetOverview";
 import { selectedVisibleAssets } from "./inventoryFilters";
+import { AssetBuScopeContext } from "./components/shared/assetBuScope";
 import { ImportAssetsDialog } from "./components/modals/ImportAssetsDialog";
 
 export default function ITManagement() {
@@ -70,12 +71,12 @@ export default function ITManagement() {
     const requestKind = it.tab === "assets" && (assetAction === "purchase" || assetAction === "repair") ? assetAction : null;
     const registerList = it.tab === "assets" && !requestKind;
     const lifecycleDates = useMemo(
-        () => registerList && it.assetViewMode === "table" ? latestAssetLifecycleDates(it.history) : undefined,
-        [registerList, it.assetViewMode, it.history],
+        () => registerList && it.assetViewMode === "table" ? latestAssetLifecycleDates(it.viewHistory) : undefined,
+        [registerList, it.assetViewMode, it.viewHistory],
     );
     const assignmentList = assetAction === "assign" ? "Assigned" : assetAction === "return" ? "Returned" : undefined;
     const [requestRevision, setRequestRevision] = useState(0);
-    const inventoryRequests = useInventoryRequests(it.targetBranch, it.canManage, requestRevision);
+    const inventoryRequests = useInventoryRequests(it.targetBranch, it.canManage, requestRevision, it.allBranches);
     const requestChanged = async () => {
         setRequestRevision((value) => value + 1);
         await it.loadData();
@@ -117,6 +118,41 @@ export default function ITManagement() {
         setSelectedAssetIds([]);
         setImportOpen(false);
     }, [it.targetBranch]);
+
+    // "All Business Units" (super admins, default): list pages show it.view* data across every BU.
+    const canViewAllBranches = branchScope.isSuperAdmin;
+    const buScopeValue = useMemo(
+        () => ({ allBranches: it.allBranches, setAllBranches: it.setAllBranches, canViewAll: canViewAllBranches }),
+        [it.allBranches, it.setAllBranches, canViewAllBranches],
+    );
+    const listAssets = it.filteredAssets;
+    // View, edit and delete work on any BU's asset. A repair request is raised in the asset's BU,
+    // so it switches to that BU first and opens once its data has loaded.
+    type PendingAssetAction = { branchId: string; kind: "view" | "edit" | "repair" | "delete"; assets: ITAsset[] };
+    const [pendingAction, setPendingAction] = useState<PendingAssetAction | null>(null);
+    const runAssetAction = (kind: PendingAssetAction["kind"], assets: ITAsset[]) => {
+        const [asset] = assets;
+        if (!asset) return;
+        if (kind === "view") inventoryDetail.open(asset.id);
+        else if (kind === "edit") it.openEditAsset(asset);
+        else if (kind === "repair") openRepairForm(asset.id);
+        else if (it.canManage) setDeleteTarget({ assets, branchId: it.targetBranch });
+    };
+    const handleAssetAction = (kind: PendingAssetAction["kind"], assets: ITAsset[]) => {
+        if (kind !== "repair") return runAssetAction(kind, assets);
+        const branchId = assets[0]?.branch_id;
+        if (!branchId || branchId === it.targetBranch) return runAssetAction(kind, assets);
+        setPendingAction({ branchId, kind, assets });
+        branchScope.setSelectedBranchId(branchId);
+    };
+    useEffect(() => {
+        if (!pendingAction || it.loading || it.refreshing || it.targetBranch !== pendingAction.branchId) return;
+        const ids = new Set(pendingAction.assets.map((asset) => asset.id));
+        const assets = it.assets.filter((asset) => ids.has(asset.id));
+        setPendingAction(null);
+        runAssetAction(pendingAction.kind, assets);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [pendingAction, it.loading, it.refreshing, it.targetBranch, it.assets]);
 
     const activeBranch = it.branches.find((b) => b.id === (it.targetBranch || it.userBranchId));
     const activeBranchName = activeBranch?.name;
@@ -160,15 +196,15 @@ export default function ITManagement() {
     };
 
     const handleToggleSelectAllAssets = () => {
-        if (it.filteredAssets.length > 0 && it.filteredAssets.every((asset) => selectedAssetIds.includes(asset.id))) {
+        if (listAssets.length > 0 && listAssets.every((asset) => selectedAssetIds.includes(asset.id))) {
             setSelectedAssetIds([]);
         } else {
-            setSelectedAssetIds(it.filteredAssets.map((a) => a.id));
+            setSelectedAssetIds(listAssets.map((a) => a.id));
         }
     };
 
     const handleSelectAllAssets = () => {
-        setSelectedAssetIds(it.filteredAssets.map((a) => a.id));
+        setSelectedAssetIds(listAssets.map((a) => a.id));
     };
 
     const handleClearAssetSelection = () => {
@@ -177,13 +213,13 @@ export default function ITManagement() {
 
     const handleBulkDeleteAssets = () => {
         if (!it.canManage) return;
-        const assets = selectedVisibleAssets(it.filteredAssets, selectedAssetIds);
-        if (assets.length) setDeleteTarget({ assets, branchId: it.targetBranch });
+        const assets = selectedVisibleAssets(listAssets, selectedAssetIds);
+        if (assets.length) handleAssetAction("delete", assets);
     };
 
     const handleExportAssets = async (format: "excel" | "json") => {
-        const selected = selectedVisibleAssets(it.filteredAssets, selectedAssetIds);
-        const dataToExport = selected.length ? selected : it.filteredAssets;
+        const selected = selectedVisibleAssets(listAssets, selectedAssetIds);
+        const dataToExport = selected.length ? selected : listAssets;
         try {
             if (format === "excel") await exportAssetsToExcel(dataToExport);
             else exportToJSON(dataToExport, "asset_inventory");
@@ -316,7 +352,7 @@ export default function ITManagement() {
         );
     }
 
-    const detailAsset = it.assets.find((asset) => asset.id === inventoryDetail.id);
+    const detailAsset = it.viewAssets.find((asset) => asset.id === inventoryDetail.id);
     const isInventoryView = registerList;
     if (isInventoryView && it.canManage && detailAsset) {
         return (
@@ -334,6 +370,7 @@ export default function ITManagement() {
     }
 
     return (
+        <AssetBuScopeContext.Provider value={buScopeValue}>
         <div
             data-asset-ui={isAssetModuleTab ? "" : undefined}
             className={`p-4 sm:p-5 lg:p-6 space-y-4 ${isAssetModuleTab ? "w-full" : "max-w-[1440px] mx-auto"}${isInventoryView ? " asset-page-enter" : ""}`}
@@ -375,7 +412,7 @@ export default function ITManagement() {
 
             {registerList && (
                 <AssetOverview
-                    assets={it.assets}
+                    assets={it.viewAssets}
                     requests={it.canManage ? inventoryRequests.rows : undefined}
                     requestsLoading={inventoryRequests.loading}
                     requestsError={inventoryRequests.error}
@@ -433,14 +470,24 @@ export default function ITManagement() {
                                 setAssetStatusFilter={it.setAssetStatusFilter}
                                 assetConditionFilter={it.assetConditionFilter}
                                 setAssetConditionFilter={it.setAssetConditionFilter}
-                                assetBranchFilter={it.assetBranchFilter}
-                                setAssetBranchFilter={it.setAssetBranchFilter}
+                                canViewAllBranches={canViewAllBranches}
+                                assetBranchFilter={it.allBranches ? 'all' : it.targetBranch || 'all'}
+                                setAssetBranchFilter={(id) => {
+                                    it.setAssetBranchFilter('all');
+                                    handleClearAssetSelection();
+                                    if (id === 'all') {
+                                        it.setAllBranches(true);
+                                        return;
+                                    }
+                                    it.setAllBranches(false);
+                                    branchScope.setSelectedBranchId(id);
+                                }}
                                 dateRangeLabel={it.dateRangeLabel}
                                 setDateRangeLabel={it.setDateRangeLabel}
                                 assetViewMode={it.assetViewMode}
                                 setAssetViewMode={it.setAssetViewMode}
-                                branches={it.branches}
-                                selectedAssetIds={selectedVisibleAssets(it.filteredAssets, selectedAssetIds).map(
+                                branches={branchScope.visibleBranches}
+                                selectedAssetIds={selectedVisibleAssets(listAssets, selectedAssetIds).map(
                                     (asset) => asset.id,
                                 )}
                                 onSelectAll={handleSelectAllAssets}
@@ -468,19 +515,21 @@ export default function ITManagement() {
                             lifecycleDates={lifecycleDates}
                             requests={inventoryRequests.rows}
                             onOpenRequest={openRequest}
-                            assets={it.filteredAssets}
+                            assets={listAssets}
                             viewMode={it.assetViewMode}
                             canManage={it.canManage}
                             onOpenAssetModal={() => {
                                 it.openCreateAsset();
                             }}
-                            onViewAsset={inventoryDetail.open}
-                            onEditAsset={it.openEditAsset}
-                            onRequestRepair={(asset) => openRepairForm(asset.id)}
-                            onDeleteAsset={(asset) => {
-                                if (it.canManage) setDeleteTarget({ assets: [asset], branchId: it.targetBranch });
+                            onViewAsset={(id) => {
+                                const asset = listAssets.find((row) => row.id === id);
+                                if (asset) handleAssetAction("view", [asset]);
+                                else inventoryDetail.open(id);
                             }}
-                            selectedAssetIds={selectedVisibleAssets(it.filteredAssets, selectedAssetIds).map(
+                            onEditAsset={(asset) => handleAssetAction("edit", [asset])}
+                            onRequestRepair={(asset) => handleAssetAction("repair", [asset])}
+                            onDeleteAsset={(asset) => handleAssetAction("delete", [asset])}
+                            selectedAssetIds={selectedVisibleAssets(listAssets, selectedAssetIds).map(
                                 (asset) => asset.id,
                             )}
                             onToggleSelect={handleToggleSelectAsset}
@@ -494,8 +543,9 @@ export default function ITManagement() {
                         key={`${it.targetBranch}:${requestKind ?? "all"}`}
                         kind={requestKind ?? undefined}
                         branchId={it.targetBranch}
+                        allBranches={it.allBranches}
                         management
-                        assets={it.assets}
+                        assets={it.viewAssets}
                         branches={it.branches}
                         accessScope={it.accessScope}
                         onChanged={requestChanged}
@@ -506,7 +556,9 @@ export default function ITManagement() {
 
                 {it.tab === "assignments" && (
                     <AssetAssignmentsTabContent
-                        key={`${it.targetBranch}:${assignmentList ?? "all"}`}
+                        key={assignmentList ?? "all"}
+                        loading={it.refreshing}
+                        scopeKey={it.targetBranch ?? ''}
                         employees={it.employees}
                         onCreateAsset={() => it.openCreateAsset()}
                         onSaveBatch={it.handleAssetBatch}
@@ -515,35 +567,36 @@ export default function ITManagement() {
                         canManage={it.canManage}
                         listTab={assignmentList}
                         onChangeRecord={it.handleChangeAssetRecord}
-                        movedOutAssets={it.movedOutAssets}
+                        movedOutAssets={it.allBranches ? undefined : it.movedOutAssets}
+                        listData={it.allBranches
+                            ? { assets: it.viewAssets, history: it.viewHistory, employees: it.viewEmployees }
+                            : undefined}
                     />
                 )}
 
                 {it.tab === "movement" && (
-                    <AssetMovementPage key={it.targetBranch} assets={it.assets} history={it.history}
-                        employees={it.employees} branches={it.branches} canManage={it.canManage}
+                    <AssetMovementPage assets={it.viewAssets} history={it.viewHistory}
+                        employees={it.viewEmployees} branches={it.branches} canManage={it.canManage}
                         onSaveBatch={it.handleAssetBatch} onChanged={it.loadData}
+                        onDeleteAsset={it.handleDeleteAsset}
                         businessUnitSettings={businessUnitSettings}
-                        canViewAllBranches={branchScope.isSuperAdmin}
-                        movedOutAssets={it.movedOutAssets} />
+                        movedOutAssets={it.allBranches ? [] : it.movedOutAssets} />
                 )}
 
                 {it.tab === "history" && (
                     <AssetHistoryTabContent
-                        key={it.targetBranch}
-                        history={it.history}
-                        assets={it.assets}
+                        history={it.viewHistory}
+                        assets={it.viewAssets}
                         categories={it.categories}
-                        employees={it.employees}
+                        employees={it.viewEmployees}
                     />
                 )}
 
                 {it.tab === "report" && (
                     <AssetReportTabContent
-                        key={it.targetBranch}
-                        assets={it.assets}
-                        history={it.history}
-                        employees={it.employees}
+                        assets={it.viewAssets}
+                        history={it.viewHistory}
+                        employees={it.viewEmployees}
                         requests={inventoryRequests.rows}
                         requestsLoading={inventoryRequests.loading}
                         showRequests={it.canManage}
@@ -616,5 +669,6 @@ export default function ITManagement() {
                 />
             )}
         </div>
+        </AssetBuScopeContext.Provider>
     );
 }

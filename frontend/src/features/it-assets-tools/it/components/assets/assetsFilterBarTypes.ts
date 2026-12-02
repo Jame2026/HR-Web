@@ -10,6 +10,8 @@ export interface AssetsFilterBarProps {
     setAssetStatusFilter: (status: string) => void;
     assetConditionFilter?: string;
     setAssetConditionFilter?: (condition: string) => void;
+    /** Super admins may pick "All Business Units" (value 'all'). */
+    canViewAllBranches?: boolean;
     assetBranchFilter: string;
     setAssetBranchFilter: (branch: string) => void;
     dateRangeLabel?: string;

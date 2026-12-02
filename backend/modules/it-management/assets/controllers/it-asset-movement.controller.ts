@@ -45,8 +45,8 @@ export async function assetMovementPlan(req: Request, res: Response, next: NextF
                 if (!employee) throw new NotFoundError('Employee not found');
                 if (!canAccessRecord(access, { branchId: employee.branch_id }) ||
                     !canAccessEmployeeInOrg(access.orgScope, employee)) throw new ForbiddenError();
-                if (!['active', 'onboarding'].includes(employee.status || ''))
-                    throw new ValidationError('Select an active or onboarding employee');
+                if (employee.status !== 'active')
+                    throw new ValidationError('Only active employees can receive assets');
                 if (!['inventory', 'active'].includes(asset.status || ''))
                     throw new ValidationError('Only available or assigned assets can have a next recipient');
                 if (employee.id === asset.employee_id) throw new ValidationError('Select a different next recipient');

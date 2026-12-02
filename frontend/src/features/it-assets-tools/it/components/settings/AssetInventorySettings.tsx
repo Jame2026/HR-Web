@@ -103,7 +103,7 @@ export const AssetInventorySettings: React.FC<AssetInventorySettingsProps> = mem
                             setIsModalOpen(false);
                         }}
                         aria-current={section === key ? 'page' : undefined}
-                        className={`pb-2 cursor-pointer ${section === key ? 'text-primary' : 'text-muted-foreground hover:text-foreground'}`}
+                        className={`-mb-px border-b-2 pb-2 cursor-pointer transition-colors ${section === key ? 'border-primary text-primary' : 'border-transparent text-muted-foreground hover:text-foreground'}`}
                     >
                         {$ui(label)}
                     </button>

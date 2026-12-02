@@ -411,11 +411,11 @@ export function useAssetMutations({
     );
 
     const handleChangeAssetRecord = useCallback(
-        async (id: string, revision: string, values?: AssetRecordEdit) => {
+        async (id: string, revision: string, values?: AssetRecordEdit, force = false) => {
             if (!canManage || mutationPending.current) return false;
             mutationPending.current = true;
             try {
-                const body = { expected_revision: revision, ...values };
+                const body = { expected_revision: revision, ...values, ...(force ? { force: true } : {}) };
                 const url = `/it/assets/records/${encodeURIComponent(id)}`;
                 if (values) await api.put(url, body);
                 else await api.delete(url, { body: JSON.stringify(body) });
