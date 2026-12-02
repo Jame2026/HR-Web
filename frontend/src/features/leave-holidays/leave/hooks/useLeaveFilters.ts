@@ -26,10 +26,6 @@ export function useLeaveFilters(
   onInspectRequest?: (req: LeaveRequest) => void
 ) {
   const [searchParams] = useSearchParams();
-  const initialTab = searchParams.get("tab");
-  const [activeTab, setActiveTab] = useState<"requests" | "calendar">(
-    initialTab === "calendar" ? "calendar" : "requests"
-  );
 
   // Filters
   const [statusFilter, setStatusFilter] = useState("all");
@@ -68,15 +64,6 @@ export function useLeaveFilters(
   const highlightId = searchParams.get("highlight");
   const handledTargetRef = useRef<string | null>(null);
 
-  const tabParam = searchParams.get("tab");
-  useEffect(() => {
-    if (tabParam === "calendar" || tabParam === "requests") {
-      setActiveTab(tabParam);
-    } else {
-      setActiveTab("requests");
-    }
-  }, [tabParam]);
-
   useEffect(() => {
     const targetId = highlightId || searchParams.get("requestId");
     if (!targetId || handledTargetRef.current === targetId) return;
@@ -87,7 +74,6 @@ export function useLeaveFilters(
       setStatusFilter("all");
       const idx = requests.indexOf(req);
       if (idx !== -1) setPage(Math.floor(idx / pageSize) + 1);
-      setActiveTab("requests");
       onInspectRequest?.(req);
       const t = setTimeout(() => {
         const desktopEl = document.getElementById(`leave-request-desktop-${req.id}`);
@@ -189,8 +175,6 @@ export function useLeaveFilters(
   }, [page, totalPages, setPage]);
 
   return {
-    activeTab,
-    setActiveTab,
     statusFilter,
     setStatusFilter,
     searchQuery,

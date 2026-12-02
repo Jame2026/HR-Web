@@ -41,6 +41,7 @@ const EmployeeSettingsPage = lazy(() => import("@/features/employees-hr/employee
 const ChangeStatusSettingPage = lazy(() => import("@/features/employees-hr/status-changes/settings/ChangeStatusSettingPage"));
 const Onboarding = lazy(() => import("@/features/recruitment-onboarding/onboarding/page"));
 const Leave = lazy(() => import("@/features/leave-holidays").then((feature) => ({ default: feature.LeavePage })));
+const LeaveCalendarPage = lazy(() => import("@/features/leave-holidays").then((feature) => ({ default: feature.LeaveCalendarPage })));
 const PayrollModule = lazy(() => import("@/features/payroll-finance/payroll/page"));
 const Finance = lazy(() => import("@/features/payroll-finance/finance/page"));
 const AssetInventoryRoute = lazy(() => import("@/features/it-assets-tools/it/AssetInventoryRoute"));
@@ -112,7 +113,7 @@ const routes: RouteObject[] = [
       { path: "employees/settings", element: mod("employees", <EmployeeSettingsPage />) },
       { path: "employees/:id", element: mod("employees", <EmployeeProfile />) },
       { path: "onboarding", element: mod("onboarding", <Onboarding />) },
-      { path: "leave", element: mod(["leave", "leave-calendar"], <Leave />) },
+      { path: "leave", element: mod("leave", <Leave />) },
       { path: "payroll-module", element: mod("payroll", <PayrollModule />) },
       { path: "finance", element: mod("finance", <Finance />) },
       { path: "it-management", element: mod(["it-management", "assets"], <ITManagement />) },
@@ -137,7 +138,7 @@ const routes: RouteObject[] = [
       { path: "audit-log", element: mod("audit-log", <AuditLog />) },
       { path: "self-service", element: mod("self-service", <SelfService />) },
       { path: "onboarding-checklist", element: mod("onboarding-checklist", <OnboardingChecklist />) },
-      { path: "leave-calendar", element: <Navigate to="/leave?tab=calendar" replace /> },
+      { path: "leave-calendar", element: mod("leave-calendar", <LeaveCalendarPage />) },
       { path: "payroll-approval", element: mod("payroll-approval", <PayrollApproval />) },
       { path: "performance", element: mod("performance", <Performance />) },
       { path: "announcements", element: mod("announcements", <Announcements />) },

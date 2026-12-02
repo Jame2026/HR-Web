@@ -3,7 +3,6 @@ import { useLeaveData } from "./useLeaveData";
 import { useLeaveBalances } from "./useLeaveBalances";
 import { useLeaveFilters } from "./useLeaveFilters";
 import { useLeaveMutations } from "./useLeaveMutations";
-import { useLeaveCalendar } from "./useLeaveCalendar";
 import { useLeaveScopeFilter } from "./useLeaveScopeFilter";
 import type { LeaveRequestScope } from "../types/scope";
 import { useHolidays } from "@/features/leave-holidays/holidays/hooks/useHolidays";
@@ -94,12 +93,6 @@ export function useLeave() {
   // 6. Holidays hook
   const holidaysState = useHolidays(data.targetBranch);
 
-  // 7. Calendar hook
-  const calendar = useLeaveCalendar({
-    calendarRequests: data.calendarRequests,
-    holidays: holidaysState.holidays,
-  });
-
   return {
     actorName,
     actorRole,
@@ -117,6 +110,5 @@ export function useLeave() {
     ...balances,
     ...filters,
     ...mutations,
-    ...calendar,
   };
 }
