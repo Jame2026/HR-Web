@@ -62,6 +62,10 @@ export interface AttendanceRecord {
   date: string;
   clock_in: string | null;
   clock_out: string | null;
+  clock_in_latitude?: number | null;
+  clock_in_longitude?: number | null;
+  clock_out_latitude?: number | null;
+  clock_out_longitude?: number | null;
   break_out?: string | null;
   break_in?: string | null;
   hours_worked?: number | null;

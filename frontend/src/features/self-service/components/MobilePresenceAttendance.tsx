@@ -5,6 +5,7 @@ import { useCheckInData, type CheckInDataReturn } from "../hooks/useCheckInData"
 import { MobileAttendanceHeader } from "./MobileAttendanceHeader";
 import { MobileWeeklyStatusCard } from "./MobileWeeklyStatusCard";
 import { MobileQuickActions } from "./MobileQuickActions";
+import { MobileRecentActivity } from "./MobileRecentActivity";
 import { formatKhmerFullName } from "@/shared/lib/employeeName";
 import { AttendanceReasonForm } from "./checkin/AttendanceReasonForm";
 
@@ -132,6 +133,7 @@ function MobilePresenceAttendanceContent({
       />
 
       <MobileQuickActions />
+      <MobileRecentActivity records={d.records} timeZone={d.scheduleSettings.timezone} />
     </div>
   );
 }

@@ -198,6 +198,8 @@ router.get('/employees-with-records', async (req, res, next) => {
       select: {
         id: true, employee_id: true, date: true, clock_in: true, clock_out: true,
         break_out: true, break_in: true, early_leave_minutes: true,
+        clock_in_latitude: true, clock_in_longitude: true,
+        clock_out_latitude: true, clock_out_longitude: true,
         clock_in_branch_id: true, clock_out_branch_id: true, work_location_id: true,
         status: true, late_minutes: true, hours_worked: true, notes: true,
         deleted_at: true,

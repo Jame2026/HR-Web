@@ -41,11 +41,14 @@ export function MobileWeeklyStatusCard({ records, isCheckedIn, onViewCalendar, t
     const label = isEnglish
       ? SHORT_DAY[index]
       : new Date(`${ymd}T12:00:00Z`).toLocaleDateString(locale, { weekday: "narrow", timeZone: "UTC" });
-    return { ymd, status, appearance, icon, label, isWeekend: index >= 5, hasRecord: Boolean(record) };
+    return { ymd, status, appearance, icon, label };
   });
 
-  // Working week (Mon–Fri) like the reference; weekend days appear only when they hold a record.
-  const visibleDays = days.filter((day) => !day.isWeekend || day.hasRecord);
+  // Working week only — Saturday and Sunday are not shown.
+  const visibleDays = days.filter((day) => {
+    const weekdayIndex = new Date(`${day.ymd}T12:00:00Z`).getUTCDay();
+    return weekdayIndex !== 0 && weekdayIndex !== 6;
+  });
 
   const dayNumber = date.getUTCDate();
   const weekday = date.toLocaleDateString(locale, { weekday: "long", timeZone: "UTC" });

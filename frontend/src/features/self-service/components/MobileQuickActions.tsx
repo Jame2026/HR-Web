@@ -10,7 +10,6 @@ interface QuickAction {
   module?: string;
 }
 
-/** Existing routes only; each tile is shown when the user can open that module. */
 const ACTIONS: QuickAction[] = [
   { id: "working-outside", label: "Working Outside", icon: "ri-map-pin-time-line", to: "/working-outside", module: "working-outside" },
   { id: "leave", label: "Ask Leave", icon: "ri-calendar-event-line", to: "/leave", module: "leave" },
@@ -28,22 +27,25 @@ export function MobileQuickActions() {
   if (actions.length === 0) return null;
 
   return (
-    <nav
-      aria-label={tx("Quick actions")}
-      className="grid grid-cols-3 overflow-hidden rounded-2xl border border-slate-100 bg-card shadow-[0_8px_24px_-14px_rgba(15,23,42,0.25)] dark:border-border [&>*:nth-child(3n)]:border-r-0 [&>*:nth-last-child(-n+3)]:border-b-0"
-    >
-      {actions.map((action) => (
-        <Link
-          key={action.id}
-          to={action.to}
-          className="flex min-h-[104px] flex-col items-center justify-center gap-2.5 border-b border-r border-slate-100 px-1.5 py-4 text-center transition-colors hover:bg-slate-50 active:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring dark:border-border dark:hover:bg-muted/60"
-        >
-          <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-slate-100 text-[#1e3a8a] dark:bg-muted dark:text-primary">
-            <i aria-hidden="true" className={`${action.icon} text-xl`} />
-          </span>
-          <span className="text-xs font-semibold leading-tight text-foreground">{tx(action.label)}</span>
-        </Link>
-      ))}
-    </nav>
+    <section className="rounded-2xl border border-slate-100 bg-card p-4 shadow-[0_8px_24px_-14px_rgba(15,23,42,0.25)] dark:border-border">
+      <h2 className="mb-4 text-sm font-bold text-foreground">{tx("Quick access")}</h2>
+      <nav aria-label={tx("Quick actions")} className="grid grid-cols-4 gap-x-2 gap-y-4">
+        {actions.map((action) => (
+          <Link
+            key={action.id}
+            to={action.to}
+            title={tx(action.label)}
+            className="flex min-w-0 flex-col items-center gap-2 rounded-lg px-0.5 py-1.5 text-center transition-colors hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:bg-slate-100 dark:hover:bg-muted/60"
+          >
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#f4f5fb] text-slate-600 dark:bg-muted dark:text-primary">
+              <i aria-hidden="true" className={`${action.icon} text-lg`} />
+            </span>
+            <span className="w-full truncate text-[10px] font-medium leading-tight text-slate-600 dark:text-slate-300">
+              {tx(action.label)}
+            </span>
+          </Link>
+        ))}
+      </nav>
+    </section>
   );
 }

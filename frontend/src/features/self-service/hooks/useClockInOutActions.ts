@@ -22,7 +22,7 @@ export function useClockInOutActions({
   const [processing, setProcessing] = useState(false);
   const clockInInFlight = useRef(false);
 
-  const handleClockIn = useCallback(async (distance?: number | null, reason?: string) => {
+  const handleClockIn = useCallback(async (distance?: number | null, reason?: string, position?: GeolocationPosition) => {
     if (clockInInFlight.current) return false;
     clockInInFlight.current = true;
     try {
@@ -34,7 +34,10 @@ export function useClockInOutActions({
     let result: { time: string; rawLateMinutes: number; record: { status: string; late_minutes: number | null } } | null = null;
     let error: any = null;
     try {
-      result = await api.post("/attendance/check-in", reason?.trim() ? { notes: `Late check-in reason: ${reason.trim()}` } : {});
+      result = await api.post("/attendance/check-in", {
+        ...(reason?.trim() ? { notes: `Late check-in reason: ${reason.trim()}` } : {}),
+        ...(position ? { latitude: position.coords.latitude, longitude: position.coords.longitude } : {}),
+      });
     } catch (err) {
       error = err;
     }
@@ -68,7 +71,7 @@ export function useClockInOutActions({
     }
   }, [todayOutsideWork, resetCheckInFlow, showToast, loadRecords, employeeName, employeeId, today, branch]);
 
-  const handleClockOut = useCallback(async (opts?: { distance?: number | null; reason?: string }) => {
+  const handleClockOut = useCallback(async (opts?: { distance?: number | null; reason?: string; position?: GeolocationPosition }) => {
     if (todayOutsideWork && todayOutsideWork.work_status !== "checked_out") {
       showToast("error", "You have an outside work assignment today. Please check out via Task Management.");
       return false;
@@ -80,7 +83,15 @@ export function useClockInOutActions({
     let result: { time: string; earlyMinutes: number; earlyLeave: boolean; hoursWorked: number | string | null } | null = null;
     let error: any = null;
     try {
-      result = await api.post("/attendance/check-out", opts?.reason?.trim() ? { earlyReason: opts.reason.trim() } : {});
+      result = await api.post("/attendance/check-out", {
+        ...(opts?.reason?.trim() ? { earlyReason: opts.reason.trim() } : {}),
+        ...(opts?.position ? {
+          latitude: opts.position.coords.latitude,
+          longitude: opts.position.coords.longitude,
+          accuracy: opts.position.coords.accuracy,
+          timestamp: opts.position.timestamp,
+        } : {}),
+      });
     } catch (err) {
       error = err;
     }

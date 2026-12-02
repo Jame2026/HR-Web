@@ -165,8 +165,8 @@ export class EmployeeService {
     const employee = await prisma.employees.findFirst({
       where: { id },
       include: {
-        branches: { select: { id: true, name: true, location: true } },
-        work_locations: { select: { id: true, name: true } },
+        branches: { select: { id: true, name: true, location: true, latitude: true, longitude: true, geofence_radius_m: true } },
+        work_locations: { select: { id: true, name: true, latitude: true, longitude: true, geofence_radius_m: true } },
       },
     });
     if (!employee || employee.deleted_at) {

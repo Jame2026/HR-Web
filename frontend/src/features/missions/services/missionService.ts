@@ -1,11 +1,12 @@
 import { api } from "@/shared/lib/apiClient";
 import type { MissionRecord, MissionTypeOption } from "../types";
 
+const ymd = (value: unknown): string =>
+  typeof value === "string" && value ? value.slice(0, 10) : "";
+
 export function parseMissionRecord(t: any): MissionRecord {
   const desc = t.description || "";
   let mission_type = t.mission_type || "Official Mission";
-  let from_date = t.due_date ? t.due_date.split("T")[0] : t.created_at ? t.created_at.split("T")[0] : "";
-  let to_date = from_date;
   let mission_for: "daily" | "hourly" | "half_day" = "daily";
 
   const typeMatch = desc.match(/(?:Type|Task Type):\s*([^\n\(\]]+)/i);
@@ -18,10 +19,13 @@ export function parseMissionRecord(t: any): MissionRecord {
     mission_for = modeMatch[1].toLowerCase() as any;
   }
 
+  // The server returns the mission's own from_date/to_date. Only fall back to
+  // legacy description markers or the creation date when those are absent —
+  // otherwise a created mission would be dated by created_at (and collapse to
+  // a single day) instead of the period it was created for.
   const startMatch = desc.match(/\[Start Date:\s*([^\]]+)\]/i);
-  if (startMatch && startMatch[1]) {
-    from_date = startMatch[1].trim();
-  }
+  const from_date = ymd(t.from_date) || (startMatch ? startMatch[1].trim() : "") || ymd(t.due_date) || ymd(t.created_at);
+  const to_date = ymd(t.to_date) || from_date;
 
   return {
     ...t,
@@ -42,8 +46,10 @@ export async function fetchAllMissions(): Promise<MissionRecord[]> {
         return type !== "outside work / mission" && type !== "outside work" && type !== "working outside";
       });
   } catch (err) {
+    // Do not swallow the failure: an empty list would look identical to
+    // "nothing was created", hiding an auth/scope/server error.
     console.error("Failed to fetch missions via backend API:", err);
-    return [];
+    throw err;
   }
 }
 

@@ -1,6 +1,7 @@
 import { useUiText } from "@/hooks/useUiText";
-import { memo } from "react";
+import { memo, useEffect, useRef } from "react";
 import type { CheckInStep } from "../types";
+import { playSuccessChime, playTapSound } from "./checkin/checkInSounds";
 
 interface MobileAttendanceHeaderProps {
   isCheckedIn: boolean;
@@ -24,8 +25,8 @@ function formatClock(value?: string | null): string {
 }
 
 /**
- * Mobile home hero: full-bleed blue banner with the brand and a white
- * attendance card (status + primary Check In / Check Out action).
+ * Mobile home hero: full-bleed blue banner with a white attendance card
+ * for status and the primary Check In / Check Out action.
  */
 export const MobileAttendanceHeader = memo(function MobileAttendanceHeader({
   isCheckedIn, isCheckedOut, clockInTime, clockOutTime, isOnTimeToCheckout,
@@ -34,6 +35,16 @@ export const MobileAttendanceHeader = memo(function MobileAttendanceHeader({
 }: MobileAttendanceHeaderProps) {
   const tx = useUiText();
   const busy = loading || processing || checkInStep === "locating";
+
+  // Confirmation chime the moment a check-in / check-out is confirmed.
+  const previousRef = useRef({ done: isCheckedIn || isCheckedOut, out: isCheckedOut });
+  useEffect(() => {
+    const previous = previousRef.current;
+    const checkedInNow = isCheckedIn && !previous.done;
+    const checkedOutNow = isCheckedOut && !previous.out;
+    if (checkedInNow || checkedOutNow) playSuccessChime();
+    previousRef.current = { done: isCheckedIn || isCheckedOut, out: isCheckedOut };
+  }, [isCheckedIn, isCheckedOut]);
 
   let statusLabel = tx("Not checked in yet");
   let statusTime = tx("Tap Check In to start");
@@ -65,15 +76,8 @@ export const MobileAttendanceHeader = memo(function MobileAttendanceHeader({
         className="pointer-events-none absolute inset-0 h-full w-full object-cover object-left"
       />
       <div className="relative">
-        <div className="flex items-center gap-3">
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white p-1.5 shadow-sm">
-            <img src="/logo-mark.png" alt="" className="h-full w-full object-contain" />
-          </span>
-          <span className="text-xl font-bold tracking-tight text-white">{tx("HRSystem")}</span>
-        </div>
-
-        <div className="mt-6 flex items-center gap-3 rounded-2xl bg-white p-3.5 text-slate-900 shadow-[0_10px_24px_-10px_rgba(2,6,23,0.45)] dark:bg-card dark:text-foreground">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-[#0B2358] dark:bg-muted dark:text-primary">
+        <div className="flex items-center gap-3 rounded-2xl border border-slate-100 bg-card p-3.5 text-foreground shadow-[0_8px_24px_-14px_rgba(15,23,42,0.25)] dark:border-border">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#f4f5fb] text-slate-600 dark:bg-muted dark:text-primary">
             <i aria-hidden="true" className="ri-calendar-2-line text-xl" />
           </span>
           <div aria-live="polite" className="min-w-0 flex-1">
@@ -90,12 +94,17 @@ export const MobileAttendanceHeader = memo(function MobileAttendanceHeader({
             disabled={busy || isCheckedOut}
             aria-busy={busy}
             aria-label={busy ? busyLabel : actionLabel}
-            onClick={hasReasonForm ? undefined : isCheckedIn && !isCheckedOut ? onClockOut : onClockIn}
-            className={`relative inline-flex h-11 min-w-[6.25rem] shrink-0 items-center justify-center gap-1.5 rounded-xl px-3 text-sm font-bold shadow-sm transition-colors active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300 focus-visible:ring-offset-2 disabled:cursor-not-allowed ${
-              isCheckedOut
-                ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300"
-                : "bg-[#22a6e0] text-white hover:bg-[#1592c9] disabled:hover:bg-[#22a6e0]"
-            }`}
+            onClick={
+              hasReasonForm
+                ? undefined
+                : () => {
+                    // Tap feedback first, then start verification.
+                    playTapSound();
+                    if (isCheckedIn && !isCheckedOut) onClockOut();
+                    else onClockIn();
+                  }
+            }
+            className="relative inline-flex h-11 min-w-[6.25rem] shrink-0 items-center justify-center gap-1.5 rounded-lg bg-primary px-3.5 text-xs font-semibold text-primary-foreground shadow-2xs transition-colors hover:bg-[#1E3066] active:scale-[0.98] active:bg-[#172554] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:bg-primary"
           >
             {/* The label keeps its space while busy (invisible) so the button width
                 and the status text beside it never shift mid-tap. */}

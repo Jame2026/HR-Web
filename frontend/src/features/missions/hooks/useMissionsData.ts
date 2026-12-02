@@ -44,7 +44,10 @@ export function useMissionsData() {
       const all = await fetchAllMissions();
       setMissions(all);
     } catch (err) {
+      // Surface the failure instead of rendering an empty list that looks like
+      // "the mission was never created".
       console.error("Failed to load missions:", err);
+      toast(appUiText("Error"), (err as Error)?.message || appUiText("Failed to load missions"), "error");
     } finally {
       setLoading(false);
     }
@@ -81,11 +84,17 @@ export function useMissionsData() {
     }
 
     if (targetBranch) {
-      list = list.filter(
-        (m) =>
-          (m.employees as any)?.branch_id === targetBranch ||
-          (m.employees as any)?.default_branch_id === targetBranch
-      );
+      // The server already scopes rows by role. This client-side branch filter
+      // only trims cross-branch noise, so it must never hide a row just
+      // because its employee payload omits branch info, nor hide a mission the
+      // current user created/owns.
+      list = list.filter((m) => {
+        const row = m as any;
+        if (myEmployee?.id && (row.assigned_to === myEmployee.id || row.employee_id === myEmployee.id)) return true;
+        const emp = m.employees as any;
+        const rowBranch = row.branch_id ?? emp?.branch_id ?? emp?.default_branch_id ?? null;
+        return !rowBranch || rowBranch === targetBranch;
+      });
     }
 
     return list;
@@ -306,7 +315,7 @@ export function useMissionsData() {
       const from = m.from_date || m.due_date || "";
       const to = m.to_date || m.due_date || "";
       const dur = m.mission_for || "daily";
-      const subject = m.description || m.title || "";
+      const subject = m.title || m.description || "";
       const status = m.status || "";
 
       return [

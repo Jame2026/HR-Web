@@ -65,7 +65,7 @@ export function useCheckInMutations({
   const geofence = useGeofenceCheckIn({
     branch,
     branchLoading,
-    onWithinRange: async (dist) => { await clockActions.handleClockIn(dist); },
+    onWithinRange: async (dist, position) => { await clockActions.handleClockIn(dist, undefined, position); },
     showToast,
   });
 
@@ -92,8 +92,8 @@ export function useCheckInMutations({
         return;
       }
       const saved = action === "in"
-        ? await clockActions.handleClockIn(location.distance, reason)
-        : await clockActions.handleClockOut({ distance: location.distance, reason });
+        ? await clockActions.handleClockIn(location.distance, reason, location.position)
+        : await clockActions.handleClockOut({ distance: location.distance, reason, position: location.position });
       if (saved) setReasonAction(null);
     } catch {
       showToast("error", "Could not complete attendance. Please try again.");
