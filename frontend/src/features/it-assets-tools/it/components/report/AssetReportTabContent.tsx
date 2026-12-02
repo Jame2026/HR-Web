@@ -1,4 +1,8 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useMemo, useRef, useState, type ReactNode } from 'react';
+import { toast } from '@/components/Toast';
+import { useBranchScope } from '@/context/BranchContext';
+import { useAssetBuScope } from '../shared/assetBuScope';
+import { printAssetReport } from './printAssetReport';
 import { AssetBusinessUnitSelect } from '../shared/AssetBusinessUnitSelect';
 import { useSearchParams } from 'react-router-dom';
 import { useUiText } from '@/hooks/useUiText';
@@ -54,6 +58,14 @@ const CARD_ICON_TONES: Record<string, string> = {
 
 export function AssetReportTabContent({ assets, history, employees, requests, requestsLoading, showRequests, categoryNames = [] }: Props) {
     const $ui = useUiText();
+    const reportElement = useRef<HTMLDivElement>(null);
+    const actionPending = useRef(false);
+    const [exporting, setExporting] = useState(false);
+    const [printing, setPrinting] = useState(false);
+    const { visibleBranches, targetBranch } = useBranchScope();
+    const buScope = useAssetBuScope();
+    const businessUnit = buScope?.allBranches ? $ui('All Business Units (BU)')
+        : visibleBranches.find((branch) => branch.id === targetBranch)?.name || $ui('Business Unit (BU)');
     const [params, setParams] = useSearchParams();
     const today = todayInCambodia();
     // Filters live in the URL so refresh and shared links keep them.
@@ -123,10 +135,20 @@ export function AssetReportTabContent({ assets, history, employees, requests, re
         const XLSX = await import('xlsx');
         const book = XLSX.utils.book_new();
         const sheet = (name: string, rows: Record<string, string | number>[]) => {
-            if (rows.length) XLSX.utils.book_append_sheet(book, XLSX.utils.json_to_sheet(rows), name);
+            if (!rows.length) return;
+            const worksheet = XLSX.utils.json_to_sheet(rows);
+            worksheet['!freezeRows'] = 1;
+            worksheet['!autoFilter'] = true;
+            worksheet['!cols'] = Object.keys(rows[0]).map((key) => ({
+                wch: Math.min(52, rows.reduce((width, row) => Math.max(width, String(row[key] ?? '').length + 2), Math.max(14, key.length + 2))),
+            }));
+            XLSX.utils.book_append_sheet(book, worksheet, name);
         };
         sheet('Summary', [
+            { Metric: 'Business Unit (BU)', Value: businessUnit },
             { Metric: 'Period', Value: `${formatAssetDate(filters.from)} - ${formatAssetDate(filters.to)}` },
+            { Metric: 'Location', Value: filters.location || $ui('All Locations') },
+            { Metric: 'Category', Value: filters.category || $ui('All Categories') },
             ...cards.map((card) => ({
                 Metric: card.label,
                 Value:
@@ -170,24 +192,49 @@ export function AssetReportTabContent({ assets, history, employees, requests, re
         XLSX.writeFile(book, `asset_report_${today}.xlsx`);
     };
 
+    const runReportAction = async (action: 'excel' | 'print') => {
+        if (actionPending.current) return;
+        actionPending.current = true;
+        const setBusy = action === 'excel' ? setExporting : setPrinting;
+        setBusy(true);
+        try {
+            if (action === 'excel') await exportExcel();
+            else if (reportElement.current) await printAssetReport(reportElement.current, $ui('Asset Report'));
+        } catch (error) {
+            console.error('Asset report output failed:', error);
+            toast($ui('Error'), $ui('Could not export or print the report.'), 'error');
+        } finally {
+            actionPending.current = false;
+            setBusy(false);
+        }
+    };
+
     const control = 'inline-flex h-9 items-center gap-1.5 rounded-lg border border-input bg-card px-3 text-xs font-medium text-foreground hover:bg-muted disabled:opacity-50';
     const label = 'mb-1 block text-[11px] font-medium text-muted-foreground';
 
     return (
-        <div className="asset-report asset-page-enter min-w-0 w-full space-y-4">
+        <div ref={reportElement} className="asset-report asset-page-enter min-w-0 w-full space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
                 <h2 className="asset-directory-heading">{$ui('Asset Report')}</h2>
                 <div className="asset-report-no-print flex flex-wrap gap-2">
-                    <button type="button" onClick={() => void exportExcel()} disabled={!assets.length} className={control}>
-                        <i className="ri-file-excel-2-line" aria-hidden="true" />
+                    <button type="button" onClick={() => void runReportAction('excel')}
+                        disabled={exporting || printing || (showRequests && requestsLoading)}
+                        aria-busy={exporting} className={`${control} !h-10 !gap-2 !px-4 focus-visible:ring-2 focus-visible:ring-ring/30 disabled:cursor-not-allowed`}>
+                        <i className={exporting ? 'ri-loader-4-line animate-spin' : 'ri-file-excel-2-line text-emerald-600'} aria-hidden="true" />
                         {$ui('Export Excel')}
                     </button>
-                    <button type="button" onClick={() => window.print()} className={control}>
-                        <i className="ri-printer-line" aria-hidden="true" />
+                    <button type="button" onClick={() => void runReportAction('print')}
+                        disabled={exporting || printing || (showRequests && requestsLoading)}
+                        aria-busy={printing} className={`${control} !h-10 !gap-2 !px-4 focus-visible:ring-2 focus-visible:ring-ring/30 disabled:cursor-not-allowed`}>
+                        <i className={printing ? 'ri-loader-4-line animate-spin' : 'ri-printer-line text-blue-600'} aria-hidden="true" />
                         {$ui('Print / PDF')}
                     </button>
                 </div>
             </div>
+
+            <p className="asset-report-print-context hidden text-xs text-muted-foreground">
+                {$ui('Business Unit (BU)')}: {businessUnit} · {$ui('Location')}: {filters.location || $ui('All Locations')} · {$ui('Category')}: {filters.category || $ui('All Categories')}
+            </p>
 
             {/* Filters: one row above the content. */}
             <section className="asset-directory asset-report-no-print" aria-label={$ui('Report filters')}>

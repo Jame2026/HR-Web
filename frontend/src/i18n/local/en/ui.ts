@@ -6209,6 +6209,7 @@ export default {
   "ui.Force delete this assignment? The asset will be unassigned and returned to stock. Audit history will be kept.": "Force delete this assignment? The asset will be unassigned and returned to stock. Audit history will be kept.",
   "ui.Force delete {{count}} assignments? The assets will be unassigned and returned to stock. Audit history will be kept.": "Force delete {{count}} assignments? The assets will be unassigned and returned to stock. Audit history will be kept.",
   "ui.Unsaved changes": "Unsaved changes",
+  "ui.Could not export or print the report.": "Could not export or print the report.",
   "ui.Return assigned assets before deleting them.": "Return assigned assets before deleting them.",
   "ui.Save or discard changes before switching BUs.": "Save or discard changes before switching BUs.",
   "ui.Test email recipient...": "Test email recipient...",

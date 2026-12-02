@@ -3,6 +3,7 @@ import { AssetBusinessUnitSelect } from '../shared/AssetBusinessUnitSelect';
 import { exportAssetRows } from "../../exportUtils";
 import { AssetBulkActionMenu } from "../assets/AssetBulkActionMenu";
 import { Checkbox } from "@/shared/components/ui/checkbox";
+import { Skeleton } from '@/shared/components/ui/skeleton';
 import { useAssetRowSelection } from "../../hooks/useAssetRowSelection";
 import { useAssetDetail } from "../../hooks/useAssetDetail";
 import { AssetRequestStatus, AssetRequestAction } from '../../assetRequestEnums';
@@ -200,15 +201,12 @@ export function AssetRequests({
                                 {error}
                             </p>
                         )}
-                        {loading ? (
-                            <p role="status">{$ui('Loading...')}</p>
-                        ) : (
-                            <div className="asset-requests-table overflow-x-auto">
+                            <div className="asset-requests-table min-h-32 overflow-x-auto" aria-busy={loading}>
                                 <table className="w-full min-w-[760px] text-left text-sm">
                                     <thead>
                                         <tr>
                                             <th scope="col" className="w-10 p-3">
-                                            <Checkbox checked={selection.checked} disabled={!visible.length}
+                                            <Checkbox checked={selection.checked} disabled={loading || !visible.length}
                                                 onCheckedChange={selection.toggleAll} aria-label={$ui('Select all')} />
                                         </th>
                                         {['Request', 'Requested By', 'Quantity', 'Budget', 'Status', 'Actions'].map(
@@ -221,7 +219,17 @@ export function AssetRequests({
                                         </tr>
                                     </thead>
                                     <tbody>
-                                        {visible.map((row) => (
+                                        {loading && [0, 1, 2].map((row) => (
+                                            <tr key={`loading-${row}`} aria-hidden="true" className="border-t border-border">
+                                                <td className="p-3"><Skeleton className="size-5 rounded-md motion-reduce:animate-none" /></td>
+                                                {['w-40', 'w-48', 'w-8', 'w-20', 'w-32', 'w-28'].map((width, column) => (
+                                                    <td key={column} className="px-3 py-6">
+                                                        <Skeleton className={`h-5 max-w-full ${width} motion-reduce:animate-none`} />
+                                                    </td>
+                                                ))}
+                                            </tr>
+                                        ))}
+                                        {!loading && visible.map((row) => (
                                             <tr
                                                 id={`asset-request-${row.id}`}
                                                 key={row.id}
@@ -288,7 +296,7 @@ export function AssetRequests({
                                                 </td>
                                             </tr>
                                         ))}
-                                        {!visible.length && (
+                                        {!loading && !error && !visible.length && (
                                             <tr>
                                                 <td colSpan={7} className="p-6 text-center text-muted-foreground">
                                                     {$ui('No asset requests')}
@@ -298,7 +306,6 @@ export function AssetRequests({
                                     </tbody>
                                 </table>
                             </div>
-                        )}
                     </section>
                 </>}
             </div>

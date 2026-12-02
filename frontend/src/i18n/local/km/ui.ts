@@ -6209,6 +6209,7 @@ export default {
   "ui.Force delete this assignment? The asset will be unassigned and returned to stock. Audit history will be kept.": "តើបង្ខំលុបការចាត់តាំងនេះឬ? ទ្រព្យសម្បត្តិនឹងត្រូវដកការចាត់តាំង និងត្រឡប់ចូលស្តុកវិញ។ ប្រវត្តិសវនកម្មនឹងត្រូវរក្សាទុក។",
   "ui.Force delete {{count}} assignments? The assets will be unassigned and returned to stock. Audit history will be kept.": "តើបង្ខំលុបការចាត់តាំងចំនួន {{count}} ឬ? ទ្រព្យសម្បត្តិនឹងត្រូវដកការចាត់តាំង និងត្រឡប់ចូលស្តុកវិញ។ ប្រវត្តិសវនកម្មនឹងត្រូវរក្សាទុក។",
   "ui.Unsaved changes": "ការផ្លាស់ប្តូរដែលមិនបានរក្សាទុក",
+  "ui.Could not export or print the report.": "មិនអាចនាំចេញ ឬបោះពុម្ពរបាយការណ៍បានទេ។",
   "ui.Return assigned assets before deleting them.": "សូមប្រគល់ទ្រព្យសម្បត្តិដែលបានចាត់តាំងមកវិញ មុនពេលលុបវា។",
   "ui.Save or discard changes before switching BUs.": "សូមរក្សាទុក ឬបោះបង់ការផ្លាស់ប្ដូរ មុនពេលប្ដូរអង្គភាពអាជីវកម្ម។",
   "ui.Test email recipient...": "សាកល្បងអ្នកទទួលអ៊ីមែល...",
