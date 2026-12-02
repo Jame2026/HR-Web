@@ -10,7 +10,14 @@ export const SHARED_ASSET_SETTING_KEYS = {
     brands: 'it_asset_brands',
     categories: 'it_asset_categories',
     categoryTypes: 'it_asset_category_types',
+    statusTypes: 'it_asset_status_types',
 } as const;
+
+/** Built-in Change Status Types until a business unit saves its own list. */
+export const DEFAULT_ASSET_STATUS_TYPES = [
+    { id: 'transfer-bu', name: 'Transfer BU', remark: 'Asset moves to another business unit', status: 'Active' as const },
+    { id: 'relocate', name: 'Relocate', remark: 'Asset moves to another site in the same business unit', status: 'Active' as const },
+];
 
 export interface SharedSettingSnapshot<TItem extends { id?: unknown; name?: unknown }> {
     key: string;

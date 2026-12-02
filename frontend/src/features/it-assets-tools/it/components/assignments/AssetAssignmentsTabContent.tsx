@@ -36,6 +36,8 @@ interface AssetAssignmentsTabContentProps {
     canManage?: boolean;
     listTab?: AssignmentTab;
     onChangeRecord: (id: string, revision: string, values?: AssetRecordEdit) => Promise<boolean>;
+    /** Assets moved out of this BU by Change Status; used only to show their records (BU, cost, status). */
+    movedOutAssets?: ITAsset[];
 }
 
 type SortKey = 'employeeName' | 'date' | 'remark' | 'status';
@@ -48,11 +50,15 @@ export function AssetAssignmentsTabContent({
     canManage = false,
     listTab,
     onChangeRecord,
+    movedOutAssets,
 }: AssetAssignmentsTabContentProps) {
     const $ui = useUiText();
-    const records = useMemo(() => buildAssignmentRecords(assets, history, employees), [assets, history, employees]);
-    const assetById = useMemo(() => new Map(assets.map((asset) => [asset.id, asset])), [assets]);
-    const photoUrls = useMemo(() => assets.flatMap((asset) => (asset.photo_url ? [asset.photo_url] : [])), [assets]);
+    // Records also resolve assets moved to another BU (e.g. changed status while assigned), so they keep
+    // their status, BU and cost instead of 'Unknown'. The assign/return forms still use this BU's assets.
+    const recordAssets = useMemo(() => (movedOutAssets?.length ? [...assets, ...movedOutAssets] : assets), [assets, movedOutAssets]);
+    const records = useMemo(() => buildAssignmentRecords(recordAssets, history, employees), [recordAssets, history, employees]);
+    const assetById = useMemo(() => new Map(recordAssets.map((asset) => [asset.id, asset])), [recordAssets]);
+    const photoUrls = useMemo(() => recordAssets.flatMap((asset) => (asset.photo_url ? [asset.photo_url] : [])), [recordAssets]);
     const imageUrls = useStorageImages(photoUrls);
     const assetInfo = (record: AssignmentRecord) => {
         const asset = assetById.get(record.assetId);

@@ -6,7 +6,7 @@ import { useBranchScope } from '@/context/BranchContext';
 import { usePermissions } from '@/features/auth';
 import { api } from '@/shared/lib/apiClient';
 import { toast } from '@/components/Toast';
-import type { AssetBrandSettings, AssetConditionSettings, AssetPurposeSettings } from '../../hooks/useAssetFormOptions';
+import type { AssetBrandSettings, AssetConditionSettings, AssetPurposeSettings, AssetStatusTypeSettings } from '../../hooks/useAssetFormOptions';
 import type { SettingsTabType } from './types';
 
 export function useInventorySettings(canManage: boolean, initialTab: SettingsTabType = 'locations') {
@@ -29,6 +29,7 @@ export function useInventorySettings(canManage: boolean, initialTab: SettingsTab
     const [config, setConfig] = useState<AssetConditionSettings>({ version: null, conditions: [] });
     const [purposeConfig, setPurposeConfig] = useState<AssetPurposeSettings>({ version: null, purposes: [] });
     const [brandConfig, setBrandConfig] = useState<AssetBrandSettings>({ version: null, brands: [] });
+    const [statusTypeConfig, setStatusTypeConfig] = useState<AssetStatusTypeSettings>({ version: null, statusTypes: [] });
     const [searchQuery, setSearchQuery] = useState('');
     const [statusFilter, setStatusFilter] = useState<'all' | 'Active' | 'Inactive'>('all');
     const [isModalOpen, setIsModalOpen] = useState(false);
@@ -42,6 +43,7 @@ export function useInventorySettings(canManage: boolean, initialTab: SettingsTab
         setConfig({ version: null, conditions: [] });
         setPurposeConfig({ version: null, purposes: [] });
         setBrandConfig({ version: null, brands: [] });
+        setStatusTypeConfig({ version: null, statusTypes: [] });
         setSharedLoaded(false);
         setLoadError(false);
         setLoading(!isPartnerBranchBlocked);
@@ -52,11 +54,12 @@ export function useInventorySettings(canManage: boolean, initialTab: SettingsTab
                       `/reference/work-locations?${new URLSearchParams({ branchId })}`,
                   )
                 : Promise.resolve([]);
-            const [sites, settings, purposeSettings, brandSettings] = await Promise.all([
+            const [sites, settings, purposeSettings, brandSettings, statusTypeSettings] = await Promise.all([
                 sitesPromise,
                 api.get<AssetConditionSettings>('/it/assets/conditions'),
                 api.get<AssetPurposeSettings>('/it/assets/purposes'),
                 api.get<AssetBrandSettings>('/it/assets/brands'),
+                api.get<AssetStatusTypeSettings>('/it/assets/status-types'),
             ]);
             if (request !== requestNumber.current || scope.current !== branchId) return;
             setLocations(
@@ -74,6 +77,7 @@ export function useInventorySettings(canManage: boolean, initialTab: SettingsTab
             setConfig(settings);
             setPurposeConfig(purposeSettings);
             setBrandConfig(brandSettings);
+            setStatusTypeConfig(statusTypeSettings);
             setSharedLoaded(true);
             setLoadedBranch(branchId);
         } catch {
@@ -123,6 +127,7 @@ export function useInventorySettings(canManage: boolean, initialTab: SettingsTab
         conditions: config.conditions,
         purposes: purposeConfig.purposes,
         brands: brandConfig.brands,
+        'status-types': statusTypeConfig.statusTypes,
     };
     const currentSettings = activeTab === 'locations' ? [] : settingItems[activeTab];
     const saveItems = async (items: AssetConditionItem[]) => {
@@ -132,6 +137,12 @@ export function useInventorySettings(canManage: boolean, initialTab: SettingsTab
                 purposes: items,
             });
             if (scope.current === branchId) setPurposeConfig(saved);
+        } else if (activeTab === 'status-types') {
+            const saved = await api.put<AssetStatusTypeSettings>('/it/assets/status-types', {
+                version: statusTypeConfig.version,
+                statusTypes: items,
+            });
+            if (scope.current === branchId) setStatusTypeConfig(saved);
         } else if (activeTab === 'brands') {
             const saved = await api.put<AssetBrandSettings>('/it/assets/brands', {
                 version: brandConfig.version,

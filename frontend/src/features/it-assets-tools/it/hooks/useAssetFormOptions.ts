@@ -23,6 +23,12 @@ export interface AssetBrandSettings {
     brands: AssetConditionItem[];
 }
 
+/** Asset Change Status Types (Settings → Change Status Type). */
+export interface AssetStatusTypeSettings {
+    version: string | null;
+    statusTypes: AssetConditionItem[];
+}
+
 /** Fetch only saved options for the current business unit, including on refresh. */
 export function useAssetFormOptions(isOpen: boolean, branchId: string, includeBrands = false) {
     const requestNumber = useRef(0);

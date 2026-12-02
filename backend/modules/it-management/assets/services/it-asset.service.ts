@@ -8,6 +8,7 @@ import { assetCategoriesFor, applyAssetCategoryPolicy } from './asset-category-p
 import { nextAssetTag } from './asset-tagging.js';
 import { validateAssetBrand, validateAssetPurpose } from './asset-purpose-policy.js';
 import { type AssetOrgScope, canAccessAssetInOrg } from './asset-org-scope.js';
+import { DEFAULT_ASSET_STATUS_TYPES, readSharedAssetSetting, SHARED_ASSET_SETTING_KEYS } from './shared-asset-settings.js';
 
 type Tx = Prisma.TransactionClient;
 type Input = Record<string, unknown>;
@@ -864,6 +865,127 @@ export class ItAssetService {
                 } as Prisma.InputJsonObject,
             },
         });
+    }
+    /**
+     * Asset Change Status: moves an asset (in stock or assigned) to another business unit and/or site and records
+     * a movement entry. Applied immediately; the effective date is kept for history.
+     * Logged as the DB-allowed 'Status Change' action; its `status_type` marks it as an asset Change Status.
+     */
+    async changeStatus(
+        id: string,
+        input: { type_id: string; effective_date: string; branch_id: string; site: string; remark?: string; expected_branch_id: string | null },
+        actor: string,
+    ) {
+        return prisma.$transaction(
+            async (tx) => {
+                const existing = await tx.it_assets.findFirst({ where: { id, deleted_at: null } });
+                if (!existing) throw new NotFoundError('IT asset not found');
+                if (existing.branch_id !== input.expected_branch_id)
+                    throw new ConflictError('Asset changed. Refresh and try again');
+                const site = input.site.trim();
+                if (existing.branch_id === input.branch_id && (existing.site ?? '') === site)
+                    throw new ValidationError('Choose a different business unit or site');
+                const saved = await readSharedAssetSetting<{ id: string; name: string; status: string }>(
+                    tx,
+                    SHARED_ASSET_SETTING_KEYS.statusTypes,
+                    'statusTypes',
+                    existing.branch_id,
+                );
+                const type = (saved.items ?? DEFAULT_ASSET_STATUS_TYPES).find((item) => item.id === input.type_id);
+                if (!type || type.status !== 'Active') throw new ValidationError('Choose an active change status type');
+                if (existing.branch_id !== input.branch_id) {
+                    // Tags and serial numbers are unique per business unit.
+                    const clash = await tx.it_assets.findFirst({
+                        where: {
+                            id: { not: id },
+                            deleted_at: null,
+                            branch_id: input.branch_id,
+                            OR: [
+                                ...(existing.asset_tag ? [{ asset_tag: existing.asset_tag }] : []),
+                                ...(existing.serial_number ? [{ serial_number: existing.serial_number }] : []),
+                            ],
+                        },
+                        select: { asset_tag: true, serial_number: true },
+                    });
+                    if (clash)
+                        throw new ConflictError(
+                            clash.asset_tag && clash.asset_tag === existing.asset_tag
+                                ? 'Asset Tag ID already exists in the target business unit'
+                                : 'Serial Number already exists in the target business unit',
+                        );
+                }
+                const branches = await tx.branches.findMany({
+                    where: { id: { in: [existing.branch_id, input.branch_id].filter((value): value is string => !!value) } },
+                    select: { id: true, name: true },
+                });
+                const branchName = (branchId: string | null) => branches.find((branch) => branch.id === branchId)?.name ?? null;
+                const updated = await this.change(tx, existing, { branch_id: input.branch_id, site });
+                await tx.audit_logs.create({
+                    data: {
+                        module: 'it',
+                        entity_type: 'it_asset',
+                        entity_id: id,
+                        action: 'Status Change',
+                        actor_name: actor,
+                        branch_id: input.branch_id,
+                        description: `Status Changed (${type.name}): ${existing.name} (${existing.asset_tag || 'No tag'})`,
+                        metadata: {
+                            asset_name: existing.name,
+                            asset_tag: existing.asset_tag,
+                            serial_number: existing.serial_number,
+                            status_type_id: type.id,
+                            status_type: type.name,
+                            effective_date: input.effective_date,
+                            from_branch_id: existing.branch_id,
+                            from_branch_name: branchName(existing.branch_id),
+                            to_branch_id: input.branch_id,
+                            to_branch_name: branchName(input.branch_id),
+                            from_site: existing.site,
+                            to_site: site,
+                            remark: input.remark?.trim() || null,
+                        } as Prisma.InputJsonObject,
+                    },
+                });
+                return updated;
+            },
+            { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+        );
+    }
+    /**
+     * Deletes an asset Change Status entry from the movement history. Audit-safe: the original event is
+     * kept and a 'Record Deleted' change marks it deleted. The asset itself is not moved back.
+     */
+    async deleteStatusChange(eventId: string, actor: string) {
+        return prisma.$transaction(
+            async (tx) => {
+                const source = await tx.audit_logs.findFirst({
+                    where: { id: eventId, module: 'it', entity_type: 'it_asset', action: 'Status Change' },
+                });
+                const meta = source?.metadata as Record<string, unknown> | null;
+                if (!source || !meta?.status_type) throw new NotFoundError('Change status record not found');
+                const current = await resolveAssetRecord(tx, source);
+                if (current.deleted) throw new ConflictError('This record was already deleted. Refresh and try again');
+                return tx.audit_logs.create({
+                    data: {
+                        module: 'it',
+                        entity_type: 'it_asset_record',
+                        entity_id: source.id,
+                        branch_id: source.branch_id,
+                        action: 'Record Deleted',
+                        actor_name: actor,
+                        description: `Status Change record deleted: ${meta.asset_name || source.entity_id}`,
+                        metadata: {
+                            record_id: source.id,
+                            previous_revision: current.revision,
+                            record_action: 'Status Change',
+                            asset_name: meta.asset_name ?? null,
+                            asset_tag: meta.asset_tag ?? null,
+                        } as Prisma.InputJsonObject,
+                    },
+                });
+            },
+            { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+        );
     }
     async returnAsset(
         id: string,

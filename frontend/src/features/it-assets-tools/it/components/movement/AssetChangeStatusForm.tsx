@@ -1,0 +1,214 @@
+import { useEffect, useRef, useState } from 'react';
+import { useUiText } from '@/hooks/useUiText';
+import { SearchableSelect } from '@/components/SearchableSelect';
+import { DatePickerDMY } from '@/components/common/DatePickerDMY';
+import { api } from '@/shared/lib/apiClient';
+import { toast } from '@/components/Toast';
+import type { Branch, ITAsset } from '../../types';
+import type { AssetStatusTypeSettings } from '../../hooks/useAssetFormOptions';
+import { warrantyToday } from '../../warrantyDates';
+import { personName } from '../assignments/assignmentRecords';
+import {
+    AssignmentFieldRow,
+    AssignmentFormHeader,
+    AssignmentFormSection,
+    formField,
+    formTextarea,
+} from '../assignments/assignmentFormLayout';
+
+interface Props {
+    assets: ITAsset[];
+    branches: Branch[];
+    onClose: () => void;
+    onSaved: () => Promise<void>;
+}
+
+type Site = { id: string; name: string; branch_id: string };
+
+/**
+ * Asset Change Status, following the employee "Create Change Status" page:
+ * asset + serial number, change status type, effective date, business unit and site.
+ * Assigned assets can change status too; the holder stays assigned and only BU and site change.
+ */
+export function AssetChangeStatusForm({ assets, branches, onClose, onSaved }: Props) {
+    const $ui = useUiText();
+    const [assetId, setAssetId] = useState('');
+    const asset = assets.find((item) => item.id === assetId);
+    const [typeId, setTypeId] = useState('');
+    const [date, setDate] = useState(() => warrantyToday());
+    const [branchId, setBranchId] = useState('');
+    const [site, setSite] = useState('');
+    const [remark, setRemark] = useState('');
+    const [types, setTypes] = useState<AssetStatusTypeSettings['statusTypes']>([]);
+    const [sites, setSites] = useState<Site[]>([]);
+    const [saving, setSaving] = useState(false);
+    const [error, setError] = useState('');
+    const pending = useRef(false);
+    const heading = useRef<HTMLHeadingElement>(null);
+    useEffect(() => heading.current?.focus(), []);
+
+    useEffect(() => {
+        let active = true;
+        api.get<AssetStatusTypeSettings>('/it/assets/status-types')
+            .then((data) => active && setTypes(data.statusTypes.filter((item) => item.status === 'Active')))
+            .catch(() => active && setError($ui('Could not load change status types.')));
+        return () => { active = false; };
+    }, [$ui]);
+    useEffect(() => {
+        if (!branchId) { setSites([]); return; }
+        let active = true;
+        api.get<Site[]>(`/reference/work-locations?${new URLSearchParams({ branchId })}`)
+            .then((data) => active && setSites(data.filter((item) => item.branch_id === branchId)))
+            .catch(() => active && setSites([]));
+        return () => { active = false; };
+    }, [branchId]);
+
+    const chooseAsset = (id: string) => {
+        setAssetId(id);
+        const next = assets.find((item) => item.id === id);
+        setBranchId(next?.branch_id ?? '');
+        setSite('');
+        setError('');
+    };
+    const currentBranch = branches.find((branch) => branch.id === asset?.branch_id)?.name;
+    const unchanged = !!asset && branchId === asset.branch_id && site === (asset.site ?? '');
+    const ready = !!asset && !!typeId && !!date && !!branchId && !!site && !unchanged;
+
+    const submit = async (event: React.FormEvent) => {
+        event.preventDefault();
+        if (!asset || !ready || pending.current) {
+            if (unchanged) setError($ui('Choose a different business unit or site'));
+            return;
+        }
+        pending.current = true;
+        setSaving(true);
+        setError('');
+        try {
+            await api.post(`/it/assets/${encodeURIComponent(asset.id)}/change-status`, {
+                type_id: typeId,
+                effective_date: date,
+                branch_id: branchId,
+                site,
+                ...(remark.trim() ? { remark: remark.trim() } : {}),
+                expected_branch_id: asset.branch_id ?? null,
+            });
+            toast($ui('Saved'), $ui('Asset status changed.'), 'success');
+            await onSaved();
+            onClose();
+        } catch (failure) {
+            setError(failure instanceof Error ? failure.message : $ui('Could not change asset status.'));
+        } finally {
+            pending.current = false;
+            setSaving(false);
+        }
+    };
+
+    const select = `${formField} max-w-md`;
+    return (
+        <div className="asset-page-enter min-w-0 space-y-5">
+            <AssignmentFormHeader title="Asset Change Status" onBack={onClose} disabled={saving} headingRef={heading} />
+            <form onSubmit={submit} noValidate aria-busy={saving} className="min-w-0 space-y-5">
+                <fieldset disabled={saving} className="min-w-0 space-y-5">
+                    <AssignmentFormSection title="ASSET INFO" id="asset-change-status-asset">
+                        <div className="space-y-[14px]">
+                            <AssignmentFieldRow label="Asset" htmlFor="asset-change-status-asset-select" required>
+                                <SearchableSelect
+                                    id="asset-change-status-asset-select"
+                                    required
+                                    value={assetId}
+                                    onChange={chooseAsset}
+                                    placeholder={$ui('Search by asset name or serial number...')}
+                                    options={assets.map((item) => {
+                                        const model = item.branch_model?.trim() || item.name;
+                                        // Searchable by asset name/model, tag, serial number, brand, category and site.
+                                        return {
+                                            value: item.id,
+                                            label: `${model}${item.asset_tag ? ` · ${item.asset_tag}` : ''}`,
+                                            sublabel: [
+                                                item.serial_number && `${$ui('Serial Number')}: ${item.serial_number}`,
+                                                item.name && item.name !== model ? item.name : '',
+                                                item.brand?.trim() && item.brand.trim() !== '—' ? item.brand.trim() : '',
+                                                item.category,
+                                                item.site,
+                                            ].filter(Boolean).join(' · '),
+                                        };
+                                    })}
+                                />
+                            </AssignmentFieldRow>
+                            <AssignmentFieldRow label="Serial Number">
+                                <p className="text-sm">{asset?.serial_number || '—'}</p>
+                            </AssignmentFieldRow>
+                            {asset?.employee_id && (
+                                <AssignmentFieldRow label="Current holder">
+                                    <p className="text-sm">
+                                        {personName(asset.employees) || '—'}
+                                        <span className="ml-2 text-xs text-muted-foreground">{$ui('Stays assigned; only BU and site change.')}</span>
+                                    </p>
+                                </AssignmentFieldRow>
+                            )}
+                            {asset && (
+                                <AssignmentFieldRow label="Current">
+                                    <p className="text-sm text-muted-foreground">
+                                        {[currentBranch, asset.site].filter(Boolean).join(' · ') || '—'}
+                                    </p>
+                                </AssignmentFieldRow>
+                            )}
+                        </div>
+                    </AssignmentFormSection>
+                    <AssignmentFormSection title="CHANGE STATUS INFO" id="asset-change-status-info">
+                        <div className="space-y-[14px]">
+                            <AssignmentFieldRow label="Change Status Type" htmlFor="asset-change-status-type" required>
+                                <select id="asset-change-status-type" required value={typeId} onChange={(event) => setTypeId(event.target.value)} className={select}>
+                                    <option value="">{$ui('Select change status type')}</option>
+                                    {types.map((item) => <option key={item.id} value={item.id}>{$ui(item.name)}</option>)}
+                                </select>
+                            </AssignmentFieldRow>
+                            <AssignmentFieldRow label="Effective Date" htmlFor="asset-change-status-date" required>
+                                <DatePickerDMY id="asset-change-status-date" value={date} onChange={setDate} placeholder="DD/MM/YYYY" className={select} />
+                            </AssignmentFieldRow>
+                            <AssignmentFieldRow label="Business Unit (BU)" htmlFor="asset-change-status-bu" required>
+                                <select
+                                    id="asset-change-status-bu"
+                                    required
+                                    value={branchId}
+                                    onChange={(event) => { setBranchId(event.target.value); setSite(''); }}
+                                    className={select}
+                                >
+                                    <option value="">{$ui('Select business unit')}</option>
+                                    {branches.map((branch) => <option key={branch.id} value={branch.id}>{branch.name}</option>)}
+                                </select>
+                            </AssignmentFieldRow>
+                            <AssignmentFieldRow label="Site" htmlFor="asset-change-status-site" required>
+                                <select id="asset-change-status-site" required value={site} onChange={(event) => setSite(event.target.value)} disabled={!branchId} className={select}>
+                                    <option value="">{$ui(branchId && !sites.length ? 'No sites configured for this business unit.' : 'Select site')}</option>
+                                    {sites.map((item) => <option key={item.id} value={item.name}>{item.name}</option>)}
+                                </select>
+                            </AssignmentFieldRow>
+                            <AssignmentFieldRow label="Remark" htmlFor="asset-change-status-remark" alignTop>
+                                <textarea
+                                    id="asset-change-status-remark"
+                                    rows={3}
+                                    maxLength={2000}
+                                    value={remark}
+                                    onChange={(event) => setRemark(event.target.value)}
+                                    placeholder={$ui('Remark')}
+                                    className={`${formTextarea} max-w-md`}
+                                />
+                            </AssignmentFieldRow>
+                        </div>
+                    </AssignmentFormSection>
+                </fieldset>
+                {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+                <div className="flex items-center gap-2 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs dark:border-border dark:bg-card sm:px-6">
+                    <button type="submit" disabled={saving || !ready} className="inline-flex items-center gap-2 rounded bg-primary px-4 py-2 text-sm text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50">
+                        <i className={saving ? 'ri-loader-4-line animate-spin' : 'ri-save-line'} aria-hidden="true" />
+                        {$ui(saving ? 'Saving...' : 'Save')}
+                    </button>
+                    <button type="button" disabled={saving} onClick={onClose} className="rounded border border-input bg-muted px-4 py-2 text-sm disabled:opacity-50">
+                        {$ui('Cancel')}
+                    </button>
+                </div>
+            </form>
+        </div>
+    );
+}

@@ -25,8 +25,33 @@ interface DataAccess {
   orgScope?: AssetOrgScope;
 }
 
+/** Prisma returns prices as Decimal; the API sends plain numbers. */
+const withNumericPrice = <T extends { price: unknown }>(asset: T) => ({ ...asset, price: asset.price == null ? null : Number(asset.price) });
+
 export class ItManagementDataService {
-  async getData(branchId: string | null, accessOrBranch: DataAccess | string | null, globalFlag = false) {
+  /** Assets moved out of `branchId` by Change Status (not deleted, not already in `currentIds`). */
+  private async movedOutAssetIds(branchId: string, currentIds: string[]) {
+    // Deleted change status records no longer link an asset to its old BU.
+    const deleted = await prisma.audit_logs.findMany({
+      where: { module: 'it', entity_type: 'it_asset_record', action: 'Record Deleted', metadata: { path: ['record_action'], equals: 'Status Change' } },
+      select: { entity_id: true },
+    });
+    const changes = await prisma.audit_logs.findMany({
+      where: {
+        module: 'it',
+        entity_type: 'it_asset',
+        action: 'Status Change',
+        metadata: { path: ['from_branch_id'], equals: branchId },
+        NOT: { id: { in: deleted.flatMap((change) => (change.entity_id ? [change.entity_id] : [])) } },
+      },
+      select: { entity_id: true },
+    });
+    const current = new Set(currentIds);
+    return [...new Set(changes.flatMap((change) => (change.entity_id && !current.has(change.entity_id) ? [change.entity_id] : [])))];
+  }
+
+  /** `allBranches` (super admin only, checked by the controller) loads every business unit at once. */
+  async getData(branchId: string | null, accessOrBranch: DataAccess | string | null, globalFlag = false, allBranches = false) {
     const access: DataAccess =
       accessOrBranch && typeof accessOrBranch === 'object'
         ? accessOrBranch
@@ -70,7 +95,7 @@ export class ItManagementDataService {
       divisions: scopedDivList,
     };
 
-    if (!branchId) {
+    if (!branchId && !allBranches) {
       return {
         branches,
         assets: [],
@@ -83,20 +108,22 @@ export class ItManagementDataService {
       };
     }
 
+    // Rows for the selected business unit (global roles also see unassigned rows); all units for super admins.
+    const scopeWhere = allBranches ? {} : global ? { OR: [{ branch_id: branchId }, { branch_id: null }] } : { branch_id: branchId };
     const [assets, tickets, employees, history] = await Promise.all([
       prisma.it_assets.findMany({
-        where: { deleted_at: null, ...(global ? { OR: [{ branch_id: branchId }, { branch_id: null }] } : { branch_id: branchId }) },
+        where: { deleted_at: null, ...scopeWhere },
         include: { employees: { select: employeeSummary }, branches: { select: { id: true, name: true } } },
         orderBy: { created_at: 'desc' },
       }),
       prisma.it_tickets.findMany({
-        where: { deleted_at: null, ...(global ? { OR: [{ branch_id: branchId }, { branch_id: null }] } : { branch_id: branchId }) },
+        where: { deleted_at: null, ...scopeWhere },
         include: { branches: { select: { id: true, name: true } } },
         orderBy: { created_at: 'desc' },
       }),
       prisma.employees.findMany({
         // Assets can be assigned across business units: users with all-unit access see every employee.
-        where: { deleted_at: null, ...(global ? {} : { branch_id: branchId }) },
+        where: { deleted_at: null, ...(global || allBranches ? {} : { branch_id: branchId }) },
         select: {
           ...employeeSummary, role: true, branch_id: true, site: true, head_of_department: true,
           branches: { select: { name: true } },
@@ -104,10 +131,49 @@ export class ItManagementDataService {
         orderBy: { first_name: 'asc' },
       }),
       prisma.audit_logs.findMany({
-        where: { module: 'it', entity_type: { in: ['it_asset', 'it_asset_record'] }, action: { in: ['Created', 'Assigned', 'Returned', 'Updated', 'Maintenance', 'Status Change', 'Deleted', 'Record Updated', 'Record Deleted', 'Transfer Planned', 'Transfer Cancelled'] }, ...(global ? { OR: [{ branch_id: branchId }, { branch_id: null }] } : { branch_id: branchId }) },
+        where: { module: 'it', entity_type: { in: ['it_asset', 'it_asset_record'] }, action: { in: ['Created', 'Assigned', 'Returned', 'Updated', 'Maintenance', 'Status Change', 'Deleted', 'Record Updated', 'Record Deleted', 'Transfer Planned', 'Transfer Cancelled'] }, ...scopeWhere },
         orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
       }),
     ]);
+
+    // Assets moved OUT of this business unit by Change Status stay listed on Asset Movement (shown with
+    // their current BU and site), so the old BU keeps its records. Only the Movement page uses them.
+    const movedOutIds = branchId && !allBranches ? await this.movedOutAssetIds(branchId, assets.map((asset) => asset.id)) : [];
+    const movedOutAssets = movedOutIds.length
+      ? await prisma.it_assets.findMany({
+          where: { id: { in: movedOutIds }, deleted_at: null },
+          include: { employees: { select: employeeSummary }, branches: { select: { id: true, name: true } } },
+        })
+      : [];
+
+    // History follows the asset: assets moved here by Change Status (Transfer BU) keep the events
+    // recorded under their previous business unit, including later corrections to those records.
+    const seenEvents = new Set(history.map((event) => event.id));
+    const trackedAssetIds = [...assets, ...movedOutAssets].map((asset) => asset.id);
+    const movedHistory = trackedAssetIds.length
+      ? await prisma.audit_logs.findMany({
+          where: {
+            module: 'it',
+            entity_type: 'it_asset',
+            entity_id: { in: trackedAssetIds },
+            id: { notIn: [...seenEvents] },
+          },
+        })
+      : [];
+    const recordChanges = movedHistory.length
+      ? await prisma.audit_logs.findMany({
+          where: {
+            module: 'it',
+            entity_type: 'it_asset_record',
+            entity_id: { in: movedHistory.map((event) => event.id) },
+            id: { notIn: [...seenEvents] },
+          },
+        })
+      : [];
+    if (movedHistory.length || recordChanges.length) {
+      history.push(...movedHistory, ...recordChanges);
+      history.sort((a, b) => b.created_at.getTime() - a.created_at.getTime() || b.id.localeCompare(a.id));
+    }
 
     const visibleEmployees = access.scopedByOrg
       ? employees.filter((employee) => canAccessEmployeeInOrg(orgScope, employee))
@@ -115,7 +181,10 @@ export class ItManagementDataService {
     const visibleAssets = access.scopedByOrg
       ? assets.filter((asset) => canAccessAssetInOrg(orgScope, asset, asset.employees))
       : assets;
-    const visibleAssetIds = new Set(visibleAssets.map((asset) => asset.id));
+    const visibleMovedOut = access.scopedByOrg
+      ? movedOutAssets.filter((asset) => canAccessAssetInOrg(orgScope, asset, asset.employees))
+      : movedOutAssets;
+    const visibleAssetIds = new Set([...visibleAssets, ...visibleMovedOut].map((asset) => asset.id));
     const visibleEmployeeIds = new Set(visibleEmployees.map((employee) => employee.id));
     const visibleHistory = access.scopedByOrg
       ? history.filter((event) => {
@@ -143,7 +212,7 @@ export class ItManagementDataService {
     const departmentNames = [...new Set(visibleEmployees.flatMap((employee) => employee.department?.trim() ? [employee.department.trim()] : []))];
     const departments = departmentNames.length
       ? await prisma.departments.findMany({
-          where: { name: { in: departmentNames, mode: 'insensitive' }, OR: [{ branch_id: branchId }, { branch_id: null }] },
+          where: { name: { in: departmentNames, mode: 'insensitive' }, ...(allBranches ? {} : { OR: [{ branch_id: branchId }, { branch_id: null }] }) },
           select: { name: true, branch_id: true, head_of_department_name: true },
         })
       : [];
@@ -176,7 +245,8 @@ export class ItManagementDataService {
       categories: sharedCategories.items, categoryVersion: sharedCategories.version,
       branches,
       accessScope,
-      assets: visibleAssets.map((asset) => ({ ...asset, price: asset.price == null ? null : Number(asset.price) })),
+      assets: visibleAssets.map(withNumericPrice),
+      movedOutAssets: visibleMovedOut.map(withNumericPrice),
       tickets,
       employees: employeesWithNames,
       history: visibleHistory,

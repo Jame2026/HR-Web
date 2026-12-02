@@ -276,6 +276,12 @@ export interface AssetHistoryEvent {
         asset_category_type?: string | null;
         serial_number?: string | null;
         record_id?: string;
+        // Asset Change Status ('Status Changed' events)
+        status_type?: string | null;
+        from_branch_name?: string | null;
+        to_branch_name?: string | null;
+        from_site?: string | null;
+        to_site?: string | null;
         previous_revision?: string;
         record_action?: string;
     } | null;

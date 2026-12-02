@@ -50,6 +50,21 @@ export default function ITManagement() {
     const { can, role, loading: permissionsLoading } = usePermissions();
     const canCreateBusinessUnit = it.canManageSettings && !permissionsLoading && can("branches") &&
         !!role && !role.branch_id;
+    // Business Unit settings, shared by Assets → Settings and Asset Movement → Change Status Setting.
+    const businessUnitSettings = canCreateBusinessUnit ? (
+        <AssetBusinessUnitSettings
+            branches={it.branches}
+            onCreated={(id) => {
+                void branchScope.refreshBranches();
+                if (branchScope.isSuperAdmin || branchScope.isHrDivision) branchScope.setSelectedBranchId(id);
+                else void it.loadData();
+            }}
+            onChanged={() => {
+                void branchScope.refreshBranches();
+                void it.loadData();
+            }}
+        />
+    ) : undefined;
     const [params, setParams] = useSearchParams();
     const assetAction = params.get("action");
     const requestKind = it.tab === "assets" && (assetAction === "purchase" || assetAction === "repair") ? assetAction : null;
@@ -377,20 +392,7 @@ export default function ITManagement() {
                         key={it.targetBranch}
                         branchId={it.targetBranch}
                         onBack={() => handleSelectTab("assets")}
-                        businessUnitSettings={canCreateBusinessUnit ? (
-                            <AssetBusinessUnitSettings
-                                branches={it.branches}
-                                onCreated={(id) => {
-                                    void branchScope.refreshBranches();
-                                    if (branchScope.isSuperAdmin || branchScope.isHrDivision) branchScope.setSelectedBranchId(id);
-                                    else void it.loadData();
-                                }}
-                                onChanged={() => {
-                                    void branchScope.refreshBranches();
-                                    void it.loadData();
-                                }}
-                            />
-                        ) : undefined}
+                        businessUnitSettings={businessUnitSettings}
                         canManage={it.canManageSettings}
                         initialSection={
                             params.get("detail")?.startsWith("category-type:") ? "types" :
@@ -513,13 +515,17 @@ export default function ITManagement() {
                         canManage={it.canManage}
                         listTab={assignmentList}
                         onChangeRecord={it.handleChangeAssetRecord}
+                        movedOutAssets={it.movedOutAssets}
                     />
                 )}
 
                 {it.tab === "movement" && (
                     <AssetMovementPage key={it.targetBranch} assets={it.assets} history={it.history}
                         employees={it.employees} branches={it.branches} canManage={it.canManage}
-                        onSaveBatch={it.handleAssetBatch} onChanged={it.loadData} />
+                        onSaveBatch={it.handleAssetBatch} onChanged={it.loadData}
+                        businessUnitSettings={businessUnitSettings}
+                        canViewAllBranches={branchScope.isSuperAdmin}
+                        movedOutAssets={it.movedOutAssets} />
                 )}
 
                 {it.tab === "history" && (

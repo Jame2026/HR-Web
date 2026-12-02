@@ -9,6 +9,9 @@ export interface MovementCycle {
 
 export function buildAssetMovements(assets: ITAsset[], history: AssetHistoryEvent[], employees: Employee[]) {
     const records = buildAssignmentRecords(assets, history, employees);
+    // Change Status records removed with Delete (an audit 'Record Deleted' change points at them).
+    const deletedRecords = new Set(history.filter((event) => event.action === 'Record Deleted')
+        .map((event) => event.metadata?.record_id).filter(Boolean));
     return assets.map((asset) => {
         const events = history.filter((event) => event.entity_id === asset.id)
             .sort((a, b) => a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id));
@@ -16,6 +19,10 @@ export function buildAssetMovements(assets: ITAsset[], history: AssetHistoryEven
         const lifecycle = events.filter((event) => ['Transfer Planned', 'Transfer Cancelled', 'Assigned'].includes(event.action));
         const last = lifecycle.at(-1);
         const pending = last?.action === 'Transfer Planned' ? last : undefined;
+        // Asset Change Status entries (BU / site moves), newest first. Stored as 'Status Change' events
+        // carrying a status type; plain status changes (e.g. maintenance) have none.
+        const statusChanges = events.filter((event) => event.action === 'Status Change' && !!event.metadata?.status_type &&
+            !deletedRecords.has(event.id)).reverse();
         const rows = records.filter((row) => row.assetId === asset.id);
         const assignments = rows.filter((row) => row.kind === 'Assigned')
             .sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id));
@@ -34,7 +41,9 @@ export function buildAssetMovements(assets: ITAsset[], history: AssetHistoryEven
         });
         const current = cycles.filter((cycle) => !cycle.returned && cycle.assignment.employeeId === asset.employee_id).at(-1);
         if (current && asset.employee_id) current.current = true;
-        return { asset, registration, pending, cycles,
+        // When each event happened, so older cards can show the BU/site the asset had at that time.
+        const eventTimes = new Map(events.map((event) => [event.id, event.created_at]));
+        return { asset, registration, pending, cycles, statusChanges, eventTimes,
             unmatchedReturns: returns.filter((row) => !used.has(row.id)).sort((a, b) => a.date.localeCompare(b.date)) };
     });
 }

@@ -9,6 +9,8 @@ import type { AssetTaggingUpdate } from "../components/categories/types";
 
 interface ITManagementDataResponse {
     assets: ITAsset[];
+    /** Assets moved out of this BU by Change Status (Asset Movement only). */
+    movedOutAssets?: ITAsset[];
     history: AssetHistoryEvent[];
     categories: AssetCategoryCardConfig[] | null;
     categoryVersion: string | null;
@@ -39,6 +41,7 @@ export function useITData() {
     const [categories, setCategories] = useState<AssetCategoryCardConfig[]>(STANDARD_ASSET_CATEGORIES);
     const [categoryVersion, setCategoryVersion] = useState<string | null>(null);
     const [assets, setAssets] = useState<ITAsset[]>([]);
+    const [movedOutAssets, setMovedOutAssets] = useState<ITAsset[]>([]);
     const [tickets, setTickets] = useState<ITTicket[]>([]);
     const [employees, setEmployees] = useState<Employee[]>([]);
     const [branches, setBranches] = useState<Branch[]>([]);
@@ -71,6 +74,7 @@ export function useITData() {
                 setCategories([]);
                 setCategoryVersion(null);
                 setAssets([]);
+                setMovedOutAssets([]);
                 setTickets([]);
                 setEmployees([]);
                 setAccessScope(defaultScope());
@@ -82,6 +86,7 @@ export function useITData() {
                 if (data.accessScope) setAccessScope(data.accessScope);
                 setHistory(targetBranch ? (data.history ?? []) : []);
                 setAssets(targetBranch ? data.assets : []);
+                setMovedOutAssets(targetBranch ? data.movedOutAssets ?? [] : []);
                 setTickets(targetBranch ? data.tickets : []);
                 setEmployees(targetBranch ? data.employees : []);
             }
@@ -101,6 +106,7 @@ export function useITData() {
         setLoading(true);
         setLoadError("");
         setAssets([]);
+        setMovedOutAssets([]);
         setTickets([]);
         setEmployees([]);
         setHistory([]);
@@ -167,6 +173,7 @@ export function useITData() {
         targetBranch,
         assets,
         setAssets,
+        movedOutAssets,
         tickets,
         setTickets,
         employees,

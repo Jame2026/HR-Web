@@ -39,9 +39,11 @@ function ExpandableDetail({ label, value }: { label: string; value?: string | nu
 }
 
 /** Movement fields use saved values; Specs reflects the asset's latest editable specifications. */
-export function MovementAssetInfo({ asset, snapshot, branchName, fallbackStatus, showStatus = true }: {
+export function MovementAssetInfo({ asset, snapshot, branchName, fallbackStatus, showStatus = true, extraFields = [] }: {
     asset: ITAsset; snapshot?: AssetHistoryEvent['metadata']; branchName?: string; fallbackStatus: string;
     showStatus?: boolean;
+    /** Extra label/value pairs appended to the grid (e.g. the Transfer value on a Change Status card). */
+    extraFields?: Array<[string, string]>;
 }) {
     const $ui = useUiText();
     const saved = (key: keyof NonNullable<AssetHistoryEvent['metadata']>, fallback?: string | null) =>
@@ -59,6 +61,7 @@ export function MovementAssetInfo({ asset, snapshot, branchName, fallbackStatus,
         ['Asset Tag ID', saved('asset_tag', asset.asset_tag)],
         ['Physical Location', saved('site', asset.site)],
         ['Status', $ui(ASSET_STATUS_CONFIG[status]?.label || status)],
+        ...extraFields,
     ];
     const details = [['Specs', asset.specs], ['Accessory', saved('accessory', asset.description)]];
     return <>

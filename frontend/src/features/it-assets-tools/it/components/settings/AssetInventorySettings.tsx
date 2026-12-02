@@ -16,6 +16,7 @@ const settingLabels = {
     conditions: { title: 'Asset Condition', add: 'Create Condition' },
     purposes: { title: 'Use For', add: 'Create Use For' },
     brands: { title: 'Asset Brand', add: 'Create Brand' },
+    'status-types': { title: 'Change Status Type', add: 'Create Change Status Type' },
 };
 
 const SETTINGS_TABS = [
@@ -24,13 +25,14 @@ const SETTINGS_TABS = [
     ['conditions', 'Condition'],
     ['purposes', 'Use For'],
     ['brands', 'Brand'],
+    ['status-types', 'Change Status Type'],
     ['category', 'Category'],
     ['types', 'Category Type'],
     ['tagging', 'Tagging'],
     ['approvers', 'Approvers'],
 ] as const;
 const BRANCH_SCOPED_TABS = new Set(['locations', 'tagging', 'approvers']);
-const INVENTORY_TABS = new Set(['locations', 'conditions', 'purposes', 'brands']);
+const INVENTORY_TABS = new Set(['locations', 'conditions', 'purposes', 'brands', 'status-types']);
 
 export const AssetInventorySettings: React.FC<AssetInventorySettingsProps> = memo(function AssetInventorySettings({
     onBack,

@@ -1,6 +1,7 @@
 import {
     readSharedAssetSetting,
     writeSharedAssetSetting,
+    DEFAULT_ASSET_STATUS_TYPES,
 } from '../services/shared-asset-settings.js';
 import { randomUUID } from 'node:crypto';
 import type { Request, Response, NextFunction } from 'express';
@@ -19,7 +20,13 @@ const option = z
         status: z.enum(['Active', 'Inactive']),
     })
     .strict();
-function assetOptions(storageKey: string, listKey: 'purposes' | 'models' | 'brands', label: string, shared = false) {
+function assetOptions(
+    storageKey: string,
+    listKey: 'purposes' | 'models' | 'brands' | 'statusTypes',
+    label: string,
+    shared = false,
+    defaults: Array<z.infer<typeof option>> = [],
+) {
     const settings = z
         .object({
             branch_id: shared ? z.uuid().nullable().optional() : z.uuid(),
@@ -35,6 +42,7 @@ function assetOptions(storageKey: string, listKey: 'purposes' | 'models' | 'bran
         purposes: settings.extend({ purposes: options }).transform(({ purposes, ...input }) => ({ ...input, items: purposes })),
         models: settings.extend({ models: options }).transform(({ models, ...input }) => ({ ...input, items: models })),
         brands: settings.extend({ brands: options }).transform(({ brands, ...input }) => ({ ...input, items: brands })),
+        statusTypes: settings.extend({ statusTypes: options }).transform(({ statusTypes, ...input }) => ({ ...input, items: statusTypes })),
     };
     const query = z.object({ branchId: shared ? z.uuid().optional() : z.uuid() }).strict();
     const conflict = () => new ConflictError(`${label} options changed. Reload before saving`);
@@ -54,7 +62,8 @@ function assetOptions(storageKey: string, listKey: 'purposes' | 'models' | 'bran
                         listKey,
                         branchId,
                     );
-                    return res.json({ success: true, data: { version: current.version, [listKey]: current.items ?? [] } });
+                    // Never-saved lists start from their defaults (e.g. the built-in Change Status Types).
+                    return res.json({ success: true, data: { version: current.version, [listKey]: current.items ?? defaults } });
                 }
                 const current = await prisma.system_settings.findUnique({ where: { key: `${storageKey}:${branchId}` } });
                 const config = current?.value ? JSON.parse(current.value) : { version: null, [listKey]: [] };
@@ -111,3 +120,5 @@ function assetOptions(storageKey: string, listKey: 'purposes' | 'models' | 'bran
 export const assetPurposes = assetOptions('it_asset_purposes', 'purposes', 'Use For', true);
 export const assetBranchModels = assetOptions('it_asset_branch_models', 'models', 'Model');
 export const assetBrands = assetOptions('it_asset_brands', 'brands', 'Brand', true);
+
+export const assetStatusTypes = assetOptions('it_asset_status_types', 'statusTypes', 'Change Status Type', true, DEFAULT_ASSET_STATUS_TYPES);

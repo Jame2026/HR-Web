@@ -3,11 +3,10 @@ import { requireAssetManagement, requireAssetRead } from '../services/it-asset-a
 import { canAccessAssetInOrg, canAccessEmployeeInOrg } from '../services/asset-org-scope.js';
 import { canAccessRecord } from '../../../../services/module-access-policy.js';
 import { itAssetService } from '../services/it-asset.service.js';
-import { ForbiddenError } from '../../../../utils/http-error.js';
+import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../../../../utils/http-error.js';
 import { z } from 'zod';
 import { Prisma } from '@prisma/client';
 import { batchAssignmentSchema, batchReturnSchema } from '../../validators/asset-assignment.validator.js';
-import { ConflictError, ValidationError } from '../../../../utils/http-error.js';
 import { assetImportSchema } from '../../validators/it-asset.validator.js';
 import { prisma } from '../../../../config/database.js';
 
@@ -229,6 +228,59 @@ export class ItAssetController {
             });
         } catch (error) {
             next(error);
+        }
+    }
+    async changeStatus(req: Request, res: Response, next: NextFunction) {
+        try {
+            const id = z.uuid().parse(req.params.id);
+            const input = z
+                .object({
+                    type_id: z.string().min(1).max(100),
+                    effective_date: z.iso.date(),
+                    branch_id: z.uuid(),
+                    site: z.string().trim().min(1).max(255),
+                    remark: z.string().trim().max(2000).optional(),
+                    expected_branch_id: z.uuid().nullable(),
+                })
+                .strict()
+                .parse(req.body);
+            const access = await requireAssetManagement(req);
+            const current = await itAssetService.getScope(id);
+            // Managers need access to both the current and the target business unit.
+            if (
+                !canAccessRecord(access, { branchId: current.branchId }) ||
+                !canAccessRecord(access, { branchId: input.branch_id }) ||
+                !canAccessAssetInOrg(access.orgScope, current)
+            )
+                throw new ForbiddenError();
+            res.json({ success: true, data: await itAssetService.changeStatus(id, input, req.user?.email || req.user!.id) });
+        } catch (error) {
+            if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2034')
+                return next(new ConflictError('Asset changed. Refresh and try again'));
+            next(error instanceof z.ZodError ? new ValidationError('Invalid change status request', error.flatten()) : error);
+        }
+    }
+    async deleteStatusChange(req: Request, res: Response, next: NextFunction) {
+        try {
+            const eventId = z.uuid().parse(req.params.eventId);
+            const access = await requireAssetManagement(req);
+            const event = await prisma.audit_logs.findFirst({
+                where: { id: eventId, module: 'it', entity_type: 'it_asset', action: 'Status Change' },
+                select: { entity_id: true, branch_id: true },
+            });
+            if (!event?.entity_id) throw new NotFoundError('Change status record not found');
+            const current = await itAssetService.getScope(event.entity_id);
+            // Managers of the asset's current BU, or of the BU the change was recorded in.
+            if (
+                !(canAccessRecord(access, { branchId: current.branchId }) || canAccessRecord(access, { branchId: event.branch_id })) ||
+                !canAccessAssetInOrg(access.orgScope, current)
+            )
+                throw new ForbiddenError();
+            res.json({ success: true, data: await itAssetService.deleteStatusChange(eventId, req.user?.email || req.user!.id) });
+        } catch (error) {
+            if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2034')
+                return next(new ConflictError('Record changed. Refresh and try again'));
+            next(error instanceof z.ZodError ? new ValidationError('Invalid change status record') : error);
         }
     }
     async returnAsset(req: Request, res: Response, next: NextFunction) {

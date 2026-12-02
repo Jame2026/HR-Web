@@ -34,6 +34,7 @@ export const InventorySettingsModal = memo(function InventorySettingsModal({
         conditions: "Condition",
         purposes: "Use For",
         brands: "Brand",
+        "status-types": "Change Status Type",
     }[activeTab];
     const nameLabel =
         activeTab === "locations" ? "Location Name" : activeTab === "conditions" ? "Condition Name" : "Name";
