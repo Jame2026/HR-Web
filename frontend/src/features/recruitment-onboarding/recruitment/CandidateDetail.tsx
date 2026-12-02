@@ -1,4 +1,5 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
+import PageLoadingSkeleton from "@/components/PageLoadingSkeleton";
 import { uiText as appUiText } from "@/i18n/ui-text";
 import { useMemo, useState, useEffect, useCallback, useRef } from "react";
 import { useParams, Link, useSearchParams } from "react-router-dom";
@@ -559,9 +560,8 @@ export default function CandidateDetail() {
 
   if (loading && !candidate) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center bg-[#F8F9FB] dark:bg-slate-900">
-        <div className="w-9 h-9 border-3 border-[#172B4D] border-t-transparent rounded-full animate-spin mb-3" />
-        <p className="text-xs font-semibold text-muted-foreground">{$ui("Loading candidate profile...")}</p>
+      <div className="min-h-screen bg-[#F8F9FB] dark:bg-slate-900">
+        <PageLoadingSkeleton />
       </div>
     );
   }

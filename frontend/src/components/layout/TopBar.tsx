@@ -74,9 +74,7 @@ export default function TopBar() {
 
           {/* Search, notification, and profile controls grouped together on the right */}
           <div className="topbar-controls ml-auto flex shrink-0 items-center gap-1 sm:gap-5">
-            <div className="md:hidden">
-              <ThemeToggle />
-            </div>
+            <ThemeToggle />
             <GlobalSearch
               searchQuery={searchQuery}
               setSearchQuery={setSearchQuery}

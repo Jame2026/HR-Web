@@ -2864,6 +2864,7 @@ export default {
   "ui.Total Leave Available": "Total Leave Available",
   "ui.Leave Request Details": "Leave Request Details",
   "ui.Period Type": "Period Type",
+  "ui.Leave For": "Leave For",
   "ui.Requested Date": "Requested Date",
   "ui.Leave Period": "Leave Period",
   "ui.Deduction Period": "Deduction Period",

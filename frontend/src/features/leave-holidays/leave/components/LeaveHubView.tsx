@@ -57,9 +57,9 @@ export const LeaveHubView = memo(function LeaveHubView({
         setStatusFilter={l.setStatusFilter}
         leaveTypeFilter={l.leaveTypeFilter}
         setLeaveTypeFilter={l.setLeaveTypeFilter}
-        departmentFilter={l.departmentFilter}
-        setDepartmentFilter={l.setDepartmentFilter}
-        departments={l.departments}
+        dateFrom={l.dateFrom}
+        dateTo={l.dateTo}
+        setDateRange={l.setDateRange}
         buFilter={l.buFilter}
         setBuFilter={l.setBuFilter}
         siteFilter={l.siteFilter}
@@ -99,11 +99,6 @@ export const LeaveHubView = memo(function LeaveHubView({
         onDeleteRequest={l.handleDeleteRequest}
         onBulkDelete={l.handleBulkDelete}
         onBulkApprove={l.handleBulkApprove}
-        activeScope={l.activeScope}
-        onSelectScope={l.onSelectScope}
-        counts={l.scopeCounts}
-        canViewOtherRequests={l.canViewOtherRequests}
-        canReviewAnyRequest={l.canReviewAnyRequest}
         filteredRequests={l.filteredRequests}
         onToast={l.setToast}
       />
@@ -111,7 +106,6 @@ export const LeaveHubView = memo(function LeaveHubView({
       <LeaveModalsContainer
         {...l}
         onOpenApprovalModal={onOpenApprovalModal}
-        onOpenCancelModal={onOpenCancelModal}
       />
 
       <HolidaysModal

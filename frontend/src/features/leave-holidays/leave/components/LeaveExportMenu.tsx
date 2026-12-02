@@ -68,7 +68,7 @@ export const LeaveExportMenu = memo(function LeaveExportMenu({
   );
 
   return (
-    <DropdownMenu>
+    <DropdownMenu modal={false}>
       <DropdownMenuTrigger asChild>
         <Button
           type="button"
@@ -76,7 +76,7 @@ export const LeaveExportMenu = memo(function LeaveExportMenu({
           size="sm"
           aria-haspopup="menu"
           disabled={disabled || targets.length === 0}
-          className="group gap-1.5"
+          className="group gap-1.5 rounded-[8px]"
           title={$ui("Export {{value0}} leave records", { value0: (targets.length) })}
         >
           {exporting ? (
@@ -98,7 +98,7 @@ export const LeaveExportMenu = memo(function LeaveExportMenu({
       <DropdownMenuContent
         align="end"
         sideOffset={6}
-        className="w-48 rounded-md border-border bg-white py-1 text-xs shadow-lg"
+        className="w-48 rounded-[8px] border-border bg-white py-1 text-xs shadow-lg"
       >
         <DropdownMenuLabel className="flex items-center justify-between border-b border-border px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
           <span>{$ui("Export As")}</span>

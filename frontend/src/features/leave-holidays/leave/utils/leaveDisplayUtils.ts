@@ -1,3 +1,14 @@
+/**
+ * Removes Khmer-script parentheticals from a leave type name, e.g.
+ * "Annual Leave (ការឈប់សម្រាកប្រចាំឆ្នាំ)" -> "Annual Leave".
+ */
+export function stripKhmerParenthetical(name: string): string {
+  return (name || "")
+    .replace(/\s*\([^)]*[\u1780-\u17FF][^)]*\)/g, "")
+    .replace(/\s*\([^)]*[\u19E0-\u19FF][^)]*\)/g, "")
+    .trim();
+}
+
 export function getLeaveTypeDisplay(leaveType: string): {
   fullName: string;
   code: string;
@@ -6,56 +17,56 @@ export function getLeaveTypeDisplay(leaveType: string): {
   const norm = (leaveType || "").toLowerCase().trim();
   if (norm.includes("unpaid") || norm === "ul") {
     return {
-      fullName: "Unpaid Leave ( ការឈប់សម្រាកគ្មានប្រាក់ឈ្នួល )",
+      fullName: "Unpaid Leave",
       code: "UP",
       periodType: "Daily",
     };
   }
   if (norm.includes("annual") || norm === "al") {
     return {
-      fullName: "Annual Leave ( ការឈប់សម្រាកប្រចាំឆ្នាំ )",
+      fullName: "Annual Leave",
       code: "AL",
       periodType: "Daily",
     };
   }
   if (norm.includes("sick") || norm === "sl") {
     return {
-      fullName: "Sick Leave ( ការឈប់សម្រាកដោយជំងឺ )",
+      fullName: "Sick Leave",
       code: "SL",
       periodType: "Daily",
     };
   }
   if (norm.includes("special") || norm === "sp") {
     return {
-      fullName: "Special Leave ( ការឈប់សម្រាកពិសេស )",
+      fullName: "Special Leave",
       code: "SP",
       periodType: "Daily",
     };
   }
   if (norm.includes("maternity") || norm === "ml") {
     return {
-      fullName: "Maternity Leave ( ការឈប់សម្រាកលំហែមាតុភាព )",
+      fullName: "Maternity Leave",
       code: "ML",
       periodType: "Daily",
     };
   }
   if (norm.includes("paternity") || norm === "pl") {
     return {
-      fullName: "Paternity Leave ( ការឈប់សម្រាកបិតុភាព )",
+      fullName: "Paternity Leave",
       code: "PL",
       periodType: "Daily",
     };
   }
   if (norm.includes("bereavement") || norm === "bl") {
     return {
-      fullName: "Bereavement Leave ( ការឈប់សម្រាកមរណទុក្ខ )",
+      fullName: "Bereavement Leave",
       code: "BL",
       periodType: "Daily",
     };
   }
   if (norm.includes("marriage")) {
     return {
-      fullName: "Marriage Leave ( ការឈប់សម្រាកអាពាហ៍ពិពាហ៍ )",
+      fullName: "Marriage Leave",
       code: "ML",
       periodType: "Daily",
     };

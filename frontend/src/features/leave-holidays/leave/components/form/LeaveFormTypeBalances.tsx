@@ -14,30 +14,21 @@ const BALANCE_CARDS = [
     key: "entitlement",
     statKey: "balance" as const,
     label: "Total Leave Entitlement",
-    icon: "ri-calendar-2-line",
-    iconColor: "#e11d48",
-    background:
-      "radial-gradient(130% 120% at 0% 108%, rgba(255,176,66,0.62) 0%, rgba(236,72,153,0.26) 36%, transparent 62%), radial-gradient(80% 130% at 12% -20%, rgba(255,255,255,0.30) 0%, transparent 55%), radial-gradient(95% 140% at 92% -15%, rgba(255,255,255,0.18) 0%, transparent 58%), linear-gradient(118deg, #be123c 0%, #e11d48 38%, #ec2d6b 68%, #db2777 100%)",
+    background: "linear-gradient(112deg, #e8485f 0%, #ef4f66 55%, #f2607a 100%)",
     shadowClass: "shadow-rose-500/30",
   },
   {
     key: "used",
     statKey: "used" as const,
     label: "Total Leave Used",
-    icon: "ri-time-line",
-    iconColor: "#6d28d9",
-    background:
-      "radial-gradient(120% 130% at 0% 115%, rgba(196,181,253,0.35) 0%, transparent 58%), radial-gradient(90% 140% at 88% -20%, rgba(255,255,255,0.22) 0%, transparent 58%), linear-gradient(118deg, #4c1d95 0%, #6d28d9 38%, #8b5cf6 66%, #a21caf 100%)",
+    background: "linear-gradient(112deg, #6d28d9 0%, #7c3aed 55%, #8b3ff2 100%)",
     shadowClass: "shadow-violet-500/30",
   },
   {
     key: "available",
     statKey: "available" as const,
     label: "Total Leave Available",
-    icon: "ri-checkbox-circle-line",
-    iconColor: "#0d9488",
-    background:
-      "radial-gradient(130% 130% at 0% 112%, rgba(125,240,255,0.72) 0%, rgba(34,211,238,0.32) 32%, transparent 62%), radial-gradient(95% 140% at 88% -20%, rgba(255,255,255,0.24) 0%, transparent 58%), linear-gradient(118deg, #0e5f7a 0%, #0891b2 35%, #06b6d4 68%, #22d3ee 100%)",
+    background: "linear-gradient(112deg, #16b6c9 0%, #1cc2d6 55%, #2fd0e0 100%)",
     shadowClass: "shadow-cyan-500/30",
   },
 ];
@@ -49,7 +40,7 @@ export function LeaveFormTypeBalances({
   const $ui = useAppUiText();
   const stats = currentStats || { balance: 0, used: 0, available: 0 };
 
-  // Headings follow the bilingual reference, e.g. "Annual Leave (ការឈប់សម្រាកប្រចាំឆ្នាំ) Summary".
+  // Resolve the configured leave type name to its English display form, e.g. "Annual Leave Summary".
   const knownTypeName = leaveTypeLabel ? getLeaveTypeDisplay(leaveTypeLabel).fullName : "";
   const typeHeading =
     knownTypeName && knownTypeName !== leaveTypeLabel
@@ -83,54 +74,31 @@ export function LeaveFormTypeBalances({
         {BALANCE_CARDS.map((card) => (
           <div
             key={card.key}
-            className={`relative isolate overflow-hidden rounded-[22px] shadow-lg ring-1 ring-inset ring-white/25 ${card.shadowClass}`}
+            className={`relative isolate flex min-h-[92px] flex-col justify-between overflow-hidden rounded-lg px-4 py-3 shadow-lg ring-1 ring-inset ring-white/20 sm:min-h-[96px] ${card.shadowClass}`}
           >
             <div
               aria-hidden="true"
               className="absolute inset-0 -z-10"
               style={{ background: card.background }}
             />
-            {/* Glass light sweeps. Inline colours: the dark-theme stylesheet force-overrides
-                every class containing "bg-white", which would flatten these highlights. */}
+            {/* Soft bubbles in the lower-left corner, matching the reference cards. */}
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute -left-12 -top-20 -z-10 h-44 w-[145%] -rotate-12 rounded-full blur-xl"
-              style={{ background: "rgba(255,255,255,0.12)" }}
+              className="pointer-events-none absolute -bottom-9 -left-6 -z-10 size-24 rounded-full"
+              style={{ background: "rgba(255,255,255,0.16)" }}
             />
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute -bottom-24 -right-12 -z-10 h-40 w-[80%] -rotate-12 rounded-full blur-xl"
-              style={{ background: "rgba(255,255,255,0.12)" }}
-            />
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-x-6 -bottom-px -z-10 h-px blur-[0.5px]"
-              style={{ background: "rgba(255,255,255,0.7)" }}
+              className="pointer-events-none absolute -bottom-10 left-12 -z-10 size-16 rounded-full"
+              style={{ background: "rgba(255,255,255,0.14)" }}
             />
 
-            <div className="relative flex items-center gap-3 p-3.5 sm:gap-3.5 sm:p-4">
-              <span
-                className="grid size-12 shrink-0 place-items-center rounded-2xl shadow-[inset_0_1px_0_rgba(255,255,255,0.7)] ring-1 ring-inset ring-white/50 sm:size-14"
-                style={{ background: "rgba(255,255,255,0.42)" }}
-              >
-                <i
-                  className={`${card.icon} text-xl sm:text-2xl`}
-                  style={{ color: card.iconColor }}
-                />
-              </span>
-              <span
-                className="h-11 w-px shrink-0 sm:h-12"
-                style={{ background: "rgba(255,255,255,0.45)" }}
-              />
-              <div className="min-w-0">
-                <p className="text-2xl font-bold leading-none tracking-tight text-white drop-shadow-sm sm:text-3xl">
-                  {formatValue(stats[card.statKey])}
-                </p>
-                <p className="mt-1.5 text-[11px] font-semibold leading-snug text-white/90 sm:text-xs">
-                  {$ui(card.label)}
-                </p>
-              </div>
-            </div>
+            <p className="relative text-right text-[26px] font-semibold leading-none tracking-tight text-white/95 sm:text-[28px]">
+              {formatValue(stats[card.statKey])}
+            </p>
+            <p className="relative mt-2 text-right text-[11px] font-normal leading-snug text-white/85">
+              {$ui(card.label)}
+            </p>
           </div>
         ))}
       </div>

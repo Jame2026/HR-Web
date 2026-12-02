@@ -9,17 +9,17 @@ export interface CanCancelLeaveOptions {
   hasRoleApprovalAccess?: boolean;
 }
 
+/**
+ * Only the employee who created the request may cancel it, and only while it
+ * is still pending. Approvers and administrators do not cancel on the
+ * employee's behalf.
+ */
 export function canUserCancelLeaveRequest({
   request,
   myEmployeeId,
-  isSuperAdmin,
 }: CanCancelLeaveOptions): boolean {
-  if (request.status !== "pending" && request.status !== "approved") {
+  if (request.status !== "pending") {
     return false;
   }
-
-  const isOwn = myEmployeeId ? request.employee_id === myEmployeeId : false;
-  
-  // Only the creator (the employee who requested the leave) and superadmin can cancel
-  return Boolean(isOwn || isSuperAdmin);
+  return Boolean(myEmployeeId && request.employee_id === myEmployeeId);
 }

@@ -1,22 +1,23 @@
 ﻿import { useUiText as useAppUiText } from "@/hooks/useUiText";
-import { Navigate } from "react-router-dom";
+import { Navigate, useLocation } from "react-router-dom";
 import { useAuth, usePermissions } from "@/features/auth";
+import { LeaveLoadingSkeleton } from "@/features/leave-holidays/leave/components/LeaveLoadingSkeleton";
+import PageLoadingSkeleton from "@/components/PageLoadingSkeleton";
 import type { ReactNode } from "react";
 
 export default function ProtectedRoute({ children }: Readonly<{ children: ReactNode }>) {
   const $ui = useAppUiText();
+  const { pathname } = useLocation();
   const { user, loading: authLoading, logout } = useAuth();
   const { role, loading: permLoading } = usePermissions();
 
   if (authLoading || (user && permLoading)) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-muted">
-        <div className="text-center">
-          <div className="w-10 h-10 border-2 border-primary border-t-transparent rounded-full animate-spin mx-auto mb-3" />
-          <p className="text-[13px] text-muted-foreground font-medium">{$ui("Verifying access permissions...")}</p>
-        </div>
-      </div>
-    );
+    // Keep the loading surface consistent with the page being opened: the
+    // Leave route shows its own skeleton instead of the generic spinner.
+    if (pathname.startsWith("/leave")) {
+      return <LeaveLoadingSkeleton />;
+    }
+    return <PageLoadingSkeleton />;
   }
 
   if (!user) {

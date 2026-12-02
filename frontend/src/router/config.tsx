@@ -3,6 +3,7 @@ import { PageTransition } from "@/shared/components/ui/PageTransition";
 import { type RouteObject, Navigate } from "react-router-dom";
 import AppLayout from "@/components/layout/AppLayout";
 import PageLoadingSkeleton from "@/components/PageLoadingSkeleton";
+import { LeaveLoadingSkeleton } from "@/features/leave-holidays/leave/components/LeaveLoadingSkeleton";
 import ProtectedRoute from "@/app/router/guards/ProtectedRoute";
 import { RequireAdmin, RequireModule, RequireRecycleBin } from "@/app/router/guards/RequirePermission";
 
@@ -91,10 +92,15 @@ const fallback = <PageLoadingSkeleton />;
 
 // Wraps a lazy page in its Suspense boundary plus a module-permission guard.
 // `module` must match key(s) in ALL_MODULES / app_roles.allowed_modules.
-function mod(module: string | string[], element: ReactElement) {
+// `routeFallback`, when given, is the skeleton shown while the page's code
+// bundle and permission check resolve — so the loading state matches the page
+// being opened instead of a generic layout.
+function mod(module: string | string[], element: ReactElement, routeFallback?: ReactElement) {
   return (
-    <Suspense fallback={fallback}>
-      <RequireModule module={module}><PageTransition>{element}</PageTransition></RequireModule>
+    <Suspense fallback={routeFallback ?? fallback}>
+      <RequireModule module={module} loadingFallback={routeFallback}>
+        <PageTransition>{element}</PageTransition>
+      </RequireModule>
     </Suspense>
   );
 }
@@ -113,7 +119,7 @@ const routes: RouteObject[] = [
       { path: "employees/settings", element: mod("employees", <EmployeeSettingsPage />) },
       { path: "employees/:id", element: mod("employees", <EmployeeProfile />) },
       { path: "onboarding", element: mod("onboarding", <Onboarding />) },
-      { path: "leave", element: mod("leave", <Leave />) },
+      { path: "leave", element: mod("leave", <Leave />, <LeaveLoadingSkeleton />) },
       { path: "payroll-module", element: mod("payroll", <PayrollModule />) },
       { path: "finance", element: mod("finance", <Finance />) },
       { path: "it-management", element: mod(["it-management", "assets"], <ITManagement />) },

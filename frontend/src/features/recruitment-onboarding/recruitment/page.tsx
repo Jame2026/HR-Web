@@ -1,4 +1,5 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
+import PageLoadingSkeleton from "@/components/PageLoadingSkeleton";
 import { useState, useCallback, useEffect } from "react";
 import { HireHeader } from "./components/HireHeader";
 import { HireTabsBar } from "./components/HireTabsBar";
@@ -54,9 +55,8 @@ export default function HirePage() {
 
   if (h.loading && h.jobs.length === 0 && h.candidates.length === 0) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center bg-[#F8F9FB] dark:bg-slate-900">
-        <div className="w-9 h-9 border-3 border-primary border-t-transparent rounded-full animate-spin mb-3" />
-        <p className="text-xs font-semibold text-muted-foreground">{$ui("Loading recruitment operations...")}</p>
+      <div className="min-h-screen bg-[#F8F9FB] dark:bg-slate-900">
+        <PageLoadingSkeleton />
       </div>
     );
   }

@@ -35,10 +35,6 @@ export function LeaveLoadingSkeleton() {
           ))}
         </section>
 
-        <div className="flex gap-2 border-b border-border">
-          {[0, 1, 2].map((item) => <SkeletonBlock key={item} className="mb-3 h-8 w-24" />)}
-        </div>
-
         <section className="overflow-hidden rounded-xl border border-border bg-white shadow-sm">
           <div className="flex flex-col gap-3 border-b border-border p-4 sm:flex-row sm:justify-between">
             <SkeletonBlock className="h-9 w-full sm:w-72" />

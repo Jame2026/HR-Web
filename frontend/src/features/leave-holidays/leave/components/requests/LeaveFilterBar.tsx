@@ -1,11 +1,62 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
-import { memo, useState } from "react";
+import { memo } from "react";
 import type { LeaveRequest } from "../../types";
 import { LEAVE_TYPE_CONFIG, STATUS_CONFIG } from "../../constants";
 import { LeaveExportMenu } from "../LeaveExportMenu";
-import { AppIcon } from "@/shared/components/ui/app-icon";
+import { LeaveDateRangeFilter } from "./LeaveDateRangeFilter";
 import { Button } from "@/shared/components/ui/button";
-import { FilterToolbar, filterSelectClassName } from "@/shared/components/ui/filter-toolbar";
+import { FilterToolbar } from "@/shared/components/ui/filter-toolbar";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+} from "@/shared/components/ui/dropdown-menu";
+
+const filterSelectClassName = "flex h-9 w-[176px] min-w-[176px] shrink-0 cursor-pointer items-center justify-between gap-2 overflow-hidden rounded-[8px] border border-input bg-card px-3 text-left text-xs text-foreground shadow-sm focus:outline-none focus:ring-2 focus:ring-ring";
+
+interface FilterOption {
+  value: string;
+  label: string;
+}
+
+function FilterDropdown({
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  options: FilterOption[];
+  onChange: (value: string) => void;
+}) {
+  const selectedLabel = options.find((option) => option.value === value)?.label || options[0]?.label || "";
+
+  return (
+    <DropdownMenu modal={false}>
+      <DropdownMenuTrigger asChild>
+        <button type="button" aria-label={label} title={selectedLabel} className={filterSelectClassName}>
+          <span className="truncate">{selectedLabel}</span>
+          <i className="ri-arrow-down-s-line shrink-0 text-muted-foreground" aria-hidden="true" />
+        </button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent
+        align="start"
+        className="max-h-80 w-[var(--radix-dropdown-menu-trigger-width)] overflow-y-auto rounded-[8px] border-border bg-white p-1 shadow-lg"
+      >
+        <DropdownMenuRadioGroup value={value} onValueChange={onChange}>
+          {options.map((option) => (
+            <DropdownMenuRadioItem key={option.value} value={option.value} className="rounded-[4px] text-xs">
+              {option.label}
+            </DropdownMenuRadioItem>
+          ))}
+        </DropdownMenuRadioGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
 
 interface LeaveFilterBarProps {
   searchQuery: string;
@@ -14,9 +65,9 @@ interface LeaveFilterBarProps {
   setStatusFilter: (status: string) => void;
   leaveTypeFilter: string;
   setLeaveTypeFilter: (type: string) => void;
-  departmentFilter: string;
-  setDepartmentFilter: (dept: string) => void;
-  departments: string[];
+  dateFrom: string;
+  dateTo: string;
+  setDateRange: (from: string, to: string) => void;
   buFilter: string;
   setBuFilter: (value: string) => void;
   siteFilter: string;
@@ -42,9 +93,9 @@ export const LeaveFilterBar = memo(function LeaveFilterBar({
   setStatusFilter,
   leaveTypeFilter,
   setLeaveTypeFilter,
-  departmentFilter,
-  setDepartmentFilter,
-  departments,
+  dateFrom,
+  dateTo,
+  setDateRange,
   buFilter,
   setBuFilter,
   siteFilter,
@@ -59,12 +110,11 @@ export const LeaveFilterBar = memo(function LeaveFilterBar({
   onToast,
 }: LeaveFilterBarProps) {
   const $ui = useAppUiText();
-  const [showFilters, setShowFilters] = useState(false);
 
   const filterCount = [
     statusFilter !== "all" && statusFilter,
     leaveTypeFilter !== "all" && leaveTypeFilter,
-    departmentFilter !== "all" && departmentFilter,
+    (dateFrom || dateTo) && `${dateFrom}:${dateTo}`,
     buFilter,
     siteFilter !== "all" && siteFilter,
     divisionFilter,
@@ -75,7 +125,7 @@ export const LeaveFilterBar = memo(function LeaveFilterBar({
     setSearchQuery("");
     setStatusFilter("all");
     setLeaveTypeFilter("all");
-    setDepartmentFilter("all");
+    setDateRange("", "");
     setBuFilter("");
     setSiteFilter("all");
     setDivisionFilter("");
@@ -84,19 +134,42 @@ export const LeaveFilterBar = memo(function LeaveFilterBar({
   };
 
   const resultCount = filteredRequests?.length;
+  const hasActiveFilters = filterCount > 0 || Boolean(searchQuery);
+  const statusOptions = [
+    { value: "all", label: $ui("All Statuses") },
+    ...Object.keys(STATUS_CONFIG).map((status) => ({
+      value: status,
+      label: $ui(STATUS_CONFIG[status].label),
+    })),
+  ];
+  const leaveTypeOptions = [
+    { value: "all", label: $ui("All Leave Types") },
+    ...Object.keys(LEAVE_TYPE_CONFIG).map((type) => ({
+      value: type,
+      label: $ui(LEAVE_TYPE_CONFIG[type].label),
+    })),
+  ];
 
   return (
     <section aria-label={$ui("Leave Requests")} className="rounded-xl border border-border bg-card shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-4 sm:px-5">
         <h2 className="text-sm font-semibold text-foreground">{$ui("Leave Requests")}</h2>
-        {resultCount !== undefined && (
-          <span className="text-xs font-medium text-muted-foreground tabular-nums">
-            {$ui(resultCount === 1 ? "{{value0}} request" : "{{value0}} requests", { value0: resultCount.toLocaleString() })}
-          </span>
-        )}
+        <div className="flex items-center gap-3">
+          {hasActiveFilters && (
+            <Button type="button" variant="ghost" size="sm" onClick={clearFilters} className="h-7 px-2 text-muted-foreground">
+              {$ui("Clear Filters")}
+            </Button>
+          )}
+          {resultCount !== undefined && (
+            <span className="text-xs font-medium text-muted-foreground tabular-nums">
+              {$ui(resultCount === 1 ? "{{value0}} request" : "{{value0}} requests", { value0: resultCount.toLocaleString() })}
+            </span>
+          )}
+        </div>
       </div>
       <FilterToolbar
         className="border-b-0"
+        actionsClassName="ml-auto justify-end"
         searchValue={searchQuery}
         onSearchChange={(value) => {
           setSearchQuery(value);
@@ -106,20 +179,32 @@ export const LeaveFilterBar = memo(function LeaveFilterBar({
         searchAriaLabel={$ui("Search employee or reason...")}
         actions={
           <>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => setShowFilters((open) => !open)}
-              aria-expanded={showFilters}
-              aria-controls="leave-request-filters"
-            >
-              <AppIcon className="ri-filter-3-line size-4" />
-              {$ui("Filters")}
-              {filterCount > 0 && (
-                <span className="rounded bg-primary/10 px-1.5 text-primary tabular-nums">{filterCount}</span>
-              )}
-            </Button>
+            <FilterDropdown
+              label={$ui("Status")}
+              value={statusFilter}
+              options={statusOptions}
+              onChange={(value) => {
+                setStatusFilter(value);
+                setPage(1);
+              }}
+            />
+            <LeaveDateRangeFilter
+              dateFrom={dateFrom}
+              dateTo={dateTo}
+              onChange={(from, to) => {
+                setDateRange(from, to);
+                setPage(1);
+              }}
+            />
+            <FilterDropdown
+              label={$ui("Leave Type")}
+              value={leaveTypeFilter}
+              options={leaveTypeOptions}
+              onChange={(value) => {
+                setLeaveTypeFilter(value);
+                setPage(1);
+              }}
+            />
             {filteredRequests && (
               <LeaveExportMenu
                 filteredRequests={filteredRequests}
@@ -128,67 +213,6 @@ export const LeaveFilterBar = memo(function LeaveFilterBar({
               />
             )}
           </>
-        }
-        quickFilters={
-          <>
-            <select
-              aria-label={$ui("Status")}
-              value={statusFilter}
-              onChange={(event) => {
-                setStatusFilter(event.target.value);
-                setPage(1);
-              }}
-              className={filterSelectClassName}
-            >
-              <option value="all">{$ui("All Statuses")}</option>
-              {Object.keys(STATUS_CONFIG).map((status) => (
-                <option key={status} value={status}>
-                  {$ui(STATUS_CONFIG[status].label)}
-                </option>
-              ))}
-            </select>
-            <select
-              aria-label={$ui("Leave Type")}
-              value={leaveTypeFilter}
-              onChange={(event) => {
-                setLeaveTypeFilter(event.target.value);
-                setPage(1);
-              }}
-              className={filterSelectClassName}
-            >
-              <option value="all">{$ui("All Leave Types")}</option>
-              {Object.keys(LEAVE_TYPE_CONFIG).map((type) => (
-                <option key={type} value={type}>
-                  {$ui(LEAVE_TYPE_CONFIG[type].label)}
-                </option>
-              ))}
-            </select>
-            {(filterCount > 0 || searchQuery) && (
-              <Button type="button" variant="ghost" size="sm" onClick={clearFilters} className="text-muted-foreground">
-                {$ui("Clear Filters")}
-              </Button>
-            )}
-          </>
-        }
-        advancedOpen={showFilters}
-        advancedId="leave-request-filters"
-        advancedFilters={
-          <select
-            aria-label={$ui("Department")}
-            value={departmentFilter}
-            onChange={(event) => {
-              setDepartmentFilter(event.target.value);
-              setPage(1);
-            }}
-            className={filterSelectClassName}
-          >
-            <option value="all">{$ui("All Departments")}</option>
-            {departments.map((department) => (
-              <option key={department} value={department}>
-                {department}
-              </option>
-            ))}
-          </select>
         }
       />
     </section>

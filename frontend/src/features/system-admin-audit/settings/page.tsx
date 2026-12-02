@@ -1,4 +1,5 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
+import PageLoadingSkeleton from "@/components/PageLoadingSkeleton";
 import { usePermissions } from "@/features/auth";
 import { useSettings } from "./hooks/useSettings";
 import { SettingsNav } from "./components/SettingsNav";
@@ -29,8 +30,8 @@ export default function Settings() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center min-h-screen bg-white">
-        <div className="w-10 h-10 border-2 border-primary dark:border-blue-400 border-t-transparent rounded-full animate-spin" />
+      <div className="min-h-screen bg-white dark:bg-slate-900">
+        <PageLoadingSkeleton />
       </div>
     );
   }

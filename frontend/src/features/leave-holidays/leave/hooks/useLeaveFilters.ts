@@ -30,7 +30,12 @@ export function useLeaveFilters(
   // Filters
   const [statusFilter, setStatusFilter] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
-  const [departmentFilter, setDepartmentFilter] = useState("all");
+  const [dateFrom, setDateFrom] = useState("");
+  const [dateTo, setDateTo] = useState("");
+  const setDateRange = useCallback((from: string, to: string) => {
+    setDateFrom(from);
+    setDateTo(to);
+  }, []);
   const [leaveTypeFilter, setLeaveTypeFilter] = useState("all");
   const [buFilter, setBuFilter] = useState("");
   const [siteFilter, setSiteFilter] = useState("all");
@@ -91,7 +96,6 @@ export function useLeaveFilters(
     // Only inspect requests already returned within the user's authorized scope.
   }, [highlightId, searchParams, requests, pageSize, onInspectRequest, setPage]);
 
-  const departments = useMemo(() => uniqueSorted(employees.map((e) => e.department)), [employees]);
   const buOptions = useMemo(() => uniqueSorted(employees.map((e) => e.bu_full_name)), [employees]);
   const siteOptions = useMemo(() => uniqueSorted(employees.map((e) => e.site)), [employees]);
   const divisions = useMemo(() => uniqueSorted(employees.map((e) => e.division)), [employees]);
@@ -112,9 +116,9 @@ export function useLeaveFilters(
     return requests.filter((r) => {
       if (statusFilter !== "all" && r.status !== statusFilter) return false;
       if (leaveTypeFilter !== "all" && r.leave_type !== leaveTypeFilter) return false;
+      if (dateFrom && r.end_date < dateFrom) return false;
+      if (dateTo && r.start_date > dateTo) return false;
       const record = employeeIndex.get(r.employee_id);
-      const department = r.employees?.department || record?.department || "";
-      if (departmentFilter !== "all" && department !== departmentFilter) return false;
       if (buSelected.length > 0 && !buSelected.includes((record?.bu_full_name || "").toLowerCase())) return false;
       if (siteSelected.length > 0 && !siteSelected.includes((record?.site || "").toLowerCase())) return false;
       if (divisionSelected.length > 0 && !divisionSelected.includes((record?.division || "").toLowerCase())) return false;
@@ -155,7 +159,8 @@ export function useLeaveFilters(
     requests,
     statusFilter,
     leaveTypeFilter,
-    departmentFilter,
+    dateFrom,
+    dateTo,
     searchQuery,
     buFilter,
     siteFilter,
@@ -179,8 +184,9 @@ export function useLeaveFilters(
     setStatusFilter,
     searchQuery,
     setSearchQuery,
-    departmentFilter,
-    setDepartmentFilter,
+    dateFrom,
+    dateTo,
+    setDateRange,
     leaveTypeFilter,
     setLeaveTypeFilter,
     buFilter,
@@ -199,7 +205,6 @@ export function useLeaveFilters(
     setPageSize,
     page,
     setPage,
-    departments,
     filteredRequests,
     totalPages,
     safePage,

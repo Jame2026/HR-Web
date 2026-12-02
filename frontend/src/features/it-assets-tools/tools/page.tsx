@@ -92,9 +92,24 @@ export default function ToolsPage() {
 
       {/* Main Tab Views */}
       {loading ? (
-        <div className="flex flex-col items-center justify-center py-20 text-muted-foreground">
-          <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin mb-3" />
-          <p className="text-xs font-semibold text-muted-foreground">{$ui("Loading tools & permissions catalog...")}</p>
+        <div className="mt-5 overflow-hidden rounded-xl border border-border bg-white shadow-sm" role="status" aria-busy="true" aria-label={$ui("Loading tools & permissions catalog...")}>
+          <div className="flex items-center justify-between border-b border-border p-4">
+            <div className="h-4 w-40 animate-pulse rounded-md bg-slate-200" />
+            <div className="h-9 w-28 animate-pulse rounded-md bg-slate-200" />
+          </div>
+          <div className="space-y-4 p-4">
+            {[0, 1, 2, 3, 4, 5].map((row) => (
+              <div key={row} className="grid grid-cols-[2fr_1fr_1fr_1fr] gap-4 border-b border-border pb-4 last:border-0">
+                <div className="flex items-center gap-3">
+                  <div className="h-8 w-8 animate-pulse rounded-lg bg-slate-200" />
+                  <div className="h-4 w-32 animate-pulse rounded-md bg-slate-200" />
+                </div>
+                <div className="h-4 w-20 animate-pulse rounded-md bg-slate-200" />
+                <div className="h-4 w-16 animate-pulse rounded-md bg-slate-200" />
+                <div className="h-6 w-24 animate-pulse rounded-md bg-slate-200" />
+              </div>
+            ))}
+          </div>
         </div>
       ) : tab === "tools" ? (
         <>

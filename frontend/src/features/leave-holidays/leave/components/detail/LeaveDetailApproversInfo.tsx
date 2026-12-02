@@ -108,88 +108,79 @@ export const LeaveDetailApproversInfo = memo(function LeaveDetailApproversInfo({
   }, [loadFlow]);
 
   return (
-    <div className="bg-white rounded-2xl border border-border p-4 sm:p-5 shadow-2xs space-y-3">
-      <div className="text-[#0284c7] dark:text-sky-400 font-bold text-xs tracking-wider uppercase pb-2 border-b border-border">{$ui("Approval Workflow")}</div>
+    <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-6">
+      <h2 className="border-b border-slate-200 pb-3 text-xs font-bold uppercase tracking-wide text-[#4a91b8] dark:border-slate-800 dark:text-sky-400">
+        {$ui("Approvers Info")}
+      </h2>
 
-      <div className="space-y-3">
-        {steps.map((step) => (
-          <div key={step.id} className="border border-blue-200 dark:border-blue-900/60 rounded-xl overflow-hidden shadow-2xs">
-            {/* Step Banner */}
-            <div className="bg-[#2563eb] text-white text-xs font-bold px-3.5 py-1.5 flex items-center justify-between">
-              <span>{step.stepTitle}</span>
-              {step.approvers.length > 1 && (
-                <span className="text-[10px] px-2 py-0.2 bg-white/20 rounded font-semibold">
-                  {step.condition === "OR" ? $ui("Any (OR)") : $ui("All (AND)")}
-                </span>
-              )}
-            </div>
+      <div className="mt-4 space-y-5">
+        {loading ? (
+          <div className="py-5 text-center text-xs text-slate-400">{$ui("Loading...")}</div>
+        ) : steps.length === 0 ? (
+          <div className="py-5 text-center text-xs italic text-slate-400">
+            {$ui("No approvers assigned to this step yet.")}
+          </div>
+        ) : (
+          steps.map((step) => (
+            <div key={step.id} className="overflow-hidden rounded-xl border border-slate-200 dark:border-slate-800">
+              <div className="bg-[#5b9bd5] px-4 py-2 text-center text-xs font-medium text-white">
+                {step.stepTitle}
+              </div>
 
-            {/* Approvers list */}
-            <div className="divide-y divide-border bg-white">
-              {step.approvers.map((item, index) => {
-                const isApproved =
-                  r.status === "approved" &&
-                  (index === 1 || r.approved_by === item.id || step.approvers.length === 1);
-                const isCancelled = r.status === "cancelled";
-                const isRejected = r.status === "rejected";
+              <div className="bg-white dark:bg-slate-900">
+                {step.approvers.map((item, index) => {
+                  const isApproved =
+                    r.status === "approved" &&
+                    (index === 1 || r.approved_by === item.id || step.approvers.length === 1);
+                  const isCancelled = r.status === "cancelled";
+                  const isRejected = r.status === "rejected";
 
-                return (
-                  <div key={item.id}>
-                    {index > 0 && (
-                      <div className="text-center py-1 text-[10px] font-extrabold text-muted-foreground bg-muted uppercase tracking-widest border-y border-border">
-                        {step.condition}
-                      </div>
-                    )}
-                    <div className="p-3 flex items-center justify-between gap-3">
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        {item.avatar_url ? (
-                          <img
-                            src={item.avatar_url}
-                            alt={item.name}
-                            className="w-8 h-8 rounded-full object-cover border border-border shrink-0"
-                          />
-                        ) : (
-                          <div className="w-8 h-8 rounded-full bg-muted text-foreground font-bold text-xs flex items-center justify-center border border-border shrink-0">
-                            {item.name[0]}
+                  return (
+                    <div key={item.id}>
+                      {index > 0 && (
+                        <div className="border-b border-slate-100 py-1 pl-10 text-[10px] font-medium uppercase text-slate-500 dark:border-slate-800 dark:text-slate-400">
+                          {step.condition}
+                        </div>
+                      )}
+                      <div className="flex items-center justify-between gap-3 border-l-2 border-[#5b9bd5] border-b border-b-slate-100 px-3 py-2.5 dark:border-b-slate-800">
+                        <div className="flex min-w-0 items-center gap-3">
+                          {item.avatar_url ? (
+                            <img
+                              src={item.avatar_url}
+                              alt={item.name}
+                              className="h-9 w-9 shrink-0 rounded-full border border-slate-200 object-cover dark:border-slate-700"
+                            />
+                          ) : (
+                            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-slate-100 text-xs font-bold text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">
+                              {item.name[0]}
+                            </div>
+                          )}
+                          <div className="min-w-0">
+                            <div className="truncate text-xs font-bold text-slate-700 dark:text-slate-100">{item.name}</div>
+                            <div className="truncate text-[11px] text-slate-500 dark:text-slate-400">{item.role}</div>
                           </div>
-                        )}
-                        <div className="min-w-0">
-                          <div className="font-bold text-xs text-foreground truncate">{item.name}</div>
-                          <div className="text-[11px] text-muted-foreground truncate">{item.role}</div>
+                        </div>
+
+                        <div className="shrink-0">
+                          {isCancelled ? (
+                            <span className="inline-block rounded-sm bg-slate-500 px-2.5 py-0.5 text-[10px] font-medium text-white">{$ui("Cancelled")}</span>
+                          ) : isRejected ? (
+                            <span className="inline-block rounded-sm bg-rose-500 px-2.5 py-0.5 text-[10px] font-medium text-white">{$ui("Rejected")}</span>
+                          ) : isApproved ? (
+                            <span className="inline-block rounded-sm bg-[#36c9c6] px-2.5 py-0.5 text-[10px] font-medium text-white">{$ui("Approved")}</span>
+                          ) : (
+                            <span className="inline-block rounded-sm bg-[#5b9bd5] px-2.5 py-0.5 text-[10px] font-medium text-white">{$ui("Pending")}</span>
+                          )}
                         </div>
                       </div>
-
-                      <div className="shrink-0">
-                        {isCancelled ? (
-                          <span className="inline-block px-2.5 py-0.5 bg-muted-foreground text-white text-[10px] font-bold rounded shadow-2xs">{$ui("Cancelled")}</span>
-                        ) : isRejected ? (
-                          <span className="inline-block px-2.5 py-0.5 bg-rose-500 text-white text-[10px] font-bold rounded shadow-2xs">{$ui("Rejected")}</span>
-                        ) : isApproved ? (
-                          <span className="inline-block px-2.5 py-0.5 bg-emerald-600 text-white text-[10px] font-bold rounded shadow-2xs">{$ui("Approved")}</span>
-                        ) : (
-                          <span className="inline-block px-2.5 py-0.5 bg-sky-500 text-white text-[10px] font-bold rounded shadow-2xs">{$ui("Pending")}</span>
-                        )}
-                      </div>
                     </div>
-                  </div>
-                );
-              })}
-              {step.approvers.length === 0 && (
-                <div className="p-3 text-center text-xs text-muted-foreground italic">{$ui("No approvers assigned to this step yet.")}</div>
-              )}
+                  );
+                })}
+              </div>
             </div>
-          </div>
-        ))}
+          ))
+        )}
       </div>
-
-      {/* Footer Workflow Note */}
-      <div className="text-[11px] text-muted-foreground pt-1">
-        {r.status === "cancelled"
-          ? $ui("Workflow terminated due to cancellation.")
-          : r.status === "rejected"
-          ? $ui("Workflow terminated due to rejection.")
-          : $ui("Approvals are routed according to the Business Unit workflow configuration.")}
-      </div>
-    </div>
+    </section>
   );
 });

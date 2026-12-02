@@ -103,7 +103,7 @@ export const LeaveDetailStatCards = memo(function LeaveDetailStatCards({
           )
           .reduce((sum, r) => sum + (Number(r.days) || 0), 0);
 
-        const available = Math.max(0, totalEntitlement - totalUsed);
+        const available = totalEntitlement - totalUsed;
 
         setStats({
           entitlement: totalEntitlement,
@@ -144,45 +144,38 @@ export const LeaveDetailStatCards = memo(function LeaveDetailStatCards({
     available: formatStatValue(rawStats.available),
   };
 
+  const cards = [
+    {
+      label: $ui("Total Leave Entitlement"),
+      value: displayStats.entitlement,
+      className: "bg-[#ed5b63]",
+    },
+    {
+      label: $ui("Total Leave Used"),
+      value: displayStats.used,
+      className: "bg-[#8d43ad]",
+    },
+    {
+      label: $ui("Total Leave Available"),
+      value: displayStats.available,
+      className: "bg-[#32b5c6]",
+    },
+  ];
+
   return (
-    <div className="rounded-xl border border-border bg-white shadow-2xs p-2.5 sm:p-3 my-1.5">
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-4">
-        <div className="flex flex-col justify-between">
-          <div className="flex items-center justify-between gap-1.5 mb-0.5">
-            <span className="text-sm sm:text-base font-bold text-foreground tracking-tight leading-tight">
-              {displayStats.entitlement}
-            </span>
-            <div className="w-6 h-6 rounded-full bg-blue-50 text-[#0284c7] dark:bg-blue-950/60 dark:text-blue-300 flex items-center justify-center text-xs shrink-0">
-              <i className="ri-calendar-line" />
-            </div>
-          </div>
-          <div className="text-[10px] sm:text-[10.5px] font-medium text-muted-foreground">{$ui("Total Leave Entitlement")}</div>
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+      {cards.map((card) => (
+        <div
+          key={card.label}
+          className={`relative flex h-24 flex-col items-end justify-center overflow-hidden rounded-sm px-5 text-white shadow-2xs ${card.className}`}
+        >
+          <div aria-hidden="true" className="absolute -left-5 top-7 h-20 w-20 rounded-full bg-white/10" />
+          <div aria-hidden="true" className="absolute left-5 top-12 h-16 w-16 rounded-full bg-white/10" />
+          <div aria-hidden="true" className="absolute left-12 top-16 h-12 w-12 rounded-full bg-white/10" />
+          <span className="relative text-3xl font-light leading-none">{card.value}</span>
+          <span className="relative mt-2 text-right text-xs text-white/90">{card.label}</span>
         </div>
-
-        <div className="flex flex-col justify-between">
-          <div className="flex items-center justify-between gap-1.5 mb-0.5">
-            <span className="text-sm sm:text-base font-bold text-amber-500 tracking-tight leading-tight">
-              {displayStats.used}
-            </span>
-            <div className="w-6 h-6 rounded-full bg-amber-50 text-amber-500 dark:bg-amber-950/60 dark:text-amber-400 flex items-center justify-center text-xs shrink-0">
-              <i className="ri-time-line" />
-            </div>
-          </div>
-          <div className="text-[10px] sm:text-[10.5px] font-medium text-muted-foreground">{$ui("Total Leave Used")}</div>
-        </div>
-
-        <div className="flex flex-col justify-between">
-          <div className="flex items-center justify-between gap-1.5 mb-0.5">
-            <span className="text-sm sm:text-base font-bold text-emerald-600 tracking-tight leading-tight">
-              {displayStats.available}
-            </span>
-            <div className="w-6 h-6 rounded-full bg-emerald-50 text-emerald-500 dark:bg-emerald-950/60 dark:text-emerald-400 flex items-center justify-center text-xs shrink-0">
-              <i className="ri-checkbox-circle-line" />
-            </div>
-          </div>
-          <div className="text-[10px] sm:text-[10.5px] font-medium text-muted-foreground">{$ui("Total Leave Available")}</div>
-        </div>
-      </div>
+      ))}
     </div>
   );
 });

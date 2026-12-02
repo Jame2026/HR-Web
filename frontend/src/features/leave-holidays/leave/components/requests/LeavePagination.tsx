@@ -40,7 +40,7 @@ export const LeavePagination = memo(function LeavePagination({
                 setPageSize(Number(e.target.value));
                 setPage(1);
               }}
-              className="px-2 py-1 border border-border rounded-lg text-[11px] bg-white text-foreground focus:outline-none focus:border-primary cursor-pointer"
+              className="px-2 py-1 border border-border rounded-[8px] text-[11px] bg-white text-foreground focus:outline-none focus:border-primary cursor-pointer"
             >
               {[
                 { label: "10", value: 10 },

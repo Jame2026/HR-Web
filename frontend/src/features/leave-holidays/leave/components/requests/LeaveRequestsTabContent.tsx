@@ -1,12 +1,10 @@
 import { memo, useMemo } from "react";
 import type { LeaveRequest } from "../../types";
-import type { LeaveRequestScope, LeaveScopeCount } from "../../types/scope";
 import { useLeaveSelection } from "../../hooks/useLeaveSelection";
 import { LeaveFilterBar } from "./LeaveFilterBar";
 import { LeaveTableView } from "./LeaveTableView";
 import { LeaveCardView } from "./LeaveCardView";
 import { LeavePagination } from "./LeavePagination";
-import { LeaveScopeTabs } from "./LeaveScopeTabs";
 import { LeaveSelectionActionBar } from "./LeaveSelectionActionBar";
 import { LeaveEmptyState } from "./LeaveEmptyState";
 
@@ -17,9 +15,9 @@ interface LeaveRequestsTabContentProps {
   setStatusFilter: (status: string) => void;
   leaveTypeFilter: string;
   setLeaveTypeFilter: (type: string) => void;
-  departmentFilter: string;
-  setDepartmentFilter: (dept: string) => void;
-  departments: string[];
+  dateFrom: string;
+  dateTo: string;
+  setDateRange: (from: string, to: string) => void;
   buFilter: string;
   setBuFilter: (value: string) => void;
   siteFilter: string;
@@ -59,11 +57,6 @@ interface LeaveRequestsTabContentProps {
   onDeleteRequest?: (req: LeaveRequest) => void;
   onBulkDelete?: (ids: string[]) => void;
   onBulkApprove?: (ids: string[]) => void;
-  activeScope?: LeaveRequestScope;
-  onSelectScope?: (scope: LeaveRequestScope) => void;
-  counts?: LeaveScopeCount;
-  canViewOtherRequests?: boolean;
-  canReviewAnyRequest?: boolean;
   filteredRequests?: LeaveRequest[];
   onToast?: (toast: { type: "success" | "info" | "error"; message: string }) => void;
 }
@@ -71,7 +64,7 @@ interface LeaveRequestsTabContentProps {
 export const LeaveRequestsTabContent = memo(function LeaveRequestsTabContent(props: LeaveRequestsTabContentProps) {
   const {
     searchQuery, setSearchQuery, statusFilter, setStatusFilter, leaveTypeFilter, setLeaveTypeFilter,
-    departmentFilter, setDepartmentFilter, departments,
+    dateFrom, dateTo, setDateRange,
     buFilter, setBuFilter, siteFilter, setSiteFilter, divisionFilter, setDivisionFilter,
     positionFilter, setPositionFilter, buOptions, siteOptions, divisions, positions,
     pageSize, setPageSize, page: _p, setPage,
@@ -80,8 +73,7 @@ export const LeaveRequestsTabContent = memo(function LeaveRequestsTabContent(pro
     hasRoleApprovalAccess, hasManagerEndorseAccess, hasBuAdminEndorseAccess,
     isHrReviewer,
     onRequestLeave, onOpenApprovalModal, onOpenCancelModal, onInspectRequest,
-    onDeleteRequest, onBulkDelete, onBulkApprove, activeScope, onSelectScope, counts,
-    canViewOtherRequests = false, canReviewAnyRequest = false,
+    onDeleteRequest, onBulkDelete, onBulkApprove,
     filteredRequests, onToast,
   } = props;
 
@@ -122,16 +114,6 @@ export const LeaveRequestsTabContent = memo(function LeaveRequestsTabContent(pro
 
   return (
     <div className="space-y-4">
-      {activeScope && onSelectScope && counts && (
-        <LeaveScopeTabs
-          activeScope={activeScope}
-          onSelectScope={onSelectScope}
-          counts={counts}
-          canViewOtherRequests={canViewOtherRequests}
-          canReviewAnyRequest={canReviewAnyRequest}
-        />
-      )}
-
       <LeaveFilterBar
         searchQuery={searchQuery}
         setSearchQuery={setSearchQuery}
@@ -139,9 +121,9 @@ export const LeaveRequestsTabContent = memo(function LeaveRequestsTabContent(pro
         setStatusFilter={setStatusFilter}
         leaveTypeFilter={leaveTypeFilter}
         setLeaveTypeFilter={setLeaveTypeFilter}
-        departmentFilter={departmentFilter}
-        setDepartmentFilter={setDepartmentFilter}
-        departments={departments}
+        dateFrom={dateFrom}
+        dateTo={dateTo}
+        setDateRange={setDateRange}
         buFilter={buFilter}
         setBuFilter={setBuFilter}
         siteFilter={siteFilter}
@@ -170,7 +152,7 @@ export const LeaveRequestsTabContent = memo(function LeaveRequestsTabContent(pro
 
       <div className="bg-transparent lg:overflow-hidden lg:rounded-xl lg:border lg:border-border lg:bg-card lg:shadow-sm">
         {totalRows === 0 ? (
-          <LeaveEmptyState activeScope={activeScope} onRequestLeave={onRequestLeave} />
+          <LeaveEmptyState onRequestLeave={onRequestLeave} />
         ) : (
           <>
             <LeaveTableView

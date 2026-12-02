@@ -2864,6 +2864,7 @@ export default {
   "ui.Total Leave Available": "ការឈប់សម្រាកសរុបមាន",
   "ui.Leave Request Details": "ទុកព័ត៌មានលម្អិតអំពីសំណើ",
   "ui.Period Type": "ប្រភេទរយៈពេល",
+  "ui.Leave For": "ឈប់សម្រាកសម្រាប់",
   "ui.Requested Date": "កាលបរិច្ឆេទដែលបានស្នើសុំ",
   "ui.Leave Period": "រយៈពេលចាកចេញ",
   "ui.Deduction Period": "រយៈពេលកាត់",

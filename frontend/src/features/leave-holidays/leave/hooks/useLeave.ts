@@ -1,10 +1,8 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect } from "react";
 import { useLeaveData } from "./useLeaveData";
 import { useLeaveBalances } from "./useLeaveBalances";
 import { useLeaveFilters } from "./useLeaveFilters";
 import { useLeaveMutations } from "./useLeaveMutations";
-import { useLeaveScopeFilter } from "./useLeaveScopeFilter";
-import type { LeaveRequestScope } from "../types/scope";
 import { useHolidays } from "@/features/leave-holidays/holidays/hooks/useHolidays";
 
 export function useLeave() {
@@ -54,43 +52,10 @@ export function useLeave() {
     setToast,
   });
 
-  // 4. Scope filter hook (My Requests vs To Review vs Team Requests)
-  const hasSubordinates = data.employees.some(
-    (e) =>
-      (e.reports_to === data.myEmployee?.id ||
-        (e as any).line_manager === data.myEmployee?.id ||
-        (e as any).head_of_department_id === data.myEmployee?.id) &&
-      e.id !== data.myEmployee?.id
-  );
-  const scope = useLeaveScopeFilter({
-    requests: data.requests,
-    myEmployeeId: data.myEmployee?.id || "",
-    myDepartment: data.myEmployee?.department || "",
-    actorRole,
-    isSuperAdmin: data.isSuperAdmin,
-    isBranchAdmin: data.isBranchAdmin,
-    hasRoleApprovalAccess,
-    hasManagerEndorseAccess: !!data.role?.leave_manager_endorse,
-    hasBuAdminEndorseAccess: !!data.role?.leave_bu_admin_endorse,
-    canViewAll: data.canViewAll,
-    canViewOwnBranch: data.canViewOwnBranch,
-    canApproveLeave: data.canApproveLeave,
-    hasSubordinates,
-    isHrReviewer: data.isHrReviewer,
-  });
+  // 4. Filters hook (filters & paginates all authorized requests in one list)
+  const filters = useLeaveFilters(data.requests, data.employees, mutations.setInspectRequest);
 
-  // 5. Filters hook (filters & paginates requests for the active scope)
-  const filters = useLeaveFilters(scope.scopeFilteredRequests, data.employees, mutations.setInspectRequest);
-
-  const handleSelectScope = useCallback(
-    (newScope: LeaveRequestScope) => {
-      scope.setActiveScope(newScope);
-      filters.setPage(1);
-    },
-    [scope, filters]
-  );
-
-  // 6. Holidays hook
+  // 5. Holidays hook
   const holidaysState = useHolidays(data.targetBranch);
 
   return {
@@ -100,11 +65,6 @@ export function useLeave() {
     setToast,
     holidays: holidaysState.holidays,
     holidaysState,
-    activeScope: scope.activeScope,
-    onSelectScope: handleSelectScope,
-    scopeCounts: scope.counts,
-    canViewOtherRequests: scope.canViewOtherRequests,
-    canReviewAnyRequest: scope.canReviewAnyRequest,
     hasRoleApprovalAccess,
     ...data,
     ...balances,

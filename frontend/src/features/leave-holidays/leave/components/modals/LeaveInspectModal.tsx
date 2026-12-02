@@ -1,9 +1,9 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
-import { memo } from "react";
+import { memo, useEffect, useLayoutEffect, useState } from "react";
 import { createPortal } from "react-dom";
+import { SIDEBAR_BREAKPOINT, SIDEBAR_WIDTH, useSidebar } from "@/components/layout/SidebarContext";
 import type { LeaveRequest, LeaveTypeBalanceStats } from "../../types";
 import { canUserActOnRequest } from "../../utils/leaveApprovalChain";
-import { canUserCancelLeaveRequest } from "../../utils/leaveCancellationEligibility";
 import { LeaveDetailStatCards } from "../detail/LeaveDetailStatCards";
 import { LeaveDetailEmployeeInfo } from "../detail/LeaveDetailEmployeeInfo";
 import { LeaveDetailTypeInfo } from "../detail/LeaveDetailTypeInfo";
@@ -13,7 +13,6 @@ import { LeaveDetailAttachmentSection } from "../detail/LeaveDetailAttachmentSec
 interface LeaveInspectModalProps {
   inspectRequest: LeaveRequest | null;
   onClose: () => void;
-  canApproveLeave?: boolean;
   myEmployeeId?: string;
   myDepartment?: string;
   actorRole?: string;
@@ -24,7 +23,6 @@ interface LeaveInspectModalProps {
   hasBuAdminEndorseAccess?: boolean;
   isHrReviewer?: boolean;
   onOpenApprovalModal: (req: LeaveRequest, action: "approved" | "rejected") => void;
-  onOpenCancelModal: (req: LeaveRequest) => void;
   onOpenFlowSettings?: () => void;
   getLeaveTypeStats?: (empId: string, type: string) => LeaveTypeBalanceStats;
 }
@@ -32,7 +30,6 @@ interface LeaveInspectModalProps {
 export const LeaveInspectModal = memo(function LeaveInspectModal({
   inspectRequest,
   onClose,
-  canApproveLeave: _canApproveLeave,
   myEmployeeId,
   myDepartment,
   actorRole,
@@ -43,21 +40,39 @@ export const LeaveInspectModal = memo(function LeaveInspectModal({
   hasBuAdminEndorseAccess,
   isHrReviewer,
   onOpenApprovalModal,
-  onOpenCancelModal,
   onOpenFlowSettings,
   getLeaveTypeStats,
 }: LeaveInspectModalProps) {
   const $ui = useAppUiText();
+  const { collapsed } = useSidebar();
+  const [isMobile, setIsMobile] = useState(window.innerWidth < SIDEBAR_BREAKPOINT);
+
+  useEffect(() => {
+    const handleResize = () => setIsMobile(window.innerWidth < SIDEBAR_BREAKPOINT);
+    window.addEventListener("resize", handleResize);
+    return () => window.removeEventListener("resize", handleResize);
+  }, []);
+
+  useLayoutEffect(() => {
+    if (!inspectRequest) return;
+
+    const body = document.body;
+    const previousOverflow = body.style.overflow;
+    const previousPaddingRight = body.style.paddingRight;
+    const scrollbarWidth = window.innerWidth - document.documentElement.clientWidth;
+    body.style.overflow = "hidden";
+    if (scrollbarWidth > 0) body.style.paddingRight = `${scrollbarWidth}px`;
+
+    return () => {
+      body.style.overflow = previousOverflow;
+      body.style.paddingRight = previousPaddingRight;
+    };
+  }, [inspectRequest]);
+
   if (!inspectRequest) return null;
 
-  const canCancel = canUserCancelLeaveRequest({
-    request: inspectRequest,
-    myEmployeeId,
-    isSuperAdmin,
-    isBranchAdmin,
-    canApproveLeave: _canApproveLeave,
-    hasRoleApprovalAccess,
-  });
+  const leftOffset = isMobile ? 0 : collapsed ? SIDEBAR_WIDTH.collapsed : SIDEBAR_WIDTH.expanded;
+
   const { canAct, actionLabel } = canUserActOnRequest({
     request: inspectRequest,
     myEmployeeId,
@@ -73,84 +88,69 @@ export const LeaveInspectModal = memo(function LeaveInspectModal({
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[100] bg-[#f8fafc] dark:bg-slate-950 overflow-y-auto px-3.5 sm:px-5 lg:px-7 pb-28 sm:pb-8 font-sans"
+      className="fixed bottom-0 right-0 top-[calc(5rem+env(safe-area-inset-top,0px))] z-30 overflow-y-auto overscroll-contain bg-[#f3f5f7] px-3 pb-28 font-sans transition-[left] duration-300 ease-in-out motion-reduce:transition-none dark:bg-slate-950 sm:px-6 sm:pb-8 lg:px-8"
       style={{
-        paddingTop: "max(env(safe-area-inset-top, 0px), 52px)",
+        left: leftOffset,
+        paddingTop: "24px",
       }}
     >
-      <div className="max-w-3xl mx-auto space-y-3.5 sm:space-y-4">
-        {/* Top Header matching reference */}
-        <div className="flex items-center justify-between pb-3 border-b border-border">
-          <button
-            type="button"
-            onClick={onClose}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-accent border border-border rounded-xl text-xs font-bold text-foreground shadow-2xs transition-colors cursor-pointer shrink-0"
-          >
-            <i className="ri-arrow-left-line text-sm" />
-            <span>{$ui("Back")}</span>
-          </button>
-          <h1 className="text-base sm:text-lg font-bold text-foreground tracking-tight text-center flex-1 pr-16 truncate">{$ui("View Leave Detail")}</h1>
+      <div className="mx-auto max-w-[1600px] space-y-5">
+        <div className="flex items-center justify-between gap-4">
+          <h1 className="truncate text-base font-medium text-slate-600 dark:text-slate-200 sm:text-lg">
+            {$ui("View Leave Detail")}
+          </h1>
+          <div className="flex shrink-0 items-center gap-2">
+            <button
+              type="button"
+              onClick={onClose}
+              className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-[4px] border border-slate-200 bg-slate-100 px-3 py-1.5 text-xs font-medium text-slate-600 shadow-2xs transition-colors hover:bg-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+            >
+              <i className="ri-arrow-left-line text-sm" />
+              <span>{$ui("Back")}</span>
+            </button>
+          </div>
         </div>
 
-        {/* 1. Top Stat Cards (Entitlement, Used, Available) */}
         <LeaveDetailStatCards
           request={inspectRequest}
           getLeaveTypeStats={getLeaveTypeStats}
         />
-
-        {/* 2. Employee Info */}
-        <LeaveDetailEmployeeInfo request={inspectRequest} />
-
-        {/* 3. Leave Type Info */}
-        <LeaveDetailTypeInfo request={inspectRequest} />
-
-        {/* 4. Approvers Info */}
-        <LeaveDetailApproversInfo
+        <LeaveDetailEmployeeInfo
           request={inspectRequest}
-          onOpenFlowSettings={onOpenFlowSettings}
-        />
-
-        {/* 5. Attachment Info */}
-        <LeaveDetailAttachmentSection request={inspectRequest} />
-
-        {/* Action Controls for Approvers / Owner */}
-        {(canAct || canCancel) && (
-          <div className="bg-white rounded-xl border border-border p-4 shadow-2xs flex items-center justify-end gap-2.5">
-            {canAct && (
-              <>
-                <button
-                  type="button"
-                  onClick={() => {
-                    onClose();
-                    onOpenApprovalModal(inspectRequest, "approved");
-                  }}
-                  className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-lg shadow-xs transition-colors cursor-pointer"
-                >
-                  {actionLabel || $ui("Approve")}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    onClose();
-                    onOpenApprovalModal(inspectRequest, "rejected");
-                  }}
-                  className="px-4 py-2 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold rounded-lg transition-colors cursor-pointer"
-                >{$ui("Reject")}</button>
-              </>
-            )}
-
-            {canCancel && (
+          actions={canAct ? (
+            <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={() => {
                   onClose();
-                  onOpenCancelModal(inspectRequest);
+                  onOpenApprovalModal(inspectRequest, "approved");
                 }}
-                className="px-4 py-2 bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 text-xs font-bold rounded-lg transition-colors cursor-pointer"
-              >{$ui("Cancel Leave")}</button>
-            )}
-          </div>
-        )}
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-md bg-[#5b9bd5] px-4 py-2 text-xs font-semibold text-white shadow-2xs transition-colors hover:bg-[#4a89c4]"
+              >
+                <i className="ri-checkbox-circle-line text-sm" />
+                <span>{actionLabel || $ui("Approve")}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  onOpenApprovalModal(inspectRequest, "rejected");
+                }}
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-md bg-[#ef5b67] px-4 py-2 text-xs font-semibold text-white shadow-2xs transition-colors hover:bg-[#df4a56]"
+              >
+                <i className="ri-close-circle-line text-sm" />
+                <span>{$ui("Reject")}</span>
+              </button>
+            </div>
+          ) : undefined}
+        />
+        <LeaveDetailTypeInfo request={inspectRequest} />
+        <LeaveDetailApproversInfo
+          request={inspectRequest}
+          onOpenFlowSettings={onOpenFlowSettings}
+        />
+        <LeaveDetailAttachmentSection request={inspectRequest} />
+
       </div>
     </div>,
     document.body

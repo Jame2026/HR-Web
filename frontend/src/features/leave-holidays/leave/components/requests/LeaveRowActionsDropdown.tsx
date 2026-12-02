@@ -41,7 +41,7 @@ export const LeaveRowActionsDropdown = memo(function LeaveRowActionsDropdown({
         <DropdownMenuTrigger asChild>
           <button
             type="button"
-            className="group inline-flex items-center gap-1 px-2 py-1 border border-sky-300 bg-white hover:bg-sky-50 text-sky-600 rounded-md text-xs font-medium shadow-2xs transition-colors cursor-pointer"
+            className="group inline-flex items-center gap-1 px-2 py-1 border border-sky-300 bg-white hover:bg-sky-50 text-sky-600 rounded text-xs font-medium shadow-2xs transition-colors cursor-pointer"
             title={$ui("Actions")}
           >
             <i className="ri-settings-3-line text-sm" />
@@ -51,7 +51,7 @@ export const LeaveRowActionsDropdown = memo(function LeaveRowActionsDropdown({
 
         <DropdownMenuContent
           align="end"
-          className="w-44 rounded-xl bg-white shadow-[0_12px_32px_rgba(0,0,0,0.14)] p-0 py-1.5 z-[60]"
+          className="w-44 rounded-[8px] bg-white shadow-[0_12px_32px_rgba(0,0,0,0.14)] p-0 py-1.5 z-[60]"
         >
           <DropdownMenuItem
             onSelect={() => onInspect(request)}
