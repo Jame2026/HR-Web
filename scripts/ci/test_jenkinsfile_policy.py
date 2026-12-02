@@ -65,6 +65,7 @@ class JenkinsPipelinePolicyTests(unittest.TestCase):
     def test_ci_executes_pipeline_policy_regressions(self):
         test_stage = PIPELINE.split("stage('Test')", 1)[1].split("stage('Scan code')", 1)[0]
         self.assertIn('python3 scripts/ci/test_jenkinsfile_policy.py', test_stage)
+        self.assertIn('python3 scripts/ci/test_render_security_reports.py', test_stage)
 
     def test_deploy_tooling_is_not_required_for_ci_only(self):
         preflight = PIPELINE.split("stage('Preflight')", 1)[1].split("stage('Clone')", 1)[0]
