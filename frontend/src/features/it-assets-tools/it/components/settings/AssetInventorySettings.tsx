@@ -31,7 +31,7 @@ const SETTINGS_TABS = [
     ['tagging', 'Tagging'],
     ['approvers', 'Approvers'],
 ] as const;
-const BRANCH_SCOPED_TABS = new Set(['locations', 'tagging', 'approvers']);
+const BRANCH_SCOPED_TABS = new Set(['locations', 'approvers']);
 const INVENTORY_TABS = new Set(['locations', 'conditions', 'purposes', 'brands', 'status-types']);
 
 export const AssetInventorySettings: React.FC<AssetInventorySettingsProps> = memo(function AssetInventorySettings({

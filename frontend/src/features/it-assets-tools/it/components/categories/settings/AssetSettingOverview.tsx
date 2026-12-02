@@ -1,11 +1,13 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { AssetSectionAction, AssetSectionHeader } from "../../shared/AssetSectionHeader";
-import { memo } from "react";
+import { memo, type ReactNode } from "react";
 import type { AssetCategoryCardConfig } from "../../../constants";
 import type { AssetSettingData } from "../types";
 import { taggingNumberPattern } from "./taggingNumberPattern";
 
 interface AssetSettingOverviewProps {
+    businessUnitSelector: ReactNode;
+    businessUnitName: string;
     settings: AssetSettingData;
     canManage?: boolean;
     categories: AssetCategoryCardConfig[];
@@ -13,6 +15,8 @@ interface AssetSettingOverviewProps {
 }
 
 export const AssetSettingOverview = memo(function AssetSettingOverview({
+    businessUnitSelector,
+    businessUnitName,
     settings,
     canManage = false,
     categories,
@@ -31,6 +35,8 @@ export const AssetSettingOverview = memo(function AssetSettingOverview({
                 )}
             />
 
+            {businessUnitSelector}
+
             {/* Setting Content Area */}
             {!isConfigured ? (
                 <div className="bg-white rounded-lg border border-border p-8 text-center text-xs text-muted-foreground font-medium">
@@ -41,10 +47,10 @@ export const AssetSettingOverview = memo(function AssetSettingOverview({
                     <div className="p-4 border-b border-border bg-muted flex flex-wrap items-center justify-between gap-4">
                         <div>
                             <span className="text-[11px] font-medium text-muted-foreground tracking-normal block">
-                                {$ui("Property Owner")}
+                                {$ui("Business Unit (BU)")}
                             </span>
                             <p className="text-sm font-medium text-foreground mt-0.5">
-                                {settings.propertyOf || $ui("General Organization")}
+                                {businessUnitName}
                             </p>
                         </div>
 

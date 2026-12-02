@@ -6205,6 +6205,7 @@ export default {
   "ui.Test": "Test",
   "ui.Save Settings": "Save Settings",
   "ui.Unsaved changes": "Unsaved changes",
+  "ui.Save or discard changes before switching BUs.": "Save or discard changes before switching BUs.",
   "ui.Test email recipient...": "Test email recipient...",
   "ui.Sending...": "Sending...",
   "ui.Send Test": "Send Test",

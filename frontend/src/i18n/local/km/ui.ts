@@ -6205,6 +6205,7 @@ export default {
   "ui.Test": "សាកល្បង",
   "ui.Save Settings": "រក្សាទុកការកំណត់",
   "ui.Unsaved changes": "ការផ្លាស់ប្តូរដែលមិនបានរក្សាទុក",
+  "ui.Save or discard changes before switching BUs.": "សូមរក្សាទុក ឬបោះបង់ការផ្លាស់ប្ដូរ មុនពេលប្ដូរអង្គភាពអាជីវកម្ម។",
   "ui.Test email recipient...": "សាកល្បងអ្នកទទួលអ៊ីមែល...",
   "ui.Sending...": "កំពុងផ្ញើ...",
   "ui.Send Test": "ផ្ញើការធ្វើតេស្ត",

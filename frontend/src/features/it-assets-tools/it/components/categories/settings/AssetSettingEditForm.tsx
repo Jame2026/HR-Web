@@ -1,11 +1,12 @@
 import { AssetSelect } from '@/features/it-assets-tools/it/components/shared/AssetSelect';
 import { useUiText as useAppUiText } from '@/hooks/useUiText';
-import { memo } from 'react';
+import { memo, type ReactNode } from 'react';
 import type { AssetCategoryCardConfig } from '../../../constants';
 import type { AssetSettingData } from '../types';
 import { taggingNumberPattern } from './taggingNumberPattern';
 
 interface AssetSettingEditFormProps {
+    businessUnitSelector: ReactNode;
     formData: AssetSettingData;
     setFormData: React.Dispatch<React.SetStateAction<AssetSettingData>>;
     categories: AssetCategoryCardConfig[];
@@ -14,6 +15,7 @@ interface AssetSettingEditFormProps {
 }
 
 export const AssetSettingEditForm = memo(function AssetSettingEditForm({
+    businessUnitSelector,
     formData,
     setFormData,
     categories,
@@ -44,23 +46,7 @@ export const AssetSettingEditForm = memo(function AssetSettingEditForm({
 
                 {/* Form Fields */}
                 <div className="space-y-4 max-w-5xl">
-                    {/* Property Of */}
-                    <div className="grid grid-cols-1 sm:grid-cols-[140px_1fr] items-center gap-4">
-                        <label className="text-xs font-medium text-foreground sm:text-right">
-                            {$ui('Property Of')}
-                            <span className="text-rose-500">*</span>
-                        </label>
-                        <div>
-                            <input
-                                type="text"
-                                required
-                                placeholder={$ui('Property Of')}
-                                value={formData.propertyOf}
-                                onChange={(e) => setFormData((p) => ({ ...p, propertyOf: e.target.value }))}
-                                className="w-full max-w-md px-3 py-2 rounded-lg border border-input text-xs text-foreground placeholder-slate-400 focus:outline-none focus-visible:!outline-none focus:border-primary focus:ring-0 bg-white shadow-none"
-                            />
-                        </div>
-                    </div>
+                    {businessUnitSelector}
 
                     {/* Tagging Radio */}
                     <div className="grid grid-cols-1 sm:grid-cols-[140px_1fr] items-center gap-4">
