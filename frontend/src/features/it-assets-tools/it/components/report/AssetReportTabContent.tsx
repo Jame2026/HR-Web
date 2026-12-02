@@ -3,6 +3,11 @@ import { toast } from '@/components/Toast';
 import { useBranchScope } from '@/context/BranchContext';
 import { useAssetBuScope } from '../shared/assetBuScope';
 import { printAssetReport } from './printAssetReport';
+import { exportAssetReportXlsx } from './exportAssetReportXlsx';
+import { buildReportDocument } from './assetReportDocument';
+
+/** App logo shown on the exported and printed report. */
+const REPORT_LOGO = '/logo-mark.png';
 import { AssetBusinessUnitSelect } from '../shared/AssetBusinessUnitSelect';
 import { useSearchParams } from 'react-router-dom';
 import { useUiText } from '@/hooks/useUiText';
@@ -58,7 +63,6 @@ const CARD_ICON_TONES: Record<string, string> = {
 
 export function AssetReportTabContent({ assets, history, employees, requests, requestsLoading, showRequests, categoryNames = [] }: Props) {
     const $ui = useUiText();
-    const reportElement = useRef<HTMLDivElement>(null);
     const actionPending = useRef(false);
     const [exporting, setExporting] = useState(false);
     const [printing, setPrinting] = useState(false);
@@ -131,66 +135,10 @@ export function AssetReportTabContent({ assets, history, employees, requests, re
             : []),
     ];
 
-    const exportExcel = async () => {
-        const XLSX = await import('xlsx');
-        const book = XLSX.utils.book_new();
-        const sheet = (name: string, rows: Record<string, string | number>[]) => {
-            if (!rows.length) return;
-            const worksheet = XLSX.utils.json_to_sheet(rows);
-            worksheet['!freezeRows'] = 1;
-            worksheet['!autoFilter'] = true;
-            worksheet['!cols'] = Object.keys(rows[0]).map((key) => ({
-                wch: Math.min(52, rows.reduce((width, row) => Math.max(width, String(row[key] ?? '').length + 2), Math.max(14, key.length + 2))),
-            }));
-            XLSX.utils.book_append_sheet(book, worksheet, name);
-        };
-        sheet('Summary', [
-            { Metric: 'Business Unit (BU)', Value: businessUnit },
-            { Metric: 'Period', Value: `${formatAssetDate(filters.from)} - ${formatAssetDate(filters.to)}` },
-            { Metric: 'Location', Value: filters.location || $ui('All Locations') },
-            { Metric: 'Category', Value: filters.category || $ui('All Categories') },
-            ...cards.map((card) => ({
-                Metric: card.label,
-                Value:
-                    card.label === 'Total Asset Value'
-                        ? formatMoney(summary.value)
-                        : typeof card.value === 'number' || typeof card.value === 'string'
-                          ? card.value
-                          : '',
-            })),
-            { Metric: 'Assigned Value', Value: formatMoney(summary.assignedValue) },
-        ]);
-        const breakdownRows = (rows: ReportBreakdownRow[], label: string) =>
-            rows.map((row) => ({
-                [label]: row.name,
-                Total: row.total,
-                Available: row.available,
-                Assigned: row.assigned,
-                'Under Repair': row.repair,
-                Value: formatMoney(row.value),
-            }));
-        sheet('By Category', breakdownRows(report.byCategory, 'Category'));
-        sheet('By Location', breakdownRows(report.byLocation, 'Location'));
-        sheet('By Condition', report.byCondition.map((row) => ({ Condition: row.name, Count: row.count })));
-        sheet('Warranty Expiring', report.warranty.map(({ asset, warrantyTo, daysLeft }) => ({
-            'Asset Model': asset.branch_model?.trim() || asset.name,
-            'Asset Tag ID': asset.asset_tag,
-            'Serial Number': asset.serial_number || '',
-            Location: asset.site || '',
-            'Warranty To': formatAssetDate(warrantyTo),
-            'Days Left': daysLeft,
-        })));
-        sheet('Overdue Returns', report.overdue.map(({ record, dueDate, daysOverdue }) => ({
-            Employee: record.employeeName,
-            'Employee Code': record.employeeCode,
-            'Asset Model': record.assetName,
-            'Asset Tag ID': record.assetTag,
-            'Assign Date': formatAssetDate(record.assignedDate),
-            'Return Due': formatAssetDate(dueDate),
-            'Days Overdue': daysOverdue,
-        })));
-        XLSX.writeFile(book, `asset_report_${today}.xlsx`);
-    };
+    const reportDocument = () => buildReportDocument({
+        t: $ui, report, records, requests, filters, organization: businessUnit,
+        branches: visibleBranches, showRequests, requestsLoading,
+    });
 
     const runReportAction = async (action: 'excel' | 'print') => {
         if (actionPending.current) return;
@@ -198,8 +146,9 @@ export function AssetReportTabContent({ assets, history, employees, requests, re
         const setBusy = action === 'excel' ? setExporting : setPrinting;
         setBusy(true);
         try {
-            if (action === 'excel') await exportExcel();
-            else if (reportElement.current) await printAssetReport(reportElement.current, $ui('Asset Report'));
+            const logoUrl = new URL(REPORT_LOGO, window.location.origin).href;
+            if (action === 'excel') await exportAssetReportXlsx(reportDocument(), `asset_report_${today}.xlsx`, logoUrl);
+            else await printAssetReport(reportDocument(), logoUrl);
         } catch (error) {
             console.error('Asset report output failed:', error);
             toast($ui('Error'), $ui('Could not export or print the report.'), 'error');
@@ -213,7 +162,7 @@ export function AssetReportTabContent({ assets, history, employees, requests, re
     const label = 'mb-1 block text-[11px] font-medium text-muted-foreground';
 
     return (
-        <div ref={reportElement} className="asset-report asset-page-enter min-w-0 w-full space-y-4">
+        <div className="asset-report asset-page-enter min-w-0 w-full space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
                 <h2 className="asset-directory-heading">{$ui('Asset Report')}</h2>
                 <div className="asset-report-no-print flex flex-wrap gap-2">

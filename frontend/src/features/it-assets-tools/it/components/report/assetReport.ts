@@ -36,6 +36,8 @@ export interface OverdueRow {
 }
 
 export interface AssetReport {
+    /** Assets matching the filters (including retired ones), for the full asset list in exports. */
+    assets: ITAsset[];
     summary: {
         stock: number;
         available: number;
@@ -149,6 +151,7 @@ export function buildAssetReport(
     for (const asset of stock) conditions.set(asset.condition || UNSET, (conditions.get(asset.condition || UNSET) ?? 0) + 1);
 
     return {
+        assets: inScope,
         summary: {
             stock: stock.length,
             available: stock.filter((asset) => asset.status === 'inventory').length,
