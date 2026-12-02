@@ -1,0 +1,22 @@
+services:
+  api:
+    env_file:
+      - .env.runtime
+    environment:
+      APP_URL: "https://hrsystem.opssolution.tech"
+      FRONTEND_URL: "https://hrsystem.opssolution.tech"
+      NODE_OPTIONS: "--import /opt/otel/register.mjs"
+      OTEL_SERVICE_NAME: "Hrsystem-API"
+      OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: "http://otel-collector:4318/v1/traces"
+    volumes:
+      - /opt/observability/node-otel:/opt/otel:ro
+    networks:
+      - default
+      - hrsystem-network
+      - observability_network
+
+networks:
+  hrsystem-network:
+    external: true
+  observability_network:
+    external: true

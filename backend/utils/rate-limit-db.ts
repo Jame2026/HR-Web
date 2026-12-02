@@ -34,7 +34,7 @@ export async function checkRateLimit(key: string, maxRequests: number, windowSec
     const { prisma } = await import('../config/database.js');
     const rows = await prisma.$queryRaw<{ allowed: boolean; current_count: number; retry_after_seconds: number }[]>`
       SELECT allowed, current_count, retry_after_seconds FROM public.check_rate_limit(
-        ${key}, ${maxRequests}, ${windowSeconds}
+        ${key}, ${maxRequests}::int, ${windowSeconds}::int
       )`;
     const row = Array.isArray(rows) ? rows[0] : undefined;
     if (!row) return { allowed: true, currentCount: 1, retryAfterSeconds: 0 };
