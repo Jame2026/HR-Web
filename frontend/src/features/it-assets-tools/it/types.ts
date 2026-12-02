@@ -170,6 +170,9 @@ export interface AssetLocation {
     name: string;
     remark?: string;
     status: 'Active' | 'Inactive';
+    /** The business unit this location belongs to (the Locations list spans every BU). */
+    branchId?: string;
+    businessUnit?: string;
 }
 
 export interface AssetConditionItem {

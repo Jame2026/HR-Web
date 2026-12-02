@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useUiText } from '@/hooks/useUiText';
 import { SearchableSelect } from '@/components/SearchableSelect';
 import { DatePickerDMY } from '@/components/common/DatePickerDMY';
+import { AssetSelect } from '../shared/AssetSelect';
 import { api } from '@/shared/lib/apiClient';
 import { toast } from '@/components/Toast';
 import type { Branch, ITAsset } from '../../types';
@@ -103,7 +104,6 @@ export function AssetChangeStatusForm({ assets, branches, onClose, onSaved }: Pr
         }
     };
 
-    const select = `${formField} max-w-md`;
     return (
         <div className="asset-page-enter min-w-0 space-y-5">
             <AssignmentFormHeader title="Asset Change Status" onBack={onClose} disabled={saving} headingRef={heading} />
@@ -158,31 +158,31 @@ export function AssetChangeStatusForm({ assets, branches, onClose, onSaved }: Pr
                     <AssignmentFormSection title="CHANGE STATUS INFO" id="asset-change-status-info">
                         <div className="space-y-[14px]">
                             <AssignmentFieldRow label="Change Status Type" htmlFor="asset-change-status-type" required>
-                                <select id="asset-change-status-type" required value={typeId} onChange={(event) => setTypeId(event.target.value)} className={select}>
+                                <AssetSelect id="asset-change-status-type" required value={typeId} onChange={(event) => setTypeId(event.target.value)} className="w-full max-w-md">
                                     <option value="">{$ui('Select change status type')}</option>
                                     {types.map((item) => <option key={item.id} value={item.id}>{$ui(item.name)}</option>)}
-                                </select>
+                                </AssetSelect>
                             </AssignmentFieldRow>
                             <AssignmentFieldRow label="Effective Date" htmlFor="asset-change-status-date" required>
-                                <DatePickerDMY id="asset-change-status-date" value={date} onChange={setDate} placeholder="DD/MM/YYYY" className={select} />
+                                <DatePickerDMY id="asset-change-status-date" value={date} onChange={setDate} placeholder="DD/MM/YYYY" className={`${formField} max-w-md`} />
                             </AssignmentFieldRow>
                             <AssignmentFieldRow label="Business Unit (BU)" htmlFor="asset-change-status-bu" required>
-                                <select
+                                <AssetSelect
                                     id="asset-change-status-bu"
                                     required
                                     value={branchId}
                                     onChange={(event) => { setBranchId(event.target.value); setSite(''); }}
-                                    className={select}
+                                    className="w-full max-w-md"
                                 >
                                     <option value="">{$ui('Select business unit')}</option>
                                     {branches.map((branch) => <option key={branch.id} value={branch.id}>{branch.name}</option>)}
-                                </select>
+                                </AssetSelect>
                             </AssignmentFieldRow>
                             <AssignmentFieldRow label="Site" htmlFor="asset-change-status-site" required>
-                                <select id="asset-change-status-site" required value={site} onChange={(event) => setSite(event.target.value)} disabled={!branchId} className={select}>
+                                <AssetSelect id="asset-change-status-site" required value={site} onChange={(event) => setSite(event.target.value)} disabled={!branchId} className="w-full max-w-md">
                                     <option value="">{$ui(branchId && !sites.length ? 'No sites configured for this business unit.' : 'Select site')}</option>
                                     {sites.map((item) => <option key={item.id} value={item.name}>{item.name}</option>)}
-                                </select>
+                                </AssetSelect>
                             </AssignmentFieldRow>
                             <AssignmentFieldRow label="Remark" htmlFor="asset-change-status-remark" alignTop>
                                 <textarea

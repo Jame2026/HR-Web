@@ -38,6 +38,8 @@ export const InventorySettingsTable = memo(function InventorySettingsTable({
     importControl,
 }: InventorySettingsTableProps) {
     const $ui = useAppUiText();
+    // Locations come from every business unit, so show which BU each one belongs to.
+    const showBusinessUnit = activeTab === "locations";
     const nameColumnTitle =
         activeTab === "locations" ? "Location Name" : activeTab === "conditions" ? "Condition Name" : "Name";
 
@@ -88,7 +90,12 @@ export const InventorySettingsTable = memo(function InventorySettingsTable({
                         onExport={(format) =>
                             exportAssetRows(
                                 (selected.length ? items.filter((item) => selected.includes(item.id)) : items).map(
-                                    (item) => ({ Name: item.name, Remark: item.remark, Status: item.status }),
+                                    (item) => ({
+                                        Name: item.name,
+                                        ...(showBusinessUnit ? { "Business Unit": (item as AssetLocation).businessUnit || "" } : {}),
+                                        Remark: item.remark,
+                                        Status: item.status,
+                                    }),
                                 ),
                                 `asset_${activeTab}`,
                                 format,
@@ -114,6 +121,7 @@ export const InventorySettingsTable = memo(function InventorySettingsTable({
                             )}
                             <th className="px-4 py-3 w-16 text-foreground font-medium">{$ui("No.")}</th>
                             <th className="px-4 py-3 text-foreground font-medium">{$ui(nameColumnTitle)}</th>
+                            {showBusinessUnit && <th className="px-4 py-3 text-foreground font-medium">{$ui("Business Unit (BU)")}</th>}
                             <th className="px-4 py-3 text-foreground font-medium">{$ui("Remark")}</th>
                             <th className="px-4 py-3 w-28 text-foreground font-medium">{$ui("Status")}</th>
                             {canManage && (
@@ -125,7 +133,7 @@ export const InventorySettingsTable = memo(function InventorySettingsTable({
                         {items.length === 0 ? (
                             <tr>
                                 <td
-                                    colSpan={canManage ? 6 : 4}
+                                    colSpan={(canManage ? 6 : 4) + (showBusinessUnit ? 1 : 0)}
                                     className="px-4 py-8 text-center text-xs text-muted-foreground"
                                 >
                                     {$ui("No records found")}
@@ -152,6 +160,7 @@ export const InventorySettingsTable = memo(function InventorySettingsTable({
                                     )}
                                     <td className="px-4 py-3 text-foreground font-medium">{index + 1}</td>
                                     <td className="px-4 py-3 text-foreground font-medium">{item.name}</td>
+                                    {showBusinessUnit && <td className="px-4 py-3 text-foreground">{(item as AssetLocation).businessUnit || "—"}</td>}
                                     <td className="px-4 py-3 text-foreground">{item.remark || "—"}</td>
                                     <td className="px-4 py-3">
                                         <span

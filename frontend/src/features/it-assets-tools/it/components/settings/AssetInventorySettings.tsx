@@ -63,7 +63,7 @@ export const AssetInventorySettings: React.FC<AssetInventorySettingsProps> = mem
     const {
         activeTab, handleTabChange, searchQuery, setSearchQuery, statusFilter, setStatusFilter,
         isModalOpen, setIsModalOpen, formName, setFormName,
-        formRemark, setFormRemark, handleOpenAdd, handleOpenEdit, handleDelete, importSettings,
+        formRemark, setFormRemark, formBranchId, setFormBranchId, branchOptions, handleOpenAdd, handleOpenEdit, handleDelete, importSettings,
         settingItems, handleSave, currentItems, loading, saving, loadError, reload, ready, canManageLocations,
     } = useInventorySettings(
         canManage,
@@ -103,7 +103,7 @@ export const AssetInventorySettings: React.FC<AssetInventorySettingsProps> = mem
                             setIsModalOpen(false);
                         }}
                         aria-current={section === key ? 'page' : undefined}
-                        className={`pb-2 cursor-pointer ${section === key ? 'border-b-2 border-primary text-primary' : 'text-muted-foreground hover:text-foreground'}`}
+                        className={`pb-2 cursor-pointer ${section === key ? 'text-primary' : 'text-muted-foreground hover:text-foreground'}`}
                     >
                         {$ui(label)}
                     </button>
@@ -188,6 +188,9 @@ export const AssetInventorySettings: React.FC<AssetInventorySettingsProps> = mem
                         setFormName={setFormName}
                         formRemark={formRemark}
                         setFormRemark={setFormRemark}
+                formBranchId={formBranchId}
+                setFormBranchId={setFormBranchId}
+                branchOptions={branchOptions}
                         onSave={handleSave}
                         saving={saving}
                         onClose={() => setIsModalOpen(false)}

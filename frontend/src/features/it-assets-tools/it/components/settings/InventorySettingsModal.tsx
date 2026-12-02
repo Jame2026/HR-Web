@@ -2,6 +2,7 @@ import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React, { memo } from "react";
 import { Dialog, DialogContent, DialogTitle } from "@/shared/components/ui/dialog";
 import type { SettingsTabType } from "./types";
+import { AssetSelect } from "../shared/AssetSelect";
 
 interface InventorySettingsModalProps {
     isOpen: boolean;
@@ -10,6 +11,10 @@ interface InventorySettingsModalProps {
     setFormName: (val: string) => void;
     formRemark: string;
     setFormRemark: (val: string) => void;
+    /** Locations only: the business unit the location belongs to. */
+    formBranchId?: string;
+    setFormBranchId?: (val: string) => void;
+    branchOptions?: Array<{ id: string; name: string }>;
     onSave: (e: React.FormEvent) => void;
     onClose: () => void;
     saving?: boolean;
@@ -22,6 +27,9 @@ export const InventorySettingsModal = memo(function InventorySettingsModal({
     setFormName,
     formRemark,
     setFormRemark,
+    formBranchId = '',
+    setFormBranchId,
+    branchOptions = [],
     onSave,
     onClose,
     saving = false,
@@ -75,6 +83,27 @@ export const InventorySettingsModal = memo(function InventorySettingsModal({
                                 />
                             </div>
                         </div>
+
+                        {/* Field: Business Unit (locations only) */}
+                        {activeTab === "locations" && setFormBranchId && (
+                            <div className="asset-form-row grid grid-cols-1 gap-3 items-center">
+                                <label htmlFor="asset-setting-branch" className="text-xs font-medium text-foreground sm:text-right pr-1">
+                                    {$ui("Business Unit (BU)")} <span className="text-red-500">*</span>
+                                </label>
+                                <div className="min-w-0">
+                                    <AssetSelect
+                                        id="asset-setting-branch"
+                                        required
+                                        disabled={saving}
+                                        value={formBranchId}
+                                        onChange={(e) => setFormBranchId(e.target.value)}
+                                    >
+                                        <option value="">{$ui("Select business unit")}</option>
+                                        {branchOptions.map((branch) => <option key={branch.id} value={branch.id}>{branch.name}</option>)}
+                                    </AssetSelect>
+                                </div>
+                            </div>
+                        )}
 
                         {/* Field: Remark */}
                         <div className="asset-form-row grid grid-cols-1 gap-3 items-start">

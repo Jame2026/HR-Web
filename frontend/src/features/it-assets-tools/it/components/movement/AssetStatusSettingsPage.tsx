@@ -21,7 +21,7 @@ export function AssetStatusSettingsPage({ canManage, businessUnitSettings, onBac
     const $ui = useUiText();
     const {
         activeTab, searchQuery, setSearchQuery, statusFilter, setStatusFilter,
-        isModalOpen, setIsModalOpen, formName, setFormName, formRemark, setFormRemark,
+        isModalOpen, setIsModalOpen, formName, setFormName, formRemark, setFormRemark, formBranchId, setFormBranchId, branchOptions,
         handleOpenAdd, handleOpenEdit, handleDelete, importSettings, settingItems, handleSave,
         currentItems, loading, saving, loadError, reload, ready, handleTabChange, canManageLocations,
     } = useInventorySettings(canManage, 'status-types');
@@ -115,6 +115,9 @@ export function AssetStatusSettingsPage({ canManage, businessUnitSettings, onBac
                 setFormName={setFormName}
                 formRemark={formRemark}
                 setFormRemark={setFormRemark}
+                formBranchId={formBranchId}
+                setFormBranchId={setFormBranchId}
+                branchOptions={branchOptions}
                 onSave={handleSave}
                 saving={saving}
                 onClose={() => setIsModalOpen(false)}
