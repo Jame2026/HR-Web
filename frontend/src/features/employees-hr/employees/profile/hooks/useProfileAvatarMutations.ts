@@ -86,7 +86,7 @@ export function useProfileAvatarMutations({ employee, setEmployee }: UseProfileA
         setAvatarSrc(null);
       }
     },
-    [user, employee?.id, updateProfile, avatarSrc, avatarUrl]
+    [user, employee?.id, updateProfile, avatarSrc, avatarUrl, setEmployee]
   );
 
   const handleEditAvatar = useCallback(async () => {
@@ -130,7 +130,7 @@ export function useProfileAvatarMutations({ employee, setEmployee }: UseProfileA
     } finally {
       setRemovingAvatar(false);
     }
-  }, [user, avatarUrl, employee?.id, updateProfile]);
+  }, [user, avatarUrl, employee?.id, updateProfile, setEmployee]);
 
   return {
     avatarSrc,

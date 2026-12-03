@@ -1,4 +1,5 @@
-import { AssetSettingsImport, readAssetImportStatus, readAssetImportText } from "../shared/AssetSettingsImport";
+import { AssetSettingsImport } from "../shared/AssetSettingsImport";
+import { readAssetImportStatus, readAssetImportText } from "../shared/assetImportHelpers";
 import { AssetExportMenu } from "../assets/AssetExportMenu";
 import { exportAssetRows } from "../../exportUtils";
 import { useAssetDetail } from "../../hooks/useAssetDetail";

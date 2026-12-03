@@ -42,7 +42,8 @@
     "type:client": "npm --prefix frontend run type-check",
     "type:server": "npm --prefix backend run type-check",
     "type-check": "npm run type:all",
-    "snyk:test": "snyk test --all-projects --exclude=node_modules,dist --prune-repeated-subdependencies --detection-depth=2"
+    "snyk:test": "snyk test --all-projects --exclude=node_modules,dist --prune-repeated-subdependencies --detection-depth=2",
+    "qodana": "node scripts/qodana.mjs"
   },
   "dependencies": {
     "dotenv": "^17.4.2"

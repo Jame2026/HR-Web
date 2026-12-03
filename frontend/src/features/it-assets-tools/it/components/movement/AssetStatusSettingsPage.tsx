@@ -4,7 +4,8 @@ import { useInventorySettings } from '../settings/useInventorySettings';
 import { InventorySettingsTable } from '../settings/InventorySettingsTable';
 import { InventorySettingsModal } from '../settings/InventorySettingsModal';
 import { AssetSectionAction, AssetSectionHeader } from '../shared/AssetSectionHeader';
-import { AssetSettingsImport, mapNamedAssetSetting } from '../shared/AssetSettingsImport';
+import { AssetSettingsImport } from '../shared/AssetSettingsImport';
+import { mapNamedAssetSetting } from '../shared/assetImportHelpers';
 
 /**
  * "Change Status Setting" for asset movements (opened from the ⋯ menu next to Change Status),

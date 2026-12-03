@@ -1,5 +1,5 @@
 import { useContext } from 'react';
-import { ShellContext } from './shellContext';
+import { ShellContext } from './shell-context';
 
 export function useShell() {
   const ctx = useContext(ShellContext);

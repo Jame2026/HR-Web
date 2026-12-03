@@ -3,8 +3,7 @@ import type { RolePermissionMatrixProps } from "./matrix/types";
 import { useRolePermissionMatrix } from "./matrix/useRolePermissionMatrix";
 import { MatrixTopHeader } from "./matrix/MatrixTopHeader";
 import { MatrixToolbar } from "./matrix/MatrixToolbar";
-import { MatrixTableHeader } from "./matrix/MatrixTableHeader";
-import { MatrixTableBody } from "./matrix/MatrixTableBody";
+import { ModulePermissionCards } from "./matrix/ModulePermissionCards";
 import { MatrixFooter } from "./matrix/MatrixFooter";
 
 export type { RolePermissionMatrixProps } from "./matrix/types";
@@ -26,8 +25,6 @@ export const RolePermissionMatrix = memo(function RolePermissionMatrix({
     selectedCategoryKey,
     setSelectedCategoryKey,
     collapsedGroups,
-    activeMenuKey,
-    setActiveMenuKey,
     isSaving,
     totalSystemModules,
     getRoleModules,
@@ -38,7 +35,6 @@ export const RolePermissionMatrix = memo(function RolePermissionMatrix({
     expandAllGroups,
     collapseAllGroups,
     handleTogglePermission,
-    handleToggleGroup,
     dirtyCount,
     handleSaveChanges,
     handleDiscardChanges,
@@ -66,38 +62,20 @@ export const RolePermissionMatrix = memo(function RolePermissionMatrix({
         categoryGroups={categoryGroups}
         onExpandAll={expandAllGroups}
         onCollapseAll={collapseAllGroups}
+        searchPermission={searchPermission}
+        setSearchPermission={setSearchPermission}
+        totalSystemModules={totalSystemModules}
       />
 
-      {/* Permission Matrix Table */}
-      <div className="w-full overflow-x-auto custom-scrollbar max-h-[calc(100vh-280px)]">
-        <table className="w-full border-collapse text-left text-xs min-w-[800px]">
-          <MatrixTableHeader
-            searchPermission={searchPermission}
-            setSearchPermission={setSearchPermission}
-            totalSystemModules={totalSystemModules}
-            displayedColumns={displayedColumns}
-            activeMenuKey={activeMenuKey}
-            setActiveMenuKey={setActiveMenuKey}
-            canManageRoles={canManageRoles}
-            getRoleModules={getRoleModules}
-            onOpenEditRole={onOpenEditRole}
-            onOpenNewRole={onOpenNewRole}
-            onCloneRole={onCloneRole}
-            onDeleteRole={onDeleteRole}
-            onNavigateToUsers={onNavigateToUsers}
-          />
-
-          <MatrixTableBody
-            displayedColumns={displayedColumns}
-            filteredModulesByGroup={filteredModulesByGroup}
-            collapsedGroups={collapsedGroups}
-            getRoleModules={getRoleModules}
-            onToggleGroupCollapse={toggleGroupCollapse}
-            onToggleGroup={handleToggleGroup}
-            onTogglePermission={handleTogglePermission}
-          />
-        </table>
-      </div>
+      {/* Module permission cards: one card per module, roles as rows */}
+      <ModulePermissionCards
+        displayedColumns={displayedColumns}
+        filteredModulesByGroup={filteredModulesByGroup}
+        collapsedGroups={collapsedGroups}
+        getRoleModules={getRoleModules}
+        onToggleGroupCollapse={toggleGroupCollapse}
+        onTogglePermission={handleTogglePermission}
+      />
 
       {/* Footer Info */}
       <MatrixFooter totalSystemModules={totalSystemModules} totalRoles={roles.length} />

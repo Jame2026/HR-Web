@@ -87,6 +87,14 @@ global-app-shell-architecture.md
 # Commit auto by Pisal ignore
 autopush.sh
 
+# GitHub workflows (qodana_code_quality.yml and friends stay local)
+.github/
+
+# Qodana analysis outputs (local runs of .github/workflows/qodana_code_quality.yml)
+qodana.sarif.all.json
+qodana-report/
+qodana/
+
 # Playwright
 !playwright.config.ts
 .github/workflows/playwright.yml

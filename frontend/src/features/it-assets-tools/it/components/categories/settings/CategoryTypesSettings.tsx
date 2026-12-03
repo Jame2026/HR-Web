@@ -1,4 +1,5 @@
-import { AssetSettingsImport, mapNamedAssetSetting } from "../../shared/AssetSettingsImport";
+import { AssetSettingsImport } from "../../shared/AssetSettingsImport";
+import { mapNamedAssetSetting } from "../../shared/assetImportHelpers";
 import { AssetExportMenu } from "../../assets/AssetExportMenu";
 import { exportAssetRows } from "../../../exportUtils";
 import { useAssetDetail } from "../../../hooks/useAssetDetail";

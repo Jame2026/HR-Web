@@ -1,4 +1,5 @@
-import { AssetSettingsImport, mapNamedAssetSetting } from "../shared/AssetSettingsImport";
+import { AssetSettingsImport } from "../shared/AssetSettingsImport";
+import { mapNamedAssetSetting } from "../shared/assetImportHelpers";
 import { useSearchParams } from "react-router-dom";
 import { useUiText as useAppUiText } from '@/hooks/useUiText';
 import React, { memo, useEffect } from 'react';

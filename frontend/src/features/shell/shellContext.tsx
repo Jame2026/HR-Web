@@ -1,4 +1,4 @@
-import { createContext, useCallback, useEffect, useReducer, useRef, type ReactNode } from 'react';
+import { useCallback, useEffect, useReducer, useRef, type ReactNode } from 'react';
 import { api } from '@/shared/lib/apiClient';
 import type {
   GlobalBootstrapResponse,
@@ -8,15 +8,10 @@ import type {
   NotificationItem,
   ShellState,
 } from './types';
+import { ShellContext, type ShellContextValue } from './shell-context';
 import { loadShellFromIDB, saveShellToIDB } from './shellIDB';
 
 const SYNC_INTERVAL_MS = 15_000;
-
-interface ShellContextValue extends ShellState {
-  refresh: () => Promise<void>;
-}
-
-export const ShellContext = createContext<ShellContextValue | null>(null);
 
 type ShellAction =
   | { type: 'init/start' }
@@ -117,40 +112,48 @@ export function ShellProvider({ children }: ShellProviderProps) {
     }
   }, []);
 
+  // Latest-state ref so the sync callback stays referentially stable while still
+  // persisting the newest shell snapshot (avoids re-subscribing the interval on
+  // every delta and silences the exhaustive-deps warning without re-running the
+  // 15s timer 8× per sync).
+  const stateRef = useRef(state);
+  stateRef.current = state;
+
   const runDeltaSync = useCallback(async () => {
-    if (!state.syncCursor || document.visibilityState !== 'visible') return;
+    const latest = stateRef.current;
+    if (!latest.syncCursor || document.visibilityState !== 'visible') return;
     try {
       const res = await api.get<DeltaSyncResponse | undefined>(
-        `/shell/sync?since=${encodeURIComponent(state.syncCursor)}`,
+        `/shell/sync?since=${encodeURIComponent(latest.syncCursor)}`,
         undefined,
         true
       );
       if (!res) return; // 304 Not Modified — nothing changed.
       dispatch({ type: 'delta/apply', payload: res });
       await saveShellToIDB({
-        profile: state.profile,
-        reference: state.reference,
-        organization: state.organization,
-        holidays: state.holidays,
-        settings: state.settings,
+        profile: latest.profile,
+        reference: latest.reference,
+        organization: latest.organization,
+        holidays: latest.holidays,
+        settings: latest.settings,
         employeeDirectory: mergeById(
-          state.employeeDirectory,
+          latest.employeeDirectory,
           res.changes.employees,
           (e) => e.deletedAt
         ),
         announcements: mergeById(
-          state.announcements,
+          latest.announcements,
           res.changes.announcements,
           (a) => a.deletedAt
         ),
-        notifications: mergeById(state.notifications, res.changes.notifications),
+        notifications: mergeById(latest.notifications, res.changes.notifications),
         unreadNotificationsCount: res.unreadNotificationsCount,
         syncCursor: res.syncCursor,
       });
     } catch {
       // Best-effort background sync; failures are silent.
     }
-  }, [state.syncCursor]);
+  }, []);
 
   useEffect(() => {
     bootstrap();

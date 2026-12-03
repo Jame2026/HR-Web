@@ -3,29 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { toast } from "@/components/Toast";
 import { useUiText } from "@/hooks/useUiText";
 import { confirmAction } from "@/shared/components/ui/confirmation";
-
-type SheetRow = Record<string, unknown>;
-type NamedRecord = { id: string; name: string };
-
-export function readAssetImportText(row: SheetRow, key: string) {
-    const value = row[key];
-    return typeof value === "string" || typeof value === "number" ? String(value).trim() : "";
-}
-
-export function readAssetImportStatus(row: SheetRow): "Active" | "Inactive" {
-    const status = readAssetImportText(row, "Status").toLowerCase();
-    if (status && status !== "active" && status !== "inactive") throw new Error("Status must be Active or Inactive.");
-    return status === "inactive" ? "Inactive" : "Active";
-}
-
-export function mapNamedAssetSetting(row: SheetRow) {
-    return {
-        id: crypto.randomUUID(),
-        name: readAssetImportText(row, "Name"),
-        remark: readAssetImportText(row, "Remark"),
-        status: readAssetImportStatus(row),
-    };
-}
+import type { NamedRecord, SheetRow } from "./assetImportHelpers";
 
 export function AssetSettingsImport<T extends NamedRecord>({ current, columns, mapRow, onSave, disabled }: {
     current: T[];
