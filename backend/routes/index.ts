@@ -17,11 +17,14 @@ import { organizationRoutes } from '../modules/organization/index.js';
 import { missionsRoutes } from '../modules/missions/index.js';
 import { meetingsTrainingRoutes } from '../modules/meetings-training/index.js';
 import { itTicketRoutes, itAssetRoutes, itManagementDataRoutes } from '../modules/it-management/index.js';
+import { shellRoutes } from './shell.js';
 
 const apiRouter = Router();
 
 // Apply general rate limiting across API
 apiRouter.use(generalApiLimiter);
+
+apiRouter.use('/shell', shellRoutes);
 
 // Health check endpoints (/api/v1/health & /api/v1/health/ready)
 apiRouter.use('/health', healthRoutes);

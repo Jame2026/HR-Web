@@ -1,9 +1,11 @@
 import express, { Express } from 'express';
+import compression from 'compression';
 import swaggerUi from 'swagger-ui-express';
 import { openApiDocument } from './docs/openapi.js';
 import { routes } from './routes/index.js';
 import { biometricRoutes } from './modules/attendance/routes/biometric.routes.js';
 import { healthRoutes } from './modules/system/index.js';
+import { syncMutationMiddleware } from './shared/middleware/sync-tracker.js';
 import {
   securityHeaders,
   corsSecurity,
@@ -34,6 +36,13 @@ export function createApp(): Express {
   // 2. HTTP Hardening & CORS
   app.use(securityHeaders);
   app.use(corsSecurity);
+
+  // 2b. Response compression (Gzip/Brotli) — shrinks shell bootstrap & delta payloads
+  app.use(compression());
+
+  // 2c. In-memory mutation cursor: bumps the Layer-4 sync cursor on 2xx mutations
+  // so /shell/sync can return 304 without touching the DB.
+  app.use(syncMutationMiddleware);
 
   // 3. Body Parsing
   app.use(express.json({ limit: '15mb' }));
