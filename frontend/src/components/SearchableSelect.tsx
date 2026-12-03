@@ -159,7 +159,7 @@ export function SearchableSelect({
         disabled={disabled}
         onClick={() => setIsOpen((prev) => !prev)}
         onKeyDown={handleKeyDown}
-        className={`w-full flex items-center justify-between gap-2 px-3 py-1.5 bg-white border rounded text-xs text-left transition-colors cursor-pointer ${getButtonStateClass(disabled, isOpen)} ${buttonClassName ?? ""}`}
+        className={`w-full flex items-center justify-between gap-2 px-3 py-1.5 bg-card border rounded text-xs text-left transition-colors cursor-pointer ${getButtonStateClass(disabled, isOpen)} ${buttonClassName ?? ""}`}
         aria-haspopup="listbox"
         aria-expanded={isOpen}
       >
@@ -177,7 +177,7 @@ export function SearchableSelect({
       </button>
 
       {isOpen && (
-        <div className="absolute left-0 top-full mt-1 w-full min-w-[200px] bg-white border border-border rounded-xl shadow-xl z-50 py-1.5 text-xs animate-in fade-in-50 zoom-in-95 duration-100">
+        <div className="absolute left-0 top-full mt-1 w-full min-w-[200px] bg-card border border-border rounded-xl shadow-xl z-50 py-1.5 text-xs animate-in fade-in-50 zoom-in-95 duration-100">
           <div className="px-2 pb-1.5 border-b border-border">
             <div className="relative">
               <i aria-hidden="true" className="ri-search-line absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground text-xs pointer-events-none" />

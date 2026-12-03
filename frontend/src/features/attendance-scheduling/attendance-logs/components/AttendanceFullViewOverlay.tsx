@@ -1,5 +1,5 @@
 import { memo } from "react";
-import PageLoadingSkeleton from "@/components/PageLoadingSkeleton";
+import { AttendanceLoadingSkeleton } from "./AttendanceLoadingSkeleton";
 import type { AttendanceRecord, Employee, WorkLocation } from "../types";
 import { AttendanceHeader } from "./AttendanceHeader";
 import { PartnerBranchPrivacyShield } from "@/components/PartnerBranchPrivacyShield";
@@ -56,16 +56,12 @@ export const AttendanceFullViewOverlay = memo(function AttendanceFullViewOverlay
   onDeleteRecord,
 }: Props) {
   if (loading && !hasRecords) {
-    return (
-      <div className="attendance-hub min-h-screen bg-[#F8F9FB] dark:bg-slate-900">
-        <PageLoadingSkeleton />
-      </div>
-    );
+    return <AttendanceLoadingSkeleton />;
   }
 
   if (isPartnerBranchBlocked) {
     return (
-      <div className="attendance-hub min-h-screen bg-[#F8F9FB] p-5 sm:p-7 lg:p-8 font-sans">
+      <div className="attendance-hub min-h-screen bg-background p-5 sm:p-7 lg:p-8 font-sans">
         <AttendanceHeader
           activeTab={activeTab}
           dateRangeBounds={dateRangeBounds}

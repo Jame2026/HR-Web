@@ -127,39 +127,39 @@ export function HolidaysView({ onBackToLeave }: HolidaysViewProps) {
 
   if (settingsOpen) return <HolidaySettingsView onBack={() => setSettingsOpen(false)} />;
 
-  return <main className="min-h-screen bg-[#f3f5f9] p-4 text-foreground dark:bg-slate-950 dark:text-slate-100 sm:p-6">
+  return <main className="min-h-screen bg-muted p-4 text-foreground dark:bg-slate-950 dark:text-slate-100 sm:p-6">
     <header className="mb-7 flex items-center justify-between">
-      <h1 className="text-[28px] font-normal text-[#5a6a85]">{$ui("Holidays")}</h1>
+      <h1 className="text-[28px] font-normal text-muted-foreground">{$ui("Holidays")}</h1>
       <div className="relative">
-        <button type="button" onClick={() => setMenuOpen((value) => !value)} className="rounded bg-[#1876b3] px-4 py-2.5 text-sm font-medium text-white shadow-sm">{$ui("Holidays")}<i className="ri-arrow-down-s-line" />
+        <button type="button" onClick={() => setMenuOpen((value) => !value)} className="rounded bg-primary px-4 py-2.5 text-sm font-medium text-white shadow-sm">{$ui("Holidays")}<i className="ri-arrow-down-s-line" />
         </button>
         {menuOpen && (
-          <div className="absolute right-0 z-20 mt-2 w-56 rounded bg-white py-1 text-sm shadow-xl ring-1 ring-black/5 dark:bg-slate-800">
+          <div className="absolute right-0 z-20 mt-2 w-56 rounded bg-card py-1 text-sm shadow-xl ring-1 ring-black/5 dark:bg-slate-800">
             {canManage && (
               <>
                 <button type="button" onClick={() => { setMenuOpen(false); openCreate(); }} className="flex w-full items-center gap-2 px-4 py-3 text-left hover:bg-accent">
-                  <i className="ri-add-circle-line text-[#258bd0]" />{$ui("Create New Holiday")}</button>
+                  <i className="ri-add-circle-line text-primary" />{$ui("Create New Holiday")}</button>
                 <button type="button" onClick={() => void sync()} className="flex w-full items-center gap-2 px-4 py-3 text-left hover:bg-accent">
-                  <i className="ri-cloud-line text-[#258bd0]" />{$ui("Sync Calendar API")}</button>
+                  <i className="ri-cloud-line text-primary" />{$ui("Sync Calendar API")}</button>
               </>
             )}
             <button type="button" onClick={() => { setMenuOpen(false); setSettingsOpen(true); }} className="flex w-full items-center gap-2 px-4 py-3 text-left hover:bg-accent">
-              <i className="ri-settings-3-line text-[#258bd0]" />{$ui("Holiday Settings")}</button>
+              <i className="ri-settings-3-line text-primary" />{$ui("Holiday Settings")}</button>
           </div>
         )}
       </div>
     </header>
 
-    <section className="rounded-md bg-white px-6 py-10 shadow-sm dark:bg-slate-900">
+    <section className="rounded-md bg-card px-6 py-10 shadow-sm dark:bg-slate-900">
       <div className="mb-6 flex flex-wrap items-center gap-4 border-b border-border pb-6">
         <div className="flex overflow-hidden rounded border border-input">
           <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder={$ui("Search...")} className="w-80 max-w-[65vw] px-4 py-2.5 text-sm outline-none dark:bg-slate-800" />
-          <span className="bg-[#3d98dd] px-4 py-2.5 text-white"><i className="ri-search-line" /></span>
+          <span className="bg-info px-4 py-2.5 text-white"><i className="ri-search-line" /></span>
         </div>
         <div className="ml-auto flex items-center gap-2 text-sm">
-          <button type="button" onClick={() => changeYear(year - 1)} className="rounded border px-3 py-2 text-[#258bd0]"><i className="ri-arrow-left-s-line" /></button>
+          <button type="button" onClick={() => changeYear(year - 1)} className="rounded border px-3 py-2 text-primary"><i className="ri-arrow-left-s-line" /></button>
           <strong>{year}</strong>
-          <button type="button" onClick={() => changeYear(year + 1)} className="rounded border px-3 py-2 text-[#258bd0]"><i className="ri-arrow-right-s-line" /></button>
+          <button type="button" onClick={() => changeYear(year + 1)} className="rounded border px-3 py-2 text-primary"><i className="ri-arrow-right-s-line" /></button>
         </div>
       </div>
 
@@ -211,8 +211,8 @@ export function HolidaysView({ onBackToLeave }: HolidaysViewProps) {
                     }}
                     className={`h-6 w-11 rounded-[3px] inline-flex items-center justify-center gap-1 cursor-pointer transition-colors shadow-2xs ${
                       policyMenuOpen
-                        ? "bg-[#2990ea] text-white border border-[#2990ea]"
-                        : "bg-white text-[#2990ea] border border-[#2990ea] hover:bg-sky-50"
+                        ? "bg-primary text-white border border-primary"
+                        : "bg-card text-primary border border-primary hover:bg-sky-50"
                     }`}
                   >
                     <i className="ri-settings-3-fill text-xs" />
@@ -267,8 +267,8 @@ export function HolidaysView({ onBackToLeave }: HolidaysViewProps) {
                             }}
                             className={`h-6 w-11 rounded-[3px] inline-flex items-center justify-center gap-1 cursor-pointer transition-colors shadow-2xs ${
                               activeHolidayMenu === rowKey
-                                ? "bg-[#2990ea] text-white border border-[#2990ea]"
-                                : "bg-white text-[#2990ea] border border-[#2990ea] hover:bg-sky-50"
+                                ? "bg-primary text-white border border-primary"
+                                : "bg-card text-primary border border-primary hover:bg-sky-50"
                             }`}
                           >
                             <i className="ri-settings-3-fill text-xs" />
@@ -292,9 +292,9 @@ export function HolidaysView({ onBackToLeave }: HolidaysViewProps) {
 
     {createOpen && (
       <div className="fixed inset-0 z-30 flex items-center justify-center bg-black/30 p-4">
-        <form onSubmit={(event) => void save(event)} className="w-full max-w-lg rounded bg-white shadow-2xl dark:bg-slate-900">
+        <form onSubmit={(event) => void save(event)} className="w-full max-w-lg rounded bg-card shadow-2xl dark:bg-slate-900">
           <header className="border-b px-6 py-4">
-            <h2 className="text-lg font-semibold text-[#3d98dd]">
+            <h2 className="text-lg font-semibold text-info">
               {editingHoliday ? $ui("EDIT HOLIDAY") : $ui("CREATE NEW HOLIDAY")}
             </h2>
           </header>
@@ -309,7 +309,7 @@ export function HolidaysView({ onBackToLeave }: HolidaysViewProps) {
               <input type="checkbox" checked={form.paid} onChange={(event) => setForm({ ...form, paid: event.target.checked })} />{$ui("Paid holiday")}</label>
           </div>
           <footer className="flex justify-end gap-3 border-t px-6 py-4">
-            <button className="rounded bg-[#3d98dd] px-4 py-2 text-sm text-white">{$ui("Done")}</button>
+            <button className="rounded bg-info px-4 py-2 text-sm text-white">{$ui("Done")}</button>
             <button type="button" onClick={() => { setCreateOpen(false); setEditingHoliday(null); }} className="rounded border px-4 py-2 text-sm">{$ui("Cancel")}</button>
           </footer>
         </form>
@@ -333,7 +333,7 @@ export function HolidaysView({ onBackToLeave }: HolidaysViewProps) {
             bottom: policyCoords.bottom !== undefined ? `${policyCoords.bottom}px` : undefined,
             right: `${policyCoords.right}px`,
           }}
-          className="w-52 bg-white border border-border rounded-sm shadow-xl py-1.5 z-[9999] text-[13px] text-left animate-in fade-in zoom-in-95 duration-100"
+          className="w-52 bg-card border border-border rounded-sm shadow-xl py-1.5 z-[9999] text-[13px] text-left animate-in fade-in zoom-in-95 duration-100"
         >
           <button
             type="button"
@@ -436,7 +436,7 @@ export function HolidaysView({ onBackToLeave }: HolidaysViewProps) {
             bottom: rowMenuCoords.bottom !== undefined ? `${rowMenuCoords.bottom}px` : undefined,
             right: `${rowMenuCoords.right}px`,
           }}
-          className="w-52 bg-white border border-border rounded-sm shadow-xl py-1.5 z-[9999] text-[13px] text-left animate-in fade-in zoom-in-95 duration-100"
+          className="w-52 bg-card border border-border rounded-sm shadow-xl py-1.5 z-[9999] text-[13px] text-left animate-in fade-in zoom-in-95 duration-100"
         >
           <button
             type="button"

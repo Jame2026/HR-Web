@@ -215,7 +215,7 @@ export const DatePickerDMY = memo(function DatePickerDMY({
         maxLength={10}
         className={
           className ||
-          "w-full px-3 py-1.5 bg-white border border-input rounded text-xs text-foreground focus:outline-none focus:border-sky-500 font-mono tracking-wider pr-8"
+          "w-full px-3 py-1.5 bg-card border border-input rounded text-xs text-foreground focus:outline-none focus:border-primary font-mono tracking-wider pr-8"
         }
       />
       

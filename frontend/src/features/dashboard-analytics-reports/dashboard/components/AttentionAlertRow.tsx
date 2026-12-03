@@ -24,13 +24,13 @@ export const AttentionAlertRow = memo(function AttentionAlertRow({
       {showLeave && (
         <Link
           to="/leave"
-          className="bg-white border border-border hover:border-amber-300 rounded-2xl p-4 shadow-2xs hover:shadow-xs transition-all flex items-center gap-3.5"
+          className="bg-card border border-border hover:border-warning/40 rounded-2xl p-4 shadow-2xs hover:shadow-xs transition-all flex items-center gap-3.5"
         >
-          <div className="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
+          <div className="size-10 rounded-xl bg-warning/10 text-warning flex items-center justify-center shrink-0">
             <i className="ri-time-line text-lg" />
           </div>
           <div className="min-w-0">
-            <p className="text-lg font-black text-foreground">{stats.leavePending}</p>
+            <p className="text-lg font-black text-foreground tabular-nums">{stats.leavePending}</p>
             <p className="text-[11px] font-semibold text-muted-foreground truncate">
               {stats.leavePending === 1 ? $ui("leave request awaiting review") : $ui("leave requests awaiting review")}
             </p>
@@ -41,13 +41,13 @@ export const AttentionAlertRow = memo(function AttentionAlertRow({
       {showOnboarding && (
         <Link
           to="/onboarding"
-          className="bg-white border border-border hover:border-violet-300 rounded-2xl p-4 shadow-2xs hover:shadow-xs transition-all flex items-center gap-3.5"
+          className="bg-card border border-border hover:border-primary/40 rounded-2xl p-4 shadow-2xs hover:shadow-xs transition-all flex items-center gap-3.5"
         >
-          <div className="w-10 h-10 rounded-xl bg-violet-50 text-violet-600 flex items-center justify-center shrink-0">
+          <div className="size-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
             <i className="ri-user-add-line text-lg" />
           </div>
           <div className="min-w-0">
-            <p className="text-lg font-black text-foreground">{stats.onboardingPending}</p>
+            <p className="text-lg font-black text-foreground tabular-nums">{stats.onboardingPending}</p>
             <p className="text-[11px] font-semibold text-muted-foreground truncate">
               {stats.onboardingPending === 1 ? $ui("onboarding case in progress") : $ui("onboarding cases in progress")}
             </p>
@@ -58,13 +58,13 @@ export const AttentionAlertRow = memo(function AttentionAlertRow({
       {showNotifications && (
         <Link
           to="/notifications"
-          className="bg-white border border-border hover:border-rose-300 rounded-2xl p-4 shadow-2xs hover:shadow-xs transition-all flex items-center gap-3.5"
+          className="bg-card border border-border hover:border-destructive/40 rounded-2xl p-4 shadow-2xs hover:shadow-xs transition-all flex items-center gap-3.5"
         >
-          <div className="w-10 h-10 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
+          <div className="size-10 rounded-xl bg-destructive/10 text-destructive flex items-center justify-center shrink-0">
             <i className="ri-notification-3-line text-lg" />
           </div>
           <div className="min-w-0">
-            <p className="text-lg font-black text-foreground">{stats.notificationsUnread}</p>
+            <p className="text-lg font-black text-foreground tabular-nums">{stats.notificationsUnread}</p>
             <p className="text-[11px] font-semibold text-muted-foreground truncate">
               {stats.notificationsUnread === 1 ? $ui("unread notification") : $ui("unread notifications")}
             </p>

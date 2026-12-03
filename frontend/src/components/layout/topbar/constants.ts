@@ -215,6 +215,10 @@ export const PATH_MODULE_OVERRIDES: Record<string, string> = {
   "/missions": "missions",
   "/missions/settings": "missions",
   "/working-outside": "working-outside",
+  "/change-statuses": "employees",
+  "/change-status": "employees",
+  "/movements": "employees",
+  "/warnings": "disciplinary",
 };
 
 export function pathToModule(path: string): string {

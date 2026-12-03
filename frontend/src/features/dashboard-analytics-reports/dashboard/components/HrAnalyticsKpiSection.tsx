@@ -20,16 +20,16 @@ export const HrAnalyticsKpiSection = memo(function HrAnalyticsKpiSection({
   if (!showHrInsights) return null;
 
   const kpis = [
-    { label: "Attendance Rate", value: `${hrKpis.attendanceRate}%`, icon: "ri-user-follow-line", color: "text-emerald-600", bg: "bg-emerald-50", link: "/attendance", module: "attendance", note: "Last 7 days" },
+    { label: "Attendance Rate", value: `${hrKpis.attendanceRate}%`, icon: "ri-user-follow-line", color: "text-success", bg: "bg-success/10", link: "/attendance", module: "attendance", note: "Last 7 days" },
     { label: "Avg Hours/Day", value: `${hrKpis.avgHoursWorked}h`, icon: "ri-timer-2-line", color: "text-primary", bg: "bg-primary/10", link: "/attendance", module: "attendance", note: "Per employee" },
-    { label: "Late Arrival Rate", value: `${hrKpis.lateRate}%`, icon: "ri-time-line", color: hrKpis.lateRate > 15 ? "text-rose-600" : "text-amber-600", bg: hrKpis.lateRate > 15 ? "bg-rose-50" : "bg-amber-50", link: "/attendance", module: "attendance", note: "Of check-ins" },
-    { label: "Training Completion", value: `${hrKpis.trainingCompletionRate}%`, icon: "ri-graduation-cap-line", color: "text-violet-600", bg: "bg-violet-50", link: "/training", module: "training", note: "All enrollments" },
-    { label: "Active Trainings", value: hrKpis.inProgressTrainings.toString(), icon: "ri-book-open-line", color: "text-sky-600", bg: "bg-sky-50", link: "/training", module: "training", note: "In progress" },
-    { label: "Open Cases", value: hrKpis.openDisciplinaryCases.toString(), icon: "ri-alert-line", color: hrKpis.openDisciplinaryCases > 3 ? "text-rose-600" : "text-orange-600", bg: hrKpis.openDisciplinaryCases > 3 ? "bg-rose-50" : "bg-orange-50", link: "/disciplinary", module: "disciplinary", note: "Disciplinary" },
+    { label: "Late Arrival Rate", value: `${hrKpis.lateRate}%`, icon: "ri-time-line", color: hrKpis.lateRate > 15 ? "text-destructive" : "text-warning", bg: hrKpis.lateRate > 15 ? "bg-destructive/10" : "bg-warning/10", link: "/attendance", module: "attendance", note: "Of check-ins" },
+    { label: "Training Completion", value: `${hrKpis.trainingCompletionRate}%`, icon: "ri-graduation-cap-line", color: "text-primary", bg: "bg-primary/10", link: "/training", module: "training", note: "All enrollments" },
+    { label: "Active Trainings", value: hrKpis.inProgressTrainings.toString(), icon: "ri-book-open-line", color: "text-info", bg: "bg-info/10", link: "/training", module: "training", note: "In progress" },
+    { label: "Open Cases", value: hrKpis.openDisciplinaryCases.toString(), icon: "ri-alert-line", color: hrKpis.openDisciplinaryCases > 3 ? "text-destructive" : "text-warning", bg: hrKpis.openDisciplinaryCases > 3 ? "bg-destructive/10" : "bg-warning/10", link: "/disciplinary", module: "disciplinary", note: "Disciplinary" },
   ].filter((kpi) => can(kpi.module));
 
   return (
-    <div className="bg-white border border-border rounded-2xl shadow-2xs p-5 sm:p-6 mb-6">
+    <div className="bg-card border border-border rounded-2xl shadow-2xs p-5 sm:p-6 mb-6">
       <div className="flex items-center justify-between mb-4">
         <h2 className="text-sm font-bold text-foreground">{$ui("HR Analytics KPIs")}</h2>
         <span className="text-[11px] text-muted-foreground">{$ui(rangeLabel)}</span>
@@ -66,7 +66,7 @@ export const HrAnalyticsKpiSection = memo(function HrAnalyticsKpiSection({
                 <div className="w-full flex items-end justify-center" style={{ height: "56px" }}>
                   <div
                     className={`w-full rounded-t-lg transition-all ${
-                      d.rate >= 85 ? "bg-emerald-400" : d.rate >= 70 ? "bg-amber-400" : "bg-rose-400"
+                      d.rate >= 85 ? "bg-success" : d.rate >= 70 ? "bg-warning" : "bg-destructive"
                     }`}
                     style={{ height: `${Math.max(8, d.rate * 0.56)}px` }}
                   />
@@ -74,7 +74,7 @@ export const HrAnalyticsKpiSection = memo(function HrAnalyticsKpiSection({
                 <span className="text-[10px] text-muted-foreground">{d.day}</span>
                 <span
                   className={`text-[10px] font-bold ${
-                    d.rate >= 85 ? "text-emerald-600" : d.rate >= 70 ? "text-amber-600" : "text-rose-500"
+                    d.rate >= 85 ? "text-success" : d.rate >= 70 ? "text-warning" : "text-destructive"
                   }`}
                 >
                   {d.rate > 0 ? $ui("{{value0}}%", { value0: (d.rate) }) : "—"}

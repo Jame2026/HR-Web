@@ -11,6 +11,7 @@ import { HrAnalyticsKpiSection } from "./components/HrAnalyticsKpiSection";
 import { AnalyticsChartsSection } from "./components/AnalyticsChartsSection";
 import { AdminActionsSection } from "./components/AdminActionsSection";
 import { MobileFabQuickActions } from "./components/MobileFabQuickActions";
+import { DashboardLoadingSkeleton } from "./components/DashboardLoadingSkeleton";
 import { PartnerBranchPrivacyShield } from "@/components/PartnerBranchPrivacyShield";
 import { useCompanyDashboard } from "./hooks/useCompanyDashboard";
 
@@ -50,11 +51,7 @@ export default function CompanyDashboard() {
   } = useCompanyDashboard();
 
   if (loading) {
-    return (
-      <div className="flex items-center justify-center min-h-screen">
-        <div className="w-10 h-10 border-2 border-primary border-t-transparent rounded-full animate-spin" />
-      </div>
-    );
+    return <DashboardLoadingSkeleton />;
   }
 
   if (isPartnerBranchBlocked) {
@@ -78,7 +75,7 @@ export default function CompanyDashboard() {
 
   return (
     <div
-      className="min-h-screen bg-[#F8FAFC]"
+      className="min-h-screen bg-background"
       onTouchStart={handleTouchStart}
       onTouchMove={handleTouchMove}
       onTouchEnd={handleTouchEnd}

@@ -132,7 +132,7 @@ export function ToastContainer() {
           <div
             key={t.id}
             data-motion="toast"
-            className="pointer-events-auto w-full bg-white/95 backdrop-blur-md border border-border rounded-2xl shadow-[0_12px_32px_rgba(0,0,0,0.15)] py-3 px-3.5 flex items-start gap-2.5"
+            className="pointer-events-auto w-full bg-card/95 backdrop-blur-md border border-border rounded-2xl shadow-lg py-3 px-3.5 flex items-start gap-2.5"
           >
             {/* Status Icon */}
             <div className="w-6 h-6 rounded-full bg-muted flex items-center justify-center shrink-0 mt-0.5">

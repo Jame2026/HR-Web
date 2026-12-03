@@ -1,5 +1,6 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
+import { StatusBadge } from "@/shared/components/ui/StatusBadge";
 import type { AttendanceRecord } from "../types";
 import { formatDMY } from "../exports";
 import type { Holiday } from "@/features/leave-holidays";
@@ -95,42 +96,42 @@ export const AttendanceTableRow = memo(function AttendanceTableRow({
     window.dispatchEvent(new PopStateEvent("popstate"));
   };
 
-  const badges: { label: string; bg: string; text: string }[] = [];
+  const badges: { label: string; status: string }[] = [];
   if (isHoliday) {
-    badges.push({ label: "Holiday", bg: "bg-blue-600", text: "text-white" });
+    badges.push({ label: "Holiday", status: "IN_PROGRESS" });
   } else if (
     ((r.status === "holiday") || isSunday || isOffScheduled) &&
     !hasClockIn && !hasClockOut && totalShiftHours === 0
   ) {
     // Calendar rows for rest days carry status "holiday"; only a real holiday is labelled Holiday.
     // A scheduled Sunday still needs punches, so it falls through to the rules below.
-    badges.push({ label: "Day Off", bg: "bg-purple-600 dark:bg-purple-700", text: "text-white" });
+    badges.push({ label: "Day Off", status: "INACTIVE" });
   } else if (isSaturday && !hasClockIn && !hasClockOut && totalShiftHours === 0) {
-    badges.push({ label: "Day Off", bg: "bg-muted-foreground dark:bg-slate-600", text: "text-white" });
+    badges.push({ label: "Day Off", status: "INACTIVE" });
   } else if (!hasClockIn && !hasClockOut) {
     if (r.date > todayYMD) {
-      badges.push({ label: "Scheduled", bg: "bg-muted", text: "text-slate-100 dark:text-slate-100" });
+      badges.push({ label: "Scheduled", status: "DRAFT" });
     } else {
       // A scheduled working day with neither punch means both were missed.
-      badges.push({ label: "No Clock in / No Clock Out", bg: "bg-rose-500", text: "text-white" });
+      badges.push({ label: "No Clock in / No Clock Out", status: "ABSENT" });
     }
   } else if (!hasClockIn) {
-    badges.push({ label: "No Clock in", bg: "bg-rose-500", text: "text-white" });
+    badges.push({ label: "No Clock in", status: "ABSENT" });
   } else if (!hasClockOut && r.date < todayYMD) {
-    badges.push({ label: "No Clock Out", bg: "bg-rose-500", text: "text-white" });
+    badges.push({ label: "No Clock Out", status: "ABSENT" });
   } else if (!hasClockOut && r.date === todayYMD) {
-    badges.push({ label: "Working Now", bg: "bg-sky-600", text: "text-white" });
+    badges.push({ label: "Working Now", status: "IN_PROGRESS" });
   } else if (r.status === "absent") {
-    badges.push({ label: "Absent", bg: "bg-rose-600", text: "text-white" });
+    badges.push({ label: "Absent", status: "ABSENT" });
   } else {
     if (isLate) {
-      badges.push({ label: `Late ${lateMinutesToDisplay ? `${lateMinutesToDisplay}m` : ""}`, bg: "bg-orange-500", text: "text-white" });
+      badges.push({ label: `Late ${lateMinutesToDisplay ? `${lateMinutesToDisplay}m` : ""}`, status: "LATE" });
     }
     if (isEarlyLeave) {
       const earlyMins = (clockOutMin != null && scheduledEndMin != null && scheduledEndMin > clockOutMin)
         ? scheduledEndMin - clockOutMin
         : (r.early_leave_minutes || 0);
-      badges.push({ label: earlyMins > 0 ? `Early ${earlyMins}m` : "Early Check Out", bg: "bg-orange-500", text: "text-white" });
+      badges.push({ label: earlyMins > 0 ? `Early ${earlyMins}m` : "Early Check Out", status: "LATE" });
     }
     // A clean, complete attendance record needs no extra status badge.
   }
@@ -237,15 +238,15 @@ export const AttendanceTableRow = memo(function AttendanceTableRow({
         <div className="flex items-center gap-1 flex-wrap">
           {r.date <= todayYMD && badges.length > 0 ? (
             badges.map((b, idx) => (
-              <span
+              <StatusBadge
                 key={idx}
-                className={`px-2 py-0.5 rounded-[4px] border border-black/10 dark:border-white/15 text-[11px] font-bold inline-block shadow-2xs ${b.bg} ${b.text}`}
-              >
-                {$ui(b.label)}
-              </span>
+                status={b.status}
+                label={$ui(b.label)}
+                size="sm"
+              />
             ))
           ) : (
-            <span className="text-gray-300 dark:text-foreground font-mono text-xs select-none">—</span>
+            <span className="text-muted-foreground/50 font-mono text-xs select-none">—</span>
           )}
         </div>
       </td>

@@ -107,7 +107,7 @@ export function TimeSegmentInput({
         onBlur={handleHourBlur}
         maxLength={2}
         placeholder="08"
-        className="w-12 h-9 text-center bg-white border border-border rounded-md text-xs font-normal text-foreground focus:outline-none focus:border-sky-500 shadow-2xs"
+        className="w-12 h-9 text-center bg-card border border-border rounded-md text-xs font-normal text-foreground focus:outline-none focus:border-primary shadow-2xs"
       />
       <span className="text-muted-foreground font-bold text-xs">:</span>
       <input
@@ -119,14 +119,14 @@ export function TimeSegmentInput({
         onBlur={handleMinuteBlur}
         maxLength={2}
         placeholder="00"
-        className="w-12 h-9 text-center bg-white border border-border rounded-md text-xs font-normal text-foreground focus:outline-none focus:border-sky-500 shadow-2xs"
+        className="w-12 h-9 text-center bg-card border border-border rounded-md text-xs font-normal text-foreground focus:outline-none focus:border-primary shadow-2xs"
       />
       <select
         aria-label={$ui("AM or PM")}
         disabled={disabled}
         value={period}
         onChange={handlePeriodChange}
-        className="h-9 px-2 text-center bg-white border border-border rounded-md text-xs font-normal text-foreground focus:outline-none focus:border-sky-500 shadow-2xs cursor-pointer ml-1"
+        className="h-9 px-2 text-center bg-card border border-border rounded-md text-xs font-normal text-foreground focus:outline-none focus:border-primary shadow-2xs cursor-pointer ml-1"
       >
         <option value="AM">AM</option>
         <option value="PM">PM</option>

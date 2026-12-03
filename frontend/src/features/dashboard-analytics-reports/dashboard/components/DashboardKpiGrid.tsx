@@ -28,7 +28,7 @@ export const DashboardKpiGrid = memo(function DashboardKpiGrid({
         <Link
           key={s.label}
           to={s.link}
-          className="bg-white border border-border rounded-xl p-3 sm:p-3.5 shadow-2xs hover:border-input transition-all group block"
+          className="bg-card border border-border rounded-xl p-3 sm:p-3.5 shadow-2xs hover:border-input transition-all group block"
         >
           <div className="flex items-center justify-between">
             <span className="text-[10px] sm:text-[10.5px] font-bold text-muted-foreground uppercase tracking-wider truncate pr-1">

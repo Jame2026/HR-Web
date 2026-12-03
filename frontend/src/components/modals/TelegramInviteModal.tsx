@@ -61,7 +61,7 @@ export function TelegramInviteModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs animate-in fade-in duration-200">
-      <div className="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-border overflow-hidden flex flex-col">
+      <div className="bg-card rounded-2xl max-w-md w-full shadow-2xl border border-border overflow-hidden flex flex-col">
         {/* Compact Header with Recipient & Status */}
         <div className="px-5 py-3.5 border-b border-border flex items-center justify-between bg-gradient-to-r from-sky-500/10 via-primary/5 to-indigo-50/20 dark:from-sky-950/40 dark:via-slate-900 dark:to-indigo-950/20 shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
@@ -119,7 +119,7 @@ export function TelegramInviteModal({
               </p>
 
               {/* Password Setup Link Card */}
-              <div className="p-2 bg-white border border-sky-200 dark:border-sky-900/60 rounded-lg flex items-center justify-between gap-2 min-w-0 shadow-2xs">
+              <div className="p-2 bg-card border border-info/30 rounded-lg flex items-center justify-between gap-2 min-w-0 shadow-2xs">
                 <div className="flex items-center gap-1.5 text-[11px] text-foreground font-mono truncate min-w-0">
                   <i className="ri-link text-sky-600 dark:text-sky-400 text-xs shrink-0" />
                   <span className="truncate">{inviteLink}</span>
@@ -198,7 +198,7 @@ export function TelegramInviteModal({
           <button
             type="button"
             onClick={onClose}
-            className="px-3 py-1 bg-white border border-border hover:bg-accent text-foreground rounded-lg text-xs font-medium transition-colors cursor-pointer shadow-2xs"
+            className="px-3 py-1 bg-card border border-border hover:bg-accent text-foreground rounded-lg text-xs font-medium transition-colors cursor-pointer shadow-2xs"
           >{$ui("Done")}</button>
         </div>
       </div>

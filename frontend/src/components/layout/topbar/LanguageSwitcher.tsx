@@ -30,7 +30,7 @@ export default function LanguageSwitcher({ showLabel = false }: { showLabel?: bo
       <DropdownMenuTrigger asChild>
         <Button type="button" variant="ghost" size={showLabel ? "default" : "icon"} aria-label={$ui(label)} title={$ui(label)} aria-busy={pending} disabled={pending}
           className={showLabel
-            ? "h-12 shrink-0 gap-3 rounded-full border border-slate-200 bg-white/90 px-5 text-sm font-medium text-slate-700 shadow-sm backdrop-blur hover:bg-white hover:text-slate-900"
+            ? "h-12 shrink-0 gap-3 rounded-full border border-border bg-card/90 px-5 text-sm font-medium text-foreground shadow-sm backdrop-blur hover:bg-card"
             : "size-10 shrink-0 rounded-full text-muted-foreground hover:text-foreground"}>
           <FluentIcon name="language" className={showLabel ? "size-5" : "size-6"} />
           {showLabel && <span>{currentName}</span>}

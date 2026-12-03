@@ -1,4 +1,5 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
+import { StatusBadge } from "@/shared/components/ui/StatusBadge";
 import { memo, type ReactNode } from "react";
 import type { LeaveRequest } from "../../types";
 import {
@@ -45,28 +46,20 @@ export const LeaveDetailTypeInfo = memo(function LeaveDetailTypeInfo({
 
   const statusPill = (() => {
     if (r.status === "approved") {
-      return (
-        <span className="px-2.5 py-0.5 bg-emerald-600 text-white text-[10px] font-extrabold uppercase rounded-[4px] tracking-wider shadow-2xs">{$ui("Approved")}</span>
-      );
+      return <StatusBadge status="APPROVED" label={$ui("Approved")} size="sm" />;
     }
     if (r.status === "rejected") {
-      return (
-        <span className="px-2.5 py-0.5 bg-rose-600 text-white text-[10px] font-extrabold uppercase rounded-[4px] tracking-wider shadow-2xs">{$ui("Rejected")}</span>
-      );
+      return <StatusBadge status="REJECTED" label={$ui("Rejected")} size="sm" />;
     }
     if (r.status === "cancelled") {
-      return (
-        <span className="px-2.5 py-0.5 bg-muted-foreground text-white text-[10px] font-extrabold uppercase rounded-[4px] tracking-wider shadow-2xs">{$ui("Cancelled")}</span>
-      );
+      return <StatusBadge status="CANCELLED" label={$ui("Cancelled")} size="sm" />;
     }
-    return (
-      <span className="px-2.5 py-0.5 bg-sky-500 text-white text-[10px] font-extrabold uppercase rounded-[4px] tracking-wider shadow-2xs">{$ui("Pending")}</span>
-    );
+    return <StatusBadge status="PENDING" label={$ui("Pending")} size="sm" />;
   })();
 
   return (
-    <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-6">
-      <h2 className="border-b border-slate-200 pb-3 text-xs font-bold uppercase tracking-wide text-[#4a91b8] dark:border-slate-800 dark:text-sky-400">
+    <section className="rounded-2xl border border-border bg-card p-4 shadow-sm sm:p-6">
+      <h2 className="border-b border-border pb-3 text-xs font-bold uppercase tracking-wide text-info">
         {$ui("Leave Type Info")}
       </h2>
 

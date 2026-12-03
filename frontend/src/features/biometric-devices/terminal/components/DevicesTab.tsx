@@ -178,14 +178,14 @@ export function DevicesTab({
           <button
             type="button"
             onClick={() => setTopActionMenuOpen((prev) => !prev)}
-            className="inline-flex items-center gap-1.5 px-4 py-1.5 bg-[#1976D2] hover:bg-[#1565C0] text-white text-xs font-medium rounded shadow-xs cursor-pointer transition-colors select-none"
+            className="inline-flex items-center gap-1.5 px-4 py-1.5 bg-primary hover:bg-primary/90 text-white text-xs font-medium rounded shadow-xs cursor-pointer transition-colors select-none"
           >
             <span>{$ui("Devices")}</span>
             <i className="ri-arrow-down-s-line text-sm" />
           </button>
 
           {topActionMenuOpen && (
-            <div className="absolute right-0 mt-1.5 w-48 bg-white border border-border rounded-lg shadow-lg py-1 z-50 animate-in fade-in zoom-in-95 duration-100">
+            <div className="absolute right-0 mt-1.5 w-48 bg-card border border-border rounded-lg shadow-lg py-1 z-50 animate-in fade-in zoom-in-95 duration-100">
               <button
                 type="button"
                 onClick={() => {
@@ -194,7 +194,7 @@ export function DevicesTab({
                 }}
                 className="w-full text-left px-3.5 py-2 text-xs text-foreground hover:bg-accent flex items-center gap-2 cursor-pointer"
               >
-                <i className="ri-add-line text-sm text-[#1976D2]" />
+                <i className="ri-add-line text-sm text-primary" />
                 <span>{$ui("Add New Device")}</span>
               </button>
               <button
@@ -245,11 +245,11 @@ export function DevicesTab({
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
             placeholder={$ui("Search...")}
-            className="flex-1 px-3 py-1.5 text-xs text-foreground bg-white border border-input rounded-l focus:outline-none focus:border-[#2196F3] dark:focus:border-[#2196F3] shadow-2xs placeholder:text-muted-foreground"
+            className="flex-1 px-3 py-1.5 text-xs text-foreground bg-card border border-input rounded-l focus:outline-none focus:border-primary dark:focus:border-primary shadow-2xs placeholder:text-muted-foreground"
           />
           <button
             type="submit"
-            className="px-3 py-1.5 bg-[#2196F3] hover:bg-[#1E88E5] text-white rounded-r flex items-center justify-center cursor-pointer transition-colors shadow-2xs"
+            className="px-3 py-1.5 bg-primary hover:bg-primary/90 text-white rounded-r flex items-center justify-center cursor-pointer transition-colors shadow-2xs"
             title={$ui("Search")}
           >
             <i className="ri-search-line text-sm font-semibold" />
@@ -267,7 +267,7 @@ export function DevicesTab({
                   setSelectedBranchId(e.target.value);
                   setCurrentPage(1);
                 }}
-                className="appearance-none text-[11px] font-normal text-[#2196F3] dark:text-sky-400 bg-white border border-[#2196F3]/50 dark:border-sky-500/60 rounded-full pl-3 pr-6 py-1 focus:outline-none cursor-pointer shadow-2xs hover:border-[#2196F3] max-w-[120px] truncate"
+                className="appearance-none text-[11px] font-normal text-primary dark:text-sky-400 bg-card border border-primary/50 dark:border-sky-500/60 rounded-full pl-3 pr-6 py-1 focus:outline-none cursor-pointer shadow-2xs hover:border-primary max-w-[120px] truncate"
               >
                 <option value="all">{$ui("All BUs")}</option>
                 {branches.map((b) => (
@@ -276,7 +276,7 @@ export function DevicesTab({
                   </option>
                 ))}
               </select>
-              <i className="ri-arrow-down-s-line text-xs text-[#2196F3] dark:text-sky-400 absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <i className="ri-arrow-down-s-line text-xs text-primary dark:text-sky-400 absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none" />
             </div>
           )}
 
@@ -288,13 +288,13 @@ export function DevicesTab({
                 setConnectionType(e.target.value as any);
                 setCurrentPage(1);
               }}
-              className="appearance-none text-[11px] font-normal text-[#2196F3] dark:text-sky-400 bg-white border border-[#2196F3]/50 dark:border-sky-500/60 rounded-full pl-3 pr-6 py-1 focus:outline-none cursor-pointer shadow-2xs hover:border-[#2196F3]"
+              className="appearance-none text-[11px] font-normal text-primary dark:text-sky-400 bg-card border border-primary/50 dark:border-sky-500/60 rounded-full pl-3 pr-6 py-1 focus:outline-none cursor-pointer shadow-2xs hover:border-primary"
             >
               <option value="all">{$ui("Connection Type")}</option>
               <option value="tcp">TCP/IP</option>
               <option value="cloud">{$ui("Cloud ADMS")}</option>
             </select>
-            <i className="ri-arrow-down-s-line text-xs text-[#2196F3] dark:text-sky-400 absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <i className="ri-arrow-down-s-line text-xs text-primary dark:text-sky-400 absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none" />
           </div>
 
           {/* Device Type */}
@@ -305,13 +305,13 @@ export function DevicesTab({
                 setDeviceType(e.target.value as any);
                 setCurrentPage(1);
               }}
-              className="appearance-none text-[11px] font-normal text-[#2196F3] dark:text-sky-400 bg-white border border-[#2196F3]/50 dark:border-sky-500/60 rounded-full pl-3 pr-6 py-1 focus:outline-none cursor-pointer shadow-2xs hover:border-[#2196F3]"
+              className="appearance-none text-[11px] font-normal text-primary dark:text-sky-400 bg-card border border-primary/50 dark:border-sky-500/60 rounded-full pl-3 pr-6 py-1 focus:outline-none cursor-pointer shadow-2xs hover:border-primary"
             >
               <option value="all">{$ui("Device Type")}</option>
               <option value="standalone">{$ui("Standalone Terminal")}</option>
               <option value="access">{$ui("Access Control")}</option>
             </select>
-            <i className="ri-arrow-down-s-line text-xs text-[#2196F3] dark:text-sky-400 absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <i className="ri-arrow-down-s-line text-xs text-primary dark:text-sky-400 absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none" />
           </div>
 
           {/* Status */}
@@ -322,23 +322,23 @@ export function DevicesTab({
                 setStatusFilter(e.target.value as any);
                 setCurrentPage(1);
               }}
-              className="appearance-none text-[11px] font-normal text-[#2196F3] dark:text-sky-400 bg-white border border-[#2196F3]/50 dark:border-sky-500/60 rounded-full pl-3 pr-6 py-1 focus:outline-none cursor-pointer shadow-2xs hover:border-[#2196F3]"
+              className="appearance-none text-[11px] font-normal text-primary dark:text-sky-400 bg-card border border-primary/50 dark:border-sky-500/60 rounded-full pl-3 pr-6 py-1 focus:outline-none cursor-pointer shadow-2xs hover:border-primary"
             >
               <option value="all">{$ui("Status")}</option>
               <option value="active">{$ui("Active")}</option>
               <option value="inactive">{$ui("Inactive")}</option>
             </select>
-            <i className="ri-arrow-down-s-line text-xs text-[#2196F3] dark:text-sky-400 absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <i className="ri-arrow-down-s-line text-xs text-primary dark:text-sky-400 absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none" />
           </div>
         </div>
       </div>
 
       {/* 3. Devices Data Table */}
-      <div className="bg-white rounded border border-border shadow-2xs overflow-hidden" ref={rowActionRef}>
+      <div className="bg-card rounded border border-border shadow-2xs overflow-hidden" ref={rowActionRef}>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs border-collapse">
             <thead>
-              <tr className="border-b border-border text-muted-foreground font-semibold bg-white">
+              <tr className="border-b border-border text-muted-foreground font-semibold bg-card">
                 {/* BU */}
                 <th
                   onClick={() => handleSort("bu")}
@@ -435,8 +435,8 @@ export function DevicesTab({
                             {device.device_name}
                           </p>
                           <div className="flex items-center gap-1.5 flex-wrap">
-                            <span className="inline-block px-1.5 py-0.2 text-[10px] text-muted-foreground bg-white border border-border rounded select-none">{$ui("Standalone Terminal")}</span>
-                            <span className="inline-block px-1.5 py-0.2 text-[10px] text-muted-foreground bg-white border border-border rounded font-mono select-none">
+                            <span className="inline-block px-1.5 py-0.2 text-[10px] text-muted-foreground bg-card border border-border rounded select-none">{$ui("Standalone Terminal")}</span>
+                            <span className="inline-block px-1.5 py-0.2 text-[10px] text-muted-foreground bg-card border border-border rounded font-mono select-none">
                               {connectionBadge}
                             </span>
                           </div>
@@ -462,7 +462,7 @@ export function DevicesTab({
                       <td className="py-3.5 px-4 whitespace-nowrap">
                         <span
                           className={`inline-block px-3 py-0.5 text-[11px] font-semibold text-white rounded select-none ${
-                            isActive ? "bg-[#20c997]" : "bg-gray-400"
+                            isActive ? "bg-success" : "bg-gray-400"
                           }`}
                         >
                           {isActive ? $ui("Active") : $ui("Inactive")}
@@ -476,7 +476,7 @@ export function DevicesTab({
                           onClick={() =>
                             setOpenRowActionId(isRowMenuOpen ? null : device.id)
                           }
-                          className="inline-flex items-center gap-1 px-2 py-0.5 border border-sky-300 dark:border-sky-700 text-[#1976D2] dark:text-sky-400 bg-white hover:bg-sky-50 dark:hover:bg-slate-800 rounded text-xs cursor-pointer shadow-2xs select-none transition-colors"
+                          className="inline-flex items-center gap-1 px-2 py-0.5 border border-sky-300 dark:border-sky-700 text-primary dark:text-sky-400 bg-card hover:bg-sky-50 dark:hover:bg-slate-800 rounded text-xs cursor-pointer shadow-2xs select-none transition-colors"
                           title={$ui("Actions")}
                         >
                           <i className="ri-settings-3-line text-xs" />
@@ -485,7 +485,7 @@ export function DevicesTab({
 
                         {/* Action Menu */}
                         {isRowMenuOpen && (
-                          <div className="absolute right-4 top-10 w-44 bg-white border border-border rounded-lg shadow-xl py-1 z-50 text-left animate-in fade-in zoom-in-95 duration-100">
+                          <div className="absolute right-4 top-10 w-44 bg-card border border-border rounded-lg shadow-xl py-1 z-50 text-left animate-in fade-in zoom-in-95 duration-100">
                             <button
                               type="button"
                               onClick={() => {
@@ -494,7 +494,7 @@ export function DevicesTab({
                               }}
                               className="w-full px-3 py-1.5 text-xs text-foreground hover:bg-accent flex items-center gap-2 cursor-pointer"
                             >
-                              <i className="ri-edit-line text-sm text-[#1976D2]" />
+                              <i className="ri-edit-line text-sm text-primary" />
                               <span>{$ui("Edit Device")}</span>
                             </button>
 
@@ -550,7 +550,7 @@ export function DevicesTab({
 
         {/* 4. Table Pagination Footer */}
         {filteredDevices.length > 0 && (
-          <div className="px-4 py-3 border-t border-border flex items-center justify-between text-xs text-muted-foreground bg-white">
+          <div className="px-4 py-3 border-t border-border flex items-center justify-between text-xs text-muted-foreground bg-card">
             <div>{$ui("Showing")}{$ui(Math.min(filteredDevices.length, (currentPage - 1) * pageSize + 1))}{" "}{$ui("to")}{" "}
               {$ui(Math.min(filteredDevices.length, currentPage * pageSize))}{" "}{$ui("of")}{" "}{filteredDevices.length}{" "}{$ui("entries")}</div>
 
@@ -571,7 +571,7 @@ export function DevicesTab({
                     onClick={() => setCurrentPage(pageNum)}
                     className={`w-7 h-7 rounded text-xs font-semibold cursor-pointer ${
                       currentPage === pageNum
-                        ? "bg-[#1976D2] text-white"
+                        ? "bg-primary text-white"
                         : "border border-border text-foreground hover:bg-accent"
                     }`}
                   >
@@ -593,10 +593,10 @@ export function DevicesTab({
 
       {/* 5. Collapsible Command Queue Viewer */}
       {showCommandsQueue && (
-        <div className="bg-white rounded border border-border p-4 shadow-2xs space-y-2">
+        <div className="bg-card rounded border border-border p-4 shadow-2xs space-y-2">
           <div className="flex items-center justify-between border-b border-border pb-2">
             <h4 className="text-xs font-bold text-foreground flex items-center gap-1.5">
-              <i className="ri-terminal-box-line text-[#1976D2]" />{$ui("ZKTeco Hardware Command Queue")}</h4>
+              <i className="ri-terminal-box-line text-primary" />{$ui("ZKTeco Hardware Command Queue")}</h4>
             <button
               type="button"
               onClick={() => setShowCommandsQueue(false)}

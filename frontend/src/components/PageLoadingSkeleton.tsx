@@ -22,7 +22,7 @@ export default function PageLoadingSkeleton() {
 
         <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {[0, 1, 2, 3].map((item) => (
-            <div key={item} className="space-y-4 rounded-xl border border-border bg-white p-5 shadow-sm">
+            <div key={item} className="space-y-4 rounded-xl border border-border bg-card p-5 shadow-sm">
               <SkeletonBlock className="h-4 w-24" />
               <SkeletonBlock className="h-8 w-16" />
               <SkeletonBlock className="h-3 w-full" />
@@ -30,7 +30,7 @@ export default function PageLoadingSkeleton() {
           ))}
         </section>
 
-        <section className="overflow-hidden rounded-xl border border-border bg-white shadow-sm">
+        <section className="overflow-hidden rounded-xl border border-border bg-card shadow-sm">
           <div className="flex items-center justify-between border-b border-border p-5">
             <SkeletonBlock className="h-5 w-36" />
             <SkeletonBlock className="h-8 w-24" />

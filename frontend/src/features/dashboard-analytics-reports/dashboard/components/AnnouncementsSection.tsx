@@ -16,11 +16,11 @@ export const AnnouncementsSection = memo(function AnnouncementsSection({
   if (!canAnnouncements) return null;
 
   const catColors: Record<string, string> = {
-    event: "text-violet-600 bg-violet-50",
-    policy: "text-amber-600 bg-amber-50",
-    news: "text-emerald-600 bg-emerald-50",
-    benefits: "text-sky-600 bg-sky-50",
-    compliance: "text-rose-600 bg-rose-50",
+    event: "text-primary bg-primary/10",
+    policy: "text-warning bg-warning/10",
+    news: "text-success bg-success/10",
+    benefits: "text-info bg-info/10",
+    compliance: "text-destructive bg-destructive/10",
     hr: "text-primary bg-primary/10",
     general: "text-foreground bg-muted",
   };
@@ -36,7 +36,7 @@ export const AnnouncementsSection = memo(function AnnouncementsSection({
   };
 
   return (
-    <div className="bg-white border border-border rounded-2xl shadow-2xs p-5 sm:p-6 mb-6">
+    <div className="bg-card border border-border rounded-2xl shadow-2xs p-5 sm:p-6 mb-6">
       <div className="flex items-center justify-between mb-4">
         <h2 className="text-sm font-bold text-foreground">{$ui("Latest Announcements")}</h2>
         <Link to="/announcements" className="text-[11px] text-primary font-bold hover:underline">{$ui("View All")}</Link>

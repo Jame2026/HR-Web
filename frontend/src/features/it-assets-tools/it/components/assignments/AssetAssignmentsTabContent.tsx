@@ -4,6 +4,7 @@ import { useAssetDetail } from "../../hooks/useAssetDetail";
 import { AssetSearchClear } from '@/features/it-assets-tools/it/components/shared/AssetSearchClear';
 import { AssetSelect } from '@/features/it-assets-tools/it/components/shared/AssetSelect';
 import { confirmAction } from '@/shared/components/ui/confirmation';
+import { StatusBadge } from '@/shared/components/ui/StatusBadge';
 import { useUiText } from '@/hooks/useUiText';
 import { useStorageImages } from '@/hooks/useStorageImage';
 import { useMemo, useRef, useState } from 'react';
@@ -727,11 +728,11 @@ export function AssetAssignmentsTabContent({
                                             <span className="rounded border border-border bg-muted px-2 py-0.5 text-[11px]">
                                                 {$ui(record.sourceId ? 'Record' : 'Current')}
                                             </span>
-                                            <span
-                                                className={`whitespace-nowrap rounded px-2 py-0.5 text-[11px] ${record.status === 'Assigned' ? 'bg-primary/10 text-primary' : 'bg-emerald-50 text-emerald-700'}`}
-                                            >
-                                                {$ui(record.status)}
-                                            </span>
+                                            <StatusBadge
+                                                status={record.status === 'Assigned' ? 'ASSIGNED' : 'COMPLETED'}
+                                                label={$ui(record.status)}
+                                                size="sm"
+                                            />
                                         </div>
                                     </td>
                                     <td className="px-3 py-3 text-right">

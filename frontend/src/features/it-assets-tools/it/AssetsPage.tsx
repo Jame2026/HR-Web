@@ -1,10 +1,10 @@
 import { usePermissions } from "@/features/auth";
-import PageLoadingSkeleton from "@/components/PageLoadingSkeleton";
+import { AssetsLoadingSkeleton } from "./components/AssetsLoadingSkeleton";
 import EmployeeAssetsPage from "./EmployeeAssetsPage";
 import ITManagement from "./page";
 
 export default function AssetsPage() {
     const { isEmployee, loading } = usePermissions();
-    if (loading) return <PageLoadingSkeleton />;
+    if (loading) return <AssetsLoadingSkeleton />;
     return isEmployee ? <EmployeeAssetsPage /> : <ITManagement />;
 }

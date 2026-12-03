@@ -14,7 +14,7 @@ export const AdminActionsSection = memo(function AdminActionsSection({
   const allowedActions = ADMIN_ACTIONS.filter((item) => can(item.module));
 
   return (
-    <div className="bg-white border border-border rounded-2xl shadow-2xs p-5 sm:p-6">
+    <div className="bg-card border border-border rounded-2xl shadow-2xs p-5 sm:p-6">
       <div className="flex items-center justify-between mb-5">
         <div>
           <h2 className="text-sm font-bold text-foreground">{$ui("Administrative Actions")}</h2>

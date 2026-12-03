@@ -32,7 +32,7 @@ export const GeofenceAlertCard = memo(function GeofenceAlertCard({ alertState, o
 
   return (
     <div className={`fixed right-3 left-3 sm:left-auto z-[70] sm:w-full sm:max-w-sm animate-in fade-in duration-200 pointer-events-auto ${isCheckin ? "top-3 sm:top-4 slide-in-from-top-3" : "bottom-24 lg:bottom-5 slide-in-from-bottom-3"}`}>
-      <div className="bg-white border border-border rounded-xl shadow-lg p-3 flex items-start gap-2 text-foreground backdrop-blur-md">
+      <div className="bg-card border border-border rounded-xl shadow-lg p-3 flex items-start gap-2 text-foreground backdrop-blur-md">
         <i className={`${getIcon()} text-base shrink-0 mt-0.5`} />
 
         <div className="flex-1 min-w-0 pr-1">

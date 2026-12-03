@@ -21,7 +21,7 @@ function getDigitClass(error: boolean, digit: string): string {
   if (digit) {
     return "border-primary bg-muted text-primary dark:text-sky-400 font-bold";
   }
-  return "border-input bg-white text-foreground focus:border-primary focus:ring-1 focus:ring-primary";
+  return "border-input bg-card text-foreground focus:border-primary focus:ring-1 focus:ring-primary";
 }
 
 export const PrivacyPinModal = memo(function PrivacyPinModal({
@@ -168,7 +168,7 @@ export const PrivacyPinModal = memo(function PrivacyPinModal({
         }}
         aria-labelledby="privacy-pin-title"
         aria-describedby="privacy-pin-description"
-        className={`fixed inset-0 m-auto bg-white rounded-lg border border-border shadow-xl w-full max-w-[360px] overflow-hidden ${
+        className={`fixed inset-0 m-auto bg-card rounded-lg border border-border shadow-xl w-full max-w-[360px] overflow-hidden ${
           shake ? "animate-shake" : ""
         }`}
       >
@@ -269,7 +269,7 @@ export const PrivacyPinModal = memo(function PrivacyPinModal({
           <button
             type="button"
             onClick={onClose}
-            className="px-3 py-1.5 rounded border border-input text-xs font-medium text-foreground bg-white hover:bg-accent transition-colors cursor-pointer"
+            className="px-3 py-1.5 rounded border border-input text-xs font-medium text-foreground bg-card hover:bg-accent transition-colors cursor-pointer"
           >{$ui("Cancel")}</button>
           <button
             type="button"
