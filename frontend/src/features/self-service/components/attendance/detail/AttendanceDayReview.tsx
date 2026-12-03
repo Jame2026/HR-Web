@@ -61,7 +61,7 @@ export function AttendanceDayReview({ date, record, office, mapLoading = false, 
           )}
           <div className="min-w-0">
             <p className="text-xs font-medium tracking-wide text-primary">{$ui("Review your day")}</p>
-            <h2 className="truncate text-xl font-semibold tracking-tight text-foreground sm:text-2xl">{formatDisplayDate(date)}</h2>
+            <h2 className="truncate text-lg font-semibold tracking-tight text-foreground sm:text-2xl">{formatDisplayDate(date)}</h2>
           </div>
         </div>
         <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white shadow-sm dark:bg-slate-100 dark:text-slate-900">

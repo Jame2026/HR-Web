@@ -63,8 +63,8 @@ export default function TopBar() {
         <div className="flex min-h-20 items-center gap-3 px-4 py-4 sm:gap-5 md:px-6 lg:px-8">
           {/* Mobile brand (desktop shows the sidebar logo instead) */}
           <Link to="/" className="flex min-w-0 items-center gap-2 md:hidden" aria-label={$ui("HRSystem")}>
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border/70 bg-white p-1">
-              <img src="/logo-mark.png" alt="" className="h-full w-full object-contain" />
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border/70 bg-white p-1">
+              <img src="/logo-icon.png" alt="" className="h-full w-full rounded-full object-contain" />
             </span>
             <span className="truncate text-sm font-bold tracking-tight text-foreground">{$ui("HRSystem")}</span>
           </Link>
@@ -73,7 +73,7 @@ export default function TopBar() {
           <div className="flex-1 min-w-0" />
 
           {/* Search, notification, and profile controls grouped together on the right */}
-          <div className="topbar-controls ml-auto flex shrink-0 items-center gap-1 sm:gap-5">
+          <div className="topbar-controls ml-auto flex shrink-0 items-center gap-2 sm:gap-4">
             <ThemeToggle />
             <GlobalSearch
               searchQuery={searchQuery}

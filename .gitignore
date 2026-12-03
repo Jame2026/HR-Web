@@ -77,6 +77,7 @@ Desktop.ini
 *.sln
 *.sw?
 .claude/
+global-app-shell-architecture.md
 .agents/
 .freebuff/
 .qoder/

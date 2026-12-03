@@ -151,7 +151,7 @@ export const LeaveFilterBar = memo(function LeaveFilterBar({
   ];
 
   return (
-    <section aria-label={$ui("Leave Requests")} className="rounded-xl border border-border bg-card shadow-sm">
+    <section aria-label={$ui("Leave Requests")} className="hidden md:block rounded-xl border border-border bg-card shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-4 sm:px-5">
         <h2 className="text-sm font-semibold text-foreground">{$ui("Leave Requests")}</h2>
         <div className="flex items-center gap-3">

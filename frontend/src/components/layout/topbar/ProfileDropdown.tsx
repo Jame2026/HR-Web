@@ -55,7 +55,7 @@ const ProfileDropdown = memo(function ProfileDropdown({
         id="topbar-profile-btn"
         type="button"
         onClick={() => onOpenChange(!open)}
-        className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border/50 bg-accent hover:bg-accent active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background transition-[background-color,transform] duration-200 cursor-pointer text-foreground"
+        className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border/80 bg-card hover:bg-muted active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background transition-[background-color,transform] duration-200 cursor-pointer text-foreground"
         aria-label={$ui("{{value0}}: {{value1}}", { value0: (t("profile.myProfile")), value1: (displayName) })}
         aria-expanded={open}
       >

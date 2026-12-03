@@ -12,6 +12,9 @@ interface ThemeContextValue {
 
 const ThemeContext = createContext<ThemeContextValue | undefined>(undefined);
 const STORAGE_KEY = "hrsystem-theme";
+// Keep the OS status bar / browser chrome on the same color as the top bar
+// (--card in each theme) so the safe area doesn't read as a separate stripe.
+const THEME_COLOR: Record<ThemeMode, string> = { light: "#ffffff", dark: "#1a1c24" };
 
 function getInitialTheme(): ThemeMode {
   if (typeof window === "undefined") return "light";
@@ -28,6 +31,9 @@ export function ThemeProvider({ children }: Readonly<{ children: React.ReactNode
     root.classList.toggle("dark", theme === "dark");
     root.dataset.theme = theme;
     window.localStorage.setItem(STORAGE_KEY, theme);
+    document
+      .querySelector<HTMLMetaElement>('meta[name="theme-color"]')
+      ?.setAttribute("content", THEME_COLOR[theme]);
   }, [theme]);
 
   const value = useMemo<ThemeContextValue>(() => ({

@@ -67,13 +67,19 @@ export const MobileAttendanceHeader = memo(function MobileAttendanceHeader({
   return (
     <section
       aria-label={tx("Attendance")}
-      className="relative -mx-4 -mt-4 overflow-hidden rounded-b-[28px] bg-[#0B2358] px-5 pb-9 pt-6 shadow-[0_12px_28px_-12px_rgba(11,35,88,0.55)]"
+      className="relative -mx-4 -mt-4 overflow-hidden rounded-b-[28px] bg-primary px-5 pb-9 pt-8 shadow-[0_12px_28px_-12px_rgba(11,35,88,0.55)]"
     >
       <img
         src="/presence-banner-bg.png"
         alt=""
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 h-full w-full object-cover object-left"
+      />
+      {/* Tint the banner artwork into the primary brand-blue family so the
+          header, banner, and Check In button read as one palette. */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-gradient-to-br from-primary/85 via-primary/70 to-[hsl(226,64%,26%)]/80"
       />
       <div className="relative">
         <div className="flex items-center gap-3 rounded-2xl border border-slate-100 bg-card p-3.5 text-foreground shadow-[0_8px_24px_-14px_rgba(15,23,42,0.25)] dark:border-border">
@@ -104,7 +110,7 @@ export const MobileAttendanceHeader = memo(function MobileAttendanceHeader({
                     else onClockIn();
                   }
             }
-            className="relative inline-flex h-11 min-w-[6.25rem] shrink-0 items-center justify-center gap-1.5 rounded-lg bg-primary px-3.5 text-xs font-semibold text-primary-foreground shadow-2xs transition-colors hover:bg-[#1E3066] active:scale-[0.98] active:bg-[#172554] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:bg-primary"
+            className="relative inline-flex h-11 min-w-[6.25rem] shrink-0 items-center justify-center gap-1.5 rounded-lg bg-primary px-3.5 text-xs font-semibold text-primary-foreground shadow-2xs transition-colors hover:bg-[hsl(226,70%,44%)] active:scale-[0.98] active:bg-[hsl(226,70%,36%)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:bg-primary"
           >
             {/* The label keeps its space while busy (invisible) so the button width
                 and the status text beside it never shift mid-tap. */}
