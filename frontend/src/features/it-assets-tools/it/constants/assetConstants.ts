@@ -76,6 +76,8 @@ export const INITIAL_ASSET_FORM: AssetFormState = {
     price_currency: "USD",
     site: "",
     serial_number: "",
+    imei: "",
+    phone_number: "",
     branch_id: "",
     employee_id: "",
     status: "inventory",

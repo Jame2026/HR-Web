@@ -1996,6 +1996,8 @@ model it_asset_approval_settings {
 }
 
 model it_assets {
+  imei           String?    @db.VarChar(32)
+  phone_number   String?    @db.VarChar(40)
   brand          String?
   branch_model   String?
   specs          String?

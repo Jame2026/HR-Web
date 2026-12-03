@@ -23,6 +23,8 @@ export const itAssetSchema = z
         price_currency: z.string().max(10).nullable().optional(),
         site: z.string().max(255).nullable().optional(),
         serial_number: z.string().max(255).nullable().optional(),
+        imei: z.string().trim().max(32).nullable().optional(),
+        phone_number: z.string().trim().max(40).nullable().optional(),
         branch_id: z.uuid().nullable().optional(),
         employee_id: z.uuid().nullable().optional(),
         status: z.enum(['inventory', 'active', 'maintenance', 'retired']).optional(),

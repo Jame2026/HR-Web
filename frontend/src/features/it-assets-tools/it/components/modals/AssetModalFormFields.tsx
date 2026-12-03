@@ -170,6 +170,8 @@ export function AssetModalFormFields({
                         </AssetSelect>,
                     )}
                     {inventory && text('asset-model', 'Asset Model', 'branch_model', 255, true)}
+                    {inventory && text('asset-imei', 'IMEI', 'imei', 32)}
+                    {inventory && text('asset-phone', 'Phone Number', 'phone_number', 40)}
                     {policy.serial &&
                         text(
                             'asset-serial-number',

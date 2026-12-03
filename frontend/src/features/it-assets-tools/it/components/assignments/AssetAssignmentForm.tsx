@@ -60,7 +60,7 @@ export function AssetAssignmentForm({
     const [remarkInput, setRemarkInput] = useState('');
     const [remarkEdited, setRemarkEdited] = useState(false);
     const [picker, setPicker] = useState(false);
-    const inventory = useAssetPickerInventory(picker && !returning, scopedAssets);
+    const inventory = useAssetPickerInventory(!returning && (picker || initialAssetIds.length > 0), scopedAssets);
     const assets = returning ? scopedAssets : inventory.assets;
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState('');
@@ -101,7 +101,9 @@ export function AssetAssignmentForm({
         setEmployeeId(id);
         setCheckedIds([]);
         setError('');
-        setSelectedIds(returning ? assets.filter((asset) => asset.employee_id === id).map((asset) => asset.id) : []);
+        setSelectedIds((current) => returning
+            ? assets.filter((asset) => asset.employee_id === id).map((asset) => asset.id)
+            : current.filter((assetId) => available.some((asset) => asset.id === assetId)));
         setRemarkEdited(false);
         setRemarkInput('');
     };

@@ -1,389 +1,142 @@
-import { useMemo, useRef, useState, type ReactNode } from 'react';
-import { toast } from '@/components/Toast';
-import { useBranchScope } from '@/context/BranchContext';
-import { useAssetBuScope } from '../shared/assetBuScope';
-import { printAssetReport } from './printAssetReport';
-import { exportAssetReportXlsx } from './exportAssetReportXlsx';
-import { buildReportDocument } from './assetReportDocument';
-
-/** App logo shown on the exported and printed report. */
-const REPORT_LOGO = '/logo-mark.png';
-import { AssetBusinessUnitSelect } from '../shared/AssetBusinessUnitSelect';
-import { useSearchParams } from 'react-router-dom';
+import { useMemo, useState } from 'react';
 import { useUiText } from '@/hooks/useUiText';
-import { DatePickerDMY } from '@/components/common/DatePickerDMY';
+import { toast } from '@/components/Toast';
 import { AssetSelect } from '../shared/AssetSelect';
-import { formatAssetDate } from '../../assetDates';
-import { buildAssignmentRecords } from '../assignments/assignmentRecords';
-import type { AssetWorkflowRequest } from '../assignments/workflowTypes';
+import { Skeleton } from '@/shared/components/ui/skeleton';
+import { buildAssignmentRecords, personName } from '../assignments/assignmentRecords';
 import type { AssetHistoryEvent, Employee, ITAsset } from '../../types';
-import {
-    buildAssetReport,
-    formatMoney,
-    reportFilterOptions,
-    WARRANTY_WINDOW_DAYS,
-    type AssetReportFilters,
-    type ReportBreakdownRow,
-} from './assetReport';
+import type { AssetWorkflowRequest } from '../assignments/workflowTypes';
+import { formatMoney } from './assetReport';
+import { CORE_CATEGORIES, coreCategory, coreCsv, coreModel, coreStatus, filterCoreAssets } from './assetCore';
+import { printAssetReport } from './printAssetReport';
 import '../../asset-ui.css';
+import './assetCore.css';
 
 interface Props {
     assets: ITAsset[];
     history: AssetHistoryEvent[];
     employees: Employee[];
-    requests: AssetWorkflowRequest[];
-    requestsLoading: boolean;
-    showRequests: boolean;
-    /** Configured category names (Settings), so empty categories can be filtered too. */
+    requests?: AssetWorkflowRequest[];
+    requestsLoading?: boolean;
+    showRequests?: boolean;
     categoryNames?: string[];
+    canManage?: boolean;
+    loading?: boolean;
+    onAdd?: () => void;
+    onEdit?: (asset: ITAsset) => void;
+    onDelete?: (asset: ITAsset) => void;
+    onAssign?: (asset: ITAsset) => void;
 }
 
-const SERIES = [
-    { key: 'available', label: 'Available', color: 'var(--report-available)' },
-    { key: 'assigned', label: 'Assigned', color: 'var(--report-assigned)' },
-    { key: 'repair', label: 'Under Repair', color: 'var(--report-repair)' },
-] as const;
-
-function todayInCambodia() {
-    return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Phnom_Penh' }).format(new Date());
-}
-
-/** Icon colours per summary card; chart colours match (Available blue, Assigned orange, Under Repair green). */
-const CARD_ICON_TONES: Record<string, string> = {
-    'Total Stock': 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400',
-    Available: 'bg-blue-500/10 text-blue-600 dark:text-blue-400',
-    Assigned: 'bg-orange-500/10 text-orange-600 dark:text-orange-400',
-    Returned: 'bg-violet-500/10 text-violet-600 dark:text-violet-400',
-    'Under Repair': 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
-    'Total Asset Value': 'bg-green-500/10 text-green-600 dark:text-green-400',
-    'Warranty Expiring': 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
-    'Overdue Returns': 'bg-red-500/10 text-red-600 dark:text-red-400',
-    'Pending Requests': 'bg-sky-500/10 text-sky-600 dark:text-sky-400',
-};
-
-export function AssetReportTabContent({ assets, history, employees, requests, requestsLoading, showRequests, categoryNames = [] }: Props) {
-    const $ui = useUiText();
-    const actionPending = useRef(false);
-    const [exporting, setExporting] = useState(false);
+export function AssetReportTabContent({ assets, employees, history, canManage = false, loading = false,
+    onAdd, onEdit, onDelete, onAssign }: Props) {
+    const t = useUiText();
+    const [category, setCategory] = useState('');
+    const [status, setStatus] = useState('');
+    const [search, setSearch] = useState('');
     const [printing, setPrinting] = useState(false);
-    const { visibleBranches, targetBranch } = useBranchScope();
-    const buScope = useAssetBuScope();
-    const businessUnit = buScope?.allBranches ? $ui('All Business Units (BU)')
-        : visibleBranches.find((branch) => branch.id === targetBranch)?.name || $ui('Business Unit (BU)');
-    const [params, setParams] = useSearchParams();
-    const today = todayInCambodia();
-    // Filters live in the URL so refresh and shared links keep them.
-    const filters: AssetReportFilters = {
-        from: params.get('from') ?? `${today.slice(0, 4)}-01-01`,
-        to: params.get('to') ?? today,
-        location: params.get('location') ?? '',
-        category: params.get('category') ?? '',
-        // The Department filter was removed from this page; old links with ?department= are ignored.
-        department: '',
+    const visible = useMemo(() => filterCoreAssets(assets, category, status, search), [assets, category, status, search]);
+    const holder = (asset: ITAsset) => personName(employees.find(e => e.id === asset.employee_id) || asset.employees) || t('Unassigned');
+    const assigned = assets.filter(a => coreStatus(a) === 'In Use').length;
+    const available = assets.filter(a => coreStatus(a) === 'In Storage').length;
+    const repair = assets.filter(a => a.status === 'maintenance').length;
+    const retired = assets.filter(a => a.status === 'retired').length;
+    const totals = assets.reduce<Record<string, number>>((values, a) => {
+        const currency = a.price_currency || 'USD';
+        values[currency] = (values[currency] || 0) + Number(a.price || 0);
+        return values;
+    }, {});
+    const amount = (value: number, currency: string) => {
+        try { return new Intl.NumberFormat('en-US', { style: 'currency', currency }).format(value); }
+        catch { return formatMoney({ [currency]: value }); }
     };
-    const setFilter = (key: keyof AssetReportFilters, value: string) =>
-        setParams(
-            (current) => {
-                const next = new URLSearchParams(current);
-                if (value) next.set(key, value);
-                else next.delete(key);
-                return next;
-            },
-            { replace: true },
-        );
-    const resetFilters = () =>
-        setParams(
-            (current) => {
-                const next = new URLSearchParams(current);
-                for (const key of ['from', 'to', 'location', 'category', 'department']) next.delete(key);
-                return next;
-            },
-            { replace: true },
-        );
-
-    const records = useMemo(() => buildAssignmentRecords(assets, history, employees), [assets, history, employees]);
-    const options = useMemo(() => reportFilterOptions(assets, categoryNames), [assets, categoryNames]);
-    const report = useMemo(
-        () => buildAssetReport(assets, records, requests, filters, today),
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-        [assets, records, requests, filters.from, filters.to, filters.location, filters.category, filters.department, today],
-    );
-    const { summary } = report;
-    const filtered = !!(filters.location || filters.category || params.get('from') || params.get('to'));
-
-    const cards: Array<{ label: string; value: ReactNode; icon: string; caption?: string }> = [
-        { label: 'Total Stock', value: summary.stock, icon: 'ri-stack-line', caption: 'Excludes retired' },
-        { label: 'Available', value: summary.available, icon: 'ri-archive-line' },
-        { label: 'Assigned', value: summary.assigned, icon: 'ri-user-line' },
-        { label: 'Returned', value: summary.returned, icon: 'ri-arrow-go-back-line', caption: 'In selected period' },
-        { label: 'Under Repair', value: summary.repair, icon: 'ri-tools-line' },
-        {
-            label: 'Total Asset Value',
-            value: <span className="text-lg">{formatMoney(summary.value)}</span>,
-            icon: 'ri-money-dollar-circle-line',
-            caption: `${$ui('Assigned')}: ${formatMoney(summary.assignedValue)}`,
-        },
-        { label: 'Warranty Expiring', value: summary.warrantyExpiring, icon: 'ri-shield-check-line', caption: `Next ${WARRANTY_WINDOW_DAYS} days` },
-        { label: 'Overdue Returns', value: summary.overdue, icon: 'ri-alarm-warning-line', caption: 'Past return due date' },
-        ...(showRequests
-            ? [{
-                  label: 'Pending Requests',
-                  value: requestsLoading ? '—' : summary.pendingRequests,
-                  icon: 'ri-file-list-3-line',
-                  caption: 'Awaiting approval',
-              }]
-            : []),
-    ];
-
-    const reportDocument = () => buildReportDocument({
-        t: $ui, report, records, requests, filters, organization: businessUnit,
-        branches: visibleBranches, showRequests, requestsLoading,
-    });
-
-    const runReportAction = async (action: 'excel' | 'print') => {
-        if (actionPending.current) return;
-        actionPending.current = true;
-        const setBusy = action === 'excel' ? setExporting : setPrinting;
-        setBusy(true);
+    const money = (a: ITAsset) => amount(Number(a.price || 0), a.price_currency || 'USD');
+    const totalValue = Object.entries(totals).map(([currency, value]) => amount(value, currency)).join(' · ') || amount(0, 'USD');
+    const reset = () => { setCategory(''); setStatus(''); setSearch(''); };
+    const download = () => {
+        const blob = new Blob([coreCsv(visible, holder)], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `asset_register_${new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Phnom_Penh' }).format(new Date())}.csv`;
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+    };
+    const receipt = async (asset: ITAsset) => {
+        if (printing) return;
+        setPrinting(true);
+        const assignment = buildAssignmentRecords(assets, history, employees).find(record =>
+            record.kind === 'Assigned' && record.currentAsset?.id === asset.id);
         try {
-            const logoUrl = new URL(REPORT_LOGO, window.location.origin).href;
-            if (action === 'excel') await exportAssetReportXlsx(reportDocument(), `asset_report_${today}.xlsx`, logoUrl);
-            else await printAssetReport(reportDocument(), logoUrl);
-        } catch (error) {
-            console.error('Asset report output failed:', error);
-            toast($ui('Error'), $ui('Could not export or print the report.'), 'error');
-        } finally {
-            actionPending.current = false;
-            setBusy(false);
-        }
+            await printAssetReport({
+                title: t('Asset Handover Receipt'), organization: asset.branches?.name || 'AssetCore', period: assignment?.date || '—',
+                labels: { filters: t('Details'), summary: t('Asset Handover Receipt'), period: t('Handover Date'), generated: t('Generated'), noRecords: t('No records found') },
+                generatedAt: new Date().toLocaleString('en-GB', { timeZone: 'Asia/Phnom_Penh' }),
+                filters: [], cards: [], overview: [],
+                details: [{ sheet: 'Handover Receipt', title: t('Asset Handover Receipt'), columns: [t('Field'), t('Details')], rows: [
+                    [t('Asset Tag'), asset.asset_tag || '—'], [t('Category'), asset.category || '—'],
+                    [t('Brand & Model'), coreModel(asset)],
+                    [t('Specifications'), asset.specs || '—'], [t('Serial Number'), asset.serial_number || '—'],
+                    ['IMEI', asset.imei || '—'], [t('Phone Number'), asset.phone_number || '—'],
+                    [t('Assigned To'), holder(asset)], [t('Department'), employees.find(e => e.id === asset.employee_id)?.department || asset.employees?.department || '—'],
+                    [t('Business Unit (BU)'), asset.branches?.name || '—'], [t('Condition'), asset.condition || '—'],
+                    [t('Handover Date'), assignment?.date || '—'],
+                    [t('Accessories / Remarks'), assignment?.remark || asset.description || '—'],
+                    [t('Issued by / Signature'), '____________________________'],
+                    [t('Received by / Signature'), '____________________________'],
+                ] }],
+            }, '/logo-mark.png');
+        } catch {
+            toast(t('Error'), t('Could not export or print the report.'), 'error');
+        } finally { setPrinting(false); }
     };
-
-    const control = 'inline-flex h-9 items-center gap-1.5 rounded-lg border border-input bg-card px-3 text-xs font-medium text-foreground hover:bg-muted disabled:opacity-50';
-    const label = 'mb-1 block text-[11px] font-medium text-muted-foreground';
-
-    return (
-        <div className="asset-report asset-page-enter min-w-0 w-full space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-                <h2 className="asset-directory-heading">{$ui('Asset Report')}</h2>
-                <div className="asset-report-no-print flex flex-wrap gap-2">
-                    <button type="button" onClick={() => void runReportAction('excel')}
-                        disabled={exporting || printing || (showRequests && requestsLoading)}
-                        aria-busy={exporting} className={`${control} !h-10 !gap-2 !px-4 focus-visible:ring-2 focus-visible:ring-ring/30 disabled:cursor-not-allowed`}>
-                        <i className={exporting ? 'ri-loader-4-line animate-spin' : 'ri-file-excel-2-line text-emerald-600'} aria-hidden="true" />
-                        {$ui('Export Excel')}
-                    </button>
-                    <button type="button" onClick={() => void runReportAction('print')}
-                        disabled={exporting || printing || (showRequests && requestsLoading)}
-                        aria-busy={printing} className={`${control} !h-10 !gap-2 !px-4 focus-visible:ring-2 focus-visible:ring-ring/30 disabled:cursor-not-allowed`}>
-                        <i className={printing ? 'ri-loader-4-line animate-spin' : 'ri-printer-line text-blue-600'} aria-hidden="true" />
-                        {$ui('Print / PDF')}
-                    </button>
-                </div>
+    const extras = [...new Set(assets.map(a => a.category).filter(Boolean))].filter(name => !CORE_CATEGORIES.some(c => c.key && coreCategory({ category: name } as ITAsset) === c.key));
+    return <section className="asset-core" aria-label="AssetCore">
+        <header className="core-header">
+            <div className="core-brand"><span className="core-logo"><i className="ri-tools-line" aria-hidden="true" /></span><div><h1>AssetCore</h1><p>{t('Company IT & Equipment Register')}</p></div></div>
+            <div className="core-actions">
+                <button className="core-button" type="button" onClick={reset}><i className="ri-restart-line" aria-hidden="true" />{t('Reset Demo')}</button>
+                <button className="core-button" type="button" disabled={loading} onClick={download}><i className="ri-download-2-line" aria-hidden="true" />{t('Export CSV')}</button>
+                {canManage && <button className="core-button core-primary" type="button" disabled={loading} onClick={onAdd}><i className="ri-add-line" aria-hidden="true" />{t('Add Asset')}</button>}
             </div>
-
-            <p className="asset-report-print-context hidden text-xs text-muted-foreground">
-                {$ui('Business Unit (BU)')}: {businessUnit} · {$ui('Location')}: {filters.location || $ui('All Locations')} · {$ui('Category')}: {filters.category || $ui('All Categories')}
-            </p>
-
-            {/* Filters: one row above the content. */}
-            <section className="asset-directory asset-report-no-print" aria-label={$ui('Report filters')}>
-                <div className="flex flex-wrap items-end gap-3 p-4 [&>div:not(:last-child)]:min-w-[140px] [&>div:not(:last-child)]:flex-1">
-                    <AssetBusinessUnitSelect className="w-full" labelClassName={label} />
-                    <div>
-                        <label htmlFor="report-from" className={label}>{$ui('From')}</label>
-                        <DatePickerDMY id="report-from" value={filters.from} max={filters.to || undefined} onChange={(value) => setFilter('from', value)} />
-                    </div>
-                    <div>
-                        <label htmlFor="report-to" className={label}>{$ui('To')}</label>
-                        <DatePickerDMY id="report-to" value={filters.to} min={filters.from || undefined} onChange={(value) => setFilter('to', value)} />
-                    </div>
-                    {([
-                        ['location', 'Location', options.locations, 'All Locations'],
-                        ['category', 'Category', options.categories, 'All Categories'],
-                    ] as const).map(([key, text, values, all]) => (
-                        <div key={key}>
-                            <label htmlFor={`report-${key}`} className={label}>{$ui(text)}</label>
-                            <AssetSelect
-                                id={`report-${key}`}
-                                value={filters[key]}
-                                onChange={(event) => setFilter(key, event.target.value)}
-                                className="w-full rounded-lg border border-input bg-white px-3 py-2 text-sm"
-                            >
-                                <option value="">{$ui(all)}</option>
-                                {values.map((value) => (
-                                    <option key={value} value={value}>{value}</option>
-                                ))}
-                            </AssetSelect>
-                        </div>
-                    ))}
-                    <div className="ml-auto flex shrink-0 justify-end">
-                        <button type="button" onClick={resetFilters} disabled={!filtered}
-                            className="inline-flex h-10 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-input bg-card px-4 text-sm font-medium text-foreground outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring/30 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-card">
-                            <i className="ri-refresh-line" aria-hidden="true" />
-                            {$ui('Reset')}
-                        </button>
-                    </div>
-                </div>
-            </section>
-            <p className="text-xs text-muted-foreground">
-                {$ui('Period')}: {formatAssetDate(filters.from)} – {formatAssetDate(filters.to)} ·{' '}
-                {$ui('Stock, value and condition are as of today; Returned counts the selected period.')}
-            </p>
-
-            <dl className="asset-overview asset-report-summary">
-                {cards.map((card) => (
-                    <div key={card.label} className="asset-overview-item">
-                        <dt>
-                            <span>{$ui(card.label)}</span>
-                            <span
-                                aria-hidden="true"
-                                className={`inline-grid size-8 shrink-0 place-items-center rounded-lg text-base ${CARD_ICON_TONES[card.label] ?? 'bg-muted text-muted-foreground'}`}
-                            >
-                                <i className={card.icon} />
-                            </span>
-                        </dt>
-                        <dd>
-                            {typeof card.value === 'number' ? card.value.toLocaleString() : card.value}
-                            {card.caption && <span className="asset-overview-caption">{$ui(card.caption)}</span>}
-                        </dd>
-                    </div>
-                ))}
-            </dl>
-
-            <div className="grid gap-4 xl:grid-cols-2">
-                <ReportPanel title="By Category">
-                    <StackedBars rows={report.byCategory} />
-                    <BreakdownTable rows={report.byCategory} nameLabel="Category" />
-                </ReportPanel>
-                <ReportPanel title="By Location">
-                    <StackedBars rows={report.byLocation} />
-                    <BreakdownTable rows={report.byLocation} nameLabel="Location" />
-                </ReportPanel>
+        </header>
+        <div className="core-summary" aria-busy={loading}>
+            {[
+                { title: 'TOTAL ASSETS', value: assets.length, unit: 'items', caption: `${t('Total Value')}: ${totalValue}`, icon: 'ri-stack-line', tone: 'purple' },
+                { title: 'ASSIGNED / IN USE', value: assigned, unit: `${assets.length ? Math.round(assigned / assets.length * 100) : 0}%`, caption: t('Active with staff'), icon: 'ri-user-follow-line', tone: 'green' },
+                { title: 'AVAILABLE / STORAGE', value: available, unit: 'ready', caption: t('Unassigned in IT stock'), icon: 'ri-archive-line', tone: 'blue' },
+                { title: 'REPAIR / RETIRED', value: repair + retired, unit: 'attention', caption: t('{{repair}} in repair, {{retired}} retired', { repair, retired }), icon: 'ri-tools-line', tone: 'amber' },
+            ].map(card => <div key={card.title} className={`core-card core-${card.tone}`}>
+                <div><h2>{t(card.title)}</h2>{loading ? <Skeleton className="my-3 h-9 w-24" /> : <p className="core-number">{card.value}<span>{t(card.unit)}</span></p>}<p className="core-caption">{card.caption}</p></div>
+                <span className="core-card-icon"><i className={card.icon} aria-hidden="true" /></span>
+            </div>)}
+        </div>
+        <div className="core-filter-panel">
+            <div className="core-categories" aria-label={t('Category')}>
+                {CORE_CATEGORIES.map(c => <button key={c.label} type="button" aria-pressed={category === c.key} onClick={() => setCategory(c.key)}>{c.key && <i className={c.icon} aria-hidden="true" />}{t(c.label)}</button>)}
+                {extras.map(name => <button key={name} type="button" aria-pressed={category === name.toLowerCase()} onClick={() => setCategory(name.toLowerCase())}>{name}</button>)}
             </div>
-
-            <ReportPanel title="By Condition">
-                <ConditionBars rows={report.byCondition} total={summary.stock} />
-            </ReportPanel>
-        </div>
-    );
-}
-
-function ReportPanel({ title, count, children }: { title: string; count?: number; children: ReactNode }) {
-    const $ui = useUiText();
-    return (
-        <section className="asset-directory" aria-label={$ui(title)}>
-            <h3 className="asset-directory-title flex items-center gap-2">
-                {$ui(title)}
-                {count !== undefined && (
-                    <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">{count}</span>
-                )}
-            </h3>
-            <div className="space-y-4 p-4 sm:p-5">{children}</div>
-        </section>
-    );
-}
-
-/** Horizontal stacked bars: Available / Assigned / Under Repair per row, with legend and per-segment tooltip. */
-function StackedBars({ rows }: { rows: ReportBreakdownRow[] }) {
-    const $ui = useUiText();
-    const [hover, setHover] = useState<{ row: string; series: string; value: number; x: number; y: number } | null>(null);
-    const top = rows.slice(0, 8);
-    const max = Math.max(1, ...top.map((row) => row.total));
-    if (!top.length) return <p className="text-sm text-muted-foreground">{$ui('No records found')}</p>;
-    return (
-        <div className="relative">
-            <ul className="mb-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground" aria-label={$ui('Legend')}>
-                {SERIES.map((series) => (
-                    <li key={series.key} className="inline-flex items-center gap-1.5">
-                        <span className="size-2.5 rounded-sm" style={{ background: series.color }} aria-hidden="true" />
-                        {$ui(series.label)}
-                    </li>
-                ))}
-            </ul>
-            <div className="space-y-2.5" role="img" aria-label={$ui('Asset status by group; values are listed in the table below.')}>
-                {top.map((row) => (
-                    <div key={row.name} className="grid grid-cols-[minmax(0,7rem)_minmax(0,1fr)_2.5rem] items-center gap-3 text-xs">
-                        <span className="truncate text-foreground" title={row.name}>{row.name}</span>
-                        <div className="flex h-3.5 gap-[2px]" style={{ width: `${(row.total / max) * 100}%` }}>
-                            {SERIES.filter((series) => row[series.key] > 0).map((series, index, visible) => (
-                                <div
-                                    key={series.key}
-                                    className={`h-full ${index === visible.length - 1 ? 'rounded-r' : ''}`}
-                                    style={{ flexGrow: row[series.key], background: series.color, minWidth: 3 }}
-                                    onMouseMove={(event) => {
-                                        const box = event.currentTarget.closest('.relative')!.getBoundingClientRect();
-                                        setHover({ row: row.name, series: series.label, value: row[series.key], x: event.clientX - box.left, y: event.clientY - box.top });
-                                    }}
-                                    onMouseLeave={() => setHover(null)}
-                                />
-                            ))}
-                        </div>
-                        <span className="text-right tabular-nums text-muted-foreground">{row.total}</span>
-                    </div>
-                ))}
+            <div className="core-filter-row"><div className="core-search"><i className="ri-search-line" aria-hidden="true" /><input aria-label={t('Search assets')} placeholder={t('Search by Asset Tag (IT-LAP-001), Brand/Model, Serial/IMEI/Phone #')} value={search} onChange={e => setSearch(e.target.value)} /></div>
+                <AssetSelect aria-label={t('Status')} value={status} onChange={e => setStatus(e.target.value)} className="core-status-select"><option value="">{t('Status: All')}</option>{['In Storage', 'In Use', 'In Repair', 'Retired'].map(s => <option key={s} value={s}>{t(s)}</option>)}</AssetSelect>
             </div>
-            {rows.length > top.length && (
-                <p className="mt-2 text-[11px] text-muted-foreground">{$ui('Showing top {{value0}}; all rows are in the table.', { value0: top.length })}</p>
-            )}
-            {hover && (
-                <div
-                    className="pointer-events-none absolute z-10 rounded-lg border border-border bg-popover px-2.5 py-1.5 text-xs text-popover-foreground shadow-md"
-                    style={{ left: hover.x + 12, top: hover.y + 12 }}
-                >
-                    <p className="font-medium">{hover.row}</p>
-                    <p className="text-muted-foreground">{$ui(hover.series)}: <span className="font-medium text-foreground">{hover.value}</span></p>
-                </div>
-            )}
         </div>
-    );
-}
-
-function BreakdownTable({ rows, nameLabel }: { rows: ReportBreakdownRow[]; nameLabel: string }) {
-    const $ui = useUiText();
-    if (!rows.length) return null;
-    return (
-        <div className="asset-directory-scroll">
-            <table className="w-full text-left text-xs">
-                <thead>
-                    <tr className="border-b border-border text-muted-foreground">
-                        {[nameLabel, 'Total', 'Available', 'Assigned', 'Under Repair', 'Value'].map((head, index) => (
-                            <th key={head} className={`px-2 py-2 font-medium ${index > 0 ? 'text-right' : ''}`}>{$ui(head)}</th>
-                        ))}
-                    </tr>
-                </thead>
-                <tbody>
-                    {rows.map((row) => (
-                        <tr key={row.name} className="border-b border-border last:border-b-0">
-                            <td className="px-2 py-2 font-medium">{row.name}</td>
-                            <td className="px-2 py-2 text-right tabular-nums">{row.total}</td>
-                            <td className="px-2 py-2 text-right tabular-nums">{row.available}</td>
-                            <td className="px-2 py-2 text-right tabular-nums">{row.assigned}</td>
-                            <td className="px-2 py-2 text-right tabular-nums">{row.repair}</td>
-                            <td className="whitespace-nowrap px-2 py-2 text-right tabular-nums">{formatMoney(row.value)}</td>
-                        </tr>
-                    ))}
-                </tbody>
-            </table>
+        <div className="core-register">
+            <div className="core-register-heading"><div><h2>{t('Asset Register')}</h2><span aria-live="polite">{visible.length} {t('of')} {assets.length}</span></div><p>{t('Click Assign / Return to update custodian or Receipt for handover sheet.')}</p></div>
+            <div className="core-table-scroll"><table aria-label={t('Asset Register')}><thead><tr>{['ASSET TAG', 'CATEGORY', 'BRAND & MODEL', 'SERIAL / IMEI / PHONE #', 'ASSIGNED TO', 'STATUS', 'PURCHASE & COST', 'ACTIONS'].map(h => <th key={h}>{t(h)}</th>)}</tr></thead>
+                <tbody aria-busy={loading}>{loading ? [0,1,2].map(i => <tr key={i} aria-hidden="true">{Array.from({length:8}, (_,j) => <td key={j}><Skeleton className="h-6 w-24" /></td>)}</tr>) : visible.map(a => {
+                    const state = coreStatus(a); const employee = employees.find(e => e.id === a.employee_id);
+                    const categoryLabel = CORE_CATEGORIES.find(c => c.key === coreCategory(a));
+                    return <tr key={a.id}><td><code className="core-tag">{a.asset_tag || '—'}</code></td><td><span className={`core-category core-category-${coreCategory(a)}`}><i className={categoryLabel?.icon || 'ri-box-3-line'} aria-hidden="true" />{a.category || '—'}</span></td>
+                        <td><strong>{coreModel(a)}</strong><small>{a.specs || a.description || '—'}</small></td>
+                        <td className="core-identifiers">{a.serial_number && <p>SN: {a.serial_number}</p>}{a.imei && <p>IMEI: {a.imei}</p>}{a.phone_number && <p>{a.phone_number}</p>}{!a.serial_number && !a.imei && !a.phone_number && '—'}</td>
+                        <td>{a.employee_id ? <><strong>{holder(a)}</strong><small>{employee?.department || a.employees?.department || '—'}</small></> : <em>{t('Unassigned')}</em>}</td>
+                        <td><span className={`core-state core-state-${state.toLowerCase().replaceAll(' ', '-')}`}><b aria-hidden="true" />{t(state)}</span></td>
+                        <td><strong>{money(a)}</strong><small>{a.purchase_date?.slice(0,10) || '—'}</small></td>
+                        <td><div className="core-row-actions">{canManage && <button className="core-assign" disabled={a.status === 'retired' || a.status === 'maintenance'} onClick={() => onAssign?.(a)}>{t(a.employee_id ? 'Reassign / Return' : 'Assign')}</button>}
+                            <button title={t('Receipt')} aria-label={`${t('Receipt')}: ${a.asset_tag || a.name}`} disabled={printing} onClick={() => void receipt(a)}><i className="ri-file-text-line" aria-hidden="true" /></button>
+                            {canManage && <><button title={t('Edit')} aria-label={`${t('Edit')}: ${a.asset_tag || a.name}`} onClick={() => onEdit?.(a)}><i className="ri-pencil-line" aria-hidden="true" /></button><button title={t('Delete')} aria-label={`${t('Delete')}: ${a.asset_tag || a.name}`} disabled={!!a.employee_id} onClick={() => onDelete?.(a)}><i className="ri-delete-bin-line" aria-hidden="true" /></button></>}
+                        </div></td></tr>;
+                })}{!loading && !visible.length && <tr><td colSpan={8} className="core-empty">{t('No matching assets found')}</td></tr>}</tbody></table></div>
         </div>
-    );
-}
-
-/** Single-series bars (one hue), labelled with count and share. */
-function ConditionBars({ rows, total }: { rows: Array<{ name: string; count: number }>; total: number }) {
-    const $ui = useUiText();
-    if (!rows.length) return <p className="text-sm text-muted-foreground">{$ui('No records found')}</p>;
-    const max = Math.max(1, ...rows.map((row) => row.count));
-    return (
-        <div className="grid gap-2.5 sm:grid-cols-2">
-            {rows.map((row) => (
-                <div key={row.name} className="grid grid-cols-[minmax(0,6rem)_minmax(0,1fr)_4.5rem] items-center gap-3 text-xs" title={`${row.name}: ${row.count}`}>
-                    <span className="truncate">{$ui(row.name)}</span>
-                    <div className="h-3 rounded-r" style={{ width: `${(row.count / max) * 100}%`, background: 'var(--report-available)', minWidth: 3 }} />
-                    <span className="text-right tabular-nums text-muted-foreground">
-                        {row.count} · {total ? Math.round((row.count / total) * 100) : 0}%
-                    </span>
-                </div>
-            ))}
-        </div>
-    );
+    </section>;
 }

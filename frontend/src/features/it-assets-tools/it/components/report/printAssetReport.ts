@@ -19,6 +19,7 @@ function tableHtml(table: ReportTable, noRecords: string, compact = false) {
 
 /** The printable Asset Report: logo, business unit, filters, summary cards and every list. */
 export function assetReportHtml(doc: ReportDocument, logoUrl: string) {
+    const detailOnly = doc.cards.length === 0 && doc.overview.length === 0;
     const cards = doc.cards.map((card) => `<div class="card"><div class="label">${escapeHtml(card.label)}</div>
         <div class="value">${escapeHtml(card.value)}</div>${card.caption ? `<div class="caption">${escapeHtml(card.caption)}</div>` : ''}</div>`).join('');
     const filters = doc.filters.map(([label, value]) => `<div><span>${escapeHtml(label)}</span><strong>${escapeHtml(value)}</strong></div>`).join('');
@@ -26,7 +27,7 @@ export function assetReportHtml(doc: ReportDocument, logoUrl: string) {
     const fonts = [...document.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"][href*="fonts.googleapis.com"]')]
         .map((link) => `<link rel="stylesheet" href="${escapeHtml(link.href)}">`).join('');
     return `<!doctype html><html><head><meta charset="utf-8"><title>${escapeHtml(doc.title)}</title>${fonts}<style>
-        @page { size: A4 landscape; margin: 10mm; }
+        @page { size: A4 ${detailOnly ? 'portrait' : 'landscape'}; margin: 10mm; }
         * { box-sizing: border-box; }
         body { margin: 0; font-family: Poppins, Hanuman, Arial, sans-serif; font-size: 10px; color: #172033;
             -webkit-print-color-adjust: exact; print-color-adjust: exact; }
@@ -54,7 +55,7 @@ export function assetReportHtml(doc: ReportDocument, logoUrl: string) {
         tbody tr:nth-child(even) td { background: #fafbfd; }
         td.num { text-align: right; white-space: nowrap; }
         td.empty { text-align: center; color: #64748b; padding: 8px; }
-        .details { break-before: page; }
+        .details { break-before: ${detailOnly ? 'auto' : 'page'}; ${detailOnly ? 'margin-top:20px;' : ''} }
         .details .block + .block { margin-top: 16px; }
         .details th, .details td { font-size: 8px; padding: 4px; }
     </style></head><body>
@@ -63,9 +64,9 @@ export function assetReportHtml(doc: ReportDocument, logoUrl: string) {
             <div><h1>${escapeHtml(doc.title)}</h1><div class="org">${escapeHtml(doc.organization)}</div></div>
             <div class="meta">${escapeHtml(doc.labels.period)}: ${escapeHtml(doc.period)}<br>${escapeHtml(doc.labels.generated)}: ${escapeHtml(doc.generatedAt)}</div>
         </header>
-        <div class="filters">${filters}</div>
-        <section class="block"><h2>${escapeHtml(doc.labels.summary)}</h2><div class="cards">${cards}</div></section>
-        <div class="overview">${doc.overview.map((table) => tableHtml(table, doc.labels.noRecords, true)).join('')}</div>
+        ${doc.filters.length ? `<div class="filters">${filters}</div>` : ''}
+        ${doc.cards.length ? `<section class="block"><h2>${escapeHtml(doc.labels.summary)}</h2><div class="cards">${cards}</div></section>` : ''}
+        ${doc.overview.length ? `<div class="overview">${doc.overview.map((table) => tableHtml(table, doc.labels.noRecords, true)).join('')}</div>` : ''}
         <div class="details">${doc.details.map((table) => tableHtml(table, doc.labels.noRecords)).join('')}</div>
     </body></html>`;
 }

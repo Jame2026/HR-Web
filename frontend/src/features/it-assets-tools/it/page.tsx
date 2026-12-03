@@ -594,6 +594,20 @@ export default function ITManagement() {
 
                 {it.tab === "report" && (
                     <AssetReportTabContent
+                        canManage={it.canManage}
+                        loading={it.refreshing}
+                        onAdd={() => it.openCreateAsset()}
+                        onEdit={(asset) => handleAssetAction('edit', [asset])}
+                        onDelete={(asset) => handleAssetAction('delete', [asset])}
+                        onAssign={(asset) => setParams((current) => {
+                            const next = new URLSearchParams(current);
+                            next.set('tab', 'assignments');
+                            next.set('action', asset.employee_id ? 'return' : 'assign');
+                            next.set('form', asset.employee_id ? 'return' : 'assign');
+                            next.set('assetIds', asset.id);
+                            next.delete('detail');
+                            return next;
+                        })}
                         assets={it.viewAssets}
                         history={it.viewHistory}
                         employees={it.viewEmployees}

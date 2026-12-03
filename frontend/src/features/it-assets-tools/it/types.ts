@@ -60,6 +60,8 @@ export interface Branch {
 }
 
 export interface ITAsset {
+    imei?: string | null;
+    phone_number?: string | null;
     use_for?: string | null;
     brand?: string | null;
     branch_model?: string | null;
@@ -114,6 +116,8 @@ export interface ITTicket {
 }
 
 export interface AssetFormState {
+    imei?: string;
+    phone_number?: string;
     quantity: number | string;
     use_for: string;
     brand: string;
