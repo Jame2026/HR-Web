@@ -9646,5 +9646,9 @@ export default {
   "ui.Total Asset Value": "តម្លៃទ្រព្យសម្បត្តិសរុប",
   "ui.Pending Requests": "សំណើកំពុងរង់ចាំ",
   "ui.Overdue Returns": "ការប្រគល់ត្រឡប់ហួសកំណត់",
-  "ui.Warranty Expiring": "ការធានាជិតផុតកំណត់"
+  "ui.Warranty Expiring": "ការធានាជិតផុតកំណត់",
+  "ui.Confirm action": "បញ្ជាក់សកម្មភាព",
+  "ui.Please confirm": "សូមបញ្ជាក់",
+  "ui.Action failed. Please try again.": "សកម្មភាពបរាជ័យ។ សូមព្យាយាមម្តងទៀត។",
+  "ui.Breadcrumb": "ផ្លូវទីតាំង"
 };

@@ -9646,5 +9646,9 @@ export default {
   "ui.Total Asset Value": "Total Asset Value",
   "ui.Pending Requests": "Pending Requests",
   "ui.Overdue Returns": "Overdue Returns",
-  "ui.Warranty Expiring": "Warranty Expiring"
+  "ui.Warranty Expiring": "Warranty Expiring",
+  "ui.Confirm action": "Confirm action",
+  "ui.Please confirm": "Please confirm",
+  "ui.Action failed. Please try again.": "Action failed. Please try again.",
+  "ui.Breadcrumb": "Breadcrumb"
 };

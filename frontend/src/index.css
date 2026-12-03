@@ -28,6 +28,12 @@
   --accent-foreground: 226 70% 40%;
   --destructive: 350 75% 45%;
   --destructive-foreground: 0 0% 100%;
+  --success: 152 55% 36%;
+  --success-foreground: 0 0% 100%;
+  --warning: 32 95% 40%;
+  --warning-foreground: 0 0% 100%;
+  --info: 201 90% 40%;
+  --info-foreground: 0 0% 100%;
   --border: 220 16% 90%;
   --input: 220 14% 82%;
   --ring: 226 70% 52%;
@@ -51,6 +57,12 @@
   --accent-foreground: 226 90% 84%;
   --destructive: 350 75% 45%;
   --destructive-foreground: 0 0% 100%;
+  --success: 152 45% 52%;
+  --success-foreground: 158 45% 10%;
+  --warning: 38 92% 58%;
+  --warning-foreground: 30 60% 12%;
+  --info: 201 90% 62%;
+  --info-foreground: 205 65% 12%;
   --border: 225 12% 22%;
   --input: 225 12% 30%;
   --ring: 226 90% 76%;

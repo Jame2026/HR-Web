@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { useUiText } from '@/hooks/useUiText';
-import { confirmAction, settleConfirmation, subscribeConfirmation, type ConfirmationOptions } from './confirmation';
+import { settleConfirmation, subscribeConfirmation, type ConfirmationOptions } from './confirmation';
 
 type Pending = { options: ConfirmationOptions; resolve: (confirmed: boolean) => void };
 
 const toneClasses = {
   danger: 'bg-destructive text-destructive-foreground hover:bg-destructive/90',
-  warning: 'bg-amber-600 text-white hover:bg-amber-700',
-  information: 'bg-sky-600 text-white hover:bg-sky-700',
+  warning: 'bg-warning text-warning-foreground hover:bg-warning/90',
+  information: 'bg-info text-info-foreground hover:bg-info/90',
   standard: 'bg-primary text-primary-foreground hover:bg-primary/90',
 };
 const icons = { danger: 'ri-error-warning-line', warning: 'ri-alert-line', information: 'ri-information-line', standard: 'ri-question-line' };
@@ -74,7 +74,7 @@ export function ConfirmationHost() {
     className={`confirmation-dialog ${options?.placement === 'right' ? 'confirmation-dialog--right' : ''} fixed z-[1000] max-h-[calc(100dvh-24px)] w-[calc(100vw-24px)] overflow-y-auto rounded-xl border border-border bg-card p-0 text-card-foreground shadow-2xl ${style === 'popover' ? 'max-w-xs' : style === 'detailed' ? 'max-w-lg' : 'max-w-sm'}`}>
     <div className={style === 'popover' ? 'p-4' : 'p-6'}>
       <div className="mb-3 flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-muted-foreground">
-        <i className={`${icons[tone]} text-lg ${tone === 'danger' ? 'text-destructive' : tone === 'warning' ? 'text-amber-600' : 'text-primary'}`} aria-hidden="true" />
+        <i className={`${icons[tone]} text-lg ${tone === 'danger' ? 'text-destructive' : tone === 'warning' ? 'text-warning' : 'text-primary'}`} aria-hidden="true" />
         {$ui('Confirm action')}
       </div>
       <h2 id="global-confirm-title" className="text-base font-semibold">{title}</h2>
@@ -88,5 +88,3 @@ export function ConfirmationHost() {
     </div>
   </dialog>;
 }
-
-export { confirmAction };

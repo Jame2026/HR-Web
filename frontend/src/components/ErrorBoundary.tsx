@@ -35,8 +35,8 @@ export class ErrorBoundary extends Component<Props, State> {
     if (this.state.hasError) {
       return (
         <div className="min-h-[60vh] flex items-center justify-center p-6 bg-muted">
-          <div className="bg-white border border-border rounded-2xl p-8 max-w-md w-full shadow-lg text-center space-y-4">
-            <div className="w-14 h-14 bg-rose-50 text-rose-600 rounded-2xl flex items-center justify-center mx-auto text-2xl font-bold shadow-xs">
+          <div className="bg-card border border-border rounded-lg p-8 max-w-md w-full shadow-lg text-center space-y-4">
+            <div className="size-14 bg-destructive/10 text-destructive rounded-lg flex items-center justify-center mx-auto text-2xl font-bold shadow-xs">
               <i className="ri-error-warning-line" />
             </div>
             <div>
@@ -51,12 +51,12 @@ export class ErrorBoundary extends Component<Props, State> {
               <button
                 type="button"
                 onClick={() => this.setState({ hasError: false, error: null })}
-                className="px-4 py-2 bg-muted hover:bg-slate-200 text-foreground text-xs font-bold rounded-xl transition-colors cursor-pointer"
+                className="px-4 py-2 bg-muted hover:bg-accent text-foreground text-xs font-bold rounded-md transition-colors cursor-pointer"
               ><AppUiText text={"Try Again"} /></button>
               <button
                 type="button"
                 onClick={this.handleReload}
-                className="px-4 py-2 bg-primary hover:bg-[#1E293B] text-primary-foreground text-xs font-bold rounded-xl shadow-xs transition-colors cursor-pointer"
+                className="px-4 py-2 bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-bold rounded-md shadow-xs transition-colors cursor-pointer"
               ><AppUiText text={"Reload Page"} /></button>
             </div>
           </div>
