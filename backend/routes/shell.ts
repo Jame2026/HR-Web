@@ -129,7 +129,9 @@ async function safe<T>(label: string, fetcher: () => Promise<T>, fallback: T): P
 }
 
 async function getDirectory(since: Date | null): Promise<EmployeeSummary[]> {
-  const where = since ? { updated_at: { gte: since } } : {};
+  // Full fetch (bootstrap) returns live rows only; deltas keep deleted rows as
+  // tombstones so the client's mergeById can drop them. Mirrors announcements.
+  const where = since ? { updated_at: { gte: since } } : { deleted_at: null };
   const fetcher = async () =>
     prisma.employees.findMany({ where, select: DIRECTORY_SELECT }) as Promise<EmployeeDirectoryRow[]>;
   const rows = since
@@ -163,18 +165,30 @@ async function getAnnouncements(
   return rows.map(toAnnouncementItem);
 }
 
+async function getCachedAnnouncements(branchId: string | null | undefined): Promise<AnnouncementItem[]> {
+  // Full (bootstrap) announcements are cached; deltas still hit the DB.
+  const key = `shell:announcements:${branchId ?? 'all'}`;
+  return cacheService.getOrSet(key, () => getAnnouncements(branchId ?? null, null), REFERENCE_TTL_SECONDS);
+}
+
+async function getSettings(): Promise<SystemSettingRow[]> {
+  return cacheService.getOrSet('shell:settings', () => systemSettingsService.list(null) as Promise<SystemSettingRow[]>, REFERENCE_TTL_SECONDS);
+}
+
 async function getNotificationsForUser(
   userId: string,
   branchId: string | null | undefined,
   since: Date | null
 ): Promise<NotificationItem[]> {
+  // Deltas must not be capped: a truncated delta plus a new sync cursor would make the
+  // client permanently miss rows. Bootstrap (full fetch) keeps its cap.
   const rows = await prisma.notifications.findMany({
     where: {
       ...notificationScope(userId, branchId),
       ...(since ? { updated_at: { gte: since } } : {}),
     },
     orderBy: { created_at: 'desc' },
-    take: since ? 500 : 200,
+    ...(since ? {} : { take: 200 }),
     select: { id: true, title: true, type: true, is_read: true, created_at: true, updated_at: true },
   });
   return rows.map(toNotificationItem);
@@ -195,14 +209,22 @@ interface ReferenceBundle {
   leaveTypes: unknown[];
 }
 
+// Catalog data changes rarely; 5-minute TTL keeps the bootstrap path free of
+// repeated queries without ever serving rows older than a few minutes.
+const REFERENCE_TTL_SECONDS = 300;
+
+async function cachedReference<T>(key: string, fetcher: () => Promise<T>): Promise<T> {
+  return cacheService.getOrSet(`shell:reference:${key}`, fetcher, REFERENCE_TTL_SECONDS);
+}
+
 async function getReferenceBundle(): Promise<ReferenceBundle> {
   const [positions, employeeTypes, employeeLevels, contractTypes, jobStatuses, leaveTypes] = await Promise.all([
-    referenceDataService.listPositions(),
-    referenceDataService.listEmployeeTypes(),
-    referenceDataService.listEmployeeLevels(),
-    referenceDataService.listContractTypes(),
-    referenceDataService.listJobStatuses(),
-    prisma.leave_types.findMany({ orderBy: { created_at: 'asc' } }),
+    cachedReference('positions', () => referenceDataService.listPositions()),
+    cachedReference('employee-types', () => referenceDataService.listEmployeeTypes()),
+    cachedReference('employee-levels', () => referenceDataService.listEmployeeLevels()),
+    cachedReference('contract-types', () => referenceDataService.listContractTypes()),
+    cachedReference('job-statuses', () => referenceDataService.listJobStatuses()),
+    cachedReference('leave-types', () => prisma.leave_types.findMany({ orderBy: { created_at: 'asc' } })),
   ]);
   return { positions, employeeTypes, employeeLevels, contractTypes, jobStatuses, leaveTypes };
 }
@@ -252,6 +274,7 @@ router.get('/bootstrap', authenticate, async (req: Request, res: Response<Global
           email: user.email ?? null,
           name: user.email ?? null,
           role: 'STAFF',
+          branchId: user.branchId ?? null,
           permissions: [user.role || 'STAFF'],
         }),
         safe('reference', getReferenceBundle, {
@@ -259,9 +282,9 @@ router.get('/bootstrap', authenticate, async (req: Request, res: Response<Global
         }),
         safe('organization', getOrganizationBundle, { departments: [], branches: [] }),
         safe('holidays', () => referenceDataService.getHolidays(new Date().getFullYear(), user.branchId ?? undefined), []),
-        safe('settings', () => systemSettingsService.list(null), []),
+        safe('settings', getSettings, []),
         safe('employeeDirectory', () => getDirectory(null), []),
-        safe('announcements', () => getAnnouncements(user.branchId ?? null, null), []),
+        safe('announcements', () => getCachedAnnouncements(user.branchId ?? null), []),
         safe('notifications', () => getNotificationsForUser(user.id, user.branchId ?? undefined, null), []),
         safe('unreadNotificationsCount', () => getUnreadCount(user.id, user.branchId ?? undefined), 0),
       ]);
@@ -297,12 +320,15 @@ router.get('/sync', authenticate, async (req: Request, res: Response<DeltaSyncRe
   }
 
   const sinceDate = clientSince ? new Date(clientSince) : new Date(0);
+  // Invalid client cursors must never silently narrow the delta — Prisma would reject the
+  // query, every safe() would fall back to [], and the client would skip real changes.
+  const deltaSince = !clientSince || isNaN(sinceDate.getTime()) ? new Date(0) : sinceDate;
 
   try {
     const [employees, announcements, notifications, unreadNotificationsCount] = await Promise.all([
-      safe('delta-employees', () => getDirectory(sinceDate), []),
-      safe('delta-announcements', () => getAnnouncements(user.branchId ?? null, sinceDate), []),
-      safe('delta-notifications', () => getNotificationsForUser(user.id, user.branchId ?? undefined, sinceDate), []),
+      safe('delta-employees', () => getDirectory(deltaSince), []),
+      safe('delta-announcements', () => getAnnouncements(user.branchId ?? null, deltaSince), []),
+      safe('delta-notifications', () => getNotificationsForUser(user.id, user.branchId ?? undefined, deltaSince), []),
       safe('delta-unreadNotificationsCount', () => getUnreadCount(user.id, user.branchId ?? undefined), 0),
     ]);
 

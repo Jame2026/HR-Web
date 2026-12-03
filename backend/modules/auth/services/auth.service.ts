@@ -171,19 +171,29 @@ export class AuthService {
   setPassword = setPassword;
 
   async getCurrentUser(userId: string, email?: string, employeeId?: string) {
-    const account = await prisma.users.findUnique({ where: { id: userId } });
-    const assignedRole = await assignedRoleName(userId, email ?? account?.email);
-    let employee = null;
-    try {
-      employee = employeeId
-        ? await this.repo.findEmployeeById(employeeId)
+    // account and employee are independent lookups — run them concurrently
+    // (three serial hops to the DB on every bootstrap); the role assignment
+    // needs account?.email as a fallback, so it runs right after account.
+    const lookupEmployee = () =>
+      employeeId
+        ? this.repo.findEmployeeById(employeeId)
         : email
-          ? await this.repo.findEmployeeByEmail(email)
-          : await this.repo.findEmployeeById(userId);
-    } catch (dbErr: any) {
+          ? this.repo.findEmployeeByEmail(email)
+          : this.repo.findEmployeeById(userId);
 
-      logger.warn('[Auth] Employee database lookup failed while loading current user:', dbErr?.message || dbErr);
-    }
+    const [account, employeeResult] = await Promise.all([
+      prisma.users.findUnique({ where: { id: userId } }),
+      (async () => {
+        try {
+          return await lookupEmployee();
+        } catch (dbErr: any) {
+          logger.warn('[Auth] Employee database lookup failed while loading current user:', dbErr?.message || dbErr);
+          return null;
+        }
+      })(),
+    ]);
+    const employee = employeeResult ?? null;
+    const assignedRole = await assignedRoleName(userId, email ?? account?.email);
 
     const metadata = (account?.raw_user_meta_data as Record<string, any>) || {};
     const appMetadata = (account?.raw_app_meta_data as Record<string, any>) || {};
