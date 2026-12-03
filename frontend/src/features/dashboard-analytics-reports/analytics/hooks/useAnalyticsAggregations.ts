@@ -63,12 +63,6 @@ export function useAnalyticsAggregations({
     return Object.entries(c).map(([name, value]) => ({ name, value }));
   }, [filteredEmps]);
 
-  const statusBreakdown = useMemo(() => {
-    const c: Record<string, number> = {};
-    filteredEmps.forEach((e) => { c[e.status] = (c[e.status] || 0) + 1; });
-    return Object.entries(c).map(([name, value]) => ({ name: name.replace("_", " "), value }));
-  }, [filteredEmps]);
-
   const { leaveByType, leaveByDept } = useMemo(() => calculateLeaveStats(leaveRequests, empMap), [leaveRequests, empMap]);
   const salaryByDept = useMemo(() => calculateSalaryByDept(payroll, empMap), [payroll, empMap]);
 
@@ -116,7 +110,6 @@ export function useAnalyticsAggregations({
     activeEmployees,
     avgTenure,
     deptDistribution,
-    statusBreakdown,
     leaveByType,
     leaveByDept,
     salaryByDept,

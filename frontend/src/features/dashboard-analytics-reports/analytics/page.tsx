@@ -69,8 +69,6 @@ export default function Analytics() {
       {/* Tab Panels */}
       {activeTab === "overview" && (
         <OverviewTab
-          deptDistribution={aggregations.deptDistribution}
-          statusBreakdown={aggregations.statusBreakdown}
           department={department}
           departments={aggregations.departments}
           employees={data.employees}

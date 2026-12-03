@@ -152,7 +152,7 @@ const SYSTEM_ITEMS: DrawerItem[] = [
     path: "/settings",
     label: "Administration",
     sublabel: "Admin, units & settings",
-    icon: "ri-settings-3-line",
+    icon: "ri-admin-line",
     module: "settings",
     children: [
       { path: "/admin?tab=users", label: "Admin Portal", icon: "ri-user-settings-line", module: "admin" },

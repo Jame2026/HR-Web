@@ -1,16 +1,9 @@
 import { uiText as arrayUiText } from "@/i18n/ui-text";
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
-import {
-  PieChart, Pie, Cell, Tooltip, Legend, ResponsiveContainer,
-  BarChart, Bar, CartesianGrid, XAxis, YAxis,
-} from "recharts";
 import type { Employee, JobPosting, PayrollRecord } from "../types";
-import { COLORS } from "../constants";
 
 interface OverviewTabProps {
-  deptDistribution: { name: string; value: number }[];
-  statusBreakdown: { name: string; value: number }[];
   department: string;
   departments: string[];
   employees: Employee[];
@@ -20,8 +13,6 @@ interface OverviewTabProps {
 }
 
 export const OverviewTab = memo(function OverviewTab({
-  deptDistribution,
-  statusBreakdown,
   department,
   departments,
   employees,
@@ -34,38 +25,6 @@ export const OverviewTab = memo(function OverviewTab({
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-      <div className="border border-border rounded-xl p-5">
-        <h3 className="text-[14px] font-semibold text-foreground mb-4">{$ui("Department Distribution")}</h3>
-        <div className="h-60">
-          <ResponsiveContainer width="100%" height="100%">
-            <PieChart>
-              <Pie data={deptDistribution} cx="50%" cy="50%" innerRadius={45} outerRadius={85} paddingAngle={3} dataKey="value">
-                {deptDistribution.map((_, i) => (
-                  <Cell key={i} fill={COLORS[i % COLORS.length]} />
-                ))}
-              </Pie>
-              <Tooltip contentStyle={{ borderRadius: "8px", border: "none" }} />
-              <Legend iconType="circle" iconSize={8} wrapperStyle={{ fontSize: "11px" }} />
-            </PieChart>
-          </ResponsiveContainer>
-        </div>
-      </div>
-
-      <div className="border border-border rounded-xl p-5">
-        <h3 className="text-[14px] font-semibold text-foreground mb-4">{$ui("Status Breakdown")}</h3>
-        <div className="h-60">
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={statusBreakdown} layout="vertical">
-              <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" horizontal={false} />
-              <XAxis type="number" tick={{ fontSize: 11 }} axisLine={false} tickLine={false} />
-              <YAxis dataKey="name" type="category" tick={{ fontSize: 12 }} width={80} axisLine={false} tickLine={false} />
-              <Tooltip contentStyle={{ borderRadius: "8px", border: "none" }} />
-              <Bar dataKey="value" fill="#253C7D" radius={[0, 6, 6, 0]} />
-            </BarChart>
-          </ResponsiveContainer>
-        </div>
-      </div>
-
       <div className="border border-border rounded-xl overflow-hidden lg:col-span-2">
         <div className="px-5 py-4 border-b border-border flex items-center justify-between">
           <h3 className="text-[14px] font-semibold text-foreground">{$ui("Department Summary")}</h3>

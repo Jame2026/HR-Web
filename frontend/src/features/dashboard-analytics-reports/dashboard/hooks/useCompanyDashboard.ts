@@ -2,36 +2,17 @@ import { useState, useRef, useEffect, useCallback } from "react";
 import { useAuth } from "@/features/auth";
 import { usePermissions } from "@/features/auth";
 import { useBranchScope } from "@/context/BranchContext";
-import type { DateRange } from "../types";
-import { useCompanyDashboardData } from "./useCompanyDashboardData";
-import { usePullToRefresh } from "./usePullToRefresh";
-
-const PULL_THRESHOLD = 70;
 
 export function useCompanyDashboard() {
   const { user } = useAuth();
   const { can } = usePermissions();
   const { isPartnerBranchBlocked, userBranchName, userBranchId, effectiveBranchId } = useBranchScope();
 
-  const now = new Date();
-  const firstDay = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().slice(0, 10);
-  const lastDay = new Date(now.getFullYear(), now.getMonth() + 1, 0).toISOString().slice(0, 10);
-
-  const [dateRange, setDateRange] = useState<DateRange>({ from: firstDay, to: lastDay, label: "This Month" });
   const [fabOpen, setFabOpen] = useState(false);
   const fabRef = useRef<HTMLDivElement>(null);
 
-  const targetBranch = effectiveBranchId || userBranchId;
-
-  const data = useCompanyDashboardData({
-    userId: user?.id,
-    isPartnerBranchBlocked,
-    targetBranch,
-    dateRange,
-  });
-
-  const { isPulling, pullDistance, handleTouchStart, handleTouchMove, handleTouchEnd } =
-    usePullToRefresh(data.handleRefresh);
+  // Kept so branch-scoped consumers can re-derive a scope if sections return.
+  void (effectiveBranchId || userBranchId);
 
   // Close FAB on outside click
   const handleClickOutside = useCallback((e: MouseEvent) => {
@@ -51,31 +32,8 @@ export function useCompanyDashboard() {
     isPartnerBranchBlocked,
     userBranchName,
     userBranchId,
-    stats: data.stats,
-    onboarding: data.onboarding,
-    leaveRequests: data.leaveRequests,
-    notifications: data.notifications,
-    jobs: data.jobs,
-    candidates: data.candidates,
-    announcements: data.announcements,
-    loading: data.loading,
-    refreshing: data.refreshing,
-    deptData: data.deptData,
-    lastUpdated: data.lastUpdated,
-    hrKpis: data.hrKpis,
-    attendanceData: data.attendanceData,
-    hiringTrend: data.hiringTrend,
-    dateRange,
-    setDateRange,
     fabOpen,
     setFabOpen,
     fabRef,
-    handleRefresh: data.handleRefresh,
-    isPulling,
-    pullDistance,
-    PULL_THRESHOLD,
-    handleTouchStart,
-    handleTouchMove,
-    handleTouchEnd,
   };
 }

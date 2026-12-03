@@ -15,11 +15,27 @@ export class ApiClientError extends Error {
   }
 }
 
+// Deduplicate identical in-flight GET requests so multiple hooks/components
+// on the same page don't fire the same network call twice.
+const inFlight = new Map<string, Promise<any>>();
+
+function inFlightKey(endpoint: string, options: RequestInit): string {
+  return `${options.method || 'GET'}:${endpoint}`;
+}
+
 async function executeRequest<T>(
   endpoint: string,
   options: RequestInit,
-  accessToken: string | null
+  accessToken: string | null,
+  allowNoContent = false
 ): Promise<T> {
+  const key = inFlightKey(endpoint, options);
+  const isGet = (options.method || 'GET').toUpperCase() === 'GET';
+
+  if (isGet && inFlight.has(key)) {
+    return inFlight.get(key) as Promise<T>;
+  }
+
   const headers = new Headers(options.headers);
   if (!headers.has('Content-Type') && !(options.body instanceof FormData)) {
     headers.set('Content-Type', 'application/json');
@@ -31,31 +47,46 @@ async function executeRequest<T>(
 
   const url = endpoint.startsWith('http') ? endpoint : `${BASE_URL}${endpoint}`;
 
-  const response = await fetch(url, { ...options, headers });
+  const promise = fetch(url, { ...options, headers })
+    .then(async (response) => {
+      if (allowNoContent && (response.status === 204 || response.status === 304)) {
+        return undefined as T;
+      }
 
-  const contentType = response.headers.get('content-type');
-  const isJson = contentType && contentType.includes('application/json');
-  const data: ApiResponse<T> = isJson ? await response.json() : await response.text();
+      const contentType = response.headers.get('content-type');
+      const isJson = contentType && contentType.includes('application/json');
+      const data: ApiResponse<T> = isJson ? await response.json() : await response.text();
 
-  if (!response.ok) {
-    const errorMsg = (data as any)?.message || `Request failed with status ${response.status}`;
-    const error = new ApiClientError(errorMsg, response.status, (data as any)?.details);
-    (error as any).status = response.status;
-    (error as any).statusCode = response.status;
-    throw error;
+      if (!response.ok) {
+        const errorMsg = (data as any)?.message || `Request failed with status ${response.status}`;
+        const error = new ApiClientError(errorMsg, response.status, (data as any)?.details);
+        (error as any).status = response.status;
+        (error as any).statusCode = response.status;
+        throw error;
+      }
+
+      return (data as any).data !== undefined ? (data as any).data : (data as any);
+    })
+    .finally(() => {
+      inFlight.delete(key);
+    });
+
+  if (isGet) {
+    inFlight.set(key, promise);
   }
 
-  return (data as any).data !== undefined ? (data as any).data : (data as any);
+  return promise;
 }
 
 export async function request<T>(
   endpoint: string,
-  options: RequestInit = {}
+  options: RequestInit = {},
+  allowNoContent = false
 ): Promise<T> {
   const session = getStoredSession();
 
   try {
-    return await executeRequest<T>(endpoint, options, session?.accessToken ?? null);
+    return await executeRequest<T>(endpoint, options, session?.accessToken ?? null, allowNoContent);
   } catch (error) {
     const isUnauthorized =
       error instanceof ApiClientError && (error.statusCode === 401 || (error as any).status === 401);
@@ -73,7 +104,7 @@ export async function request<T>(
     }
 
     try {
-      return await executeRequest<T>(endpoint, options, refreshed.accessToken);
+      return await executeRequest<T>(endpoint, options, refreshed.accessToken, allowNoContent);
     } catch (retryError) {
       if (retryError instanceof ApiClientError) throw retryError;
       throw new ApiClientError((retryError as Error).message || 'Network connection failed', 500);
@@ -82,7 +113,8 @@ export async function request<T>(
 }
 
 export const api = {
-  get: <T>(url: string, options?: RequestInit) => request<T>(url, { method: 'GET', ...options }),
+  get: <T>(url: string, options?: RequestInit, allowNoContent = false) =>
+    request<T>(url, { method: 'GET', ...options }, allowNoContent),
   post: <T>(url: string, body?: any, options?: RequestInit) =>
     request<T>(url, { method: 'POST', body: JSON.stringify(body), ...options }),
   put: <T>(url: string, body?: any, options?: RequestInit) =>

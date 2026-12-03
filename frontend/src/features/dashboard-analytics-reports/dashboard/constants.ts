@@ -1,6 +1,4 @@
-import type { QuickActionItem, AdminActionItem } from "./types";
-
-export const pieColors = ["#253C7D", "#29ABE2", "#74C8EC", "#A8D8D8", "#D4ECEB"];
+import type { QuickActionItem } from "./types";
 
 export const QUICK_ACTIONS: QuickActionItem[] = [
   {
@@ -35,16 +33,4 @@ export const QUICK_ACTIONS: QuickActionItem[] = [
     color: "bg-rose-500",
     note: "Check alerts",
   },
-];
-
-export const ADMIN_ACTIONS: AdminActionItem[] = [
-  { label: "Hire", icon: "ri-briefcase-line", path: "/hire", module: "hire" },
-  { label: "Off Board", icon: "ri-user-unfollow-line", path: "/offboard", module: "offboard" },
-  { label: "Org Chart", icon: "ri-organization-chart", path: "/org-chart", module: "org-chart" },
-  { label: "Tools", icon: "ri-tools-line", path: "/tools", module: "tools" },
-  { label: "Benefits", icon: "ri-heart-pulse-line", path: "/benefits", module: "benefits" },
-  { label: "IT Mgmt", icon: "ri-computer-line", path: "/it-management", module: "it-management" },
-  { label: "Finance", icon: "ri-bank-line", path: "/finance", module: "finance" },
-  { label: "Settings", icon: "ri-settings-3-line", path: "/settings", module: "settings" },
-  { label: "Unity Apps", icon: "ri-apps-line", path: "/unity-apps", module: "unity-apps" },
 ];

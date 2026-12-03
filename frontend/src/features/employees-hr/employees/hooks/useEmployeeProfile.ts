@@ -2,7 +2,7 @@ import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useEffect, useRef, useCallback, type SetStateAction } from "react";
 import { api } from "@/shared/lib/apiClient";
 import { toast } from "@/components/Toast";
-import { uploadMediaToS3 } from "@/lib/s3-storage";
+import { uploadMediaToS3, deleteS3File, getS3KeyFromUrl } from "@/lib/s3-storage";
 import { usePermissions } from "@/features/auth";
 import { useAuth } from "@/features/auth";
 import { executeSaveEmployeeProfile } from "./saveEmployeeProfile";

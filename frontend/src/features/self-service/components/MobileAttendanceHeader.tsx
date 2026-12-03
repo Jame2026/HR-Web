@@ -110,11 +110,7 @@ export const MobileAttendanceHeader = memo(function MobileAttendanceHeader({
                     else onClockIn();
                   }
             }
-<<<<<<< HEAD
-            className="relative inline-flex h-11 min-w-[6.25rem] shrink-0 items-center justify-center gap-1.5 rounded-lg bg-primary px-3.5 text-xs font-semibold text-primary-foreground shadow-2xs transition-colors hover:bg-[hsl(226,70%,44%)] active:scale-[0.98] active:bg-[hsl(226,70%,36%)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:bg-primary"
-=======
             className="relative inline-flex h-11 min-w-[6.25rem] shrink-0 items-center justify-center gap-1.5 rounded-lg bg-primary px-3.5 text-xs font-semibold text-primary-foreground shadow-2xs transition-colors hover:bg-primary/90 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:bg-primary"
->>>>>>> 818732c9a4e1064dd546f806b6f1a7d9dcfe8b96
           >
             {/* The label keeps its space while busy (invisible) so the button width
                 and the status text beside it never shift mid-tap. */}

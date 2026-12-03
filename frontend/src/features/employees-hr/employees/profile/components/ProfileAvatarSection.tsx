@@ -112,7 +112,18 @@ export const ProfileAvatarSection = memo(function ProfileAvatarSection({
       </div>
 
       {/* Edit Photo Action Menu Button */}
-      <div className="relative self-start sm:self-center shrink-0">
+      <div className="relative self-start sm:self-center shrink-0 flex items-center gap-2">
+        {storedAvatarUrl && (
+          <button
+            type="button"
+            onClick={onRemoveAvatar}
+            disabled={savingCrop || removingAvatar}
+            className="inline-flex items-center gap-2 px-3.5 py-2 bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 rounded-xl text-xs font-semibold shadow-2xs transition-all cursor-pointer disabled:opacity-40"
+          >
+            <i className="ri-delete-bin-line text-[14px]" />
+            <span>{$ui("Remove photo")}</span>
+          </button>
+        )}
         <button
           type="button"
           onClick={() => setEditMenuOpen((v) => !v)}
@@ -140,9 +151,16 @@ export const ProfileAvatarSection = memo(function ProfileAvatarSection({
                   setEditMenuOpen(false);
                   fileInputRef.current?.click();
                 }}
-                className="flex items-center gap-2.5 w-full px-4 py-2.5 text-[12px] font-medium text-foreground hover:bg-accent transition-colors cursor-pointer"
+                disabled={Boolean(storedAvatarUrl)}
+                title={storedAvatarUrl ? $ui("Remove photo first") : undefined}
+                className="flex items-center gap-2.5 w-full px-4 py-2.5 text-[12px] font-medium text-foreground hover:bg-accent transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-transparent"
               >
                 <i className="ri-upload-2-line text-sm text-primary" />{$ui("Upload new photo")}</button>
+              {storedAvatarUrl && (
+                <div className="px-4 py-1.5 text-[10px] text-muted-foreground">
+                  {$ui("Remove your current photo before uploading a new one.")}
+                </div>
+              )}
               {storedAvatarUrl && (
                 <button
                   onClick={() => {

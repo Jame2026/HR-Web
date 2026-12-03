@@ -4,6 +4,7 @@ import { memo, useRef } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useClickOutside } from "./useClickOutside";
+import { useTheme } from "@/app/providers/ThemeContext";
 import { isPhoneSyntheticEmail, syntheticEmailToPhone, formatDisplayPhone } from "@/lib/phoneUtils";
 
 interface ProfileDropdownProps {
@@ -31,16 +32,17 @@ const ProfileDropdown = memo(function ProfileDropdown({
   displayName,
   avatarUrl,
   userEmail,
-  can,
+  // can and canOpenRecycleBin are kept in the interface for callers but no
+  // longer rendered in this condensed mobile menu.
   isAdmin,
   isBranchAdmin,
-  canOpenRecycleBin,
   handleLogout,
 }: ProfileDropdownProps) {
   const $ui = useAppUiText();
   const containerRef = useRef<HTMLDivElement>(null);
   useClickOutside([containerRef], () => onOpenChange(false));
   const { t } = useTranslation();
+  const { isDark, toggleTheme } = useTheme();
 
   const initials = displayName.split(" ").map((n) => n[0]).join("").slice(0, 2).toUpperCase();
   const displayContact = isPhoneSyntheticEmail(userEmail)
@@ -101,25 +103,17 @@ const ProfileDropdown = memo(function ProfileDropdown({
               </Link>
             )}
 
-            {(isAdmin || canOpenRecycleBin) && (
-              <Link
-                to="/recycle-bin"
-                onClick={close}
-                className="flex items-center gap-2.5 px-4 py-2 text-[13px] text-foreground hover:bg-accent transition-colors"
-              >
-                <AppIcon className="ri-delete-bin-6-line text-sm text-muted-foreground" /> {t("profile.recycleBin")}
-              </Link>
-            )}
-
-            {can("analytics") && (
-              <Link
-                to="/analytics"
-                onClick={close}
-                className="flex items-center gap-2.5 px-4 py-2 text-[13px] text-foreground hover:bg-accent transition-colors"
-              >
-                <AppIcon className="ri-bar-chart-2-line text-sm text-muted-foreground" /> {t("profile.analytics")}
-              </Link>
-            )}
+            <button
+              type="button"
+              onClick={() => {
+                toggleTheme();
+                close();
+              }}
+              className="flex items-center gap-2.5 px-4 py-2 text-[13px] text-foreground hover:bg-accent transition-colors w-full text-left cursor-pointer"
+            >
+              <AppIcon className={`${isDark ? 'ri-sun-line' : 'ri-moon-line'} text-sm text-muted-foreground`} />
+              {t(isDark ? 'theme.toLight' : 'theme.toDark')}
+            </button>
           </div>
 
           {/* Sign out */}
