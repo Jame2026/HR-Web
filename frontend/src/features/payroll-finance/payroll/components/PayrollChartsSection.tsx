@@ -33,7 +33,7 @@ export const PayrollChartsSection = memo(function PayrollChartsSection({
   return (
     <div className="grid grid-cols-1 xl:grid-cols-3 gap-6 mb-6">
       {/* Compensation Distribution Bar Chart */}
-      <div className="xl:col-span-2 bg-white rounded-3xl border border-border p-5 sm:p-6 shadow-2xs">
+      <div className="xl:col-span-2 bg-card rounded-3xl border border-border p-5 sm:p-6 shadow-2xs">
         <div className="flex items-center justify-between mb-4">
           <div>
             <h3 className="text-sm font-extrabold text-foreground">{$ui("Compensation Breakdown (in $k)")}</h3>
@@ -52,10 +52,10 @@ export const PayrollChartsSection = memo(function PayrollChartsSection({
         <div className="h-64 w-full">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={chartData} margin={{ top: 10, right: 10, left: -15, bottom: 20 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke={isDark ? "#334155" : "#f1f5f9"} />
+              <CartesianGrid strokeDasharray="3 3" stroke={"hsl(var(--border))"} />
               <XAxis
                 dataKey="name"
-                stroke={isDark ? "#94a3b8" : "#94a3b8"}
+                stroke={"hsl(var(--muted-foreground))"}
                 fontSize={10}
                 tickLine={false}
                 interval={0}
@@ -63,7 +63,7 @@ export const PayrollChartsSection = memo(function PayrollChartsSection({
                 textAnchor="end"
               />
               <YAxis
-                stroke={isDark ? "#94a3b8" : "#94a3b8"}
+                stroke={"hsl(var(--muted-foreground))"}
                 fontSize={10}
                 tickLine={false}
                 axisLine={false}
@@ -71,23 +71,23 @@ export const PayrollChartsSection = memo(function PayrollChartsSection({
               />
               <Tooltip
                 contentStyle={{
-                  backgroundColor: isDark ? "#0f172a" : "#1e293b",
-                  borderColor: isDark ? "#334155" : "#334155",
+                  backgroundColor: "hsl(var(--card))",
+                  borderColor: "hsl(var(--border))",
                   borderRadius: "12px",
-                  color: "#fff",
+                  color: "hsl(var(--card-foreground))",
                   fontSize: "11px",
                 }}
               />
-              <Bar dataKey="base" fill={isDark ? "#5B7FD1" : "#253C7D"} radius={[4, 4, 0, 0]} name={appUiText("Base Salary")} />
-              <Bar dataKey="bonus" fill="#10b981" radius={[4, 4, 0, 0]} name={appUiText("Bonus")} />
-              <Bar dataKey="deductions" fill="#f43f5e" radius={[4, 4, 0, 0]} name={appUiText("Deductions")} />
+              <Bar dataKey="base" fill={"hsl(var(--primary))"} radius={[4, 4, 0, 0]} name={appUiText("Base Salary")} />
+              <Bar dataKey="bonus" fill="hsl(var(--success))" radius={[4, 4, 0, 0]} name={appUiText("Bonus")} />
+              <Bar dataKey="deductions" fill="hsl(var(--destructive))" radius={[4, 4, 0, 0]} name={appUiText("Deductions")} />
             </BarChart>
           </ResponsiveContainer>
         </div>
       </div>
 
       {/* Department Breakdown Donut */}
-      <div className="bg-white rounded-3xl border border-border p-5 sm:p-6 shadow-2xs flex flex-col justify-between">
+      <div className="bg-card rounded-3xl border border-border p-5 sm:p-6 shadow-2xs flex flex-col justify-between">
         <div>
           <h3 className="text-sm font-extrabold text-foreground">{$ui("Payout by Department")}</h3>
           <p className="text-[11px] text-muted-foreground mt-0.5">{$ui("Net compensation allocation")}</p>
@@ -112,10 +112,10 @@ export const PayrollChartsSection = memo(function PayrollChartsSection({
               <Tooltip
                 formatter={(v: any) => [`$${Number(v).toLocaleString()}`, "Net Pay"]}
                 contentStyle={{
-                  backgroundColor: isDark ? "#0f172a" : "#1e293b",
-                  borderColor: isDark ? "#334155" : "#334155",
+                  backgroundColor: "hsl(var(--card))",
+                  borderColor: "hsl(var(--border))",
                   borderRadius: "12px",
-                  color: "#fff",
+                  color: "hsl(var(--card-foreground))",
                   fontSize: "11px",
                 }}
               />
@@ -123,7 +123,7 @@ export const PayrollChartsSection = memo(function PayrollChartsSection({
                 verticalAlign="bottom"
                 height={36}
                 formatter={(val) => (
-                  <span style={{ color: isDark ? "#cbd5e1" : "#475569", fontSize: "11px", fontWeight: 600 }}>
+                  <span style={{ color: "hsl(var(--muted-foreground))", fontSize: "11px", fontWeight: 600 }}>
                     {val}
                   </span>
                 )}

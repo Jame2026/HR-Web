@@ -16,7 +16,7 @@ export const PartnerBranchPrivacyShield = memo(function PartnerBranchPrivacyShie
 }: PartnerBranchPrivacyShieldProps) {
   const $ui = useAppUiText();
   return (
-    <div className="max-w-xl mx-auto my-12 p-8 bg-white rounded-3xl border border-rose-200/80 dark:border-rose-900/40 shadow-sm text-center animate-in zoom-in-95 duration-150">
+    <div className="max-w-xl mx-auto my-12 p-8 bg-card rounded-3xl border border-destructive/30 shadow-sm text-center animate-in zoom-in-95 duration-150">
       <div className="w-16 h-16 rounded-3xl bg-rose-500/10 text-rose-600 dark:text-rose-400 flex items-center justify-center mx-auto mb-4 text-3xl">
         <i className="ri-shield-keyhole-line" />
       </div>

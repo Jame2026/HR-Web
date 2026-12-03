@@ -103,9 +103,9 @@ export const DecisionHiringRequestModal = memo(function DecisionHiringRequestMod
 
   return (
     <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
-      <div className="bg-white rounded-3xl w-full max-w-2xl sm:max-w-3xl shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200 border border-border relative my-auto">
+      <div className="bg-card rounded-3xl w-full max-w-2xl sm:max-w-3xl shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200 border border-border relative my-auto">
         {/* Subtle decorative curved background shape in top right corner */}
-        <div className="absolute top-0 right-0 w-32 h-32 bg-[#E8F8F0] rounded-bl-[100px] pointer-events-none" />
+        <div className="absolute top-0 right-0 w-32 h-32 bg-success/10 rounded-bl-[100px] pointer-events-none" />
 
         {/* Modal Header */}
         <div className="px-6 pt-6 pb-4 flex items-start justify-between relative z-10">
@@ -113,7 +113,7 @@ export const DecisionHiringRequestModal = memo(function DecisionHiringRequestMod
             <div
               className={`w-11 h-11 rounded-full flex items-center justify-center shrink-0 ${
                 isApprove
-                  ? "bg-[#E8F8F0] text-[#00A86B]"
+                  ? "bg-success/10 text-success"
                   : "bg-rose-100/90 text-rose-600"
               }`}
             >
@@ -146,10 +146,10 @@ export const DecisionHiringRequestModal = memo(function DecisionHiringRequestMod
         {/* Modal Body */}
         <form onSubmit={onSubmit} className="px-6 pb-6 space-y-3.5 relative z-10">
           {/* Card 1: Main Requisition Info Card */}
-          <div className="bg-white rounded-2xl border border-border p-4 sm:p-5 space-y-3.5 shadow-2xs">
+          <div className="bg-card rounded-2xl border border-border p-4 sm:p-5 space-y-3.5 shadow-2xs">
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-start gap-3.5">
-                <div className="w-11 h-11 rounded-2xl bg-[#E8F1FF] text-[#2B6CB0] flex items-center justify-center text-xl shrink-0 mt-0.5">
+                <div className="w-11 h-11 rounded-2xl bg-primary/10 text-primary flex items-center justify-center text-xl shrink-0 mt-0.5">
                   <i className="ri-briefcase-line" />
                 </div>
                 <div>
@@ -166,8 +166,8 @@ export const DecisionHiringRequestModal = memo(function DecisionHiringRequestMod
                 </div>
               </div>
 
-              <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-xs font-semibold bg-[#E8F1FF] text-[#2563EB] shrink-0">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#2563EB]" />
+              <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-xs font-semibold bg-primary/10 text-primary shrink-0">
+                <span className="w-1.5 h-1.5 rounded-full bg-primary" />
                 {request.headcount}{" "}{$ui("opening")}{request.headcount > 1 ? "s" : ""}
               </span>
             </div>
@@ -176,13 +176,13 @@ export const DecisionHiringRequestModal = memo(function DecisionHiringRequestMod
             <div className="space-y-2 pt-1">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-1.5 text-xs font-bold text-foreground">
-                  <i className="ri-file-text-line text-[#2563EB]" />
+                  <i className="ri-file-text-line text-primary" />
                   <span>{$ui("Job Description & Role Requirements")}</span>
                 </div>
                 <button
                   type="button"
                   onClick={() => setShowFullJd((prev) => !prev)}
-                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold text-[#2563EB] hover:text-[#1D4ED8] bg-white hover:bg-accent border border-border transition-colors shadow-2xs cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold text-primary hover:text-primary/80 bg-card hover:bg-accent border border-border transition-colors shadow-2xs cursor-pointer"
                 >
                   <i className={showFullJd ? "ri-eye-off-line text-xs" : "ri-eye-line text-xs"} />
                   <span>{showFullJd ? $ui("Hide Full JD") : $ui("View Full JD")}</span>
@@ -190,7 +190,7 @@ export const DecisionHiringRequestModal = memo(function DecisionHiringRequestMod
               </div>
 
               {/* Justification note container */}
-              <div className="bg-[#F1F5F9]/80 rounded-xl p-3.5 border border-border text-xs text-foreground font-normal min-h-[44px] flex items-center">
+              <div className="bg-muted/80 rounded-xl p-3.5 border border-border text-xs text-foreground font-normal min-h-[44px] flex items-center">
                 {request.justification ? (
                   <p className="italic">"{request.justification}"</p>
                 ) : request.jd_summary ? (
@@ -202,7 +202,7 @@ export const DecisionHiringRequestModal = memo(function DecisionHiringRequestMod
 
               {/* Expanded Full JD Details */}
               {showFullJd && (
-                <div className="mt-2 p-4 bg-[#F8FAFC] rounded-xl border border-blue-100 space-y-3 text-xs text-foreground animate-in fade-in duration-150">
+                <div className="mt-2 p-4 bg-muted/40 rounded-xl border border-blue-100 space-y-3 text-xs text-foreground animate-in fade-in duration-150">
                   {request.jd_reporting_line && (
                     <div className="pb-2 border-b border-border flex items-center gap-2">
                       <span className="font-semibold text-muted-foreground">{$ui("Reports To:")}</span>
@@ -265,8 +265,8 @@ export const DecisionHiringRequestModal = memo(function DecisionHiringRequestMod
 
           {/* Card 2: "Your Action" Card */}
           {isApprove ? (
-            <div className="bg-[#F0FDF4] border border-[#DCFCE7] rounded-2xl p-4 sm:p-5 flex items-start gap-3.5 shadow-2xs">
-              <div className="w-9 h-9 rounded-xl bg-[#DCFCE7] text-[#00A86B] flex items-center justify-center shrink-0 mt-0.5">
+            <div className="bg-success/10 border border-success/20 rounded-2xl p-4 sm:p-5 flex items-start gap-3.5 shadow-2xs">
+              <div className="w-9 h-9 rounded-xl bg-success/15 text-success flex items-center justify-center shrink-0 mt-0.5">
                 <i className="ri-checkbox-circle-line text-lg" />
               </div>
               <div>
@@ -286,16 +286,16 @@ export const DecisionHiringRequestModal = memo(function DecisionHiringRequestMod
                 placeholder={$ui("Explain why this requisition is declined (e.g. budget cap, defer to Q3, etc.)...")}
                 value={currentReason}
                 onChange={(e) => updateReason(e.target.value)}
-                className="w-full px-3.5 py-2.5 bg-white border border-rose-200 rounded-xl text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500 transition-all font-medium resize-none"
+                className="w-full px-3.5 py-2.5 bg-card border border-rose-200 rounded-xl text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500 transition-all font-medium resize-none"
               />
             </div>
           )}
 
           {/* Card 3: 4-Column Summary Grid */}
-          <div className="bg-white border border-border rounded-2xl p-4 grid grid-cols-2 sm:grid-cols-4 gap-3.5 shadow-2xs">
+          <div className="bg-card border border-border rounded-2xl p-4 grid grid-cols-2 sm:grid-cols-4 gap-3.5 shadow-2xs">
             {/* 1. Department */}
             <div className="flex items-start gap-2.5">
-              <div className="w-8 h-8 rounded-xl bg-[#F3E8FF] text-[#9333EA] flex items-center justify-center shrink-0 mt-0.5">
+              <div className="w-8 h-8 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0 mt-0.5">
                 <i className="ri-building-line text-sm" />
               </div>
               <div className="min-w-0">
@@ -308,7 +308,7 @@ export const DecisionHiringRequestModal = memo(function DecisionHiringRequestMod
 
             {/* 2. Requested By */}
             <div className="flex items-start gap-2.5">
-              <div className="w-8 h-8 rounded-xl bg-[#CCFBF1] text-[#0D9488] flex items-center justify-center shrink-0 mt-0.5">
+              <div className="w-8 h-8 rounded-xl bg-info/10 text-info flex items-center justify-center shrink-0 mt-0.5">
                 <i className="ri-user-line text-sm" />
               </div>
               <div className="min-w-0">
@@ -324,7 +324,7 @@ export const DecisionHiringRequestModal = memo(function DecisionHiringRequestMod
 
             {/* 3. Position */}
             <div className="flex items-start gap-2.5">
-              <div className="w-8 h-8 rounded-xl bg-[#F3E8FF] text-[#9333EA] flex items-center justify-center shrink-0 mt-0.5">
+              <div className="w-8 h-8 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0 mt-0.5">
                 <i className="ri-group-line text-sm" />
               </div>
               <div className="min-w-0">
@@ -337,7 +337,7 @@ export const DecisionHiringRequestModal = memo(function DecisionHiringRequestMod
 
             {/* 4. Openings */}
             <div className="flex items-start gap-2.5">
-              <div className="w-8 h-8 rounded-xl bg-[#E0EDFF] text-[#2563EB] flex items-center justify-center shrink-0 mt-0.5">
+              <div className="w-8 h-8 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0 mt-0.5">
                 <i className="ri-file-list-3-line text-sm" />
               </div>
               <div className="min-w-0">
@@ -361,9 +361,9 @@ export const DecisionHiringRequestModal = memo(function DecisionHiringRequestMod
               <button
                 type="button"
                 onClick={() => exportHiringRequestPdf(request, { mode: "job_description", buLogo: "" })}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-[#2563EB] hover:text-blue-700 bg-white hover:bg-blue-50/80 border border-[#2563EB] transition-colors shadow-2xs cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-primary hover:text-blue-700 bg-card hover:bg-blue-50/80 border border-primary transition-colors shadow-2xs cursor-pointer"
               >
-                <i className="ri-file-text-line text-[#2563EB] text-base" />
+                <i className="ri-file-text-line text-primary text-base" />
                 <span>{$ui("View JD")}</span>
               </button>
 
@@ -372,7 +372,7 @@ export const DecisionHiringRequestModal = memo(function DecisionHiringRequestMod
                 disabled={processing}
                 className={`inline-flex items-center gap-2 px-5 py-2.5 text-white rounded-xl text-xs sm:text-sm font-bold transition-all shadow-md disabled:opacity-50 cursor-pointer ${
                   isApprove
-                    ? "bg-[#00966D] hover:bg-[#00825E] shadow-[#00966D]/20"
+                    ? "bg-success hover:bg-success/90 shadow-success/20"
                     : "bg-rose-600 hover:bg-rose-700 shadow-rose-600/20"
                 }`}
               >

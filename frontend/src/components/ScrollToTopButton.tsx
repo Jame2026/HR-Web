@@ -56,7 +56,7 @@ export default function ScrollToTopButton({ scrollContainerRef, position = "fixe
       aria-label={$ui("Scroll back to top")}
       tabIndex={visible ? 0 : -1}
       title={$ui("Back to top")}
-      className={`group ${position} right-4 bottom-20 z-50 flex size-14 cursor-pointer select-none items-center justify-center rounded-full border border-slate-200/80 bg-white text-slate-700 shadow-[0_10px_30px_rgba(15,23,42,0.16),0_2px_8px_rgba(15,23,42,0.08)] transition-all duration-200 hover:-translate-y-0.5 hover:text-slate-900 hover:shadow-[0_14px_34px_rgba(15,23,42,0.2),0_3px_10px_rgba(15,23,42,0.1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 active:translate-y-0 active:scale-95 sm:right-5 lg:right-8 lg:bottom-8 ${
+      className={`group ${position} right-4 bottom-20 z-50 flex size-14 cursor-pointer select-none items-center justify-center rounded-full border border-border bg-card text-foreground shadow-lg transition-all duration-200 hover:-translate-y-0.5 hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 active:translate-y-0 active:scale-95 sm:right-5 lg:right-8 lg:bottom-8 ${
         visible
           ? "pointer-events-auto translate-y-0 scale-100 opacity-100"
           : "pointer-events-none translate-y-4 scale-90 opacity-0"

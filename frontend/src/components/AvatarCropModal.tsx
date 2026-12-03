@@ -130,7 +130,7 @@ export default function AvatarCropModal({ imageSrc, saving, onCancel, onConfirm,
     <div className="fixed inset-0 z-[110] flex items-center justify-center p-4 bg-black/60">
       <button type="button" aria-label={$ui("Close photo editor")} disabled={saving} onClick={onCancel} className="absolute inset-0" />
       <div
-        className="relative bg-white rounded-2xl w-full max-w-lg overflow-hidden shadow-2xl"
+        className="relative bg-card rounded-2xl w-full max-w-lg overflow-hidden shadow-2xl border border-border"
       >
         {/* Header */}
         <div className="flex items-center justify-between px-5 py-4 border-b border-border">
