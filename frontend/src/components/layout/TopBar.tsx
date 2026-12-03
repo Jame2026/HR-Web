@@ -63,7 +63,7 @@ export default function TopBar() {
         <div className="flex min-h-20 items-center gap-3 px-4 py-4 sm:gap-5 md:px-6 lg:px-8">
           {/* Mobile brand (desktop shows the sidebar logo instead) */}
           <Link to="/" className="flex min-w-0 items-center gap-2 md:hidden" aria-label={$ui("HRSystem")}>
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border/70 bg-white p-1">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-border/70 bg-card p-1">
               <img src="/logo-mark.png" alt="" className="h-full w-full object-contain" />
             </span>
             <span className="truncate text-sm font-bold tracking-tight text-foreground">{$ui("HRSystem")}</span>

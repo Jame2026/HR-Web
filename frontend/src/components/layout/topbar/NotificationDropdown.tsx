@@ -97,7 +97,7 @@ const NotificationDropdown = memo(function NotificationDropdown({
                   }`}
                 >
                   <div className="flex items-start gap-2.5">
-                    <span className={`mt-1.5 w-2 h-2 rounded-full shrink-0 ${TYPE_DOT[n.type] ?? "bg-gray-300 dark:bg-slate-600"}`} />
+                    <span className={`mt-1.5 size-2 rounded-full shrink-0 ${TYPE_DOT[n.type] ?? "bg-muted-foreground/40"}`} />
                     <div className="min-w-0 flex-1">
                       <p className={`text-[12px] ${!n.is_read ? "font-bold text-foreground" : "font-medium text-foreground"}`}>
                         {$ui(stripEmojis(n.title))}
