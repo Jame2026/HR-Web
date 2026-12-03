@@ -18,7 +18,7 @@ export const HiringOverviewSection = memo(function HiringOverviewSection({
   if (!canHire) return null;
 
   return (
-    <div className="bg-white border border-border rounded-2xl shadow-2xs p-5 sm:p-6 mb-6">
+    <div className="bg-card border border-border rounded-2xl shadow-2xs p-5 sm:p-6 mb-6">
       <div className="flex items-center justify-between mb-4">
         <h2 className="text-sm font-bold text-foreground">{$ui("Hiring Overview")}</h2>
         <Link to="/hire" className="text-[11px] text-primary font-bold hover:underline">{$ui("View All")}</Link>
@@ -91,10 +91,10 @@ export const HiringOverviewSection = memo(function HiringOverviewSection({
           <h3 className="text-[12px] font-bold text-foreground uppercase tracking-wider mb-3">{$ui("Hiring Funnel")}</h3>
           <div className="space-y-2 mt-1">
             {[
-              { stage: "Applied", count: candidates.filter((c) => c.stage === "applied").length, color: "bg-gray-300" },
-              { stage: "Screening", count: candidates.filter((c) => c.stage === "screening").length, color: "bg-amber-400" },
-              { stage: "Interview", count: candidates.filter((c) => c.stage === "interview").length, color: "bg-sky-400" },
-              { stage: "Offer", count: candidates.filter((c) => c.stage === "offer").length, color: "bg-emerald-400" },
+              { stage: "Applied", count: candidates.filter((c) => c.stage === "applied").length, color: "bg-muted-foreground/30" },
+              { stage: "Screening", count: candidates.filter((c) => c.stage === "screening").length, color: "bg-warning" },
+              { stage: "Interview", count: candidates.filter((c) => c.stage === "interview").length, color: "bg-info" },
+              { stage: "Offer", count: candidates.filter((c) => c.stage === "offer").length, color: "bg-success" },
               { stage: "Hired", count: candidates.filter((c) => c.stage === "hired").length, color: "bg-primary" },
             ].map((f) => (
               <div key={f.stage} className="flex items-center gap-3">

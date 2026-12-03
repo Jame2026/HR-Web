@@ -1,6 +1,7 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { uiText as appUiText } from "@/i18n/ui-text";
 import { memo, useState, useRef, useEffect, useCallback } from "react";
+import { PageHeader } from "@/shared/components/ui/PageHeader";
 import type { AttendanceTabKey, AttendanceRecord, EmployeeSummaryItem, TimeRequest } from "../types"; import type { ManagedShift } from "./shifts-manager/types";
 import { exportAttendanceRecordsXLSX, exportTimeRequestsXLSX } from "../exportUtils"; import { toast } from "@/components/Toast";
 
@@ -96,149 +97,140 @@ export const AttendanceHeader = memo(function AttendanceHeader({
   }
 
   return (
-    <div className="mb-6">
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2 text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-1">
-            <span>{$ui("Workforce Operations")}</span>
-            <i className="ri-arrow-right-s-line text-xs" />
-            <span className="text-primary dark:text-sky-400 font-bold">{$ui("Attendance & Timesheets")}</span>
-            {activeSubView === "time-requests" && (
-              <>
-                <i className="ri-arrow-right-s-line text-xs" />
-                <span className="text-primary dark:text-sky-400 font-bold">{$ui("Time Request")}</span>
-              </>
+    <PageHeader
+      title={activeSubView === "time-requests" ? $ui("Time Request") : $ui("Time & Attendance Hub")}
+      subtitle={activeSubView === "time-requests" ? $ui("Adjustment Requests") : $ui("Historical Logs")}
+      breadcrumbs={
+        activeSubView === "time-requests"
+          ? [
+              { label: "Workforce Operations", href: "/dashboard" },
+              { label: "Attendance & Timesheets", href: "/attendance" },
+              { label: "Time Request" },
+            ]
+          : [
+              { label: "Workforce Operations", href: "/dashboard" },
+              { label: "Attendance & Timesheets" },
+            ]
+      }
+      actions={
+        canManageTimeRequests ? (
+          <div className="relative inline-block" ref={timeRequestMenuRef}>
+            <button
+              type="button"
+              onClick={() => setTimeRequestMenuOpen((prev) => !prev)}
+              className="inline-flex items-center justify-center gap-2 bg-primary hover:bg-primary/90 text-primary-foreground px-4 py-2.5 rounded-xl text-xs font-bold transition-colors shadow-xs cursor-pointer whitespace-nowrap"
+            >
+              <span>{activeSubView === "time-requests" ? $ui("Time Request") : $ui("Attendance Logs")}</span>
+              <i className={`ri-arrow-down-s-line text-xs transition-transform duration-150 ${timeRequestMenuOpen ? "rotate-180" : ""}`} />
+            </button>
+
+            {timeRequestMenuOpen && (
+              <div className="absolute right-0 top-full mt-1.5 w-56 bg-card border border-border rounded-xl shadow-xl py-1 z-50 divide-y divide-border">
+                {activeSubView === "records" ? (
+                  <>
+                    <div className="py-1">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setTimeRequestMenuOpen(false);
+                          onSelectSubView?.("time-requests");
+                        }}
+                        className="w-full flex items-center justify-between px-3.5 py-2 text-xs font-medium text-foreground hover:bg-accent hover:text-primary transition-colors text-left cursor-pointer group"
+                      >
+                        <div className="flex items-center gap-2.5">
+                          <i className="ri-time-line text-sm text-primary" />
+                          <span className="font-bold">{$ui("Time Request")}</span>
+                        </div>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setTimeRequestMenuOpen(false);
+                          setActiveMainTab?.("attendance-schedule");
+                        }}
+                        className="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs font-medium text-foreground hover:bg-accent transition-colors text-left cursor-pointer group"
+                      >
+                        <i className="ri-calendar-event-line text-sm text-muted-foreground group-hover:text-primary" />
+                        <span>{$ui("Schedule Request")}</span>
+                      </button>
+                    </div>
+
+                    <div className="py-1">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setTimeRequestMenuOpen(false);
+                          handleExportAttendanceExcel();
+                        }}
+                        className="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs font-medium text-foreground hover:bg-accent transition-colors text-left cursor-pointer group"
+                      >
+                        <i className="ri-file-excel-2-line text-sm text-success" />
+                        <span>{$ui("Export to Excel")}</span>
+                      </button>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <div className="py-1">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setTimeRequestMenuOpen(false);
+                          onOpenCreateTimeRequest?.();
+                        }}
+                        className="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs font-medium text-foreground hover:bg-accent transition-colors text-left cursor-pointer group"
+                      >
+                        <i className="ri-time-line text-sm text-primary" />
+                        <span>{$ui("Create Time Request")}</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setTimeRequestMenuOpen(false);
+                          onOpenCreateTimeRequestFor?.();
+                        }}
+                        className="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs font-medium text-foreground hover:bg-accent transition-colors text-left cursor-pointer group"
+                      >
+                        <i className="ri-user-add-line text-sm text-muted-foreground group-hover:text-primary" />
+                        <span>{$ui("Create Time Request For")}</span>
+                      </button>
+                    </div>
+
+                    <div className="py-1">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setTimeRequestMenuOpen(false);
+                          onSelectSubView?.("records");
+                        }}
+                        className="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs font-semibold text-primary hover:bg-accent transition-colors text-left cursor-pointer group"
+                      >
+                        <i className="ri-calendar-check-line text-sm text-primary" />
+                        <span>{$ui("Attendance Logs")}</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setTimeRequestMenuOpen(false);
+                          handleExportTimeRequestsExcel();
+                        }}
+                        className="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs font-medium text-foreground hover:bg-accent transition-colors text-left cursor-pointer group"
+                      >
+                        <i className="ri-file-excel-2-line text-sm text-success" />
+                        <span>{$ui("Export to Excel")}</span>
+                      </button>
+                    </div>
+                  </>
+                )}
+              </div>
             )}
           </div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-foreground tracking-tight flex items-center gap-2.5 flex-wrap">
-            {activeSubView === "time-requests" ? $ui("Time Request") : $ui("Time & Attendance Hub")}
-            <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-primary/10 dark:bg-sky-950/60 text-primary dark:text-sky-300">
-              {activeSubView === "time-requests" ? $ui("Adjustment Requests") : $ui("Historical Logs")}
-            </span>
-          </h1>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2 sm:gap-3 shrink-0">
-          {canManageTimeRequests && (
-            <div className="relative inline-block" ref={timeRequestMenuRef}>
-              <button
-                type="button"
-                onClick={() => setTimeRequestMenuOpen((prev) => !prev)}
-                className="inline-flex items-center justify-center gap-2 bg-primary hover:bg-[#1a2d61] text-primary-foreground px-4 py-2.5 rounded-xl text-xs font-bold transition-colors shadow-xs cursor-pointer whitespace-nowrap"
-              >
-                <span>{activeSubView === "time-requests" ? $ui("Time Request") : $ui("Attendance Logs")}</span>
-                <i className={`ri-arrow-down-s-line text-xs transition-transform duration-150 ${timeRequestMenuOpen ? "rotate-180" : ""}`} />
-              </button>
-
-              {timeRequestMenuOpen && (
-                <div className="absolute right-0 top-full mt-1.5 w-56 bg-white border border-border rounded-xl shadow-xl py-1 z-50 divide-y divide-border">
-                  {activeSubView === "records" ? (
-                    <>
-                      <div className="py-1">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setTimeRequestMenuOpen(false);
-                            onSelectSubView?.("time-requests");
-                          }}
-                          className="w-full flex items-center justify-between px-3.5 py-2 text-xs font-medium text-foreground hover:bg-blue-50/80 dark:hover:bg-slate-800 hover:text-primary dark:hover:text-sky-300 transition-colors text-left cursor-pointer group"
-                        >
-                          <div className="flex items-center gap-2.5">
-                            <i className="ri-time-line text-sm text-primary dark:text-sky-400" />
-                            <span className="font-bold">{$ui("Time Request")}</span>
-                          </div>
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setTimeRequestMenuOpen(false);
-                            setActiveMainTab?.("attendance-schedule");
-                          }}
-                          className="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs font-medium text-foreground hover:bg-accent transition-colors text-left cursor-pointer group"
-                        >
-                          <i className="ri-calendar-event-line text-sm text-muted-foreground group-hover:text-primary dark:group-hover:text-sky-400" />
-                          <span>{$ui("Schedule Request")}</span>
-                        </button>
-                      </div>
-
-                      <div className="py-1">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setTimeRequestMenuOpen(false);
-                            handleExportAttendanceExcel();
-                          }}
-                          className="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs font-medium text-foreground hover:bg-accent transition-colors text-left cursor-pointer group"
-                        >
-                          <i className="ri-file-excel-2-line text-sm text-emerald-600 dark:text-emerald-400" />
-                          <span>{$ui("Export to Excel")}</span>
-                        </button>
-                      </div>
-                    </>
-                  ) : (
-                    <>
-                      <div className="py-1">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setTimeRequestMenuOpen(false);
-                            onOpenCreateTimeRequest?.();
-                          }}
-                          className="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs font-medium text-foreground hover:bg-accent transition-colors text-left cursor-pointer group"
-                        >
-                          <i className="ri-time-line text-sm text-primary dark:text-sky-400" />
-                          <span>{$ui("Create Time Request")}</span>
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setTimeRequestMenuOpen(false);
-                            onOpenCreateTimeRequestFor?.();
-                          }}
-                          className="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs font-medium text-foreground hover:bg-accent transition-colors text-left cursor-pointer group"
-                        >
-                          <i className="ri-user-add-line text-sm text-muted-foreground group-hover:text-primary dark:group-hover:text-sky-400" />
-                          <span>{$ui("Create Time Request For")}</span>
-                        </button>
-
-                      </div>
-
-                      <div className="py-1">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setTimeRequestMenuOpen(false);
-                            onSelectSubView?.("records");
-                          }}
-                          className="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs font-semibold text-primary dark:text-sky-400 hover:bg-blue-50/80 dark:hover:bg-slate-800 transition-colors text-left cursor-pointer group"
-                        >
-                          <i className="ri-calendar-check-line text-sm text-primary dark:text-sky-400" />
-                          <span>{$ui("Attendance Logs")}</span>
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setTimeRequestMenuOpen(false);
-                            handleExportTimeRequestsExcel();
-                          }}
-                          className="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs font-medium text-foreground hover:bg-accent transition-colors text-left cursor-pointer group"
-                        >
-                          <i className="ri-file-excel-2-line text-sm text-emerald-600 dark:text-emerald-400" />
-                          <span>{$ui("Export to Excel")}</span>
-                        </button>
-                      </div>
-                    </>
-                  )}
-                </div>
-              )}
-            </div>
-          )}
-        </div>
-      </div>
-    </div>
+        ) : undefined
+      }
+    />
   );
 });
 

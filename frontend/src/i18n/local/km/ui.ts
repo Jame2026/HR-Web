@@ -9650,5 +9650,9 @@ export default {
   "ui.Confirm action": "បញ្ជាក់សកម្មភាព",
   "ui.Please confirm": "សូមបញ្ជាក់",
   "ui.Action failed. Please try again.": "សកម្មភាពបរាជ័យ។ សូមព្យាយាមម្តងទៀត។",
-  "ui.Breadcrumb": "ផ្លូវទីតាំង"
+  "ui.Breadcrumb": "ផ្លូវទីតាំង",
+  "ui.Loading dashboard": "កំពុងផ្ទុកផ្ទាំងគ្រប់គ្រង",
+  "ui.Loading attendance": "កំពុងផ្ទុកវត្តមាន",
+  "ui.Loading self-service": "កំពុងផ្ទុកសេវាខ្លួនឯង",
+  "ui.Loading assets": "កំពុងផ្ទុកទ្រព្យសម្បត្តិ"
 };

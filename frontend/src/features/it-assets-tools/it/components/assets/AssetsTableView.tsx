@@ -85,7 +85,7 @@ export const AssetsTableView = memo(function AssetsTableView({
         <div className="asset-directory-scroll">
             <table className="asset-directory-table w-full text-left text-xs border-collapse">
                 <thead>
-                    <tr className="border-b border-border bg-white text-[11px] font-medium text-foreground select-none">
+                    <tr className="border-b border-border bg-muted/60 text-[11px] font-medium text-muted-foreground select-none">
                         {/* Checkbox Column */}
                         <th className="w-10 px-4 py-3 text-center border-r border-transparent">
                             <input

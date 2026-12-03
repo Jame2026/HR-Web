@@ -1,6 +1,6 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { useState, useEffect } from "react";
-import PageLoadingSkeleton from "@/components/PageLoadingSkeleton";
+import { SelfServiceLoadingSkeleton } from "../components/SelfServiceLoadingSkeleton";
 import { useSearchParams } from "react-router-dom";
 import { useSelfServiceData } from "../hooks/useSelfServiceData";
 import { useCheckInData } from "../hooks/useCheckInData";
@@ -58,7 +58,7 @@ export default function SelfServicePage() {
   });
 
   if (loading) {
-    return <PageLoadingSkeleton />;
+    return <SelfServiceLoadingSkeleton />;
   }
 
   if (noOwnRecord) {

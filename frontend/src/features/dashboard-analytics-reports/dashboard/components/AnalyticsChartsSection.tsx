@@ -39,7 +39,7 @@ export const AnalyticsChartsSection = memo(function AnalyticsChartsSection({
   const pieData = Object.entries(deptData ?? {}).map(([name, value]) => ({ name, value }));
 
   return (
-    <div className="bg-white border border-border rounded-2xl shadow-2xs p-5 sm:p-6 mb-6">
+    <div className="bg-card border border-border rounded-2xl shadow-2xs p-5 sm:p-6 mb-6">
       <div className="flex items-center justify-between mb-4">
         <h2 className="text-sm font-bold text-foreground">{$ui("Analytics Charts")}</h2>
         <span className="text-[11px] text-muted-foreground">{$ui(rangeLabel)}</span>
@@ -51,9 +51,9 @@ export const AnalyticsChartsSection = memo(function AnalyticsChartsSection({
             <h3 className="text-[12px] font-bold text-foreground uppercase tracking-wider">{$ui("Weekly Attendance Overview")}</h3>
             <div className="flex items-center gap-3 text-[11px]">
               <span className="inline-flex items-center gap-1 font-semibold text-primary">
-                <span className="w-2.5 h-2.5 rounded-full bg-primary" />{$ui("Present")}</span>
-              <span className="inline-flex items-center gap-1 font-semibold text-[#E11D48]">
-                <span className="w-2.5 h-2.5 rounded-full bg-[#E11D48]" />{$ui("Absent (No Scan)")}</span>
+                <span className="size-2.5 rounded-full bg-primary" />{$ui("Present")}</span>
+              <span className="inline-flex items-center gap-1 font-semibold text-destructive">
+                <span className="size-2.5 rounded-full bg-destructive" />{$ui("Absent (No Scan)")}</span>
             </div>
           </div>
           <div className="h-56">
@@ -61,20 +61,20 @@ export const AnalyticsChartsSection = memo(function AnalyticsChartsSection({
               <AreaChart data={attendanceData}>
                 <defs>
                   <linearGradient id="colorPresent" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#253C7D" stopOpacity={0.3} />
-                    <stop offset="95%" stopColor="#253C7D" stopOpacity={0} />
+                    <stop offset="5%" stopColor="hsl(var(--primary))" stopOpacity={0.3} />
+                    <stop offset="95%" stopColor="hsl(var(--primary))" stopOpacity={0} />
                   </linearGradient>
                   <linearGradient id="colorAbsent" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#E11D48" stopOpacity={0.3} />
-                    <stop offset="95%" stopColor="#E11D48" stopOpacity={0} />
+                    <stop offset="5%" stopColor="hsl(var(--destructive))" stopOpacity={0.3} />
+                    <stop offset="95%" stopColor="hsl(var(--destructive))" stopOpacity={0} />
                   </linearGradient>
                 </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
+                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
                 <XAxis dataKey="day" tick={{ fontSize: 12 }} axisLine={false} tickLine={false} />
                 <YAxis tick={{ fontSize: 11 }} axisLine={false} tickLine={false} />
-                <Tooltip contentStyle={{ borderRadius: "8px", border: "none", boxShadow: "0 4px 12px rgba(0,0,0,0.1)" }} />
-                <Area type="monotone" dataKey="present" stroke="#253C7D" fill="url(#colorPresent)" strokeWidth={2} name={appUiText("Present")} />
-                <Area type="monotone" dataKey="absent" stroke="#E11D48" fill="url(#colorAbsent)" strokeWidth={2} name={appUiText("Absent (No Scan)")} />
+                <Tooltip contentStyle={{ borderRadius: "8px", border: "1px solid hsl(var(--border))", backgroundColor: "hsl(var(--card))", color: "hsl(var(--card-foreground))" }} />
+                <Area type="monotone" dataKey="present" stroke="hsl(var(--primary))" fill="url(#colorPresent)" strokeWidth={2} name={appUiText("Present")} />
+                <Area type="monotone" dataKey="absent" stroke="hsl(var(--destructive))" fill="url(#colorAbsent)" strokeWidth={2} name={appUiText("Absent (No Scan)")} />
               </AreaChart>
             </ResponsiveContainer>
           </div>

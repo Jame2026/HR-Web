@@ -9650,5 +9650,9 @@ export default {
   "ui.Confirm action": "Confirm action",
   "ui.Please confirm": "Please confirm",
   "ui.Action failed. Please try again.": "Action failed. Please try again.",
-  "ui.Breadcrumb": "Breadcrumb"
+  "ui.Breadcrumb": "Breadcrumb",
+  "ui.Loading dashboard": "Loading dashboard",
+  "ui.Loading attendance": "Loading attendance",
+  "ui.Loading self-service": "Loading self-service",
+  "ui.Loading assets": "Loading assets"
 };

@@ -25,10 +25,10 @@ export const ASSET_STATUS_CONFIG: Record<
 > = {
     active: {
         label: "Assigned",
-        bg: "bg-emerald-50",
-        text: "text-emerald-700",
-        border: "border-emerald-200",
-        dot: "bg-emerald-500",
+        bg: "bg-success/10",
+        text: "text-success",
+        border: "border-success/20",
+        dot: "bg-success",
     },
     inventory: {
         label: "In Stock",
@@ -39,17 +39,17 @@ export const ASSET_STATUS_CONFIG: Record<
     },
     maintenance: {
         label: "Under Repair",
-        bg: "bg-amber-50",
-        text: "text-amber-700",
-        border: "border-amber-200",
-        dot: "bg-amber-500",
+        bg: "bg-warning/10",
+        text: "text-warning",
+        border: "border-warning/20",
+        dot: "bg-warning",
     },
     retired: {
         label: "Retired / Decommissioned",
-        bg: "bg-rose-50",
-        text: "text-rose-700",
-        border: "border-rose-200",
-        dot: "bg-rose-500",
+        bg: "bg-destructive/10",
+        text: "text-destructive",
+        border: "border-destructive/20",
+        dot: "bg-destructive",
     },
 };
 

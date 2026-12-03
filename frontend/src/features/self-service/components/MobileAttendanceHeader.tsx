@@ -76,14 +76,14 @@ export const MobileAttendanceHeader = memo(function MobileAttendanceHeader({
         className="pointer-events-none absolute inset-0 h-full w-full object-cover object-left"
       />
       <div className="relative">
-        <div className="flex items-center gap-3 rounded-2xl border border-slate-100 bg-card p-3.5 text-foreground shadow-[0_8px_24px_-14px_rgba(15,23,42,0.25)] dark:border-border">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#f4f5fb] text-slate-600 dark:bg-muted dark:text-primary">
+        <div className="flex items-center gap-3 rounded-2xl border border-border bg-card p-3.5 text-foreground shadow-sm">
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-muted text-primary">
             <i aria-hidden="true" className="ri-calendar-2-line text-xl" />
           </span>
           <div aria-live="polite" className="min-w-0 flex-1">
-            <p className="truncate text-xs text-slate-500 dark:text-muted-foreground">{statusLabel}</p>
+            <p className="truncate text-xs text-muted-foreground">{statusLabel}</p>
             {statusTime && (
-              <p className="truncate text-sm font-bold tabular-nums text-slate-900 dark:text-foreground">{statusTime}</p>
+              <p className="truncate text-sm font-bold tabular-nums text-foreground">{statusTime}</p>
             )}
           </div>
           {/* Fixed width so swapping the label for a spinner cannot resize the
@@ -104,7 +104,7 @@ export const MobileAttendanceHeader = memo(function MobileAttendanceHeader({
                     else onClockIn();
                   }
             }
-            className="relative inline-flex h-11 min-w-[6.25rem] shrink-0 items-center justify-center gap-1.5 rounded-lg bg-primary px-3.5 text-xs font-semibold text-primary-foreground shadow-2xs transition-colors hover:bg-[#1E3066] active:scale-[0.98] active:bg-[#172554] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:bg-primary"
+            className="relative inline-flex h-11 min-w-[6.25rem] shrink-0 items-center justify-center gap-1.5 rounded-lg bg-primary px-3.5 text-xs font-semibold text-primary-foreground shadow-2xs transition-colors hover:bg-primary/90 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:bg-primary"
           >
             {/* The label keeps its space while busy (invisible) so the button width
                 and the status text beside it never shift mid-tap. */}

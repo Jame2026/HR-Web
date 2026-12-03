@@ -27,7 +27,7 @@ export function MobileQuickActions() {
   if (actions.length === 0) return null;
 
   return (
-    <section className="rounded-2xl border border-slate-100 bg-card p-4 shadow-[0_8px_24px_-14px_rgba(15,23,42,0.25)] dark:border-border">
+    <section className="rounded-2xl border border-border bg-card p-4 shadow-sm">
       <h2 className="mb-4 text-sm font-bold text-foreground">{tx("Quick access")}</h2>
       <nav aria-label={tx("Quick actions")} className="grid grid-cols-4 gap-x-2 gap-y-4">
         {actions.map((action) => (
@@ -35,12 +35,12 @@ export function MobileQuickActions() {
             key={action.id}
             to={action.to}
             title={tx(action.label)}
-            className="flex min-w-0 flex-col items-center gap-2 rounded-lg px-0.5 py-1.5 text-center transition-colors hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:bg-slate-100 dark:hover:bg-muted/60"
+            className="flex min-h-11 min-w-0 flex-col items-center justify-center gap-2 rounded-lg px-0.5 py-1.5 text-center transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:bg-accent/80"
           >
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#f4f5fb] text-slate-600 dark:bg-muted dark:text-primary">
+            <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-muted text-primary">
               <i aria-hidden="true" className={`${action.icon} text-lg`} />
             </span>
-            <span className="w-full truncate text-[10px] font-medium leading-tight text-slate-600 dark:text-slate-300">
+            <span className="w-full truncate text-[10px] font-medium leading-tight text-muted-foreground">
               {tx(action.label)}
             </span>
           </Link>

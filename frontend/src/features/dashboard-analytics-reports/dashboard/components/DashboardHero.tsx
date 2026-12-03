@@ -22,16 +22,16 @@ export const DashboardHero = memo(function DashboardHero({
   const greeting = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
 
   return (
-    <section className="bg-white border-b border-border px-4 sm:px-6 lg:px-8 pt-5 pb-5">
+    <section className="bg-card border-b border-border px-4 sm:px-6 lg:px-8 pt-5 pb-5">
       <div className="max-w-[1600px] mx-auto">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 pb-4 border-b border-border">
           <div>
             <div className="flex items-center gap-2 text-[10.5px] font-bold text-muted-foreground uppercase tracking-widest">
               <span>{$ui("WORKSPACE")}</span>
-              <span className="text-slate-300">/</span>
+              <span className="text-border">/</span>
               <span className="text-foreground">{$ui("EXECUTIVE DASHBOARD")}</span>
-              <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200/80 px-2 py-0.2 rounded-full ml-1">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />{$ui("Live")}</span>
+              <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-success bg-success/10 border border-success/20 px-2 py-0.5 rounded-full ml-1">
+                <span className="size-1.5 rounded-full bg-success animate-pulse" />{$ui("Live")}</span>
             </div>
             <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold tracking-tight text-foreground mt-1">
               {greeting}, {displayName}

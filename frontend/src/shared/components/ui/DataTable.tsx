@@ -5,10 +5,11 @@ import { Skeleton } from './skeleton';
 import { PaginationMeta } from '../../types/api.types';
 
 export interface Column<T> {
-  header: string;
+  header: ReactNode;
   accessorKey?: keyof T;
-  cell?: (row: T) => ReactNode;
+  cell?: (row: T, index: number) => ReactNode;
   className?: string;
+  ariaSort?: 'ascending' | 'descending' | 'none';
 }
 
 interface DataTableProps<T> {
@@ -56,7 +57,7 @@ export function DataTable<T extends { id?: string | number }>({
           <thead className={`border-b border-border bg-muted/60 text-xs font-medium text-muted-foreground ${stickyHeader ? 'sticky top-0 z-10' : ''}`}>
             <tr>
               {columns.map((col, idx) => (
-                <th key={idx} scope="col" className={`px-4 py-3 ${col.className || ''}`}>
+                <th key={idx} scope="col" aria-sort={col.ariaSort} className={`px-4 py-3 ${col.className || ''}`}>
                   {col.header}
                 </th>
               ))}
@@ -100,7 +101,7 @@ export function DataTable<T extends { id?: string | number }>({
                   {columns.map((col, colIdx) => (
                     <td key={colIdx} className={`px-4 py-3 ${col.className || ''}`}>
                       {col.cell
-                        ? col.cell(row)
+                        ? col.cell(row, rowIdx)
                         : col.accessorKey
                         ? String(row[col.accessorKey] ?? '')
                         : null}

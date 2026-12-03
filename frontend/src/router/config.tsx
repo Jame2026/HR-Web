@@ -4,6 +4,11 @@ import { type RouteObject, Navigate } from "react-router-dom";
 import AppLayout from "@/components/layout/AppLayout";
 import PageLoadingSkeleton from "@/components/PageLoadingSkeleton";
 import { LeaveLoadingSkeleton } from "@/features/leave-holidays/leave/components/LeaveLoadingSkeleton";
+import { DashboardLoadingSkeleton } from "@/features/dashboard-analytics-reports/dashboard/components/DashboardLoadingSkeleton";
+import { EmployeesLoadingSkeleton } from "@/features/employees-hr/employees/components/EmployeesLoadingSkeleton";
+import { AttendanceLoadingSkeleton } from "@/features/attendance-scheduling/attendance-logs/components/AttendanceLoadingSkeleton";
+import { SelfServiceLoadingSkeleton } from "@/features/self-service/components/SelfServiceLoadingSkeleton";
+import { AssetsLoadingSkeleton } from "@/features/it-assets-tools/it/components/AssetsLoadingSkeleton";
 import ProtectedRoute from "@/app/router/guards/ProtectedRoute";
 import { RequireAdmin, RequireModule, RequireRecycleBin } from "@/app/router/guards/RequirePermission";
 
@@ -115,16 +120,16 @@ const routes: RouteObject[] = [
     element: <ProtectedRoute><AppLayout /></ProtectedRoute>,
     children: [
       { index: true, element: <Navigate to="/self-service" replace /> },
-      { path: "dashboard", element: mod("dashboard", <Home />) },
-      { path: "employees", element: mod("employees", <Employees />) },
+      { path: "dashboard", element: mod("dashboard", <Home />, <DashboardLoadingSkeleton />) },
+      { path: "employees", element: mod("employees", <Employees />, <EmployeesLoadingSkeleton />) },
       { path: "employees/settings", element: mod("employees", <EmployeeSettingsPage />) },
       { path: "employees/:id", element: mod("employees", <EmployeeProfile />) },
       { path: "onboarding", element: mod("onboarding", <Onboarding />) },
       { path: "leave", element: mod("leave", <Leave />, <LeaveLoadingSkeleton />) },
       { path: "payroll-module", element: mod("payroll", <PayrollModule />) },
       { path: "finance", element: mod("finance", <Finance />) },
-      { path: "it-management", element: mod(["it-management", "assets"], <ITManagement />) },
-      { path: "assets", element: <Suspense fallback={fallback}><AssetInventoryRoute /></Suspense> },
+      { path: "it-management", element: mod(["it-management", "assets"], <ITManagement />, <AssetsLoadingSkeleton />) },
+      { path: "assets", element: <Suspense fallback={<AssetsLoadingSkeleton />}><AssetInventoryRoute /></Suspense> },
       { path: "hire", element: mod("hire", <Hire />) },
       { path: "hire/candidate/:id", element: mod("hire", <CandidateDetail />) },
       { path: "hire/candidates/:id", element: mod("hire", <CandidateDetail />) },
@@ -143,7 +148,7 @@ const routes: RouteObject[] = [
       { path: "analytics", element: mod("analytics", <Analytics />) },
       { path: "reports", element: mod("reports", <Reports />) },
       { path: "audit-log", element: mod("audit-log", <AuditLog />) },
-      { path: "self-service", element: mod("self-service", <SelfService />) },
+      { path: "self-service", element: mod("self-service", <SelfService />, <SelfServiceLoadingSkeleton />) },
       { path: "self-service/attendance/:date", element: mod("self-service", <AttendanceDetailPage />) },
       { path: "onboarding-checklist", element: mod("onboarding-checklist", <OnboardingChecklist />) },
       { path: "leave-calendar", element: mod("leave-calendar", <LeaveCalendarPage />) },
@@ -159,7 +164,7 @@ const routes: RouteObject[] = [
       { path: "missions/:id", element: mod("missions", <ViewMissionDetailPage />) },
       { path: "missions/settings", element: mod(["missions", "settings"], <MissionSettingsPage />) },
       { path: "working-outside", element: mod("working-outside", <WorkingOutside />) },
-      { path: "attendance", element: mod(["attendance", "shifts"], <Attendance />) },
+      { path: "attendance", element: mod(["attendance", "shifts"], <Attendance />, <AttendanceLoadingSkeleton />) },
       { path: "terminal", element: <Navigate to="/terminal/devices" replace /> },
       { path: "terminal/:tab", element: mod(["terminal", "terminal-devices", "terminal-clock-locations", "terminal-employee-on-devices", "terminal-device-identifications", "terminal-device-migration"], <TerminalPage />) },
       { path: "training", element: mod("training", <Training />) },

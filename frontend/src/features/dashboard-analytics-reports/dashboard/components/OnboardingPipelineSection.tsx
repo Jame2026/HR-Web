@@ -15,7 +15,7 @@ export const OnboardingPipelineSection = memo(function OnboardingPipelineSection
   if (!canOnboarding) return null;
 
   return (
-    <div className="bg-white border border-border rounded-2xl shadow-2xs p-5 sm:p-6 mb-6">
+    <div className="bg-card border border-border rounded-2xl shadow-2xs p-5 sm:p-6 mb-6">
       <div className="flex items-center justify-between mb-4">
         <h2 className="text-sm font-bold text-foreground">{$ui("Onboarding Pipeline")}</h2>
         <span className="text-[11px] text-muted-foreground">{onboarding.length}{" "}{$ui("in progress")}</span>
@@ -27,16 +27,16 @@ export const OnboardingPipelineSection = memo(function OnboardingPipelineSection
             <Link
               to="/onboarding"
               key={o.id}
-              className="min-w-[210px] rounded-xl p-4 bg-gradient-to-br from-primary to-[#1E3066] text-white relative overflow-hidden hover:shadow-md transition-shadow shrink-0"
+              className="min-w-[210px] rounded-xl p-4 bg-gradient-to-br from-primary to-primary/80 text-primary-foreground relative overflow-hidden hover:shadow-md transition-shadow shrink-0"
             >
-              <span className="absolute top-3 right-3 bg-white/20 backdrop-blur text-[10px] font-bold px-2 py-0.5 rounded-full">{$ui("Day")}{o.day_count || 1}
+              <span className="absolute top-3 right-3 bg-primary-foreground/20 backdrop-blur text-[10px] font-bold px-2 py-0.5 rounded-full">{$ui("Day")}{o.day_count || 1}
               </span>
               <div className="mt-6">
                 <p className="text-sm font-bold">
                   {o.employees?.last_name} {o.employees?.first_name}
                 </p>
-                <p className="text-[12px] text-white/80 mt-0.5">{o.employees?.role || $ui("New Hire")}</p>
-                <p className="text-[10px] text-white/60 mt-2.5 capitalize">{$ui("Stage:")}{o.stage?.replace("_", " ") || $ui("Welcome")}
+                <p className="text-[12px] text-primary-foreground/80 mt-0.5">{o.employees?.role || $ui("New Hire")}</p>
+                <p className="text-[10px] text-primary-foreground/60 mt-2.5 capitalize">{$ui("Stage:")}{o.stage?.replace("_", " ") || $ui("Welcome")}
                 </p>
               </div>
             </Link>

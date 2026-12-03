@@ -49,7 +49,7 @@ export const DashboardDateRangePicker = memo(function DashboardDateRangePicker({
   };
 
   return (
-    <div className="bg-white border border-border rounded-xl shadow-2xs p-3 sm:p-3.5 mb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+    <div className="bg-card border border-border rounded-xl shadow-2xs p-3 sm:p-3.5 mb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
       <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
         <div className="flex items-center gap-1.5 mr-1.5 shrink-0 text-muted-foreground">
           <i className="ri-calendar-line text-sm" />
@@ -95,7 +95,7 @@ export const DashboardDateRangePicker = memo(function DashboardDateRangePicker({
             value={customFrom}
             max={todayStr()}
             onChange={(e) => setCustomFrom(e.target.value)}
-            className="px-2.5 py-1 text-xs border border-border rounded-lg bg-white text-foreground focus:outline-none focus:ring-1 focus:ring-primary cursor-pointer"
+            className="px-2.5 py-1 text-xs border border-border rounded-lg bg-card text-foreground focus:outline-none focus:ring-1 focus:ring-primary cursor-pointer"
           />
           <span className="text-muted-foreground text-xs">{$ui("to")}</span>
           <input
@@ -103,7 +103,7 @@ export const DashboardDateRangePicker = memo(function DashboardDateRangePicker({
             value={customTo}
             max={todayStr()}
             onChange={(e) => setCustomTo(e.target.value)}
-            className="px-2.5 py-1 text-xs border border-border rounded-lg bg-white text-foreground focus:outline-none focus:ring-1 focus:ring-primary cursor-pointer"
+            className="px-2.5 py-1 text-xs border border-border rounded-lg bg-card text-foreground focus:outline-none focus:ring-1 focus:ring-primary cursor-pointer"
           />
           <button
             type="button"
