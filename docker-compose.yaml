@@ -1,8 +1,3 @@
-# HR System: two containers, routed by an external nginx.
-#
-#   Hrsystem-Frontend  hrsystem-frontend  127.0.0.1:3002  ->  /
-#   Hrsystem-API       hrsystem-api       127.0.0.1:4000  ->  /api  /iclock  /health  /api-docs
-#
 # Build one by one, then start:
 #   docker compose build api
 #   docker compose build frontend
