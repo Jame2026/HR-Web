@@ -34,15 +34,18 @@ export function filterCoreAssets(assets: ITAsset[], category: string, status: st
             asset.name, asset.serial_number, asset.imei, asset.phone_number, asset.specs]
             .some(value => value?.toLowerCase().includes(query))));
 }
+export function coreExportRows(assets: ITAsset[], holder: (asset: ITAsset) => string) {
+    return [
+        ['ASSET TAG', 'CATEGORY', 'BRAND & MODEL', 'SPECIFICATIONS', 'SERIAL', 'IMEI', 'PHONE #', 'ASSIGNED TO', 'STATUS', 'PURCHASE DATE', 'COST', 'CURRENCY'],
+        ...assets.map(a => [a.asset_tag, a.category, coreModel(a),
+            a.specs, a.serial_number, a.imei, a.phone_number, holder(a), coreStatus(a), a.purchase_date?.slice(0, 10), a.price, a.price_currency || 'USD']),
+    ];
+}
 export function coreCsv(assets: ITAsset[], holder: (asset: ITAsset) => string) {
     const cell = (value: unknown) => {
         let text = String(value ?? '');
         if (/^[\s]*[=+@-]/.test(text)) text = `'${text}`;
         return `"${text.replace(/"/g, '""')}"`;
     };
-    return '\uFEFF' + [
-        ['ASSET TAG', 'CATEGORY', 'BRAND & MODEL', 'SPECIFICATIONS', 'SERIAL', 'IMEI', 'PHONE #', 'ASSIGNED TO', 'STATUS', 'PURCHASE DATE', 'COST', 'CURRENCY'],
-        ...assets.map(a => [a.asset_tag, a.category, coreModel(a),
-            a.specs, a.serial_number, a.imei, a.phone_number, holder(a), coreStatus(a), a.purchase_date?.slice(0, 10), a.price, a.price_currency || 'USD']),
-    ].map(row => row.map(cell).join(',')).join('\r\n');
+    return '\uFEFF' + coreExportRows(assets, holder).map(row => row.map(cell).join(',')).join('\r\n');
 }
