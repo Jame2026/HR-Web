@@ -1,3 +1,4 @@
+import { assetToday } from "../assetDates";
 import { warrantyMonths, warrantyPayload } from "../warrantyDates";
 import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useCallback, useEffect, useRef } from "react";
@@ -72,7 +73,7 @@ export function useAssetMutations({
     const formAssetId = searchParams.get("assetId");
     const [editingAsset, setEditingAsset] = useState<ITAsset | null>(null);
     const [savingAsset, setSavingAsset] = useState(false);
-    const [assetForm, setAssetForm] = useState<AssetFormState>(INITIAL_ASSET_FORM);
+    const [assetForm, setAssetForm] = useState<AssetFormState>(() => ({ ...INITIAL_ASSET_FORM, purchase_date: assetToday() }));
 
     const mutationPending = useRef(false);
     const prevBranchRef = useRef(targetBranch);
@@ -81,7 +82,7 @@ export function useAssetMutations({
         prevBranchRef.current = targetBranch;
         if (!previousBranch || previousBranch === targetBranch) return;
         setEditingAsset(null);
-        setAssetForm({ ...INITIAL_ASSET_FORM, branch_id: targetBranch || "" });
+        setAssetForm({ ...INITIAL_ASSET_FORM, purchase_date: assetToday(), branch_id: targetBranch || "" });
         setSearchParams((current) => {
             if (!current.has("form") && !current.has("assetId")) return current;
             const next = new URLSearchParams(current);
@@ -107,7 +108,7 @@ export function useAssetMutations({
         if (!formMode && previousMode) {
             setAssetForm({
                 ...INITIAL_ASSET_FORM,
-                purchase_date: "",
+                purchase_date: assetToday(),
                 branch_id: targetBranch || "",
             });
         }
@@ -117,7 +118,7 @@ export function useAssetMutations({
 
     const closeAssetForm = useCallback(() => {
         setEditingAsset(null);
-        setAssetForm({ ...INITIAL_ASSET_FORM, branch_id: targetBranch || "" });
+        setAssetForm({ ...INITIAL_ASSET_FORM, purchase_date: assetToday(), branch_id: targetBranch || "" });
         setSearchParams((current) => {
             if (!current.has("form") && !current.has("assetId")) return current;
             const next = new URLSearchParams(current);
@@ -140,7 +141,7 @@ export function useAssetMutations({
             setEditingAsset(null);
             setAssetForm({
                 ...INITIAL_ASSET_FORM,
-                purchase_date: "",
+                purchase_date: assetToday(),
                 branch_id: targetBranch || "",
                 category,
             });

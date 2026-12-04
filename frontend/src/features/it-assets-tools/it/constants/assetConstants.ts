@@ -1,3 +1,4 @@
+import { assetToday } from "../assetDates";
 import type { AssetFormState } from "../types";
 
 export const ASSET_TYPE_CONFIG: Record<string, { label: string; icon: string; color: string; bg: string }> = {
@@ -83,7 +84,7 @@ export const INITIAL_ASSET_FORM: AssetFormState = {
     asset_tag: "",
     type: "Equipment",
     category: "",
-    purchase_date: new Date().toISOString().split("T")[0],
+    purchase_date: assetToday(),
     description: "",
     condition: "",
     price: 0,

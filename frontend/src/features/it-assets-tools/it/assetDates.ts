@@ -1,3 +1,7 @@
+export function assetToday(): string {
+    return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Phnom_Penh', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+}
+
 /** Preserve the stored calendar date without converting midnight through a local timezone. */
 export function formatAssetDate(value?: string | null): string {
     if (!value) return '—';
