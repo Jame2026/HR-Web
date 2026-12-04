@@ -10,7 +10,7 @@ import {
     DropdownMenuItem,
 } from '@/shared/components/ui/dropdown-menu';
 import type { ITAsset } from '../../types';
-import { ASSET_STATUS_CONFIG } from '../../constants';
+import { ASSET_STATUS_CONFIG, assetConditionClasses } from '../../constants';
 
 interface AssetsTableViewProps {
     assets: ITAsset[];
@@ -236,7 +236,7 @@ export const AssetsTableView = memo(function AssetsTableView({
 
                                     {/* Condition */}
                                     <td className="px-4 py-3 whitespace-nowrap text-xs">
-                                        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-muted text-foreground border border-border">
+                                        <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium border ${assetConditionClasses(asset.condition)}`}>
                                             {asset.condition || '—'}
                                         </span>
                                     </td>
