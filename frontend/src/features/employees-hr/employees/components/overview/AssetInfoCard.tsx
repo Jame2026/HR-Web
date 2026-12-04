@@ -144,7 +144,7 @@ export const AssetInfoCard: React.FC<AssetInfoCardProps> = ({ employee, onCountL
               {["Business Unit (BU)", "Use For", "Serial Number", "Asset Cost", "Location", "Condition"].map((label) => (
                 <th key={label} scope="col" className="whitespace-nowrap py-2.5 px-3">{$ui(label)}</th>
               ))}
-              <th className="py-2.5 px-3 w-32">{$ui("Actions")}</th>
+              <th className="py-2.5 px-3 w-32 text-right">{$ui("Actions")}</th>
             </tr>
           </thead>
           <tbody>
@@ -193,13 +193,13 @@ export const AssetInfoCard: React.FC<AssetInfoCardProps> = ({ employee, onCountL
                   </td>
                   <td className="px-3 py-2">{item.site || "—"}</td>
                   <td className="px-3 py-2">{item.condition || "—"}</td>
-                  <td className="py-2 px-3">
+                  <td className="py-2 px-3 text-right">
                     <button
                       type="button"
                       onClick={() => openDetail(item.id)}
                       className="whitespace-nowrap rounded-md border border-input px-3 py-1.5 text-xs font-medium hover:bg-muted"
                     >
-                      {$ui("View Details")}
+                      {$ui("View")}
                     </button>
                   </td>
                 </tr>

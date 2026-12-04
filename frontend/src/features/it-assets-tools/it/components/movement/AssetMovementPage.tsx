@@ -9,7 +9,7 @@ import { exportAssetRows } from '../../exportUtils';
 import { AssetExportMenu } from '../assets/AssetExportMenu';
 import { Popover, PopoverContent, PopoverTrigger } from '@/shared/components/ui/popover';
 import { movementInDateRange } from './movementFilters';
-import { buildAssetMovements } from './assetMovement';
+import { buildAssetMovements, movementHolder } from './assetMovement';
 import { AssetMovementCard } from './AssetMovementCard';
 import { AssetMovementDialog } from './AssetMovementDialog';
 import { AssetSelect } from '../shared/AssetSelect';
@@ -78,8 +78,9 @@ export function AssetMovementPage({
     const query = search.trim().toLowerCase();
     const filtered = movements.filter(movement => {
         const { asset, cycles, pending } = movement;
+        const holder = movementHolder(movement, employees);
         return (!query || [asset.branch_model, asset.name, asset.asset_tag, asset.serial_number, asset.category,
-            asset.site, personName(asset.employees), pending?.metadata?.employee_name,
+            asset.site, holder.name, holder.department, holder.division, pending?.metadata?.employee_name,
             ...cycles.flatMap(({ assignment }) => [assignment.employeeName, assignment.employeeCode])]
             .some((value) => value?.toLowerCase().includes(query))) &&
         (selectedStatus === 'all' || matchesAssetStatus(asset, selectedStatus)) &&
@@ -166,19 +167,23 @@ export function AssetMovementPage({
                 </DropdownMenuContent>
             </DropdownMenu>}
             <AssetExportMenu disabled={!filtered.length} onExport={format => exportAssetRows(
-                filtered.filter(row => !selection.ids.length || selection.ids.includes(row.asset.id)).map(({ asset, cycles, pending, unmatchedReturns }) => ({
+                filtered.filter(row => !selection.ids.length || selection.ids.includes(row.asset.id)).map(movement => {
+                    const { asset, cycles, unmatchedReturns } = movement;
+                    const holder = movementHolder(movement, employees);
+                    return {
                     'Asset Model': asset.branch_model || asset.name,
                     'Asset Tag ID': asset.asset_tag || '',
                     Category: asset.category || asset.type || '',
                     'Business Unit (BU)': asset.branches?.name || branches.find(branch => branch.id === asset.branch_id)?.name || '',
                     Location: asset.site || '',
                     'Serial Number': asset.serial_number || '',
-                    'Current holder': cycles.find(cycle => cycle.current)?.assignment.employeeName || personName(employees.find(employee => employee.id === asset.employee_id) || asset.employees),
+                    'Current holder': holder.name,
+                    Department: holder.department,
+                    Division: holder.division,
                     'Last Return Date': [...cycles.flatMap(cycle => cycle.returned ? [cycle.returned.date] : []), ...unmatchedReturns.map(record => record.date)].sort().at(-1) || '',
-                    'Next recipient': pending?.metadata?.employee_name || '',
                     Condition: asset.condition || '',
                     Status: assetStatusConfig(asset).label,
-                })), 'asset_movements', format)} />
+                }; }), 'asset_movements', format)} />
             <Popover><PopoverTrigger asChild><button type="button" className={control}>
                 <i className="ri-calendar-line" aria-hidden="true" />{from || to ? `${from || '…'} – ${to || '…'}` : $ui('Date Range')}
             </button></PopoverTrigger>
@@ -217,7 +222,7 @@ export function AssetMovementPage({
             </div>
         </div>
         {!!filtered.length && <AssetMovementTable movements={filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE)}
-            offset={(currentPage - 1) * PAGE_SIZE} branches={branches} onView={detail.open}
+            offset={(currentPage - 1) * PAGE_SIZE} branches={branches} employees={employees} onView={detail.open}
             selection={canManage ? { ids: selection.ids, toggle: selection.toggle, checked: selection.checked,
                 toggleAll: selection.toggleAll, disabled: !deletable.length } : undefined} />}
         {!filtered.length && <div className="px-5 py-12 text-center">

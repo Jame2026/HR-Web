@@ -7,7 +7,7 @@ import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '.
 import { z } from 'zod';
 import { Prisma } from '@prisma/client';
 import { batchAssignmentSchema, batchReturnSchema } from '../../validators/asset-assignment.validator.js';
-import { assetImportSchema } from '../../validators/it-asset.validator.js';
+import { assetChangeStatusSchema, assetImportSchema } from '../../validators/it-asset.validator.js';
 import { prisma } from '../../../../config/database.js';
 
 export class ItAssetController {
@@ -233,17 +233,7 @@ export class ItAssetController {
     async changeStatus(req: Request, res: Response, next: NextFunction) {
         try {
             const id = z.uuid().parse(req.params.id);
-            const input = z
-                .object({
-                    type_id: z.string().min(1).max(100),
-                    effective_date: z.iso.date(),
-                    branch_id: z.uuid(),
-                    site: z.string().trim().min(1).max(255),
-                    remark: z.string().trim().max(2000).optional(),
-                    expected_branch_id: z.uuid().nullable(),
-                })
-                .strict()
-                .parse(req.body);
+            const input = assetChangeStatusSchema.parse(req.body);
             const access = await requireAssetManagement(req);
             const current = await itAssetService.getScope(id);
             // Managers need access to both the current and the target business unit.

@@ -36,9 +36,9 @@ export function filterCoreAssets(assets: ITAsset[], category: string, status: st
 }
 export function coreExportRows(assets: ITAsset[], holder: (asset: ITAsset) => string) {
     return [
-        ['ASSET TAG', 'CATEGORY', 'BRAND & MODEL', 'SPECIFICATIONS', 'SERIAL', 'PHONE #', 'ASSIGNED TO', 'STATUS', 'PURCHASE DATE', 'COST', 'CURRENCY'],
+        ['ASSET TAG', 'CATEGORY', 'BRAND & MODEL', 'SPECIFICATIONS', 'USE FOR', 'SERIAL', 'PHONE #', 'ASSIGNED TO', 'STATUS', 'PURCHASE DATE', 'COST', 'CURRENCY'],
         ...assets.map(a => [a.asset_tag, a.category, coreModel(a),
-            a.specs, a.serial_number, a.phone_number, holder(a), coreStatus(a), a.purchase_date?.slice(0, 10), a.price, a.price_currency || 'USD']),
+            a.specs, a.use_for, a.serial_number, a.phone_number, holder(a), coreStatus(a), a.purchase_date?.slice(0, 10), a.price, a.price_currency || 'USD']),
     ];
 }
 export function coreCsv(assets: ITAsset[], holder: (asset: ITAsset) => string) {

@@ -12,6 +12,8 @@ import { warrantyToday } from '../../warrantyDates';
 import { personName } from '../assignments/assignmentRecords';
 import { assetStatusConfig } from '../../assetStatuses';
 import { AssetSummaryCard } from './AssetSummaryCard';
+import { uploadFileToS3 } from '@/lib/s3-storage';
+import { AssetDocumentSubsection } from '../modals/AssetModalAttachmentSection';
 import {
     AssignmentFieldRow,
     AssignmentFormHeader,
@@ -43,6 +45,9 @@ export function AssetChangeStatusForm({ assets, branches, onClose, onSaved }: Pr
     const [branchId, setBranchId] = useState('');
     const [site, setSite] = useState('');
     const [remark, setRemark] = useState('');
+    const [attachments, setAttachments] = useState<Array<{ name: string; url: string }>>([]);
+    const [uploading, setUploading] = useState(false);
+    const uploadPending = useRef(false);
     const [types, setTypes] = useState<AssetStatusTypeSettings['statusTypes']>([]);
     const [sites, setSites] = useState<Site[]>([]);
     const [saving, setSaving] = useState(false);
@@ -76,11 +81,37 @@ export function AssetChangeStatusForm({ assets, branches, onClose, onSaved }: Pr
     };
     const currentBranch = branches.find((branch) => branch.id === asset?.branch_id)?.name;
     const unchanged = !!asset && branchId === asset.branch_id && site === (asset.site ?? '');
-    const ready = !!asset && !!typeId && !!date && !!branchId && !!site && !unchanged;
+    const ready = !!asset && !!typeId && !!date && !!branchId && !!site && !unchanged && !uploading;
+
+    const uploadAttachments = async (files: File[]) => {
+        if (uploadPending.current || pending.current) return;
+        if (attachments.length + files.length > 10) {
+            setError($ui('Maximum 10 attachments allowed.'));
+            return;
+        }
+        uploadPending.current = true;
+        setUploading(true);
+        setError('');
+        const uploaded: Array<{ name: string; url: string }> = [];
+        const failed: string[] = [];
+        try {
+            for (const file of files) {
+                try {
+                    const result = await uploadFileToS3(file, 'assets/movement-attachments');
+                    uploaded.push({ name: result.name, url: result.url });
+                } catch { failed.push(file.name); }
+            }
+            setAttachments(previous => [...previous, ...uploaded]);
+            if (failed.length) setError(`${$ui('Upload Failed')}: ${failed.join(', ')}`);
+        } finally {
+            uploadPending.current = false;
+            setUploading(false);
+        }
+    };
 
     const submit = async (event: React.FormEvent) => {
         event.preventDefault();
-        if (!asset || !ready || pending.current) {
+        if (!asset || !ready || pending.current || uploadPending.current) {
             if (unchanged) setError($ui('Choose a different business unit or site'));
             return;
         }
@@ -95,6 +126,7 @@ export function AssetChangeStatusForm({ assets, branches, onClose, onSaved }: Pr
                 site,
                 ...(remark.trim() ? { remark: remark.trim() } : {}),
                 expected_branch_id: asset.branch_id ?? null,
+                attachments,
             });
             toast($ui('Saved'), $ui('Asset status changed.'), 'success');
             await onSaved();
@@ -109,9 +141,9 @@ export function AssetChangeStatusForm({ assets, branches, onClose, onSaved }: Pr
 
     return (
         <div className="asset-page-enter min-w-0 space-y-5">
-            <AssignmentFormHeader title="Asset Change Status" onBack={onClose} disabled={saving} headingRef={heading} />
-            <form onSubmit={submit} noValidate aria-busy={saving} className="min-w-0 space-y-5">
-                <fieldset disabled={saving} className="min-w-0 space-y-5">
+            <AssignmentFormHeader title="Asset Change Status" onBack={onClose} disabled={saving || uploading} headingRef={heading} />
+            <form onSubmit={submit} noValidate aria-busy={saving || uploading} className="min-w-0 space-y-5">
+                <fieldset disabled={saving || uploading} className="min-w-0 space-y-5">
                     <AssignmentFormSection title="ASSET INFO" id="asset-change-status-asset">
                         <div className="space-y-[14px]">
                             <AssignmentFieldRow label="Asset" htmlFor="asset-change-status-asset-select" required>
@@ -209,10 +241,16 @@ export function AssetChangeStatusForm({ assets, branches, onClose, onSaved }: Pr
                             </AssignmentFieldRow>
                         </div>
                     </AssignmentFormSection>
+                    <div className="rounded-2xl border border-border bg-card p-4 sm:p-6">
+                        <AssetDocumentSubsection documents={attachments} uploading={uploading}
+                            accept="image/*,.jpg,.jpeg,.png,.webp,.gif,.pdf,.doc,.docx,.xls,.xlsx,.csv"
+                            onSelect={files => void uploadAttachments(files)}
+                            onRemove={url => setAttachments(previous => previous.filter(item => item.url !== url))} />
+                    </div>
                 </fieldset>
                 {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
                 <div className="flex items-center justify-end gap-2 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs dark:border-border dark:bg-card sm:px-6">
-                    <button type="button" disabled={saving} onClick={onClose} className="rounded border border-input bg-muted px-4 py-2 text-sm disabled:opacity-50">
+                    <button type="button" disabled={saving || uploading} onClick={onClose} className="rounded border border-input bg-muted px-4 py-2 text-sm disabled:opacity-50">
                         {$ui('Cancel')}
                     </button>
                     <button type="submit" disabled={saving || !ready} className="inline-flex items-center gap-2 rounded bg-primary px-4 py-2 text-sm text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50">

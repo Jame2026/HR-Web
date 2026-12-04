@@ -7,20 +7,21 @@ import {
     DropdownMenuContent,
     DropdownMenuItem,
 } from '@/shared/components/ui/dropdown-menu';
-import type { Branch } from '../../types';
-import { formatRecordDate, personName } from '../assignments/assignmentRecords';
-import type { AssetMovement } from './assetMovement';
+import type { Branch, Employee } from '../../types';
+import { formatRecordDate } from '../assignments/assignmentRecords';
+import { movementHolder, type AssetMovement } from './assetMovement';
 
 // Same look as the Register Asset list table (AssetsTableView): one line per cell, small pills, ⋮ actions.
 const COLUMNS = ['No.', 'Asset Model / Asset Tag ID', 'Category', 'Business Unit (BU)', 'Location', 'Serial Number',
-    'Current holder', 'Last Return Date', 'Next recipient', 'Condition', 'Status'];
+    'Current holder', 'Last Return Date', 'Condition', 'Status'];
 
-function MovementRow({ movement, number, branches, onView, selection }: {
+function MovementRow({ movement, number, branches, employees, onView, selection }: {
     movement: AssetMovement; number: number; branches: Branch[]; onView: (id: string) => void;
+    employees: Employee[];
     selection?: { ids: string[]; toggle: (id: string) => void; disabled: boolean };
 }) {
     const $ui = useUiText();
-    const { asset, cycles, pending, unmatchedReturns } = movement;
+    const { asset, cycles, unmatchedReturns } = movement;
     const photo = useStorageImage(asset.photo_url);
     const model = asset.branch_model?.trim() || asset.name;
     const current = cycles.find((cycle) => cycle.current)?.assignment;
@@ -28,7 +29,8 @@ function MovementRow({ movement, number, branches, onView, selection }: {
         ...unmatchedReturns.map((record) => record.date)].sort().at(-1);
     const statusCfg = assetStatusConfig({ ...asset, status: asset.employee_id ? 'active' : asset.status });
     const isSelected = !!selection?.ids.includes(asset.id);
-    const holder = current?.employeeName || personName(asset.employees);
+    const holder = movementHolder(movement, employees);
+    const organization = [...new Set([holder.department, holder.division].filter(Boolean))].join(' · ');
     return <tr className={`border-b border-border transition-colors ${isSelected ? 'bg-sky-50/50 hover:bg-sky-50/80' : 'hover:bg-accent'}`}>
         {selection && <td className="w-10 px-4 py-3 text-center">
             <input type="checkbox" checked={isSelected}
@@ -57,14 +59,10 @@ function MovementRow({ movement, number, branches, onView, selection }: {
         <td className="whitespace-nowrap px-4 py-3">{asset.serial_number || '—'}</td>
         <td className="whitespace-nowrap px-4 py-3"
             title={asset.employee_id && current?.date ? `${$ui('Assigned')}: ${formatRecordDate(current.date)}` : undefined}>
-            {holder || (asset.employee_id ? $ui('Unknown') : '—')}
+            <span className="block font-medium">{holder.name || (asset.employee_id ? $ui('Unknown') : '—')}</span>
+            {organization && <span className="mt-1 block text-[11px] text-muted-foreground">{organization}</span>}
         </td>
         <td className="whitespace-nowrap px-4 py-3">{formatRecordDate(returnedDate || '')}</td>
-        <td className="whitespace-nowrap px-4 py-3">{pending ? <span className="inline-flex items-center gap-1.5"
-            title={formatRecordDate(pending.metadata?.effective_date || '')}>
-            {pending.metadata?.employee_name || '—'}
-            <span className="inline-flex items-center rounded-full border border-sky-200 bg-sky-50 px-2 py-0.5 text-[11px] font-medium text-sky-700">{$ui('Pending')}</span>
-        </span> : '—'}</td>
         <td className="whitespace-nowrap px-4 py-3 text-xs">
             <span className="inline-flex items-center rounded-full border border-border bg-muted px-2 py-0.5 text-[11px] font-medium text-foreground">
                 {asset.condition || '—'}
@@ -95,8 +93,9 @@ function MovementRow({ movement, number, branches, onView, selection }: {
     </tr>;
 }
 
-export function AssetMovementTable({ movements, offset, branches, onView, selection }: {
+export function AssetMovementTable({ movements, offset, branches, employees = [], onView, selection }: {
     movements: AssetMovement[]; offset: number; branches: Branch[]; onView: (id: string) => void;
+    employees?: Employee[];
     selection?: { ids: string[]; toggle: (id: string) => void; checked: boolean | 'indeterminate'; toggleAll: () => void; disabled: boolean };
 }) {
     const $ui = useUiText();
@@ -117,7 +116,7 @@ export function AssetMovementTable({ movements, offset, branches, onView, select
                 </tr>
             </thead>
             <tbody>{movements.map((movement, index) => <MovementRow key={movement.asset.id}
-                movement={movement} number={offset + index + 1} branches={branches} onView={onView} selection={selection} />)}</tbody>
+                movement={movement} number={offset + index + 1} branches={branches} employees={employees} onView={onView} selection={selection} />)}</tbody>
         </table>
     </div>;
 }

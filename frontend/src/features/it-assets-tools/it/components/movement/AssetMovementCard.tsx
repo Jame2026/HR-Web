@@ -5,6 +5,7 @@ import type { AssetStatusDefinition } from '../../types';
 import { formatRecordDate, personName } from '../assignments/assignmentRecords';
 import type { AssetMovement } from './assetMovement';
 import { MovementAssetInfo } from './MovementAssetInfo';
+import { AssetAttachmentLink } from '../shared/AssetAttachmentLink';
 
 export type MovementAction = 'assign' | 'return' | 'plan' | 'cancel';
 
@@ -119,6 +120,18 @@ export function AssetMovementCard({ movement, branchName, canManage, onCancelPla
                                 ...(meta?.to_site ? { site: meta.to_site } : {}),
                             }}
                             extraFields={[['Transfer', `${from} → ${to}`]]} />
+                        {!!meta?.attachments?.length && <section aria-label={$ui('Attachments')} className="mt-4 border-t border-border pt-4">
+                            <h4 className="mb-2 text-sm font-semibold">{$ui('Attachments')}</h4>
+                            <ul className="flex flex-wrap gap-2">
+                                {meta.attachments.map((file, index) => <li key={`${file.url}-${index}`}>
+                                    <AssetAttachmentLink href={file.url} className="inline-flex max-w-full items-center gap-2 rounded-lg border border-border bg-muted/40 px-3 py-2 text-sm text-primary hover:bg-muted">
+                                        <i className="ri-attachment-line" aria-hidden="true" />
+                                        <span className="break-all">{file.name}</span>
+                                        <i className="ri-external-link-line" aria-hidden="true" />
+                                    </AssetAttachmentLink>
+                                </li>)}
+                            </ul>
+                        </section>}
                         {(meta?.remark || (canManage && onDeleteStatusChange)) && <section aria-label={$ui('Remarks')} className="mt-4">
                             {meta?.remark && <h4 className="mb-3 text-base font-semibold text-foreground">{$ui('Remarks')}</h4>}
                             <div className="flex items-start justify-between gap-4">

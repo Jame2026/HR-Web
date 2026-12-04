@@ -1,5 +1,5 @@
 import type { AssetHistoryEvent, Employee, ITAsset } from '../../types';
-import { buildAssignmentRecords, type AssignmentRecord } from '../assignments/assignmentRecords';
+import { buildAssignmentRecords, personName, type AssignmentRecord } from '../assignments/assignmentRecords';
 
 export interface MovementCycle {
     assignment: AssignmentRecord;
@@ -49,3 +49,15 @@ export function buildAssetMovements(assets: ITAsset[], history: AssetHistoryEven
 }
 
 export type AssetMovement = ReturnType<typeof buildAssetMovements>[number];
+
+export function movementHolder(movement: AssetMovement, employees: Employee[] = []) {
+    const { asset, cycles } = movement;
+    if (!asset.employee_id) return { name: '', department: '', division: '' };
+    const employee = employees.find(item => item.id === asset.employee_id);
+    const current = cycles.find(cycle => cycle.current)?.assignment;
+    return {
+        name: personName(employee) || personName(asset.employees) || current?.employeeName || '',
+        department: employee?.department?.trim() || asset.employees?.department?.trim() || current?.department?.trim() || '',
+        division: employee?.division?.trim() || asset.employees?.division?.trim() || '',
+    };
+}

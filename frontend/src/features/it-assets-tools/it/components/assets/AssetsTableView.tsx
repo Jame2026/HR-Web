@@ -1,3 +1,4 @@
+import { formatRecordDate } from '../assignments/assignmentRecords';
 import { assetStatusConfig } from '../../assetStatuses';
 import type { latestAssetLifecycleDates } from "../assignments/assignmentRecords";
 import { useStorageImages } from "@/hooks/useStorageImage";
@@ -108,15 +109,15 @@ export const AssetsTableView = memo(function AssetsTableView({
                         {/* Name Column */}
                         <th
                             onClick={() => handleSort('name')}
-                            className="px-4 py-3 cursor-pointer hover:bg-accent transition-colors font-medium"
+                            className="w-[360px] max-w-[360px] px-4 py-3 cursor-pointer hover:bg-accent transition-colors font-medium"
                         >
                             <div className="flex items-center gap-1.5">
-                                <span className="text-foreground font-medium">{$ui('Asset Model')}</span>
+                                <span className="text-foreground font-medium uppercase">{$ui('Brand & Model')}</span>
                                 <i className="ri-arrow-up-down-line text-muted-foreground text-[11px]" />
                             </div>
                         </th>
 
-                        {['Assigned', 'Return', 'In Repair', 'Business Unit (BU)', 'Use For', 'Serial Number', 'Asset Cost', 'Location'].map((label) => (
+                        {['Assigned', 'Return', 'Business Unit (BU)', 'Use For', 'Serial Number', 'PURCHASE & COST'].map((label) => (
                             <th key={label} scope="col" className="whitespace-nowrap px-4 py-3 font-medium">
                                 {$ui(label)}
                             </th>
@@ -156,7 +157,7 @@ export const AssetsTableView = memo(function AssetsTableView({
                         /* Empty State matching Screenshot 1 */
                         <tr>
                             <td
-                                colSpan={canManage ? 14 : 13}
+                                colSpan={canManage ? 12 : 11}
                                 className="py-3 px-4 text-center bg-[#f4f6f9] border-t border-border text-xs font-medium text-foreground"
                             >
                                 {$ui('No records found')}
@@ -168,7 +169,8 @@ export const AssetsTableView = memo(function AssetsTableView({
                                 ...storedAsset,
                                 photo_url: storedAsset.photo_url ? imageUrls.get(storedAsset.photo_url) : undefined,
                             };
-                            const model = asset.branch_model?.trim() || asset.name;
+                            const modelName = asset.branch_model?.trim() || asset.name;
+                            const model = asset.brand?.trim() ? `${modelName} (${asset.brand.trim()})` : modelName;
                             const isSelected = selectedAssetIds.includes(asset.id);
                             const statusCfg = assetStatusConfig(asset);
 
@@ -196,9 +198,8 @@ export const AssetsTableView = memo(function AssetsTableView({
                                     </td>
 
                                     {/* Name */}
-                                    <td className="px-4 py-3 text-foreground font-medium max-w-[200px] truncate">
-                                        <div className="flex items-center justify-between gap-2">
-                                            <div className="flex items-center gap-2 min-w-0 truncate">
+                                    <td className="w-[360px] max-w-[360px] px-4 py-3 text-foreground font-medium">
+                                            <div className="flex items-start gap-2 min-w-0">
                                                 {asset.photo_url && (
                                                     <img
                                                         src={asset.photo_url}
@@ -206,11 +207,13 @@ export const AssetsTableView = memo(function AssetsTableView({
                                                         className="w-6 h-6 rounded-xs object-cover border border-border shrink-0"
                                                     />
                                                 )}
-                                                <span className="truncate" title={model}>
-                                                    {model}
-                                                </span>
+                                                <div className="min-w-0 flex-1">
+                                                    <p className="truncate" title={model}>{model}</p>
+                                                    <p className="mt-1 truncate text-xs font-normal text-muted-foreground" title={asset.specs || undefined}>
+                                                        {asset.specs || '—'}
+                                                    </p>
+                                                </div>
                                             </div>
-                                        </div>
                                     </td>
 
                                     <td className="whitespace-nowrap px-4 py-3">
@@ -219,21 +222,18 @@ export const AssetsTableView = memo(function AssetsTableView({
                                     <td className="whitespace-nowrap px-4 py-3">
                                         {formatAssetDate(lifecycleDates?.returned.get(asset.id))}
                                     </td>
-                                    {/* Repair start date, only while the asset is under repair. */}
-                                    <td className="whitespace-nowrap px-4 py-3">
-                                        {asset.status === 'maintenance'
-                                            ? formatAssetDate(lifecycleDates?.repair.get(asset.id))
-                                            : '—'}
+                                    <td className="px-4 py-3">
+                                        <p>{asset.branches?.name || '—'}</p>
+                                        {asset.site && <p className="mt-1 text-xs text-muted-foreground">{asset.site}</p>}
                                     </td>
-                                    <td className="px-4 py-3">{asset.branches?.name || '—'}</td>
                                     <td className="px-4 py-3">{asset.use_for || '—'}</td>
                                     <td className="whitespace-nowrap px-4 py-3">{asset.serial_number || '—'}</td>
                                     <td className="whitespace-nowrap px-4 py-3 tabular-nums">
-                                        {asset.price == null
+                                        <p className="text-[13px] font-medium">{asset.price == null
                                             ? '—'
-                                            : `${asset.price_currency || 'USD'} ${Number(asset.price).toFixed(2)}`}
+                                            : `${asset.price_currency || 'USD'} ${Number(asset.price).toFixed(2)}`}</p>
+                                        <p className="mt-[3px] text-[13px] font-normal text-[#8b949e]">{formatRecordDate(asset.purchase_date || '')}</p>
                                     </td>
-                                    <td className="px-4 py-3">{asset.site || '—'}</td>
 
                                     {/* Condition */}
                                     <td className="px-4 py-3 whitespace-nowrap text-xs">

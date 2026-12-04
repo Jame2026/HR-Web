@@ -319,6 +319,11 @@
     margin-top:3px;
     max-width:300px;
 }
+.core-register td small.core-specs {
+    overflow:hidden;
+    text-overflow:ellipsis;
+    white-space:nowrap;
+}
 .core-register em {
     color:#96a0aa;
     font-style:italic;
@@ -342,15 +347,7 @@
     font-size:12px;
     line-height:18px;
     font-weight:500;
-    cursor:pointer;
     white-space:nowrap;
-}
-.core-category:focus-visible {
-    outline:2px solid var(--core-purple);
-    outline-offset:3px;
-}
-.core-category:hover {
-    filter:brightness(.94);
 }
 .core-identifiers {
     color:#6b7782;
@@ -496,16 +493,27 @@
         font-size:13px;
     }
 }
-.core-register td:nth-child(3) {
-    min-width:240px;
+.core-register :is(th, td):nth-child(3) {
+    width:360px;
+    min-width:360px;
+    max-width:360px;
+}
+.core-register td:nth-child(3) strong {
+    overflow-wrap:anywhere;
+}
+.core-register td:nth-child(3) small.core-specs {
+    max-width:328px;
 }
 .core-register td:nth-child(4) {
-    min-width:175px;
+    min-width:120px;
 }
 .core-register td:nth-child(5) {
+    min-width:175px;
+}
+.core-register td:nth-child(6) {
     min-width:160px;
 }
-.core-register td:nth-child(7) {
+.core-register td:nth-child(8) {
     min-width:150px;
 }
 /* Match the report controls inside the shared asset workspace. */

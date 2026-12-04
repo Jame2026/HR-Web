@@ -20,7 +20,10 @@ test('registration, returned holder, current holder and pending recipient form o
     assert.equal(row.cycles.length, 2);
     assert.equal(row.cycles[0].returned?.date, '2026-01-10');
     assert.equal(row.cycles[0].current, false);
+    assert.equal(row.cycles[0].assignment.status, 'Returned');
+    assert.equal(row.cycles[0].returned?.status, 'Returned');
     assert.equal(row.cycles[1].current, true);
+    assert.equal(row.cycles[1].assignment.status, 'Assigned');
     assert.equal(row.pending?.id, 'plan');
 });
 

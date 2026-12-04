@@ -307,6 +307,11 @@ export function AssetDetails({ asset, onClose, personal = false, employee, onAtt
                                             const ext = item.name.includes('.') ? item.name.split('.').pop()?.toUpperCase() : null;
                                             return (
                                                 <li key={`${item.url}-${index}`} className="flex items-center gap-3 py-1">
+                                                    <AssetAttachmentLink
+                                                        href={item.url}
+                                                        title={item.name}
+                                                        className="group flex min-w-0 flex-1 items-center gap-3 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                                    >
                                                     <span
                                                         aria-hidden="true"
                                                         className="flex h-7 w-6 shrink-0 items-center justify-center rounded-[2px] border border-slate-700 dark:border-input"
@@ -316,18 +321,17 @@ export function AssetDetails({ asset, onClose, personal = false, employee, onAtt
                                                         </span>
                                                     </span>
                                                     <span className="min-w-0 flex-1">
-                                                        <AssetAttachmentLink
-                                                            href={item.url}
-                                                            title={item.name}
-                                                            className="mb-1 block truncate text-[13px] font-medium text-foreground hover:text-primary"
+                                                        <span
+                                                            className="mb-1 block truncate text-[13px] font-medium text-foreground group-hover:text-primary"
                                                         >
                                                             {item.name}
-                                                        </AssetAttachmentLink>
+                                                        </span>
                                                         <span className="block h-[3px] w-full rounded-full bg-[#5bb381]" />
                                                     </span>
                                                     <span className="ml-2 shrink-0 text-[13px] font-medium text-foreground">
                                                         {formatFileSize(item.size) || $ui('Attachment')}
                                                     </span>
+                                                    </AssetAttachmentLink>
                                                     {onAttachmentsChange && (
                                                         <button
                                                             type="button"

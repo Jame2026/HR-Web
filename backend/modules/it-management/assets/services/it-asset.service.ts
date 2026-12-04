@@ -897,7 +897,7 @@ export class ItAssetService {
      */
     async changeStatus(
         id: string,
-        input: { type_id: string; effective_date: string; branch_id: string; site: string; remark?: string; expected_branch_id: string | null },
+        input: { type_id: string; effective_date: string; branch_id: string; site: string; remark?: string; expected_branch_id: string | null; attachments?: Array<{ name: string; url: string }> },
         actor: string,
     ) {
         return prisma.$transaction(
@@ -967,6 +967,7 @@ export class ItAssetService {
                             from_site: existing.site,
                             to_site: site,
                             remark: input.remark?.trim() || null,
+                            attachments: input.attachments || [],
                         } as Prisma.InputJsonObject,
                     },
                 });

@@ -1,4 +1,5 @@
 export default {
+  "ui.Assignment Status": "Assignment Status",
   "ui.Add Use For": "Add Use For",
   "ui.Assets assigned to you": "Assets assigned to you",
   "ui.View only": "View only",

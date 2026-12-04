@@ -30,7 +30,7 @@ export interface AssignmentRecord {
     date: string;
     remark: string;
     condition: string;
-    status: "Assigned" | "Full Return" | "Returned" | "Unknown";
+    status: "Assigned" | "Returned" | "Unknown";
     currentAsset?: ITAsset;
     deleted: boolean;
 }
@@ -123,7 +123,7 @@ export function buildAssignmentRecords(
                 source.action === "Returned"
                     ? "Returned"
                     : returned
-                      ? "Full Return"
+                      ? "Returned"
                       : currentAsset
                         ? "Assigned"
                         : "Unknown",

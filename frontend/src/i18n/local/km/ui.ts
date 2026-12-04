@@ -1,4 +1,5 @@
 export default {
+  "ui.Assignment Status": "ស្ថានភាពប្រគល់ទ្រព្យសម្បត្តិ",
   "ui.Add Use For": "បន្ថែមគោលបំណងប្រើប្រាស់",
   "ui.Assets assigned to you": "ទ្រព្យសម្បត្តិដែលបានប្រគល់ឱ្យអ្នក",
   "ui.View only": "មើលតែប៉ុណ្ណោះ",

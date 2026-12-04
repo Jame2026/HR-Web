@@ -169,8 +169,8 @@ export function AssetReportTabContent({ assets, employees, history, categoryName
         </div>
         <div className="core-register">
             <div className="core-register-heading"><div><h2>{t('Asset Register')}</h2><span aria-live="polite">{visible.length} {t('of')} {assets.length}</span></div><p>{t('View Details opens asset movement history. Receipt prints a handover sheet.')}</p></div>
-            <div className="core-table-scroll"><table aria-label={t('Asset Register')}><thead><tr>{['ASSET TAG', 'CATEGORY', 'BRAND & MODEL', 'SERIAL / PHONE #', 'ASSIGNED TO', 'STATUS', 'PURCHASE & COST', 'ACTIONS'].map(h => <th key={h}>{t(h)}</th>)}</tr></thead>
-                <tbody aria-busy={loading}>{loading ? [0,1,2].map(i => <tr key={i} aria-hidden="true">{Array.from({length:8}, (_,j) => <td key={j}><Skeleton className="h-6 w-24" /></td>)}</tr>) : visible.map(a => {
+            <div className="core-table-scroll"><table aria-label={t('Asset Register')}><thead><tr>{['ASSET TAG', 'CATEGORY', 'BRAND & MODEL', 'Use For', 'SERIAL / PHONE #', 'ASSIGNED TO', 'STATUS', 'PURCHASE & COST', 'ACTIONS'].map(h => <th key={h}>{t(h)}</th>)}</tr></thead>
+                <tbody aria-busy={loading}>{loading ? [0,1,2].map(i => <tr key={i} aria-hidden="true">{Array.from({length:9}, (_,j) => <td key={j}><Skeleton className="h-6 w-24" /></td>)}</tr>) : visible.map(a => {
                     const state = coreStatus(a); const statusStyle = assetStatusConfig(a); const employee = employees.find(e => e.id === a.employee_id);
                     const department = employee?.department?.trim() || a.employees?.department?.trim();
                     const division = employee?.division?.trim() || a.employees?.division?.trim();
@@ -183,8 +183,9 @@ export function AssetReportTabContent({ assets, employees, history, categoryName
                         color: `color-mix(in srgb, ${categoryColor} 75%, var(--core-ink))`,
                         borderColor: `${categoryColor}33`,
                     };
-                    return <tr key={a.id}><td><code className="core-tag">{a.asset_tag || '—'}</code></td><td><button type="button" className="core-category" style={categoryStyle} aria-pressed={selectedCategory === a.category} onClick={() => { setCategory(a.category || ''); setAssetId(''); setStatus(''); }}><i className={categoryLabel?.icon || 'ri-box-3-line'} aria-hidden="true" />{a.category || '—'}</button></td>
-                        <td><strong>{coreModel(a)}</strong><small>{a.specs || a.description || '—'}</small></td>
+                    return <tr key={a.id}><td><code className="core-tag">{a.asset_tag || '—'}</code></td><td><span className="core-category" style={categoryStyle}><i className={categoryLabel?.icon || 'ri-box-3-line'} aria-hidden="true" />{a.category || '—'}</span></td>
+                        <td><strong>{coreModel(a)}</strong><small className="core-specs" title={a.specs || a.description || undefined}>{a.specs || a.description || '—'}</small></td>
+                        <td>{a.use_for || '—'}</td>
                         <td className="core-identifiers">{a.serial_number && <p>SN: {a.serial_number}</p>}{a.phone_number && <p>{a.phone_number}</p>}{!a.serial_number && !a.phone_number && '—'}</td>
                         <td>{a.employee_id ? <><strong>{holder(a)}</strong><small>{organization}</small></> : <em>{t('Unassigned')}</em>}</td>
                         <td><span style={statusStyle.style} className={`core-state ${statusStyle.bg} ${statusStyle.text} ${statusStyle.border}`}><b aria-hidden="true" style={statusStyle.dotStyle} />{t(state)}</span></td>
@@ -200,7 +201,7 @@ export function AssetReportTabContent({ assets, employees, history, categoryName
                             </DropdownMenuContent>
                         </DropdownMenu>
                         </div></td></tr>;
-                })}{!loading && !visible.length && <tr><td colSpan={8} className="core-empty">{t('No matching assets found')}</td></tr>}</tbody></table></div>
+                })}{!loading && !visible.length && <tr><td colSpan={9} className="core-empty">{t('No matching assets found')}</td></tr>}</tbody></table></div>
         </div>
     </section>;
 }
