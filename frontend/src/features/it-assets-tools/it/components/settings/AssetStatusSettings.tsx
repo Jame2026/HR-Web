@@ -1,3 +1,4 @@
+import { AssetActionLabel } from "../shared/AssetActionLabel";
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '@/shared/lib/apiClient';
 import { useUiText } from '@/hooks/useUiText';
@@ -117,7 +118,7 @@ export function AssetStatusSettings({ canManage, onChanged }: { canManage: boole
                 </div></div>
                 <span aria-label={t('Badge Preview')} style={preview.style} className={`inline-flex items-center rounded border px-2 py-1 text-xs ${preview.bg} ${preview.text} ${preview.border}`}>{form.name || t('Preview')}</span>
                 <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={form.is_active} disabled={!!editing?.is_system} onChange={event => setForm(previous => ({ ...previous, is_active: event.target.checked }))} />{t('Active')}</label>
-            </fieldset><div className="flex justify-end gap-2"><button type="button" className={button} disabled={saving} onClick={() => setOpen(false)}>{t('Cancel')}</button><button type="submit" className={`${button} bg-primary text-primary-foreground`} disabled={saving || !canManage}>{t('Save')}</button></div></form>
+            </fieldset><div className="flex justify-end gap-2"><button type="button" className={button} disabled={saving} onClick={() => setOpen(false)}>{t('Cancel')}</button><button type="submit" className={`${button} bg-primary text-primary-foreground`} disabled={saving || !canManage}><AssetActionLabel loading={saving}>{t('Save')}</AssetActionLabel></button></div></form>
         </DialogContent></Dialog>
     </section>;
 }

@@ -1,6 +1,7 @@
 import { useUiText } from '@/hooks/useUiText';
 import { AssetSummaryCard } from './AssetSummaryCard';
-import { ASSET_STATUS_CONFIG } from '../../constants';
+import { recordedAssetStatusConfig } from '../../assetStatuses';
+import type { AssetStatusDefinition } from '../../types';
 import { formatRecordDate, personName } from '../assignments/assignmentRecords';
 import type { AssetMovement } from './assetMovement';
 import { MovementAssetInfo } from './MovementAssetInfo';
@@ -13,8 +14,9 @@ function Info({ label, value }: { label: string; value?: string | null }) {
         <dd className="break-words text-sm text-foreground">{value || '—'}</dd></div>;
 }
 
-export function AssetMovementCard({ movement, branchName, canManage, onCancelPlan, onDeleteStatusChange }: {
+export function AssetMovementCard({ movement, branchName, canManage, onCancelPlan, onDeleteStatusChange, statusDefinitions = [] }: {
     movement: AssetMovement; branchName?: string; canManage: boolean;
+    statusDefinitions?: AssetStatusDefinition[];
     /** Cancels the pending 'next recipient' plan. */
     onCancelPlan: (movement: AssetMovement) => void;
     /** Deletes a Change Status record from the history (asset managers). */
@@ -47,7 +49,11 @@ export function AssetMovementCard({ movement, branchName, canManage, onCancelPla
     const recordCount = orderedCycles.length + orderedReturns.length + statusChanges.length + (pending ? 1 : 0) + 1;
     const registrationStatus = registration?.metadata?.asset_status ??
         (registration ? (registration.metadata?.employee_id ? 'active' : 'inventory') : asset.status);
-    const registrationStatusStyle = ASSET_STATUS_CONFIG[registrationStatus];
+    const registrationStatusStyle = recordedAssetStatusConfig(
+        registrationStatus,
+        registration ? registration.metadata?.asset_status_id : asset.asset_status_id,
+        [...statusDefinitions, ...(asset.status_definition ? [asset.status_definition] : [])],
+    );
     return <article className="min-w-0 space-y-6">
         <section aria-labelledby="movement-asset-info" className="rounded-lg border border-border bg-card p-4 sm:p-6">
             <h2 id="movement-asset-info" className="mb-4 !text-xs !font-bold uppercase tracking-wider text-primary">{$ui('ASSET INFO')}</h2>
@@ -142,8 +148,8 @@ export function AssetMovementCard({ movement, branchName, canManage, onCancelPla
                         <div className="flex flex-wrap items-center gap-2">
                             <h3 className="font-semibold">{$ui('Registered')}</h3>
                             <span className="text-muted-foreground">{formatRecordDate(registration?.created_at || asset.created_at || '')}</span>
-                            <span className={`rounded px-2 py-1 text-xs font-medium ${registrationStatusStyle ? `${registrationStatusStyle.bg} ${registrationStatusStyle.text}` : 'bg-muted text-muted-foreground'}`}>
-                                {$ui(registrationStatusStyle?.label || registrationStatus || '—')}
+                            <span style={registrationStatusStyle.style} className={`rounded px-2 py-1 text-xs font-medium ${registrationStatusStyle.bg} ${registrationStatusStyle.text}`}>
+                                {$ui(registrationStatusStyle.label)}
                             </span>
                         </div>
                     </div>

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { coreCategory, coreCsv, coreModel, coreStatus, filterCoreAssets } from '../src/features/it-assets-tools/it/components/report/assetCore';
 import type { ITAsset, AssetStatusDefinition } from '../src/features/it-assets-tools/it/types';
-import { assetStatusColorStyle, assetStatusOptions, matchesAssetStatus } from '../src/features/it-assets-tools/it/assetStatuses';
+import { assetStatusColorStyle, assetStatusOptions, matchesAssetStatus, recordedAssetStatusConfig } from '../src/features/it-assets-tools/it/assetStatuses';
 const assets = [
  { id:'laptop',name:'MacBook',brand:'Apple',category:'Laptop',employee_id:'staff',status:'active',serial_number:'SER123' },
  { id:'phone',name:'OnePlus 10 T',brand:'OnePlus',category:'Smartphone',employee_id:null,status:'inventory',imei:'123456789' },
@@ -64,4 +64,17 @@ test('saved status options include all saved entries and distinguish statuses wi
  assert.equal(matchesAssetStatus(rows[0], 'status:reserved'), false);
  assert.equal(matchesAssetStatus(rows[1], 'status:old'), true);
  assert.ok(assetStatusOptions([assets[3]], definitions).some(option => option.value === 'maintenance'));
+});
+test('movement registration resolves saved status names and colors without using a later lifecycle state', () => {
+ const definitions = [
+  { id: 'stock', name: 'Available', system_state: 'inventory', color: 'purple', is_system: true },
+  { id: 'reserved', name: 'Reserved', system_state: 'inventory', color: '#102A43', is_system: false },
+  { id: 'assigned', name: 'With Staff', system_state: 'active', color: 'green', is_system: true },
+ ] as AssetStatusDefinition[];
+ assert.equal(recordedAssetStatusConfig('inventory', undefined, definitions).label, 'Available');
+ const custom = recordedAssetStatusConfig('inventory', 'reserved', definitions);
+ assert.equal(custom.label, 'Reserved');
+ assert.equal(custom.style?.backgroundColor, '#102A43');
+ assert.equal(recordedAssetStatusConfig('inventory', 'assigned', definitions).label, 'In Stock');
+ assert.equal(recordedAssetStatusConfig('inventory', undefined, []).label, 'In Stock');
 });

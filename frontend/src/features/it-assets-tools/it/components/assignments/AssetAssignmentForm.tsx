@@ -1,3 +1,4 @@
+import { AssetActionLabel } from "../shared/AssetActionLabel";
 import { useMemo, useRef, useState } from 'react';
 import { useUiText } from '@/hooks/useUiText';
 import { SearchableSelect } from '@/components/SearchableSelect';
@@ -414,15 +415,7 @@ export function AssetAssignmentForm({
                         {error}
                     </p>
                 )}
-                <div className="flex items-center gap-2 rounded-lg border border-slate-200/80 bg-white p-4 shadow-xs dark:border-border dark:bg-card sm:px-6">
-                    <button
-                        type="submit"
-                        disabled={saving || !employeeId || !selectedRows.length}
-                        className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm text-primary-foreground disabled:opacity-50"
-                    >
-                        <i className={saving ? 'ri-loader-4-line animate-spin' : 'ri-save-line'} aria-hidden="true" />
-                        {$ui(saving ? 'Saving...' : 'Save')}
-                    </button>
+                <div className="flex items-center justify-end gap-2 rounded-lg border border-slate-200/80 bg-white p-4 shadow-xs dark:border-border dark:bg-card sm:px-6">
                     <button
                         type="button"
                         disabled={saving}
@@ -430,6 +423,13 @@ export function AssetAssignmentForm({
                         className="rounded-lg border border-input bg-muted px-4 py-2 text-sm disabled:opacity-50"
                     >
                         {$ui('Discard')}
+                    </button>
+                    <button
+                        type="submit"
+                        disabled={saving || !employeeId || !selectedRows.length}
+                        className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm text-primary-foreground disabled:opacity-50"
+                    >
+                        <AssetActionLabel loading={saving}>{$ui('Save')}</AssetActionLabel>
                     </button>
                 </div>
             </form>

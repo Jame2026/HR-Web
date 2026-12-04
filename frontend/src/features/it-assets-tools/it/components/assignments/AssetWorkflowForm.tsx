@@ -1,3 +1,4 @@
+import { AssetActionLabel } from "../shared/AssetActionLabel";
 import { AssetSelect } from '@/features/it-assets-tools/it/components/shared/AssetSelect';
 import { DatePickerDMY } from '@/components/common/DatePickerDMY';
 import { warrantyToday } from '../../warrantyDates';
@@ -459,6 +460,14 @@ export function AssetWorkflowForm({
             className="mt-5 flex max-w-[620px] flex-wrap justify-end gap-2 border-t border-border pt-4"
         >
             <button
+                type="button"
+                disabled={saving || uploading}
+                onClick={onClose}
+                className="rounded-lg border border-input px-4 py-2"
+            >
+                {$ui('Cancel')}
+            </button>
+            <button
                 type="submit"
                 disabled={
                     !branchReady ||
@@ -472,15 +481,7 @@ export function AssetWorkflowForm({
                 }
                 className="rounded-lg bg-primary px-4 py-2 text-white disabled:opacity-50"
             >
-                {$ui(saving ? 'Submitting...' : 'Submit Request')}
-            </button>
-            <button
-                type="button"
-                disabled={saving || uploading}
-                onClick={onClose}
-                className="rounded-lg border border-input px-4 py-2"
-            >
-                {$ui('Cancel')}
+                <AssetActionLabel loading={saving}>{$ui('Submit Request')}</AssetActionLabel>
             </button>
         </div>
     );

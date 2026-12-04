@@ -1,3 +1,4 @@
+import { AssetActionLabel } from "../shared/AssetActionLabel";
 import { AssetRequestAction } from '../../assetRequestEnums';
 import { AssetSelect } from '@/features/it-assets-tools/it/components/shared/AssetSelect';
 import { useEffect, useRef, useState } from 'react';
@@ -222,7 +223,7 @@ export function AssetRequestDecision({
                                 disabled={saving || !remark.trim()}
                                 className="!bg-destructive px-4 py-2 !text-destructive-foreground disabled:opacity-50"
                             >
-                                {$ui(saving ? 'Saving...' : 'Yes, Cancel Request')}
+                                <AssetActionLabel loading={saving}>{$ui('Yes, Cancel Request')}</AssetActionLabel>
                             </button>
                         </div>
                     </form>
@@ -451,19 +452,19 @@ export function AssetRequestDecision({
                     </div>
                     <div className="asset-dialog-footer">
                         <button
-                            type="submit"
-                            disabled={saving || !!loading || !!options.error}
-                            className="rounded-lg bg-primary px-4 py-2 text-white disabled:opacity-50"
-                        >
-                            {$ui(saving ? 'Saving...' : actionLabel(action))}
-                        </button>
-                        <button
                             type="button"
                             disabled={saving}
                             onClick={onClose}
                             className="rounded-lg border border-input px-4 py-2"
                         >
                             {$ui('Cancel')}
+                        </button>
+                        <button
+                            type="submit"
+                            disabled={saving || !!loading || !!options.error}
+                            className="rounded-lg bg-primary px-4 py-2 text-white disabled:opacity-50"
+                        >
+                            <AssetActionLabel loading={saving}>{$ui(actionLabel(action))}</AssetActionLabel>
                         </button>
                     </div>
                 </form>

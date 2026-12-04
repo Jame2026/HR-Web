@@ -399,9 +399,6 @@ export function AssetAssignmentsTabContent({
                 aria-labelledby={listTab ? undefined : `asset-${tab}-tab`}
                 className="asset-directory"
             >
-                <h3 className="asset-directory-title">
-                    {$ui(tab === 'Assigned' ? 'Assignment Records' : 'Return Records')}
-                </h3>
                 <div className="asset-directory-toolbar flex flex-wrap items-center justify-between gap-3">
                     <div className="relative w-full sm:max-w-sm">
                         <label htmlFor="asset-assignment-search" className="sr-only">

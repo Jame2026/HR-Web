@@ -268,6 +268,13 @@ export function AssetSelectionDialog({
                     <div className="flex gap-2">
                         <button
                             type="button"
+                            onClick={onClose}
+                            className="rounded-lg border border-input px-4 py-2 text-sm"
+                        >
+                            {$ui('Discard')}
+                        </button>
+                        <button
+                            type="button"
                             disabled={loading || !!error || validSelection.length === 0}
                             onClick={() => {
                                 if (!validSelection.length) return;
@@ -277,13 +284,6 @@ export function AssetSelectionDialog({
                             className="rounded-lg bg-primary px-4 py-2 text-sm text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50"
                         >
                             {$ui('Select')}
-                        </button>
-                        <button
-                            type="button"
-                            onClick={onClose}
-                            className="rounded-lg border border-input px-4 py-2 text-sm"
-                        >
-                            {$ui('Discard')}
                         </button>
                     </div>
                 </div>

@@ -1,3 +1,4 @@
+import { AssetActionLabel } from "../shared/AssetActionLabel";
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import type { TicketFormState } from "../../types";
@@ -118,7 +119,7 @@ export const TicketModal = memo(function TicketModal({
               disabled={saving}
               className="px-5 py-2.5 bg-primary hover:bg-primary text-primary-foreground text-xs font-bold rounded-xl shadow-xs transition-all cursor-pointer disabled:opacity-50"
             >
-              {saving ? $ui("Submitting...") : $ui("Submit IT Ticket")}
+              <AssetActionLabel loading={saving}>{$ui("Submit IT Ticket")}</AssetActionLabel>
             </button>
           </div>
         </form>

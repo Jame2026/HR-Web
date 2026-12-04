@@ -235,6 +235,7 @@ export const AssetSettingView = memo(function AssetSettingView({
                             setFormData={setFormData}
                             categories={categories}
                             onSave={handleSave}
+                            saving={saving}
                             onDiscard={handleDiscard}
                         />
                     )}

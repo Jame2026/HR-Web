@@ -273,6 +273,7 @@ export interface AssetHistoryEvent {
         use_for?: string | null;
         asset_type?: string | null;
         asset_status?: string | null;
+        asset_status_id?: string | null;
         accessory?: string | null;
         employee_id?: string | null;
         employee_name?: string | null;

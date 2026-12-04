@@ -29,9 +29,9 @@ export function AssetExportMenu({ onExport, disabled }: {
     return (
         <DropdownMenu>
             <DropdownMenuTrigger asChild>
-                <button type="button" disabled={disabled || !onExport || exporting}
+                <button type="button" disabled={disabled || !onExport || exporting} aria-busy={exporting}
                     className="inline-flex h-9 items-center gap-2 rounded-lg border border-input bg-card px-3 text-xs font-medium hover:bg-muted disabled:opacity-50">
-                    <i className="ri-download-2-line" aria-hidden="true" />
+                    <i className={exporting ? "ri-loader-4-line animate-spin" : "ri-download-2-line"} aria-hidden="true" />
                     {tx("Export")}
                     <i className="ri-arrow-down-s-line" aria-hidden="true" />
                 </button>

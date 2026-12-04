@@ -1,4 +1,5 @@
 import { AssetSelect } from '@/features/it-assets-tools/it/components/shared/AssetSelect';
+import { AssetActionLabel } from '../../shared/AssetActionLabel';
 import { useUiText as useAppUiText } from '@/hooks/useUiText';
 import { memo, type ReactNode } from 'react';
 import type { AssetCategoryCardConfig } from '../../../constants';
@@ -12,6 +13,7 @@ interface AssetSettingEditFormProps {
     categories: AssetCategoryCardConfig[];
     onSave: () => void;
     onDiscard: () => void;
+    saving: boolean;
 }
 
 export const AssetSettingEditForm = memo(function AssetSettingEditForm({
@@ -21,6 +23,7 @@ export const AssetSettingEditForm = memo(function AssetSettingEditForm({
     categories,
     onSave,
     onDiscard,
+    saving,
 }: AssetSettingEditFormProps) {
     const $ui = useAppUiText();
     const handleCategoryTagChange = (categoryId: string, tagVal: string) => {
@@ -174,16 +177,7 @@ export const AssetSettingEditForm = memo(function AssetSettingEditForm({
                 </div>
 
                 {/* Bottom Footer Actions */}
-                <div className="pt-4 border-t border-border flex items-center gap-2">
-                    <button
-                        type="button"
-                        onClick={onSave}
-                        className="px-4 py-2 rounded-lg bg-primary hover:bg-primary text-primary-foreground text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer shadow-none"
-                    >
-                        <i className="ri-save-line" />
-                        <span>{$ui('Save')}</span>
-                    </button>
-
+                <div className="pt-4 border-t border-border flex items-center justify-end gap-2">
                     <button
                         type="button"
                         onClick={onDiscard}
@@ -191,6 +185,10 @@ export const AssetSettingEditForm = memo(function AssetSettingEditForm({
                     >
                         <i className="ri-close-line" />
                         <span>{$ui('Discard')}</span>
+                    </button>
+                    <button type="button" onClick={onSave} disabled={saving} aria-busy={saving}
+                        className="px-4 py-2 rounded-lg bg-primary hover:bg-primary text-primary-foreground text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer shadow-none">
+                        <AssetActionLabel loading={saving}>{$ui('Save')}</AssetActionLabel>
                     </button>
                 </div>
             </div>

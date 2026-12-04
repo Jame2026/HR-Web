@@ -4,7 +4,11 @@ import { confirmAction } from '@/shared/components/ui/confirmation';
 import { toast } from '@/components/Toast';
 import { useUiText } from '@/hooks/useUiText';
 import type { AssetBatchAssignment, AssetBatchReturn, AssetHistoryEvent, Branch, Employee, ITAsset, AssetStatusDefinition } from '../../types';
-import { assetStatusOptions, matchesAssetStatus } from '../../assetStatuses';
+import { assetStatusConfig, assetStatusOptions, matchesAssetStatus } from '../../assetStatuses';
+import { exportAssetRows } from '../../exportUtils';
+import { AssetExportMenu } from '../assets/AssetExportMenu';
+import { Popover, PopoverContent, PopoverTrigger } from '@/shared/components/ui/popover';
+import { movementInDateRange } from './movementFilters';
 import { buildAssetMovements } from './assetMovement';
 import { AssetMovementCard } from './AssetMovementCard';
 import { AssetMovementDialog } from './AssetMovementDialog';
@@ -21,6 +25,8 @@ import { AssetStatusSettingsPage } from './AssetStatusSettingsPage';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/shared/components/ui/dropdown-menu';
 
 const PAGE_SIZE = 10;
+const control = 'inline-flex h-9 items-center gap-2 rounded-lg border border-input bg-card px-3 text-xs font-medium hover:bg-muted disabled:opacity-50';
+const dateField = 'h-10 w-full rounded-lg border border-input bg-card px-3 text-sm';
 
 export interface AssetMovementPageProps {
     assets: ITAsset[]; history: AssetHistoryEvent[]; employees: Employee[]; branches: Branch[];
@@ -45,6 +51,9 @@ export function AssetMovementPage({
     const assets = useMemo(() => [...viewAssets, ...movedOutAssets], [viewAssets, movedOutAssets]);
     const [search, setSearch] = useState('');
     const [filter, setFilter] = useState('all');
+    const [employeeFilter, setEmployeeFilter] = useState('all');
+    const [from, setFrom] = useState('');
+    const [to, setTo] = useState('');
     const statusOptions = useMemo(() => assetStatusOptions(assets, statusDefinitions), [assets, statusDefinitions]);
     const selectedStatus = filter === 'all' || statusOptions.some(option => option.value === filter) ? filter : 'all';
     const [page, setPage] = useState(1);
@@ -67,14 +76,24 @@ export function AssetMovementPage({
     };
     const movements = useMemo(() => buildAssetMovements(assets, history, employees), [assets, history, employees]);
     const query = search.trim().toLowerCase();
-    const filtered = movements.filter(({ asset, cycles, pending }) =>
-        (!query || [asset.branch_model, asset.name, asset.asset_tag, asset.serial_number, asset.category,
+    const filtered = movements.filter(movement => {
+        const { asset, cycles, pending } = movement;
+        return (!query || [asset.branch_model, asset.name, asset.asset_tag, asset.serial_number, asset.category,
             asset.site, personName(asset.employees), pending?.metadata?.employee_name,
             ...cycles.flatMap(({ assignment }) => [assignment.employeeName, assignment.employeeCode])]
             .some((value) => value?.toLowerCase().includes(query))) &&
-        (selectedStatus === 'all' || matchesAssetStatus(asset, selectedStatus)));
+        (selectedStatus === 'all' || matchesAssetStatus(asset, selectedStatus)) &&
+        (employeeFilter === 'all' || (employeeFilter === 'unassigned' ? !asset.employee_id : asset.employee_id === employeeFilter)) &&
+        movementInDateRange(movement, from, to);
+    });
     const deletable = filtered.filter(({ asset }) => !asset.employee_id).map(({ asset }) => asset);
     const selection = useAssetRowSelection(deletable);
+    const clearFilters = () => {
+        setFilter('all'); setEmployeeFilter('all'); setFrom(''); setTo(''); setPage(1); selection.clear();
+    };
+    const filterEmployees = [...new Map(assets.filter(asset => asset.employee_id).map(asset => [
+        asset.employee_id!, personName(employees.find(employee => employee.id === asset.employee_id) || asset.employees) || $ui('Unknown'),
+    ])).entries()].sort((a, b) => a[1].localeCompare(b[1]));
     const count = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
     const currentPage = Math.min(page, count);
     const selected = cancelPlanFor ? movements.find(({ asset }) => asset.id === cancelPlanFor) : null;
@@ -92,6 +111,7 @@ export function AssetMovementPage({
             </button>
         </header>
         <AssetMovementCard key={viewed.asset.id} movement={viewed} branchName={branches.find((branch) => branch.id === viewed.asset.branch_id)?.name}
+            statusDefinitions={statusDefinitions}
             canManage={canManage} onCancelPlan={(row) => setCancelPlanFor(row.asset.id)} onDeleteStatusChange={deleteStatusChange} />
         {dialog}
     </section>;
@@ -122,24 +142,77 @@ export function AssetMovementPage({
                     onChange={(event) => { setSearch(event.target.value); setPage(1); }}
                     placeholder={$ui('Search...')}
                     className="h-10 w-full !rounded-lg border border-input bg-muted/40 px-3 pr-20 text-sm focus:border-primary focus:outline-none" />
-                {(search || filter !== 'all') ? <AssetSearchClear className="absolute right-1 top-1/2 -translate-y-1/2"
-                    onClear={() => { setSearch(''); setFilter('all'); setPage(1); }} />
+                {(search || selectedStatus !== 'all' || employeeFilter !== 'all' || from || to) ? <AssetSearchClear className="absolute right-1 top-1/2 -translate-y-1/2"
+                    onClear={() => { setSearch(''); clearFilters(); }} />
                     : <i className="ri-search-line absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />}
             </div>
-            <div className="flex flex-wrap items-center gap-3">
-            {canManage && selection.ids.length > 0 && <>
-                <span className="text-xs text-muted-foreground" aria-live="polite">{$ui('{{count}} selected', { count: selection.ids.length })}</span>
-                <button type="button" onClick={() => setDeleteTargets(deletable.filter((asset) => selection.ids.includes(asset.id)))}
-                    className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-destructive px-3 text-sm font-medium text-destructive hover:bg-destructive/10">
-                    <i className="ri-delete-bin-line" aria-hidden="true" />{$ui('Delete')}
-                </button>
-            </>}
-            <AssetBusinessUnitSelect className="w-56" onChange={() => { setPage(1); detail.close(); }} />
-            <AssetSelect aria-label={$ui('Asset Status')} value={selectedStatus} className="w-48 [&_.asset-select-trigger]:!rounded-lg"
-                onChange={(event) => { setFilter(event.target.value); setPage(1); }}>
-                <option value="all">{$ui('All Statuses')}</option>
-                {statusOptions.map(option => <option key={option.value} value={option.value}>{$ui(option.label)}</option>)}
-            </AssetSelect>
+            <div className="flex flex-wrap items-center gap-2">
+            <AssetBusinessUnitSelect className="w-56" onChange={() => { setPage(1); selection.clear(); setEmployeeFilter('all'); detail.close(); }} />
+            {canManage && <DropdownMenu>
+                <DropdownMenuTrigger asChild><button type="button" disabled={!deletable.length} className={control}>
+                    {$ui('Bulk Action')}<i className="ri-arrow-down-s-line" aria-hidden="true" />
+                </button></DropdownMenuTrigger>
+                <DropdownMenuContent data-asset-popup="" align="end">
+                    <DropdownMenuItem onSelect={selection.selectAll} disabled={selection.checked === true}>
+                        {$ui('Select All')}
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onSelect={selection.clear} disabled={!selection.ids.length}>
+                        {$ui('Clear Selection')}
+                    </DropdownMenuItem>
+                    <DropdownMenuItem disabled={!selection.ids.length} className="text-destructive focus:text-destructive"
+                        onSelect={() => setDeleteTargets(deletable.filter(asset => selection.ids.includes(asset.id)))}>
+                        {$ui('Delete Selected')}
+                    </DropdownMenuItem>
+                </DropdownMenuContent>
+            </DropdownMenu>}
+            <AssetExportMenu disabled={!filtered.length} onExport={format => exportAssetRows(
+                filtered.filter(row => !selection.ids.length || selection.ids.includes(row.asset.id)).map(({ asset, cycles, pending, unmatchedReturns }) => ({
+                    'Asset Model': asset.branch_model || asset.name,
+                    'Asset Tag ID': asset.asset_tag || '',
+                    Category: asset.category || asset.type || '',
+                    'Business Unit (BU)': asset.branches?.name || branches.find(branch => branch.id === asset.branch_id)?.name || '',
+                    Location: asset.site || '',
+                    'Serial Number': asset.serial_number || '',
+                    'Current holder': cycles.find(cycle => cycle.current)?.assignment.employeeName || personName(employees.find(employee => employee.id === asset.employee_id) || asset.employees),
+                    'Last Return Date': [...cycles.flatMap(cycle => cycle.returned ? [cycle.returned.date] : []), ...unmatchedReturns.map(record => record.date)].sort().at(-1) || '',
+                    'Next recipient': pending?.metadata?.employee_name || '',
+                    Condition: asset.condition || '',
+                    Status: assetStatusConfig(asset).label,
+                })), 'asset_movements', format)} />
+            <Popover><PopoverTrigger asChild><button type="button" className={control}>
+                <i className="ri-calendar-line" aria-hidden="true" />{from || to ? `${from || '…'} – ${to || '…'}` : $ui('Date Range')}
+            </button></PopoverTrigger>
+                <PopoverContent data-asset-popup="" align="end" className="max-w-[calc(100vw-32px)] space-y-3">
+                    <p className="text-sm font-medium">{$ui('Movement Date')}</p>
+                    <div><label htmlFor="movement-date-from" className="mb-1 block text-xs">{$ui('From')}</label>
+                        <input id="movement-date-from" type="date" value={from} max={to || undefined} className={dateField}
+                            onChange={event => { setFrom(event.target.value); setPage(1); selection.clear(); }} /></div>
+                    <div><label htmlFor="movement-date-to" className="mb-1 block text-xs">{$ui('To')}</label>
+                        <input id="movement-date-to" type="date" value={to} min={from || undefined} className={dateField}
+                            onChange={event => { setTo(event.target.value); setPage(1); selection.clear(); }} /></div>
+                    <button type="button" className="text-xs text-primary" onClick={() => { setFrom(''); setTo(''); setPage(1); selection.clear(); }}>{$ui('Clear')}</button>
+                </PopoverContent>
+            </Popover>
+            <Popover><PopoverTrigger asChild><button type="button" className={control}>
+                {$ui('Filter')}{(selectedStatus !== 'all' || employeeFilter !== 'all') && <span className="size-1.5 rounded-full bg-primary" />}<i className="ri-arrow-down-s-line" aria-hidden="true" />
+            </button></PopoverTrigger>
+                <PopoverContent data-asset-popup="" align="end" className="max-w-[calc(100vw-32px)] space-y-3">
+                    <div><label htmlFor="movement-status-filter" className="mb-1 block text-xs">{$ui('Status')}</label>
+                        <AssetSelect id="movement-status-filter" value={selectedStatus}
+                            onChange={event => { setFilter(event.target.value); setPage(1); selection.clear(); }}>
+                            <option value="all">{$ui('All Statuses')}</option>
+                            {statusOptions.map(option => <option key={option.value} value={option.value}>{$ui(option.label)}</option>)}
+                        </AssetSelect></div>
+                    <div><label htmlFor="movement-holder-filter" className="mb-1 block text-xs">{$ui('Current holder')}</label>
+                        <AssetSelect id="movement-holder-filter" value={employeeFilter}
+                            onChange={event => { setEmployeeFilter(event.target.value); setPage(1); selection.clear(); }}>
+                            <option value="all">{$ui('All Employees')}</option>
+                            <option value="unassigned">{$ui('Unassigned')}</option>
+                            {filterEmployees.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+                        </AssetSelect></div>
+                    <button type="button" className="text-xs text-primary" onClick={clearFilters}>{$ui('Clear Filters')}</button>
+                </PopoverContent>
+            </Popover>
             <p className="text-sm text-muted-foreground" aria-live="polite">{$ui(filtered.length === 1 ? '1 asset' : '{{value0}} assets', { value0: filtered.length })}</p>
             </div>
         </div>

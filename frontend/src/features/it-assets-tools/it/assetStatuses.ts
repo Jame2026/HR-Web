@@ -33,6 +33,15 @@ export function assetStatusConfig(asset: Pick<ITAsset, 'status' | 'status_defini
     return { ...assetStatusColorStyle(definition.color), label: definition.name };
 }
 
+/** Resolve a recorded status without replacing it with the asset's current lifecycle state. */
+export function recordedAssetStatusConfig(state: string, id: string | null | undefined, definitions: AssetStatusDefinition[]): BadgeStyle & { label: string } {
+    const definition = id
+        ? definitions.find(item => item.id === id && item.system_state === state)
+        : definitions.find(item => item.is_system && item.system_state === state);
+    if (definition) return { ...assetStatusColorStyle(definition.color), label: definition.name };
+    return ASSET_STATUS_CONFIG[state] || { ...ASSET_STATUS_COLORS.slate, label: state || '—' };
+}
+
 /** Definition IDs distinguish custom statuses that share the same lifecycle state. */
 export function matchesAssetStatus(asset: ITAsset, value: string) {
     return value.startsWith('status:')

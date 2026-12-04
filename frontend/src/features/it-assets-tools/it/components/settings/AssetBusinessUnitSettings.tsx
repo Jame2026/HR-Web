@@ -1,3 +1,4 @@
+import { AssetActionLabel } from "../shared/AssetActionLabel";
 import { AssetExportMenu } from "../assets/AssetExportMenu";
 import { exportAssetRows } from "../../exportUtils";
 import { useRef, useState, type FormEvent } from 'react';
@@ -190,7 +191,7 @@ export function AssetBusinessUnitSettings({ branches, onCreated, onChanged }: {
                         <div className="flex justify-end gap-2">
                             <button type="button" disabled={saving} onClick={close} className="rounded-lg border border-input px-4 py-2 text-sm">{tx('Cancel')}</button>
                             <button type="submit" disabled={saving || (mode === 'edit' && loadingDetail)} className="rounded-lg bg-primary px-4 py-2 text-sm text-primary-foreground disabled:opacity-60">
-                                {tx(saving ? 'Saving...' : mode === 'edit' ? 'Save Changes' : 'Create BU')}
+                                <AssetActionLabel loading={saving}>{tx(mode === 'edit' ? 'Save Changes' : 'Create BU')}</AssetActionLabel>
                             </button>
                         </div>
                     </form>
@@ -238,7 +239,7 @@ export function AssetBusinessUnitSettings({ branches, onCreated, onChanged }: {
                     <div className="flex justify-end gap-2">
                         <button type="button" disabled={saving} onClick={close} className="rounded-lg border border-input px-4 py-2 text-sm">{tx('Cancel')}</button>
                         <button type="button" disabled={saving} onClick={remove} className="rounded-lg bg-destructive px-4 py-2 text-sm text-destructive-foreground disabled:opacity-60">
-                            {tx(saving ? 'Deleting...' : 'Delete')}
+                            <AssetActionLabel loading={saving}>{tx('Delete')}</AssetActionLabel>
                         </button>
                     </div>
                 </DialogContent>

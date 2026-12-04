@@ -454,10 +454,7 @@ export default function ITManagement() {
                 )}
 
                 {registerList && (
-                    <section className="asset-directory" aria-labelledby="asset-inventory-list">
-                        <h2 id="asset-inventory-list" className="asset-directory-title">
-                            {appUiText("Registered Assets")}
-                        </h2>
+                    <section className="asset-directory" aria-label={appUiText("Registered Assets")}>
                         <div className="asset-directory-toolbar">
                             <AssetsFilterBar
                                 categoryNames={it.categories.map(category => category.name)}
