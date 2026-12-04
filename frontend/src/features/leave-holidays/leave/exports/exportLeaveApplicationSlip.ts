@@ -1,6 +1,7 @@
 import type { Employee, LeaveFormData, LeaveTypeBalanceStats } from "../types";
 import { LEAVE_TYPE_CONFIG } from "../constants";
 import { getLeaveEmployeeName } from "../utils/leaveDisplayUtils";
+import { escapeDeep, escapeHtml } from "@/lib/printWindow";
 
 interface ExportLeaveSlipOptions {
   form: LeaveFormData;
@@ -18,6 +19,9 @@ export function exportLeaveApplicationSlip({
   requestedDays,
 }: ExportLeaveSlipOptions): boolean {
   if (!employee) return false;
+  form = escapeDeep(form);
+  employee = escapeDeep(employee);
+  approverName = escapeHtml(approverName);
 
   const empName = getLeaveEmployeeName(employee);
   const empCode = employee.employee_code || employee.employee_id || employee.biometric_user_id || "—";
@@ -294,8 +298,6 @@ export function exportLeaveApplicationSlip({
 </body>
 </html>`;
 
-  printWindow.document.open();
-  printWindow.document.write(html);
-  printWindow.document.close();
+  printWindow.location.href = URL.createObjectURL(new Blob([html], { type: "text/html;charset=utf-8" }));
   return true;
 }

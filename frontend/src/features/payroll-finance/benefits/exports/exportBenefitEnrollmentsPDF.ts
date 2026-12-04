@@ -1,9 +1,12 @@
 import type { Enrollment } from "../types";
+import { openPrintWindow, escapeDeep, escapeHtml } from "@/lib/printWindow";
 
 export function exportBenefitEnrollmentsPDF(
   enrollments: Enrollment[],
   title = "Employee Benefit Enrollments & Coverage Register"
 ): boolean {
+  enrollments = escapeDeep(enrollments);
+  title = escapeHtml(title);
   const total = enrollments.length;
   const enrolledCount = enrollments.filter((e) => e.status === "enrolled").length;
   const optedOutCount = enrollments.filter((e) => e.status === "opted_out").length;
@@ -96,11 +99,5 @@ export function exportBenefitEnrollmentsPDF(
   </body>
   </html>`;
 
-  const w = window.open("", "_blank");
-  if (w) {
-    w.document.write(html);
-    w.document.close();
-    setTimeout(() => w.print(), 400);
-  }
-  return true;
+  return openPrintWindow(html);
 }

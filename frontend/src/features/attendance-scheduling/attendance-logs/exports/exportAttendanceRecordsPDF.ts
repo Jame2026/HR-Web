@@ -1,6 +1,7 @@
 import type { AttendanceRecord } from "../types";
 import type { ManagedShift } from "@/features/attendance-scheduling/attendance-logs/components/shifts-manager/types";
 import { mapRecordToExportRow } from "./attendanceExportRowData";
+import { openPrintWindow, escapeDeep, escapeHtml } from "@/lib/printWindow";
 
 export function exportAttendanceRecordsPDF(
   records: AttendanceRecord[],
@@ -8,6 +9,8 @@ export function exportAttendanceRecordsPDF(
   isFourPunchMode: boolean = false,
   shifts: ManagedShift[] = []
 ): boolean {
+  records = escapeDeep(records);
+  title = escapeHtml(title);
   const total = records.length;
   const ontimeCount = records.filter((r) => !r.status || r.status === "ontime" || r.status === "present").length;
   const lateCount = records.filter((r) => r.status === "late" || (r.late_minutes && r.late_minutes > 0)).length;
@@ -129,11 +132,5 @@ export function exportAttendanceRecordsPDF(
   </body>
   </html>`;
 
-  const w = window.open("", "_blank");
-  if (w) {
-    w.document.write(html);
-    w.document.close();
-    setTimeout(() => w.print(), 400);
-  }
-  return true;
+  return openPrintWindow(html);
 }

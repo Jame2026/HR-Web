@@ -1,6 +1,9 @@
 import type { ITTicket } from "../types";
+import { openPrintWindow, escapeDeep, escapeHtml } from "@/lib/printWindow";
 
 export function exportITTicketsPDF(tickets: ITTicket[], title = "IT Helpdesk & Incident Tickets Report"): boolean {
+  tickets = escapeDeep(tickets);
+  title = escapeHtml(title);
   const total = tickets.length;
   const openCount = tickets.filter((t) => t.status === "open").length;
   const inProgressCount = tickets.filter((t) => t.status === "in_progress").length;
@@ -112,11 +115,5 @@ export function exportITTicketsPDF(tickets: ITTicket[], title = "IT Helpdesk & I
   </body>
   </html>`;
 
-  const w = window.open("", "_blank");
-  if (w) {
-    w.document.write(html);
-    w.document.close();
-    setTimeout(() => w.print(), 400);
-  }
-  return true;
+  return openPrintWindow(html);
 }

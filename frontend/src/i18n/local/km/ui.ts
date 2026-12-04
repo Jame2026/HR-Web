@@ -9698,5 +9698,12 @@ export default {
   "ui.Annual, sick, unpaid, and other leave types": "សម្រាកប្រចាំឆ្នាំ ឈឺ គ្មានបៀវត្សរ៍ និងប្រភេទសម្រាកផ្សេងទៀត",
   "ui.Asset Request": "សំណើទ្រព្យសកម្ម",
   "ui.Request equipment or inventory items": "ស្នើសុំឧបករណ៍ ឬទ្រព្យសម្បត្តិស្តុក",
-  "ui.Request overtime approval": "ស្នើសុំការអនុម័តម៉ោងបន្ថែម"
+  "ui.Request overtime approval": "ស្នើសុំការអនុម័តម៉ោងបន្ថែម",
+  "ui.Choose a request type to submit to your manager.": "ជ្រើសរើសប្រភេទសំណើដើម្បីដាក់ជូនអ្នកគ្រប់គ្រងរបស់អ្នក។",
+  "ui.Annual Leave Balance": "សមតុល្យឈប់សម្រាកប្រចាំឆ្នាំ",
+  "ui.days available": "ថ្ងៃដែលអាចប្រើបាន",
+  "ui.Available Now": "មានឥឡូវនេះ",
+  "ui.Quick fix": "កែលឿន",
+  "ui.Notify": "ជូនដំណឹង",
+  "ui.Notified": "បានជូនដំណឹង"
 };

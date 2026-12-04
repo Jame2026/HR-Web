@@ -30,9 +30,7 @@ export function exportEmployeeFormPdf(form: EmployeeFormState): void {
     iframe.remove();
     throw new Error("Unable to open print preview");
   }
-  printWindow.document.open();
-  printWindow.document.write(buildEmployeeFormPdfHtml(form));
-  printWindow.document.close();
+  iframe.src = URL.createObjectURL(new Blob([buildEmployeeFormPdfHtml(form)], { type: "text/html;charset=utf-8" }));
   printWindow.addEventListener("afterprint", () => iframe.remove(), { once: true });
   const printWhenReady = async () => {
     try {

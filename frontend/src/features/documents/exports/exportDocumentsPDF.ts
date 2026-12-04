@@ -1,6 +1,9 @@
 import type { Document } from "../types";
+import { openPrintWindow, escapeDeep, escapeHtml } from "@/lib/printWindow";
 
 export function exportDocumentsPDF(documents: Document[], title = "Corporate Knowledge & Document Catalog Report"): boolean {
+  documents = escapeDeep(documents);
+  title = escapeHtml(title);
   const total = documents.length;
   const activeCount = documents.filter((d) => d.status === "active").length;
   const templatesCount = documents.filter((d) => d.is_template).length;
@@ -90,11 +93,5 @@ export function exportDocumentsPDF(documents: Document[], title = "Corporate Kno
   </body>
   </html>`;
 
-  const w = window.open("", "_blank");
-  if (w) {
-    w.document.write(html);
-    w.document.close();
-    setTimeout(() => w.print(), 400);
-  }
-  return true;
+  return openPrintWindow(html);
 }

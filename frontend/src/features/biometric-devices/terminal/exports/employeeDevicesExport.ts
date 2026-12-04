@@ -55,7 +55,7 @@ export function exportEmployeeDevicesPDF(rows: EmployeeDeviceExportRow[]) {
       <td>${escapeHtml(row.terminal)}<br><small>${escapeHtml(row.terminalSerial)}</small></td>
     </tr>`).join("");
 
-  printWindow.document.write(`<!doctype html><html><head><meta charset="utf-8">
+  const html = `<!doctype html><html><head><meta charset="utf-8">
     <title>Employee On Devices - ${dateStamp()}</title>
     <style>
       @page { size: landscape; margin: 12mm; }
@@ -74,7 +74,7 @@ export function exportEmployeeDevicesPDF(rows: EmployeeDeviceExportRow[]) {
     <th>Department</th><th>Branch</th><th>Site</th><th>Enrollment Status</th><th>Terminal</th></tr></thead>
     <tbody>${tableRows || '<tr><td colspan="9">No employee records</td></tr>'}</tbody></table>
     <script>window.addEventListener('load', () => window.print());</script>
-    </body></html>`);
-  printWindow.document.close();
+    </body></html>`;
+  printWindow.location.href = URL.createObjectURL(new Blob([html], { type: "text/html;charset=utf-8" }));
   return true;
 }

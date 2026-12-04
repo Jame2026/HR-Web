@@ -1,10 +1,13 @@
 import type { Employee } from "../types";
+import { openPrintWindow, escapeDeep, escapeHtml } from "@/lib/printWindow";
 
 export function exportOrgChartPDF(
   employees: Employee[],
   branchName?: string,
   title = "Organization Structure & Hierarchy Report"
 ): boolean {
+  employees = escapeDeep(employees);
+  title = escapeHtml(title);
   const employeeMap = new Map<string, Employee>();
   employees.forEach((e) => employeeMap.set(e.id, e));
 
@@ -100,11 +103,5 @@ export function exportOrgChartPDF(
   </body>
   </html>`;
 
-  const w = window.open("", "_blank");
-  if (w) {
-    w.document.write(html);
-    w.document.close();
-    setTimeout(() => w.print(), 400);
-  }
-  return true;
+  return openPrintWindow(html);
 }

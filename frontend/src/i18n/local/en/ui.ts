@@ -9673,5 +9673,12 @@ export default {
   "ui.Annual, sick, unpaid, and other leave types": "Annual, sick, unpaid, and other leave types",
   "ui.Asset Request": "Asset Request",
   "ui.Request equipment or inventory items": "Request equipment or inventory items",
-  "ui.Request overtime approval": "Request overtime approval"
+  "ui.Request overtime approval": "Request overtime approval",
+  "ui.Choose a request type to submit to your manager.": "Choose a request type to submit to your manager.",
+  "ui.Annual Leave Balance": "Annual Leave Balance",
+  "ui.days available": "days available",
+  "ui.Available Now": "Available Now",
+  "ui.Quick fix": "Quick fix",
+  "ui.Notify": "Notify",
+  "ui.Notified": "Notified"
 };

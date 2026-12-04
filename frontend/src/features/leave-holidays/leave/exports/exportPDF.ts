@@ -1,4 +1,5 @@
 import type { LeaveRequest } from "../types";
+import { openPrintWindow, escapeDeep, escapeHtml } from "@/lib/printWindow";
 import { buildLeavePdfDocument } from "./pdf/pdfDocumentTemplate";
 
 /**
@@ -9,6 +10,8 @@ export function exportLeavePDF(
   filteredRequests: LeaveRequest[],
   title = "Leaves & Time Off"
 ): boolean {
+  filteredRequests = escapeDeep(filteredRequests);
+  title = escapeHtml(title);
   if (!filteredRequests || filteredRequests.length === 0) {
     return false;
   }
@@ -35,19 +38,5 @@ function openBlobPrintWindow(html: string): boolean {
     console.error("Blob print window creation failed:", err);
   }
 
-  // Fallback direct window write if blob window failed
-  try {
-    const printWindow = window.open("", "_blank");
-    if (printWindow) {
-      printWindow.document.open();
-      printWindow.document.write(html);
-      printWindow.document.close();
-      printWindow.focus();
-      return true;
-    }
-  } catch (err) {
-    console.error("Direct print window fallback failed:", err);
-  }
-
-  return false;
+  return openPrintWindow(html);
 }

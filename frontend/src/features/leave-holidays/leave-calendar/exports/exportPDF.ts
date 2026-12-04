@@ -1,11 +1,13 @@
 import type { LeaveRequest } from "../types";
 import { LEAVE_TYPE_CONFIG, MONTHS } from "../constants";
+import { openPrintWindow, escapeDeep, escapeHtml } from "@/lib/printWindow";
 
 export function exportCalendarPDF(
   filteredLeaves: LeaveRequest[],
   month: number,
   year: number
 ): boolean {
+  filteredLeaves = escapeDeep(filteredLeaves);
   if (filteredLeaves.length === 0) return false;
 
   const monthName = MONTHS[month];
@@ -113,11 +115,5 @@ export function exportCalendarPDF(
   </body>
   </html>`;
 
-  const w = window.open("", "_blank");
-  if (w) {
-    w.document.write(html);
-    w.document.close();
-    setTimeout(() => w.print(), 400);
-  }
-  return true;
+  return openPrintWindow(html);
 }

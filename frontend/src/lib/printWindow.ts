@@ -22,3 +22,14 @@ export function openPrintWindow(html: string, closeAfterPrint = false): boolean 
   }, 400);
   return true;
 }
+
+export function escapeDeep<T>(value: T): T {
+  if (typeof value === "string") return escapeHtml(value) as T;
+  if (Array.isArray(value)) return value.map((item) => escapeDeep(item)) as T;
+  if (value && typeof value === "object") {
+    const proto = Object.getPrototypeOf(value);
+    if (proto !== Object.prototype && proto !== null) return value;
+    return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, escapeDeep(item)])) as T;
+  }
+  return value;
+}

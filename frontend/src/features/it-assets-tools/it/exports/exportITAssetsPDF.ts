@@ -1,7 +1,10 @@
 import type { ITAsset } from "../types";
 import { personName } from "../itUtils";
+import { openPrintWindow, escapeDeep, escapeHtml } from "@/lib/printWindow";
 
 export function exportITAssetsPDF(assets: ITAsset[], title = "IT Hardware & Equipment Inventory Report"): boolean {
+  assets = escapeDeep(assets);
+  title = escapeHtml(title);
     const total = assets.length;
     const activeCount = assets.filter((a) => a.status === "active").length;
     const inventoryCount = assets.filter((a) => a.status === "inventory").length;
@@ -105,11 +108,5 @@ export function exportITAssetsPDF(assets: ITAsset[], title = "IT Hardware & Equi
   </body>
   </html>`;
 
-    const w = window.open("", "_blank");
-    if (w) {
-        w.document.write(html);
-        w.document.close();
-        setTimeout(() => w.print(), 400);
-    }
-    return true;
+    return openPrintWindow(html);
 }

@@ -1,11 +1,14 @@
 import type { Shift, ShiftAssignment } from "../types";
 import { calculateHours, getShiftEmployeeName } from "../utils";
+import { openPrintWindow, escapeDeep, escapeHtml } from "@/lib/printWindow";
 
 export function exportShiftsPDF(
   filteredShifts: Shift[],
   assignments: ShiftAssignment[],
   title = "Workforce Shift Schedule Report"
 ): boolean {
+  filteredShifts = escapeDeep(filteredShifts);
+  title = escapeHtml(title);
   if (filteredShifts.length === 0) return false;
 
   const totalShifts = filteredShifts.length;
@@ -122,11 +125,5 @@ export function exportShiftsPDF(
   </body>
   </html>`;
 
-  const w = window.open("", "_blank");
-  if (w) {
-    w.document.write(html);
-    w.document.close();
-    setTimeout(() => w.print(), 400);
-  }
-  return true;
+  return openPrintWindow(html);
 }

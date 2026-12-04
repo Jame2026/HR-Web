@@ -1,10 +1,13 @@
 import type { PayrollRecord } from "../types";
+import { openPrintWindow, escapeDeep, escapeHtml } from "@/lib/printWindow";
 
 export function exportPayrollPDF(
   records: PayrollRecord[],
   periodLabel = "Current Payroll Period",
   title = "Comprehensive Payroll & Compensation Summary"
 ): boolean {
+  records = escapeDeep(records);
+  title = escapeHtml(title);
   const total = records.length;
   const totalBase = records.reduce((acc, r) => acc + Number(r.base_salary || 0), 0);
   const totalBonus = records.reduce((acc, r) => acc + Number(r.bonus || 0), 0);
@@ -107,11 +110,5 @@ export function exportPayrollPDF(
   </body>
   </html>`;
 
-  const w = window.open("", "_blank");
-  if (w) {
-    w.document.write(html);
-    w.document.close();
-    setTimeout(() => w.print(), 400);
-  }
-  return true;
+  return openPrintWindow(html);
 }

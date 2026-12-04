@@ -2,6 +2,7 @@ import { uiText as appUiText } from "@/i18n/ui-text";
 import type { EmployeeMovement } from "../types";
 import { MOVEMENT_TYPES } from "../constants";
 import { formatKhmerFullName } from "@/shared/lib/employeeName";
+import { openPrintWindow, escapeDeep, escapeHtml } from "@/lib/printWindow";
 
 const formatDate = (d?: string | null) => {
   if (!d) return "—";
@@ -26,6 +27,8 @@ const formatSupervisor = (sup?: string | null) => {
 };
 
 export function exportMovementsPDF(movements: EmployeeMovement[], title = "Employee Change Status Report"): boolean {
+  movements = escapeDeep(movements);
+  title = escapeHtml(title);
   const total = movements.length;
 
   const rows =
@@ -144,13 +147,9 @@ export function exportMovementsPDF(movements: EmployeeMovement[], title = "Emplo
   </body>
   </html>`;
 
-  const printWindow = window.open("", "_blank");
-  if (!printWindow) {
+  if (!openPrintWindow(html)) {
     alert(appUiText("Please allow popups to generate the print-ready PDF."));
     return false;
   }
-  printWindow.document.open();
-  printWindow.document.write(html);
-  printWindow.document.close();
   return true;
 }

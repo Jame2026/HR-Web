@@ -10,8 +10,11 @@ import {
 } from "./single-pdf/singleEmployeePdfSections";
 import { api } from "@/shared/lib/apiClient";
 import { formatKhmerFullName } from "@/shared/lib/employeeName";
+import { openPrintWindow, escapeDeep, escapeHtml } from "@/lib/printWindow";
 
 export async function exportSingleEmployeePDF(employee: Employee): Promise<boolean> {
+  employee = escapeDeep(employee);
+  employee = escapeDeep(employee);
   const fullName = formatKhmerFullName(employee);
   const empCode = employee.employee_code || employee.id.slice(0, 8);
   const position = employee.position || employee.role || "Staff";
@@ -134,11 +137,5 @@ export async function exportSingleEmployeePDF(employee: Employee): Promise<boole
   </body>
   </html>`;
 
-  const w = window.open("", "_blank");
-  if (w) {
-    w.document.write(html);
-    w.document.close();
-    setTimeout(() => w.print(), 400);
-  }
-  return true;
+  return openPrintWindow(html);
 }

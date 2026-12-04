@@ -1,6 +1,9 @@
 import type { EmployeeItemRecord } from "../types";
+import { openPrintWindow, escapeDeep, escapeHtml } from "@/lib/printWindow";
 
 export function exportItemizedRecordsPDF(records: EmployeeItemRecord[], title = "Itemized Employee Payslips Audit"): boolean {
+  records = escapeDeep(records);
+  title = escapeHtml(title);
   const total = records.length;
   const totalBase = records.reduce((acc, r) => acc + Number(r.base_salary || 0), 0);
   const totalBonus = records.reduce((acc, r) => acc + Number(r.bonus || 0), 0);
@@ -100,11 +103,5 @@ export function exportItemizedRecordsPDF(records: EmployeeItemRecord[], title = 
   </body>
   </html>`;
 
-  const w = window.open("", "_blank");
-  if (w) {
-    w.document.write(html);
-    w.document.close();
-    setTimeout(() => w.print(), 400);
-  }
-  return true;
+  return openPrintWindow(html);
 }

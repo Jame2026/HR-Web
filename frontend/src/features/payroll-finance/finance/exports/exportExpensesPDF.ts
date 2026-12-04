@@ -1,6 +1,9 @@
 import type { Expense } from "../types";
+import { openPrintWindow, escapeDeep, escapeHtml } from "@/lib/printWindow";
 
 export function exportExpensesPDF(expenses: Expense[], title = "Corporate Expense & Financial Ledger Report"): boolean {
+  expenses = escapeDeep(expenses);
+  title = escapeHtml(title);
   const total = expenses.length;
   const totalAmount = expenses.reduce((acc, e) => acc + Number(e.amount || 0), 0);
   const paidAmount = expenses.filter((e) => e.status === "paid").reduce((acc, e) => acc + Number(e.amount || 0), 0);
@@ -101,11 +104,5 @@ export function exportExpensesPDF(expenses: Expense[], title = "Corporate Expens
   </body>
   </html>`;
 
-  const w = window.open("", "_blank");
-  if (w) {
-    w.document.write(html);
-    w.document.close();
-    setTimeout(() => w.print(), 400);
-  }
-  return true;
+  return openPrintWindow(html);
 }

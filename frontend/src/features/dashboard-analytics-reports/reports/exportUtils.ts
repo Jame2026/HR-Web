@@ -1,4 +1,5 @@
 import * as XLSX from "xlsx";
+import { openPrintWindow, escapeDeep } from "@/lib/printWindow";
 import { cellValue, reportFileName } from "./reportsUtils";
 import { MODULES } from "./constants";
 import type { ReportRow } from "./types";
@@ -29,6 +30,7 @@ export const exportToPDF = (
   dateTo: string,
   isDateScoped: boolean
 ) => {
+  reportData = escapeDeep(reportData);
   const module = MODULES.find((m) => m.id === activeModule);
   const dateRange =
     isDateScoped && (dateFrom || dateTo) ? ` | ${dateFrom || "—"} to ${dateTo || "—"}` : "";
@@ -76,25 +78,5 @@ export const exportToPDF = (
     </div>
   </body></html>`;
 
-  try {
-    const win = window.open("", "_blank");
-    if (win) {
-      win.document.open();
-      win.document.write(html);
-      win.document.close();
-      win.focus();
-      setTimeout(() => {
-        try {
-          win.print();
-        } catch (e) {
-          console.error("Print error:", e);
-        }
-      }, 250);
-    } else {
-      window.print();
-    }
-  } catch (err) {
-    console.error("exportPDF error:", err);
-    window.print();
-  }
+  if (!openPrintWindow(html)) window.print();
 };

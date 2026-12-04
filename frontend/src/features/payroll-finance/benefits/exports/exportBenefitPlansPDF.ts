@@ -1,10 +1,13 @@
 import type { BenefitPlan, Enrollment } from "../types";
+import { openPrintWindow, escapeDeep, escapeHtml } from "@/lib/printWindow";
 
 export function exportBenefitPlansPDF(
   plans: BenefitPlan[],
   enrollments: Enrollment[],
   title = "Employee Benefit Programs & Insurance Catalog"
 ): boolean {
+  plans = escapeDeep(plans);
+  title = escapeHtml(title);
   const total = plans.length;
   const activeCount = plans.filter((p) => p.status === "active").length;
   const totalEligible = plans.reduce((acc, p) => acc + (p.eligible_count || 0), 0);
@@ -99,11 +102,5 @@ export function exportBenefitPlansPDF(
   </body>
   </html>`;
 
-  const w = window.open("", "_blank");
-  if (w) {
-    w.document.write(html);
-    w.document.close();
-    setTimeout(() => w.print(), 400);
-  }
-  return true;
+  return openPrintWindow(html);
 }

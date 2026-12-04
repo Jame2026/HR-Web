@@ -42,9 +42,9 @@ export const ComplaintDetailContent = memo(function ComplaintDetailContent({
         </div>
         <div className="border-b border-border mb-2.5" />
 
-        {/* safe-anything:ignore — content is sanitized with DOMPurify via sanitizeRichText (tag/attr allowlist, no scripts/event handlers). */}
         <div
           className={DETAIL_PROSE_CLASSES}
+          // safe-anything:ignore — DOMPurify-sanitized via sanitizeRichText (tag/attr allowlist).
           dangerouslySetInnerHTML={{
             __html: sanitizeRichText(
               item.details || "<p class='text-muted-foreground italic'>No detailed description provided.</p>"
@@ -76,9 +76,9 @@ export const ComplaintDetailContent = memo(function ComplaintDetailContent({
                 </div>
               ))
             ) : (
-              // safe-anything:ignore — content is sanitized with DOMPurify via sanitizeRichText (tag/attr allowlist, no scripts/event handlers).
               <div
                 className={DETAIL_PROSE_CLASSES}
+                // safe-anything:ignore — DOMPurify-sanitized via sanitizeRichText (tag/attr allowlist).
                 dangerouslySetInnerHTML={{
                   __html: sanitizeRichText(
                     item.suggestion || "<p class='text-muted-foreground italic'>No suggestions recorded.</p>"
