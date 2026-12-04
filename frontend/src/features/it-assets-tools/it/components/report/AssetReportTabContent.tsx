@@ -13,7 +13,6 @@ import type { AssetWorkflowRequest } from '../assignments/workflowTypes';
 import type { AssetCategoryCardConfig } from '../../constants';
 import { assetCategoryId } from '../categories/tab/assetCategoryMembership';
 import { assetStatusConfig, assetStatusOptions, matchesAssetStatus } from '../../assetStatuses';
-import { formatMoney } from './assetReport';
 import { CORE_CATEGORIES, coreCategory, coreCsv, coreExportRows, coreModel, coreStatus, filterCoreAssets } from './assetCore';
 import { printAssetReport } from './printAssetReport';
 import '../../asset-ui.css';
@@ -58,11 +57,12 @@ export function AssetReportTabContent({ assets, employees, history, categoryName
     const selectedStatus = statuses.some(option => option.value === status) ? status : '';
     const visible = useMemo(() => filterCoreAssets(scopedAssets.filter(asset => !selectedStatus || matchesAssetStatus(asset, selectedStatus)), '', '', search), [scopedAssets, selectedStatus, search]);
     const holder = (asset: ITAsset) => personName(employees.find(e => e.id === asset.employee_id) || asset.employees) || t('Unassigned');
-    const amount = (value: number, currency: string) => {
+    const money = (asset: ITAsset) => {
+        const value = Number(asset.price || 0);
+        const currency = asset.price_currency || 'USD';
         try { return new Intl.NumberFormat('en-US', { style: 'currency', currency }).format(value); }
-        catch { return formatMoney({ [currency]: value }); }
+        catch { return `${currency} ${value.toFixed(2)}`; }
     };
-    const money = (a: ITAsset) => amount(Number(a.price || 0), a.price_currency || 'USD');
     const reset = () => { setCategory(''); setAssetId(''); setStatus(''); setSearch(''); };
     const hasFilters = !!(search || selectedCategory || selectedAssetId || selectedStatus || (buScope?.canViewAll && !buScope.allBranches));
     const clearFilters = () => {
@@ -169,8 +169,8 @@ export function AssetReportTabContent({ assets, employees, history, categoryName
         </div>
         <div className="core-register">
             <div className="core-register-heading"><div><h2>{t('Asset Register')}</h2><span aria-live="polite">{visible.length} {t('of')} {assets.length}</span></div><p>{t('View Details opens asset movement history. Receipt prints a handover sheet.')}</p></div>
-            <div className="core-table-scroll"><table aria-label={t('Asset Register')}><thead><tr>{['ASSET TAG', 'CATEGORY', 'BRAND & MODEL', 'SERIAL / PHONE #', 'ASSIGNED TO', 'STATUS', 'PURCHASE & COST', 'ACTIONS'].map(h => <th key={h}>{t(h)}</th>)}</tr></thead>
-                <tbody aria-busy={loading}>{loading ? [0,1,2].map(i => <tr key={i} aria-hidden="true">{Array.from({length:8}, (_,j) => <td key={j}><Skeleton className="h-6 w-24" /></td>)}</tr>) : visible.map(a => {
+            <div className="core-table-scroll"><table aria-label={t('Asset Register')}><thead><tr>{['ASSET TAG', 'CATEGORY', 'BRAND & MODEL', 'SERIAL / PHONE #', 'ASSIGNED TO', 'STATUS', 'Asset Cost', 'Purchase Date', 'ACTIONS'].map(h => <th key={h}>{t(h)}</th>)}</tr></thead>
+                <tbody aria-busy={loading}>{loading ? [0,1,2].map(i => <tr key={i} aria-hidden="true">{Array.from({length:9}, (_,j) => <td key={j}><Skeleton className="h-6 w-24" /></td>)}</tr>) : visible.map(a => {
                     const state = coreStatus(a); const statusStyle = assetStatusConfig(a); const employee = employees.find(e => e.id === a.employee_id);
                     const categoryLabel = CORE_CATEGORIES.find(c => c.key === coreCategory(a));
                     const definition = categoryDefinitions.find(item => item.id === assetCategoryId(a, categoryDefinitions));
@@ -185,7 +185,8 @@ export function AssetReportTabContent({ assets, employees, history, categoryName
                         <td className="core-identifiers">{a.serial_number && <p>SN: {a.serial_number}</p>}{a.phone_number && <p>{a.phone_number}</p>}{!a.serial_number && !a.phone_number && '—'}</td>
                         <td>{a.employee_id ? <><strong>{holder(a)}</strong><small>{employee?.department || a.employees?.department || '—'}</small></> : <em>{t('Unassigned')}</em>}</td>
                         <td><span style={statusStyle.style} className={`core-state ${statusStyle.bg} ${statusStyle.text} ${statusStyle.border}`}><b aria-hidden="true" style={statusStyle.dotStyle} />{t(state)}</span></td>
-                        <td><strong>{money(a)}</strong><small>{a.purchase_date?.slice(0,10) || '—'}</small></td>
+                        <td><strong>{money(a)}</strong></td>
+                        <td>{a.purchase_date?.slice(0,10) || '—'}</td>
                         <td><div className="core-row-actions"><DropdownMenu modal={false}>
                             <DropdownMenuTrigger asChild><button type="button" aria-label={`${t('Actions')}: ${a.asset_tag || a.name}`} title={t('Actions')}><i className="ri-more-2-fill" aria-hidden="true" /></button></DropdownMenuTrigger>
                             <DropdownMenuContent data-asset-popup="" align="end">
@@ -197,7 +198,7 @@ export function AssetReportTabContent({ assets, employees, history, categoryName
                             </DropdownMenuContent>
                         </DropdownMenu>
                         </div></td></tr>;
-                })}{!loading && !visible.length && <tr><td colSpan={8} className="core-empty">{t('No matching assets found')}</td></tr>}</tbody></table></div>
+                })}{!loading && !visible.length && <tr><td colSpan={9} className="core-empty">{t('No matching assets found')}</td></tr>}</tbody></table></div>
         </div>
     </section>;
 }
