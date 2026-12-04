@@ -1,5 +1,6 @@
 import type { Employee } from "../types";
 import { getSelfServiceEmployeeName } from "../constants";
+import { openPrintWindow, escapeHtml } from "@/lib/printWindow";
 
 export interface SelfPayslip {
   id: string;
@@ -16,8 +17,8 @@ export function exportSelfPayslipsPDF(
   employee: Employee | null,
   title = "My Payroll & Payslips History"
 ): boolean {
-  const empName = getSelfServiceEmployeeName(employee);
-  const dept = employee?.department || "General";
+  const empName = escapeHtml(getSelfServiceEmployeeName(employee));
+  const dept = escapeHtml(employee?.department || "General");
   const total = payslips.length;
   const totalNet = payslips.reduce((acc, p) => acc + Number(p.net_pay || 0), 0);
 
@@ -33,7 +34,7 @@ export function exportSelfPayslipsPDF(
               : "background:#fef3c7;color:#92400e";
 
           return `<tr>
-            <td style="font-weight:700;color:#253C7D">${p.month}</td>
+            <td style="font-weight:700;color:#253C7D">${escapeHtml(p.month)}</td>
             <td style="text-align:right">$${Number(p.base_salary || 0).toLocaleString()}</td>
             <td style="text-align:right">$${Number(p.bonus || 0).toLocaleString()}</td>
             <td style="text-align:right;font-weight:600">$${gross.toLocaleString()}</td>
@@ -110,11 +111,5 @@ export function exportSelfPayslipsPDF(
   </body>
   </html>`;
 
-  const w = window.open("", "_blank");
-  if (w) {
-    w.document.write(html);
-    w.document.close();
-    setTimeout(() => w.print(), 400);
-  }
-  return true;
+  return openPrintWindow(html);
 }

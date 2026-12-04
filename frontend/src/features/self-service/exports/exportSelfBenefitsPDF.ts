@@ -1,5 +1,6 @@
 import type { Employee } from "../types";
 import { getSelfServiceEmployeeName } from "../constants";
+import { openPrintWindow, escapeHtml } from "@/lib/printWindow";
 
 export interface SelfBenefitEnrollment {
   id: string;
@@ -21,8 +22,8 @@ export function exportSelfBenefitsPDF(
   employee: Employee | null,
   title = "My Benefits Coverage & Insurance Programs"
 ): boolean {
-  const empName = getSelfServiceEmployeeName(employee);
-  const dept = employee?.department || "General";
+  const empName = escapeHtml(getSelfServiceEmployeeName(employee));
+  const dept = escapeHtml(employee?.department || "General");
   const total = enrollments.length;
   const activeCount = enrollments.filter((e) => e.status === "enrolled" || e.status === "active").length;
   const totalMonthlyCost = enrollments
@@ -32,9 +33,9 @@ export function exportSelfBenefitsPDF(
   const rows = enrollments.length > 0
     ? enrollments
         .map((e) => {
-          const planName = e.benefit_plans?.name || "General Benefit";
+          const planName = escapeHtml(e.benefit_plans?.name || "General Benefit");
           const typeStr = (e.benefit_plans?.type || "perk").toUpperCase();
-          const provider = e.benefit_plans?.provider || "—";
+          const provider = escapeHtml(e.benefit_plans?.provider || "—");
           const coverage = e.benefit_plans?.coverage_amount ? `$${Number(e.benefit_plans.coverage_amount).toLocaleString()}` : "—";
           const cost = e.benefit_plans?.employee_contribution ? `$${Number(e.benefit_plans.employee_contribution).toLocaleString()}/mo` : "$0";
           const enrolledDate = e.created_at ? new Date(e.created_at).toLocaleDateString() : "—";
@@ -119,11 +120,5 @@ export function exportSelfBenefitsPDF(
   </body>
   </html>`;
 
-  const w = window.open("", "_blank");
-  if (w) {
-    w.document.write(html);
-    w.document.close();
-    setTimeout(() => w.print(), 400);
-  }
-  return true;
+  return openPrintWindow(html);
 }

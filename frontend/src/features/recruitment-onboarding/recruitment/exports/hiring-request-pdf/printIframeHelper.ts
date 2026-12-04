@@ -1,3 +1,5 @@
+import { openPrintWindow } from "@/lib/printWindow";
+
 export function printHtmlDocument(html: string): boolean {
   // Print via a hidden iframe to eliminate the persistent "about:blank" tab left behind by window.open
   try {
@@ -38,17 +40,5 @@ export function printHtmlDocument(html: string): boolean {
     // Fallback if iframe creation fails
   }
 
-  // Fallback: window.open with auto-close on afterprint
-  const printWindow = window.open("", "_blank");
-  if (printWindow) {
-    printWindow.document.write(html);
-    printWindow.document.close();
-    printWindow.focus();
-    setTimeout(() => {
-      printWindow.print();
-      printWindow.close();
-    }, 400);
-    return true;
-  }
-  return false;
+  return openPrintWindow(html, true);
 }

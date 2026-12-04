@@ -1,15 +1,24 @@
+import { datePartsFromValue } from "@/lib/date";
+
 export function formatDate(dateStr: string): string {
-  if (!dateStr) return "—";
-  const [y, m, d] = dateStr.split("-").map(Number);
-  if (!y || !m || !d) return dateStr;
+  const parts = datePartsFromValue(dateStr);
+  if (!parts) return dateStr || "—";
+  const { y, m, d } = parts;
   return `${String(d).padStart(2, "0")}/${String(m).padStart(2, "0")}/${y}`;
 }
 
 export function formatDateShort(dateStr: string): string {
-  if (!dateStr) return "—";
-  const [y, m, d] = dateStr.split("-").map(Number);
-  if (!y || !m || !d) return dateStr;
+  const parts = datePartsFromValue(dateStr);
+  if (!parts) return dateStr || "—";
+  const { y, m, d } = parts;
   return `${String(d).padStart(2, "0")}/${String(m).padStart(2, "0")}/${y}`;
+}
+
+// "4 days (04/12/2026 - 07/12/2026)", or a single date when the range is one day.
+export function formatLeaveDateRange(startDate: string, endDate: string): string {
+  const start = formatDateShort(startDate);
+  const end = formatDateShort(endDate);
+  return !endDate || start === end ? start : `${start} - ${end}`;
 }
 
 export function toYMD(d: Date): string {

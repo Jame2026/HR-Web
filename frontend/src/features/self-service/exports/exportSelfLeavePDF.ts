@@ -1,13 +1,14 @@
 import type { Employee, LeaveRequest } from "../types";
 import { getSelfServiceEmployeeName } from "../constants";
+import { openPrintWindow, escapeHtml } from "@/lib/printWindow";
 
 export function exportSelfLeavePDF(
   leaves: LeaveRequest[],
   employee: Employee | null,
   title = "My Leave Requests & Time-Off History"
 ): boolean {
-  const empName = getSelfServiceEmployeeName(employee);
-  const dept = employee?.department || "General";
+  const empName = escapeHtml(getSelfServiceEmployeeName(employee));
+  const dept = escapeHtml(employee?.department || "General");
   const total = leaves.length;
   const approvedDays = leaves
     .filter((l) => l.status === "approved")
@@ -31,7 +32,7 @@ export function exportSelfLeavePDF(
             <td style="font-weight:700;color:#253C7D">${typeStr}</td>
             <td>${startStr} &rarr; ${endStr}</td>
             <td style="text-align:center;font-weight:700">${l.days || 1} days</td>
-            <td style="font-size:10px">${l.reason || "—"}</td>
+            <td style="font-size:10px">${escapeHtml(l.reason || "—")}</td>
             <td>
               <span style="display:inline-block;padding:2px 8px;border-radius:6px;font-size:10px;font-weight:700;${statColor}">
                 ${(l.status || "pending").toUpperCase()}
@@ -101,11 +102,5 @@ export function exportSelfLeavePDF(
   </body>
   </html>`;
 
-  const w = window.open("", "_blank");
-  if (w) {
-    w.document.write(html);
-    w.document.close();
-    setTimeout(() => w.print(), 400);
-  }
-  return true;
+  return openPrintWindow(html);
 }

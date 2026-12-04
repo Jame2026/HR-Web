@@ -1,5 +1,6 @@
 import type { Offboarding } from "../types";
 import { formatKhmerFullName } from "@/shared/lib/employeeName";
+import { openPrintWindow, escapeHtml } from "@/lib/printWindow";
 
 export function exportOffboardingsPDF(
   offboardings: Offboarding[],
@@ -13,10 +14,10 @@ export function exportOffboardingsPDF(
   const rows = offboardings.length > 0
     ? offboardings
         .map((o) => {
-          const empName = formatKhmerFullName(o.employees);
-          const dept = o.employees?.department || "—";
-          const branch = o.employees?.branches?.name || "Main Branch";
-          const role = o.employees?.role || "Staff";
+          const empName = escapeHtml(formatKhmerFullName(o.employees));
+          const dept = escapeHtml(o.employees?.department || "—");
+          const branch = escapeHtml(o.employees?.branches?.name || "Main Branch");
+          const role = escapeHtml(o.employees?.role || "Staff");
           const tasks = o.tasks || [];
           const completedTasks = tasks.filter((t) => t.status === "completed").length;
           const progress = tasks.length > 0 ? Math.round((completedTasks / tasks.length) * 100) : 0;
@@ -32,8 +33,8 @@ export function exportOffboardingsPDF(
             <td style="font-weight:700;color:#253C7D">${empName}<br/><span style="font-size:10px;color:#64748b">${role}</span></td>
             <td>${dept}</td>
             <td>${branch}</td>
-            <td style="font-weight:600">${o.last_day || "—"}</td>
-            <td>${o.reason || "Departure"}</td>
+            <td style="font-weight:600">${escapeHtml(o.last_day || "—")}</td>
+            <td>${escapeHtml(o.reason || "Departure")}</td>
             <td>
               <span style="display:inline-block;padding:2px 8px;border-radius:6px;font-size:10px;font-weight:700;${statusColor}">
                 ${status}
@@ -107,11 +108,5 @@ export function exportOffboardingsPDF(
   </body>
   </html>`;
 
-  const w = window.open("", "_blank");
-  if (w) {
-    w.document.write(html);
-    w.document.close();
-    setTimeout(() => w.print(), 400);
-  }
-  return true;
+  return openPrintWindow(html);
 }

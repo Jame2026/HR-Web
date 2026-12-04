@@ -142,7 +142,7 @@
         "Authorization": "Bearer REPLACE_WITH_ACCESS_TOKEN"
       },
       "body": {
-        "currentPassword": "REPLACE_WITH_CURRENT_PASSWORD",
+        "currentPassword": "",
         "newPassword": "ExamplePassword123!"
       }
     },
@@ -156,7 +156,7 @@
         "Authorization": "Bearer REPLACE_WITH_ACCESS_TOKEN"
       },
       "body": {
-        "currentPassword": "REPLACE_WITH_CURRENT_PASSWORD",
+        "currentPassword": "",
         "newPassword": "ExamplePassword123!"
       }
     },

@@ -93,7 +93,10 @@ export default function TopBar() {
               onOpen={openNotification}
             />
 
-            <LanguageSwitcher codeLabel />
+            {/* Below md the switcher moves into the profile menu. */}
+            <div className="hidden md:block">
+              <LanguageSwitcher codeLabel />
+            </div>
 
             <ProfileDropdown
               open={profileOpen}

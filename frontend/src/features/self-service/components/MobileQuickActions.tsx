@@ -11,6 +11,7 @@ interface QuickAction {
 }
 
 const ACTIONS: QuickAction[] = [
+  { id: "new-request", label: "New Request", icon: "ri-add-circle-line", to: "/self-service/new-request" },
   { id: "working-outside", label: "Working Outside", icon: "ri-map-pin-time-line", to: "/working-outside", module: "working-outside" },
   { id: "leave", label: "Ask Leave", icon: "ri-calendar-event-line", to: "/leave", module: "leave" },
   { id: "attendance", label: "Attendance", icon: "ri-fingerprint-line", to: "/self-service?tab=attendance" },

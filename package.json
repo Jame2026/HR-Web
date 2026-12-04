@@ -75,12 +75,31 @@
       "micromatch": "^4.0.8"
     },
     "jiti": "^2.7.0",
-    "deepmerge-ts": "7.1.6",
-    "cross-spawn": "^7.1.0"
+    "deepmerge-ts": "^8.0.0",
+    "effect": "^3.22.1",
+    "websocket-driver": "^0.8.2",
+    "cross-spawn": "^7.1.0",
+    "glob": "^14.0.6",
+    "minimatch": "^11.0.8",
+    "i18next": "^26.3.4",
+    "@prisma/config": {
+      "deepmerge-ts": "^8.0.0",
+      "effect": "^3.22.1"
+    },
+    "@firebase/firestore": {
+      "@grpc/grpc-js": "1.14.7"
+    }
   },
   "pnpm": {
     "overrides": {
-      "cross-spawn": "^7.1.0"
+      "cross-spawn": "^7.1.0",
+      "deepmerge-ts": "^8.0.0",
+      "effect": "^3.22.1",
+      "websocket-driver": "^0.8.2",
+      "@grpc/grpc-js": "1.14.7",
+      "glob": "^14.0.6",
+      "minimatch": "^11.0.8",
+      "i18next": "^26.3.4"
     }
   }
 }

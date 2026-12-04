@@ -1,18 +1,20 @@
 import { getUiLocale } from "@/i18n/locale";
+import { datePartsFromValue } from "@/lib/date";
 export function toYMD(d: Date): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
 export function formatDateDisplay(dStr: string): string {
-  if (!dStr) return "";
-  const [y, m, d] = dStr.split("-").map(Number);
-  if (!y || !m || !d) return dStr;
+  const parts = datePartsFromValue(dStr);
+  if (!parts) return dStr || "";
+  const { y, m, d } = parts;
   return `${String(d).padStart(2, "0")}/${String(m).padStart(2, "0")}/${y}`;
 }
 
 export function formatDateShort(dStr: string): string {
-  if (!dStr) return "";
-  const [y, m, d] = dStr.split("-").map(Number);
+  const parts = datePartsFromValue(dStr);
+  if (!parts) return dStr || "";
+  const { y, m, d } = parts;
   const dt = new Date(y, m - 1, d);
   return dt.toLocaleDateString(getUiLocale("en-US"), { month: "short", day: "numeric" });
 }

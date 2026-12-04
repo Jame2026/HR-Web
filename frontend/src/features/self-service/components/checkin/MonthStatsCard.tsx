@@ -7,8 +7,6 @@ interface MonthStatsCardProps {
   daysWithHours: number;
   punctuality: number;
   onTimeCount: number;
-  lateCount: number;
-  earlyLeaveCount: number;
   absentCount: number;
   totalHours: number;
   totalHoursFormatted?: string;
@@ -22,8 +20,6 @@ export function MonthStatsCard({
   daysWithHours,
   punctuality,
   onTimeCount,
-  lateCount,
-  earlyLeaveCount,
   absentCount,
   totalHours,
   totalHoursFormatted,
@@ -33,8 +29,6 @@ export function MonthStatsCard({
   const stats = [
     { label: "Days Logged", value: presentCount, sub: `${daysWithHours} with hours`, icon: "ri-calendar-check-line" },
     { label: "Punctuality", value: `${punctuality}%`, sub: `${onTimeCount} on time`, icon: "ri-shield-check-line" },
-    { label: "Late Arrivals", value: lateCount, sub: "After shift start", icon: "ri-time-line" },
-    { label: "Early Leaves", value: earlyLeaveCount, sub: "Before shift end", icon: "ri-logout-circle-r-line" },
     { label: "Absences", value: absentCount, sub: absentCount === 0 ? "Perfect record" : "Unexcused", icon: "ri-user-unfollow-line" },
     { label: "Total Hours", value: totalHoursFormatted || `${totalHours.toFixed(0)}h`, sub: `avg ${avgHours.toFixed(1)}h/day`, icon: "ri-timer-line" },
   ];

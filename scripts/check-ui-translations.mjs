@@ -5,7 +5,7 @@ import ts from 'typescript';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const sourceRoot = path.join(root, 'frontend/src');
-const catalogue = language => JSON.parse(fs.readFileSync(path.join(sourceRoot, `i18n/local/${language}/ui.ts`), 'utf8').replace(/^export default /, '').trim().replace(/;$/, ''));
+const catalogue = language => JSON.parse(fs.readFileSync(path.join(sourceRoot, `i18n/local/${language}/ui.ts`), 'utf8').replace(/^export default /, '').trim().replace(/;$/, '').split('\n').filter(line => !line.trimStart().startsWith('//')).join('\n'));
 const english = catalogue('en');
 const khmer = catalogue('km');
 const errors = [];

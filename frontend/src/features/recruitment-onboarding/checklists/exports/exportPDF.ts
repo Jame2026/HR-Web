@@ -1,8 +1,9 @@
 import type { OnboardingHire, ChecklistTask } from "../types";
 import { getHireName } from "../checklistUtils";
+import { openPrintWindow, escapeHtml } from "@/lib/printWindow";
 
 export const exportChecklistPDF = (hire: OnboardingHire, tasks: ChecklistTask[]) => {
-  const hireName = getHireName(hire);
+  const hireName = escapeHtml(getHireName(hire));
   const emp = hire.employees;
   const completedCount = tasks.filter((t) => t.completed).length;
   const totalCount = tasks.length || 1;
@@ -14,8 +15,8 @@ export const exportChecklistPDF = (hire: OnboardingHire, tasks: ChecklistTask[])
       <tr style="border-bottom: 1px solid #f1f5f9; page-break-inside: avoid;">
         <td style="padding: 8px 10px; font-weight: 700; color: #64748b; width: 30px; vertical-align: top;">${idx + 1}.</td>
         <td style="padding: 8px 10px; vertical-align: top;">
-          <div style="font-weight: 700; color: ${t.completed ? "#0f172a" : "#475569"}; font-size: 12px;">${t.task_name}</div>
-          ${t.description ? `<div style="font-size: 10px; color: #64748b; margin-top: 2px;">${t.description}</div>` : ""}
+          <div style="font-weight: 700; color: ${t.completed ? "#0f172a" : "#475569"}; font-size: 12px;">${escapeHtml(t.task_name)}</div>
+          ${t.description ? `<div style="font-size: 10px; color: #64748b; margin-top: 2px;">${escapeHtml(t.description)}</div>` : ""}
         </td>
         <td style="padding: 8px 10px; text-align: center; vertical-align: top; width: 110px;">
           <span style="display: inline-block; padding: 2px 10px; border-radius: 9999px; font-size: 10px; font-weight: 800; text-transform: uppercase; ${
@@ -25,7 +26,7 @@ export const exportChecklistPDF = (hire: OnboardingHire, tasks: ChecklistTask[])
           </span>
         </td>
         <td style="padding: 8px 10px; font-size: 11px; color: #64748b; vertical-align: top; width: 120px;">
-          ${t.due_date ? t.due_date : "—"}
+          ${t.due_date ? escapeHtml(t.due_date) : "—"}
         </td>
       </tr>
     `
@@ -121,7 +122,7 @@ export const exportChecklistPDF = (hire: OnboardingHire, tasks: ChecklistTask[])
     <div class="header-box">
       <div>
         <h1>Onboarding Checklist Summary</h1>
-        <div class="meta">Employee: <strong>${hireName}</strong> &middot; ${emp?.role || "Staff"} &middot; ${emp?.department || "General"}</div>
+        <div class="meta">Employee: <strong>${hireName}</strong> &middot; ${escapeHtml(emp?.role || "Staff")} &middot; ${escapeHtml(emp?.department || "General")}</div>
       </div>
       <div class="meta" style="text-align: right;">
         <div><strong>Date:</strong> ${new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}</div>
@@ -168,12 +169,5 @@ export const exportChecklistPDF = (hire: OnboardingHire, tasks: ChecklistTask[])
   </body>
   </html>`;
 
-  const printWindow = window.open("", "_blank");
-  if (printWindow) {
-    printWindow.document.write(html);
-    printWindow.document.close();
-    setTimeout(() => {
-      printWindow.print();
-    }, 400);
-  }
+  openPrintWindow(html);
 };

@@ -1,13 +1,14 @@
 import type { Employee, AttendanceRecord } from "../types";
 import { getSelfServiceEmployeeName } from "../constants";
+import { openPrintWindow, escapeHtml } from "@/lib/printWindow";
 
 export function exportSelfAttendancePDF(
   records: AttendanceRecord[],
   employee: Employee | null,
   title = "My Attendance & Clock-In/Out History"
 ): boolean {
-  const empName = getSelfServiceEmployeeName(employee);
-  const dept = employee?.department || "General";
+  const empName = escapeHtml(getSelfServiceEmployeeName(employee));
+  const dept = escapeHtml(employee?.department || "General");
   const total = records.length;
   const totalHours = records.reduce((acc, r) => acc + (Number(r.hours_worked) || 0), 0);
   const lateCount = records.filter((r) => r.status === "late" || (r.late_minutes && r.late_minutes > 0)).length;
@@ -104,11 +105,5 @@ export function exportSelfAttendancePDF(
   </body>
   </html>`;
 
-  const w = window.open("", "_blank");
-  if (w) {
-    w.document.write(html);
-    w.document.close();
-    setTimeout(() => w.print(), 400);
-  }
-  return true;
+  return openPrintWindow(html);
 }

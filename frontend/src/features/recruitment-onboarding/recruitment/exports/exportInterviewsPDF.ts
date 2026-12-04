@@ -1,4 +1,5 @@
 import type { Interview } from "../types";
+import { openPrintWindow, escapeHtml } from "@/lib/printWindow";
 import { resolveDocumentBranding } from "@/services/formLogoService";
 
 export function exportInterviewsPDF(interviews: Interview[], title = "Candidate Interviews Schedule"): boolean {
@@ -14,15 +15,15 @@ export function exportInterviewsPDF(interviews: Interview[], title = "Candidate 
   const rows = interviews.length > 0
     ? interviews
         .map((i) => {
-          const candName = i.candidates?.full_name || "Candidate";
-          const jobTitle = i.candidates?.job_postings?.title || "—";
+          const candName = escapeHtml(i.candidates?.full_name || "Candidate");
+          const jobTitle = escapeHtml(i.candidates?.job_postings?.title || "—");
           const sched = i.scheduled_at ? new Date(i.scheduled_at).toLocaleString() : "—";
           return `<tr>
             <td style="font-weight:700;color:#253C7D">${candName}</td>
             <td>${jobTitle}</td>
             <td>${sched}</td>
             <td>${i.duration_minutes || 45} mins</td>
-            <td>${i.type}</td>
+            <td>${escapeHtml(i.type)}</td>
             <td>
               <span style="display:inline-block;padding:2px 8px;border-radius:6px;font-size:10px;font-weight:700;${
                 i.status === "completed"
@@ -103,11 +104,5 @@ export function exportInterviewsPDF(interviews: Interview[], title = "Candidate 
   </body>
   </html>`;
 
-  const w = window.open("", "_blank");
-  if (w) {
-    w.document.write(html);
-    w.document.close();
-    setTimeout(() => w.print(), 400);
-  }
-  return true;
+  return openPrintWindow(html);
 }

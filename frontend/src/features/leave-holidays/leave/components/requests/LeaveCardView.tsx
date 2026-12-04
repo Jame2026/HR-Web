@@ -1,7 +1,7 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import type { LeaveRequest } from "../../types";
-import { formatDateShort } from "../../dateUtils";
+import { formatLeaveDateRange } from "../../dateUtils";
 import {
   getLeaveTypeDisplay,
   getLeaveEmployeeName,
@@ -117,13 +117,13 @@ export const LeaveCardView = memo(function LeaveCardView({
               </div>
             </div>
 
-            <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-[#ecfdf5] border border-[#a7f3d0] text-emerald-900">
-              <span className="font-bold text-[11px] sm:text-xs flex items-center gap-1.5 text-emerald-800 truncate">
+            <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 px-2.5 py-1.5 rounded-lg bg-[#ecfdf5] border border-[#a7f3d0] text-emerald-900">
+              <span className="min-w-0 font-bold text-[11px] sm:text-xs flex items-center gap-1.5 text-emerald-800">
                 <i className="ri-sun-line text-xs text-emerald-600 shrink-0" />
-                <span className="truncate">{simpleTypeName} ({typeInfo.code})</span>
+                <span className="break-words">{simpleTypeName} ({typeInfo.code})</span>
               </span>
-              <span className="font-bold text-[11px] sm:text-xs text-foreground shrink-0">
-                {r.days} {r.days === 1 ? $ui("day") : $ui("days")} ({formatDateShort(r.start_date)} - {formatDateShort(r.end_date)})
+              <span className="font-bold text-[11px] sm:text-xs text-foreground">
+                {r.days} {r.days === 1 ? $ui("day") : $ui("days")} ({formatLeaveDateRange(r.start_date, r.end_date)})
               </span>
             </div>
 

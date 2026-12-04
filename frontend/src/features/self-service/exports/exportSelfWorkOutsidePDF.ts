@@ -1,13 +1,14 @@
 import type { Employee, OutsideWorkTask } from "../types";
 import { getSelfServiceEmployeeName } from "../constants";
+import { openPrintWindow, escapeHtml } from "@/lib/printWindow";
 
 export function exportSelfWorkOutsidePDF(
   tasks: OutsideWorkTask[],
   employee: Employee | null,
   title = "My Outside Work & Fieldwork History"
 ): boolean {
-  const empName = getSelfServiceEmployeeName(employee);
-  const dept = employee?.department || "General";
+  const empName = escapeHtml(getSelfServiceEmployeeName(employee));
+  const dept = escapeHtml(employee?.department || "General");
   const total = tasks.length;
   const completedCount = tasks.filter((t) => t.work_status === "checked_out").length;
 
@@ -25,8 +26,8 @@ export function exportSelfWorkOutsidePDF(
               : "background:#fef3c7;color:#92400e";
 
           return `<tr>
-            <td style="font-weight:700;color:#253C7D">${t.title}</td>
-            <td style="font-size:10px">${t.work_address || "Client Location"}</td>
+            <td style="font-weight:700;color:#253C7D">${escapeHtml(t.title)}</td>
+            <td style="font-size:10px">${escapeHtml(t.work_address || "Client Location")}</td>
             <td>${inTime}</td>
             <td>${outTime}</td>
             <td>
@@ -98,11 +99,5 @@ export function exportSelfWorkOutsidePDF(
   </body>
   </html>`;
 
-  const w = window.open("", "_blank");
-  if (w) {
-    w.document.write(html);
-    w.document.close();
-    setTimeout(() => w.print(), 400);
-  }
-  return true;
+  return openPrintWindow(html);
 }

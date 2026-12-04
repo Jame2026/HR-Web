@@ -1,4 +1,5 @@
 import type { Course } from "../types";
+import { openPrintWindow, escapeHtml } from "@/lib/printWindow";
 
 export function exportCoursesPDF(courses: Course[], title = "Training Courses & Curriculum Directory"): boolean {
   const total = courses.length;
@@ -9,16 +10,16 @@ export function exportCoursesPDF(courses: Course[], title = "Training Courses & 
   const rows = courses.length > 0
     ? courses
         .map((c) => {
-          const scope = c.branch_id ? c.branches?.name || "Branch Specific" : "Company-Wide (Admin)";
+          const scope = escapeHtml(c.branch_id ? c.branches?.name || "Branch Specific" : "Company-Wide (Admin)");
           const status = (c.status || "active").toUpperCase();
           const statusColor = c.status === "active" ? "background:#d1fae5;color:#065f46" : "background:#f1f5f9;color:#475569";
 
           return `<tr>
-            <td style="font-weight:700;color:#253C7D">${c.title}</td>
-            <td>${c.category}</td>
+            <td style="font-weight:700;color:#253C7D">${escapeHtml(c.title)}</td>
+            <td>${escapeHtml(c.category)}</td>
             <td><span style="font-weight:600">${scope}</span></td>
-            <td>${c.instructor || "Internal"}</td>
-            <td>${c.format.replace(/_/g, " ").toUpperCase()}</td>
+            <td>${escapeHtml(c.instructor || "Internal")}</td>
+            <td>${escapeHtml(c.format.replace(/_/g, " ").toUpperCase())}</td>
             <td style="text-align:center">${c.duration_hours ? `${c.duration_hours} hrs` : "—"}</td>
             <td>
               <span style="display:inline-block;padding:2px 8px;border-radius:6px;font-size:10px;font-weight:700;${statusColor}">
@@ -92,11 +93,5 @@ export function exportCoursesPDF(courses: Course[], title = "Training Courses & 
   </body>
   </html>`;
 
-  const w = window.open("", "_blank");
-  if (w) {
-    w.document.write(html);
-    w.document.close();
-    setTimeout(() => w.print(), 400);
-  }
-  return true;
+  return openPrintWindow(html);
 }

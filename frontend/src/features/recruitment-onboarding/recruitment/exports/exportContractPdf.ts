@@ -183,15 +183,6 @@ export function exportContractPdf(contract: EmploymentContract): boolean {
     `;
     const printableHtml = baseHtml.replace("</body>", `${autoPrintScript}</body>`);
 
-    const printWindow = window.open("", "_blank");
-    if (printWindow && printWindow.document) {
-      printWindow.document.open();
-      printWindow.document.write(printableHtml);
-      printWindow.document.close();
-      printWindow.focus();
-      return true;
-    }
-
     const blob = new Blob([printableHtml], { type: "text/html;charset=utf-8" });
     const blobUrl = URL.createObjectURL(blob);
     const fallbackWindow = window.open(blobUrl, "_blank");

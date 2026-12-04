@@ -70,6 +70,7 @@ const Analytics = lazy(() => import("@/features/dashboard-analytics-reports").th
 const Reports = lazy(() => import("@/features/dashboard-analytics-reports").then((feature) => feature.loadReportsPage()));
 const AuditLog = lazy(() => import("@/features/system-admin-audit").then((feature) => feature.loadAuditPage()));
 const SelfService = lazy(() => import("@/features/self-service/pages/page"));
+const NewRequestPage = lazy(() => import("@/features/self-service/pages/NewRequestPage"));
 const AttendanceDetailPage = lazy(() => import("@/features/self-service/pages/AttendanceDetailPage"));
 const OnboardingChecklist = lazy(() => import("@/features/recruitment-onboarding/checklists/page"));
 const PayrollApproval = lazy(() => import("@/features/payroll-finance/payroll-approval/page"));
@@ -149,6 +150,7 @@ const routes: RouteObject[] = [
       { path: "reports", element: mod("reports", <Reports />) },
       { path: "audit-log", element: mod("audit-log", <AuditLog />) },
       { path: "self-service", element: mod("self-service", <SelfService />, <SelfServiceLoadingSkeleton />) },
+      { path: "self-service/new-request", element: mod("self-service", <NewRequestPage />) },
       { path: "self-service/attendance/:date", element: mod("self-service", <AttendanceDetailPage />) },
       { path: "onboarding-checklist", element: mod("onboarding-checklist", <OnboardingChecklist />) },
       { path: "leave-calendar", element: mod("leave-calendar", <LeaveCalendarPage />) },

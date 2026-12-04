@@ -78,7 +78,7 @@ export const PasswordResetsTab = memo(function PasswordResetsTab({
         />
       </section>
 
-      <div className="rounded-xl border border-border bg-card shadow-sm">
+      <div className="overflow-hidden rounded-xl border border-border bg-card shadow-sm">
         {pageRows.length === 0 ? (
           <div className="p-10 text-center text-muted-foreground">
             <i className="ri-lock-password-line text-3xl" aria-hidden="true" />

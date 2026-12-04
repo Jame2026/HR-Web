@@ -1,10 +1,13 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { AppIcon } from "@/shared/components/ui/app-icon";
-import { memo, useRef } from "react";
+import { memo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useClickOutside } from "./useClickOutside";
 import { useTheme } from "@/app/providers/ThemeContext";
+import { changeUiLanguage } from "@/i18n";
+import { toast } from "@/components/Toast";
+import LanguageFlagIcon from "./LanguageFlagIcon";
 import { isPhoneSyntheticEmail, syntheticEmailToPhone, formatDisplayPhone } from "@/lib/phoneUtils";
 
 interface ProfileDropdownProps {
@@ -41,8 +44,21 @@ const ProfileDropdown = memo(function ProfileDropdown({
   const $ui = useAppUiText();
   const containerRef = useRef<HTMLDivElement>(null);
   useClickOutside([containerRef], () => onOpenChange(false));
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { isDark, toggleTheme } = useTheme();
+  const [languagePending, setLanguagePending] = useState(false);
+  const language = (i18n.resolvedLanguage?.split("-")[0] ?? "en") as "en" | "km";
+
+  const selectLanguage = async (code: "en" | "km") => {
+    setLanguagePending(true);
+    try {
+      await changeUiLanguage(code);
+    } catch {
+      toast.error($ui("Language could not be loaded. Please try again."));
+    } finally {
+      setLanguagePending(false);
+    }
+  };
 
   const initials = displayName.split(" ").map((n) => n[0]).join("").slice(0, 2).toUpperCase();
   const displayContact = isPhoneSyntheticEmail(userEmail)
@@ -114,6 +130,30 @@ const ProfileDropdown = memo(function ProfileDropdown({
               <AppIcon className={`${isDark ? 'ri-sun-line' : 'ri-moon-line'} text-sm text-muted-foreground`} />
               {t(isDark ? 'theme.toLight' : 'theme.toDark')}
             </button>
+
+            {/* The topbar switcher is hidden below md, so the menu carries it here. */}
+            <div className="px-4 py-2 md:hidden">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{t("common.language")}</p>
+              <div className="mt-1.5 flex gap-1.5" role="group" aria-label={t("common.language")}>
+                {(["en", "km"] as const).map((code) => (
+                  <button
+                    key={code}
+                    type="button"
+                    onClick={() => { void selectLanguage(code); }}
+                    disabled={languagePending}
+                    aria-pressed={language === code}
+                    className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg border px-2 py-1.5 text-[12px] font-medium transition-colors disabled:opacity-60 cursor-pointer ${
+                      language === code
+                        ? "border-primary bg-primary/10 text-primary"
+                        : "border-border text-foreground hover:bg-accent"
+                    }`}
+                  >
+                    <LanguageFlagIcon code={code} className="h-3 w-[1.125rem]" />
+                    {code === "km" ? <span lang="km" className="font-khmer">ខ្មែរ</span> : <span lang="en">English</span>}
+                  </button>
+                ))}
+              </div>
+            </div>
           </div>
 
           {/* Sign out */}

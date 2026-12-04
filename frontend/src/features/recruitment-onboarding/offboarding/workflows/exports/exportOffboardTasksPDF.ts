@@ -1,4 +1,5 @@
 import type { EnrichedOffboardingTask } from "../types";
+import { openPrintWindow, escapeHtml } from "@/lib/printWindow";
 
 export function exportOffboardTasksPDF(
   tasks: EnrichedOffboardingTask[],
@@ -17,11 +18,11 @@ export function exportOffboardTasksPDF(
               : "background:#fef3c7;color:#92400e";
 
           return `<tr>
-            <td style="font-weight:700;color:#253C7D">${t.title}</td>
-            <td><span style="font-weight:600;text-transform:uppercase;font-size:10px">${t.type || "General"}</span></td>
-            <td>${t.employeeName}<br/><span style="font-size:10px;color:#64748b">${t.employeeDept}</span></td>
-            <td>${t.assignee || "Unassigned"}</td>
-            <td>${t.due_date || "—"}</td>
+            <td style="font-weight:700;color:#253C7D">${escapeHtml(t.title)}</td>
+            <td><span style="font-weight:600;text-transform:uppercase;font-size:10px">${escapeHtml(t.type || "General")}</span></td>
+            <td>${escapeHtml(t.employeeName)}<br/><span style="font-size:10px;color:#64748b">${escapeHtml(t.employeeDept)}</span></td>
+            <td>${escapeHtml(t.assignee || "Unassigned")}</td>
+            <td>${escapeHtml(t.due_date || "—")}</td>
             <td>
               <span style="display:inline-block;padding:2px 8px;border-radius:6px;font-size:10px;font-weight:700;${statusColor}">
                 ${(t.status || "pending").toUpperCase()}
@@ -92,11 +93,5 @@ export function exportOffboardTasksPDF(
   </body>
   </html>`;
 
-  const w = window.open("", "_blank");
-  if (w) {
-    w.document.write(html);
-    w.document.close();
-    setTimeout(() => w.print(), 400);
-  }
-  return true;
+  return openPrintWindow(html);
 }

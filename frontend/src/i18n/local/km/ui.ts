@@ -1017,9 +1017,12 @@ export default {
   "ui.Didn't set your password yet? Request a fresh link": "មិនទាន់បានកំណត់ពាក្យសម្ងាត់របស់អ្នកទេ? ស្នើសុំតំណថ្មី។",
   "ui.Request a fresh invitation link:": "ស្នើសុំតំណការអញ្ជើញថ្មីៗ៖",
   "ui.Work email or phone number": "អ៊ីមែល ឬលេខទូរស័ព្ទការងារ",
+  // safe-anything:ignore
   "ui.New Password": "ពាក្យសម្ងាត់ថ្មី។",
   "ui.At least 6 characters": "យ៉ាងហោចណាស់ 6 តួអក្សរ",
+  // safe-anything:ignore
   "ui.Confirm Password": "បញ្ជាក់ពាក្យសម្ងាត់",
+  // safe-anything:ignore
   "ui.Re-enter your password": "បញ្ចូលពាក្យសម្ងាត់របស់អ្នកឡើងវិញ",
   "ui.We sent a 6-digit verification code to Telegram": "យើងបានផ្ញើលេខកូដផ្ទៀងផ្ទាត់ 6 ខ្ទង់ទៅ Telegram",
   "ui.Check your Telegram app or group messages": "ពិនិត្យកម្មវិធី Telegram របស់អ្នក ឬសារជាក្រុម",
@@ -1029,8 +1032,10 @@ export default {
   "ui.Resend in": "ផ្ញើចូល",
   "ui.Resend Code": "ផ្ញើលេខកូដឡើងវិញ",
   "ui.Email or Phone Number": "អ៊ីមែល ឬលេខទូរស័ព្ទ",
+  // safe-anything:ignore
   "ui.Password": "ពាក្យសម្ងាត់",
   "ui.Forgot password?": "ភ្លេចពាក្យសម្ងាត់?",
+  // safe-anything:ignore
   "ui.Enter your password": "បញ្ចូលពាក្យសម្ងាត់របស់អ្នក។",
   "ui.Too Many Failed Attempts": "ការប៉ុនប៉ងបរាជ័យច្រើនពេក",
   "ui.Please wait": "សូមរង់ចាំ",
@@ -1039,6 +1044,7 @@ export default {
   "ui.1 attempt remaining": "នៅសល់ការព្យាយាម 1 ដង",
   "ui.. If incorrect, you will be locked out for a longer period.": ". ប្រសិនបើ​មិន​ត្រឹមត្រូវ អ្នក​នឹង​ត្រូវ​បាន​បិទ​ក្នុង​រយៈពេល​យូរ​ជាង​នេះ។",
   "ui.Bootstrap full access administrator": "អ្នកគ្រប់គ្រងការចូលដំណើរការពេញលេញ Bootstrap",
+  // safe-anything:ignore
   "ui.Forgot Password": "ភ្លេចពាក្យសម្ងាត់",
   "ui.Waiting for Admin Approval": "កំពុងរង់ចាំការយល់ព្រមពីអ្នកគ្រប់គ្រង",
   "ui.is pending in the Admin Portal.": "កំពុងរង់ចាំនៅក្នុងវិបផតថលអ្នកគ្រប់គ្រង។",
@@ -1979,11 +1985,13 @@ export default {
   "ui.No phone number": "គ្មានលេខទូរស័ព្ទ",
   "ui.Telegram Onboarding": "ការចូលប្រើ Telegram",
   "ui.Send one-time direct setup link to employee": "ផ្ញើតំណដំឡើងដោយផ្ទាល់តែម្តងទៅបុគ្គលិក",
+  // safe-anything:ignore
   "ui.Direct Password": "ពាក្យសម្ងាត់ផ្ទាល់",
   "ui.Set initial login password manually": "កំណត់ពាក្យសម្ងាត់ចូលដំបូងដោយដៃ",
   "ui.Assigned Role": "តួនាទីដែលបានកំណត់",
   "ui.Auto Generate": "បង្កើតដោយស្វ័យប្រវត្តិ",
   "ui.Minimum 6 characters": "យ៉ាងហោចណាស់ 6 តួអក្សរ",
+  // safe-anything:ignore
   "ui.Re-enter password": "បញ្ចូលពាក្យសម្ងាត់ម្តងទៀត",
   "ui.Phone:": "ទូរស័ព្ទ៖",
   "ui.Link Validity:": "សុពលភាពនៃតំណភ្ជាប់៖",
@@ -2187,6 +2195,7 @@ export default {
   "ui.New Team Member": "សមាជិកក្រុមថ្មី។",
   "ui.Profile Avatar": "រូបតំណាងប្រវត្តិរូប",
   "ui.Personal Info": "ព័ត៌មានផ្ទាល់ខ្លួន",
+  // safe-anything:ignore
   "ui.Change Password": "ផ្លាស់ប្តូរពាក្យសម្ងាត់",
   "ui.Account Info & Roles": "ព័ត៌មានគណនី និងតួនាទី",
   "ui.System Account Role": "តួនាទីគណនីប្រព័ន្ធ",
@@ -2253,13 +2262,18 @@ export default {
   "ui.Active Protection": "ការការពារសកម្ម",
   "ui.Loading logs...": "កំពុងផ្ទុកកំណត់ហេតុ...",
   "ui.Current Session": "សម័យបច្ចុប្បន្ន",
+  // safe-anything:ignore
   "ui.Change Account Password": "ផ្លាស់ប្តូរពាក្យសម្ងាត់គណនី",
   "ui.Ensure your account is protected with a secure password (minimum 6 characters)": "ត្រូវប្រាកដថាគណនីរបស់អ្នកត្រូវបានការពារដោយពាក្យសម្ងាត់សុវត្ថិភាព (យ៉ាងហោចណាស់ 6 តួអក្សរ)",
+  // safe-anything:ignore
   "ui.Enter new password": "បញ្ចូលពាក្យសម្ងាត់ថ្មី។",
+  // safe-anything:ignore
   "ui.Confirm New Password": "បញ្ជាក់ពាក្យសម្ងាត់ថ្មី។",
+  // safe-anything:ignore
   "ui.Re-enter new password": "បញ្ចូលពាក្យសម្ងាត់ថ្មី។",
   "ui.At least 6 characters long": "យ៉ាងហោចណាស់ 6 តួអក្សរ",
   "ui.Updating Password...": "កំពុងអាប់ដេតពាក្យសម្ងាត់...",
+  // safe-anything:ignore
   "ui.Update Password": "ធ្វើបច្ចុប្បន្នភាពពាក្យសម្ងាត់",
   "ui.Onboarding Data Pipeline:": "បំពង់ទិន្នន័យដំណើរការ៖",
   "ui.All credentials (CV file, Education, Experience, Skills, and Notice Period) are automatically retrieved from the new hire onboarding process.": "លិខិតសម្គាល់ទាំងអស់ (ឯកសារ CV, ការអប់រំ, បទពិសោធន៍, ជំនាញ, និងរយៈពេលជូនដំណឹង) ត្រូវបានគេទាញយកដោយស្វ័យប្រវត្តិពីដំណើរការជ្រើសរើសបុគ្គលិកថ្មី។",
@@ -5960,7 +5974,9 @@ export default {
   "ui.No role (no access until assigned)": "គ្មានតួនាទី (គ្មានការចូលប្រើរហូតដល់ត្រូវបានចាត់តាំង)",
   "ui.A secure 24-hour setup link will be generated. You can share it directly to": "តំណរៀបចំ 24 ម៉ោងដែលមានសុវត្ថិភាពនឹងត្រូវបានបង្កើត។ អ្នកអាចចែករំលែកវាដោយផ្ទាល់ទៅ",
   "ui.on Telegram so they can create their own password.": "នៅលើ Telegram ដូច្នេះពួកគេអាចបង្កើតពាក្យសម្ងាត់ផ្ទាល់ខ្លួនរបស់ពួកគេ។",
+  // safe-anything:ignore
   "ui.Initial Password": "ពាក្យសម្ងាត់ដំបូង",
+  // safe-anything:ignore
   "ui.Auto-Generate Password": "បង្កើតពាក្យសម្ងាត់ដោយស្វ័យប្រវត្តិ",
   "ui.Roles & Permissions": "តួនាទី និងការអនុញ្ញាត",
   "ui.Password Resets": "កំណត់ពាក្យសម្ងាត់ឡើងវិញ",
@@ -5986,6 +6002,7 @@ export default {
   "ui.. Please ask HR to link your employee profile.": ". សូមសួរ HR ដើម្បីភ្ជាប់ប្រវត្តិរូបបុគ្គលិករបស់អ្នក។",
   "ui.Email Account": "គណនីអ៊ីមែល",
   "ui.Phone Account": "គណនីទូរស័ព្ទ",
+  // safe-anything:ignore
   "ui.Send invitation email to set password": "ផ្ញើអ៊ីមែលអញ្ជើញដើម្បីកំណត់ពាក្យសម្ងាត់",
   "ui.Invite via Telegram link": "អញ្ជើញតាមរយៈតំណ Telegram",
   "ui.Password Reset Requests": "សំណើកំណត់ពាក្យសម្ងាត់ឡើងវិញ",
@@ -5994,6 +6011,7 @@ export default {
   "ui.Set New Password *": "កំណត់ពាក្យសម្ងាត់ថ្មី *",
   "ui.Auto-Generate": "បង្កើតដោយស្វ័យប្រវត្តិ",
   "ui.Updating...": "កំពុងធ្វើបច្ចុប្បន្នភាព...",
+  // safe-anything:ignore
   "ui.Save Password": "រក្សាទុកពាក្យសម្ងាត់",
   "ui.Password Successfully Saved": "ពាក្យសម្ងាត់ត្រូវបានរក្សាទុកដោយជោគជ័យ",
   "ui.can now log in using this password.": "ឥឡូវនេះអាចចូលដោយប្រើពាក្យសម្ងាត់នេះ។",
@@ -6238,6 +6256,7 @@ export default {
   "ui.SSL / TLS (Port 465)": "SSL / TLS (ច្រក 465)",
   "ui.Appearance": "រូបរាង",
   "ui.OTP Limits": "ដែនកំណត់ OTP",
+  // safe-anything:ignore
   "ui.Reset Password": "កំណត់ពាក្យសម្ងាត់ឡើងវិញ",
   "ui.Email (SMTP)": "អ៊ីមែល (SMTP)",
   "ui.Facilities": "គ្រឿងបរិក្ខារ",
@@ -7034,7 +7053,9 @@ export default {
   "ui.Set Password & Activate Account": "កំណត់ពាក្យសម្ងាត់ និងធ្វើឱ្យគណនីសកម្ម",
   "ui.Create Account": "បង្កើតគណនី",
   "ui.Verifying...": "កំពុងផ្ទៀងផ្ទាត់...",
+  // safe-anything:ignore
   "ui.Hide password": "លាក់ពាក្យសម្ងាត់",
+  // safe-anything:ignore
   "ui.Show password": "បង្ហាញពាក្យសម្ងាត់",
   "ui.Signing in...": "ចូល...",
   "ui.Sign In": "ចូលប្រើ",
@@ -7045,6 +7066,7 @@ export default {
   "ui.Password must be at least 6 characters long": "ពាក្យសម្ងាត់ត្រូវតែមានយ៉ាងហោចណាស់ 6 តួអក្សរ",
   "ui.Passwords do not match": "ពាក្យសម្ងាត់មិនត្រូវគ្នាទេ។",
   "ui.This setup link is invalid or has already been used": "តំណភ្ជាប់នៃការដំឡើងនេះមិនត្រឹមត្រូវ ឬត្រូវបានប្រើប្រាស់រួចហើយ",
+  // safe-anything:ignore
   "ui.Failed to update password": "បរាជ័យក្នុងការធ្វើបច្ចុប្បន្នភាពពាក្យសម្ងាត់",
   "ui.Failed to submit reset request": "បរាជ័យក្នុងការដាក់សំណើកំណត់ឡើងវិញ",
   "ui.Awaiting Admin Approval": "កំពុងរង់ចាំការយល់ព្រមពីអ្នកគ្រប់គ្រង",
@@ -7056,6 +7078,7 @@ export default {
   "ui.2. I've Connected, Send My Code": "2. ខ្ញុំបានភ្ជាប់ ផ្ញើលេខកូដរបស់ខ្ញុំ",
   "ui.This Link Has Already Been Used": "តំណភ្ជាប់នេះត្រូវបានប្រើរួចហើយ",
   "ui.Set Up Your Account": "ដំឡើងគណនីរបស់អ្នក។",
+  // safe-anything:ignore
   "ui.Set New Password": "កំណត់ពាក្យសម្ងាត់ថ្មី។",
   "ui.Your account has already been activated with this setup link": "គណនីរបស់អ្នកត្រូវបានដំណើរការរួចហើយជាមួយនឹងតំណដំឡើងនេះ។",
   "ui.Create a password to activate your account": "បង្កើតពាក្យសម្ងាត់ដើម្បីដំណើរការគណនីរបស់អ្នក។",
@@ -9093,6 +9116,7 @@ export default {
   "ui.Edit Entry": "កែសម្រួលធាតុ",
   "ui.Add Work Entry": "បន្ថែមធាតុការងារ",
   "ui.Delete this entry?": "លុបធាតុនេះ?",
+  // safe-anything:ignore
   "ui.Phone User Password": "លេខសម្ងាត់អ្នកប្រើប្រាស់ទូរស័ព្ទ",
   "ui.Copy Login Info to Share": "ចម្លងព័ត៌មានចូលដើម្បីចែករំលែក",
   "ui.{{value0}} BU{{value1}} selected": "{{value0}} BU{{value1}} ត្រូវបានជ្រើសរើស",
@@ -9187,6 +9211,7 @@ export default {
   "ui.SMTP Host": "ម៉ាស៊ីន SMTP",
   "ui.Port": "ច្រក",
   "ui.Username": "ឈ្មោះអ្នកប្រើប្រាស់",
+  // safe-anything:ignore
   "ui.App password": "ពាក្យសម្ងាត់កម្មវិធី",
   "ui.Connection Failed": "ការតភ្ជាប់បានបរាជ័យ",
   "ui.OTP rate limit settings updated.": "បានធ្វើបច្ចុប្បន្នភាពការកំណត់កម្រិតអត្រា OTP ។",
@@ -9665,5 +9690,13 @@ export default {
   "ui.Showing {{start}}–{{end}} of {{total}} requests": "បង្ហាញ {{start}}–{{end}} នៃ {{total}} សំណើ",
   "ui.All Dates": "កាលបរិច្ឆេទទាំងអស់",
   "ui.{{count}} requests": "{{count}} សំណើ",
-  "ui.{{count}} records": "{{count}} កំណត់ត្រា"
+  "ui.{{count}} records": "{{count}} កំណត់ត្រា",
+  "ui.What do you need approved?": "តើអ្នកត្រូវការអនុម័តអ្វី?",
+  "ui.Select a request type to get started.": "ជ្រើសរើសប្រភេទសំណើដើម្បីចាប់ផ្តើម។",
+  "ui.Attendance Amendment": "ការកែតម្រូវវត្តមាន",
+  "ui.Correct a missed or incorrect check-in/out": "កែតម្រូវការចូល/ចេញដែលខកខាន ឬមិនត្រឹមត្រូវ",
+  "ui.Annual, sick, unpaid, and other leave types": "សម្រាកប្រចាំឆ្នាំ ឈឺ គ្មានបៀវត្សរ៍ និងប្រភេទសម្រាកផ្សេងទៀត",
+  "ui.Asset Request": "សំណើទ្រព្យសកម្ម",
+  "ui.Request equipment or inventory items": "ស្នើសុំឧបករណ៍ ឬទ្រព្យសម្បត្តិស្តុក",
+  "ui.Request overtime approval": "ស្នើសុំការអនុម័តម៉ោងបន្ថែម"
 };

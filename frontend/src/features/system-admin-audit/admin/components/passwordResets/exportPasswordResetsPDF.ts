@@ -1,15 +1,13 @@
 import { uiText as appUiText } from "@/i18n/ui-text";
 import type { PasswordResetRequest } from "../../types";
 import { getResetContact } from "./passwordResetTabUtils";
+import { openPrintWindow, escapeHtml } from "@/lib/printWindow";
 
 const formatDateTime = (value?: string | null): string => {
   if (!value) return "—";
   const date = new Date(value);
   return Number.isNaN(date.getTime()) ? value : date.toLocaleString();
 };
-
-const escapeHtml = (value: string): string =>
-  value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
 export function exportPasswordResetsPDF(requests: PasswordResetRequest[]): void {
   const rows = requests.map((request) => {
@@ -42,12 +40,7 @@ export function exportPasswordResetsPDF(requests: PasswordResetRequest[]): void 
   <table><thead><tr><th>User</th><th>Status</th><th>Requested</th><th>Acted</th></tr></thead>
   <tbody>${rows}</tbody></table></body></html>`;
 
-  const printWindow = window.open("", "_blank");
-  if (!printWindow) {
+  if (!openPrintWindow(html)) {
     alert(appUiText("Please allow popups to generate the print-ready PDF."));
-    return;
   }
-  printWindow.document.open();
-  printWindow.document.write(html);
-  printWindow.document.close();
 }

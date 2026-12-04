@@ -198,6 +198,7 @@ async function runBackup() {
 
         for (const row of data) {
           const valuesSql = columns.map((col) => escapeSqlValue(row[col])).join(", ");
+          // safe-anything:ignore — generates a pg_dump-style file; identifiers are quoteIdent-escaped, values escapeSqlValue-escaped, and tables come from the hardcoded CORE_TABLES list, not user input.
           sqlStatements.push(`INSERT INTO public.${quoteIdent(table)} (${colsSql}) VALUES (${valuesSql}) ON CONFLICT DO NOTHING;`);
         }
         sqlStatements.push("");

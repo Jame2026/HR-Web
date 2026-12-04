@@ -9665,5 +9665,13 @@ export default {
   "ui.Showing {{start}}–{{end}} of {{total}} requests": "Showing {{start}}–{{end}} of {{total}} requests",
   "ui.All Dates": "All Dates",
   "ui.{{count}} requests": "{{count}} requests",
-  "ui.{{count}} records": "{{count}} records"
+  "ui.{{count}} records": "{{count}} records",
+  "ui.What do you need approved?": "What do you need approved?",
+  "ui.Select a request type to get started.": "Select a request type to get started.",
+  "ui.Attendance Amendment": "Attendance Amendment",
+  "ui.Correct a missed or incorrect check-in/out": "Correct a missed or incorrect check-in/out",
+  "ui.Annual, sick, unpaid, and other leave types": "Annual, sick, unpaid, and other leave types",
+  "ui.Asset Request": "Asset Request",
+  "ui.Request equipment or inventory items": "Request equipment or inventory items",
+  "ui.Request overtime approval": "Request overtime approval"
 };
