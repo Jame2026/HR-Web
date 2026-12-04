@@ -5,6 +5,7 @@ import { useTopBar } from "./topbar/useTopBar";
 import MobileDrawer from "./topbar/MobileDrawer";
 import GlobalSearch from "./topbar/GlobalSearch";
 import NotificationDropdown from "./topbar/NotificationDropdown";
+import LanguageSwitcher from "./topbar/LanguageSwitcher";
 import ProfileDropdown from "./topbar/ProfileDropdown";
 
 export default function TopBar() {
@@ -91,6 +92,8 @@ export default function TopBar() {
               unreadCount={unreadCount}
               onOpen={openNotification}
             />
+
+            <LanguageSwitcher codeLabel />
 
             <ProfileDropdown
               open={profileOpen}

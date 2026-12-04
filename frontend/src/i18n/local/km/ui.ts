@@ -9654,5 +9654,16 @@ export default {
   "ui.Loading dashboard": "កំពុងផ្ទុកផ្ទាំងគ្រប់គ្រង",
   "ui.Loading attendance": "កំពុងផ្ទុកវត្តមាន",
   "ui.Loading self-service": "កំពុងផ្ទុកសេវាខ្លួនឯង",
-  "ui.Loading assets": "កំពុងផ្ទុកទ្រព្យសម្បត្តិ"
+  "ui.Loading assets": "កំពុងផ្ទុកទ្រព្យសម្បត្តិ",
+  "ui.Resend": "ផ្ញើឡើងវិញ",
+  "ui.Last 7 days": "៧ ថ្ងៃចុងក្រោយ",
+  "ui.Last 30 days": "៣០ ថ្ងៃចុងក្រោយ",
+  "ui.Acted": "ដំណើរការ",
+  "ui.Prev": "មុន",
+  "ui.Search email or phone...": "ស្វែងរកអ៊ីមែល ឬលេខទូរស័ព្ទ...",
+  "ui.No requests match your filters.": "គ្មានសំណើដែលត្រូវនឹងតម្រូវការរបស់អ្នក។",
+  "ui.Showing {{start}}–{{end}} of {{total}} requests": "បង្ហាញ {{start}}–{{end}} នៃ {{total}} សំណើ",
+  "ui.All Dates": "កាលបរិច្ឆេទទាំងអស់",
+  "ui.{{count}} requests": "{{count}} សំណើ",
+  "ui.{{count}} records": "{{count}} កំណត់ត្រា"
 };

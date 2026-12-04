@@ -1,3 +1,4 @@
+import { Prisma } from '@prisma/client';
 import { prisma } from '../config/database.js';
 
 async function main() {
@@ -12,8 +13,11 @@ async function main() {
   const tables = ['notifications', 'announcements', 'employees', 'attendance_records', 'departments', 'branches', 'leave_types'];
   for (const table of tables) {
     try {
-      const result = await prisma.$queryRawUnsafe(`SELECT COUNT(*) as count FROM "${table}"`);
-      console.log(`${table}: ${(result as { count: bigint }[])[0].count}`);
+      // Quote the identifier server-side instead of interpolating it into SQL.
+      const result = await prisma.$queryRaw<{ count: bigint }[]>`
+        SELECT COUNT(*) as count FROM ${Prisma.raw(`"${table}"`)}
+      `;
+      console.log(`${table}: ${result[0].count}`);
     } catch (err) {
       console.error(`${table}: FAILED`, err);
     }

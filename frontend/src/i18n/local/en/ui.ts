@@ -9654,5 +9654,16 @@ export default {
   "ui.Loading dashboard": "Loading dashboard",
   "ui.Loading attendance": "Loading attendance",
   "ui.Loading self-service": "Loading self-service",
-  "ui.Loading assets": "Loading assets"
+  "ui.Loading assets": "Loading assets",
+  "ui.Resend": "Resend",
+  "ui.Last 7 days": "Last 7 days",
+  "ui.Last 30 days": "Last 30 days",
+  "ui.Acted": "Acted",
+  "ui.Prev": "Prev",
+  "ui.Search email or phone...": "Search email or phone...",
+  "ui.No requests match your filters.": "No requests match your filters.",
+  "ui.Showing {{start}}–{{end}} of {{total}} requests": "Showing {{start}}–{{end}} of {{total}} requests",
+  "ui.All Dates": "All Dates",
+  "ui.{{count}} requests": "{{count}} requests",
+  "ui.{{count}} records": "{{count}} records"
 };

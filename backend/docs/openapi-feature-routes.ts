@@ -55,6 +55,7 @@ export const routes: Route[] = [
     { method: 'post' as Method, path: base, tag: 'Onboarding', summary: `Create in ${base}`, body: true },
     { method: 'get' as Method, path: `${base}/{id}`, tag: 'Onboarding', summary: `Get from ${base}` },
     { method: 'put' as Method, path: `${base}/{id}`, tag: 'Onboarding', summary: `Update in ${base}`, body: true },
+    // safe-anything:ignore — OpenAPI path template from a hardcoded route list, not a SQL query.
     { method: 'delete' as Method, path: `${base}/{id}`, tag: 'Onboarding', summary: `Delete from ${base}` },
   ]),
   ...[

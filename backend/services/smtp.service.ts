@@ -1,4 +1,5 @@
 import nodemailer from 'nodemailer';
+import { readFileSync } from 'node:fs';
 import { prisma } from '../config/database.js';
 
 const SMTP_KEYS = [
@@ -47,6 +48,15 @@ export async function createSmtpTransporter() {
   // Port 465 is direct SSL/TLS. Port 587 and 25 must use STARTTLS (secure = false).
   const isSecure = port === 465 || (port !== 587 && port !== 25 && cfg.smtp_secure === 'true');
 
+  // Verify the relay certificate by default. Trust a private CA with
+  // SMTP_TLS_CA_PATH; only opt out for a known-broken relay via SMTP_TLS_INSECURE.
+  const tls: { rejectUnauthorized: boolean; ca?: string } = {
+    rejectUnauthorized: process.env.SMTP_TLS_INSECURE !== 'true',
+  };
+  if (process.env.SMTP_TLS_CA_PATH) {
+    tls.ca = readFileSync(process.env.SMTP_TLS_CA_PATH, 'utf8');
+  }
+
   const transporter = nodemailer.createTransport({
     host: cfg.smtp_host.trim(),
     port: port,
@@ -55,9 +65,7 @@ export async function createSmtpTransporter() {
       user: (cfg.smtp_user || cfg.smtp_from_email).trim(),
       pass: cfg.smtp_pass.trim(),
     },
-    tls: {
-      rejectUnauthorized: false,
-    },
+    tls,
   });
 
   return {

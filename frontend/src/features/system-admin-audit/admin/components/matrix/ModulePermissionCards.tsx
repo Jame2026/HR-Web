@@ -71,7 +71,7 @@ const ModuleCard = memo(function ModuleCard({
                     <td
                       key={action}
                       onClick={() => onTogglePermission(role, mod.key)}
-                      className="p-3.5 text-center cursor-pointer"
+                      className="p-3.5 text-center align-middle cursor-pointer"
                     >
                       <button
                         type="button"
@@ -79,10 +79,10 @@ const ModuleCard = memo(function ModuleCard({
                           e.stopPropagation();
                           onTogglePermission(role, mod.key);
                         }}
-                        className={`w-5 h-5 rounded flex items-center justify-center transition-all cursor-pointer ${
+                        className={`mx-auto flex w-5 h-5 rounded border-2 items-center justify-center transition-all cursor-pointer ${
                           isChecked
-                            ? "bg-emerald-500 border border-emerald-500 text-white shadow-2xs"
-                            : "bg-white dark:bg-slate-900 border-2 border-gray-300 dark:border-slate-600 hover:border-emerald-400"
+                            ? "bg-emerald-500 border-emerald-500 text-white shadow-2xs"
+                            : "bg-white dark:bg-slate-900 border-gray-300 dark:border-slate-600 hover:border-emerald-400"
                         }`}
                         title={$ui("{{value0}} {{value1}} for {{value2}}", {
                           value0: isChecked ? "Revoke" : "Grant",

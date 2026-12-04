@@ -173,10 +173,10 @@ export class PasswordResetService {
     await this.assertCanApprove(adminUserId);
 
     const resetRequest = await prisma.password_reset_requests.findFirst({
-      where: { id: requestId, status: 'pending', deleted_at: null },
+      where: { id: requestId, status: { in: ['pending', 'approved'] }, deleted_at: null },
     });
     if (!resetRequest) {
-      throw new AppError('Request is no longer pending', 400);
+      throw new AppError('Request cannot be approved or resent', 400);
     }
 
     const defaultAppUrl = (env.FRONTEND_URL || 'http://localhost:3002').replace(/\/$/, '');

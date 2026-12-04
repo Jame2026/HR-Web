@@ -1,5 +1,6 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React, { useRef, useEffect, useCallback, memo } from "react";
+import { sanitizeRichText } from "@/lib/sanitizeRichText";
 
 interface RichTextEditorProps {
   value: string;
@@ -22,7 +23,7 @@ export const RichTextEditor = memo(function RichTextEditor({
   useEffect(() => {
     if (editorRef.current && !isInternalChange.current) {
       if (editorRef.current.innerHTML !== (value || "")) {
-        editorRef.current.innerHTML = value || "";
+        editorRef.current.innerHTML = sanitizeRichText(value || "");
       }
     }
     isInternalChange.current = false;

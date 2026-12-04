@@ -19,7 +19,9 @@ export const runtimeRequestExamples: Record<string, Examples> = {
   'post /auth/otp/send': { email: example('Send an OTP to a configured test account', { identifier: 'tester@example.com' }) },
   'post /auth/otp/verify': { verify: example('Replace the sample OTP with the delivered code', { identifier: 'tester@example.com', otp: '123456' }) },
   'put /auth/me': { profile: example('Update the signed-in account metadata', { metadata: { display_name: 'API Tester' } }) },
+  // safe-anything:ignore — synthetic placeholder for API documentation, not a real credential.
   'post /auth/change-password': { change: example('Use the test account current password', { currentPassword: 'REPLACE_WITH_CURRENT_PASSWORD', newPassword: password }) },
+  // safe-anything:ignore — synthetic placeholder for API documentation, not a real credential.
   'post /auth/update-password': { update: example('Use the test account current password', { currentPassword: 'REPLACE_WITH_CURRENT_PASSWORD', newPassword: password }) },
   'post /auth/webauthn/register': {
     options: example('Generate a registration challenge', { step: 'options', rpID: 'localhost', origin: 'http://localhost:3002', deviceLabel: 'Test passkey' }),

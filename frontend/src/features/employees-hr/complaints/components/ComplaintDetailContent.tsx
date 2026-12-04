@@ -1,5 +1,6 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
+import { sanitizeRichText } from "@/lib/sanitizeRichText";
 import type { ComplaintSuggestion } from "../types";
 
 interface ComplaintDetailContentProps {
@@ -44,7 +45,9 @@ export const ComplaintDetailContent = memo(function ComplaintDetailContent({
         <div
           className={DETAIL_PROSE_CLASSES}
           dangerouslySetInnerHTML={{
-            __html: item.details || "<p class='text-muted-foreground italic'>No detailed description provided.</p>",
+            __html: sanitizeRichText(
+              item.details || "<p class='text-muted-foreground italic'>No detailed description provided.</p>"
+            ),
           }}
         />
       </div>
@@ -67,7 +70,7 @@ export const ComplaintDetailContent = memo(function ComplaintDetailContent({
                   </div>
                   <div
                     className={`flex-1 ${DETAIL_PROSE_CLASSES}`}
-                    dangerouslySetInnerHTML={{ __html: sec }}
+                    dangerouslySetInnerHTML={{ __html: sanitizeRichText(sec) }}
                   />
                 </div>
               ))
@@ -75,7 +78,9 @@ export const ComplaintDetailContent = memo(function ComplaintDetailContent({
               <div
                 className={DETAIL_PROSE_CLASSES}
                 dangerouslySetInnerHTML={{
-                  __html: item.suggestion || "<p class='text-muted-foreground italic'>No suggestions recorded.</p>",
+                  __html: sanitizeRichText(
+                    item.suggestion || "<p class='text-muted-foreground italic'>No suggestions recorded.</p>"
+                  ),
                 }}
               />
             )}
