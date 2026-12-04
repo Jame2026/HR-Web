@@ -2,6 +2,7 @@ import { OutsideCheckoutChip } from "@/features/attendance-scheduling/attendance
 import { getUiLocale } from "@/i18n/locale";
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
+import { useNavigate } from "react-router-dom";
 import { calcNetHours } from "@/features/attendance-scheduling";
 
 interface RecordItem {
@@ -43,6 +44,10 @@ function formatTime(t: string | null) {
 
 export const AttendanceRecordRow = memo(function AttendanceRecordRow({ record: r, isLast = false }: Props) {
   const $ui = useAppUiText();
+  const navigate = useNavigate();
+  const openDetail = () => {
+    if (r.date) navigate(`/self-service/attendance/${r.date}`);
+  };
   const isOutside = r.notes?.toLowerCase().includes("outside work");
   const meta = isOutside
     ? { label: "Outside Work", bg: "bg-teal-50 dark:bg-teal-950/40", text: "text-teal-700 dark:text-teal-300", border: "border-teal-200 dark:border-teal-800/60", icon: "ri-map-pin-user-line" }
@@ -57,9 +62,12 @@ export const AttendanceRecordRow = memo(function AttendanceRecordRow({ record: r
   return (
     <div>
       {/* Desktop / Tablet: Professional Table Row */}
-      <div className={`hidden min-h-[58px] grid-cols-[1.5fr_1.3fr_1.3fr_1.1fr_1.8fr] items-center gap-3 px-4 py-2.5 text-xs transition-colors hover:bg-accent sm:grid ${
-        isLast ? "" : "border-b border-border"
-      }`}>
+      <div
+        onClick={openDetail}
+        className={`hidden min-h-[58px] cursor-pointer grid-cols-[1.5fr_1.3fr_1.3fr_1.1fr_1.8fr] items-center gap-3 px-4 py-2.5 text-xs transition-colors hover:bg-accent sm:grid ${
+          isLast ? "" : "border-b border-border"
+        }`}
+      >
         {/* Date */}
         <div>
           <div className="flex items-center gap-1.5">
@@ -116,7 +124,10 @@ export const AttendanceRecordRow = memo(function AttendanceRecordRow({ record: r
       </div>
 
       {/* Mobile Card Layout */}
-      <div className={`p-3.5 sm:hidden ${isLast ? "" : "border-b border-border"}`}>
+      <div
+        onClick={openDetail}
+        className={`cursor-pointer p-3.5 sm:hidden ${isLast ? "" : "border-b border-border"}`}
+      >
         <div className="flex items-center justify-between mb-2">
           <div className="flex items-center gap-1.5">
             <span className="text-xs font-bold text-foreground">{monthDay}</span>

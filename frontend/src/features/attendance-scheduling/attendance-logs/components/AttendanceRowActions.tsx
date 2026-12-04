@@ -58,8 +58,17 @@ export const AttendanceRowActions = memo(function AttendanceRowActions({
   }, [actionMenuOpen]);
 
   return (
-    <td className="py-3 px-3 w-16 text-center relative whitespace-nowrap">
-      <div ref={actionMenuRef} className="inline-block text-left">
+    <td className="py-3 px-2 w-12 text-center relative whitespace-nowrap sm:px-3 sm:w-16">
+      <button
+        type="button"
+        onClick={() => onSelectRecord(r)}
+        className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-border bg-white text-foreground shadow-2xs transition-colors hover:bg-accent hover:text-primary sm:hidden"
+        aria-label={$ui("View Details")}
+        title={$ui("View Details")}
+      >
+        <i className="ri-eye-line text-base" aria-hidden="true" />
+      </button>
+      <div ref={actionMenuRef} className="hidden text-left sm:inline-block">
         <button
           type="button"
           onClick={(e) => {

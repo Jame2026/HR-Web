@@ -24,7 +24,7 @@ export const AttendanceRowPunchCell = memo(function AttendanceRowPunchCell({
   const netHours = calcNetHours(r.clock_in, r.clock_out, r.break_out, r.break_in, r.hours_worked);
 
   return (
-    <td className="py-2.5 px-3 whitespace-nowrap">
+    <td className="hidden py-2.5 px-3 whitespace-nowrap sm:table-cell">
       <div className="flex items-center gap-1.5 text-[11px] text-foreground font-sans">
         <span className={hasClockIn ? "font-semibold text-foreground" : "text-muted-foreground"}>
           {hasClockIn ? formatTime(r.clock_in) : "—"}

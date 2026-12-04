@@ -24,9 +24,9 @@ export const AttendanceRowEmployeeCell = memo(function AttendanceRowEmployeeCell
   const empName = getAttendanceEmployeeName(emp);
 
   return (
-    <td className="py-2.5 px-3 whitespace-nowrap">
+    <td className="py-4 px-2 whitespace-nowrap sm:py-2.5 sm:px-3">
       <div className="flex items-center gap-2.5">
-        <div className="w-8 h-8 rounded-full bg-slate-200 dark:bg-slate-700 text-foreground flex items-center justify-center font-bold text-xs shrink-0 overflow-hidden ring-1 ring-black/5 dark:ring-white/10">
+        <div className="hidden w-8 h-8 rounded-full bg-slate-200 dark:bg-slate-700 text-foreground items-center justify-center font-bold text-xs shrink-0 overflow-hidden ring-1 ring-black/5 dark:ring-white/10 sm:flex">
           {emp?.avatar_url ? (
             <img src={emp.avatar_url} alt={empName} loading="lazy" decoding="async" className="w-full h-full object-cover" />
           ) : (
@@ -37,12 +37,12 @@ export const AttendanceRowEmployeeCell = memo(function AttendanceRowEmployeeCell
           <button
             type="button"
             onClick={() => onSelectRecord(r)}
-            className="font-bold text-foreground hover:text-primary dark:hover:text-sky-400 text-left text-xs leading-snug cursor-pointer truncate max-w-[200px] block hover:underline"
+            className="block w-full truncate text-left text-sm font-bold leading-snug text-foreground hover:text-primary hover:underline dark:hover:text-sky-400 cursor-pointer sm:max-w-[200px] sm:text-xs"
           >
             {empName}
           </button>
           {bioId ? (
-            <div className="mt-0.5">
+            <div className="mt-0.5 hidden sm:block">
               <span
                 className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-mono font-medium bg-muted text-foreground border border-border shrink-0"
                 title={$ui("Biometric ID: {{value0}}", { value0: (bioId) })}

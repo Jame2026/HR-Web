@@ -147,7 +147,7 @@ export const AttendanceTableRow = memo(function AttendanceTableRow({
     <tr className={`hover:bg-accent transition-colors border-b border-border text-xs ${
       isSunday ? "bg-purple-50/20 dark:bg-purple-950/10" : ""
     }`}>
-      <td className="py-2.5 px-3 text-center">
+      <td className="hidden py-2.5 px-3 text-center sm:table-cell">
         <input
           type="checkbox"
           checked={isSelected}
@@ -156,11 +156,11 @@ export const AttendanceTableRow = memo(function AttendanceTableRow({
         />
       </td>
 
-      <td className="py-2.5 px-2.5 text-left font-bold text-muted-foreground">
+      <td className="py-4 px-2 text-center font-medium text-muted-foreground sm:py-2.5 sm:px-2.5 sm:text-left sm:font-bold">
         {index + 1}
       </td>
 
-      <td className="py-2.5 px-3 whitespace-nowrap">
+      <td className="py-4 px-2 whitespace-nowrap sm:py-2.5 sm:px-3">
         <p className="font-bold text-foreground text-xs">{dmy}</p>
         <span className={`inline-block px-1.5 py-0.2 text-[10.5px] font-semibold rounded border ${
           isSunday ? "bg-purple-100 dark:bg-purple-950/50 text-purple-700 dark:text-purple-300 border-purple-200 dark:border-purple-800" : "bg-muted text-foreground border-border"
@@ -171,19 +171,19 @@ export const AttendanceTableRow = memo(function AttendanceTableRow({
 
       <AttendanceRowEmployeeCell record={r} employee={emp} onSelectRecord={onSelectRecord} />
 
-      <td className="py-2.5 px-3 whitespace-nowrap">
+      <td className="hidden py-2.5 px-3 whitespace-nowrap sm:table-cell">
         <p className="font-medium text-foreground text-xs truncate max-w-[150px]" title={emp?.position || emp?.role || $ui("Staff Member")}>
           {emp?.position || emp?.role || $ui("Staff Member")}
         </p>
       </td>
 
-      <td className="py-2.5 px-3 whitespace-nowrap">
+      <td className="hidden py-2.5 px-3 whitespace-nowrap sm:table-cell">
         <p className="font-medium text-foreground text-xs truncate max-w-[140px]" title={emp?.division || "—"}>
           {emp?.division || "—"}
         </p>
       </td>
 
-      <td className="py-2.5 px-3 whitespace-nowrap">
+      <td className="hidden py-2.5 px-3 whitespace-nowrap sm:table-cell">
         <p className="font-bold text-foreground uppercase tracking-tight text-xs">{emp?.department || "—"}</p>
         <span className="inline-flex items-center gap-1 px-1.5 py-0.2 text-[10.5px] font-medium text-foreground bg-muted rounded border border-border max-w-[150px] truncate" title={locationName}>
           <i className="ri-building-line text-[10.5px] text-muted-foreground shrink-0" />
@@ -191,7 +191,7 @@ export const AttendanceTableRow = memo(function AttendanceTableRow({
         </span>
       </td>
 
-      <td className="py-2.5 px-3 whitespace-nowrap">
+      <td className="hidden py-2.5 px-3 whitespace-nowrap sm:table-cell">
         <div className="flex items-center gap-1.5 flex-wrap">
           <p className="text-[11px] font-semibold text-foreground flex items-center gap-1 leading-tight" title={$ui(shiftTitle)}>
             <i className="ri-calendar-schedule-line text-primary dark:text-sky-400 text-xs shrink-0" />
@@ -234,7 +234,7 @@ export const AttendanceTableRow = memo(function AttendanceTableRow({
         onEditRecord={onEditRecord}
       />
 
-      <td className="py-2.5 px-3 whitespace-nowrap">
+      <td className="hidden py-2.5 px-3 whitespace-nowrap sm:table-cell">
         <div className="flex items-center gap-1 flex-wrap">
           {r.date <= todayYMD && badges.length > 0 ? (
             badges.map((b, idx) => (
