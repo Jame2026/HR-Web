@@ -92,7 +92,7 @@ export const AssetInventorySettings: React.FC<AssetInventorySettingsProps> = mem
                 </button>
             </div>
 
-            <nav aria-label={$ui('Setting')} className="flex flex-wrap items-center gap-x-6 gap-y-2 border-b border-border text-xs font-medium">
+            <nav aria-label={$ui('Setting')} className="asset-settings-tabs flex flex-wrap items-center gap-x-6 gap-y-2 border-b border-border text-xs font-medium">
                 {visibleTabs.map(([key, label]) => (
                     <button
                         key={key}

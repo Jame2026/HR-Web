@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { useUiText } from '@/hooks/useUiText';
 import { toast } from '@/components/Toast';
 import { AssetSelect } from '../shared/AssetSelect';
+import { AssetBusinessUnitSelect } from '../shared/AssetBusinessUnitSelect';
 import { Skeleton } from '@/shared/components/ui/skeleton';
 import { buildAssignmentRecords, personName } from '../assignments/assignmentRecords';
 import type { AssetHistoryEvent, Employee, ITAsset } from '../../types';
@@ -32,10 +33,18 @@ export function AssetReportTabContent({ assets, employees, history, canManage = 
     onAdd, onEdit, onDelete, onAssign }: Props) {
     const t = useUiText();
     const [category, setCategory] = useState('');
+    const [assetId, setAssetId] = useState('');
     const [status, setStatus] = useState('');
     const [search, setSearch] = useState('');
     const [printing, setPrinting] = useState(false);
-    const visible = useMemo(() => filterCoreAssets(assets, category, status, search), [assets, category, status, search]);
+    const categories = useMemo(() => [...new Set(assets.map(asset => asset.category).filter(Boolean))].sort(), [assets]);
+    const selectedCategory = categories.includes(category) ? category : '';
+    const categoryAssets = useMemo(() => assets.filter(asset => !selectedCategory || asset.category === selectedCategory), [assets, selectedCategory]);
+    const selectedAssetId = categoryAssets.some(asset => asset.id === assetId) ? assetId : '';
+    const scopedAssets = useMemo(() => categoryAssets.filter(asset => !selectedAssetId || asset.id === selectedAssetId), [categoryAssets, selectedAssetId]);
+    const statuses = useMemo(() => [...new Set(scopedAssets.map(coreStatus))].sort(), [scopedAssets]);
+    const selectedStatus = statuses.some(value => value === status) ? status : '';
+    const visible = useMemo(() => filterCoreAssets(scopedAssets, '', selectedStatus, search), [scopedAssets, selectedStatus, search]);
     const holder = (asset: ITAsset) => personName(employees.find(e => e.id === asset.employee_id) || asset.employees) || t('Unassigned');
     const assigned = assets.filter(a => coreStatus(a) === 'In Use').length;
     const available = assets.filter(a => coreStatus(a) === 'In Storage').length;
@@ -52,7 +61,7 @@ export function AssetReportTabContent({ assets, employees, history, canManage = 
     };
     const money = (a: ITAsset) => amount(Number(a.price || 0), a.price_currency || 'USD');
     const totalValue = Object.entries(totals).map(([currency, value]) => amount(value, currency)).join(' · ') || amount(0, 'USD');
-    const reset = () => { setCategory(''); setStatus(''); setSearch(''); };
+    const reset = () => { setCategory(''); setAssetId(''); setStatus(''); setSearch(''); };
     const download = () => {
         const blob = new Blob([coreCsv(visible, holder)], { type: 'text/csv;charset=utf-8;' });
         const url = URL.createObjectURL(blob);
@@ -90,10 +99,9 @@ export function AssetReportTabContent({ assets, employees, history, canManage = 
             toast(t('Error'), t('Could not export or print the report.'), 'error');
         } finally { setPrinting(false); }
     };
-    const extras = [...new Set(assets.map(a => a.category).filter(Boolean))].filter(name => !CORE_CATEGORIES.some(c => c.key && coreCategory({ category: name } as ITAsset) === c.key));
     return <section className="asset-core" aria-label="AssetCore">
         <header className="core-header">
-            <div className="core-brand"><span className="core-logo"><i className="ri-tools-line" aria-hidden="true" /></span><div><h1>AssetCore</h1><p>{t('Company IT & Equipment Register')}</p></div></div>
+            <div className="core-brand"><div><h1>AssetCore</h1><p>{t('Company IT & Equipment Register')}</p></div></div>
             <div className="core-actions">
                 <button className="core-button" type="button" onClick={reset}><i className="ri-restart-line" aria-hidden="true" />{t('Reset Demo')}</button>
                 <button className="core-button" type="button" disabled={loading} onClick={download}><i className="ri-download-2-line" aria-hidden="true" />{t('Export CSV')}</button>
@@ -112,13 +120,25 @@ export function AssetReportTabContent({ assets, employees, history, canManage = 
             </div>)}
         </div>
         <div className="core-filter-panel">
-            <div className="core-categories" aria-label={t('Category')}>
-                {CORE_CATEGORIES.map(c => <button key={c.label} type="button" aria-pressed={category === c.key} onClick={() => setCategory(c.key)}>{c.key && <i className={c.icon} aria-hidden="true" />}{t(c.label)}</button>)}
-                {extras.map(name => <button key={name} type="button" aria-pressed={category === name.toLowerCase()} onClick={() => setCategory(name.toLowerCase())}>{name}</button>)}
+            <div className="core-filter-controls">
+                <div className="core-filter-field"><span>{t('Asset')}</span>
+                    <AssetSelect aria-label={t('Asset')} value={selectedAssetId} disabled={loading} onChange={event => { setAssetId(event.target.value); setStatus(''); }} className="core-filter-select">
+                        <option value="">{t('All Assets')}</option>
+                        {categoryAssets.map(asset => <option key={asset.id} value={asset.id}>{coreModel(asset)} · {asset.asset_tag || asset.serial_number || asset.id}</option>)}
+                    </AssetSelect>
+                </div>
+                <div className="core-filter-field"><span>{t('Category')}</span>
+                    <AssetSelect aria-label={t('Category')} value={selectedCategory} disabled={loading} onChange={event => { setCategory(event.target.value); setAssetId(''); setStatus(''); }} className="core-filter-select">
+                        <option value="">{t('All Categories')}</option>
+                        {categories.map(name => <option key={name} value={name}>{name}</option>)}
+                    </AssetSelect>
+                </div>
+                <AssetBusinessUnitSelect className="core-filter-select" labelClassName="core-filter-label" onChange={reset} />
+                <div className="core-filter-field"><span>{t('Status')}</span>
+                    <AssetSelect aria-label={t('Status')} value={selectedStatus} disabled={loading} onChange={event => setStatus(event.target.value)} className="core-filter-select"><option value="">{t('Status: All')}</option>{statuses.map(value => <option key={value} value={value}>{t(value)}</option>)}</AssetSelect>
+                </div>
             </div>
-            <div className="core-filter-row"><div className="core-search"><i className="ri-search-line" aria-hidden="true" /><input aria-label={t('Search assets')} placeholder={t('Search by Asset Tag (IT-LAP-001), Brand/Model, Serial/IMEI/Phone #')} value={search} onChange={e => setSearch(e.target.value)} /></div>
-                <AssetSelect aria-label={t('Status')} value={status} onChange={e => setStatus(e.target.value)} className="core-status-select"><option value="">{t('Status: All')}</option>{['In Storage', 'In Use', 'In Repair', 'Retired'].map(s => <option key={s} value={s}>{t(s)}</option>)}</AssetSelect>
-            </div>
+            <div className="core-filter-row"><div className="core-search"><i className="ri-search-line" aria-hidden="true" /><input aria-label={t('Search assets')} placeholder={t('Search by Asset Tag (IT-LAP-001), Brand/Model, Serial/IMEI/Phone #')} value={search} onChange={e => setSearch(e.target.value)} /></div></div>
         </div>
         <div className="core-register">
             <div className="core-register-heading"><div><h2>{t('Asset Register')}</h2><span aria-live="polite">{visible.length} {t('of')} {assets.length}</span></div><p>{t('Click Assign / Return to update custodian or Receipt for handover sheet.')}</p></div>
