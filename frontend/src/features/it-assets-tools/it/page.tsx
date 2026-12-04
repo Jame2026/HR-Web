@@ -373,7 +373,7 @@ export default function ITManagement() {
         <AssetBuScopeContext.Provider value={buScopeValue}>
         <div
             data-asset-ui={isAssetModuleTab ? "" : undefined}
-            className={`p-4 sm:p-5 lg:p-6 space-y-4 ${isAssetModuleTab ? "w-full" : "max-w-[1440px] mx-auto"}${isInventoryView ? " asset-page-enter" : ""}`}
+            className={`px-4 pb-4 sm:px-5 sm:pb-5 lg:px-6 lg:pb-6 space-y-4 ${it.tab === "report" ? "pt-2 md:space-y-0" : "pt-4 sm:pt-5 lg:pt-6"} ${isAssetModuleTab ? "w-full" : "max-w-[1440px] mx-auto"}${isInventoryView ? " asset-page-enter" : ""}`}
         >
             {isAssetModuleTab && assetNavigation}
             {!isAssetModuleTab && (
