@@ -5,7 +5,8 @@ import { categoryPolicy } from '../../categoryPolicy';
 import { assetCategoryId } from '../categories/tab/assetCategoryMembership';
 import { useUiText } from '@/hooks/useUiText';
 import type { Dispatch, ReactNode, SetStateAction } from 'react';
-import type { AssetConditionItem, AssetFormState, Branch } from '../../types';
+import type { AssetConditionItem, AssetFormState, Branch, AssetStatusDefinition, Employee } from '../../types';
+import { canReceiveAssets, personName } from '../assignments/assignmentRecords';
 import type { AssetCategoryCardConfig } from '../../constants';
 
 interface Props {
@@ -14,6 +15,8 @@ interface Props {
     setAssetForm: Dispatch<SetStateAction<AssetFormState>>;
     branches: Branch[];
     conditions: AssetConditionItem[];
+    statuses?: AssetStatusDefinition[];
+    employees?: Employee[];
     existingCondition?: string;
     existingPurpose?: string;
     purposes?: AssetConditionItem[];
@@ -35,6 +38,8 @@ export function AssetModalFormFields({
     setAssetForm,
     branches,
     conditions,
+    statuses = [],
+    employees = [],
     existingCondition,
     existingPurpose,
     purposes = [],
@@ -137,7 +142,6 @@ export function AssetModalFormFields({
                                     site: '',
                                     condition: '',
                                     employee_id: '',
-                                    status: previous.employee_id ? 'inventory' : previous.status,
                                 }))
                             }
                         >
@@ -170,7 +174,6 @@ export function AssetModalFormFields({
                         </AssetSelect>,
                     )}
                     {inventory && text('asset-model', 'Asset Model', 'branch_model', 255, true)}
-                    {inventory && text('asset-imei', 'IMEI', 'imei', 32)}
                     {inventory && text('asset-phone', 'Phone Number', 'phone_number', 40)}
                     {policy.serial &&
                         text(
@@ -200,19 +203,6 @@ export function AssetModalFormFields({
                             ))}
                         </AssetSelect>,
                     )}
-                    {inventory &&
-                        field(
-                            'asset-specs',
-                            'Specs',
-                            <textarea
-                                id="asset-specs"
-                                maxLength={2000}
-                                rows={3}
-                                value={form.specs}
-                                onChange={(event) => set('specs', event.target.value)}
-                            />,
-                            'full',
-                        )}
                     {field(
                         'asset-category',
                         'Category',
@@ -353,16 +343,60 @@ export function AssetModalFormFields({
                         'Status',
                         <AssetSelect
                             id="asset-status"
-                            value={form.status}
-                            disabled={!inventory || !!form.employee_id}
-                            onChange={(event) => set('status', event.target.value)}
+                            value={form.asset_status_id || statuses.find(item => item.is_system && item.system_state === form.status)?.id || ''}
+                            disabled={!inventory || !!branchLocked}
+                            onChange={event => {
+                                const selected = statuses.find(item => item.id === event.target.value);
+                                if (selected) setAssetForm(previous => ({
+                                    ...previous,
+                                    status: selected.system_state,
+                                    asset_status_id: selected.id,
+                                    employee_id: selected.system_state === 'active' ? previous.employee_id : '',
+                                }));
+                            }}
                         >
-                            {!!form.employee_id && <option value="active">{$ui('Assigned')}</option>}
-                            <option value="inventory">{$ui('In Stock')}</option>
-                            <option value="maintenance">{$ui('Under Repair')}</option>
-                            <option value="retired">{$ui('Retired / Decommissioned')}</option>
+                            {!statuses.length && <option value="">{$ui('Loading...')}</option>}
+                            {statuses.filter(item => item.is_active || item.id === form.asset_status_id).map(item =>
+                                <option key={item.id} value={item.id} disabled={!item.is_active}>
+                                    {item.name}{!item.is_active ? ` (${$ui('Inactive')})` : ''}
+                                </option>)}
                         </AssetSelect>,
                     )}
+                    {inventory && form.status === 'active' && field(
+                        'asset-employee',
+                        'Assigned To',
+                        <AssetSelect
+                            id="asset-employee"
+                            required
+                            disabled={!!branchLocked}
+                            value={form.employee_id}
+                            onChange={event => set('employee_id', event.target.value)}
+                        >
+                            <option value="">{$ui('Select employee')}</option>
+                            {form.employee_id && !employees.some(employee => employee.id === form.employee_id) &&
+                                <option value={form.employee_id}>{$ui('Current assignee')}</option>}
+                            {employees.filter(employee => canReceiveAssets(employee) || employee.id === form.employee_id).map(employee => (
+                                <option key={employee.id} value={employee.id} disabled={!canReceiveAssets(employee)}>
+                                    {personName(employee)}{employee.employee_code ? ` (${employee.employee_code})` : ''}
+                                </option>
+                            ))}
+                        </AssetSelect>,
+                        false,
+                        true,
+                    )}
+                    {inventory &&
+                        field(
+                            'asset-specs',
+                            'Specs',
+                            <textarea
+                                id="asset-specs"
+                                maxLength={2000}
+                                rows={3}
+                                value={form.specs}
+                                onChange={(event) => set('specs', event.target.value)}
+                            />,
+                            'full',
+                        )}
                     {(!editing || !inventory) &&
                         policy.quantity &&
                         field(
@@ -422,6 +456,15 @@ export function AssetModalFormFields({
                 <div className="asset-inventory-grid asset-inventory-thirds">
                     {years('asset-lifecycle-years', 'Lifecycle Period', 'lifecycle_years', 200)}
                     {text('asset-vendor-supplier', 'Vendor / Supplier', 'vendor_supplier')}
+                    {inventory && field(
+                        'asset-purchase-date',
+                        'Purchase Date',
+                        <DatePickerDMY
+                            id="asset-purchase-date"
+                            value={form.purchase_date}
+                            onChange={(value) => set('purchase_date', value)}
+                        />,
+                    )}
                     {field(
                         'asset-price',
                         repair ? 'Estimated Repair Cost' : mode === 'purchase' ? 'Estimated Unit Cost' : 'Asset Cost',

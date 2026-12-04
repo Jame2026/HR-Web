@@ -18,6 +18,7 @@ const category = z
     .object({
         id: z.string().min(1).max(100),
         name: z.string().trim().min(1).max(255),
+        color: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
         subType: z.string().max(255),
         trackingBadges: z.array(z.string().max(100)).max(20),
         keywords: z.array(z.string().max(255)).max(50),

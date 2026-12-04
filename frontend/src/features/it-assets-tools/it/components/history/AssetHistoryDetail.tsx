@@ -3,7 +3,7 @@ import { useUiText } from "@/hooks/useUiText";
 import { useStorageImage } from "@/hooks/useStorageImage";
 import { formatRecordDate } from "../assignments/assignmentRecords";
 import { historyActionLabel, type AssetHistoryRow } from "./assetHistoryRows";
-import { ASSET_STATUS_CONFIG } from "../../constants";
+import { assetStatusConfig } from "../../assetStatuses";
 import { formatAssetDate } from "../../assetDates";
 import type { ITAsset } from "../../types";
 import { personName } from "../../itUtils";
@@ -63,7 +63,7 @@ export function AssetHistoryDetail({ row, asset, onClose }: { row: AssetHistoryR
         ["Asset Tag ID", row.tag],
         ["Physical Location / Branch", row.site],
         ["Condition", row.condition ? $ui(row.condition) : null],
-        ["Current Status", asset ? $ui(ASSET_STATUS_CONFIG[asset.status]?.label || asset.status) : $ui("Asset no longer available")],
+        ["Current Status", asset ? $ui(assetStatusConfig(asset).label) : $ui("Asset no longer available")],
         ["Currently Assigned To", currentHolder],
         ["Accessory", asset?.description],
     ];

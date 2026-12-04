@@ -2,6 +2,7 @@ import type { ITAsset } from "../../types";
 
 export interface AssetCategoryFormData {
     name: string;
+    color?: string;
     type: string;
     manageQuantity: boolean;
     allowRequest: boolean;

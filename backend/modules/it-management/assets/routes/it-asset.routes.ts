@@ -13,9 +13,14 @@ import { changeAssetRecord } from '../controllers/it-asset-record.controller.js'
 import { assetRequestOptions, assetRequests, decideAssetRequest } from '../controllers/it-asset-requests.controller.js';
 import { assetApprovalSettings } from '../controllers/it-asset-approval-settings.controller.js';
 import { assetMovementPlan } from '../controllers/it-asset-movement.controller.js';
+import { assetStatuses } from '../controllers/it-asset-statuses.controller.js';
 
 const router = Router();
 router.use(authenticate);
+router.get('/statuses', assetStatuses);
+router.post('/statuses', assetStatuses);
+router.put('/statuses/:statusId', assetStatuses);
+router.delete('/statuses/:statusId', assetStatuses);
 router.get('/approval-settings', assetApprovalSettings);
 router.put('/approval-settings', assetApprovalSettings);
 router.get('/request-options', assetRequestOptions);

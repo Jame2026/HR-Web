@@ -1,4 +1,4 @@
-import { ASSET_STATUS_CONFIG } from '../../constants';
+import { assetStatusConfig } from '../../assetStatuses';
 import { formatAssetDate } from '../../assetDates';
 import type { Branch, ITAsset } from '../../types';
 import { personName, type AssignmentRecord } from '../assignments/assignmentRecords';
@@ -62,7 +62,7 @@ export function buildReportDocument({
     const { summary } = report;
     const branchName = (id?: string | null, fallback?: string | null) =>
         fallback || branches.find((branch) => branch.id === id)?.name || '';
-    const assetStatus = (asset: ITAsset) => t(ASSET_STATUS_CONFIG[asset.status]?.label || asset.status);
+    const assetStatus = (asset: ITAsset) => t(assetStatusConfig(asset).label);
     const period = `${formatAssetDate(filters.from)} - ${formatAssetDate(filters.to)}`;
 
     const cards: ReportDocument['cards'] = [

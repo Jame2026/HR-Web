@@ -28,6 +28,7 @@ export const itAssetSchema = z
         branch_id: z.uuid().nullable().optional(),
         employee_id: z.uuid().nullable().optional(),
         status: z.enum(['inventory', 'active', 'maintenance', 'retired']).optional(),
+        asset_status_id: z.uuid().nullable().optional(),
         photo_url: z.string().nullable().optional(),
         attachments: z.array(z.unknown()).optional(),
     })

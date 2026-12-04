@@ -1,3 +1,4 @@
+import { assetStatusConfig } from '../../assetStatuses';
 import { useUiText } from '@/hooks/useUiText';
 import { useStorageImage } from '@/hooks/useStorageImage';
 import {
@@ -6,7 +7,6 @@ import {
     DropdownMenuContent,
     DropdownMenuItem,
 } from '@/shared/components/ui/dropdown-menu';
-import { ASSET_STATUS_CONFIG } from '../../constants';
 import type { Branch } from '../../types';
 import { formatRecordDate, personName } from '../assignments/assignmentRecords';
 import type { AssetMovement } from './assetMovement';
@@ -26,7 +26,7 @@ function MovementRow({ movement, number, branches, onView, selection }: {
     const current = cycles.find((cycle) => cycle.current)?.assignment;
     const returnedDate = [...cycles.flatMap((cycle) => cycle.returned ? [cycle.returned.date] : []),
         ...unmatchedReturns.map((record) => record.date)].sort().at(-1);
-    const statusCfg = ASSET_STATUS_CONFIG[asset.employee_id ? 'active' : asset.status] || ASSET_STATUS_CONFIG.active;
+    const statusCfg = assetStatusConfig({ ...asset, status: asset.employee_id ? 'active' : asset.status });
     const isSelected = !!selection?.ids.includes(asset.id);
     const holder = current?.employeeName || personName(asset.employees);
     return <tr className={`border-b border-border transition-colors ${isSelected ? 'bg-sky-50/50 hover:bg-sky-50/80' : 'hover:bg-accent'}`}>
@@ -71,8 +71,8 @@ function MovementRow({ movement, number, branches, onView, selection }: {
             </span>
         </td>
         <td className="whitespace-nowrap px-4 py-3 text-xs">
-            <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${statusCfg.bg} ${statusCfg.text} ${statusCfg.border}`}>
-                <span className={`h-1.5 w-1.5 rounded-full ${statusCfg.dot}`} />
+            <span style={statusCfg.style} className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${statusCfg.bg} ${statusCfg.text} ${statusCfg.border}`}>
+                <span style={statusCfg.dotStyle} className={`h-1.5 w-1.5 rounded-full ${statusCfg.dot}`} />
                 {$ui(statusCfg.label)}
             </span>
         </td>

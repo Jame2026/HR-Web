@@ -21,6 +21,7 @@ interface CreateAssetCategoryModalProps {
 
 const DEFAULT_FORM_DATA: AssetCategoryFormData = {
     name: "",
+    color: "#2563eb",
     type: "",
     manageQuantity: false,
     allowRequest: false,
@@ -50,6 +51,7 @@ export const CreateAssetCategoryModal = memo(function CreateAssetCategoryModal({
         if (initialData) {
             setFormData({
                 name: initialData.name || "",
+                color: initialData.color || "#2563eb",
                 type: initialData.subType || "",
                 manageQuantity: initialData.manageQuantity ?? !!initialData.trackingBadges?.includes("Manage Quantity"),
                 allowRequest: initialData.allowRequest ?? !!initialData.trackingBadges?.includes("Allow Request"),

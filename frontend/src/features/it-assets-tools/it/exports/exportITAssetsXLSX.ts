@@ -1,3 +1,4 @@
+import { assetStatusConfig } from "../assetStatuses";
 import type { ITAsset } from "../types";
 import { personName } from "../itUtils";
 
@@ -34,7 +35,7 @@ export async function exportITAssetsXLSX(assets: ITAsset[]): Promise<boolean> {
                       Branch: a.branches?.name || "General",
                       "Assigned Employee": empName,
                       Department: dept,
-                      Status: (a.status || "active").toUpperCase(),
+                      Status: assetStatusConfig(a).label,
                       "Registered At": a.created_at ? new Date(a.created_at).toLocaleDateString() : "—",
                   };
               })

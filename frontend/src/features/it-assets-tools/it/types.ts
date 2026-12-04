@@ -59,7 +59,21 @@ export interface Branch {
     name: string;
 }
 
+export type AssetSystemState = 'inventory' | 'active' | 'maintenance' | 'retired';
+export type AssetStatusColor = 'blue' | 'green' | 'amber' | 'red' | 'purple' | 'slate' | `#${string}`;
+export interface AssetStatusDefinition {
+    id: string;
+    name: string;
+    system_state: AssetSystemState;
+    color: AssetStatusColor;
+    is_active: boolean;
+    is_system: boolean;
+    version: number;
+}
+
 export interface ITAsset {
+    asset_status_id?: string | null;
+    status_definition?: AssetStatusDefinition | null;
     imei?: string | null;
     phone_number?: string | null;
     use_for?: string | null;
@@ -116,6 +130,7 @@ export interface ITTicket {
 }
 
 export interface AssetFormState {
+    asset_status_id?: string;
     imei?: string;
     phone_number?: string;
     quantity: number | string;

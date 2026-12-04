@@ -59,7 +59,7 @@ export class ItManagementDataService {
     const global = access.global;
     const orgScope = access.orgScope ?? UNRESTRICTED_ORG_SCOPE();
 
-    const [branches, sharedCategories, activeDepts, activeDivs] = await Promise.all([
+    const [branches, sharedCategories, activeDepts, activeDivs, assetStatuses] = await Promise.all([
       prisma.branches.findMany({
         where: { deleted_at: null, ...(!global && !allBranches ? { id: access.branchId ?? '00000000-0000-0000-0000-000000000000' } : {}) },
         select: { id: true, name: true },
@@ -78,6 +78,7 @@ export class ItManagementDataService {
             orderBy: [{ sort_order: 'asc' }, { name: 'asc' }],
           })
         : Promise.resolve([] as Array<{ id: string; name: string; branch_id: string | null }>),
+      prisma.it_asset_statuses.findMany({ orderBy: { name: 'asc' } }),
     ]);
 
     const scopedDeptList = access.scopedByOrg
@@ -98,6 +99,7 @@ export class ItManagementDataService {
     if (!branchId && !allBranches) {
       return {
         branches,
+        assetStatuses,
         assets: [],
         tickets: [],
         employees: [],
@@ -113,7 +115,7 @@ export class ItManagementDataService {
     const [assets, tickets, employees, history] = await Promise.all([
       prisma.it_assets.findMany({
         where: { deleted_at: null, ...scopeWhere },
-        include: { employees: { select: employeeSummary }, branches: { select: { id: true, name: true } } },
+        include: { status_definition: true, employees: { select: employeeSummary }, branches: { select: { id: true, name: true } } },
         orderBy: { created_at: 'desc' },
       }),
       prisma.it_tickets.findMany({
@@ -142,7 +144,7 @@ export class ItManagementDataService {
     const movedOutAssets = movedOutIds.length
       ? await prisma.it_assets.findMany({
           where: { id: { in: movedOutIds }, deleted_at: null },
-          include: { employees: { select: employeeSummary }, branches: { select: { id: true, name: true } } },
+          include: { status_definition: true, employees: { select: employeeSummary }, branches: { select: { id: true, name: true } } },
         })
       : [];
 
@@ -242,6 +244,7 @@ export class ItManagementDataService {
     });
 
     return {
+      assetStatuses,
       categories: sharedCategories.items, categoryVersion: sharedCategories.version,
       branches,
       accessScope,

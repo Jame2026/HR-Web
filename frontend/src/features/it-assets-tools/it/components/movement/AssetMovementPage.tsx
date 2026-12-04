@@ -3,7 +3,8 @@ import { api } from '@/shared/lib/apiClient';
 import { confirmAction } from '@/shared/components/ui/confirmation';
 import { toast } from '@/components/Toast';
 import { useUiText } from '@/hooks/useUiText';
-import type { AssetBatchAssignment, AssetBatchReturn, AssetHistoryEvent, Branch, Employee, ITAsset } from '../../types';
+import type { AssetBatchAssignment, AssetBatchReturn, AssetHistoryEvent, Branch, Employee, ITAsset, AssetStatusDefinition } from '../../types';
+import { assetStatusOptions, matchesAssetStatus } from '../../assetStatuses';
 import { buildAssetMovements } from './assetMovement';
 import { AssetMovementCard } from './AssetMovementCard';
 import { AssetMovementDialog } from './AssetMovementDialog';
@@ -31,11 +32,12 @@ export interface AssetMovementPageProps {
     businessUnitSettings?: ReactNode;
     /** Assets moved out of the selected BU by Change Status; listed with their current BU and site. */
     movedOutAssets?: ITAsset[];
+    statusDefinitions?: AssetStatusDefinition[];
 }
 
 export function AssetMovementPage({
     assets: viewAssets, history, employees, branches, canManage, onSaveBatch, onDeleteAsset,
-    onChanged, businessUnitSettings, movedOutAssets = [],
+    onChanged, businessUnitSettings, movedOutAssets = [], statusDefinitions,
 }: AssetMovementPageProps) {
     const $ui = useUiText();
     // `assets` is every BU's assets in the All Business Units view, else the selected BU's. The selected BU
@@ -43,6 +45,8 @@ export function AssetMovementPage({
     const assets = useMemo(() => [...viewAssets, ...movedOutAssets], [viewAssets, movedOutAssets]);
     const [search, setSearch] = useState('');
     const [filter, setFilter] = useState('all');
+    const statusOptions = useMemo(() => assetStatusOptions(assets, statusDefinitions), [assets, statusDefinitions]);
+    const selectedStatus = filter === 'all' || statusOptions.some(option => option.value === filter) ? filter : 'all';
     const [page, setPage] = useState(1);
     // Only 'Cancel plan' is opened from a movement detail now.
     const [cancelPlanFor, setCancelPlanFor] = useState<string | null>(null);
@@ -68,9 +72,7 @@ export function AssetMovementPage({
             asset.site, personName(asset.employees), pending?.metadata?.employee_name,
             ...cycles.flatMap(({ assignment }) => [assignment.employeeName, assignment.employeeCode])]
             .some((value) => value?.toLowerCase().includes(query))) &&
-        (filter === 'all' || (filter === 'assigned' && !!asset.employee_id) ||
-            (filter === 'available' && !asset.employee_id && asset.status === 'inventory') ||
-            (filter === 'pending' && !!pending)));
+        (selectedStatus === 'all' || matchesAssetStatus(asset, selectedStatus)));
     const deletable = filtered.filter(({ asset }) => !asset.employee_id).map(({ asset }) => asset);
     const selection = useAssetRowSelection(deletable);
     const count = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
@@ -133,10 +135,10 @@ export function AssetMovementPage({
                 </button>
             </>}
             <AssetBusinessUnitSelect className="w-56" onChange={() => { setPage(1); detail.close(); }} />
-            <AssetSelect aria-label={$ui('Movement status')} value={filter} className="w-48 [&_.asset-select-trigger]:!rounded-lg"
+            <AssetSelect aria-label={$ui('Asset Status')} value={selectedStatus} className="w-48 [&_.asset-select-trigger]:!rounded-lg"
                 onChange={(event) => { setFilter(event.target.value); setPage(1); }}>
-                <option value="all">{$ui('All assets')}</option><option value="assigned">{$ui('Assigned')}</option>
-                <option value="available">{$ui('Available')}</option><option value="pending">{$ui('Pending handover')}</option>
+                <option value="all">{$ui('All Statuses')}</option>
+                {statusOptions.map(option => <option key={option.value} value={option.value}>{$ui(option.label)}</option>)}
             </AssetSelect>
             <p className="text-sm text-muted-foreground" aria-live="polite">{$ui(filtered.length === 1 ? '1 asset' : '{{value0}} assets', { value0: filtered.length })}</p>
             </div>

@@ -325,6 +325,7 @@ export function AssetWorkflowForm({
                     branchLocked={kind === 'repair'}
                     mode={kind}
                     conditions={options.conditions}
+                    statuses={options.statuses}
                     purposes={options.purposes}
                     workSites={options.workSites}
                     existingCondition={repairAsset?.condition}

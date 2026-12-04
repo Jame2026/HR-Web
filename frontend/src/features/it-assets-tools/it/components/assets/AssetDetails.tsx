@@ -3,7 +3,7 @@ import { useStorageImage } from "@/hooks/useStorageImage";
 import { AssetDetailPage } from "../shared/AssetDetailPage";
 import { useUiText } from '@/hooks/useUiText';
 import type { ITAsset } from '../../types';
-import { ASSET_STATUS_CONFIG } from '../../constants';
+import { assetStatusConfig } from '../../assetStatuses';
 import { formatAssetDate } from '../../assetDates';
 import { personName } from '../../itUtils';
 import { useRef, useState } from 'react';
@@ -107,7 +107,7 @@ export function AssetDetails({ asset, onClose, personal = false, employee, onAtt
         ['Asset Tag ID', asset.asset_tag],
         ['Physical Location / Branch', asset.site],
         ['Condition', asset.condition ? $ui(asset.condition) : null],
-        ['Status', $ui(asset.return_record ? 'Returned' : ASSET_STATUS_CONFIG[asset.status]?.label || asset.status)],
+        ['Status', $ui(asset.return_record ? 'Returned' : assetStatusConfig(asset).label)],
         [
             'Assigned To',
             asset.employees ? personName(asset.employees) : $ui(personal ? 'You' : 'Unassigned'),

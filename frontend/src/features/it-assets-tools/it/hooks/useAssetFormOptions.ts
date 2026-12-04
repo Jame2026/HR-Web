@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "@/shared/lib/apiClient";
-import type { AssetConditionItem } from "../types";
+import type { AssetConditionItem, AssetStatusDefinition } from "../types";
 
 export interface AssetWorkSite {
     id: string;
@@ -39,6 +39,7 @@ export function useAssetFormOptions(isOpen: boolean, branchId: string, includeBr
         purposes: AssetConditionItem[];
         brands: AssetConditionItem[];
         sites: AssetWorkSite[];
+        statuses: AssetStatusDefinition[];
         loading: boolean;
         error: string | null;
     }>({
@@ -48,6 +49,7 @@ export function useAssetFormOptions(isOpen: boolean, branchId: string, includeBr
         purposes: [],
         brands: [],
         sites: [],
+        statuses: [],
         loading: false,
         error: null,
     });
@@ -65,11 +67,12 @@ export function useAssetFormOptions(isOpen: boolean, branchId: string, includeBr
             const sitePromise = branchId
                 ? api.get<AssetWorkSite[]>(`/reference/work-locations?${new URLSearchParams({ branchId })}`)
                 : Promise.resolve<AssetWorkSite[]>([]);
-            const [config, sites, purposeConfig, brandConfig] = await Promise.all([
+            const [config, sites, purposeConfig, brandConfig, statuses] = await Promise.all([
                 api.get<AssetConditionSettings>("/it/assets/conditions"),
                 sitePromise,
                 api.get<AssetPurposeSettings>("/it/assets/purposes"),
                 includeBrands ? api.get<AssetBrandSettings>("/it/assets/brands") : Promise.resolve(null),
+                api.get<AssetStatusDefinition[]>("/it/assets/statuses"),
             ]);
             if (request !== requestNumber.current) return;
             setOptions({
@@ -78,6 +81,7 @@ export function useAssetFormOptions(isOpen: boolean, branchId: string, includeBr
                 conditions: config.conditions.filter((item) => item.status === "Active"),
                 purposes: purposeConfig.purposes.filter((item) => item.status === "Active"),
                 brands: brandConfig?.brands.filter((item) => item.status === "Active") ?? [],
+                statuses,
                 sites: branchId ? sites.filter((site) => site.branch_id === branchId) : [],
                 loading: false,
                 error: null,
@@ -91,6 +95,7 @@ export function useAssetFormOptions(isOpen: boolean, branchId: string, includeBr
                 purposes: [],
                 brands: [],
                 sites: [],
+                statuses: [],
                 loading: false,
                 error: error instanceof Error ? error.message : "Failed to load asset options",
             });
@@ -107,6 +112,7 @@ export function useAssetFormOptions(isOpen: boolean, branchId: string, includeBr
 
     const currentBranch = options.branchId === branchId;
     return {
+        statuses: options.sharedLoaded ? options.statuses : [],
         conditions: options.sharedLoaded ? options.conditions : [],
         purposes: options.sharedLoaded ? options.purposes : [],
         brands: options.sharedLoaded ? options.brands : [],

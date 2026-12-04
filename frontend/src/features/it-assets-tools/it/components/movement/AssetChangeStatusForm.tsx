@@ -9,7 +9,7 @@ import type { Branch, ITAsset } from '../../types';
 import type { AssetStatusTypeSettings } from '../../hooks/useAssetFormOptions';
 import { warrantyToday } from '../../warrantyDates';
 import { personName } from '../assignments/assignmentRecords';
-import { ASSET_STATUS_CONFIG } from '../../constants';
+import { assetStatusConfig } from '../../assetStatuses';
 import { AssetSummaryCard } from './AssetSummaryCard';
 import {
     AssignmentFieldRow,
@@ -147,7 +147,7 @@ export function AssetChangeStatusForm({ assets, branches, onClose, onSaved }: Pr
                                         ['Business Unit (BU)', currentBranch],
                                         ['Location', asset.site],
                                         ['Category', [asset.category, asset.type].filter(Boolean).join(' / ')],
-                                        ['Status', $ui(asset.employee_id ? 'Assigned' : ASSET_STATUS_CONFIG[asset.status]?.label || asset.status)],
+                                        ['Status', $ui(assetStatusConfig({ ...asset, status: asset.employee_id ? 'active' : asset.status }).label)],
                                     ]}
                                     footer={
                                         <p className="text-sm">

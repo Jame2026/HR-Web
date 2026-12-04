@@ -68,6 +68,7 @@ export function assetConditionClasses(condition?: string | null): string {
 
 export const INITIAL_ASSET_FORM: AssetFormState = {
     quantity: 1,
+    asset_status_id: "",
     use_for: "",
     brand: "",
     branch_model: "",

@@ -1,3 +1,4 @@
+import { assetStatusConfig } from '../../assetStatuses';
 import type { latestAssetLifecycleDates } from "../assignments/assignmentRecords";
 import { useStorageImages } from "@/hooks/useStorageImage";
 import { formatAssetDate } from '../../assetDates';
@@ -10,7 +11,7 @@ import {
     DropdownMenuItem,
 } from '@/shared/components/ui/dropdown-menu';
 import type { ITAsset } from '../../types';
-import { ASSET_STATUS_CONFIG, assetConditionClasses } from '../../constants';
+import { assetConditionClasses } from '../../constants';
 
 interface AssetsTableViewProps {
     assets: ITAsset[];
@@ -169,7 +170,7 @@ export const AssetsTableView = memo(function AssetsTableView({
                             };
                             const model = asset.branch_model?.trim() || asset.name;
                             const isSelected = selectedAssetIds.includes(asset.id);
-                            const statusCfg = ASSET_STATUS_CONFIG[asset.status] || ASSET_STATUS_CONFIG.active;
+                            const statusCfg = assetStatusConfig(asset);
 
                             return (
                                 <tr
@@ -244,9 +245,9 @@ export const AssetsTableView = memo(function AssetsTableView({
                                     {/* Status */}
                                     <td className="px-4 py-3 whitespace-nowrap text-xs">
                                         <span
-                                            className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium border ${statusCfg.bg} ${statusCfg.text} ${statusCfg.border}`}
+                                            style={statusCfg.style} className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium border ${statusCfg.bg} ${statusCfg.text} ${statusCfg.border}`}
                                         >
-                                            <span className={`w-1.5 h-1.5 rounded-full ${statusCfg.dot}`} />
+                                            <span style={statusCfg.dotStyle} className={`w-1.5 h-1.5 rounded-full ${statusCfg.dot}`} />
                                             {$ui(statusCfg.label)}
                                         </span>
                                     </td>

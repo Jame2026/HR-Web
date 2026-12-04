@@ -1,3 +1,4 @@
+import { useAssetFilterCatalogs } from '../../hooks/useAssetFilterCatalogs';
 import { AssetSearchInput } from '../shared/AssetSearchInput';
 import { AssetBusinessUnitSelect } from '../shared/AssetBusinessUnitSelect';
 import { AssetBulkActionMenu } from "../assets/AssetBulkActionMenu";
@@ -23,6 +24,7 @@ interface Props {
     onFilters: (patch: Partial<HistoryFilters>) => void;
     onClearFilters: () => void;
     rows: AssetHistoryRow[];
+    categoryNames: string[];
     canExport: boolean;
     selectedIds: string[];
     onSelectAll: () => void;
@@ -46,6 +48,7 @@ export function AssetHistoryToolbar({
     onFilters,
     onClearFilters,
     rows,
+    categoryNames,
     canExport,
     selectedIds,
     onSelectAll,
@@ -53,6 +56,8 @@ export function AssetHistoryToolbar({
     onExport,
 }: Props) {
     const $ui = useUiText();
+    const catalogs = useAssetFilterCatalogs(false, true);
+    const savedOptions = { action: [], category: categoryNames, condition: catalogs.conditions, site: catalogs.sites };
     const fieldClass =
         'w-full rounded-lg border border-input bg-white px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
     const buttonClass =
@@ -163,7 +168,7 @@ export function AssetHistoryToolbar({
                                     className={fieldClass}
                                 >
                                     <option value="all">{$ui('All')}</option>
-                                    {[...new Set(rows.map((row) => row[key]).filter(Boolean))].sort().map((value) => (
+                                    {[...new Set([...savedOptions[key], ...rows.map((row) => row[key])].filter(Boolean))].sort().map((value) => (
                                         <option key={value} value={value}>
                                             {key === 'action' ? $ui(historyActionLabel(value)) : value}
                                         </option>

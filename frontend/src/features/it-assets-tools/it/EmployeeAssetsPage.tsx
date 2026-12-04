@@ -7,7 +7,7 @@ import { useAuth } from "@/features/auth";
 import { useUiText } from "@/hooks/useUiText";
 import { api } from "@/shared/lib/apiClient";
 import PageLoadingSkeleton from "@/components/PageLoadingSkeleton";
-import { ASSET_STATUS_CONFIG } from "./constants";
+import { assetStatusConfig } from "./assetStatuses";
 import { AssetDetails, type AssetDetailsRecord } from "./components/assets/AssetDetails";
 import { formatAssetDate } from "./assetDates";
 import "./asset-ui.css";
@@ -53,7 +53,7 @@ export default function EmployeeAssetsPage() {
         const values = [
             asset.branch_model?.trim() || asset.name, asset.asset_tag, asset.category, asset.type, asset.serial_number,
             asset.site, asset.branches?.name, asset.use_for, asset.description,
-            asset.condition && $ui(asset.condition), $ui(ASSET_STATUS_CONFIG[asset.status]?.label || asset.status),
+            asset.condition && $ui(asset.condition), $ui(assetStatusConfig(asset).label),
         ].filter(Boolean).join(" ").toLowerCase();
         return terms.every((term) => values.includes(term));
     });
@@ -105,7 +105,7 @@ export default function EmployeeAssetsPage() {
                     Category: asset.category,
                     "Serial Number": asset.serial_number,
                     Condition: asset.condition,
-                    Status: ASSET_STATUS_CONFIG[asset.status]?.label || asset.status,
+                    Status: assetStatusConfig(asset).label,
                     Location: asset.site,
                     "Assigned On": asset.assignment?.assigned_at,
                     "Return Due": asset.assignment?.to_date,
@@ -133,7 +133,7 @@ export default function EmployeeAssetsPage() {
                                 <td className="px-4">{asset.serial_number || "—"}</td>
                                 <td className="px-4">{asset.condition ? $ui(asset.condition) : "—"}</td>
                                 <td className="px-4">
-                                    {$ui(ASSET_STATUS_CONFIG[asset.status]?.label || asset.status)}
+                                    {$ui(assetStatusConfig(asset).label)}
                                 </td>
                                 <td className="px-4">{asset.site || asset.branches?.name || "—"}</td>
                                 <td className="whitespace-nowrap px-4">{formatAssetDate(asset.assignment?.assigned_at)}</td>

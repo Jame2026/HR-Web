@@ -1,4 +1,5 @@
 import type { ITAsset } from './types';
+import { matchesAssetStatus } from './assetStatuses';
 
 export const ALL_ASSET_DATES = 'All Recorded Dates';
 const isoDay = (date: Date) =>
@@ -51,7 +52,7 @@ export function filterInventory(
     const query = filters.search.trim().toLowerCase();
     return assets.filter((asset) => {
         if (filters.type !== 'all' && (asset.category || asset.type) !== filters.type) return false;
-        if (filters.status !== 'all' && asset.status !== filters.status) return false;
+        if (filters.status !== 'all' && !matchesAssetStatus(asset, filters.status)) return false;
         if (filters.condition !== 'all' && asset.condition !== filters.condition) return false;
         if (filters.branch !== 'all' && asset.branch_id !== filters.branch) return false;
         const date = asset.purchase_date?.slice(0, 10);

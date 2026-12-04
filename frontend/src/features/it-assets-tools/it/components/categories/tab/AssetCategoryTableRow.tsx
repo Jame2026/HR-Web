@@ -53,7 +53,8 @@ export const AssetCategoryTableRow = memo(function AssetCategoryTableRow({
                 </td>
             )}
             <th scope="row" className="px-5 py-4 text-left font-medium">
-                <button type="button" onClick={() => onSelectCategory(card.name)} className="text-left hover:text-primary hover:underline">
+                <button type="button" onClick={() => onSelectCategory(card.name)} className="inline-flex items-center gap-2 text-left hover:text-primary hover:underline">
+                    <span aria-hidden="true" className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: card.color && /^#[0-9a-fA-F]{6}$/.test(card.color) ? card.color : '#2563eb' }} />
                     {card.name}
                 </button>
             </th>
@@ -74,12 +75,11 @@ export const AssetCategoryTableRow = memo(function AssetCategoryTableRow({
                 <DropdownMenu>
                     <DropdownMenuTrigger asChild>
                         <button type="button" aria-label={`${$ui("Category")}: ${card.name}`} className="inline-grid size-8 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground">
-                            <i className="ri-more-fill" aria-hidden="true" />
+                            <i className="ri-more-2-fill" aria-hidden="true" />
                         </button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent data-asset-popup="" align="end">
                         <DropdownMenuItem onSelect={() => onViewCategory(card.id)}>{$ui("View Details")}</DropdownMenuItem>
-                        <DropdownMenuItem onSelect={() => onSelectCategory(card.name)}>{$ui("View Assets (")}{card.metrics.total})</DropdownMenuItem>
                         {canManage && (
                             <>
                                 <DropdownMenuSeparator />

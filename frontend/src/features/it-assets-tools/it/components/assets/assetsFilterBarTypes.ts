@@ -1,4 +1,4 @@
-import type { Branch, ITAsset } from "../../types";
+import type { Branch, ITAsset, AssetStatusDefinition } from "../../types";
 
 export interface AssetsFilterBarProps {
     canManage?: boolean;
@@ -26,4 +26,6 @@ export interface AssetsFilterBarProps {
     onExport?: (format: "excel" | "json") => void;
     onImport?: () => void;
     assets?: ITAsset[];
+    categoryNames?: string[];
+    statusDefinitions?: AssetStatusDefinition[];
 }

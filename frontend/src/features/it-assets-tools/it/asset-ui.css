@@ -319,6 +319,11 @@
     font-size: 14px;
     box-shadow: 0 16px 48px rgb(15 23 42 / 0.12);
 }
+[data-asset-dialog].asset-status-dialog {
+    gap: 20px;
+    padding: 24px;
+    overflow-y: auto;
+}
 [data-asset-dialog] .asset-dialog-header {
     flex-shrink: 0;
     padding: 16px 48px 14px 20px;
@@ -441,6 +446,9 @@
     [data-asset-dialog] {
         width: calc(100vw - 24px);
         max-height: 92dvh;
+    }
+    [data-asset-dialog].asset-status-dialog {
+        padding: 16px;
     }
     [data-asset-dialog] .asset-dialog-header {
         padding-left: 16px;

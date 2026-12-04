@@ -1,7 +1,7 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { uiText as appUiText } from "@/i18n/ui-text";
 import React, { useState, useEffect, useMemo, useRef, memo } from "react";
-import type { ITAsset, AssetFormState, Branch } from "../../types";
+import type { ITAsset, AssetFormState, Branch, Employee } from "../../types";
 import { useAssetFormOptions } from "../../hooks/useAssetFormOptions";
 import { useAssetTagPreview } from "../../hooks/useAssetTagPreview";
 import { uploadFileToS3 } from "@/lib/s3-storage";
@@ -22,6 +22,7 @@ interface AssetFormPageProps {
     setAssetForm: React.Dispatch<React.SetStateAction<AssetFormState>>;
     saving: boolean;
     branches: Branch[];
+    employees: Employee[];
     activeBranchId?: string | null;
     activeBranchName?: string | null;
     onSubmit: (e: React.FormEvent) => void | Promise<void>;
@@ -29,7 +30,7 @@ interface AssetFormPageProps {
 
 /** Dedicated create/edit page for IT inventory assets. */
 export const AssetFormPage = memo(function AssetFormPage({
-    categories, onClose, editingAsset, assetForm, setAssetForm, saving, branches, activeBranchId, activeBranchName, onSubmit,
+    categories, onClose, editingAsset, assetForm, setAssetForm, saving, branches, employees, activeBranchId, activeBranchName, onSubmit,
 }: AssetFormPageProps) {
     const $ui = useAppUiText();
     const headingRef = useRef<HTMLHeadingElement>(null);
@@ -41,7 +42,7 @@ export const AssetFormPage = memo(function AssetFormPage({
     const selectedBranchId =
         assetForm.branch_id || activeBranchId ||
         (activeBranchName ? branches.find((branch) => branch.name === activeBranchName)?.id : branches[0]?.id) || "";
-    const { conditions, purposes, brands, workSites, loading: loadingOptions, error: optionsError, refresh } =
+    const { conditions, purposes, brands, statuses, workSites, loading: loadingOptions, error: optionsError, refresh } =
         useAssetFormOptions(true, selectedBranchId, true);
     const foreignBranch = selectedBranchId !== activeBranchId;
     const tagPreview = useAssetTagPreview(!editingAsset && !!assetForm.category, selectedBranchId, assetForm.category, !!editingAsset);
@@ -200,6 +201,8 @@ export const AssetFormPage = memo(function AssetFormPage({
                             conditions={conditions}
                             purposes={purposes}
                             brands={brands}
+                            statuses={statuses}
+                            employees={employees}
                             existingPurpose={scopedMatch ? (editingAsset?.use_for ?? undefined) : undefined}
                             existingCondition={scopedMatch ? editingAsset?.condition : undefined}
                             existingSite={scopedMatch ? (editingAsset?.site ?? undefined) : undefined}

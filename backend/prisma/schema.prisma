@@ -1996,6 +1996,8 @@ model it_asset_approval_settings {
 }
 
 model it_assets {
+  asset_status_id String? @db.Uuid
+  status_definition it_asset_statuses? @relation(fields: [asset_status_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
   imei           String?    @db.VarChar(32)
   phone_number   String?    @db.VarChar(40)
   brand          String?
@@ -2032,6 +2034,22 @@ model it_assets {
 
   @@index([branch_id])
   @@index([employee_id])
+  @@index([asset_status_id])
+  @@schema("public")
+}
+
+model it_asset_statuses {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name String @db.VarChar(100)
+  system_state String @db.VarChar(20)
+  color String @db.VarChar(20)
+  is_active Boolean @default(true)
+  is_system Boolean @default(false)
+  version Int @default(1)
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  updated_at DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+  assets it_assets[]
+
   @@schema("public")
 }
 

@@ -54,6 +54,7 @@ function formFromAsset(asset: ITAsset, fallbackBranch?: string | null): AssetFor
         branch_id: asset.branch_id || fallbackBranch || "",
         employee_id: asset.employee_id || "",
         status: asset.status || "inventory",
+        asset_status_id: asset.asset_status_id || "",
         photo_url: asset.photo_url || null,
         attachments: asset.attachments || [],
     };
@@ -239,6 +240,10 @@ export function useAssetMutations({
             e.preventDefault();
             const model = assetForm.branch_model.trim();
             if (!model || !canManage || savingAsset) return;
+            if (assetForm.status === "active" && !assetForm.employee_id) {
+                toast(appUiText("Error"), appUiText("Select employee"), "error");
+                return;
+            }
             setSavingAsset(true);
 
             const resolvedBranch = assetForm.branch_id || targetBranch || null;
@@ -279,6 +284,7 @@ export function useAssetMutations({
                     site: assetForm.site || null,
                     imei: assetForm.imei?.trim() || null,
                     phone_number: assetForm.phone_number?.trim() || null,
+                    asset_status_id: assetForm.asset_status_id || null,
                     ...(policy.serial ? { serial_number: assetForm.serial_number || null } : {}),
                     branch_id: resolvedBranch,
                     employee_id: assetForm.employee_id || null,
@@ -333,6 +339,10 @@ export function useAssetMutations({
             e.preventDefault();
             const model = assetForm.branch_model.trim();
             if (!model || !editingAsset || !canManage || savingAsset) return;
+            if (assetForm.status === "active" && !assetForm.employee_id) {
+                toast(appUiText("Error"), appUiText("Select employee"), "error");
+                return;
+            }
             setSavingAsset(true);
 
             const resolvedBranch = assetForm.branch_id || targetBranch || null;
@@ -369,9 +379,14 @@ export function useAssetMutations({
                     site: assetForm.site || null,
                     imei: assetForm.imei?.trim() || null,
                     phone_number: assetForm.phone_number?.trim() || null,
+                    ...((assetForm.asset_status_id || null) !== (editingAsset.asset_status_id || null)
+                        ? { asset_status_id: assetForm.asset_status_id || null } : {}),
                     ...(policy.serial ? { serial_number: assetForm.serial_number || null } : {}),
+                    purchase_date: assetForm.purchase_date || null,
                     ...(resolvedBranch !== editingAsset.branch_id ? { branch_id: resolvedBranch } : {}),
                     ...(assetForm.status !== editingAsset.status ? { status: assetForm.status } : {}),
+                    ...((assetForm.employee_id || null) !== (editingAsset.employee_id || null)
+                        ? { employee_id: assetForm.employee_id || null } : {}),
                     photo_url: assetForm.photo_url || null,
                     attachments: assetForm.attachments || [],
                 });

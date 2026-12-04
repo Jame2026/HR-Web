@@ -12,6 +12,7 @@ interface AssetFilterDropdownProps {
     setAssetConditionFilter?: (condition: string) => void;
     conditions: string[];
     categories: string[];
+    statusOptions?: Array<{ value: string; label: string }>;
 }
 
 export const AssetFilterDropdown = memo(function AssetFilterDropdown({
@@ -23,6 +24,7 @@ export const AssetFilterDropdown = memo(function AssetFilterDropdown({
     setAssetConditionFilter,
     conditions,
     categories,
+    statusOptions = [],
 }: AssetFilterDropdownProps) {
     const $ui = useAppUiText();
     const [showFilterMenu, setShowFilterMenu] = useState(false);
@@ -95,10 +97,7 @@ export const AssetFilterDropdown = memo(function AssetFilterDropdown({
                             className="w-full"
                         >
                             <option value="all">{$ui('All Statuses')}</option>
-                            <option value="active">{$ui('Assigned')}</option>
-                            <option value="inventory">{$ui('In Stock')}</option>
-                            <option value="maintenance">{$ui('Under Repair')}</option>
-                            <option value="retired">{$ui('Retired')}</option>
+                            {statusOptions.map(option => <option key={option.value} value={option.value}>{$ui(option.label)}</option>)}
                         </AssetSelect>
                     </div>
 

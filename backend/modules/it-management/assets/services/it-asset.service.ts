@@ -9,6 +9,7 @@ import { nextAssetTag } from './asset-tagging.js';
 import { validateAssetBrand, validateAssetPurpose } from './asset-purpose-policy.js';
 import { type AssetOrgScope, canAccessAssetInOrg } from './asset-org-scope.js';
 import { DEFAULT_ASSET_STATUS_TYPES, readSharedAssetSetting, SHARED_ASSET_SETTING_KEYS } from './shared-asset-settings.js';
+import { resolveAssetStatus } from './asset-status-policy.js';
 
 type Tx = Prisma.TransactionClient;
 type Input = Record<string, unknown>;
@@ -152,6 +153,8 @@ export class ItAssetService {
                 serial_number: true,
                 condition: true,
                 status: true,
+                asset_status_id: true,
+                status_definition: true,
                 site: true,
                 photo_url: true,
                 use_for: true,
@@ -227,6 +230,7 @@ export class ItAssetService {
         const asset = await prisma.it_assets.findFirst({
             where: { id, deleted_at: null },
             include: {
+                status_definition: true,
                 employees: {
                     select: {
                         first_name: true,
@@ -396,6 +400,7 @@ export class ItAssetService {
                     asset_branch_name: branch?.name ?? null,
                     asset_type: asset.type,
                     asset_status: asset.status,
+                    asset_status_id: asset.asset_status_id,
                     use_for: asset.use_for,
                     accessory: asset.description,
                     employee_id: employeeId,
@@ -452,6 +457,7 @@ export class ItAssetService {
         });
     }
     private async change(tx: Tx, existing: it_assets, data: Input) {
+        data = await resolveAssetStatus(tx, data, existing);
         // Compare the lifecycle state read above so concurrent assignments cannot overwrite each other.
         const result = await tx.it_assets.updateMany({
             where: {
@@ -459,6 +465,7 @@ export class ItAssetService {
                 deleted_at: null,
                 employee_id: existing.employee_id,
                 status: existing.status,
+                asset_status_id: existing.asset_status_id,
                 branch_id: existing.branch_id,
             },
             data: this.normalize(data) as Prisma.it_assetsUncheckedUpdateManyInput,
@@ -571,6 +578,7 @@ export class ItAssetService {
         const employeeId = data.employee_id as string | null | undefined;
         const employee = employeeId ? await this.employee(tx, employeeId) : null;
         const status = data.status ?? (employeeId ? 'active' : 'inventory');
+        data = await resolveAssetStatus(tx, { ...data, status });
         if ((employeeId && status !== 'active') || (!employeeId && status === 'active'))
             throw new ValidationError('Active assets must have an assigned employee');
         const branchId = (data.branch_id ?? employee?.branch_id ?? null) as string | null;

@@ -1,15 +1,16 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { api } from "@/shared/lib/apiClient";
 import { useBranchScope } from "@/context/BranchContext";
-import type { ITAsset, ITTicket, Employee, Branch, AssetHistoryEvent, ITAssetAccessScope } from "../types";
+import type { ITAsset, ITTicket, Employee, Branch, AssetHistoryEvent, ITAssetAccessScope, AssetStatusDefinition } from "../types";
 
 import { STANDARD_ASSET_CATEGORIES, type AssetCategoryCardConfig } from "../constants";
 import { toast } from "@/components/Toast";
 import type { AssetTaggingUpdate } from "../components/categories/types";
 
-type AllBranchData = { assets: ITAsset[]; history: AssetHistoryEvent[]; employees: Employee[] };
+type AllBranchData = { assetStatuses: AssetStatusDefinition[]; assets: ITAsset[]; history: AssetHistoryEvent[]; employees: Employee[] };
 
 interface ITManagementDataResponse {
+    assetStatuses: AssetStatusDefinition[];
     assets: ITAsset[];
     /** Assets moved out of this BU by Change Status (Asset Movement only). */
     movedOutAssets?: ITAsset[];
@@ -43,6 +44,7 @@ export function useITData() {
     const [categories, setCategories] = useState<AssetCategoryCardConfig[]>(STANDARD_ASSET_CATEGORIES);
     const [categoryVersion, setCategoryVersion] = useState<string | null>(null);
     const [assets, setAssets] = useState<ITAsset[]>([]);
+    const [assetStatuses, setAssetStatuses] = useState<AssetStatusDefinition[]>([]);
     const [movedOutAssets, setMovedOutAssets] = useState<ITAsset[]>([]);
     const [tickets, setTickets] = useState<ITTicket[]>([]);
     const [employees, setEmployees] = useState<Employee[]>([]);
@@ -72,7 +74,7 @@ export function useITData() {
         try {
             const data = await api.get<ITManagementDataResponse>("/it/management-data?all=true");
             if (request !== allRequest.current || !allBranchesRef.current) return;
-            setAllData({ assets: data.assets ?? [], history: data.history ?? [], employees: data.employees ?? [] });
+            setAllData({ assetStatuses: data.assetStatuses ?? [], assets: data.assets ?? [], history: data.history ?? [], employees: data.employees ?? [] });
             setAllLoadError('');
         } catch (err) {
             console.error("Failed to load all business units:", err);
@@ -104,6 +106,7 @@ export function useITData() {
             if (scope.current !== targetBranch || request !== requestNumber.current) return;
             setLoadError("");
             setBranches(data.branches);
+            setAssetStatuses(data.assetStatuses ?? []);
             const scopeKey = targetBranch || "__global__";
             if (isPartnerBranchBlocked) {
                 setHistory([]);
@@ -204,6 +207,7 @@ export function useITData() {
     );
 
     return {
+        assetStatuses: allBranches ? allData?.assetStatuses ?? [] : branchReady ? assetStatuses : [],
         history: branchReady ? history : [],
         categories: branchReady ? categories : [],
         saveCategories,
