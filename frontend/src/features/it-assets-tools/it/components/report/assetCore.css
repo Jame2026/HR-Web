@@ -362,12 +362,12 @@
     border-radius:50%;
     background:currentColor;
 }
-.core-state-in-storage {
+.core-state-in-stock {
     background:#edf7ff;
     color:#3066a4;
     border-color:#cee3f4;
 }
-.core-state-in-use {
+.core-state-assigned {
     background:#eafbf5;
     color:#177e68;
     border-color:#bce9dc;
@@ -399,14 +399,6 @@
 .asset-core .core-row-actions button:hover {
     color:var(--core-purple);
     background:#f4f2ff;
-}
-.asset-core .core-row-actions .core-assign {
-    font-size:13px;
-    font-weight:650;
-    color:#5b4bb6;
-    background:#f0efff;
-    border-radius:4px!important;
-    padding:6px 9px;
 }
 .core-empty {
     text-align:center!important;
@@ -504,7 +496,6 @@
 /* Match the report controls inside the shared asset workspace. */
 [data-asset-ui] .asset-core .core-button[type=button],
 [data-asset-ui] .asset-core .core-filter-select button.asset-select-trigger { border-radius:6px!important; }
-[data-asset-ui] .asset-core .core-row-actions button.core-assign { border-radius:4px!important; }
 .core-search:focus-within { outline:2px solid var(--core-purple); outline-offset:2px; }
 @media(prefers-reduced-motion:reduce) {
     .asset-core button { transition:none; }

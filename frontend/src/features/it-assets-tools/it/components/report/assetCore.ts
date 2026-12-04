@@ -20,7 +20,7 @@ export function coreCategory(asset: ITAsset) {
 export function coreStatus(asset: ITAsset) {
     if (asset.status === 'retired') return 'Retired';
     if (asset.status === 'maintenance') return 'In Repair';
-    return asset.employee_id ? 'In Use' : 'In Storage';
+    return asset.employee_id ? 'Assigned' : 'In Stock';
 }
 export function coreModel(asset: ITAsset) {
     const model = asset.branch_model || asset.name;

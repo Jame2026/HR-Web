@@ -3,7 +3,9 @@ import { useUiText } from '@/hooks/useUiText';
 import { toast } from '@/components/Toast';
 import { AssetSelect } from '../shared/AssetSelect';
 import { AssetBusinessUnitSelect } from '../shared/AssetBusinessUnitSelect';
+import { useAssetBuScope } from '../shared/assetBuScope';
 import { Skeleton } from '@/shared/components/ui/skeleton';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/shared/components/ui/dropdown-menu';
 import { buildAssignmentRecords, personName } from '../assignments/assignmentRecords';
 import type { AssetHistoryEvent, Employee, ITAsset } from '../../types';
 import type { AssetWorkflowRequest } from '../assignments/workflowTypes';
@@ -32,6 +34,7 @@ interface Props {
 export function AssetReportTabContent({ assets, employees, history, canManage = false, loading = false,
     onAdd, onEdit, onDelete, onAssign }: Props) {
     const t = useUiText();
+    const buScope = useAssetBuScope();
     const [category, setCategory] = useState('');
     const [assetId, setAssetId] = useState('');
     const [status, setStatus] = useState('');
@@ -46,8 +49,8 @@ export function AssetReportTabContent({ assets, employees, history, canManage = 
     const selectedStatus = statuses.some(value => value === status) ? status : '';
     const visible = useMemo(() => filterCoreAssets(scopedAssets, '', selectedStatus, search), [scopedAssets, selectedStatus, search]);
     const holder = (asset: ITAsset) => personName(employees.find(e => e.id === asset.employee_id) || asset.employees) || t('Unassigned');
-    const assigned = assets.filter(a => coreStatus(a) === 'In Use').length;
-    const available = assets.filter(a => coreStatus(a) === 'In Storage').length;
+    const assigned = assets.filter(a => coreStatus(a) === 'Assigned').length;
+    const available = assets.filter(a => coreStatus(a) === 'In Stock').length;
     const repair = assets.filter(a => a.status === 'maintenance').length;
     const retired = assets.filter(a => a.status === 'retired').length;
     const totals = assets.reduce<Record<string, number>>((values, a) => {
@@ -62,6 +65,11 @@ export function AssetReportTabContent({ assets, employees, history, canManage = 
     const money = (a: ITAsset) => amount(Number(a.price || 0), a.price_currency || 'USD');
     const totalValue = Object.entries(totals).map(([currency, value]) => amount(value, currency)).join(' · ') || amount(0, 'USD');
     const reset = () => { setCategory(''); setAssetId(''); setStatus(''); setSearch(''); };
+    const hasFilters = !!(search || selectedCategory || selectedAssetId || selectedStatus || (buScope?.canViewAll && !buScope.allBranches));
+    const clearFilters = () => {
+        reset();
+        if (buScope?.canViewAll) buScope.setAllBranches(true);
+    };
     const download = () => {
         const blob = new Blob([coreCsv(visible, holder)], { type: 'text/csv;charset=utf-8;' });
         const url = URL.createObjectURL(blob);
@@ -103,7 +111,6 @@ export function AssetReportTabContent({ assets, employees, history, canManage = 
         <header className="core-header">
             <div className="core-brand"><div><h1>AssetCore</h1><p>{t('Company IT & Equipment Register')}</p></div></div>
             <div className="core-actions">
-                <button className="core-button" type="button" onClick={reset}><i className="ri-restart-line" aria-hidden="true" />{t('Reset Demo')}</button>
                 <button className="core-button" type="button" disabled={loading} onClick={download}><i className="ri-download-2-line" aria-hidden="true" />{t('Export CSV')}</button>
                 {canManage && <button className="core-button core-primary" type="button" disabled={loading} onClick={onAdd}><i className="ri-add-line" aria-hidden="true" />{t('Add Asset')}</button>}
             </div>
@@ -111,8 +118,8 @@ export function AssetReportTabContent({ assets, employees, history, canManage = 
         <div className="core-summary" aria-busy={loading}>
             {[
                 { title: 'TOTAL ASSETS', value: assets.length, unit: 'items', caption: `${t('Total Value')}: ${totalValue}`, icon: 'ri-stack-line', tone: 'purple' },
-                { title: 'ASSIGNED / IN USE', value: assigned, unit: `${assets.length ? Math.round(assigned / assets.length * 100) : 0}%`, caption: t('Active with staff'), icon: 'ri-user-follow-line', tone: 'green' },
-                { title: 'AVAILABLE / STORAGE', value: available, unit: 'ready', caption: t('Unassigned in IT stock'), icon: 'ri-archive-line', tone: 'blue' },
+                { title: 'ASSIGNED', value: assigned, unit: `${assets.length ? Math.round(assigned / assets.length * 100) : 0}%`, caption: t('Active with staff'), icon: 'ri-user-follow-line', tone: 'green' },
+                { title: 'IN STOCK', value: available, unit: 'ready', caption: t('Unassigned in IT stock'), icon: 'ri-archive-line', tone: 'blue' },
                 { title: 'REPAIR / RETIRED', value: repair + retired, unit: 'attention', caption: t('{{repair}} in repair, {{retired}} retired', { repair, retired }), icon: 'ri-tools-line', tone: 'amber' },
             ].map(card => <div key={card.title} className={`core-card core-${card.tone}`}>
                 <div><h2>{t(card.title)}</h2>{loading ? <Skeleton className="my-3 h-9 w-24" /> : <p className="core-number">{card.value}<span>{t(card.unit)}</span></p>}<p className="core-caption">{card.caption}</p></div>
@@ -138,7 +145,12 @@ export function AssetReportTabContent({ assets, employees, history, canManage = 
                     <AssetSelect aria-label={t('Status')} value={selectedStatus} disabled={loading} onChange={event => setStatus(event.target.value)} className="core-filter-select"><option value="">{t('Status: All')}</option>{statuses.map(value => <option key={value} value={value}>{t(value)}</option>)}</AssetSelect>
                 </div>
             </div>
-            <div className="core-filter-row"><div className="core-search"><i className="ri-search-line" aria-hidden="true" /><input aria-label={t('Search assets')} placeholder={t('Search by Asset Tag (IT-LAP-001), Brand/Model, Serial/IMEI/Phone #')} value={search} onChange={e => setSearch(e.target.value)} /></div></div>
+            <div className="core-filter-row"><div className="core-search"><i className="ri-search-line" aria-hidden="true" /><input aria-label={t('Search assets')} placeholder={t('Search by Asset Tag (IT-LAP-001), Brand/Model, Serial/IMEI/Phone #')} value={search} onChange={e => setSearch(e.target.value)} /></div>
+                {hasFilters && <button className="core-button shrink-0" type="button" aria-label={t('Clear filters')} title={t('Clear filters')} onClick={event => {
+                    clearFilters();
+                    event.currentTarget.parentElement?.querySelector('input')?.focus();
+                }}><i className="ri-close-line" aria-hidden="true" />{t('Clear')}</button>}
+            </div>
         </div>
         <div className="core-register">
             <div className="core-register-heading"><div><h2>{t('Asset Register')}</h2><span aria-live="polite">{visible.length} {t('of')} {assets.length}</span></div><p>{t('Click Assign / Return to update custodian or Receipt for handover sheet.')}</p></div>
@@ -152,9 +164,16 @@ export function AssetReportTabContent({ assets, employees, history, canManage = 
                         <td>{a.employee_id ? <><strong>{holder(a)}</strong><small>{employee?.department || a.employees?.department || '—'}</small></> : <em>{t('Unassigned')}</em>}</td>
                         <td><span className={`core-state core-state-${state.toLowerCase().replaceAll(' ', '-')}`}><b aria-hidden="true" />{t(state)}</span></td>
                         <td><strong>{money(a)}</strong><small>{a.purchase_date?.slice(0,10) || '—'}</small></td>
-                        <td><div className="core-row-actions">{canManage && <button className="core-assign" disabled={a.status === 'retired' || a.status === 'maintenance'} onClick={() => onAssign?.(a)}>{t(a.employee_id ? 'Reassign / Return' : 'Assign')}</button>}
-                            <button title={t('Receipt')} aria-label={`${t('Receipt')}: ${a.asset_tag || a.name}`} disabled={printing} onClick={() => void receipt(a)}><i className="ri-file-text-line" aria-hidden="true" /></button>
-                            {canManage && <><button title={t('Edit')} aria-label={`${t('Edit')}: ${a.asset_tag || a.name}`} onClick={() => onEdit?.(a)}><i className="ri-pencil-line" aria-hidden="true" /></button><button title={t('Delete')} aria-label={`${t('Delete')}: ${a.asset_tag || a.name}`} disabled={!!a.employee_id} onClick={() => onDelete?.(a)}><i className="ri-delete-bin-line" aria-hidden="true" /></button></>}
+                        <td><div className="core-row-actions"><DropdownMenu modal={false}>
+                            <DropdownMenuTrigger asChild><button type="button" aria-label={`${t('Actions')}: ${a.asset_tag || a.name}`} title={t('Actions')}><i className="ri-more-2-fill" aria-hidden="true" /></button></DropdownMenuTrigger>
+                            <DropdownMenuContent data-asset-popup="" align="end">
+                                {canManage && <DropdownMenuItem disabled={a.status === 'retired' || a.status === 'maintenance'} onSelect={() => onAssign?.(a)}><i className="ri-user-shared-line" aria-hidden="true" />{t(a.employee_id ? 'Reassign / Return' : 'Assign')}</DropdownMenuItem>}
+                                <DropdownMenuItem disabled={printing} onSelect={() => void receipt(a)}><i className="ri-file-text-line" aria-hidden="true" />{t('Receipt')}</DropdownMenuItem>
+                                {canManage && <><DropdownMenuItem onSelect={() => onEdit?.(a)}><i className="ri-pencil-line" aria-hidden="true" />{t('Edit')}</DropdownMenuItem>
+                                    <DropdownMenuSeparator />
+                                    <DropdownMenuItem className="text-destructive focus:text-destructive" disabled={!!a.employee_id} onSelect={() => onDelete?.(a)}><i className="ri-delete-bin-line" aria-hidden="true" />{t('Delete')}</DropdownMenuItem></>}
+                            </DropdownMenuContent>
+                        </DropdownMenu>
                         </div></td></tr>;
                 })}{!loading && !visible.length && <tr><td colSpan={8} className="core-empty">{t('No matching assets found')}</td></tr>}</tbody></table></div>
         </div>

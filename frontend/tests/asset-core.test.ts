@@ -11,13 +11,13 @@ const assets = [
 ] as ITAsset[];
 test('category and status filters match the reference labels without changing stored values',()=>{
  assert.equal(coreCategory(assets[2]),'sim');
- assert.equal(coreStatus(assets[0]),'In Use');
- assert.equal(coreStatus(assets[1]),'In Storage');
+ assert.equal(coreStatus(assets[0]),'Assigned');
+ assert.equal(coreStatus(assets[1]),'In Stock');
  assert.equal(coreStatus(assets[3]),'In Repair');
  assert.equal(coreStatus(assets[4]),'Retired');
- assert.deepEqual(filterCoreAssets(assets,'smartphone','In Storage','123456789').map(a=>a.id),['phone']);
+ assert.deepEqual(filterCoreAssets(assets,'smartphone','In Stock','123456789').map(a=>a.id),['phone']);
  assert.deepEqual(filterCoreAssets(assets,'','','+855').map(a=>a.id),['sim']);
- assert.equal(filterCoreAssets(assets,'laptop','In Storage','').length,0);
+ assert.equal(filterCoreAssets(assets,'laptop','In Stock','').length,0);
  assert.equal(coreModel(assets[0]),'Apple MacBook');
  assert.equal(coreModel(assets[1]),'OnePlus 10 T');
 });

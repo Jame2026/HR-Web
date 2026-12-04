@@ -28,13 +28,14 @@ export function assetReportHtml(doc: ReportDocument, logoUrl: string) {
         .map((link) => `<link rel="stylesheet" href="${escapeHtml(link.href)}">`).join('');
     return `<!doctype html><html><head><meta charset="utf-8"><title>${escapeHtml(doc.title)}</title>${fonts}<style>
         @page { size: A4 ${detailOnly ? 'portrait' : 'landscape'}; margin: 10mm; }
+        :root { --report-navy: #102a43; --report-border: #cbd5e1; }
         * { box-sizing: border-box; }
         body { margin: 0; font-family: Poppins, Hanuman, Arial, sans-serif; font-size: 10px; color: #172033;
             -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-        header { display: flex; align-items: center; gap: 14px; padding-bottom: 10px; border-bottom: 2px solid #4f46e5; }
+        header { display: flex; align-items: center; gap: 14px; padding-bottom: 10px; border-bottom: 2px solid var(--report-navy); }
         header img { width: 58px; height: 50px; object-fit: contain; }
-        header h1 { margin: 0; font-size: 20px; }
-        header .org { margin-top: 2px; font-size: 12px; font-weight: 600; }
+        header h1 { margin: 0; font-size: 20px; color: var(--report-navy); }
+        header .org { margin-top: 2px; font-size: 12px; font-weight: 600; color: var(--report-navy); }
         header .meta { margin-left: auto; text-align: right; color: #64748b; font-size: 9px; line-height: 1.5; }
         .filters { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 10px 0 12px; padding: 8px 10px; background: #f5f7fb; border-radius: 6px; }
         .filters span { color: #64748b; margin-right: 4px; }
@@ -45,12 +46,13 @@ export function assetReportHtml(doc: ReportDocument, logoUrl: string) {
         .card .caption { margin-top: 2px; color: #64748b; font-size: 8px; }
         .overview { display: grid; grid-template-columns: 1fr 1fr 0.6fr; gap: 10px; align-items: start; }
         .block { margin-bottom: 14px; }
-        .block h2 { margin: 0 0 6px; font-size: 12px; color: #4f46e5; }
+        .block h2 { margin: 0 0 6px; font-size: 12px; color: var(--report-navy); }
         .block h2 span { color: #64748b; font-weight: 400; font-size: 10px; }
-        table { width: 100%; border-collapse: collapse; }
+        table { width: 100%; border-collapse: collapse; border: 1px solid var(--report-border); }
         thead { display: table-header-group; }
-        th { background: #4f46e5; color: #fff; font-weight: 600; text-align: left; padding: 5px 6px; font-size: 9px; }
-        td { border-bottom: 1px solid #e2e8f0; padding: 4px 6px; vertical-align: top; font-size: 9px; }
+        th, td { border: 1px solid var(--report-border); }
+        th { background: var(--report-navy); color: #fff; font-weight: 600; text-align: left; padding: 5px 6px; font-size: 9px; }
+        td { padding: 4px 6px; vertical-align: top; font-size: 9px; }
         tr { break-inside: avoid; }
         tbody tr:nth-child(even) td { background: #fafbfd; }
         td.num { text-align: right; white-space: nowrap; }
