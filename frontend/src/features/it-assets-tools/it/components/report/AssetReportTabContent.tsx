@@ -5,7 +5,7 @@ import { AssetSelect } from '../shared/AssetSelect';
 import { AssetBusinessUnitSelect } from '../shared/AssetBusinessUnitSelect';
 import { useAssetBuScope } from '../shared/assetBuScope';
 import { Skeleton } from '@/shared/components/ui/skeleton';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/shared/components/ui/dropdown-menu';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/shared/components/ui/dropdown-menu';
 import { buildAssignmentRecords, personName } from '../assignments/assignmentRecords';
 import type { AssetHistoryEvent, Employee, ITAsset } from '../../types';
 import type { AssetWorkflowRequest } from '../assignments/workflowTypes';
@@ -132,10 +132,11 @@ export function AssetReportTabContent({ assets, employees, history, canManage = 
             <div className="core-brand"><div><h1>AssetCore</h1><p>{t('Company IT & Equipment Register')}</p></div></div>
             <div className="core-actions">
                 <DropdownMenu modal={false}>
-                    <DropdownMenuTrigger asChild><button className="core-button" type="button" disabled={loading || exporting}><i className="ri-download-2-line" aria-hidden="true" />{t('Export')}<i className="ri-arrow-down-s-line" aria-hidden="true" /></button></DropdownMenuTrigger>
+                    <DropdownMenuTrigger asChild><button className="inline-flex h-10 items-center gap-2 rounded-lg border border-input bg-card px-3 text-xs font-medium hover:bg-muted disabled:opacity-50" type="button" disabled={loading || exporting}><i className="ri-download-2-line" aria-hidden="true" />{t('Export')}<i className="ri-arrow-down-s-line" aria-hidden="true" /></button></DropdownMenuTrigger>
                     <DropdownMenuContent data-asset-popup="" align="end">
-                        <DropdownMenuItem onSelect={() => void download('csv')}><i className="ri-file-text-line" aria-hidden="true" />{t('Export CSV')}</DropdownMenuItem>
-                        <DropdownMenuItem onSelect={() => void download('xlsx')}><i className="ri-file-excel-2-line" aria-hidden="true" />{t('Export Excel')}</DropdownMenuItem>
+                        <DropdownMenuLabel>{t('Export Data')}</DropdownMenuLabel>
+                        <DropdownMenuItem onSelect={() => void download('xlsx')}><i className="ri-file-excel-line text-emerald-700" aria-hidden="true" />{t('Export as Excel')}</DropdownMenuItem>
+                        <DropdownMenuItem onSelect={() => void download('csv')}><i className="ri-file-text-line text-blue-600" aria-hidden="true" />{t('Export as CSV')}</DropdownMenuItem>
                     </DropdownMenuContent>
                 </DropdownMenu>
                 {canManage && <button className="core-button core-primary" type="button" disabled={loading} onClick={onAdd}><i className="ri-add-line" aria-hidden="true" />{t('Add Asset')}</button>}
