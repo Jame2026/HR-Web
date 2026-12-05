@@ -384,12 +384,12 @@ export function AssignmentRecordEditForm({ record, records, assets: scopedAssets
                         {error}
                     </p>
                 )}
-                <div className="flex items-center justify-end gap-2 rounded-lg border border-slate-200/80 bg-white p-4 shadow-xs dark:border-border dark:bg-card sm:px-6">
+                <div className="flex flex-wrap items-center justify-end gap-3 rounded-lg border border-slate-200/80 bg-white p-4 pr-20 shadow-xs dark:border-border dark:bg-card sm:pl-6 sm:pr-24">
                     <button
                         type="button"
                         disabled={saving}
                         onClick={onClose}
-                        className="rounded-lg border border-input bg-muted px-4 py-2 text-sm disabled:opacity-50"
+                        className="inline-flex min-h-12 min-w-32 items-center justify-center rounded-lg border border-input bg-muted px-6 py-3 text-base font-medium disabled:opacity-50"
                     >
                         {$ui("Discard")}
                     </button>
@@ -397,7 +397,7 @@ export function AssignmentRecordEditForm({ record, records, assets: scopedAssets
                         type="submit"
                         disabled={saving || !changed || !!dateError || !employeeId || !assetId}
                         title={!changed ? $ui("No changes to save") : undefined}
-                        className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50"
+                        className="inline-flex min-h-12 min-w-32 items-center justify-center gap-2 rounded-lg bg-primary px-6 py-3 text-base font-medium text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50"
                     >
                         <AssetActionLabel loading={saving}>{$ui("Save")}</AssetActionLabel>
                     </button>

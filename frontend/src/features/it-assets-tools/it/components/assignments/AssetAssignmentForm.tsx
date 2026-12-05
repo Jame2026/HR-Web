@@ -430,7 +430,7 @@ export function AssetAssignmentForm({
                         {error}
                     </p>
                 )}
-                <div className="flex flex-wrap items-center justify-start gap-3 rounded-lg border border-slate-200/80 bg-white p-4 shadow-xs dark:border-border dark:bg-card sm:px-6">
+                <div className="flex flex-wrap items-center justify-end gap-3 rounded-lg border border-slate-200/80 bg-white p-4 pr-20 shadow-xs dark:border-border dark:bg-card sm:pl-6 sm:pr-24">
                     <button
                         type="button"
                         disabled={saving}

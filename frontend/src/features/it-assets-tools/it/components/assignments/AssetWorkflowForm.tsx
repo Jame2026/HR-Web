@@ -457,13 +457,13 @@ export function AssetWorkflowForm({
     );
     const requestActions = (
         <div
-            className="mt-5 flex max-w-[620px] flex-wrap justify-end gap-2 border-t border-border pt-4"
+            className="mt-5 flex flex-wrap items-center justify-end gap-3 border-t border-border pt-4 pr-20 sm:pr-24"
         >
             <button
                 type="button"
                 disabled={saving || uploading}
                 onClick={onClose}
-                className="rounded-lg border border-input px-4 py-2"
+                className="inline-flex min-h-12 min-w-32 items-center justify-center rounded-lg border border-input px-6 py-3 text-base font-medium"
             >
                 {$ui('Cancel')}
             </button>
@@ -479,7 +479,7 @@ export function AssetWorkflowForm({
                     !!options.error ||
                     (kind === 'purchase' && !categories.length)
                 }
-                className="rounded-lg bg-primary px-4 py-2 text-white disabled:opacity-50"
+                className="inline-flex min-h-12 min-w-32 items-center justify-center gap-2 rounded-lg bg-primary px-6 py-3 text-base font-medium text-white disabled:opacity-50"
             >
                 <AssetActionLabel loading={saving}>{$ui('Submit Request')}</AssetActionLabel>
             </button>

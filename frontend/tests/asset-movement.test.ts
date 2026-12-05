@@ -72,3 +72,19 @@ test('missing assignment records preserve standalone returns', () => {
     assert.equal(row.cycles.length, 0);
     assert.equal(row.unmatchedReturns[0].id, 'r1');
 });
+
+test('return verification notes remain separate from remarks and follow return record corrections', () => {
+    const notedReturn = { ...returned, metadata: { ...returned.metadata,
+        remark: 'Offboarding', return_verification_notes: 'Charger returned.\nMinor scratch.' } };
+    const rows = (extra: AssetHistoryEvent[] = []) => buildAssetMovements([asset], [registered, assigned, notedReturn, next, ...extra], [])[0];
+    const original = rows().cycles[0];
+    assert.equal(original.returned?.verificationNotes, 'Charger returned.\nMinor scratch.');
+    assert.equal(original.returned?.remark, 'Offboarding');
+    assert.equal(original.assignment.verificationNotes, undefined);
+    const edit = event('note-edit', 'Record Updated', '2026-01-12', {
+        record_id: 'r1', previous_revision: 'r1', return_verification_notes: '',
+    });
+    assert.equal(rows([edit]).cycles[0].returned?.verificationNotes, '');
+    assert.equal(rows([edit]).cycles[0].returned?.remark, 'Offboarding');
+    assert.equal(buildAssetMovements([asset], [registered, assigned, returned, next], [])[0].cycles[0].returned?.verificationNotes, '');
+});

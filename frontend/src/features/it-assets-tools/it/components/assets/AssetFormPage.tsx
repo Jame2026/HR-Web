@@ -222,19 +222,19 @@ export const AssetFormPage = memo(function AssetFormPage({
                                 onRemove={handleRemoveDocument}
                             />
                         </div>
-                        <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border pt-4 lg:pr-20">
+                        <div className="flex flex-wrap items-center justify-end gap-3 border-t border-border pt-4 pr-20 sm:pr-24">
                             <button
                                 type="button"
                                 onClick={onClose}
                                 disabled={saving || uploadingPhoto || uploadingDocument}
-                                className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-input bg-white px-4 text-sm font-medium text-foreground hover:bg-accent disabled:opacity-50"
+                                className="inline-flex min-h-12 min-w-32 items-center justify-center gap-2 rounded-lg border border-input bg-white px-6 py-3 text-base font-medium text-foreground hover:bg-accent disabled:opacity-50"
                             >
                                 {$ui("Cancel")}
                             </button>
                             <button
                                 type="submit"
                                 disabled={submitDisabled}
-                                className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
+                                className="inline-flex min-h-12 min-w-32 items-center justify-center gap-2 rounded-lg bg-primary px-6 py-3 text-base font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
                             >
                                 {saving && <i className="ri-loader-4-line animate-spin" aria-hidden="true" />}
                                 <span>{$ui("Save")}</span>

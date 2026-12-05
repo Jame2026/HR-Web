@@ -249,11 +249,11 @@ export function AssetChangeStatusForm({ assets, branches, onClose, onSaved }: Pr
                     </div>
                 </fieldset>
                 {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-                <div className="flex items-center justify-end gap-2 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs dark:border-border dark:bg-card sm:px-6">
-                    <button type="button" disabled={saving || uploading} onClick={onClose} className="rounded border border-input bg-muted px-4 py-2 text-sm disabled:opacity-50">
+                <div className="flex flex-wrap items-center justify-end gap-3 rounded-2xl border border-slate-200/80 bg-white p-4 pr-20 shadow-xs dark:border-border dark:bg-card sm:pl-6 sm:pr-24">
+                    <button type="button" disabled={saving || uploading} onClick={onClose} className="inline-flex min-h-12 min-w-32 items-center justify-center rounded-lg border border-input bg-muted px-6 py-3 text-base font-medium disabled:opacity-50">
                         {$ui('Cancel')}
                     </button>
-                    <button type="submit" disabled={saving || !ready} className="inline-flex items-center gap-2 rounded bg-primary px-4 py-2 text-sm text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50">
+                    <button type="submit" disabled={saving || !ready} className="inline-flex min-h-12 min-w-32 items-center justify-center gap-2 rounded-lg bg-primary px-6 py-3 text-base font-medium text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50">
                         <AssetActionLabel loading={saving}>{$ui('Save')}</AssetActionLabel>
                     </button>
                 </div>
