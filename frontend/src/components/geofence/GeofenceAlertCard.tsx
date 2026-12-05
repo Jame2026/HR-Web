@@ -1,4 +1,5 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
+import { Button } from "@/shared/components/ui/button";
 import { memo } from "react";
 import type { GeofenceAlertState } from "./types";
 
@@ -31,42 +32,44 @@ export const GeofenceAlertCard = memo(function GeofenceAlertCard({ alertState, o
   };
 
   return (
-    <div className={`fixed right-3 left-3 sm:left-auto z-[70] sm:w-full sm:max-w-sm animate-in fade-in duration-200 pointer-events-auto ${isCheckin ? "top-3 sm:top-4 slide-in-from-top-3" : "bottom-24 lg:bottom-5 slide-in-from-bottom-3"}`}>
-      <div className="bg-card border border-border rounded-xl shadow-lg p-3 flex items-start gap-2 text-foreground backdrop-blur-md">
-        <i className={`${getIcon()} text-base shrink-0 mt-0.5`} />
+    <div className={`fixed right-3 left-3 sm:left-auto z-[70] sm:w-full sm:max-w-xl animate-in fade-in duration-200 pointer-events-auto ${isCheckin ? "top-3 sm:top-4 slide-in-from-top-3" : "bottom-24 lg:bottom-5 slide-in-from-bottom-3"}`}>
+      <div className={`flex items-center gap-2.5 rounded-[26px] border-2 p-3 text-foreground shadow-xl backdrop-blur-md sm:gap-3 sm:p-4 ${isCheckin ? "border-primary/40 bg-primary/10 shadow-primary/15" : "border-border bg-card"}`}>
+        <div className={`flex size-10 shrink-0 items-center justify-center rounded-full ring-1 sm:size-12 ${isCheckin ? "bg-primary/15 text-primary ring-primary/25" : "bg-muted ring-border"}`}>
+          <i className={`${getIcon()} text-xl sm:text-2xl`} />
+        </div>
 
-        <div className="flex-1 min-w-0 pr-1">
-          <p className="text-xs font-bold text-foreground leading-tight">
+        <div className="flex-1 min-w-0">
+          <p className="text-sm font-bold text-foreground leading-tight sm:text-base">
             {alertState.title}
           </p>
-          <p className="text-[11.5px] text-muted-foreground leading-relaxed mt-0.5">
+          <p className="text-xs text-muted-foreground leading-snug mt-1 sm:text-sm">
             {alertState.message}
           </p>
         </div>
 
         {(isCheckin || alertState.mode === "checkout") && (
-          <button
+          <Button
             type="button"
             onClick={() => onAction(link)}
-            className={`px-2.5 py-1.5 text-primary-foreground text-[11px] font-bold rounded-lg shadow-xs transition-all cursor-pointer shrink-0 active:scale-95 flex items-center gap-1 ${
+            className={`h-10 shrink-0 rounded-full px-4 text-xs font-semibold shadow-md active:scale-95 sm:h-11 sm:px-5 sm:text-sm ${
               alertState.mode === "checkout"
                 ? "bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 ring-2 ring-amber-400/40 animate-pulse shadow-amber-500/25"
-                : "bg-primary hover:bg-[#2096C7]"
+                : "shadow-primary/20"
             }`}
           >
             {alertState.mode === "checkout" && <i className="ri-alarm-warning-fill text-xs" />}
             <span>{isCheckin ? $ui("Check In") : $ui("Check Out")}</span>
-          </button>
+          </Button>
         )}
 
         <button
           type="button"
           onClick={onDismiss}
-          className="text-muted-foreground hover:text-foreground dark:hover:text-slate-200 shrink-0 p-1 cursor-pointer -mr-1"
+          className="flex size-8 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-primary/10 hover:text-primary shrink-0 cursor-pointer"
           title={$ui("Close")}
           aria-label={$ui("Dismiss notification")}
         >
-          <i className="ri-close-line text-base" />
+          <i className="ri-close-line text-xl" />
         </button>
       </div>
     </div>
