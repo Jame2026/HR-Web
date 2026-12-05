@@ -17,6 +17,7 @@ export interface AssetRecordInfo {
     date?: string;
     remark?: string;
     return_verification_notes?: string;
+    assignment_verification_notes?: string;
     expected_assignment_id?: string;
     assign_for?: 'Full Day' | 'Half Day' | 'Hourly';
     to_date_never?: boolean;
@@ -223,6 +224,7 @@ export class ItAssetService {
                           to_date: text('to_date'),
                           to_date_never: metadata?.to_date_never === true,
                           remark: text('remark'),
+                          assignment_verification_notes: text('assignment_verification_notes'),
                       }
                     : null,
             };
@@ -437,6 +439,7 @@ export class ItAssetService {
                         : {}),
                     ...(action === 'Assigned'
                         ? {
+                              assignment_verification_notes: record.assignment_verification_notes ?? null,
                               assignment_id: randomUUID(),
                               assigned_at: record.date ? `${record.date}T00:00:00.000Z` : new Date().toISOString(),
                           }
@@ -852,6 +855,7 @@ export class ItAssetService {
                 date: values.date,
                 remark: values.remark,
                 assign_for: values.assign_for,
+                assignment_verification_notes: values.assignment_verification_notes,
                 to_date_never: values.to_date_never,
                 to_date: values.to_date ?? null,
             },

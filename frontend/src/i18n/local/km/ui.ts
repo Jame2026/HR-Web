@@ -1,4 +1,7 @@
 export default {
+  "ui.Assign Condition": "ស្ថានភាពពេលប្រគល់",
+  "ui.Return Condition": "ស្ថានភាពពេលប្រគល់ត្រឡប់",
+  "ui.e.g. Good condition. Charger and bag included. Verified at handover.": "ឧ. ស្ថានភាពល្អ។ មានឆ្នាំងសាក និងកាបូប។ បានផ្ទៀងផ្ទាត់ពេលប្រគល់។",
   "ui.Asset Return Details": "ព័ត៌មានលម្អិតការប្រគល់ទ្រព្យសម្បត្តិត្រឡប់",
   "ui.Asset Assignment Details": "ព័ត៌មានលម្អិតការប្រគល់ទ្រព្យសម្បត្តិ",
   "ui.Condition & Accessories Verification Notes": "កំណត់សម្គាល់ផ្ទៀងផ្ទាត់ស្ថានភាព និងគ្រឿងបន្ថែម",

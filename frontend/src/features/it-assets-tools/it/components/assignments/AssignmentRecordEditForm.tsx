@@ -111,7 +111,7 @@ export function AssignmentRecordEditForm({ record, records, assets: scopedAssets
         assetId !== record.assetId ||
         date !== record.date ||
         remark.trim() !== record.remark.trim() ||
-        (returning && verificationNotes.trim() !== (record.verificationNotes || '').trim()) ||
+        verificationNotes.trim() !== (record.verificationNotes || '').trim() ||
         (!returning &&
             (assignFor !== ((record.assignFor as AssignFor) || "Full Day") ||
                 never !== (record.toDateNever !== false) ||
@@ -144,7 +144,7 @@ export function AssignmentRecordEditForm({ record, records, assets: scopedAssets
             const saved = await onSave(record, {
                 date,
                 remark: remark.trim(),
-                ...(returning ? { return_verification_notes: verificationNotes.trim() } : {}),
+                ...(returning ? { return_verification_notes: verificationNotes.trim() } : { assignment_verification_notes: verificationNotes.trim() }),
                 employee_id: employeeId,
                 asset_id: assetId,
                 ...(returning ? {} : { assign_for: assignFor, to_date_never: never, to_date: never ? null : toDate }),
@@ -287,12 +287,12 @@ export function AssignmentRecordEditForm({ record, records, assets: scopedAssets
                                     <p className="text-right text-[11px] text-muted-foreground">{remark.length} / 2000</p>
                                 </div>
                             </AssignmentFieldRow>
-                            {returning && <AssignmentFieldRow label="Condition & Accessories Verification Notes" htmlFor="record-edit-verification-notes" alignTop>
+                            <AssignmentFieldRow label={returning ? 'Return Condition' : 'Assign Condition'} htmlFor="record-edit-verification-notes" alignTop>
                                 <textarea id="record-edit-verification-notes" rows={3} maxLength={2000}
                                     value={verificationNotes} onChange={event => setVerificationNotes(event.target.value)}
-                                    placeholder={$ui('e.g. Good condition. Charger and bag returned. Minor scratch on cover.')}
+                                    placeholder={$ui(returning ? 'e.g. Good condition. Charger and bag returned. Minor scratch on cover.' : 'e.g. Good condition. Charger and bag included. Verified at handover.')}
                                     className={`${formTextarea} max-w-md`} />
-                            </AssignmentFieldRow>}
+                            </AssignmentFieldRow>
                         </div>
                     </AssignmentFormSection>
                     <AssignmentFormSection title="ASSET INFO" id="record-edit-assets" headerExtra={changeAssetButton}>

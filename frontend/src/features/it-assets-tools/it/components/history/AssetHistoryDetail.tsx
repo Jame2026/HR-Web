@@ -49,7 +49,7 @@ export function AssetHistoryDetail({ row, asset, onClose }: { row: AssetHistoryR
         ["Effective Date", row.effectiveDate ? formatRecordDate(row.effectiveDate) : null],
         ["Performed By", row.actor],
         ["Recorded At", new Date(row.timestamp).toLocaleString()],
-        ...(row.verificationNotes ? [["Condition & Accessories Verification Notes", row.verificationNotes] as Field] : []),
+        ...(row.verificationNotes ? [[row.action === "Returned" ? "Return Condition" : "Assign Condition", row.verificationNotes] as Field] : []),
     ];
     // Asset sections mirror the Register Asset form; values recorded on the event win over current asset data.
     const assetFields: Field[] = [

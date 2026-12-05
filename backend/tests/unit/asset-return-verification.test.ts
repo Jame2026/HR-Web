@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { Prisma } from '@prisma/client';
 import { prisma } from '../../config/database.js';
-import { batchReturnSchema } from '../../modules/it-management/validators/asset-assignment.validator.js';
+import { batchAssignmentSchema, batchReturnSchema } from '../../modules/it-management/validators/asset-assignment.validator.js';
 import { ItAssetService } from '../../modules/it-management/assets/services/it-asset.service.js';
 import { resolveAssetRecord } from '../../modules/it-management/assets/services/asset-record-state.js';
 
@@ -61,5 +61,57 @@ test('batch returns store each asset verification separately in its return audit
         assert.equal((await resolveAssetRecord(correctionTx, source)).metadata.return_verification_notes, 'Charger and bag returned.');
         correctionTx.audit_logs.findMany = (async () => [{ id: 'edit', action: 'Record Updated', metadata: { previous_revision: source.id, return_verification_notes: '' } }]) as any;
         assert.equal((await resolveAssetRecord(correctionTx, source)).metadata.return_verification_notes, '');
+    } finally { prisma.$transaction = original; }
+});
+
+
+test('assignment handover notes persist separately from later return notes', async () => {
+    const assignmentInput = {
+        employee_id: employeeId,
+        assignments: [{ asset_id: ids[0], date: '2026-12-01', remark: 'Issued for work',
+            assignment_verification_notes: '  New laptop. Charger included.  ',
+            assign_for: 'Full Day', to_date_never: true, to_date: null }],
+    };
+    const parsed = batchAssignmentSchema.parse(assignmentInput);
+    assert.equal(parsed.assignments[0].assignment_verification_notes, 'New laptop. Charger included.');
+    assert.equal(batchAssignmentSchema.safeParse({ ...assignmentInput, assignments: [
+        { ...assignmentInput.assignments[0], assignment_verification_notes: 'x'.repeat(2001) },
+    ] }).success, false);
+    const asset: any = { id: ids[0], name: 'Laptop', employee_id: null, branch_id: null,
+        status: 'inventory', asset_status_id: null, deleted_at: null };
+    const events: any[] = [];
+    const tx = {
+        it_assets: {
+            findFirst: async () => ({ ...asset }),
+            updateMany: async ({ data }: any) => { Object.assign(asset, data); return { count: 1 }; },
+            findUniqueOrThrow: async () => ({ ...asset }),
+        },
+        employees: { findFirst: async () => ({ id: employeeId, first_name: 'Dara', last_name: 'Chan', status: 'active', branch_id: null }) },
+        system_settings: { findUnique: async () => null, findMany: async () => [] },
+        audit_logs: {
+            findMany: async ({ where }: any) => where.entity_type === 'it_asset_record' ? [] : events,
+            create: async ({ data }: any) => {
+                const row = { ...data, id: `event-${events.length}`, created_at: new Date('2026-12-05T10:00:00Z') };
+                events.push(row); return row;
+            },
+        },
+    } as unknown as Prisma.TransactionClient;
+    const original = prisma.$transaction;
+    (prisma as any).$transaction = async (handler: (client: Prisma.TransactionClient) => Promise<unknown>) => handler(tx);
+    try {
+        const service = new ItAssetService();
+        const scopes = new Map([[asset.id, null]]);
+        await service.assignBatch(employeeId, parsed.assignments, 'Admin', scopes);
+        assert.equal(events[0].metadata.assignment_verification_notes, 'New laptop. Charger included.');
+        assert.equal(events[0].metadata.return_verification_notes, undefined);
+        await service.returnBatch(employeeId, [{ asset_id: asset.id,
+            expected_assignment_id: events[0].metadata.assignment_id,
+            return_verification_notes: 'Minor scratch. Charger returned.' }],
+            { date: '2026-12-05', remark: 'Offboarding' }, 'Admin', scopes);
+        assert.equal(events[0].metadata.assignment_verification_notes, 'New laptop. Charger included.');
+        assert.equal(events[1].metadata.return_verification_notes, 'Minor scratch. Charger returned.');
+        assert.equal(events[1].metadata.assignment_verification_notes, undefined);
+        assert.equal(asset.employee_id, null);
+        assert.equal(asset.status, 'inventory');
     } finally { prisma.$transaction = original; }
 });

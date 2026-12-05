@@ -1,4 +1,7 @@
 export default {
+  "ui.Assign Condition": "Assign Condition",
+  "ui.Return Condition": "Return Condition",
+  "ui.e.g. Good condition. Charger and bag included. Verified at handover.": "e.g. Good condition. Charger and bag included. Verified at handover.",
   "ui.Asset Return Details": "Asset Return Details",
   "ui.Asset Assignment Details": "Asset Assignment Details",
   "ui.Condition & Accessories Verification Notes": "Condition & Accessories Verification Notes",

@@ -1,9 +1,9 @@
 import { useUiText } from '@/hooks/useUiText';
 import { ASSET_STATUS_CONFIG } from '../../constants';
 import type { AssetHistoryEvent, ITAsset } from '../../types';
-import { useId, useLayoutEffect, useRef, useState } from 'react';
+import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 
-function ExpandableDetail({ label, value }: { label: string; value?: string | null }) {
+export function ExpandableDetail({ label, value, labelClassName = 'font-normal text-muted-foreground', inline = false }: { label: string; value?: string | null; labelClassName?: string; inline?: boolean }) {
     const $ui = useUiText();
     const text = value || '—';
     const textId = useId();
@@ -24,8 +24,8 @@ function ExpandableDetail({ label, value }: { label: string; value?: string | nu
         return () => { active = false; observer.disconnect(); };
     }, [text]);
 
-    return <div className="flex w-full min-w-0 flex-col">
-        <dt className="mb-1 font-normal text-muted-foreground">{$ui(label)}</dt>
+    return <div className={inline ? 'grid w-full min-w-0 grid-cols-[8.5rem_minmax(0,1fr)] items-start gap-3' : 'flex w-full min-w-0 flex-col'}>
+        <dt className={`${inline ? '' : 'mb-1'} ${labelClassName}`}>{$ui(label)}{inline ? ':' : ''}</dt>
         <dd className="relative flex min-w-0 items-start gap-3 font-normal text-foreground">
             <span ref={probe} aria-hidden="true" className="pointer-events-none invisible absolute inset-x-0 top-0 overflow-hidden whitespace-nowrap">{text}</span>
             <span id={textId} className={`min-w-0 flex-1 ${expanded ? 'whitespace-pre-wrap break-words' : 'truncate'}`}>{text}</span>
@@ -39,11 +39,12 @@ function ExpandableDetail({ label, value }: { label: string; value?: string | nu
 }
 
 /** Movement fields use saved values; Specs reflects the asset's latest editable specifications. */
-export function MovementAssetInfo({ asset, snapshot, branchName, fallbackStatus, showStatus = true, extraFields = [] }: {
+export function MovementAssetInfo({ asset, snapshot, branchName, fallbackStatus, showStatus = true, extraFields = [], detailsAside }: {
     asset: ITAsset; snapshot?: AssetHistoryEvent['metadata']; branchName?: string; fallbackStatus: string;
     showStatus?: boolean;
     /** Extra label/value pairs appended to the grid (e.g. the Transfer value on a Change Status card). */
     extraFields?: Array<[string, string]>;
+    detailsAside?: ReactNode;
 }) {
     const $ui = useUiText();
     const saved = (key: keyof NonNullable<AssetHistoryEvent['metadata']>, fallback?: string | null) =>
@@ -71,8 +72,11 @@ export function MovementAssetInfo({ asset, snapshot, branchName, fallbackStatus,
             <dd className={`break-words text-sm text-foreground ${label === 'Status' ? 'font-medium' : ''}`}>{value || '—'}</dd>
         </div>)}
     </dl>
-    <dl className="mt-4 grid grid-cols-1 gap-4 text-sm">
-        {details.map(([label, value]) => <ExpandableDetail key={label} label={label} value={value} />)}
-    </dl>
+    <div className={`mt-4 grid min-w-0 grid-cols-1 gap-x-6 gap-y-4 ${detailsAside ? 'lg:grid-cols-5' : ''}`}>
+        <dl className={`grid min-w-0 grid-cols-1 content-start gap-4 text-sm ${detailsAside ? 'lg:col-span-2' : ''}`}>
+            {details.map(([label, value]) => <ExpandableDetail key={label} label={label} value={value} />)}
+        </dl>
+        {detailsAside && <div className="min-w-0 lg:col-span-3">{detailsAside}</div>}
+    </div>
     </>;
 }

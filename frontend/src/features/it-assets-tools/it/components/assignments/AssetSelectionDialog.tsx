@@ -171,6 +171,7 @@ export function AssetSelectionDialog({
                                 <th className="p-3">
                                     <input
                                         type="checkbox"
+                                        className="cursor-pointer disabled:cursor-not-allowed"
                                         aria-label={$ui('Select all visible assets')}
                                         disabled={loading || !!error || !visible.length}
                                         checked={all}
@@ -206,6 +207,7 @@ export function AssetSelectionDialog({
                                     <td className="p-3">
                                         <input
                                             type="checkbox"
+                                            className="cursor-pointer disabled:cursor-not-allowed"
                                             aria-label={`${$ui('Select asset')}: ${asset.name} · ${asset.asset_tag || asset.id}`}
                                             checked={selection.includes(asset.id)}
                                             onChange={() => toggle(asset.id)}

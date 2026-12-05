@@ -263,7 +263,9 @@ export function AssetAssignmentsTabContent({
                 location: info.location,
                 condition: info.condition,
                 remark: record.remark,
-                ...(record.kind === 'Returned' ? { return_verification_notes: record.verificationNotes || '' } : {}),
+                ...(record.kind === 'Returned'
+                    ? { return_verification_notes: record.verificationNotes || '' }
+                    : { assignment_verification_notes: record.verificationNotes || '' }),
                 assignment_status: record.status,
                 };
             }),
@@ -302,7 +304,7 @@ export function AssetAssignmentsTabContent({
         );
     if (detail) return (
         <div key={detail.id} className="asset-page-enter">
-            <AssignmentRecordDetail record={detail} onBack={closeDetail} />
+            <AssignmentRecordDetail record={detail} employee={listEmployees.find(employee => employee.id === detail.employeeId)} onBack={closeDetail} />
         </div>
     );
     const control =

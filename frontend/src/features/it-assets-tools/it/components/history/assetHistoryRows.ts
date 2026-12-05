@@ -103,7 +103,7 @@ export function buildAssetHistoryRows(
             remark:
                 event.action === "Record Deleted" ? event.description || "" : field("remark", event.description || ""),
             actor: event.actor_name || "",
-            verificationNotes: field('return_verification_notes'),
+            verificationNotes: field('return_verification_notes') || field('assignment_verification_notes'),
             // Saved name, unless the employee now has an explicit display name (as the Leave form shows).
             employee:
                 employeeMap.get(field("employee_id"))?.display_name?.replace(/\s+/g, " ").trim() ||

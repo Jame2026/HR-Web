@@ -152,6 +152,7 @@ export function AssetAssignmentForm({
                           asset_id: asset.id,
                           date,
                           remark: remark.trim(),
+                          assignment_verification_notes: verificationNotes.trim(),
                           assign_for: assignFor,
                           to_date_never: never,
                           to_date: never ? null : toDate,
@@ -297,17 +298,17 @@ export function AssetAssignmentForm({
                                     className={`${formTextarea} max-w-md`}
                                 />
                             </AssignmentFieldRow>
-                            {returning && <AssignmentFieldRow label="Condition & Accessories Verification Notes" htmlFor="return-verification-notes" alignTop>
+                            <AssignmentFieldRow label={returning ? 'Return Condition' : 'Assign Condition'} htmlFor={returning ? 'return-verification-notes' : 'assignment-verification-notes'} alignTop>
                                 <textarea
-                                    id="return-verification-notes"
+                                    id={returning ? 'return-verification-notes' : 'assignment-verification-notes'}
                                     rows={3}
                                     maxLength={2000}
                                     value={verificationNotes}
                                     onChange={event => setVerificationNotes(event.target.value)}
-                                    placeholder={$ui('e.g. Good condition. Charger and bag returned. Minor scratch on cover.')}
+                                    placeholder={$ui(returning ? 'e.g. Good condition. Charger and bag returned. Minor scratch on cover.' : 'e.g. Good condition. Charger and bag included. Verified at handover.')}
                                     className={`${formTextarea} max-w-md`}
                                 />
-                            </AssignmentFieldRow>}
+                            </AssignmentFieldRow>
                         </div>
                     </AssignmentFormSection>
                     <AssignmentFormSection title="ASSET INFO" id="assignment-assets" headerExtra={buttons}>

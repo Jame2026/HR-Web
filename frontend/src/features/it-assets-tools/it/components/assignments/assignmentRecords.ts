@@ -119,7 +119,7 @@ export function buildAssignmentRecords(
                 (source.action === "Assigned" ? metadata.assigned_at?.slice(0, 10) : "") ||
                 source.created_at.slice(0, 10),
             remark: metadata.remark || "",
-            verificationNotes: source.action === 'Returned' ? metadata.return_verification_notes || '' : undefined,
+            verificationNotes: (source.action === 'Returned' ? metadata.return_verification_notes : metadata.assignment_verification_notes) || '',
             condition: metadata.condition || "",
             status:
                 source.action === "Returned"

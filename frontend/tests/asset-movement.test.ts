@@ -80,11 +80,24 @@ test('return verification notes remain separate from remarks and follow return r
     const original = rows().cycles[0];
     assert.equal(original.returned?.verificationNotes, 'Charger returned.\nMinor scratch.');
     assert.equal(original.returned?.remark, 'Offboarding');
-    assert.equal(original.assignment.verificationNotes, undefined);
+    assert.equal(original.assignment.verificationNotes, '');
     const edit = event('note-edit', 'Record Updated', '2026-01-12', {
         record_id: 'r1', previous_revision: 'r1', return_verification_notes: '',
     });
     assert.equal(rows([edit]).cycles[0].returned?.verificationNotes, '');
     assert.equal(rows([edit]).cycles[0].returned?.remark, 'Offboarding');
     assert.equal(buildAssetMovements([asset], [registered, assigned, returned, next], [])[0].cycles[0].returned?.verificationNotes, '');
+});
+
+test('assignment and return verification remain distinct through edits', () => {
+    const handover = { ...assigned, metadata: { ...assigned.metadata, assignment_verification_notes: 'Charger and bag included.' } };
+    const checkedReturn = { ...returned, metadata: { ...returned.metadata, return_verification_notes: 'Bag missing.' } };
+    const records = (extra: AssetHistoryEvent[] = []) => buildAssetMovements([asset], [handover, checkedReturn, next, ...extra], [])[0].cycles[0];
+    assert.equal(records().assignment.verificationNotes, 'Charger and bag included.');
+    assert.equal(records().returned?.verificationNotes, 'Bag missing.');
+    const edit = event('edit-assignment-notes', 'Record Updated', '2026-01-12', {
+        record_id: 'a1', previous_revision: 'a1', assignment_verification_notes: '',
+    });
+    assert.equal(records([edit]).assignment.verificationNotes, '');
+    assert.equal(records([edit]).returned?.verificationNotes, 'Bag missing.');
 });

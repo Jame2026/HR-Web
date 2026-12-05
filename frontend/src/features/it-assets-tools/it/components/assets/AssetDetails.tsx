@@ -31,6 +31,7 @@ export type AssetDetailsRecord = Pick<ITAsset, 'id' | 'name' | 'status'> &
             to_date?: string | null;
             to_date_never?: boolean;
             remark?: string | null;
+            assignment_verification_notes?: string | null;
         } | null;
     };
 
@@ -170,13 +171,14 @@ export function AssetDetails({ asset, onClose, personal = false, employee, onAtt
         ['Assigned For', assignment?.assign_for ? $ui(assignment.assign_for) : null],
         ['Return Due', assignment?.to_date_never ? $ui('No end date') : formatAssetDate(assignment?.to_date)],
         ['Assignment Remark', assignment?.remark],
+        ['Assign Condition', assignment?.assignment_verification_notes],
     ];
     const returnFields = [
         ['Assigned On', formatAssetDate(asset.return_record?.assigned_at)],
         ['Return Date', formatAssetDate(asset.return_record?.returned_at)],
         ['Returned By', asset.return_record?.returned_by],
         ['Remark', asset.return_record?.remark],
-        ['Condition & Accessories Verification Notes', asset.return_record?.return_verification_notes],
+        ['Return Condition', asset.return_record?.return_verification_notes],
     ];
     const summary = (
         <aside aria-label={$ui('Asset Summary')} className="w-full max-w-xs flex-none rounded-lg border border-border bg-card p-6 lg:w-64 xl:w-80">

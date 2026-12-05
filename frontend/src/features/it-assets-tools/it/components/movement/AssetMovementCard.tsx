@@ -4,7 +4,7 @@ import { recordedAssetStatusConfig } from '../../assetStatuses';
 import type { AssetStatusDefinition } from '../../types';
 import { formatRecordDate, personName } from '../assignments/assignmentRecords';
 import type { AssetMovement } from './assetMovement';
-import { MovementAssetInfo } from './MovementAssetInfo';
+import { ExpandableDetail, MovementAssetInfo } from './MovementAssetInfo';
 import { AssetAttachmentLink } from '../shared/AssetAttachmentLink';
 
 export type MovementAction = 'assign' | 'return' | 'plan' | 'cancel';
@@ -84,29 +84,31 @@ export function AssetMovementCard({ movement, branchName, canManage, onCancelPla
                             snapshot={current ? currentValues(assignment.assetSnapshot)
                                 : { ...valuesAt(eventTimes.get(assignment.sourceId ?? assignment.id)), ...assignment.assetSnapshot }} />
                     </div>
-                    {(assignment.remark || returned?.remark) && <section aria-label={$ui('Remarks')} className="mt-4">
+                    {(assignment.remark || returned?.remark || assignment.verificationNotes || returned?.verificationNotes) && <section aria-label={$ui('Remarks')} className="mt-4 min-w-0">
                         <h4 className="mb-3 text-base font-semibold text-foreground">{$ui('Remarks')}</h4>
-                        <dl className="grid grid-cols-[minmax(0,10rem)_minmax(0,1fr)] gap-x-3 gap-y-2 text-sm sm:grid-cols-[max-content_minmax(0,1fr)]">
+                        <div className="grid min-w-0 grid-cols-1 items-start gap-x-6 gap-y-2 lg:grid-cols-2">
+                        <dl className="grid grid-cols-[8.5rem_minmax(0,1fr)] gap-x-3 gap-y-2 text-sm">
                         {assignment.remark && <>
-                            <dt className="break-words font-normal text-muted-foreground">{$ui('At assignment')}:</dt>
+                            <dt className="break-words font-normal text-muted-foreground">{$ui('Assigned')}:</dt>
                             <dd className="min-w-0 whitespace-pre-wrap break-words text-foreground">{assignment.remark}</dd>
                         </>}
                         {returned?.remark && <>
-                            <dt className="break-words font-normal text-muted-foreground">{$ui('At return')}:</dt>
+                            <dt className="break-words font-normal text-muted-foreground">{$ui('Returned')}:</dt>
                             <dd className="min-w-0 whitespace-pre-wrap break-words text-foreground">{returned.remark}</dd>
                         </>}
                         </dl>
-                    </section>}
-                    {returned?.verificationNotes && <section className="mt-4 text-sm">
-                        <h4 className="mb-2 font-medium">{$ui('Condition & Accessories Verification Notes')}</h4>
-                        <p className="whitespace-pre-wrap break-words">{returned.verificationNotes}</p>
+                    {(assignment.verificationNotes || returned?.verificationNotes) && <dl className="min-w-0 space-y-2 text-sm">
+                        {assignment.verificationNotes && <ExpandableDetail label="Assign Condition" value={assignment.verificationNotes} inline />}
+                        {returned?.verificationNotes && <ExpandableDetail label="Return Condition" value={returned.verificationNotes} inline />}
+                    </dl>}
+                        </div>
                     </section>}
                 </li>)}
                 {orderedReturns.map((record) => <li key={record.id} className="rounded-lg border border-border border-l-4 border-l-slate-300 p-4 text-sm">
                     <p className="font-medium">{record.employeeName} <span className="ml-2 font-normal text-muted-foreground">{$ui('Returned')}: {formatRecordDate(record.date)}</span></p>
                     <p className="mt-2 text-xs text-muted-foreground">{$ui('Assignment date not recorded')}</p>
                     {record.remark && <p className="mt-2 whitespace-pre-wrap break-words text-xs">{$ui('Remarks')}: {record.remark}</p>}
-                    {record.verificationNotes && <p className="mt-2 whitespace-pre-wrap break-words text-xs">{$ui('Condition & Accessories Verification Notes')}: {record.verificationNotes}</p>}
+                    {record.verificationNotes && <dl className="mt-2"><ExpandableDetail label="Return Condition" value={record.verificationNotes} inline /></dl>}
                 </li>)}
                 {statusChanges.map((event) => {
                     const meta = event.metadata;

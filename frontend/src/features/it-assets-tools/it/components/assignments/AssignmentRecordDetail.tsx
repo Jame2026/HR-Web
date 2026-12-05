@@ -2,23 +2,29 @@ import { useUiText } from '@/hooks/useUiText';
 import { StatusBadge } from '@/shared/components/ui/StatusBadge';
 import type { AssignmentRecord } from './assignmentRecords';
 import { formatRecordDate } from './assignmentRecords';
+import { AssignmentEmployeeCard } from './assignmentFormLayout';
+import type { Employee } from '../../types';
 
-export function AssignmentRecordDetail({ record, onBack }: { record: AssignmentRecord; onBack: () => void }) {
+export function AssignmentRecordDetail({ record, employee, onBack }: { record: AssignmentRecord; employee?: Employee; onBack: () => void }) {
     const t = useUiText();
     const returning = record.kind === 'Returned';
     const snapshot = record.assetSnapshot;
     const model = snapshot?.branch_model?.trim() || record.assetName;
     const brand = snapshot?.brand?.trim();
-    const initials = record.employeeName.trim().split(/\s+/).slice(0, 2).map(word => word[0]).join('');
-    const employeeFields = [
-        ['Employee Code', record.employeeCode],
-        ['Designation', record.position],
-        ['Department', record.department],
-        ['Business Unit (BU)', record.employeeBusinessUnit],
-        ['Employee Type', record.employmentType],
-        ['Contract Type', record.contractType],
-        ['Joining Date', formatRecordDate(record.joinDate)],
-    ];
+    const employeeInfo: Employee = {
+        ...employee,
+        id: record.employeeId,
+        first_name: employee?.first_name || '',
+        last_name: employee?.last_name || '',
+        display_name: record.employeeName,
+        employee_code: record.employeeCode || employee?.employee_code,
+        department: record.department || employee?.department || '',
+        position: record.position || employee?.position,
+        avatar_url: record.avatarUrl || employee?.avatar_url,
+        employment_type: record.employmentType || employee?.employment_type,
+        join_date: record.joinDate || employee?.join_date,
+        branches: record.employeeBusinessUnit ? { name: record.employeeBusinessUnit } : employee?.branches,
+    };
     const dateFields = [
         [returning ? 'Return Date' : 'Assigned On', formatRecordDate(record.date)],
         ...(returning ? [['Assigned On', formatRecordDate(record.assignedDate)]] : []),
@@ -59,26 +65,7 @@ export function AssignmentRecordDetail({ record, onBack }: { record: AssignmentR
             <div className="min-w-0 divide-y divide-border rounded-lg border border-border bg-card">
                 <section aria-labelledby="asset-employee-info" className="min-w-0 p-4 sm:p-6">
                     <h3 id="asset-employee-info" className="border-b border-border pb-3 text-xs font-medium text-primary">{t('EMPLOYEE INFO')}</h3>
-                    <div className="mt-4 flex flex-col gap-5 rounded-lg border border-border p-4 sm:flex-row">
-                        <div className="flex shrink-0 items-center gap-3 sm:w-40 sm:flex-col sm:items-start">
-                            {record.avatarUrl ? (
-                                <img src={record.avatarUrl} alt="" className="h-32 w-32 shrink-0 rounded-full border border-border object-cover object-top sm:h-40 sm:w-40" />
-                            ) : (
-                                <div className="flex h-32 w-32 shrink-0 items-center justify-center rounded-full border border-border bg-primary/10 text-3xl text-primary sm:h-40 sm:w-40 sm:text-4xl">{initials}</div>
-                            )}
-                        </div>
-                        <div className="min-w-0 flex-1">
-                            <p className="mb-4 text-base font-semibold text-foreground [overflow-wrap:anywhere]">{record.employeeName}</p>
-                            <dl className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                            {employeeFields.map(([label, value]) => (
-                                <div key={label}>
-                                    <dt className="text-xs text-muted-foreground">{t(label || '')}</dt>
-                                    <dd className="mt-1 break-words text-sm">{value || '—'}</dd>
-                                </div>
-                            ))}
-                            </dl>
-                        </div>
-                    </div>
+                    <AssignmentEmployeeCard employee={employeeInfo} />
                 </section>
 
                 <section aria-labelledby="asset-record-info" className="min-w-0 p-4 sm:p-6">
@@ -91,10 +78,10 @@ export function AssignmentRecordDetail({ record, onBack }: { record: AssignmentR
                             <dt className="text-xs font-medium text-muted-foreground">{t('Remark')}</dt>
                             <dd className="mt-2 whitespace-pre-wrap text-[13px] leading-6 text-foreground [overflow-wrap:anywhere]">{record.remark || '—'}</dd>
                         </div>
-                        {returning && <div className="min-w-0">
-                            <dt className="text-xs font-medium leading-5 text-muted-foreground">{t('Condition & Accessories Verification Notes')}</dt>
+                        <div className="min-w-0">
+                            <dt className="text-xs font-medium leading-5 text-muted-foreground">{t(returning ? 'Return Condition' : 'Assign Condition')}</dt>
                             <dd className="mt-2 whitespace-pre-wrap text-[13px] leading-6 text-foreground [overflow-wrap:anywhere]">{record.verificationNotes || '—'}</dd>
-                        </div>}
+                        </div>
                     </dl>
                 </section>
 
