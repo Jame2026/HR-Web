@@ -28,6 +28,7 @@ export async function listEmployeeAssets(
       where: { id: { in: assetIds } },
       select: {
         id: true, branch_id: true, employee_id: true, status: true, deleted_at: true, use_for: true, description: true,
+        site: true, branches: { select: { id: true, name: true } },
         vendor_supplier: true, lifecycle_years: true, warranty_years: true, warranty_from: true,
         warranty_to: true, purchase_date: true, price: true, price_currency: true, attachments: true,
       },
@@ -79,7 +80,8 @@ export async function listEmployeeAssets(
       const management = !!asset && canViewManagement(asset.branch_id);
       return {
         ...record, management,
-        branches: branch_id ? branchesById.get(branch_id) ?? null : null,
+        branches: asset ? asset.branches : branch_id ? branchesById.get(branch_id) ?? null : null,
+        site: asset ? asset.site : record.site,
         ...(management && asset ? {
           ...managementDetails(asset),
           use_for: asset.use_for,
