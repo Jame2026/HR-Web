@@ -14,7 +14,7 @@ export interface CheckInAlertProps {
   open: boolean;
   variant: CheckInAlertVariant;
   title: string;
-  location: string;
+  location?: string;
   lateMinutes?: number;
   onTap?: () => void;
   onClose: () => void;
@@ -197,6 +197,12 @@ const ALERT_CSS = `
   line-height: 1.25;
   white-space: nowrap;
   text-overflow: ellipsis;
+}
+.cia-card[data-variant="error"] .cia-title {
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
 }
 .cia-detail {
   display: flex;
@@ -443,15 +449,19 @@ export default function CheckInAlert({
         </span>
         <span className="cia-body">
           <span className="cia-title">{title}</span>
-          <span className="cia-detail">
-            <span className="cia-location">
-              <PinIcon />
-              <span className="cia-location-text">{location}</span>
+          {location || (typeof lateMinutes === "number" && lateMinutes > 0) ? (
+            <span className="cia-detail">
+              {location ? (
+                <span className="cia-location">
+                  <PinIcon />
+                  <span className="cia-location-text">{location}</span>
+                </span>
+              ) : null}
+              {typeof lateMinutes === "number" && lateMinutes > 0 ? (
+                <span className="cia-chip">Late {formatLate(lateMinutes)}</span>
+              ) : null}
             </span>
-            {typeof lateMinutes === "number" && lateMinutes > 0 ? (
-              <span className="cia-chip">Late {formatLate(lateMinutes)}</span>
-            ) : null}
-          </span>
+          ) : null}
         </span>
         <span className="cia-arrow" aria-hidden="true">
           ›
