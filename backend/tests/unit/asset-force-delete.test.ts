@@ -13,8 +13,11 @@ function setup() {
     let writes = 0;
     let concurrencyConflict = false;
     let currentSource = source;
+    const store = assignmentStore(() => [currentSource]);
+    store.rows.push({ id: 'cycle', asset_id: 'asset', employee_id: 'employee', assignment_event_id: source.id,
+        assignment_deleted: false, returned_at: null, assigned_at: new Date('2026-12-01T00:00:00Z'), return_event_id: null });
     const tx = {
-        it_asset_assignments: assignmentStore(),
+        it_asset_assignments: store,
         it_assets: {
             findFirst: async () => asset,
             updateMany: async ({ where, data }: any) => {
@@ -39,7 +42,7 @@ function setup() {
     } as unknown as Prisma.TransactionClient;
     return { tx, source, asset, changes, writes: () => writes,
         conflict: () => { concurrencyConflict = true; },
-        newer: () => { currentSource = { ...source, id: 'newer-assignment' }; } };
+        newer: () => { currentSource = { ...source, id: 'newer-assignment' }; store.rows[0].assignment_event_id = currentSource.id; } };
 }
 
 test('force deleting a current assignment restores stock and preserves a reverted audit record', async () => {

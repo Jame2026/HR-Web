@@ -260,7 +260,7 @@ export interface StationeryRequestFormState {
 }
 
 export interface AssetHistoryEvent {
-    assignment_record?: { assign_note?: string | null; return_note?: string | null };
+    assignment_record?: { assignment_id?: string; assigned_at?: string | null; effective_date?: string | null; assign_note?: string | null; return_note?: string | null };
     id: string;
     entity_id: string;
     action: string;

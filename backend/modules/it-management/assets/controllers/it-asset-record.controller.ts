@@ -9,7 +9,7 @@ import { itAssetService } from '../services/it-asset.service.js';
 import { assignmentFields, verificationNotesSchema } from '../../validators/asset-assignment.validator.js';
 import { canAccessRecord } from '../../../../services/module-access-policy.js';
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../../../../utils/http-error.js';
-import { effectiveRecordDate, resolveAssetRecord } from '../services/asset-record-state.js';
+import { resolveAssetRecord } from '../services/asset-record-state.js';
 
 /** Corrections and soft deletion are appended; original lifecycle evidence remains intact. */
 export async function changeAssetRecord(req: Request, res: Response, next: NextFunction) {
@@ -154,21 +154,10 @@ export async function changeAssetRecord(req: Request, res: Response, next: NextF
                     return { replaced: true };
                 }
                 if (removing && source.action === 'Assigned') {
-                    const lifecycle = await tx.audit_logs.findMany({
-                        where: {
-                            module: 'it',
-                            entity_type: 'it_asset',
-                            entity_id: source.entity_id,
-                            action: 'Returned',
-                        },
+                    const completed = await tx.it_asset_assignments.findFirst({
+                        where: { assignment_event_id: source.id, returned_at: { not: null } },
+                        select: { id: true },
                     });
-                    const completed =
-                        typeof meta?.assignment_id === 'string' &&
-                        lifecycle.some(
-                            (event) =>
-                                (event.metadata as Record<string, unknown> | null)?.assignment_id ===
-                                meta.assignment_id,
-                        );
                     if (!completed)
                         throw new ConflictError('Return the asset before deleting an active assignment record');
                 }
@@ -183,27 +172,13 @@ export async function changeAssetRecord(req: Request, res: Response, next: NextF
                     ) {
                         throw new ValidationError('Assignment date cannot be after the end date');
                     }
-                    const events = await tx.audit_logs.findMany({
-                        where: {
-                            module: 'it',
-                            entity_type: 'it_asset',
-                            entity_id: source.entity_id,
-                            action: source.action === 'Assigned' ? 'Returned' : 'Assigned',
-                        },
+                    const cycle = await tx.it_asset_assignments.findFirst({
+                        where: source.action === 'Assigned' ? { assignment_event_id: source.id } : { return_event_id: source.id },
+                        select: { assigned_at: true, returned_at: true },
                     });
-                    const counterpart =
-                        typeof meta?.assignment_id === 'string'
-                            ? events.find(
-                                  (event) =>
-                                      (event.metadata as Record<string, unknown> | null)?.assignment_id ===
-                                      meta.assignment_id,
-                              )
-                            : undefined;
-                    const counterpartDate = counterpart
-                        ? effectiveRecordDate(counterpart, (await resolveAssetRecord(tx, counterpart)).metadata)
-                        : source.action === 'Returned' && typeof meta?.assigned_at === 'string'
-                          ? meta.assigned_at.slice(0, 10)
-                          : null;
+                    const counterpartDate = (source.action === 'Assigned' ? cycle?.returned_at : cycle?.assigned_at)?.toISOString().slice(0, 10)
+                        ?? (source.action === 'Returned' && typeof current.metadata.assigned_at === 'string'
+                            ? current.metadata.assigned_at.slice(0, 10) : null);
                     if (counterpartDate) {
                         if (source.action === 'Returned' && input.data.date < counterpartDate)
                             throw new ValidationError('Return date cannot be before the assignment date');

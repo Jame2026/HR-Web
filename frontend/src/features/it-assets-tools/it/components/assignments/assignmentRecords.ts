@@ -67,6 +67,14 @@ export function buildAssignmentRecords(
             deleted = change.action === "Record Deleted";
             metadata = { ...metadata, ...normalizeAssetNoteFields(change.metadata) };
         }
+        if (source.assignment_record) {
+            const cycle = source.assignment_record;
+            if (cycle.assignment_id) metadata.assignment_id = cycle.assignment_id;
+            if (cycle.assigned_at !== undefined) metadata.assigned_at = cycle.assigned_at;
+            if (cycle.effective_date) metadata.effective_date = cycle.effective_date;
+            const noteKey = source.action === 'Returned' ? 'return_note' : 'assign_note';
+            metadata[noteKey] = cycle[noteKey];
+        }
         const employee = employees.find((item) => item.id === metadata.employee_id);
         const asset = assets.find((item) => item.id === source.entity_id);
         const returned =
@@ -76,7 +84,7 @@ export function buildAssignmentRecords(
                 (event) =>
                     event.action === "Returned" &&
                     !revertedIds.has(event.id) &&
-                    event.metadata?.assignment_id === metadata.assignment_id,
+                    (event.assignment_record?.assignment_id || event.metadata?.assignment_id) === metadata.assignment_id,
             );
         const currentAsset =
             source.action === "Assigned" && !returned && asset?.employee_id === metadata.employee_id
@@ -120,9 +128,7 @@ export function buildAssignmentRecords(
                 (source.action === "Assigned" ? metadata.assigned_at?.slice(0, 10) : "") ||
                 source.created_at.slice(0, 10),
             remark: metadata.remark || "",
-            verificationNotes: (source.assignment_record
-                ? source.action === 'Returned' ? source.assignment_record.return_note : source.assignment_record.assign_note
-                : source.action === 'Returned' ? metadata.return_note : metadata.assign_note) || '',
+            verificationNotes: (source.action === 'Returned' ? metadata.return_note : metadata.assign_note) || '',
             condition: metadata.condition || "",
             status:
                 source.action === "Returned"

@@ -1,3 +1,4 @@
+import { assetAssignmentView } from './asset-assignment-view.js';
 import type { audit_logs, Prisma } from '@prisma/client';
 
 function normalizeNoteFields(value: unknown): Record<string, unknown> {
@@ -30,11 +31,12 @@ export async function resolveAssetRecord(tx: Prisma.TransactionClient, source: a
     if (useStoredNotes && ['Assigned', 'Returned'].includes(source.action)) {
         const assignment = await tx.it_asset_assignments.findFirst({
             where: source.action === 'Assigned' ? { assignment_event_id: source.id } : { return_event_id: source.id },
-            select: { assign_note: true, return_note: true },
+            select: { id: true, employee_id: true, assigned_at: true, returned_at: true, assign_note: true, return_note: true },
         });
         if (assignment) {
-            const key = source.action === 'Assigned' ? 'assign_note' : 'return_note';
-            metadata[key] = assignment[key];
+            const { effective_date, ...fields } = assetAssignmentView(assignment, source.action === 'Returned');
+            Object.assign(metadata, fields, { employee_id: assignment.employee_id });
+            if (effective_date) metadata.effective_date = effective_date;
         }
     }
     return { revision, metadata, deleted };

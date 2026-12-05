@@ -330,37 +330,29 @@ export class ItAssetService {
         return employee;
     }
     private async currentAssignment(tx: Tx, assetId: string, employeeId: string | null) {
-        const events = await tx.audit_logs.findMany({
-            where: {
-                module: 'it',
-                entity_type: 'it_asset',
-                entity_id: assetId,
-                action: { in: ['Assigned', 'Returned'] },
-            },
-        });
-        const resolved = await Promise.all(
-            events.map(async (event) => ({ event, ...(await resolveAssetRecord(tx, event)) })),
-        );
-        // A return undone by an edit (reverted) reopens its cycle; a display-only deletion does not.
-        const returned = new Set(
-            resolved
-                .filter((record) => record.event.action === 'Returned' && !isRevertedRecord(record))
-                .map((record) => (record.event.metadata as Record<string, unknown> | null)?.assignment_id),
-        );
-        const open = resolved.filter((record) => !record.deleted).map((record) => record.event).filter((event) => {
-            const metadata = event.metadata as Record<string, unknown> | null;
-            return (
-                event.action === 'Assigned' &&
-                metadata?.employee_id === employeeId &&
-                typeof metadata.assignment_id === 'string' &&
-                !returned.has(metadata.assignment_id)
-            );
+        if (!employeeId) return null;
+        const open = await tx.it_asset_assignments.findMany({
+            where: { asset_id: assetId, assignment_deleted: false, returned_at: null },
+            include: { assignment_event: true },
+            take: 2,
         });
         if (open.length > 1)
-            throw new ConflictError(
-                'Assignment history is ambiguous. Refresh and review this asset before returning it',
-            );
-        return open[0] ?? null;
+            throw new ConflictError('Assignment history is ambiguous. Review this asset before returning it');
+        const cycle = open[0];
+        if (!cycle) return null; // A legacy holding may have no recorded assignment date.
+        if (cycle.employee_id !== employeeId)
+            throw new ConflictError('Asset holder does not match its open assignment. Review its history');
+        if (!cycle.assignment_event)
+            throw new ConflictError('The open assignment has no source record. Review its history');
+        const source = cycle.assignment_event;
+        const resolved = await resolveAssetRecord(tx, source);
+        return { ...source, metadata: {
+            ...resolved.metadata,
+            assignment_id: cycle.id,
+            employee_id: cycle.employee_id,
+            assigned_at: cycle.assigned_at?.toISOString() ?? null,
+            effective_date: cycle.assigned_at?.toISOString().slice(0, 10) ?? null,
+        } as Prisma.JsonObject };
     }
     private async event(
         tx: Tx,
@@ -788,7 +780,7 @@ export class ItAssetService {
         actor: string,
         targetBranchId: string | null,
     ) {
-        const meta = (source.metadata ?? {}) as Record<string, unknown>;
+        const meta = (await resolveAssetRecord(tx, source)).metadata;
         const employeeId = typeof meta.employee_id === 'string' ? meta.employee_id : null;
         const assignmentId = typeof meta.assignment_id === 'string' ? meta.assignment_id : null;
         if (!employeeId || !assignmentId)

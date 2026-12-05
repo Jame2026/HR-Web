@@ -122,3 +122,23 @@ test('management movement details use real assignment columns when supplied', ()
     withColumns.assignment_record.assign_note = '';
     assert.equal(buildAssetMovements([asset], [registered, withColumns, returned, next], [])[0].cycles[0].assignment.verificationNotes, '');
 });
+
+test('movement cycles use persisted assignment IDs and dates while audit snapshots stay unchanged', () => {
+    const legacyAssignment = event('legacy-assignment', 'Assigned', '2026-01-02', {
+        employee_id: 'sokha', employee_name: 'Sokha', effective_date: '2026-01-02',
+    });
+    legacyAssignment.assignment_record = { assignment_id: 'persisted-cycle', assigned_at: '2026-01-03T00:00:00Z', effective_date: '2026-01-03', assign_note: 'Charger issued' };
+    const legacyReturn = event('legacy-return', 'Returned', '2026-01-10', {
+        employee_id: 'sokha', effective_date: '2026-01-10',
+    });
+    legacyReturn.assignment_record = { assignment_id: 'persisted-cycle', assigned_at: '2026-01-03T00:00:00Z', effective_date: '2026-01-09', return_note: 'Received' };
+    const movement = buildAssetMovements([{ ...asset, employee_id: null, status: 'inventory' }], [legacyAssignment, legacyReturn], [])[0];
+    assert.equal(movement.cycles.length, 1);
+    assert.equal(movement.cycles[0].assignment.assignmentId, 'persisted-cycle');
+    assert.equal(movement.cycles[0].assignment.date, '2026-01-03');
+    assert.equal(movement.cycles[0].assignment.status, 'Returned');
+    assert.equal(movement.cycles[0].returned?.date, '2026-01-09');
+    assert.equal(movement.cycles[0].returned?.assignedDate, '2026-01-03');
+    assert.equal(movement.cycles[0].returned?.verificationNotes, 'Received');
+    assert.equal(legacyAssignment.metadata?.effective_date, '2026-01-02');
+});

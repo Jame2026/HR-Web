@@ -1,3 +1,5 @@
+import { syncAssetAssignment } from '../../modules/it-management/assets/services/asset-assignment-records.js';
+import type { audit_logs } from '@prisma/client';
 import { assignmentStore } from './support/asset-assignment-store.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
@@ -28,7 +30,7 @@ test('batch returns store each asset verification separately in its return audit
         created_at: new Date('2026-12-01T10:00:00Z'), metadata: { employee_id: employeeId,
             assignment_id: ids[index], assigned_at: '2026-12-01T00:00:00Z', effective_date: '2026-12-01' } }));
     const writes: any[] = [];
-    const assignmentRows = assignmentStore();
+    const assignmentRows = assignmentStore(() => assignments);
     const tx = {
         it_asset_assignments: assignmentRows,
         it_assets: {
@@ -48,6 +50,7 @@ test('batch returns store each asset verification separately in its return audit
             create: async ({ data }: any) => { const row = { ...data, id: `return-${writes.length}` }; writes.push(row); return row; },
         },
     } as unknown as Prisma.TransactionClient;
+    for (const source of assignments) await syncAssetAssignment(tx, source as unknown as audit_logs);
     const original = prisma.$transaction;
     // Exercise the actual batch/update/event path without touching a database.
     (prisma as any).$transaction = async (handler: (client: Prisma.TransactionClient) => Promise<unknown>) => handler(tx);
@@ -83,7 +86,7 @@ test('assignment handover notes persist separately from later return notes', asy
     const asset: any = { id: ids[0], name: 'Laptop', employee_id: null, branch_id: null,
         status: 'inventory', asset_status_id: null, deleted_at: null };
     const events: any[] = [];
-    const assignmentRows = assignmentStore();
+    const assignmentRows = assignmentStore(() => events);
     const tx = {
         it_asset_assignments: assignmentRows,
         it_assets: {
@@ -138,4 +141,69 @@ test('legacy metadata resolves to the new note keys and respects explicit clears
     assert.equal(edited.metadata.assign_note, '');
     assert.equal(edited.metadata.return_note, 'Old return');
     assert.equal(Object.hasOwn(edited.metadata, 'assignment_verification_notes'), false);
+});
+
+test('a stale return cannot close a newer cycle held by the same employee', async () => {
+    const rows = assignmentStore(() => [source]);
+    const source = { id: ids[0], entity_id: ids[0], action: 'Assigned', created_at: new Date('2026-12-01T00:00:00Z'),
+        metadata: { employee_id: employeeId, assignment_id: ids[1], effective_date: '2026-12-01' } };
+    let writes = 0;
+    const tx = {
+        it_asset_assignments: rows,
+        it_assets: { findFirst: async () => ({ id: ids[0], name: 'Laptop', status: 'active', employee_id: employeeId, branch_id: null }),
+            updateMany: async () => { writes++; return { count: 1 }; } },
+        system_settings: { findUnique: async () => null, findMany: async () => [] },
+        audit_logs: { findMany: async () => [] },
+    } as unknown as Prisma.TransactionClient;
+    await syncAssetAssignment(tx, source as unknown as audit_logs);
+    const original = prisma.$transaction;
+    (prisma as any).$transaction = async (handler: (client: Prisma.TransactionClient) => Promise<unknown>) => handler(tx);
+    try {
+        await assert.rejects(new ItAssetService().returnBatch(employeeId,
+            [{ asset_id: ids[0], expected_assignment_id: ids[0] }], { date: '2026-12-05' }, 'Admin', new Map([[ids[0], null]])), /assignment changed/);
+        assert.equal(writes, 0);
+        assert.equal(rows.rows[0].returned_at, null);
+    } finally { prisma.$transaction = original; }
+});
+
+test('a legacy assignment can change asset using its normalized persisted cycle identity', async () => {
+    const originalAsset: any = { id: ids[0], name: 'Old Laptop', employee_id: employeeId, branch_id: null,
+        status: 'active', asset_status_id: null, deleted_at: null };
+    const targetAsset: any = { ...originalAsset, id: ids[1], name: 'New Laptop', employee_id: null, status: 'inventory' };
+    const source: any = { id: '00000000-0000-4000-8000-000000000099', entity_id: ids[0], action: 'Assigned',
+        created_at: new Date('2026-12-01T00:00:00Z'), metadata: { employee_id: employeeId,
+            assignment_id: 'legacy', effective_date: '2026-12-01', assigned_at: '2026-12-01T00:00:00Z' } };
+    const events: any[] = [source];
+    const rows = assignmentStore(() => events);
+    const tx = {
+        it_asset_assignments: rows,
+        it_assets: {
+            findFirst: async ({ where }: any) => ({ ...(where.id === originalAsset.id ? originalAsset : targetAsset) }),
+            updateMany: async ({ where, data }: any) => {
+                Object.assign(where.id === originalAsset.id ? originalAsset : targetAsset, data); return { count: 1 };
+            },
+            findUniqueOrThrow: async ({ where }: any) => ({ ...(where.id === originalAsset.id ? originalAsset : targetAsset) }),
+        },
+        employees: { findFirst: async () => ({ id: employeeId, first_name: 'Dara', last_name: 'Chan', status: 'active', branch_id: null }) },
+        system_settings: { findUnique: async () => null, findMany: async () => [] },
+        audit_logs: {
+            findMany: async ({ where }: any) => events.filter(event => event.entity_id === where.entity_id &&
+                (where.entity_type === 'it_asset_record' ? ['Record Updated', 'Record Deleted'].includes(event.action)
+                    : ['Assigned', 'Returned'].includes(event.action) && (!where.created_at?.gt || event.created_at > where.created_at.gt))),
+            create: async ({ data }: any) => {
+                const event = { ...data, id: `00000000-0000-4000-8000-${String(events.length + 100).padStart(12, '0')}`, created_at: new Date('2026-12-05T00:00:00Z') };
+                events.push(event); return event;
+            },
+        },
+    } as unknown as Prisma.TransactionClient;
+    await syncAssetAssignment(tx, source);
+    await new ItAssetService().reviseRecordInTransaction(tx, source, source.id,
+        { employee_id: employeeId, asset_id: targetAsset.id, date: '2026-12-05', remark: 'Replacement' }, 'Admin', null);
+    assert.equal(originalAsset.employee_id, null);
+    assert.equal(originalAsset.status, 'inventory');
+    assert.equal(targetAsset.employee_id, employeeId);
+    assert.equal(targetAsset.status, 'active');
+    assert.equal(rows.rows.length, 2);
+    assert.equal(rows.rows[0].assignment_deleted, true);
+    assert.equal(rows.rows[1].asset_id, targetAsset.id);
 });
