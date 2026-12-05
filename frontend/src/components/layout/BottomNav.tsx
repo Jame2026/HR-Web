@@ -46,16 +46,6 @@ export default function BottomNav() {
       visible: true,
       active: location.pathname === "/self-service" && currentTab === "attendance",
     },
-    {
-      id: "payroll",
-      path: can("payroll") ? "/payroll-module" : "/self-service?tab=payslips",
-      label: "My Payroll",
-      shortLabel: "Payroll",
-      icon: "ri-wallet-3-line",
-      activeIcon: "ri-wallet-3-fill",
-      visible: true,
-      active: location.pathname.startsWith("/payroll") || (location.pathname === "/self-service" && currentTab === "payslips"),
-    },
   ].filter((item) => item.visible);
   const openMore = () => window.dispatchEvent(new CustomEvent("toggle-mobile-drawer"));
   const { preview, position, handlers } = useMobileNavGesture(items.length + 1, (index) => {

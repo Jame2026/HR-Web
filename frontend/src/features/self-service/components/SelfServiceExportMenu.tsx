@@ -3,8 +3,6 @@ import { memo, useState, useEffect, useRef, useCallback } from "react";
 import { api } from "@/shared/lib/apiClient";
 import type { Employee } from "../types";
 import {
-  exportSelfPayslipsPDF,
-  exportSelfPayslipsXLSX,
   exportSelfLeavePDF,
   exportSelfLeaveXLSX,
   exportSelfAttendancePDF,
@@ -41,8 +39,6 @@ export const SelfServiceExportMenu = memo(function SelfServiceExportMenu({
 
   const getScopeLabel = () => {
     switch (activeTab) {
-      case "payslips":
-        return "Payslips History";
       case "leave":
         return "Leave Requests";
       case "attendance":
@@ -77,15 +73,7 @@ export const SelfServiceExportMenu = memo(function SelfServiceExportMenu({
       setExporting(fmt);
       setOpen(false);
       try {
-        if (activeTab === "payslips") {
-          const { data } = await recordTable("payroll_records")
-            .select("id, month, base_salary, bonus, deductions, net_pay, status")
-            .eq("employee_id", employee.id)
-            .order("month", { ascending: false });
-          const list = (data as any[]) || [];
-          if (fmt === "pdf") exportSelfPayslipsPDF(list, employee);
-          else if (fmt === "xlsx") await exportSelfPayslipsXLSX(list, employee);
-        } else if (activeTab === "leave") {
+        if (activeTab === "leave") {
           const { data } = await asResult(leavesFor([employee.id]));
           const list = (data as any[]) || [];
           if (fmt === "pdf") exportSelfLeavePDF(list, employee);

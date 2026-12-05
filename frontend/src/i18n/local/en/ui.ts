@@ -9680,5 +9680,8 @@ export default {
   "ui.Available Now": "Available Now",
   "ui.Quick fix": "Quick fix",
   "ui.Notify": "Notify",
-  "ui.Notified": "Notified"
+  "ui.Notified": "Notified",
+  "ui.Back to Self-Service": "Back to Self-Service",
+  "ui.Back to Dashboard": "Back to Dashboard",
+  "ui.This module is being prepared. It will be available in a future update.": "This module is being prepared. It will be available in a future update."
 };

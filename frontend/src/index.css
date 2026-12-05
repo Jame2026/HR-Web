@@ -9,6 +9,7 @@
 @import "./styles/dark-employee-modal.css";
 @import "./styles/mobile-navigation.css";
 @import "./styles/sidebar-navigation.css";
+@import "./styles/uiverse-wipe-checkbox.css";
 
 /* Shared shadcn/ui tokens for controls, navigation, and page surfaces. */
 :root {

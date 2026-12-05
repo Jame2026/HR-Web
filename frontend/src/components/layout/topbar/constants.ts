@@ -112,14 +112,12 @@ const WORKFORCE_ITEMS: DrawerItem[] = [
 
 const OPERATIONS_ITEMS: DrawerItem[] = [
   {
-    path: "/payroll-module",
+    path: "/finance",
     label: "Operations",
-    sublabel: "Payroll, assets & services",
+    sublabel: "Finance, assets & services",
     icon: "ri-stack-line",
-    module: "payroll",
+    module: "finance",
     children: [
-      { path: "/payroll-module", label: "Payroll", icon: "ri-money-dollar-circle-line", module: "payroll" },
-      { path: "/payroll-approval", label: "Pay Approval", icon: "ri-file-check-line", module: "payroll-approval" },
       { path: "/finance", label: "Finance", icon: "ri-bank-line", module: "finance" },
       { path: "/assets", label: "Assets", icon: "ri-computer-line", module: "assets" },
       { path: "/benefits", label: "Benefits", icon: "ri-heart-pulse-line", module: "benefits" },

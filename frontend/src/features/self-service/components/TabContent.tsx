@@ -1,7 +1,8 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import type { Employee } from "../types";
 import type { CheckInDataReturn } from "../hooks/useCheckInData";
-import { SelfServiceBenefitsTab, SelfServicePayslipTab } from "@/features/payroll-finance";
+import { SelfServiceBenefitsTab } from "@/features/payroll-finance";
+import { ModuleComingSoon } from "@/shared/components/ui/ModuleComingSoon";
 import CheckInTab from "./CheckInTab";
 import DailyReportTab from "./DailyReportTab";
 
@@ -19,7 +20,11 @@ export function TabContent({ activeTab, employee, employeeName, quickCheckIn, qu
   return (
     <>
       {activeTab === "payslips" && (
-        <SelfServicePayslipTab employeeId={employee.id} employeeName={employeeName} />
+        <ModuleComingSoon
+          embedded
+          icon="ri-file-list-3-line"
+          titleKey="My Payroll"
+        />
       )}
       {activeTab === "attendance" && (
         <div className="space-y-6">

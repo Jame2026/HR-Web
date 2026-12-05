@@ -49,7 +49,7 @@ export function AttendanceReasonForm({ action, processing, onSubmit, onCancel }:
       />
       {error && <p id={`${inputId}-error`} role="alert" className="text-xs text-destructive">{tx("Please enter a reason.")}</p>}
       <div className="flex flex-wrap gap-2">
-        <Button type="button" variant="outline" disabled={processing} onClick={onCancel} className="min-h-11">
+        <Button type="button" variant="outline" size="sm" disabled={processing} onClick={onCancel} className="h-8 px-3">
           {tx("Cancel")}
         </Button>
       </div>

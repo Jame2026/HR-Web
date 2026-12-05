@@ -48,7 +48,6 @@ const ChangeStatusSettingPage = lazy(() => import("@/features/employees-hr/statu
 const Onboarding = lazy(() => import("@/features/recruitment-onboarding/onboarding/page"));
 const Leave = lazy(() => import("@/features/leave-holidays").then((feature) => ({ default: feature.LeavePage })));
 const LeaveCalendarPage = lazy(() => import("@/features/leave-holidays").then((feature) => ({ default: feature.LeaveCalendarPage })));
-const PayrollModule = lazy(() => import("@/features/payroll-finance/payroll/page"));
 const Finance = lazy(() => import("@/features/payroll-finance/finance/page"));
 const AssetInventoryRoute = lazy(() => import("@/features/it-assets-tools/it/AssetInventoryRoute"));
 const ITManagement = lazy(() => import("@/features/it-assets-tools").then((feature) => ({ default: feature.ITManagementPage })));
@@ -73,7 +72,8 @@ const SelfService = lazy(() => import("@/features/self-service/pages/page"));
 const NewRequestPage = lazy(() => import("@/features/self-service/pages/NewRequestPage"));
 const AttendanceDetailPage = lazy(() => import("@/features/self-service/pages/AttendanceDetailPage"));
 const OnboardingChecklist = lazy(() => import("@/features/recruitment-onboarding/checklists/page"));
-const PayrollApproval = lazy(() => import("@/features/payroll-finance/payroll-approval/page"));
+const PayrollComingSoon = lazy(() => import("@/features/payroll-finance/comingSoon").then((feature) => ({ default: feature.PayrollComingSoon })));
+const PayrollApprovalComingSoon = lazy(() => import("@/features/payroll-finance/comingSoon").then((feature) => ({ default: feature.PayrollApprovalComingSoon })));
 const Performance = lazy(() => import("@/features/training-performance-meetings/performance/page"));
 const Announcements = lazy(() => import("@/features/notifications-announcements").then((feature) => feature.loadAnnouncementsPage()));
 const Shifts = lazy(() => import("@/features/attendance-scheduling/shifts/page"));
@@ -127,7 +127,7 @@ const routes: RouteObject[] = [
       { path: "employees/:id", element: mod("employees", <EmployeeProfile />) },
       { path: "onboarding", element: mod("onboarding", <Onboarding />) },
       { path: "leave", element: mod("leave", <Leave />, <LeaveLoadingSkeleton />) },
-      { path: "payroll-module", element: mod("payroll", <PayrollModule />) },
+      { path: "payroll-module", element: mod("payroll", <PayrollComingSoon />) },
       { path: "finance", element: mod("finance", <Finance />) },
       { path: "it-management", element: mod(["it-management", "assets"], <ITManagement />, <AssetsLoadingSkeleton />) },
       { path: "assets", element: <Suspense fallback={<AssetsLoadingSkeleton />}><AssetInventoryRoute /></Suspense> },
@@ -154,7 +154,7 @@ const routes: RouteObject[] = [
       { path: "self-service/attendance/:date", element: mod("self-service", <AttendanceDetailPage />) },
       { path: "onboarding-checklist", element: mod("onboarding-checklist", <OnboardingChecklist />) },
       { path: "leave-calendar", element: mod("leave-calendar", <LeaveCalendarPage />) },
-      { path: "payroll-approval", element: mod("payroll-approval", <PayrollApproval />) },
+      { path: "payroll-approval", element: mod("payroll-approval", <PayrollApprovalComingSoon />) },
       { path: "performance", element: mod("performance", <Performance />) },
       { path: "announcements", element: mod("announcements", <Announcements />) },
       { path: "shifts", element: mod("shifts", <Shifts />) },

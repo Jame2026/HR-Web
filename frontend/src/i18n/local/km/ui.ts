@@ -9705,5 +9705,8 @@ export default {
   "ui.Available Now": "មានឥឡូវនេះ",
   "ui.Quick fix": "កែលឿន",
   "ui.Notify": "ជូនដំណឹង",
-  "ui.Notified": "បានជូនដំណឹង"
+  "ui.Notified": "បានជូនដំណឹង",
+  "ui.Back to Self-Service": "ត្រឡប់ទៅសេវាផ្ទាល់ខ្លួនវិញ",
+  "ui.Back to Dashboard": "ត្រឡប់ទៅផ្ទាំងសង្ខេបវិញ",
+  "ui.This module is being prepared. It will be available in a future update.": "ម៉ូឌុលនេះកំពុងត្រូវបានរៀបចំ។ វានឹងមាននៅក្នុងបច្ចុប្បន្នភាពនាពេលអនាគត។"
 };

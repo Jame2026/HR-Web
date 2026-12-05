@@ -1,5 +1,6 @@
 import { useUiText } from "@/hooks/useUiText";
-import { memo, useEffect, useRef } from "react";
+import { getUiLocale } from "@/i18n/locale";
+import { memo, useEffect, useRef, useState } from "react";
 import type { CheckInStep } from "../types";
 import { playSuccessChime, playTapSound } from "./checkin/checkInSounds";
 
@@ -25,8 +26,8 @@ function formatClock(value?: string | null): string {
 }
 
 /**
- * Mobile home hero: full-bleed blue banner with a white attendance card
- * for status and the primary Check In / Check Out action.
+ * Mobile home attendance card: live clock, today's status and the primary
+ * Check In / Check Out action.
  */
 export const MobileAttendanceHeader = memo(function MobileAttendanceHeader({
   isCheckedIn, isCheckedOut, clockInTime, clockOutTime, isOnTimeToCheckout,
@@ -35,6 +36,13 @@ export const MobileAttendanceHeader = memo(function MobileAttendanceHeader({
 }: MobileAttendanceHeaderProps) {
   const tx = useUiText();
   const busy = loading || processing || checkInStep === "locating";
+
+  // Ticking device clock (HH:MM:SS AM/PM) for the card.
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const timer = setInterval(() => setNow(new Date()), 1000);
+    return () => clearInterval(timer);
+  }, []);
 
   // Confirmation chime the moment a check-in / check-out is confirmed.
   const previousRef = useRef({ done: isCheckedIn || isCheckedOut, out: isCheckedOut });
@@ -46,17 +54,28 @@ export const MobileAttendanceHeader = memo(function MobileAttendanceHeader({
     previousRef.current = { done: isCheckedIn || isCheckedOut, out: isCheckedOut };
   }, [isCheckedIn, isCheckedOut]);
 
-  let statusLabel = tx("Not checked in yet");
-  let statusTime = tx("Tap Check In to start");
+  const timeLabel = now.toLocaleTimeString("en-US", {
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+  });
+  const dateLabel = now.toLocaleDateString(getUiLocale("en-US"), {
+    weekday: "long",
+    month: "long",
+    day: "numeric",
+    year: "numeric",
+  });
+
+  let statusLabel = tx("Not checked in");
+  let statusTime = "";
   if (loading) {
     statusLabel = tx("Loading...");
-    statusTime = "";
   } else if (isCheckedOut) {
     statusLabel = tx("Checked out at");
     statusTime = formatClock(clockOutTime);
   } else if (isCheckedIn) {
     statusLabel = isOnTimeToCheckout ? tx("Time to check out") : tx("Checked in at");
-    statusTime = formatClock(clockInTime);
+    statusTime = isOnTimeToCheckout ? "" : formatClock(clockInTime);
   }
 
   let actionLabel = isCheckedIn ? tx("Check Out") : tx("Check In");
@@ -64,36 +83,41 @@ export const MobileAttendanceHeader = memo(function MobileAttendanceHeader({
   else if (hasReasonForm) actionLabel = tx("Submit");
   const busyLabel = isCheckedIn ? tx("Checking out...") : tx("Checking in...");
 
+  const statusIcon = isCheckedOut
+    ? "ri-checkbox-circle-fill"
+    : isCheckedIn
+    ? "ri-timer-flash-line"
+    : "ri-time-line";
+
   return (
-    <section
-      aria-label={tx("Attendance")}
-      className="relative -mx-4 -mt-4 overflow-hidden rounded-b-[28px] bg-primary px-5 pb-9 pt-8 shadow-[0_12px_28px_-12px_rgba(11,35,88,0.55)]"
-    >
-      <img
-        src="/presence-banner-bg.png"
-        alt=""
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 h-full w-full object-cover object-left"
-      />
-      {/* Tint the banner artwork into the primary brand-blue family so the
-          header, banner, and Check In button read as one palette. */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-gradient-to-br from-primary/85 via-primary/70 to-[hsl(226,64%,26%)]/80"
-      />
-      <div className="relative">
-        <div className="flex items-center gap-3 rounded-2xl border border-border bg-card p-3.5 text-foreground shadow-sm">
-          <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-muted text-primary">
-            <i aria-hidden="true" className="ri-calendar-2-line text-xl" />
-          </span>
-          <div aria-live="polite" className="min-w-0 flex-1">
-            <p className="truncate text-xs text-muted-foreground">{statusLabel}</p>
-            {statusTime && (
-              <p className="truncate text-sm font-bold tabular-nums text-foreground">{statusTime}</p>
-            )}
+    <section aria-label={tx("Attendance")}>
+      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#5F4FD8] via-[#7463E8] to-[#9A8CFF] p-4 text-white shadow-lg shadow-indigo-900/20 dark:from-[#2C2657] dark:via-[#382F73] dark:to-[#453793] dark:shadow-black/40">
+        {/* Soft light so the gradient does not read as a flat purple block. */}
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-8 -top-10 size-32 rounded-full bg-white/15 blur-2xl dark:bg-white/5"
+        />
+
+        <div className="relative flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-[27px] font-bold leading-none tracking-tight tabular-nums sm:text-3xl">
+              {timeLabel}
+            </p>
+            <p className="mt-1.5 truncate text-[11.5px] font-medium text-white/75 dark:text-white/60">{dateLabel}</p>
+            <p
+              aria-live="polite"
+              className="mt-2 flex min-w-0 items-center gap-1.5 text-[12px] font-semibold text-white/90 dark:text-white/80"
+            >
+              <i aria-hidden="true" className={`${statusIcon} shrink-0 text-sm`} />
+              <span className="truncate">
+                {statusLabel}
+                {statusTime && <span className="ml-1 tabular-nums">{statusTime}</span>}
+              </span>
+            </p>
           </div>
+
           {/* Fixed width so swapping the label for a spinner cannot resize the
-              button and reflow the status text on every tap. */}
+              button and reflow the clock beside it. */}
           <button
             type={hasReasonForm ? "submit" : "button"}
             form={hasReasonForm ? "attendance-reason-form" : undefined}
@@ -110,13 +134,16 @@ export const MobileAttendanceHeader = memo(function MobileAttendanceHeader({
                     else onClockIn();
                   }
             }
-            className="relative inline-flex h-11 min-w-[6.25rem] shrink-0 items-center justify-center gap-1.5 rounded-lg bg-primary px-3.5 text-xs font-semibold text-primary-foreground shadow-2xs transition-colors hover:bg-primary/90 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:bg-primary"
+            className="relative inline-flex h-11 min-w-[7.5rem] shrink-0 items-center justify-center gap-1.5 rounded-full bg-white px-4 text-[13px] font-bold text-[#5A49D4] shadow-sm transition-all hover:bg-white/95 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:ring-offset-2 focus-visible:ring-offset-[#6C5CE0] disabled:cursor-not-allowed disabled:opacity-50 dark:bg-white/10 dark:text-white dark:shadow-none dark:ring-1 dark:ring-white/20 dark:hover:bg-white/15 dark:focus-visible:ring-offset-[#382F73]"
           >
-            {/* The label keeps its space while busy (invisible) so the button width
-                and the status text beside it never shift mid-tap. */}
             <span className={`inline-flex items-center gap-1.5 ${busy ? "invisible" : ""}`}>
-              {isCheckedOut && (
-                <i aria-hidden="true" className="ri-checkbox-circle-line text-base" />
+              {isCheckedOut ? (
+                <i aria-hidden="true" className="ri-checkbox-circle-fill text-base" />
+              ) : (
+                <i
+                  aria-hidden="true"
+                  className={`${isCheckedIn ? "ri-logout-box-r-line" : "ri-login-box-line"} text-base`}
+                />
               )}
               {actionLabel}
             </span>
