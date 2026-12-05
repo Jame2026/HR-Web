@@ -260,12 +260,12 @@ export function AssetMovementCard({ movement, branchName, canManage, onCancelPla
                         </div>
                     )}
                     {/* Attachments section */}
-                    {!!registration?.metadata?.attachments?.length && (
+                    {!!asset.attachments?.length && (
                         <section aria-label={$ui('Attachments')} className="mt-6">
                             <div className="grid grid-cols-[120px_1fr] gap-4 text-sm">
                                 <span className="font-semibold text-muted-foreground">{$ui('Attachments')}</span>
                                 <ul className="flex flex-wrap gap-2">
-                                    {registration.metadata.attachments.map((file: any, index: number) => <li key={`${file.url}-${index}`}>
+                                    {asset.attachments.map((file: any, index: number) => <li key={`${file.url}-${index}`}>
                                         <AssetAttachmentLink href={file.url} className="inline-flex max-w-full items-center gap-2 rounded-lg border border-border bg-muted/40 px-3 py-2 text-sm text-primary hover:bg-muted">
                                             <i className="ri-attachment-line" aria-hidden="true" />
                                             <span className="break-all">{file.name}</span>
