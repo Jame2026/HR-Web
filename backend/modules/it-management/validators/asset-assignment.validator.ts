@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+export const returnVerificationNotesSchema = z.string().trim().max(2000);
+
 export const assignmentFields = {
     date: z.iso.date(),
     remark: z.string().trim().min(1).max(2000),
@@ -42,7 +44,11 @@ export const batchReturnSchema = z
         date: z.iso.date(),
         remark: assignmentFields.remark,
         assets: z
-            .array(z.object({ asset_id: z.uuid(), expected_assignment_id: z.uuid().nullable() }).strict())
+            .array(z.object({
+                asset_id: z.uuid(),
+                expected_assignment_id: z.uuid().nullable(),
+                return_verification_notes: returnVerificationNotesSchema.optional(),
+            }).strict())
             .min(1)
             .max(100),
     })

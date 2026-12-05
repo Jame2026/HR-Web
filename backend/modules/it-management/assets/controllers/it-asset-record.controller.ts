@@ -5,7 +5,7 @@ import { prisma } from '../../../../config/database.js';
 import { requireAssetManagement } from '../services/it-asset-access.js';
 import { canAccessAssetInOrg, canAccessEmployeeInOrg } from '../services/asset-org-scope.js';
 import { itAssetService } from '../services/it-asset.service.js';
-import { assignmentFields } from '../../validators/asset-assignment.validator.js';
+import { assignmentFields, returnVerificationNotesSchema } from '../../validators/asset-assignment.validator.js';
 import { canAccessRecord } from '../../../../services/module-access-policy.js';
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../../../../utils/http-error.js';
 import { effectiveRecordDate, resolveAssetRecord } from '../services/asset-record-state.js';
@@ -21,6 +21,7 @@ export async function changeAssetRecord(req: Request, res: Response, next: NextF
                 force: z.boolean().optional(),
                 date: z.iso.date().optional(),
                 remark: z.string().trim().max(2000).optional(),
+                return_verification_notes: returnVerificationNotesSchema.optional(),
                 // Optional: changing these replaces the record (undo + redo) instead of correcting it.
                 employee_id: z.uuid().optional(),
                 asset_id: z.uuid().optional(),
@@ -117,6 +118,8 @@ export async function changeAssetRecord(req: Request, res: Response, next: NextF
                     input.data.to_date !== undefined;
                 if (assignFields && source.action !== 'Assigned')
                     throw new ValidationError('Assign For and To Date apply to assignment records only');
+                if (input.data.return_verification_notes !== undefined && source.action !== 'Returned')
+                    throw new ValidationError('Verification notes apply to return records only');
                 const replacing =
                     !removing &&
                     ((input.data.employee_id !== undefined && input.data.employee_id !== meta?.employee_id) ||
@@ -135,6 +138,7 @@ export async function changeAssetRecord(req: Request, res: Response, next: NextF
                             asset_id: assetId,
                             date: input.data.date!,
                             remark: input.data.remark!,
+                            return_verification_notes: pick(input.data.return_verification_notes, 'return_verification_notes'),
                             assign_for: pick(input.data.assign_for, 'assign_for') ?? 'Full Day',
                             to_date_never: pick(input.data.to_date_never, 'to_date_never') ?? true,
                             to_date: pick(input.data.to_date, 'to_date') ?? null,
@@ -207,6 +211,9 @@ export async function changeAssetRecord(req: Request, res: Response, next: NextF
                         ? {
                               effective_date: input.data.date,
                               remark: input.data.remark ?? '',
+                              ...(input.data.return_verification_notes !== undefined
+                                  ? { return_verification_notes: input.data.return_verification_notes }
+                                  : {}),
                               ...(assignFields
                                   ? {
                                         assign_for: input.data.assign_for ?? current.metadata.assign_for ?? null,

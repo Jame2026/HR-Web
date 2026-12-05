@@ -22,6 +22,7 @@ export type AssetDetailsRecord = Pick<ITAsset, 'id' | 'name' | 'status'> &
             returned_by?: string | null;
             assigned_at?: string | null;
             remark?: string | null;
+            return_verification_notes?: string | null;
         } | null;
         assignment?: {
             assigned_by?: string | null;
@@ -175,6 +176,7 @@ export function AssetDetails({ asset, onClose, personal = false, employee, onAtt
         ['Return Date', formatAssetDate(asset.return_record?.returned_at)],
         ['Returned By', asset.return_record?.returned_by],
         ['Remark', asset.return_record?.remark],
+        ['Condition & Accessories Verification Notes', asset.return_record?.return_verification_notes],
     ];
     const summary = (
         <aside aria-label={$ui('Asset Summary')} className="w-full max-w-xs flex-none rounded-lg border border-border bg-card p-6 lg:w-64 xl:w-80">

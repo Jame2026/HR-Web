@@ -51,7 +51,7 @@ export interface AssetBatchReturn {
     employee_id: string;
     date: string;
     remark: string;
-    assets: Array<{ asset_id: string; expected_assignment_id: string | null }>;
+    assets: Array<{ asset_id: string; expected_assignment_id: string | null; return_verification_notes?: string }>;
 }
 
 export interface Branch {
@@ -287,6 +287,7 @@ export interface AssetHistoryEvent {
         to_date_never?: boolean | null;
         to_date?: string | null;
         remark?: string | null;
+        return_verification_notes?: string | null;
         employee_code?: string | null;
         employee_branch_name?: string | null;
         position?: string | null;
@@ -315,6 +316,7 @@ export interface AssetHistoryEvent {
 export interface AssetRecordEdit {
     date: string;
     remark: string;
+    return_verification_notes?: string;
     employee_id?: string;
     asset_id?: string;
     assign_for?: "Full Day" | "Half Day" | "Hourly";

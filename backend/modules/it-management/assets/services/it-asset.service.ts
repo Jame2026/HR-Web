@@ -16,6 +16,7 @@ type Input = Record<string, unknown>;
 export interface AssetRecordInfo {
     date?: string;
     remark?: string;
+    return_verification_notes?: string;
     expected_assignment_id?: string;
     assign_for?: 'Full Day' | 'Half Day' | 'Hourly';
     to_date_never?: boolean;
@@ -126,6 +127,7 @@ export class ItAssetService {
                         returned_by: event.actor_name,
                         assigned_at: assignedAt,
                         remark: text('remark'),
+                        return_verification_notes: text('return_verification_notes'),
                     },
                 };
             }),
@@ -441,6 +443,7 @@ export class ItAssetService {
                         : {}),
                     ...(action === 'Returned'
                         ? {
+                              return_verification_notes: record.return_verification_notes ?? null,
                               assign_for: previous?.assign_for ?? null,
                               to_date_never: previous?.to_date_never ?? null,
                               to_date: previous?.to_date ?? null,
@@ -734,7 +737,7 @@ export class ItAssetService {
     }
     async returnBatch(
         employeeId: string,
-        assets: Array<{ asset_id: string; expected_assignment_id: string | null }>,
+        assets: Array<{ asset_id: string; expected_assignment_id: string | null; return_verification_notes?: string }>,
         record: AssetRecordInfo,
         actor: string,
         scopes: Map<string, string | null>,
@@ -742,7 +745,7 @@ export class ItAssetService {
         return prisma.$transaction(
             async (tx) => {
                 const results = [];
-                for (const { asset_id, expected_assignment_id } of assets) {
+                for (const { asset_id, expected_assignment_id, return_verification_notes } of assets) {
                     if (expected_assignment_id === null && (await this.currentAssignment(tx, asset_id, employeeId)))
                         throw new ConflictError('Asset assignment changed. Refresh before returning it');
                     results.push(
@@ -754,7 +757,7 @@ export class ItAssetService {
                             scopes.get(asset_id)!,
                             true,
                             employeeId,
-                            { ...record, expected_assignment_id: expected_assignment_id ?? undefined },
+                            { ...record, return_verification_notes, expected_assignment_id: expected_assignment_id ?? undefined },
                         ),
                     );
                 }
@@ -817,6 +820,7 @@ export class ItAssetService {
                 {
                     date: values.date,
                     remark: values.remark,
+                    return_verification_notes: values.return_verification_notes,
                     expected_assignment_id:
                         typeof (open?.metadata as Record<string, unknown> | null)?.assignment_id === 'string'
                             ? ((open!.metadata as Record<string, unknown>).assignment_id as string)

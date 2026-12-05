@@ -68,6 +68,10 @@ export function AssignmentRecordDetail({ record, onBack }: { record: AssignmentR
                     <dl className="grid grid-cols-[80px_minmax(0,1fr)] gap-3 text-sm">
                         <dt className="text-muted-foreground">{$ui("Remark")}</dt>
                         <dd className="whitespace-pre-wrap break-words">{record.remark || "—"}</dd>
+                        {record.kind === 'Returned' && <>
+                            <dt className="text-muted-foreground">{$ui('Condition & Accessories Verification Notes')}</dt>
+                            <dd className="whitespace-pre-wrap break-words">{record.verificationNotes || '—'}</dd>
+                        </>}
                         <dt className="text-muted-foreground">{$ui("Date")}</dt>
                         <dd>{formatRecordDate(record.date)}</dd>
                         {record.assignFor && (

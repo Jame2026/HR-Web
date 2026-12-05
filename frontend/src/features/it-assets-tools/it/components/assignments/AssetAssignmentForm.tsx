@@ -60,6 +60,7 @@ export function AssetAssignmentForm({
     const [assignFor, setAssignFor] = useState<NonNullable<AssetRecordInfo['assign_for']>>('Full Day');
     const [remarkInput, setRemarkInput] = useState('');
     const [remarkEdited, setRemarkEdited] = useState(false);
+    const [verificationNotes, setVerificationNotes] = useState<Record<string, string>>({});
     const [picker, setPicker] = useState(false);
     const inventory = useAssetPickerInventory(!returning && (picker || initialAssetIds.length > 0), scopedAssets);
     const assets = returning ? scopedAssets : inventory.assets;
@@ -107,6 +108,7 @@ export function AssetAssignmentForm({
             : current.filter((assetId) => available.some((asset) => asset.id === assetId)));
         setRemarkEdited(false);
         setRemarkInput('');
+        setVerificationNotes({});
     };
     const submit = async (event: React.FormEvent) => {
         event.preventDefault();
@@ -141,6 +143,7 @@ export function AssetAssignmentForm({
                       assets: selectedRows.map((asset) => ({
                           asset_id: asset.id,
                           expected_assignment_id: assignment(asset.id)?.assignmentId ?? null,
+                          return_verification_notes: verificationNotes[asset.id]?.trim() || '',
                       })),
                   })
                 : await onSave('assign', {
@@ -318,7 +321,7 @@ export function AssetAssignmentForm({
                                             />
                                         </th>
                                         {(returning
-                                            ? ['No.', 'Asset Model', 'Employee Name', 'Assign Date', 'Remark']
+                                            ? ['No.', 'Asset Model', 'Employee Name', 'Assign Date', 'Remark', 'Condition & Accessories Verification Notes']
                                             : ['No.', 'Category', 'Asset Model', 'Purchase Date', 'Description', 'Condition']
                                         ).map((title) => (
                                             <th key={title} className="p-3 font-medium">
@@ -375,6 +378,18 @@ export function AssetAssignmentForm({
                                                             </p>
                                                         </td>
                                                         <td className="p-3">{record?.remark || '—'}</td>
+                                                        <td className="min-w-[280px] p-3">
+                                                            <textarea
+                                                                aria-label={`${$ui('Condition & Accessories Verification Notes')}: ${asset.branch_model || asset.name} · ${asset.asset_tag || asset.id}`}
+                                                                rows={3}
+                                                                maxLength={2000}
+                                                                disabled={saving || !selection.includes(asset.id)}
+                                                                value={verificationNotes[asset.id] || ''}
+                                                                onChange={event => setVerificationNotes(previous => ({ ...previous, [asset.id]: event.target.value }))}
+                                                                placeholder={$ui('e.g. Good condition. Charger and bag returned. Minor scratch on cover.')}
+                                                                className={formTextarea}
+                                                            />
+                                                        </td>
                                                     </>
                                                 ) : (
                                                     <>
@@ -398,7 +413,7 @@ export function AssetAssignmentForm({
                                     {!rows.length && (
                                         <tr>
                                             <td
-                                                colSpan={returning ? 6 : 7}
+                                                colSpan={7}
                                                 className="p-8 text-center text-muted-foreground"
                                             >
                                                 {$ui('No records found')}
@@ -415,19 +430,19 @@ export function AssetAssignmentForm({
                         {error}
                     </p>
                 )}
-                <div className="flex items-center justify-end gap-2 rounded-lg border border-slate-200/80 bg-white p-4 shadow-xs dark:border-border dark:bg-card sm:px-6">
+                <div className="flex flex-wrap items-center justify-start gap-3 rounded-lg border border-slate-200/80 bg-white p-4 shadow-xs dark:border-border dark:bg-card sm:px-6">
                     <button
                         type="button"
                         disabled={saving}
                         onClick={onClose}
-                        className="rounded-lg border border-input bg-muted px-4 py-2 text-sm disabled:opacity-50"
+                        className="inline-flex min-h-12 min-w-32 items-center justify-center rounded-lg border border-input bg-muted px-6 py-3 text-base font-medium disabled:opacity-50"
                     >
                         {$ui('Discard')}
                     </button>
                     <button
                         type="submit"
                         disabled={saving || !employeeId || !selectedRows.length}
-                        className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm text-primary-foreground disabled:opacity-50"
+                        className="inline-flex min-h-12 min-w-32 items-center justify-center gap-2 rounded-lg bg-primary px-6 py-3 text-base font-medium text-primary-foreground disabled:opacity-50"
                     >
                         <AssetActionLabel loading={saving}>{$ui('Save')}</AssetActionLabel>
                     </button>

@@ -263,6 +263,7 @@ export function AssetAssignmentsTabContent({
                 location: info.location,
                 condition: info.condition,
                 remark: record.remark,
+                ...(record.kind === 'Returned' ? { return_verification_notes: record.verificationNotes || '' } : {}),
                 assignment_status: record.status,
                 };
             }),

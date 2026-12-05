@@ -1,4 +1,6 @@
 export default {
+  "ui.Condition & Accessories Verification Notes": "កំណត់សម្គាល់ផ្ទៀងផ្ទាត់ស្ថានភាព និងគ្រឿងបន្ថែម",
+  "ui.e.g. Good condition. Charger and bag returned. Minor scratch on cover.": "ឧ. ស្ថានភាពល្អ។ បានប្រគល់ឆ្នាំងសាក និងកាបូបវិញ។ មានស្នាមឆ្កូតតិចតួចលើគម្រប។",
   "ui.Assignment Status": "ស្ថានភាពប្រគល់ទ្រព្យសម្បត្តិ",
   "ui.Add Use For": "បន្ថែមគោលបំណងប្រើប្រាស់",
   "ui.Assets assigned to you": "ទ្រព្យសម្បត្តិដែលបានប្រគល់ឱ្យអ្នក",

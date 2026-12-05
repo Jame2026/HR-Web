@@ -29,6 +29,7 @@ export interface AssignmentRecord {
     toDate?: string;
     date: string;
     remark: string;
+    verificationNotes?: string;
     condition: string;
     status: "Assigned" | "Returned" | "Unknown";
     currentAsset?: ITAsset;
@@ -118,6 +119,7 @@ export function buildAssignmentRecords(
                 (source.action === "Assigned" ? metadata.assigned_at?.slice(0, 10) : "") ||
                 source.created_at.slice(0, 10),
             remark: metadata.remark || "",
+            verificationNotes: source.action === 'Returned' ? metadata.return_verification_notes || '' : undefined,
             condition: metadata.condition || "",
             status:
                 source.action === "Returned"

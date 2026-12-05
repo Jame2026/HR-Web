@@ -97,11 +97,16 @@ export function AssetMovementCard({ movement, branchName, canManage, onCancelPla
                         </>}
                         </dl>
                     </section>}
+                    {returned?.verificationNotes && <section className="mt-4 text-sm">
+                        <h4 className="mb-2 font-medium">{$ui('Condition & Accessories Verification Notes')}</h4>
+                        <p className="whitespace-pre-wrap break-words">{returned.verificationNotes}</p>
+                    </section>}
                 </li>)}
                 {orderedReturns.map((record) => <li key={record.id} className="rounded-lg border border-border border-l-4 border-l-slate-300 p-4 text-sm">
                     <p className="font-medium">{record.employeeName} <span className="ml-2 font-normal text-muted-foreground">{$ui('Returned')}: {formatRecordDate(record.date)}</span></p>
                     <p className="mt-2 text-xs text-muted-foreground">{$ui('Assignment date not recorded')}</p>
                     {record.remark && <p className="mt-2 whitespace-pre-wrap break-words text-xs">{$ui('Remarks')}: {record.remark}</p>}
+                    {record.verificationNotes && <p className="mt-2 whitespace-pre-wrap break-words text-xs">{$ui('Condition & Accessories Verification Notes')}: {record.verificationNotes}</p>}
                 </li>)}
                 {statusChanges.map((event) => {
                     const meta = event.metadata;

@@ -1,4 +1,6 @@
 export default {
+  "ui.Condition & Accessories Verification Notes": "Condition & Accessories Verification Notes",
+  "ui.e.g. Good condition. Charger and bag returned. Minor scratch on cover.": "e.g. Good condition. Charger and bag returned. Minor scratch on cover.",
   "ui.Assignment Status": "Assignment Status",
   "ui.Add Use For": "Add Use For",
   "ui.Assets assigned to you": "Assets assigned to you",
