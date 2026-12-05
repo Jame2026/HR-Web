@@ -60,7 +60,7 @@ export function AssetAssignmentForm({
     const [assignFor, setAssignFor] = useState<NonNullable<AssetRecordInfo['assign_for']>>('Full Day');
     const [remarkInput, setRemarkInput] = useState('');
     const [remarkEdited, setRemarkEdited] = useState(false);
-    const [verificationNotes, setVerificationNotes] = useState<Record<string, string>>({});
+    const [verificationNotes, setVerificationNotes] = useState('');
     const [picker, setPicker] = useState(false);
     const inventory = useAssetPickerInventory(!returning && (picker || initialAssetIds.length > 0), scopedAssets);
     const assets = returning ? scopedAssets : inventory.assets;
@@ -108,7 +108,7 @@ export function AssetAssignmentForm({
             : current.filter((assetId) => available.some((asset) => asset.id === assetId)));
         setRemarkEdited(false);
         setRemarkInput('');
-        setVerificationNotes({});
+        setVerificationNotes('');
     };
     const submit = async (event: React.FormEvent) => {
         event.preventDefault();
@@ -143,7 +143,7 @@ export function AssetAssignmentForm({
                       assets: selectedRows.map((asset) => ({
                           asset_id: asset.id,
                           expected_assignment_id: assignment(asset.id)?.assignmentId ?? null,
-                          return_verification_notes: verificationNotes[asset.id]?.trim() || '',
+                          return_verification_notes: verificationNotes.trim(),
                       })),
                   })
                 : await onSave('assign', {
@@ -297,6 +297,17 @@ export function AssetAssignmentForm({
                                     className={`${formTextarea} max-w-md`}
                                 />
                             </AssignmentFieldRow>
+                            {returning && <AssignmentFieldRow label="Condition & Accessories Verification Notes" htmlFor="return-verification-notes" alignTop>
+                                <textarea
+                                    id="return-verification-notes"
+                                    rows={3}
+                                    maxLength={2000}
+                                    value={verificationNotes}
+                                    onChange={event => setVerificationNotes(event.target.value)}
+                                    placeholder={$ui('e.g. Good condition. Charger and bag returned. Minor scratch on cover.')}
+                                    className={`${formTextarea} max-w-md`}
+                                />
+                            </AssignmentFieldRow>}
                         </div>
                     </AssignmentFormSection>
                     <AssignmentFormSection title="ASSET INFO" id="assignment-assets" headerExtra={buttons}>
@@ -321,7 +332,7 @@ export function AssetAssignmentForm({
                                             />
                                         </th>
                                         {(returning
-                                            ? ['No.', 'Asset Model', 'Employee Name', 'Assign Date', 'Remark', 'Condition & Accessories Verification Notes']
+                                            ? ['No.', 'Asset Model', 'Employee Name', 'Assign Date', 'Remark']
                                             : ['No.', 'Category', 'Asset Model', 'Purchase Date', 'Description', 'Condition']
                                         ).map((title) => (
                                             <th key={title} className="p-3 font-medium">
@@ -378,18 +389,6 @@ export function AssetAssignmentForm({
                                                             </p>
                                                         </td>
                                                         <td className="p-3">{record?.remark || '—'}</td>
-                                                        <td className="min-w-[280px] p-3">
-                                                            <textarea
-                                                                aria-label={`${$ui('Condition & Accessories Verification Notes')}: ${asset.branch_model || asset.name} · ${asset.asset_tag || asset.id}`}
-                                                                rows={3}
-                                                                maxLength={2000}
-                                                                disabled={saving || !selection.includes(asset.id)}
-                                                                value={verificationNotes[asset.id] || ''}
-                                                                onChange={event => setVerificationNotes(previous => ({ ...previous, [asset.id]: event.target.value }))}
-                                                                placeholder={$ui('e.g. Good condition. Charger and bag returned. Minor scratch on cover.')}
-                                                                className={formTextarea}
-                                                            />
-                                                        </td>
                                                     </>
                                                 ) : (
                                                     <>
@@ -413,7 +412,7 @@ export function AssetAssignmentForm({
                                     {!rows.length && (
                                         <tr>
                                             <td
-                                                colSpan={7}
+                                                colSpan={returning ? 6 : 7}
                                                 className="p-8 text-center text-muted-foreground"
                                             >
                                                 {$ui('No records found')}
