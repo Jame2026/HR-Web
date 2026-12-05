@@ -1,4 +1,6 @@
 export default {
+  "ui.Condition Notes": "កំណត់សម្គាល់អំពីស្ថានភាព",
+  "ui.Describe scratches, damage, or other condition details.": "ពិពណ៌នាអំពីស្នាមឆ្កូត ការខូចខាត ឬព័ត៌មានស្ថានភាពផ្សេងទៀត។",
   "ui.Assign Condition": "ស្ថានភាពពេលប្រគល់",
   "ui.Return Condition": "ស្ថានភាពពេលប្រគល់ត្រឡប់",
   "ui.e.g. Good condition. Charger and bag included. Verified at handover.": "ឧ. ស្ថានភាពល្អ។ មានឆ្នាំងសាក និងកាបូប។ បានផ្ទៀងផ្ទាត់ពេលប្រគល់។",

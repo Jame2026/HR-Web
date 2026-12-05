@@ -64,7 +64,7 @@ export function MovementAssetInfo({ asset, snapshot, branchName, fallbackStatus,
         ['Status', $ui(ASSET_STATUS_CONFIG[status]?.label || status)],
         ...extraFields,
     ];
-    const details = [['Specs', asset.specs], ['Accessory', saved('accessory', asset.description)]];
+    const details = [['Specs', asset.specs], ['Accessory', saved('accessory', asset.description)], ...(saved('condition_notes', asset.condition_notes) ? [['Condition Notes', saved('condition_notes', asset.condition_notes)]] : [])];
     return <>
     <dl className="mt-4 grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2 xl:grid-cols-5">
         {fields.filter(([label]) => showStatus || label !== 'Status').map(([label, value]) => <div key={label} className="flex min-w-0 flex-col">

@@ -264,8 +264,8 @@ export function AssetAssignmentsTabContent({
                 condition: info.condition,
                 remark: record.remark,
                 ...(record.kind === 'Returned'
-                    ? { return_verification_notes: record.verificationNotes || '' }
-                    : { assignment_verification_notes: record.verificationNotes || '' }),
+                    ? { return_note: record.verificationNotes || '' }
+                    : { assign_note: record.verificationNotes || '' }),
                 assignment_status: record.status,
                 };
             }),

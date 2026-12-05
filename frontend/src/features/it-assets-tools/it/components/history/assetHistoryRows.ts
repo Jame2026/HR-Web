@@ -1,3 +1,4 @@
+import { normalizeAssetNoteFields } from '../../assetRecordNotes';
 import type { AssetHistoryEvent, Employee, ITAsset } from "../../types";
 import type { AssetCategoryCardConfig } from "../../constants";
 
@@ -70,7 +71,7 @@ export function buildAssetHistoryRows(
             revisions.unshift(previous.metadata);
             previousId = previous.metadata.previous_revision;
         }
-        const metadata = Object.assign({}, source?.metadata, ...revisions, event.metadata) as NonNullable<
+        const metadata = Object.assign({}, normalizeAssetNoteFields(source?.metadata), ...revisions.map(normalizeAssetNoteFields), normalizeAssetNoteFields(event.metadata)) as NonNullable<
             AssetHistoryEvent["metadata"]
         >;
         const asset = assetMap.get(source?.entity_id || event.entity_id);
@@ -103,7 +104,7 @@ export function buildAssetHistoryRows(
             remark:
                 event.action === "Record Deleted" ? event.description || "" : field("remark", event.description || ""),
             actor: event.actor_name || "",
-            verificationNotes: field('return_verification_notes') || field('assignment_verification_notes'),
+            verificationNotes: field('return_note') || field('assign_note'),
             // Saved name, unless the employee now has an explicit display name (as the Leave form shows).
             employee:
                 employeeMap.get(field("employee_id"))?.display_name?.replace(/\s+/g, " ").trim() ||

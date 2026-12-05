@@ -2,7 +2,6 @@ import { AssetActionLabel } from "../shared/AssetActionLabel";
 import { useEffect, useRef, useState } from 'react';
 import { useUiText } from '@/hooks/useUiText';
 import { SearchableSelect } from '@/components/SearchableSelect';
-import { DatePickerDMY } from '@/components/common/DatePickerDMY';
 import { AssetSelect } from '../shared/AssetSelect';
 import { api } from '@/shared/lib/apiClient';
 import { toast } from '@/components/Toast';
@@ -208,7 +207,8 @@ export function AssetChangeStatusForm({ assets, branches, onClose, onSaved }: Pr
                                 </AssetSelect>
                             </AssignmentFieldRow>
                             <AssignmentFieldRow label="Effective Date" htmlFor="asset-change-status-date" required>
-                                <DatePickerDMY id="asset-change-status-date" value={date} onChange={setDate} placeholder="DD/MM/YYYY" className={`${formField} max-w-md`} />
+                                <input id="asset-change-status-date" type="date" required value={date}
+                                    onChange={(event) => setDate(event.target.value)} className={`${formField} max-w-md`} />
                             </AssignmentFieldRow>
                             <AssignmentFieldRow label="Business Unit (BU)" htmlFor="asset-change-status-bu" required>
                                 <AssetSelect

@@ -22,7 +22,7 @@ export type AssetDetailsRecord = Pick<ITAsset, 'id' | 'name' | 'status'> &
             returned_by?: string | null;
             assigned_at?: string | null;
             remark?: string | null;
-            return_verification_notes?: string | null;
+            return_note?: string | null;
         } | null;
         assignment?: {
             assigned_by?: string | null;
@@ -31,7 +31,7 @@ export type AssetDetailsRecord = Pick<ITAsset, 'id' | 'name' | 'status'> &
             to_date?: string | null;
             to_date_never?: boolean;
             remark?: string | null;
-            assignment_verification_notes?: string | null;
+            assign_note?: string | null;
         } | null;
     };
 
@@ -109,6 +109,7 @@ export function AssetDetails({ asset, onClose, personal = false, employee, onAtt
         ['Asset Tag ID', asset.asset_tag],
         ['Physical Location / Branch', asset.site],
         ['Condition', asset.condition ? $ui(asset.condition) : null],
+        ['Condition Notes', asset.condition_notes],
         ['Status', $ui(asset.return_record ? 'Returned' : assetStatusConfig(asset).label)],
         [
             'Assigned To',
@@ -171,14 +172,14 @@ export function AssetDetails({ asset, onClose, personal = false, employee, onAtt
         ['Assigned For', assignment?.assign_for ? $ui(assignment.assign_for) : null],
         ['Return Due', assignment?.to_date_never ? $ui('No end date') : formatAssetDate(assignment?.to_date)],
         ['Assignment Remark', assignment?.remark],
-        ['Assign Condition', assignment?.assignment_verification_notes],
+        ['Assign Condition', assignment?.assign_note],
     ];
     const returnFields = [
         ['Assigned On', formatAssetDate(asset.return_record?.assigned_at)],
         ['Return Date', formatAssetDate(asset.return_record?.returned_at)],
         ['Returned By', asset.return_record?.returned_by],
         ['Remark', asset.return_record?.remark],
-        ['Return Condition', asset.return_record?.return_verification_notes],
+        ['Return Condition', asset.return_record?.return_note],
     ];
     const summary = (
         <aside aria-label={$ui('Asset Summary')} className="w-full max-w-xs flex-none rounded-lg border border-border bg-card p-6 lg:w-64 xl:w-80">

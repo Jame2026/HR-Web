@@ -1,3 +1,4 @@
+import { syncAssetAssignment } from './asset-assignment-records.js';
 import { randomUUID } from 'node:crypto';
 import { Prisma, type audit_logs, type it_assets } from '@prisma/client';
 import { prisma } from '../../../../config/database.js';
@@ -16,8 +17,8 @@ type Input = Record<string, unknown>;
 export interface AssetRecordInfo {
     date?: string;
     remark?: string;
-    return_verification_notes?: string;
-    assignment_verification_notes?: string;
+    return_note?: string;
+    assign_note?: string;
     expected_assignment_id?: string;
     assign_for?: 'Full Day' | 'Half Day' | 'Hourly';
     to_date_never?: boolean;
@@ -121,6 +122,7 @@ export class ItAssetService {
                     branch_model: text('branch_model'),
                     specs: text('specs'),
                     condition: text('condition'),
+                    condition_notes: text('condition_notes'),
                     site: text('site'),
                     status: 'returned',
                     return_record: {
@@ -128,7 +130,7 @@ export class ItAssetService {
                         returned_by: event.actor_name,
                         assigned_at: assignedAt,
                         remark: text('remark'),
-                        return_verification_notes: text('return_verification_notes'),
+                        return_note: text('return_note'),
                     },
                 };
             }),
@@ -155,6 +157,7 @@ export class ItAssetService {
                 category: true,
                 serial_number: true,
                 condition: true,
+                condition_notes: true,
                 status: true,
                 asset_status_id: true,
                 status_definition: true,
@@ -224,7 +227,7 @@ export class ItAssetService {
                           to_date: text('to_date'),
                           to_date_never: metadata?.to_date_never === true,
                           remark: text('remark'),
-                          assignment_verification_notes: text('assignment_verification_notes'),
+                          assign_note: text('assign_note'),
                       }
                     : null,
             };
@@ -389,7 +392,7 @@ export class ItAssetService {
                 ? branch
                 : await tx.branches.findUnique({ where: { id: employee.branch_id }, select: { name: true } })
             : null;
-        return tx.audit_logs.create({
+        const event = await tx.audit_logs.create({
             data: {
                 module: 'it',
                 entity_type: 'it_asset',
@@ -414,6 +417,7 @@ export class ItAssetService {
                         : null,
                     department: employee?.department ?? null,
                     condition: asset.condition,
+                    condition_notes: asset.condition_notes,
                     employee_code: employee?.employee_code ?? null,
                     employee_branch_name: employeeBranch?.name ?? null,
                     position: employee?.position ?? null,
@@ -439,14 +443,14 @@ export class ItAssetService {
                         : {}),
                     ...(action === 'Assigned'
                         ? {
-                              assignment_verification_notes: record.assignment_verification_notes ?? null,
+                              assign_note: record.assign_note ?? null,
                               assignment_id: randomUUID(),
                               assigned_at: record.date ? `${record.date}T00:00:00.000Z` : new Date().toISOString(),
                           }
                         : {}),
                     ...(action === 'Returned'
                         ? {
-                              return_verification_notes: record.return_verification_notes ?? null,
+                              return_note: record.return_note ?? null,
                               assign_for: previous?.assign_for ?? null,
                               to_date_never: previous?.to_date_never ?? null,
                               to_date: previous?.to_date ?? null,
@@ -461,6 +465,8 @@ export class ItAssetService {
                 } as Prisma.InputJsonObject,
             },
         });
+        await syncAssetAssignment(tx, event);
+        return event;
     }
     private async change(tx: Tx, existing: it_assets, data: Input) {
         data = await resolveAssetStatus(tx, data, existing);
@@ -740,7 +746,7 @@ export class ItAssetService {
     }
     async returnBatch(
         employeeId: string,
-        assets: Array<{ asset_id: string; expected_assignment_id: string | null; return_verification_notes?: string }>,
+        assets: Array<{ asset_id: string; expected_assignment_id: string | null; return_note?: string }>,
         record: AssetRecordInfo,
         actor: string,
         scopes: Map<string, string | null>,
@@ -748,7 +754,7 @@ export class ItAssetService {
         return prisma.$transaction(
             async (tx) => {
                 const results = [];
-                for (const { asset_id, expected_assignment_id, return_verification_notes } of assets) {
+                for (const { asset_id, expected_assignment_id, return_note } of assets) {
                     if (expected_assignment_id === null && (await this.currentAssignment(tx, asset_id, employeeId)))
                         throw new ConflictError('Asset assignment changed. Refresh before returning it');
                     results.push(
@@ -760,7 +766,7 @@ export class ItAssetService {
                             scopes.get(asset_id)!,
                             true,
                             employeeId,
-                            { ...record, return_verification_notes, expected_assignment_id: expected_assignment_id ?? undefined },
+                            { ...record, return_note, expected_assignment_id: expected_assignment_id ?? undefined },
                         ),
                     );
                 }
@@ -823,7 +829,7 @@ export class ItAssetService {
                 {
                     date: values.date,
                     remark: values.remark,
-                    return_verification_notes: values.return_verification_notes,
+                    return_note: values.return_note,
                     expected_assignment_id:
                         typeof (open?.metadata as Record<string, unknown> | null)?.assignment_id === 'string'
                             ? ((open!.metadata as Record<string, unknown>).assignment_id as string)
@@ -855,7 +861,7 @@ export class ItAssetService {
                 date: values.date,
                 remark: values.remark,
                 assign_for: values.assign_for,
-                assignment_verification_notes: values.assignment_verification_notes,
+                assign_note: values.assign_note,
                 to_date_never: values.to_date_never,
                 to_date: values.to_date ?? null,
             },
@@ -875,9 +881,9 @@ export class ItAssetService {
         await this.change(tx, asset, { employee_id: null, status: 'inventory' });
         return this.revertRecord(tx, source, revision, actor, true);
     }
-    private revertRecord(tx: Tx, source: audit_logs, revision: string, actor: string, force = false) {
+    private async revertRecord(tx: Tx, source: audit_logs, revision: string, actor: string, force = false) {
         const meta = (source.metadata ?? {}) as Record<string, unknown>;
-        return tx.audit_logs.create({
+        const event = await tx.audit_logs.create({
             data: {
                 module: 'it',
                 entity_type: 'it_asset_record',
@@ -897,6 +903,8 @@ export class ItAssetService {
                 } as Prisma.InputJsonObject,
             },
         });
+        await syncAssetAssignment(tx, source);
+        return event;
     }
     /**
      * Asset Change Status: moves an asset (in stock or assigned) to another business unit and/or site and records

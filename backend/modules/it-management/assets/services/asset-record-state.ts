@@ -1,11 +1,20 @@
 import type { audit_logs, Prisma } from '@prisma/client';
 
-export async function resolveAssetRecord(tx: Prisma.TransactionClient, source: audit_logs) {
+function normalizeNoteFields(value: unknown): Record<string, unknown> {
+    const metadata = { ...(value as Record<string, unknown> | null) };
+    for (const [key, legacy] of [['assign_note', 'assignment_verification_notes'], ['return_note', 'return_verification_notes']]) {
+        if (!Object.hasOwn(metadata, key) && Object.hasOwn(metadata, legacy)) metadata[key] = metadata[legacy];
+        delete metadata[legacy];
+    }
+    return metadata;
+}
+
+export async function resolveAssetRecord(tx: Prisma.TransactionClient, source: audit_logs, useStoredNotes = true) {
     const changes = await tx.audit_logs.findMany({
         where: { module: 'it', entity_type: 'it_asset_record', entity_id: source.id },
     });
     let revision = source.id;
-    let metadata = (source.metadata ?? {}) as Record<string, unknown>;
+    let metadata = normalizeNoteFields(source.metadata);
     let deleted = false;
     const seen = new Set<string>();
     while (!seen.has(revision)) {
@@ -15,8 +24,18 @@ export async function resolveAssetRecord(tx: Prisma.TransactionClient, source: a
         );
         if (!change) break;
         revision = change.id;
-        metadata = { ...metadata, ...(change.metadata as Record<string, unknown> | null) };
+        metadata = { ...metadata, ...normalizeNoteFields(change.metadata) };
         deleted = change.action === 'Record Deleted';
+    }
+    if (useStoredNotes && ['Assigned', 'Returned'].includes(source.action)) {
+        const assignment = await tx.it_asset_assignments.findFirst({
+            where: source.action === 'Assigned' ? { assignment_event_id: source.id } : { return_event_id: source.id },
+            select: { assign_note: true, return_note: true },
+        });
+        if (assignment) {
+            const key = source.action === 'Assigned' ? 'assign_note' : 'return_note';
+            metadata[key] = assignment[key];
+        }
     }
     return { revision, metadata, deleted };
 }

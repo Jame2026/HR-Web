@@ -143,7 +143,7 @@ export function AssetAssignmentForm({
                       assets: selectedRows.map((asset) => ({
                           asset_id: asset.id,
                           expected_assignment_id: assignment(asset.id)?.assignmentId ?? null,
-                          return_verification_notes: verificationNotes.trim(),
+                          return_note: verificationNotes.trim(),
                       })),
                   })
                 : await onSave('assign', {
@@ -152,7 +152,7 @@ export function AssetAssignmentForm({
                           asset_id: asset.id,
                           date,
                           remark: remark.trim(),
-                          assignment_verification_notes: verificationNotes.trim(),
+                          assign_note: verificationNotes.trim(),
                           assign_for: assignFor,
                           to_date_never: never,
                           to_date: never ? null : toDate,

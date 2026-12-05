@@ -38,7 +38,7 @@ export interface ITAssetAccessScope {
 export interface AssetRecordInfo {
     date?: string;
     remark?: string;
-    assignment_verification_notes?: string;
+    assign_note?: string;
     expected_assignment_id?: string;
     assign_for?: 'Full Day' | 'Half Day' | 'Hourly';
     to_date_never?: boolean;
@@ -52,7 +52,7 @@ export interface AssetBatchReturn {
     employee_id: string;
     date: string;
     remark: string;
-    assets: Array<{ asset_id: string; expected_assignment_id: string | null; return_verification_notes?: string }>;
+    assets: Array<{ asset_id: string; expected_assignment_id: string | null; return_note?: string }>;
 }
 
 export interface Branch {
@@ -93,6 +93,7 @@ export interface ITAsset {
     category?: string;
     purchase_date?: string | null;
     description?: string | null;
+    condition_notes?: string | null;
     condition?: 'New' | 'Good' | 'Fair' | 'Poor' | 'Damaged' | string;
     price?: number;
     price_currency?: string;
@@ -152,6 +153,7 @@ export interface AssetFormState {
     purchase_date: string;
     description: string;
     condition: string;
+    condition_notes?: string;
     price: number | string;
     price_currency: string;
     site: string;
@@ -258,6 +260,7 @@ export interface StationeryRequestFormState {
 }
 
 export interface AssetHistoryEvent {
+    assignment_record?: { assign_note?: string | null; return_note?: string | null };
     id: string;
     entity_id: string;
     action: string;
@@ -280,6 +283,7 @@ export interface AssetHistoryEvent {
         employee_name?: string | null;
         department?: string | null;
         condition?: string | null;
+        condition_notes?: string | null;
         assignment_id?: string;
         assigned_at?: string | null;
         effective_date?: string;
@@ -288,8 +292,8 @@ export interface AssetHistoryEvent {
         to_date_never?: boolean | null;
         to_date?: string | null;
         remark?: string | null;
-        return_verification_notes?: string | null;
-        assignment_verification_notes?: string | null;
+        return_note?: string | null;
+        assign_note?: string | null;
         employee_code?: string | null;
         employee_branch_name?: string | null;
         position?: string | null;
@@ -318,8 +322,8 @@ export interface AssetHistoryEvent {
 export interface AssetRecordEdit {
     date: string;
     remark: string;
-    return_verification_notes?: string;
-    assignment_verification_notes?: string;
+    return_note?: string;
+    assign_note?: string;
     employee_id?: string;
     asset_id?: string;
     assign_for?: "Full Day" | "Half Day" | "Hourly";

@@ -1,3 +1,4 @@
+import { assignmentStore } from './support/asset-assignment-store.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { Prisma, audit_logs } from '@prisma/client';
@@ -5,7 +6,7 @@ import { ItAssetService } from '../../modules/it-management/assets/services/it-a
 import { resolveAssetRecord, isRevertedRecord } from '../../modules/it-management/assets/services/asset-record-state.js';
 
 function setup() {
-    const source = { id: 'assignment', action: 'Assigned', entity_id: 'asset', branch_id: 'bu',
+    const source = { id: 'assignment', action: 'Assigned', entity_id: 'asset', branch_id: 'bu', created_at: new Date('2026-12-01T00:00:00Z'),
         metadata: { employee_id: 'employee', assignment_id: 'cycle', asset_name: 'Laptop' } } as unknown as audit_logs;
     const asset = { id: 'asset', employee_id: 'employee', status: 'active', branch_id: 'bu', deleted_at: null };
     const changes: any[] = [];
@@ -13,6 +14,7 @@ function setup() {
     let concurrencyConflict = false;
     let currentSource = source;
     const tx = {
+        it_asset_assignments: assignmentStore(),
         it_assets: {
             findFirst: async () => asset,
             updateMany: async ({ where, data }: any) => {

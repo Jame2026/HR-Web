@@ -19,6 +19,7 @@ export const itAssetSchema = z
         purchase_date: z.iso.date().nullable().optional(),
         description: z.string().nullable().optional(),
         condition: z.string().max(100).nullable().optional(),
+        condition_notes: z.string().trim().max(2000).nullable().optional(),
         price: z.number().min(0).nullable().optional(),
         price_currency: z.string().max(10).nullable().optional(),
         site: z.string().max(255).nullable().optional(),

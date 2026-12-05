@@ -5,7 +5,7 @@ export const verificationNotesSchema = z.string().trim().max(2000);
 export const assignmentFields = {
     date: z.iso.date(),
     remark: z.string().trim().min(1).max(2000),
-    assignment_verification_notes: verificationNotesSchema.optional(),
+    assign_note: verificationNotesSchema.optional(),
     assign_for: z.enum(['Full Day', 'Half Day', 'Hourly']),
     to_date_never: z.boolean(),
     to_date: z.iso.date().nullable(),
@@ -48,7 +48,7 @@ export const batchReturnSchema = z
             .array(z.object({
                 asset_id: z.uuid(),
                 expected_assignment_id: z.uuid().nullable(),
-                return_verification_notes: verificationNotesSchema.optional(),
+                return_note: verificationNotesSchema.optional(),
             }).strict())
             .min(1)
             .max(100),

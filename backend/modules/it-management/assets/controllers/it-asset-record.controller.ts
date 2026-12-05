@@ -1,3 +1,4 @@
+import { syncAssetAssignment } from '../services/asset-assignment-records.js';
 import type { Request, Response, NextFunction } from 'express';
 import { Prisma } from '@prisma/client';
 import { z } from 'zod';
@@ -21,8 +22,8 @@ export async function changeAssetRecord(req: Request, res: Response, next: NextF
                 force: z.boolean().optional(),
                 date: z.iso.date().optional(),
                 remark: z.string().trim().max(2000).optional(),
-                return_verification_notes: verificationNotesSchema.optional(),
-                assignment_verification_notes: verificationNotesSchema.optional(),
+                return_note: verificationNotesSchema.optional(),
+                assign_note: verificationNotesSchema.optional(),
                 // Optional: changing these replaces the record (undo + redo) instead of correcting it.
                 employee_id: z.uuid().optional(),
                 asset_id: z.uuid().optional(),
@@ -119,9 +120,9 @@ export async function changeAssetRecord(req: Request, res: Response, next: NextF
                     input.data.to_date !== undefined;
                 if (assignFields && source.action !== 'Assigned')
                     throw new ValidationError('Assign For and To Date apply to assignment records only');
-                if (input.data.return_verification_notes !== undefined && source.action !== 'Returned')
+                if (input.data.return_note !== undefined && source.action !== 'Returned')
                     throw new ValidationError('Verification notes apply to return records only');
-                if (input.data.assignment_verification_notes !== undefined && source.action !== 'Assigned')
+                if (input.data.assign_note !== undefined && source.action !== 'Assigned')
                     throw new ValidationError('Assignment verification notes apply to assignment records only');
                 const replacing =
                     !removing &&
@@ -141,8 +142,8 @@ export async function changeAssetRecord(req: Request, res: Response, next: NextF
                             asset_id: assetId,
                             date: input.data.date!,
                             remark: input.data.remark!,
-                            return_verification_notes: pick(input.data.return_verification_notes, 'return_verification_notes'),
-                            assignment_verification_notes: pick(input.data.assignment_verification_notes, 'assignment_verification_notes'),
+                            return_note: pick(input.data.return_note, 'return_note'),
+                            assign_note: pick(input.data.assign_note, 'assign_note'),
                             assign_for: pick(input.data.assign_for, 'assign_for') ?? 'Full Day',
                             to_date_never: pick(input.data.to_date_never, 'to_date_never') ?? true,
                             to_date: pick(input.data.to_date, 'to_date') ?? null,
@@ -215,11 +216,11 @@ export async function changeAssetRecord(req: Request, res: Response, next: NextF
                         ? {
                               effective_date: input.data.date,
                               remark: input.data.remark ?? '',
-                              ...(input.data.return_verification_notes !== undefined
-                                  ? { return_verification_notes: input.data.return_verification_notes }
+                              ...(input.data.return_note !== undefined
+                                  ? { return_note: input.data.return_note }
                                   : {}),
-                              ...(input.data.assignment_verification_notes !== undefined
-                                  ? { assignment_verification_notes: input.data.assignment_verification_notes }
+                              ...(input.data.assign_note !== undefined
+                                  ? { assign_note: input.data.assign_note }
                                   : {}),
                               ...(assignFields
                                   ? {
@@ -233,7 +234,7 @@ export async function changeAssetRecord(req: Request, res: Response, next: NextF
                                   : {}),
                           }
                         : {};
-                return tx.audit_logs.create({
+                const event = await tx.audit_logs.create({
                     data: {
                         module: 'it',
                         entity_type: 'it_asset_record',
@@ -252,6 +253,8 @@ export async function changeAssetRecord(req: Request, res: Response, next: NextF
                         } as Prisma.InputJsonObject,
                     },
                 });
+                await syncAssetAssignment(tx, source);
+                return event;
             },
             { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
         );

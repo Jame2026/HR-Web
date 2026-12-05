@@ -338,6 +338,15 @@ export function AssetModalFormFields({
                         false,
                         inventory,
                     )}
+                    {inventory && field(
+                        'asset-condition-notes',
+                        'Condition Notes',
+                        <textarea id="asset-condition-notes" value={form.condition_notes || ''}
+                            onChange={(event) => set('condition_notes', event.target.value)} maxLength={2000}
+                            placeholder={$ui('Describe scratches, damage, or other condition details.')}
+                            rows={3} />,
+                        true,
+                    )}
                     {field(
                         'asset-status',
                         'Status',

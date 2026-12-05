@@ -87,7 +87,7 @@ export function AssignmentRecordDetail({ record, employee, onBack }: { record: A
 
                 <section aria-labelledby="asset-record-asset-info" className="min-w-0 p-4 sm:p-6">
                     <h3 id="asset-record-asset-info" className={heading}>{t('ASSET INFO')}</h3>
-                    <dl className="mt-5 grid min-w-0 grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2">
+                    <dl className="mt-5 grid min-w-0 grid-cols-1 gap-x-6 gap-y-5 lg:grid-cols-3">
                         <div className="min-w-0">
                             <dt className="text-xs text-muted-foreground">{t('Brand & Model')}</dt>
                             <dd className="mt-1.5 text-[13px] font-medium leading-5 text-foreground [overflow-wrap:anywhere]">{brand ? `${model} (${brand})` : model || '—'}</dd>
@@ -95,6 +95,16 @@ export function AssignmentRecordDetail({ record, employee, onBack }: { record: A
                         <div className="min-w-0">
                             <dt className="text-xs text-muted-foreground">{t('Specs')}</dt>
                             <dd className="mt-1.5 whitespace-pre-wrap text-[13px] leading-5 text-foreground [overflow-wrap:anywhere]">{snapshot?.specs || '—'}</dd>
+                        </div>
+                        <div className="min-w-0">
+                            <dt className="text-xs text-muted-foreground">{t('Accessory')}</dt>
+                            <dd className="mt-1.5 whitespace-pre-wrap text-[13px] leading-5 text-foreground [overflow-wrap:anywhere]">{(snapshot && Object.hasOwn(snapshot, 'accessory') ? snapshot.accessory : record.currentAsset?.description) || '—'}</dd>
+                        </div>
+                    </dl>
+                    <dl className="mt-5 min-w-0">
+                        <div className="min-w-0">
+                            <dt className="text-xs text-muted-foreground">{t('Condition Notes')}</dt>
+                            <dd className="mt-1.5 whitespace-pre-wrap text-[13px] leading-5 text-foreground [overflow-wrap:anywhere]">{snapshot?.condition_notes || '—'}</dd>
                         </div>
                     </dl>
                     <dl className="mt-5 grid min-w-0 grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2 xl:grid-cols-4">

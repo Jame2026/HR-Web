@@ -87,15 +87,9 @@ export function AssetMovementCard({ movement, branchName, canManage, onCancelPla
                     {(assignment.remark || returned?.remark || assignment.verificationNotes || returned?.verificationNotes) && <section aria-label={$ui('Remarks')} className="mt-4 min-w-0">
                         <h4 className="mb-3 text-base font-semibold text-foreground">{$ui('Remarks')}</h4>
                         <div className="grid min-w-0 grid-cols-1 items-start gap-x-6 gap-y-2 lg:grid-cols-2">
-                        <dl className="grid grid-cols-[8.5rem_minmax(0,1fr)] gap-x-3 gap-y-2 text-sm">
-                        {assignment.remark && <>
-                            <dt className="break-words font-normal text-muted-foreground">{$ui('Assigned')}:</dt>
-                            <dd className="min-w-0 whitespace-pre-wrap break-words text-foreground">{assignment.remark}</dd>
-                        </>}
-                        {returned?.remark && <>
-                            <dt className="break-words font-normal text-muted-foreground">{$ui('Returned')}:</dt>
-                            <dd className="min-w-0 whitespace-pre-wrap break-words text-foreground">{returned.remark}</dd>
-                        </>}
+                        <dl className="min-w-0 space-y-2 text-sm">
+                            {assignment.remark && <ExpandableDetail label="Assigned" value={assignment.remark} inline />}
+                            {returned?.remark && <ExpandableDetail label="Returned" value={returned.remark} inline />}
                         </dl>
                     {(assignment.verificationNotes || returned?.verificationNotes) && <dl className="min-w-0 space-y-2 text-sm">
                         {assignment.verificationNotes && <ExpandableDetail label="Assign Condition" value={assignment.verificationNotes} inline />}

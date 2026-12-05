@@ -87,6 +87,7 @@ export const INITIAL_ASSET_FORM: AssetFormState = {
     purchase_date: assetToday(),
     description: "",
     condition: "",
+    condition_notes: "",
     price: 0,
     price_currency: "USD",
     site: "",

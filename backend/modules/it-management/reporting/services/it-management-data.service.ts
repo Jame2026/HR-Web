@@ -243,6 +243,17 @@ export class ItManagementDataService {
       };
     });
 
+    // Hydrate only already-authorized events; original audit snapshots stay immutable.
+    const eventIds = visibleHistory.filter(event => ['Assigned', 'Returned'].includes(event.action)).map(event => event.id);
+    const handovers = eventIds.length ? await prisma.it_asset_assignments.findMany({
+      where: { OR: [{ assignment_event_id: { in: eventIds } }, { return_event_id: { in: eventIds } }] },
+      select: { assignment_event_id: true, return_event_id: true, assign_note: true, return_note: true },
+    }) : [];
+    const notesByEvent = new Map<string, { assign_note?: string | null; return_note?: string | null }>();
+    for (const handover of handovers) {
+      if (handover.assignment_event_id) notesByEvent.set(handover.assignment_event_id, { assign_note: handover.assign_note });
+      if (handover.return_event_id) notesByEvent.set(handover.return_event_id, { return_note: handover.return_note });
+    }
     return {
       assetStatuses,
       categories: sharedCategories.items, categoryVersion: sharedCategories.version,
@@ -252,7 +263,7 @@ export class ItManagementDataService {
       movedOutAssets: visibleMovedOut.map(withNumericPrice),
       tickets,
       employees: employeesWithNames,
-      history: visibleHistory,
+      history: visibleHistory.map(event => ({ ...event, assignment_record: notesByEvent.get(event.id) })),
     };
   }
 }

@@ -144,7 +144,7 @@ export function AssignmentRecordEditForm({ record, records, assets: scopedAssets
             const saved = await onSave(record, {
                 date,
                 remark: remark.trim(),
-                ...(returning ? { return_verification_notes: verificationNotes.trim() } : { assignment_verification_notes: verificationNotes.trim() }),
+                ...(returning ? { return_note: verificationNotes.trim() } : { assign_note: verificationNotes.trim() }),
                 employee_id: employeeId,
                 asset_id: assetId,
                 ...(returning ? {} : { assign_for: assignFor, to_date_never: never, to_date: never ? null : toDate }),

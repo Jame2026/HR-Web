@@ -1,4 +1,6 @@
 export default {
+  "ui.Condition Notes": "Condition Notes",
+  "ui.Describe scratches, damage, or other condition details.": "Describe scratches, damage, or other condition details.",
   "ui.Assign Condition": "Assign Condition",
   "ui.Return Condition": "Return Condition",
   "ui.e.g. Good condition. Charger and bag included. Verified at handover.": "e.g. Good condition. Charger and bag included. Verified at handover.",

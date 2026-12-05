@@ -769,6 +769,9 @@ model audit_logs {
   branch_id   String?   @db.Uuid
   branches    branches? @relation(fields: [branch_id], references: [id], onUpdate: NoAction)
 
+  asset_assignment_sources it_asset_assignments[] @relation("asset_assignment_source")
+  asset_return_sources it_asset_assignments[] @relation("asset_return_source")
+
   @@index([module, created_at])
   @@schema("public")
 }
@@ -1683,6 +1686,7 @@ model employees {
   hiring_requests_hiring_requests_replacement_for_idToemployees    hiring_requests[]               @relation("hiring_requests_replacement_for_idToemployees")
   hiring_requests_hiring_requests_requested_by_idToemployees       hiring_requests[]               @relation("hiring_requests_requested_by_idToemployees")
   interviews                                                       interviews[]
+  it_asset_assignments it_asset_assignments[]
   it_assets                                                        it_assets[]
   leave_requests                                                   leave_requests[]
   offboarding_requests                                             offboarding_requests[]
@@ -2024,6 +2028,7 @@ model it_assets {
   purchase_date  DateTime?  @db.Date
   description    String?
   condition      String?    @default("New")
+  condition_notes String?
   price          Decimal?   @default(0) @db.Decimal(12, 2)
   price_currency String?    @default("USD")
   site           String?
@@ -2031,6 +2036,8 @@ model it_assets {
   attachments    Json?      @default("[]")
   branches       branches?  @relation(fields: [branch_id], references: [id], onUpdate: NoAction)
   employees      employees? @relation(fields: [employee_id], references: [id], onUpdate: NoAction)
+
+  assignments it_asset_assignments[]
 
   @@index([branch_id])
   @@index([employee_id])
@@ -3370,5 +3377,30 @@ model working_outside {
   @@index([work_date])
   @@index([status])
   @@index([work_status])
+  @@schema("public")
+}
+
+/// One handover cycle. Audit events retain the original evidence and corrections.
+model it_asset_assignments {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  asset_id String @db.Uuid
+  employee_id String @db.Uuid
+  assigned_at DateTime? @db.Date
+  assign_note String?
+  returned_at DateTime? @db.Date
+  return_note String?
+  assignment_event_id String? @unique @db.Uuid
+  return_event_id String? @unique @db.Uuid
+  assignment_deleted Boolean @default(false)
+  return_deleted Boolean @default(false)
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  updated_at DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+  asset it_assets @relation(fields: [asset_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  employee employees @relation(fields: [employee_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  assignment_event audit_logs? @relation("asset_assignment_source", fields: [assignment_event_id], references: [id], onDelete: SetNull, onUpdate: NoAction)
+  return_event audit_logs? @relation("asset_return_source", fields: [return_event_id], references: [id], onDelete: SetNull, onUpdate: NoAction)
+
+  @@index([asset_id, assigned_at])
+  @@index([employee_id, returned_at])
   @@schema("public")
 }

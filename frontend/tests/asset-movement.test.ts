@@ -75,14 +75,14 @@ test('missing assignment records preserve standalone returns', () => {
 
 test('return verification notes remain separate from remarks and follow return record corrections', () => {
     const notedReturn = { ...returned, metadata: { ...returned.metadata,
-        remark: 'Offboarding', return_verification_notes: 'Charger returned.\nMinor scratch.' } };
+        remark: 'Offboarding', return_note: 'Charger returned.\nMinor scratch.' } };
     const rows = (extra: AssetHistoryEvent[] = []) => buildAssetMovements([asset], [registered, assigned, notedReturn, next, ...extra], [])[0];
     const original = rows().cycles[0];
     assert.equal(original.returned?.verificationNotes, 'Charger returned.\nMinor scratch.');
     assert.equal(original.returned?.remark, 'Offboarding');
     assert.equal(original.assignment.verificationNotes, '');
     const edit = event('note-edit', 'Record Updated', '2026-01-12', {
-        record_id: 'r1', previous_revision: 'r1', return_verification_notes: '',
+        record_id: 'r1', previous_revision: 'r1', return_note: '',
     });
     assert.equal(rows([edit]).cycles[0].returned?.verificationNotes, '');
     assert.equal(rows([edit]).cycles[0].returned?.remark, 'Offboarding');
@@ -90,14 +90,35 @@ test('return verification notes remain separate from remarks and follow return r
 });
 
 test('assignment and return verification remain distinct through edits', () => {
-    const handover = { ...assigned, metadata: { ...assigned.metadata, assignment_verification_notes: 'Charger and bag included.' } };
-    const checkedReturn = { ...returned, metadata: { ...returned.metadata, return_verification_notes: 'Bag missing.' } };
+    const handover = { ...assigned, metadata: { ...assigned.metadata, assign_note: 'Charger and bag included.' } };
+    const checkedReturn = { ...returned, metadata: { ...returned.metadata, return_note: 'Bag missing.' } };
     const records = (extra: AssetHistoryEvent[] = []) => buildAssetMovements([asset], [handover, checkedReturn, next, ...extra], [])[0].cycles[0];
     assert.equal(records().assignment.verificationNotes, 'Charger and bag included.');
     assert.equal(records().returned?.verificationNotes, 'Bag missing.');
     const edit = event('edit-assignment-notes', 'Record Updated', '2026-01-12', {
-        record_id: 'a1', previous_revision: 'a1', assignment_verification_notes: '',
+        record_id: 'a1', previous_revision: 'a1', assign_note: '',
     });
     assert.equal(records([edit]).assignment.verificationNotes, '');
     assert.equal(records([edit]).returned?.verificationNotes, 'Bag missing.');
+});
+
+test('legacy note fields remain readable and new edits can clear or replace them', () => {
+    const oldAssignment = { ...assigned, metadata: { ...assigned.metadata, assignment_verification_notes: 'Original handover' } };
+    const oldReturn = { ...returned, metadata: { ...returned.metadata, return_verification_notes: 'Original return' } };
+    const cycle = (extra: AssetHistoryEvent[] = []) => buildAssetMovements([asset], [oldAssignment, oldReturn, next, ...extra], [])[0].cycles[0];
+    assert.equal(cycle().assignment.verificationNotes, 'Original handover');
+    assert.equal(cycle().returned?.verificationNotes, 'Original return');
+    const cleared = event('clear-new', 'Record Updated', '2026-01-12', {
+        record_id: 'a1', previous_revision: 'a1', assign_note: '',
+    });
+    assert.equal(cycle([cleared]).assignment.verificationNotes, '');
+    assert.equal(cycle([cleared]).returned?.verificationNotes, 'Original return');
+});
+
+test('management movement details use real assignment columns when supplied', () => {
+    const withColumns = { ...assigned, assignment_record: { assign_note: 'Stored in assignment column' } };
+    const row = buildAssetMovements([asset], [registered, withColumns, returned, next], [])[0];
+    assert.equal(row.cycles[0].assignment.verificationNotes, 'Stored in assignment column');
+    withColumns.assignment_record.assign_note = '';
+    assert.equal(buildAssetMovements([asset], [registered, withColumns, returned, next], [])[0].cycles[0].assignment.verificationNotes, '');
 });

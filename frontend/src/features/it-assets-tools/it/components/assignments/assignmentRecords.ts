@@ -1,3 +1,4 @@
+import { normalizeAssetNoteFields } from '../../assetRecordNotes';
 import type { AssetHistoryEvent, Employee, ITAsset } from "../../types";
 
 export type AssignmentTab = "Assigned" | "Returned";
@@ -49,7 +50,7 @@ export function buildAssignmentRecords(
             .map((event) => event.metadata.record_id as string),
     );
     const records: AssignmentRecord[] = sources.map((source) => {
-        let metadata = { ...source.metadata };
+        let metadata = normalizeAssetNoteFields(source.metadata);
         let revision = source.id;
         let deleted = false;
         const seen = new Set<string>();
@@ -64,7 +65,7 @@ export function buildAssignmentRecords(
             if (!change) break;
             revision = change.id;
             deleted = change.action === "Record Deleted";
-            metadata = { ...metadata, ...change.metadata };
+            metadata = { ...metadata, ...normalizeAssetNoteFields(change.metadata) };
         }
         const employee = employees.find((item) => item.id === metadata.employee_id);
         const asset = assets.find((item) => item.id === source.entity_id);
@@ -119,7 +120,9 @@ export function buildAssignmentRecords(
                 (source.action === "Assigned" ? metadata.assigned_at?.slice(0, 10) : "") ||
                 source.created_at.slice(0, 10),
             remark: metadata.remark || "",
-            verificationNotes: (source.action === 'Returned' ? metadata.return_verification_notes : metadata.assignment_verification_notes) || '',
+            verificationNotes: (source.assignment_record
+                ? source.action === 'Returned' ? source.assignment_record.return_note : source.assignment_record.assign_note
+                : source.action === 'Returned' ? metadata.return_note : metadata.assign_note) || '',
             condition: metadata.condition || "",
             status:
                 source.action === "Returned"
