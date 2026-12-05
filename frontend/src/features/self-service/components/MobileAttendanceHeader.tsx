@@ -91,7 +91,7 @@ export const MobileAttendanceHeader = memo(function MobileAttendanceHeader({
 
   return (
     <section aria-label={tx("Attendance")}>
-      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#5F4FD8] via-[#7463E8] to-[#9A8CFF] p-4 text-white shadow-lg shadow-indigo-900/20 dark:from-[#2C2657] dark:via-[#382F73] dark:to-[#453793] dark:shadow-black/40">
+      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#4C57D8] via-[#5C6BE8] to-[#8B96FF] p-4 text-white shadow-lg shadow-indigo-900/20 dark:from-[#282F63] dark:via-[#333C7A] dark:to-[#3F4A98] dark:shadow-black/40">
         {/* Soft light so the gradient does not read as a flat purple block. */}
         <span
           aria-hidden="true"
@@ -134,7 +134,7 @@ export const MobileAttendanceHeader = memo(function MobileAttendanceHeader({
                     else onClockIn();
                   }
             }
-            className="relative inline-flex h-11 min-w-[7.5rem] shrink-0 items-center justify-center gap-1.5 rounded-full bg-white px-4 text-[13px] font-bold text-[#5A49D4] shadow-sm transition-all hover:bg-white/95 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:ring-offset-2 focus-visible:ring-offset-[#6C5CE0] disabled:cursor-not-allowed disabled:opacity-50 dark:bg-white/10 dark:text-white dark:shadow-none dark:ring-1 dark:ring-white/20 dark:hover:bg-white/15 dark:focus-visible:ring-offset-[#382F73]"
+            className="relative inline-flex h-11 min-w-[7.5rem] shrink-0 items-center justify-center gap-1.5 rounded-full bg-white px-4 text-[13px] font-bold text-[#4B57D6] shadow-sm transition-all hover:bg-white/95 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:ring-offset-2 focus-visible:ring-offset-[#5462E4] disabled:cursor-not-allowed disabled:opacity-50 dark:bg-white/10 dark:text-white dark:shadow-none dark:ring-1 dark:ring-white/20 dark:hover:bg-white/15 dark:focus-visible:ring-offset-[#333C7A]"
           >
             <span className={`inline-flex items-center gap-1.5 ${busy ? "invisible" : ""}`}>
               {isCheckedOut ? (

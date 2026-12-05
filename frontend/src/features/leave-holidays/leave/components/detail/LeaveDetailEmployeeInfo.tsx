@@ -1,4 +1,5 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
+import { useStorageImage } from "@/hooks/useStorageImage";
 import { memo, useEffect, useState, type ReactNode } from "react";
 import { fetchEmployeeById } from "@/features/employees-hr";
 import { getStatusMeta } from "@/features/employees-hr/employees/constants";
@@ -18,6 +19,7 @@ export const LeaveDetailEmployeeInfo = memo(function LeaveDetailEmployeeInfo({
   const $ui = useAppUiText();
   const [fullEmployee, setFullEmployee] = useState<any>(null);
   const [supervisorName, setSupervisorName] = useState("");
+  const [failedAvatar, setFailedAvatar] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -41,6 +43,11 @@ export const LeaveDetailEmployeeInfo = memo(function LeaveDetailEmployeeInfo({
 
   const emp: any = fullEmployee || request.employees;
   const empName = getLeaveEmployeeName(emp);
+  // Avatars live in a private bucket, so the stored path needs a signed URL
+  // before it can render; a failed load falls back to initials instead of
+  // leaking the alt text across the card.
+  const avatarUrl = useStorageImage(emp?.avatar_url);
+  const showAvatar = Boolean(avatarUrl) && failedAvatar !== avatarUrl;
   const branch = Array.isArray(emp?.branches) ? emp.branches[0] : emp?.branches;
   const workLocation = Array.isArray(emp?.work_locations) ? emp.work_locations[0] : emp?.work_locations;
   const employeeStatus = String(emp?.status || "active").toLowerCase();
@@ -96,29 +103,30 @@ export const LeaveDetailEmployeeInfo = memo(function LeaveDetailEmployeeInfo({
         {actions}
       </div>
 
-      <div className="mt-5 flex flex-col gap-6 rounded-xl bg-slate-50/70 p-4 dark:bg-slate-800/40 sm:p-5 md:flex-row md:items-center">
-        <div className="flex shrink-0 flex-col items-center justify-center gap-3 md:w-60 md:self-stretch md:border-r md:border-slate-200 md:pr-7 dark:md:border-slate-800">
-          {emp?.avatar_url ? (
-            <img
-              src={emp.avatar_url}
-              alt={empName}
-              className="h-32 w-32 rounded-full border border-slate-200 object-cover shadow-sm ring-4 ring-white dark:border-slate-700 dark:ring-slate-900 sm:h-40 sm:w-40 lg:h-48 lg:w-48"
-            />
-          ) : (
-            <div className="flex h-32 w-32 items-center justify-center rounded-full border border-slate-200 bg-white text-4xl font-bold text-slate-700 shadow-sm ring-4 ring-white dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:ring-slate-900 sm:h-40 sm:w-40 lg:h-48 lg:w-48">
-              {getLeaveEmployeeInitials(emp)}
-            </div>
-          )}
-          <span className={`rounded-full px-3 py-1 text-[10px] font-semibold shadow-2xs ${statusClassName}`}>
+      <div className="mt-3 flex items-center gap-3 rounded-xl bg-slate-50/70 p-3 dark:bg-slate-800/40 sm:p-5 md:mt-5 md:gap-6 md:p-5">
+        <div className="flex shrink-0 flex-col items-center justify-center gap-2 md:w-60 md:self-stretch md:gap-3 md:border-r md:border-slate-200 md:pr-7 dark:md:border-slate-800">
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full border border-slate-200 bg-white text-base font-bold text-slate-700 shadow-sm sm:h-40 sm:w-40 sm:text-4xl sm:ring-4 sm:ring-white dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:sm:ring-slate-900 lg:h-48 lg:w-48">
+            {showAvatar ? (
+              <img
+                src={avatarUrl}
+                alt={empName}
+                onError={() => setFailedAvatar(avatarUrl ?? null)}
+                className="h-full w-full object-cover"
+              />
+            ) : (
+              <span aria-hidden="true">{getLeaveEmployeeInitials(emp)}</span>
+            )}
+          </div>
+          <span className={`hidden rounded-full px-3 py-1 text-[10px] font-semibold shadow-2xs sm:inline-flex ${statusClassName}`}>
             {$ui(statusLabel)}
           </span>
         </div>
 
         <div className="min-w-0 flex-1 md:pl-1">
-          <h3 className="mb-5 break-words text-lg font-bold tracking-tight text-slate-800 dark:text-slate-100">
+          <h3 className="break-words text-base font-bold tracking-tight text-slate-800 dark:text-slate-100 sm:text-lg md:mb-5">
             {empName}
           </h3>
-          <dl className="grid grid-cols-1 gap-x-8 gap-y-5 sm:grid-cols-2 lg:grid-cols-3">
+          <dl className="mt-1 hidden grid-cols-1 gap-x-8 gap-y-5 sm:mt-5 sm:grid sm:grid-cols-2 md:mt-0 lg:grid-cols-3">
             {columns.map((column, columnIndex) => (
               <div key={columnIndex} className="space-y-5">
                 {column.map((detail) => (

@@ -88,7 +88,7 @@ export const LeaveInspectModal = memo(function LeaveInspectModal({
 
   return createPortal(
     <div
-      className="fixed bottom-0 right-0 top-[calc(5rem+env(safe-area-inset-top,0px))] z-30 overflow-y-auto overscroll-contain bg-[#f3f5f7] px-3 pb-28 font-sans transition-[left] duration-300 ease-in-out motion-reduce:transition-none dark:bg-slate-950 sm:px-6 sm:pb-8 lg:px-8"
+      className="fixed bottom-0 right-0 top-[calc(5rem+env(safe-area-inset-top,0px))] z-30 overflow-y-auto overscroll-contain bg-[#f3f5f7] px-3 pb-[calc(7rem+env(safe-area-inset-bottom,0px))] font-sans transition-[left] duration-300 ease-in-out motion-reduce:transition-none dark:bg-slate-950 sm:px-6 sm:pb-8 lg:px-8"
       style={{
         left: leftOffset,
         paddingTop: "24px",

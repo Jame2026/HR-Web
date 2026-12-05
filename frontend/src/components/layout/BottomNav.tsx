@@ -47,12 +47,20 @@ export default function BottomNav() {
       active: location.pathname === "/self-service" && currentTab === "attendance",
     },
   ].filter((item) => item.visible);
+  const columns = items.length + 1;
   const openMore = () => window.dispatchEvent(new CustomEvent("toggle-mobile-drawer"));
-  const { preview, position, handlers } = useMobileNavGesture(items.length + 1, (index) => {
+  const { preview, position, handlers } = useMobileNavGesture(columns, (index) => {
     const item = items[index];
     if (item) navigate(item.path);
     else openMore();
   });
+
+  // The pill rests on the current page, then tracks the finger during a drag
+  // preview so the highlight lands on whichever tab would be selected. Pages
+  // opened from More are not dock tabs, so no pill is shown there.
+  const activeIndex = items.findIndex((item) => item.active);
+  const pill = preview ? position : Math.max(activeIndex, 0);
+  const showPill = preview !== null || activeIndex >= 0;
 
   return (
     <div className="mobile-bottom-nav mobile-glass-dock">
@@ -61,9 +69,9 @@ export default function BottomNav() {
         aria-label={tx("Mobile Navigation")}
         data-interacting={preview !== null}
         {...handlers}
-        style={{ "--glass-count": items.length + 1, "--glass-active": position } as CSSProperties}
+        style={{ "--glass-count": columns, "--glass-active": pill } as CSSProperties}
       >
-        <span aria-hidden="true" className="mobile-glass-selection" data-visible={preview !== null} />
+        <span aria-hidden="true" className="mobile-glass-selection" data-visible={showPill} />
         {items.map((item, index) => (
           <Link
             key={item.id}

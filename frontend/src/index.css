@@ -8,6 +8,7 @@
 @import "./styles/dark-components.css";
 @import "./styles/dark-employee-modal.css";
 @import "./styles/mobile-navigation.css";
+@import "./styles/mobile-topbar.css";
 @import "./styles/sidebar-navigation.css";
 @import "./styles/uiverse-wipe-checkbox.css";
 
@@ -139,8 +140,9 @@ textarea {
   margin-left: 0;
 }
 
+/* Clears the labelled mobile dock (nav padding + 64px tab + dock padding). */
 .app-main-body {
-  padding-bottom: calc(6rem + env(safe-area-inset-bottom, 0px));
+  padding-bottom: calc(7rem + env(safe-area-inset-bottom, 0px));
 }
 
 @media (min-width: 768px) {

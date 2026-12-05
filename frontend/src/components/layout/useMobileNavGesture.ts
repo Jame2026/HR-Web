@@ -7,6 +7,7 @@ interface Gesture {
   startY: number;
   x: number;
   element: HTMLElement;
+  inset: number;
   active: boolean;
   timer: ReturnType<typeof setTimeout> | null;
 }
@@ -39,11 +40,14 @@ export function useMobileNavGesture(count: number, onActivate: (index: number) =
     };
   }, [count, reset]);
 
+  // The track sits inside the nav's own padding, so each slot starts after the
+  // inline padding rather than at the border box.
   const positionAt = (current: Gesture, x: number): Preview => {
     const bounds = current.element.getBoundingClientRect();
-    const width = (bounds.width - 14) / count;
-    const offset = (x - bounds.left - 7) / width;
+    const width = (bounds.width - current.inset * 2) / count;
+    const offset = (x - bounds.left - current.inset) / width;
     return {
+      // The pill spans one slot, so it is centred by shifting half a slot back.
       position: Math.max(0, Math.min(count - 1, offset - 0.5)),
       index: Math.max(0, Math.min(count - 1, Math.floor(offset))),
     };
@@ -67,7 +71,19 @@ export function useMobileNavGesture(count: number, onActivate: (index: number) =
       onPointerDown: (event: PointerEvent<HTMLElement>) => {
         if (!event.isPrimary || event.button !== 0 || gesture.current) return;
         suppressClick.current = false;
-        const current: Gesture = { id: event.pointerId, startX: event.clientX, startY: event.clientY, x: event.clientX, element: event.currentTarget, active: false, timer: null };
+        const element = event.currentTarget;
+        const styles = window.getComputedStyle(element);
+        const current: Gesture = {
+          id: event.pointerId,
+          startX: event.clientX,
+          startY: event.clientY,
+          x: event.clientX,
+          element,
+          // clientLeft is the border, which also offsets the grid track.
+          inset: element.clientLeft + (parseFloat(styles.paddingLeft) || 0),
+          active: false,
+          timer: null,
+        };
         gesture.current = current;
         current.timer = setTimeout(() => begin(current), 180);
       },

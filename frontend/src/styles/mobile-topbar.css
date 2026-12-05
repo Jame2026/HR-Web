@@ -1,0 +1,24 @@
+/* ── Mobile app look (reference: HRSystem mobile home) ───────────────────── */
+
+/* Top bar: plain icon buttons instead of outlined circles. */
+@media (max-width: 767px) {
+  .topbar-controls #topbar-search-btn,
+  .topbar-controls #topbar-notif-btn {
+    width: 40px;
+    height: 40px;
+    border-color: transparent;
+    background: transparent;
+    color: hsl(var(--muted-foreground));
+  }
+  .topbar-controls #topbar-search-btn > span,
+  .topbar-controls #topbar-notif-btn > span:first-child {
+    width: 22px;
+    height: 22px;
+  }
+  .topbar-controls #topbar-profile-btn {
+    width: 36px;
+    height: 36px;
+    margin-left: 4px;
+    border-radius: 10px;
+  }
+}
