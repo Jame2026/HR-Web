@@ -18,6 +18,7 @@ export function assetAssignmentView(assignment: AssignmentSummary, returning: bo
         assignment_id: assignment.id,
         assigned_at: assignment.assigned_at?.toISOString() ?? null,
         effective_date: effectiveDate?.toISOString().slice(0, 10) ?? null,
-        ...(returning ? { return_note: assignment.return_note } : { assign_note: assignment.assign_note }),
+        assign_note: assignment.assign_note,
+        ...(returning ? { return_note: assignment.return_note } : {}),
     };
 }

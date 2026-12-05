@@ -23,6 +23,7 @@ export type AssetDetailsRecord = Pick<ITAsset, 'id' | 'name' | 'status'> &
             assigned_at?: string | null;
             remark?: string | null;
             return_note?: string | null;
+            assign_note?: string | null;
         } | null;
         assignment?: {
             assigned_by?: string | null;
@@ -179,6 +180,7 @@ export function AssetDetails({ asset, onClose, personal = false, employee, onAtt
         ['Return Date', formatAssetDate(asset.return_record?.returned_at)],
         ['Returned By', asset.return_record?.returned_by],
         ['Remark', asset.return_record?.remark],
+        ['Assign Condition', asset.return_record?.assign_note],
         ['Return Condition', asset.return_record?.return_note],
     ];
     const summary = (

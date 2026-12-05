@@ -31,6 +31,7 @@ export interface AssignmentRecord {
     date: string;
     remark: string;
     verificationNotes?: string;
+    assignCondition?: string;
     condition: string;
     status: "Assigned" | "Returned" | "Unknown";
     currentAsset?: ITAsset;
@@ -74,6 +75,7 @@ export function buildAssignmentRecords(
             if (cycle.effective_date) metadata.effective_date = cycle.effective_date;
             const noteKey = source.action === 'Returned' ? 'return_note' : 'assign_note';
             metadata[noteKey] = cycle[noteKey];
+            if (source.action === 'Returned' && Object.hasOwn(cycle, 'assign_note')) metadata.assign_note = cycle.assign_note;
         }
         const employee = employees.find((item) => item.id === metadata.employee_id);
         const asset = assets.find((item) => item.id === source.entity_id);
@@ -129,6 +131,7 @@ export function buildAssignmentRecords(
                 source.created_at.slice(0, 10),
             remark: metadata.remark || "",
             verificationNotes: (source.action === 'Returned' ? metadata.return_note : metadata.assign_note) || '',
+            assignCondition: metadata.assign_note ?? undefined,
             condition: metadata.condition || "",
             status:
                 source.action === "Returned"
@@ -143,6 +146,11 @@ export function buildAssignmentRecords(
         } satisfies AssignmentRecord;
     });
     for (const record of records) {
+        if (record.kind === 'Returned' && record.assignCondition === undefined && record.assignmentId) {
+            record.assignCondition = records.find(item => item.kind === 'Assigned' &&
+                item.assignmentId === record.assignmentId && item.assetId === record.assetId &&
+                item.employeeId === record.employeeId)?.verificationNotes;
+        }
         if (record.kind === "Assigned") record.assignedDate = record.date;
         else if (record.assignmentId)
             record.assignedDate =

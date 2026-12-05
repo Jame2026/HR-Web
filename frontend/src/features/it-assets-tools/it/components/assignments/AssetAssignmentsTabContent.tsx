@@ -160,7 +160,7 @@ export function AssetAssignmentsTabContent({
                 record.kind === tab &&
                 // Returned assignments live on the Return page; the Assign page lists only current custody.
                 !(tab === 'Assigned' && record.status === 'Returned') &&
-                (status === 'all' || record.status === status) &&
+                (tab === 'Returned' || status === 'all' || record.status === status) &&
                 (employeeFilter === 'all' || record.employeeId === employeeFilter) &&
                 (!from || (!!record.date && record.date >= from)) &&
                 (!to || (!!record.date && record.date <= to)) &&
@@ -550,7 +550,7 @@ export function AssetAssignmentsTabContent({
                                 </button>
                             </PopoverTrigger>
                             <PopoverContent data-asset-popup="" align="end" className="max-w-[calc(100vw-32px)] space-y-3">
-                                <div>
+                                {tab === 'Assigned' && <div>
                                     <label htmlFor="record-status-filter" className="mb-1 block text-xs">
                                         {$ui('Assignment Status')}
                                     </label>
@@ -564,16 +564,13 @@ export function AssetAssignmentsTabContent({
                                         className={field}
                                     >
                                         <option value="all">{$ui('All Statuses')}</option>
-                                        {(tab === 'Assigned'
-                                            ? ['Assigned', 'Unknown']
-                                            : ['Returned']
-                                        ).map((value) => (
+                                        {['Assigned', 'Unknown'].map((value) => (
                                             <option key={value} value={value}>
                                                 {$ui(value)}
                                             </option>
                                         ))}
                                     </AssetSelect>
-                                </div>
+                                </div>}
                                 <div>
                                     <label htmlFor="record-employee-filter" className="mb-1 block text-xs">
                                         {$ui('Employee Name')}

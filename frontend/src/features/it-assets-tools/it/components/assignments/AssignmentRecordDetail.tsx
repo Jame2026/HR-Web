@@ -78,9 +78,19 @@ export function AssignmentRecordDetail({ record, employee, onBack }: { record: A
                             <dt className="text-xs font-medium text-muted-foreground">{t('Remark')}</dt>
                             <dd className="mt-2 whitespace-pre-wrap text-[13px] leading-6 text-foreground [overflow-wrap:anywhere]">{record.remark || '—'}</dd>
                         </div>
+                    </dl>
+                    <dl className={`mt-5 grid min-w-0 grid-cols-1 gap-6 sm:grid-cols-2 ${returning ? 'lg:grid-cols-3' : ''}`}>
+                        {returning && <div className="min-w-0">
+                            <dt className="text-xs font-medium leading-5 text-muted-foreground">{t('Assign Condition')}</dt>
+                            <dd className="mt-2 whitespace-pre-wrap text-[13px] leading-6 text-foreground [overflow-wrap:anywhere]">{record.assignCondition || '—'}</dd>
+                        </div>}
                         <div className="min-w-0">
                             <dt className="text-xs font-medium leading-5 text-muted-foreground">{t(returning ? 'Return Condition' : 'Assign Condition')}</dt>
                             <dd className="mt-2 whitespace-pre-wrap text-[13px] leading-6 text-foreground [overflow-wrap:anywhere]">{record.verificationNotes || '—'}</dd>
+                        </div>
+                        <div className="min-w-0">
+                            <dt className="text-xs font-medium leading-5 text-muted-foreground">{t('Condition Notes')}</dt>
+                            <dd className="mt-2 whitespace-pre-wrap text-[13px] leading-6 text-foreground [overflow-wrap:anywhere]">{snapshot?.condition_notes || '—'}</dd>
                         </div>
                     </dl>
                 </section>
@@ -99,12 +109,6 @@ export function AssignmentRecordDetail({ record, employee, onBack }: { record: A
                         <div className="min-w-0">
                             <dt className="text-xs text-muted-foreground">{t('Accessory')}</dt>
                             <dd className="mt-1.5 whitespace-pre-wrap text-[13px] leading-5 text-foreground [overflow-wrap:anywhere]">{(snapshot && Object.hasOwn(snapshot, 'accessory') ? snapshot.accessory : record.currentAsset?.description) || '—'}</dd>
-                        </div>
-                    </dl>
-                    <dl className="mt-5 min-w-0">
-                        <div className="min-w-0">
-                            <dt className="text-xs text-muted-foreground">{t('Condition Notes')}</dt>
-                            <dd className="mt-1.5 whitespace-pre-wrap text-[13px] leading-5 text-foreground [overflow-wrap:anywhere]">{snapshot?.condition_notes || '—'}</dd>
                         </div>
                     </dl>
                     <dl className="mt-5 grid min-w-0 grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2 xl:grid-cols-4">

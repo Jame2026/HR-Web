@@ -84,6 +84,12 @@ export class ItAssetService {
             },
             orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
         });
+        const assetIds = [...new Set(events.flatMap(event => event.entity_id ? [event.entity_id] : []))];
+        const photos = assetIds.length ? await prisma.it_assets.findMany({
+            where: { id: { in: assetIds } },
+            select: { id: true, photo_url: true },
+        }) : [];
+        const photosByAsset = new Map(photos.map(asset => [asset.id, asset.photo_url]));
         const records = await Promise.all(
             events.map(async (event) => {
                 const resolved = await resolveAssetRecord(prisma, event);
@@ -121,6 +127,9 @@ export class ItAssetService {
                     brand: text('brand'),
                     branch_model: text('branch_model'),
                     specs: text('specs'),
+                    photo_url: Object.hasOwn(resolved.metadata, 'photo_url')
+                        ? text('photo_url')
+                        : photosByAsset.get(event.entity_id || '') ?? null,
                     condition: text('condition'),
                     condition_notes: text('condition_notes'),
                     site: text('site'),
@@ -130,6 +139,7 @@ export class ItAssetService {
                         returned_by: event.actor_name,
                         assigned_at: assignedAt,
                         remark: text('remark'),
+                        assign_note: text('assign_note'),
                         return_note: text('return_note'),
                     },
                 };
@@ -402,6 +412,7 @@ export class ItAssetService {
                     asset_status_id: asset.asset_status_id,
                     use_for: asset.use_for,
                     accessory: asset.description,
+                    photo_url: asset.photo_url,
                     employee_id: employeeId,
                     // Display name first, as the Leave form shows it.
                     employee_name: employee

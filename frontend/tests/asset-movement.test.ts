@@ -142,3 +142,13 @@ test('movement cycles use persisted assignment IDs and dates while audit snapsho
     assert.equal(movement.cycles[0].returned?.verificationNotes, 'Received');
     assert.equal(legacyAssignment.metadata?.effective_date, '2026-01-02');
 });
+
+test('returned details retain the condition from the same assignment cycle', () => {
+    const handover = { ...assigned, metadata: { ...assigned.metadata, assign_note: 'Working with charger' } };
+    const result = buildAssetMovements([asset], [handover, returned, next], [])[0].cycles[0];
+    assert.equal(result.returned?.assignCondition, 'Working with charger');
+    const persistedReturn = { ...returned, assignment_record: { assign_note: '', return_note: 'Scratched' } };
+    const persisted = buildAssetMovements([asset], [handover, persistedReturn, next], [])[0].cycles[0];
+    assert.equal(persisted.returned?.assignCondition, '');
+    assert.equal(persisted.returned?.verificationNotes, 'Scratched');
+});

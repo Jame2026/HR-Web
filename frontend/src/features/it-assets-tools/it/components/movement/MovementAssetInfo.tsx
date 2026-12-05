@@ -64,13 +64,15 @@ export function MovementAssetInfo({ asset, snapshot, branchName, fallbackStatus,
         ['Status', $ui(ASSET_STATUS_CONFIG[status]?.label || status)],
         ...extraFields,
     ];
-    const details = [['Specs', asset.specs], ['Accessory', saved('accessory', asset.description)], ...(saved('condition_notes', asset.condition_notes) ? [['Condition Notes', saved('condition_notes', asset.condition_notes)]] : [])];
+    const conditionNotes = saved('condition_notes', asset.condition_notes);
+    const details = [['Specs', asset.specs], ['Accessory', saved('accessory', asset.description)]];
     return <>
     <dl className="mt-4 grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2 xl:grid-cols-5">
         {fields.filter(([label]) => showStatus || label !== 'Status').map(([label, value]) => <div key={label} className="flex min-w-0 flex-col">
             <dt className="order-2 mt-1 text-xs text-muted-foreground">{$ui(label)}</dt>
             <dd className={`break-words text-sm text-foreground ${label === 'Status' ? 'font-medium' : ''}`}>{value || '—'}</dd>
         </div>)}
+        {conditionNotes && <ExpandableDetail label="Condition Notes" value={conditionNotes} />}
     </dl>
     <div className={`mt-4 grid min-w-0 grid-cols-1 gap-x-6 gap-y-4 ${detailsAside ? 'lg:grid-cols-5' : ''}`}>
         <dl className={`grid min-w-0 grid-cols-1 content-start gap-4 text-sm ${detailsAside ? 'lg:col-span-2' : ''}`}>
