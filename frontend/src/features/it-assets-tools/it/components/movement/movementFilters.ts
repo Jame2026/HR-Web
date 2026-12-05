@@ -8,6 +8,7 @@ export function movementInDateRange(movement: AssetMovement, from: string, to: s
         ...movement.cycles.flatMap(cycle => [cycle.assignment.date, cycle.returned?.date]),
         ...movement.unmatchedReturns.map(record => record.date),
         ...movement.statusChanges.map(event => event.metadata?.effective_date || event.created_at),
+        ...movement.activity.map(event => event.metadata?.effective_date || event.created_at),
         movement.pending?.metadata?.effective_date || movement.pending?.created_at,
     ];
     return dates.some(value => {

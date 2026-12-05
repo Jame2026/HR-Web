@@ -38,7 +38,7 @@ export function ExpandableDetail({ label, value, labelClassName = 'font-normal t
     </div>;
 }
 
-/** Movement fields use saved values; Specs reflects the asset's latest editable specifications. */
+/** Historical cards prefer saved values; older snapshots fall back to current asset fields. */
 export function MovementAssetInfo({ asset, snapshot, branchName, fallbackStatus, showStatus = true, extraFields = [], detailsAside }: {
     asset: ITAsset; snapshot?: AssetHistoryEvent['metadata']; branchName?: string; fallbackStatus: string;
     showStatus?: boolean;
@@ -65,7 +65,7 @@ export function MovementAssetInfo({ asset, snapshot, branchName, fallbackStatus,
         ...extraFields,
     ];
     const conditionNotes = saved('condition_notes', asset.condition_notes);
-    const details = [['Specs', asset.specs], ['Accessory', saved('accessory', asset.description)]];
+    const details = [['Specs', saved('specs', asset.specs)], ['Accessory', saved('accessory', asset.description)]];
     return <>
     <dl className="mt-4 grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2 xl:grid-cols-5">
         {fields.filter(([label]) => showStatus || label !== 'Status').map(([label, value]) => <div key={label} className="flex min-w-0 flex-col">

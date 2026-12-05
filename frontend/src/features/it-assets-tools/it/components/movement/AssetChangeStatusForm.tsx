@@ -5,7 +5,7 @@ import { SearchableSelect } from '@/components/SearchableSelect';
 import { AssetSelect } from '../shared/AssetSelect';
 import { api } from '@/shared/lib/apiClient';
 import { toast } from '@/components/Toast';
-import type { Branch, ITAsset } from '../../types';
+import type { AssetHistoryEvent, Branch, ITAsset } from '../../types';
 import type { AssetStatusTypeSettings } from '../../hooks/useAssetFormOptions';
 import { warrantyToday } from '../../warrantyDates';
 import { personName } from '../assignments/assignmentRecords';
@@ -23,6 +23,8 @@ import {
 
 interface Props {
     assets: ITAsset[];
+    editing?: AssetHistoryEvent;
+    canEditDestination?: boolean;
     branches: Branch[];
     onClose: () => void;
     onSaved: () => Promise<void>;
@@ -35,16 +37,16 @@ type Site = { id: string; name: string; branch_id: string };
  * asset + serial number, change status type, effective date, business unit and site.
  * Assigned assets can change status too; the holder stays assigned and only BU and site change.
  */
-export function AssetChangeStatusForm({ assets, branches, onClose, onSaved }: Props) {
+export function AssetChangeStatusForm({ assets, branches, onClose, onSaved, editing, canEditDestination = true }: Props) {
     const $ui = useUiText();
-    const [assetId, setAssetId] = useState('');
+    const [assetId, setAssetId] = useState(editing?.entity_id || '');
     const asset = assets.find((item) => item.id === assetId);
-    const [typeId, setTypeId] = useState('');
-    const [date, setDate] = useState(() => warrantyToday());
-    const [branchId, setBranchId] = useState('');
-    const [site, setSite] = useState('');
-    const [remark, setRemark] = useState('');
-    const [attachments, setAttachments] = useState<Array<{ name: string; url: string }>>([]);
+    const [typeId, setTypeId] = useState(editing?.metadata?.status_type_id || '');
+    const [date, setDate] = useState(() => editing?.metadata?.effective_date || warrantyToday());
+    const [branchId, setBranchId] = useState(editing?.metadata?.to_branch_id || '');
+    const [site, setSite] = useState(editing?.metadata?.to_site || '');
+    const [remark, setRemark] = useState(editing?.metadata?.remark || '');
+    const [attachments, setAttachments] = useState<Array<{ name: string; url: string }>>(editing?.metadata?.attachments || []);
     const [uploading, setUploading] = useState(false);
     const uploadPending = useRef(false);
     const [types, setTypes] = useState<AssetStatusTypeSettings['statusTypes']>([]);
@@ -58,10 +60,10 @@ export function AssetChangeStatusForm({ assets, branches, onClose, onSaved }: Pr
     useEffect(() => {
         let active = true;
         api.get<AssetStatusTypeSettings>('/it/assets/status-types')
-            .then((data) => active && setTypes(data.statusTypes.filter((item) => item.status === 'Active')))
+            .then((data) => active && setTypes(data.statusTypes.filter((item) => item.status === 'Active' || item.id === editing?.metadata?.status_type_id)))
             .catch(() => active && setError($ui('Could not load change status types.')));
         return () => { active = false; };
-    }, [$ui]);
+    }, [$ui, editing?.metadata?.status_type_id]);
     useEffect(() => {
         if (!branchId) { setSites([]); return; }
         let active = true;
@@ -80,7 +82,7 @@ export function AssetChangeStatusForm({ assets, branches, onClose, onSaved }: Pr
     };
     const currentBranch = branches.find((branch) => branch.id === asset?.branch_id)?.name;
     const unchanged = !!asset && branchId === asset.branch_id && site === (asset.site ?? '');
-    const ready = !!asset && !!typeId && !!date && !!branchId && !!site && !unchanged && !uploading;
+    const ready = !!asset && !!typeId && !!date && !!branchId && !!site && (!!editing || !unchanged) && !uploading;
 
     const uploadAttachments = async (files: File[]) => {
         if (uploadPending.current || pending.current) return;
@@ -118,14 +120,19 @@ export function AssetChangeStatusForm({ assets, branches, onClose, onSaved }: Pr
         setSaving(true);
         setError('');
         try {
-            await api.post(`/it/assets/${encodeURIComponent(asset.id)}/change-status`, {
+            const payload = {
                 type_id: typeId,
                 effective_date: date,
                 branch_id: branchId,
                 site,
                 ...(remark.trim() ? { remark: remark.trim() } : {}),
-                expected_branch_id: asset.branch_id ?? null,
                 attachments,
+            };
+            if (editing) await api.put(`/it/assets/status-changes/${encodeURIComponent(editing.id)}`, {
+                ...payload, expected_revision: editing.revision || editing.id,
+            });
+            else await api.post(`/it/assets/${encodeURIComponent(asset.id)}/change-status`, {
+                ...payload, expected_branch_id: asset.branch_id ?? null,
             });
             toast($ui('Saved'), $ui('Asset status changed.'), 'success');
             await onSaved();
@@ -140,7 +147,7 @@ export function AssetChangeStatusForm({ assets, branches, onClose, onSaved }: Pr
 
     return (
         <div className="asset-page-enter min-w-0 space-y-5">
-            <AssignmentFormHeader title="Asset Change Status" onBack={onClose} disabled={saving || uploading} headingRef={heading} />
+            <AssignmentFormHeader title={editing ? "Edit Transfer" : "Asset Change Status"} onBack={onClose} disabled={saving || uploading} headingRef={heading} />
             <form onSubmit={submit} noValidate aria-busy={saving || uploading} className="min-w-0 space-y-5">
                 <fieldset disabled={saving || uploading} className="min-w-0 space-y-5">
                     <AssignmentFormSection title="ASSET INFO" id="asset-change-status-asset">
@@ -149,6 +156,7 @@ export function AssetChangeStatusForm({ assets, branches, onClose, onSaved }: Pr
                                 <SearchableSelect
                                     id="asset-change-status-asset-select"
                                     required
+                                    disabled={!!editing}
                                     value={assetId}
                                     onChange={chooseAsset}
                                     placeholder={$ui('Search by asset name or serial number...')}
@@ -199,6 +207,7 @@ export function AssetChangeStatusForm({ assets, branches, onClose, onSaved }: Pr
                         )}
                     </AssignmentFormSection>
                     <AssignmentFormSection title="CHANGE STATUS INFO" id="asset-change-status-info">
+                        {editing && !canEditDestination && <p className="mb-4 text-sm text-muted-foreground">{$ui('Only the latest transfer can change destination. Other details can still be edited.')}</p>}
                         <div className="space-y-[14px]">
                             <AssignmentFieldRow label="Change Status Type" htmlFor="asset-change-status-type" required>
                                 <AssetSelect id="asset-change-status-type" required value={typeId} onChange={(event) => setTypeId(event.target.value)} className="w-full max-w-md">
@@ -215,6 +224,7 @@ export function AssetChangeStatusForm({ assets, branches, onClose, onSaved }: Pr
                                     id="asset-change-status-bu"
                                     required
                                     value={branchId}
+                                    disabled={!!editing && !canEditDestination}
                                     onChange={(event) => { setBranchId(event.target.value); setSite(''); }}
                                     className="w-full max-w-md"
                                 >
@@ -223,8 +233,9 @@ export function AssetChangeStatusForm({ assets, branches, onClose, onSaved }: Pr
                                 </AssetSelect>
                             </AssignmentFieldRow>
                             <AssignmentFieldRow label="Site" htmlFor="asset-change-status-site" required>
-                                <AssetSelect id="asset-change-status-site" required value={site} onChange={(event) => setSite(event.target.value)} disabled={!branchId} className="w-full max-w-md">
+                                <AssetSelect id="asset-change-status-site" required value={site} onChange={(event) => setSite(event.target.value)} disabled={!branchId || (!!editing && !canEditDestination)} className="w-full max-w-md">
                                     <option value="">{$ui(branchId && !sites.length ? 'No sites configured for this business unit.' : 'Select site')}</option>
+                                    {site && !sites.some(item => item.name === site) && <option value={site}>{site}</option>}
                                     {sites.map((item) => <option key={item.id} value={item.name}>{item.name}</option>)}
                                 </AssetSelect>
                             </AssignmentFieldRow>

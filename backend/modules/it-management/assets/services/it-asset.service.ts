@@ -1,3 +1,4 @@
+import { applyTransferLocation } from './asset-transfer-location.js';
 import { syncAssetAssignment } from './asset-assignment-records.js';
 import { randomUUID } from 'node:crypto';
 import { Prisma, type audit_logs, type it_assets } from '@prisma/client';
@@ -976,9 +977,22 @@ export class ItAssetService {
                             asset_name: existing.name,
                             asset_tag: existing.asset_tag,
                             serial_number: existing.serial_number,
+                            brand: existing.brand,
+                            branch_model: existing.branch_model,
+                            specs: existing.specs,
+                            asset_category: existing.category,
+                            asset_type: existing.type,
+                            use_for: existing.use_for,
+                            accessory: existing.description,
+                            condition: existing.condition,
+                            condition_notes: existing.condition_notes,
+                            asset_status: existing.status,
+                            asset_status_id: existing.asset_status_id,
+                            photo_url: existing.photo_url,
                             status_type_id: type.id,
                             status_type: type.name,
                             effective_date: input.effective_date,
+                            transfer_state: 'applied',
                             from_branch_id: existing.branch_id,
                             from_branch_name: branchName(existing.branch_id),
                             to_branch_id: input.branch_id,
@@ -994,6 +1008,59 @@ export class ItAssetService {
             },
             { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
         );
+    }
+    /** Correct a transfer while keeping its source evidence and original location intact. */
+    async editStatusChangeInTransaction(
+        tx: Tx, source: audit_logs,
+        input: { expected_revision: string; type_id: string; effective_date: string; branch_id: string; site: string; remark?: string; attachments?: Array<{ name: string; url: string }> },
+        actor: string,
+    ) {
+        const current = await resolveAssetRecord(tx, source);
+        const meta = current.metadata;
+        if (current.deleted || current.revision !== input.expected_revision)
+            throw new ConflictError('Transfer changed. Refresh and try again');
+        if (!source.entity_id || !meta.status_type) throw new NotFoundError('Transfer not found');
+        const asset = await tx.it_assets.findFirst({ where: { id: source.entity_id, deleted_at: null } });
+        if (!asset) throw new NotFoundError('Asset not found');
+        const settings = await readSharedAssetSetting<{ id: string; name: string; status: string }>(tx,
+            SHARED_ASSET_SETTING_KEYS.statusTypes, 'statusTypes', asset.branch_id);
+        const type = (settings.items ?? DEFAULT_ASSET_STATUS_TYPES).find(item => item.id === input.type_id);
+        if (!type || (type.status !== 'Active' && meta.status_type_id !== type.id))
+            throw new ValidationError('Choose an active change status type');
+        const branch = await tx.branches.findFirst({ where: { id: input.branch_id, deleted_at: null, status: 'active' } });
+        if (!branch) throw new ValidationError('Choose an active business unit');
+        const destinationChanged = input.branch_id !== meta.to_branch_id || input.site !== meta.to_site;
+        if (destinationChanged) {
+            const later = await tx.audit_logs.findFirst({ where: { module: 'it', entity_type: 'it_asset', entity_id: asset.id,
+                action: 'Status Change', metadata: { path: ['status_type'], not: Prisma.DbNull },
+                OR: [{ created_at: { gt: source.created_at } }, { created_at: source.created_at, id: { gt: source.id } }],
+            } });
+            // Deleted movement entries still represent a real location change.
+            if (later || asset.branch_id !== meta.to_branch_id || (asset.site ?? '') !== (meta.to_site ?? ''))
+                throw new ConflictError('Only the latest transfer can change destination. Create a new transfer for this asset');
+            if (input.branch_id === meta.from_branch_id && input.site === (meta.from_site ?? ''))
+                throw new ValidationError('Transfer destination must differ from its original location');
+            const site = await tx.work_locations.findFirst({ where: { branch_id: input.branch_id, name: input.site, deleted_at: null } });
+            if (!site) throw new ValidationError('Choose a site in the selected business unit');
+            if (asset.branch_id !== input.branch_id && (asset.asset_tag || asset.serial_number)) {
+                const clash = await tx.it_assets.findFirst({ where: { id: { not: asset.id }, branch_id: input.branch_id, deleted_at: null,
+                    OR: [...(asset.asset_tag ? [{ asset_tag: asset.asset_tag }] : []), ...(asset.serial_number ? [{ serial_number: asset.serial_number }] : [])],
+                } });
+                if (clash) throw new ConflictError('Asset tag or serial number already exists in the target business unit');
+            }
+
+        }
+        if (destinationChanged) await applyTransferLocation(tx, asset, input.branch_id, input.site);
+        return tx.audit_logs.create({ data: {
+            module: 'it', entity_type: 'it_asset_record', entity_id: source.id, action: 'Record Updated',
+            branch_id: input.branch_id, actor_name: actor, description: `Transfer corrected: ${asset.name}`,
+            metadata: { record_id: source.id, previous_revision: current.revision, record_action: 'Status Change',
+                asset_name: meta.asset_name ?? asset.name, asset_tag: meta.asset_tag ?? asset.asset_tag,
+                status_type_id: type.id, status_type: type.name, effective_date: input.effective_date, transfer_state: 'applied',
+                to_branch_id: input.branch_id, to_branch_name: branch.name, to_site: input.site,
+                remark: input.remark?.trim() || null, attachments: input.attachments ?? [],
+            } as Prisma.InputJsonObject,
+        } });
     }
     /**
      * Deletes an asset Change Status entry from the movement history. Audit-safe: the original event is

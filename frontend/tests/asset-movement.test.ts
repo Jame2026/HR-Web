@@ -152,3 +152,32 @@ test('returned details retain the condition from the same assignment cycle', () 
     assert.equal(persisted.returned?.assignCondition, '');
     assert.equal(persisted.returned?.verificationNotes, 'Scratched');
 });
+
+test('movement includes edits, repair, retirement, corrections, and cancelled plans without duplicating transfers', () => {
+    const transfer = event('transfer', 'Status Change', '2026-02-01', { status_type: 'Transfer BU', from_branch_name: 'Old BU', to_branch_name: 'New BU' });
+    const repair = event('repair', 'Maintenance', '2026-02-02', { asset_status: 'maintenance' });
+    const edit = event('edit-asset', 'Updated', '2026-02-03', { specs: 'Updated specs' });
+    const retired = event('retire', 'Status Change', '2026-02-04', { asset_status: 'retired' });
+    const planned = event('plan-old', 'Transfer Planned', '2026-02-05');
+    const cancelled = event('cancel-old', 'Transfer Cancelled', '2026-02-06');
+    const correction = { ...event('correct-assignment', 'Record Updated', '2026-02-07', { record_id: assigned.id, previous_revision: assigned.id }), entity_id: assigned.id };
+    const row = buildAssetMovements([asset], [registered, assigned, transfer, repair, edit, retired, planned, cancelled, correction], [])[0];
+    assert.deepEqual(row.statusChanges.map(item => item.id), ['transfer']);
+    assert.deepEqual(row.activity.map(item => item.id), ['cancel-old', 'plan-old', 'retire', 'edit-asset', 'repair']);
+    assert.equal(row.pending, undefined);
+});
+
+test('transfer corrections hydrate saved fields and revision while preserving original movement identity', () => {
+    const transfer = event('transfer', 'Status Change', '2026-01-20', { status_type: 'Transfer', status_type_id: 'transfer-bu',
+        from_branch_id: 'old', from_site: 'Old Office', to_branch_id: 'new', to_site: 'New Office', remark: 'Original' });
+    const correction = event('transfer-edit', 'Record Updated', '2026-01-21', { record_id: transfer.id,
+        previous_revision: transfer.id, record_action: 'Status Change', to_site: 'Corrected Office', remark: 'Corrected' });
+    const movement = buildAssetMovements([asset], [transfer, correction], [])[0];
+    assert.equal(movement.statusChanges[0].id, transfer.id);
+    assert.equal(movement.statusChanges[0].revision, correction.id);
+    assert.equal(movement.statusChanges[0].metadata.to_site, 'Corrected Office');
+    assert.equal(movement.statusChanges[0].metadata.from_site, 'Old Office');
+    assert.equal(transfer.metadata?.remark, 'Original');
+    const deleted = event('transfer-delete', 'Record Deleted', '2026-01-22', { record_id: transfer.id, previous_revision: correction.id });
+    assert.equal(buildAssetMovements([asset], [transfer, correction, deleted], [])[0].statusChanges.length, 0);
+});

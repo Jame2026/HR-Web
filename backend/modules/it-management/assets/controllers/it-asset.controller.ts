@@ -7,7 +7,7 @@ import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '.
 import { z } from 'zod';
 import { Prisma } from '@prisma/client';
 import { batchAssignmentSchema, batchReturnSchema } from '../../validators/asset-assignment.validator.js';
-import { assetChangeStatusSchema, assetImportSchema } from '../../validators/it-asset.validator.js';
+import { assetTransferEditSchema, assetChangeStatusSchema, assetImportSchema } from '../../validators/it-asset.validator.js';
 import { prisma } from '../../../../config/database.js';
 
 export class ItAssetController {
@@ -245,9 +245,31 @@ export class ItAssetController {
                 throw new ForbiddenError();
             res.json({ success: true, data: await itAssetService.changeStatus(id, input, req.user?.email || req.user!.id) });
         } catch (error) {
-            if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2034')
+            if (error instanceof Prisma.PrismaClientKnownRequestError && ['P2034', 'P2002'].includes(error.code))
                 return next(new ConflictError('Asset changed. Refresh and try again'));
             next(error instanceof z.ZodError ? new ValidationError('Invalid change status request', error.flatten()) : error);
+        }
+    }
+    async editStatusChange(req: Request, res: Response, next: NextFunction) {
+        try {
+            const eventId = z.uuid().parse(req.params.eventId);
+            const input = assetTransferEditSchema.parse(req.body);
+            const access = await requireAssetManagement(req);
+            const result = await prisma.$transaction(async tx => {
+                const source = await tx.audit_logs.findFirst({ where: { id: eventId, module: 'it', entity_type: 'it_asset', action: 'Status Change' } });
+                if (!source?.entity_id) throw new NotFoundError('Transfer not found');
+                const asset = await tx.it_assets.findFirst({ where: { id: source.entity_id, deleted_at: null }, include: { employees: true } });
+                if (!asset) throw new NotFoundError('Asset not found');
+                if (!canAccessRecord(access, { branchId: asset.branch_id }) ||
+                    !canAccessRecord(access, { branchId: input.branch_id }) ||
+                    !canAccessAssetInOrg(access.orgScope, asset, asset.employees)) throw new ForbiddenError();
+                return itAssetService.editStatusChangeInTransaction(tx, source, input, req.user?.email || req.user!.id);
+            }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+            res.json({ success: true, data: result });
+        } catch (error) {
+            if (error instanceof Prisma.PrismaClientKnownRequestError && ['P2034', 'P2002'].includes(error.code))
+                return next(new ConflictError('Transfer changed. Refresh and try again'));
+            next(error instanceof z.ZodError ? new ValidationError('Invalid transfer correction', error.flatten()) : error);
         }
     }
     async deleteStatusChange(req: Request, res: Response, next: NextFunction) {

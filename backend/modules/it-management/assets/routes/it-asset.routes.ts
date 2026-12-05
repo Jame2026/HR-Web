@@ -56,6 +56,7 @@ router.post('/', validateBody(itAssetSchema), (req, res, next) => itAssetControl
 router.post('/assign-by-tags', (req, res, next) => itAssetController.assignByTags(req, res, next));
 router.post('/:id/return', (req, res, next) => itAssetController.returnAsset(req, res, next));
 router.post('/:id/change-status', (req, res, next) => itAssetController.changeStatus(req, res, next));
+router.put('/status-changes/:eventId', (req, res, next) => itAssetController.editStatusChange(req, res, next));
 router.delete('/status-changes/:eventId', (req, res, next) => itAssetController.deleteStatusChange(req, res, next));
 router.put('/:id/movement-plan', assetMovementPlan);
 router.delete('/:id/movement-plan', assetMovementPlan);

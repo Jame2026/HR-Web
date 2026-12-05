@@ -69,3 +69,7 @@ export const assetChangeStatusSchema = z.object({
         url: z.url().refine(url => /^https?:\/\//i.test(url), 'Use an HTTP or HTTPS attachment URL'),
     }).strict()).max(10).optional(),
 }).strict();
+
+export const assetTransferEditSchema = assetChangeStatusSchema.omit({ expected_branch_id: true }).extend({
+    expected_revision: z.uuid(),
+}).strict();

@@ -1,3 +1,4 @@
+import { includeVisibleAssetCorrections } from '../../assets/services/asset-history-visibility.js';
 import { withAssignmentRecords } from './asset-assignment-history.js';
 import { prisma } from '../../../../config/database.js';
 import { readSharedAssetSetting, SHARED_ASSET_SETTING_KEYS } from '../../assets/services/shared-asset-settings.js';
@@ -163,12 +164,13 @@ export class ItManagementDataService {
           },
         })
       : [];
-    const recordChanges = movedHistory.length
+    const sourceIds = [...history, ...movedHistory].filter(event => event.entity_type === 'it_asset').map(event => event.id);
+    const recordChanges = sourceIds.length
       ? await prisma.audit_logs.findMany({
           where: {
             module: 'it',
             entity_type: 'it_asset_record',
-            entity_id: { in: movedHistory.map((event) => event.id) },
+            entity_id: { in: sourceIds },
             id: { notIn: [...seenEvents] },
           },
         })
@@ -189,7 +191,7 @@ export class ItManagementDataService {
       : movedOutAssets;
     const visibleAssetIds = new Set([...visibleAssets, ...visibleMovedOut].map((asset) => asset.id));
     const visibleEmployeeIds = new Set(visibleEmployees.map((employee) => employee.id));
-    const visibleHistory = access.scopedByOrg
+    const visibleBaseHistory = access.scopedByOrg
       ? history.filter((event) => {
           if (event.entity_id && visibleAssetIds.has(event.entity_id)) return true;
           const meta = event.metadata as Record<string, unknown> | null;
@@ -203,6 +205,7 @@ export class ItManagementDataService {
           });
         })
       : history;
+    const visibleHistory = includeVisibleAssetCorrections(history, visibleBaseHistory);
 
     // Names for the employee card (same fields as the Leave form): supervisor and head of department.
     const personIds = [...new Set(visibleEmployees.flatMap((employee) =>

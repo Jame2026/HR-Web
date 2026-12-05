@@ -60,6 +60,7 @@ export function AssetMovementPage({
     // Only 'Cancel plan' is opened from a movement detail now.
     const [cancelPlanFor, setCancelPlanFor] = useState<string | null>(null);
     const [changeStatus, setChangeStatus] = useState(false);
+    const [editingTransfer, setEditingTransfer] = useState<AssetHistoryEvent | null>(null);
     const [statusSettings, setStatusSettings] = useState(false);
     const [deleteTargets, setDeleteTargets] = useState<ITAsset[] | null>(null);
     const detail = useAssetDetail('movement');
@@ -102,6 +103,11 @@ export function AssetMovementPage({
     const dialog = selected && canManage && <AssetMovementDialog key={`${selected.asset.id}:cancel`} mode="cancel"
         movement={selected} employees={employees} onSaveBatch={onSaveBatch} onChanged={onChanged} onClose={() => setCancelPlanFor(null)} />;
     if (canManage && statusSettings) return <AssetStatusSettingsPage canManage={canManage} businessUnitSettings={businessUnitSettings} onBack={() => setStatusSettings(false)} />;
+    if (canManage && editingTransfer) return <AssetChangeStatusForm key={editingTransfer.id} assets={assets} branches={branches}
+        editing={editingTransfer} canEditDestination={!history.some(event => event.entity_id === editingTransfer.entity_id &&
+            event.action === 'Status Change' && !!event.metadata?.status_type &&
+            (event.created_at > editingTransfer.created_at || (event.created_at === editingTransfer.created_at && event.id > editingTransfer.id)))}
+        onClose={() => setEditingTransfer(null)} onSaved={onChanged} />;
     if (canManage && changeStatus) return <AssetChangeStatusForm assets={assets} branches={branches}
         onClose={() => setChangeStatus(false)} onSaved={onChanged} />;
     if (viewed) return <section className="min-w-0 space-y-6">
@@ -113,7 +119,7 @@ export function AssetMovementPage({
         </header>
         <AssetMovementCard key={viewed.asset.id} movement={viewed} branchName={branches.find((branch) => branch.id === viewed.asset.branch_id)?.name}
             statusDefinitions={statusDefinitions}
-            canManage={canManage} onCancelPlan={(row) => setCancelPlanFor(row.asset.id)} onDeleteStatusChange={deleteStatusChange} />
+            canManage={canManage} onCancelPlan={(row) => setCancelPlanFor(row.asset.id)} onDeleteStatusChange={deleteStatusChange} onEditStatusChange={setEditingTransfer} />
         {dialog}
     </section>;
     return <section className="min-w-0 space-y-5">

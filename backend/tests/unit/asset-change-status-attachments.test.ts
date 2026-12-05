@@ -31,7 +31,8 @@ test('change status stores attachments on its movement event without replacing a
     const { prisma } = await import('../../config/database.js');
     const { ItAssetService } = await import('../../modules/it-management/assets/services/it-asset.service.js');
     const asset = { id: 'asset', name: 'Laptop', branch_id: input.branch_id, site: 'Old Site',
-        deleted_at: null, employee_id: null, status: 'inventory', asset_status_id: null };
+        deleted_at: null, employee_id: null, status: 'inventory', asset_status_id: null, specs: 'Original specs',
+        condition: 'Good', condition_notes: 'Original condition', description: 'Charger', brand: 'Dell', branch_model: 'Latitude' };
     const attachments = [{ name: 'Receipt.pdf', url: 'https://storage.example.com/receipt.pdf' }];
     const events: any[] = [];
     const updates: any[] = [];
@@ -56,6 +57,11 @@ test('change status stores attachments on its movement event without replacing a
     }
     assert.equal(events.length, 1);
     assert.equal(events[0].action, 'Status Change');
+    assert.equal(events[0].metadata.specs, 'Original specs');
+    assert.equal(events[0].metadata.condition_notes, 'Original condition');
+    assert.equal(events[0].metadata.accessory, 'Charger');
+    assert.equal(events[0].metadata.from_site, 'Old Site');
+    assert.equal(events[0].metadata.to_site, 'Office');
     assert.deepEqual(events[0].metadata.attachments, attachments);
     assert.equal(updates.length, 1);
     assert.equal(Object.hasOwn(updates[0], 'attachments'), false);

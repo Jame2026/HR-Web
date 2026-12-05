@@ -1,7 +1,7 @@
 import { useUiText } from '@/hooks/useUiText';
 import { AssetSummaryCard } from './AssetSummaryCard';
 import { recordedAssetStatusConfig } from '../../assetStatuses';
-import type { AssetStatusDefinition } from '../../types';
+import type { AssetHistoryEvent, AssetStatusDefinition } from '../../types';
 import { formatRecordDate, personName } from '../assignments/assignmentRecords';
 import type { AssetMovement } from './assetMovement';
 import { ExpandableDetail, MovementAssetInfo } from './MovementAssetInfo';
@@ -15,16 +15,17 @@ function Info({ label, value }: { label: string; value?: string | null }) {
         <dd className="break-words text-sm text-foreground">{value || '—'}</dd></div>;
 }
 
-export function AssetMovementCard({ movement, branchName, canManage, onCancelPlan, onDeleteStatusChange, statusDefinitions = [] }: {
+export function AssetMovementCard({ movement, branchName, canManage, onCancelPlan, onDeleteStatusChange, onEditStatusChange, statusDefinitions = [] }: {
     movement: AssetMovement; branchName?: string; canManage: boolean;
     statusDefinitions?: AssetStatusDefinition[];
     /** Cancels the pending 'next recipient' plan. */
     onCancelPlan: (movement: AssetMovement) => void;
     /** Deletes a Change Status record from the history (asset managers). */
     onDeleteStatusChange?: (eventId: string) => void;
+    onEditStatusChange?: (event: AssetHistoryEvent) => void;
 }) {
     const $ui = useUiText();
-    const { asset, registration, cycles, pending, unmatchedReturns, statusChanges, eventTimes } = movement;
+    const { asset, registration, cycles, pending, unmatchedReturns, statusChanges, activity, eventTimes } = movement;
     // Keep previous values: a card dated before a Change Status shows the BU/site the asset had then,
     // taken from the 'from' side of the first change after it. Values saved on the record still win.
     const changesOldestFirst = [...statusChanges].sort((a, b) => a.created_at.localeCompare(b.created_at));
@@ -47,7 +48,7 @@ export function AssetMovementCard({ movement, branchName, canManage, onCancelPla
     const orderedCycles = [...cycles].sort((a, b) => Number(b.current) - Number(a.current) || b.assignment.date.localeCompare(a.assignment.date));
     const orderedReturns = [...unmatchedReturns].sort((a, b) => b.date.localeCompare(a.date));
     // Holders, unmatched returns, status changes, a pending plan and the registration.
-    const recordCount = orderedCycles.length + orderedReturns.length + statusChanges.length + (pending ? 1 : 0) + 1;
+    const recordCount = orderedCycles.length + orderedReturns.length + statusChanges.length + activity.length + (pending ? 1 : 0) + 1;
     const registrationStatus = registration?.metadata?.asset_status ??
         (registration ? (registration.metadata?.employee_id ? 'active' : 'inventory') : asset.status);
     const registrationStatusStyle = recordedAssetStatusConfig(
@@ -58,7 +59,10 @@ export function AssetMovementCard({ movement, branchName, canManage, onCancelPla
     return <article className="min-w-0 space-y-6">
         <section aria-labelledby="movement-asset-info" className="rounded-lg border border-border bg-card p-4 sm:p-6">
             <h2 id="movement-asset-info" className="mb-4 !text-xs !font-bold uppercase tracking-wider text-primary">{$ui('ASSET INFO')}</h2>
-            <AssetSummaryCard asset={asset} footer={
+            <AssetSummaryCard asset={asset} extraFields={[
+                ['Business Unit (BU)', asset.branches?.name || branchName],
+                ['Physical Location', asset.site],
+            ]} footer={
                 <p className="text-sm"><span className="text-muted-foreground">{$ui('Current holder')}: </span>
                     <span className="font-medium">{current?.assignment.employeeName || personName(asset.employees) || (asset.employee_id ? $ui('Unknown') : $ui('Unassigned'))}</span></p>
             } />
@@ -84,19 +88,66 @@ export function AssetMovementCard({ movement, branchName, canManage, onCancelPla
                             snapshot={current ? currentValues(assignment.assetSnapshot)
                                 : { ...valuesAt(eventTimes.get(assignment.sourceId ?? assignment.id)), ...assignment.assetSnapshot }} />
                     </div>
-                    {(assignment.remark || returned?.remark || assignment.verificationNotes || returned?.verificationNotes) && <section aria-label={$ui('Remarks')} className="mt-4 min-w-0">
-                        <h4 className="mb-3 text-base font-semibold text-foreground">{$ui('Remarks')}</h4>
-                        <div className="grid min-w-0 grid-cols-1 items-start gap-x-6 gap-y-2 lg:grid-cols-2">
-                        <dl className="min-w-0 space-y-2 text-sm">
-                            {assignment.remark && <ExpandableDetail label="Assigned" value={assignment.remark} inline />}
-                            {returned?.remark && <ExpandableDetail label="Returned" value={returned.remark} inline />}
-                        </dl>
-                    {(assignment.verificationNotes || returned?.verificationNotes) && <dl className="min-w-0 space-y-2 text-sm">
-                        {assignment.verificationNotes && <ExpandableDetail label="Assign Condition" value={assignment.verificationNotes} inline />}
-                        {returned?.verificationNotes && <ExpandableDetail label="Return Condition" value={returned.verificationNotes} inline />}
-                    </dl>}
-                        </div>
-                    </section>}
+                    {/* Remarks section */}
+                    {(assignment.remark || returned?.remark || assignment.verificationNotes || returned?.verificationNotes) && (
+                        <section aria-label={$ui('Remarks')} className="mt-4 min-w-0">
+                            <h4 className="mb-3 text-base font-semibold text-foreground">{$ui('Remarks')}</h4>
+                            <div className="grid min-w-0 grid-cols-1 items-start gap-x-6 gap-y-2 lg:grid-cols-2">
+                                <dl className="min-w-0 space-y-2 text-sm">
+                                    {assignment.remark && <ExpandableDetail label="Assigned" value={assignment.remark} inline />}
+                                    {returned?.remark && <ExpandableDetail label="Returned" value={returned.remark} inline />}
+                                </dl>
+                                {(assignment.verificationNotes || returned?.verificationNotes) && (
+                                    <dl className="min-w-0 space-y-2 text-sm">
+                                        {assignment.verificationNotes && <ExpandableDetail label="Assign Condition" value={assignment.verificationNotes} inline />}
+                                        {returned?.verificationNotes && <ExpandableDetail label="Return Condition" value={returned.verificationNotes} inline />}
+                                    </dl>
+                                )}
+                            </div>
+                        </section>
+                    )}
+                    {/* Attachments section */}
+                    {(!!assignment.assetSnapshot?.attachments?.length || !!returned?.assetSnapshot?.attachments?.length) && (
+                        <section aria-label={$ui('Attachments')} className="mt-6">
+                            <div className="grid grid-cols-[120px_1fr] gap-4 text-sm">
+                                <span className="font-semibold text-muted-foreground">{$ui('Attachments')}</span>
+                                <div className="space-y-3">
+                                    {!!assignment.assetSnapshot?.attachments?.length && (
+                                        <div>
+                                            <p className="mb-2 text-xs font-medium text-muted-foreground">{$ui('Assigned')}:</p>
+                                            <ul className="flex flex-wrap gap-2">
+                                                {assignment.assetSnapshot.attachments.map((file: any, index: number) => (
+                                                    <li key={`assign-${file.url}-${index}`}>
+                                                        <AssetAttachmentLink href={file.url} className="inline-flex max-w-full items-center gap-2 rounded-lg border border-border bg-muted/40 px-3 py-2 text-sm text-primary hover:bg-muted">
+                                                            <i className="ri-attachment-line" aria-hidden="true" />
+                                                            <span className="break-all">{file.name}</span>
+                                                            <i className="ri-external-link-line" aria-hidden="true" />
+                                                        </AssetAttachmentLink>
+                                                    </li>
+                                                ))}
+                                            </ul>
+                                        </div>
+                                    )}
+                                    {!!returned?.assetSnapshot?.attachments?.length && (
+                                        <div>
+                                            <p className="mb-2 text-xs font-medium text-muted-foreground">{$ui('Returned')}:</p>
+                                            <ul className="flex flex-wrap gap-2">
+                                                {returned.assetSnapshot.attachments.map((file: any, index: number) => (
+                                                    <li key={`return-${file.url}-${index}`}>
+                                                        <AssetAttachmentLink href={file.url} className="inline-flex max-w-full items-center gap-2 rounded-lg border border-border bg-muted/40 px-3 py-2 text-sm text-primary hover:bg-muted">
+                                                            <i className="ri-attachment-line" aria-hidden="true" />
+                                                            <span className="break-all">{file.name}</span>
+                                                            <i className="ri-external-link-line" aria-hidden="true" />
+                                                        </AssetAttachmentLink>
+                                                    </li>
+                                                ))}
+                                            </ul>
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+                        </section>
+                    )}
                 </li>)}
                 {orderedReturns.map((record) => <li key={record.id} className="rounded-lg border border-border border-l-4 border-l-slate-300 p-4 text-sm">
                     <p className="font-medium">{record.employeeName} <span className="ml-2 font-normal text-muted-foreground">{$ui('Returned')}: {formatRecordDate(record.date)}</span></p>
@@ -112,39 +163,71 @@ export function AssetMovementCard({ movement, branchName, canManage, onCancelPla
                         <div className="flex flex-wrap items-center gap-3 border-b border-border pb-3 text-sm">
                             <h3 className="font-semibold">{$ui(meta?.status_type || 'Change Status')}</h3>
                             <span className="text-muted-foreground">{$ui('Effective Date')}: {formatRecordDate(meta?.effective_date || event.created_at)}</span>
-                            <span className="rounded bg-amber-500 px-1.5 py-0.5 text-[10px] font-normal text-white shadow-2xs">{$ui('Change Status')}</span>
                         </div>
                         {/* Same card as an assignment; BU and Physical Location show the values after the change. */}
                         <MovementAssetInfo asset={asset} branchName={branchName} fallbackStatus={asset.status} showStatus={false}
                             snapshot={{
-                                ...(meta?.to_branch_name ? { asset_branch_name: meta.to_branch_name } : {}),
-                                ...(meta?.to_site ? { site: meta.to_site } : {}),
+                                ...meta,
+                                ...(meta && Object.hasOwn(meta, 'to_branch_name') ? { asset_branch_name: meta.to_branch_name } : {}),
+                                ...(meta && Object.hasOwn(meta, 'to_site') ? { site: meta.to_site } : {}),
                             }}
                             extraFields={[['Transfer', `${from} → ${to}`]]} />
-                        {!!meta?.attachments?.length && <section aria-label={$ui('Attachments')} className="mt-4 border-t border-border pt-4">
-                            <h4 className="mb-2 text-sm font-semibold">{$ui('Attachments')}</h4>
-                            <ul className="flex flex-wrap gap-2">
-                                {meta.attachments.map((file, index) => <li key={`${file.url}-${index}`}>
-                                    <AssetAttachmentLink href={file.url} className="inline-flex max-w-full items-center gap-2 rounded-lg border border-border bg-muted/40 px-3 py-2 text-sm text-primary hover:bg-muted">
-                                        <i className="ri-attachment-line" aria-hidden="true" />
-                                        <span className="break-all">{file.name}</span>
-                                        <i className="ri-external-link-line" aria-hidden="true" />
-                                    </AssetAttachmentLink>
-                                </li>)}
-                            </ul>
-                        </section>}
-                        {(meta?.remark || (canManage && onDeleteStatusChange)) && <section aria-label={$ui('Remarks')} className="mt-4">
-                            {meta?.remark && <h4 className="mb-3 text-base font-semibold text-foreground">{$ui('Remarks')}</h4>}
-                            <div className="flex items-start justify-between gap-4">
-                                {meta?.remark && <p className="min-w-0 flex-1 whitespace-pre-wrap break-words text-sm">{meta.remark}</p>}
-                                {canManage && onDeleteStatusChange && <button type="button" onClick={() => onDeleteStatusChange(event.id)}
-                                    className="ml-auto inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-destructive/40 px-3 py-1.5 text-xs font-medium text-destructive hover:bg-destructive/10 focus-visible:ring-2 focus-visible:ring-ring">
-                                    <i className="ri-delete-bin-line" aria-hidden="true" />{$ui('Delete')}
-                                </button>}
+                        {/* Remarks section - moved right after Accessory */}
+                        {meta?.remark && (
+                            <div className="mt-4 grid grid-cols-[120px_1fr] gap-4 text-sm">
+                                <span className="font-semibold text-muted-foreground">{$ui('Remarks')}</span>
+                                <p className="min-w-0 whitespace-pre-wrap break-words">{meta.remark}</p>
                             </div>
-                        </section>}
+                        )}
+                        {/* Attachments section with Edit/Delete buttons */}
+                        {(!!meta?.attachments?.length || (canManage && (onDeleteStatusChange || onEditStatusChange))) && (
+                            <section aria-label={$ui('Attachments')} className="mt-6">
+                                <div className="grid grid-cols-[120px_1fr] gap-4 text-sm">
+                                    <span className="font-semibold text-muted-foreground">{$ui('Attachments')}</span>
+                                    <div className="flex items-start justify-between gap-4">
+                                        {!!meta?.attachments?.length && (
+                                            <ul className="flex flex-1 flex-wrap gap-2">
+                                                {meta.attachments.map((file, index) => <li key={`${file.url}-${index}`}>
+                                                    <AssetAttachmentLink href={file.url} className="inline-flex max-w-full items-center gap-2 rounded-lg border border-border bg-muted/40 px-3 py-2 text-sm text-primary hover:bg-muted">
+                                                        <i className="ri-attachment-line" aria-hidden="true" />
+                                                        <span className="break-all">{file.name}</span>
+                                                        <i className="ri-external-link-line" aria-hidden="true" />
+                                                    </AssetAttachmentLink>
+                                                </li>)}
+                                            </ul>
+                                        )}
+                                        {canManage && (onDeleteStatusChange || onEditStatusChange) && (
+                                            <div className="ml-auto flex shrink-0 items-center gap-2">
+                                                {onEditStatusChange && <button type="button" onClick={() => onEditStatusChange(event)} className="inline-flex items-center gap-1.5 rounded-lg border border-input px-3 py-1.5 text-xs font-medium hover:bg-muted">
+                                                    <i className="ri-edit-line" aria-hidden="true" />{$ui('Edit')}
+                                                </button>}
+                                                {onDeleteStatusChange && <button type="button" onClick={() => onDeleteStatusChange(event.id)}
+                                                    className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-destructive/40 px-3 py-1.5 text-xs font-medium text-destructive hover:bg-destructive/10 focus-visible:ring-2 focus-visible:ring-ring">
+                                                    <i className="ri-delete-bin-line" aria-hidden="true" />{$ui('Delete')}
+                                                </button>}
+                                            </div>
+                                        )}
+                                    </div>
+                                </div>
+                            </section>
+                        )}
                     </li>;
                 })}
+                {activity.map(event => <li key={event.id} className="rounded-lg border border-border border-l-4 border-l-slate-400 p-4 text-sm">
+                    <div className="flex flex-wrap items-center gap-3">
+                        <h3 className="font-semibold">{$ui(event.action)}</h3>
+                        <span className="text-muted-foreground">{formatRecordDate(event.metadata?.effective_date || event.created_at)}</span>
+                    </div>
+                    {event.description && <p className="mt-2 whitespace-pre-wrap break-words">{event.description}</p>}
+                    {event.action === 'Transfer Planned' && <dl className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2">
+                        <Info label="Employee Name" value={event.metadata?.employee_name} />
+                        <Info label="Physical Location" value={event.metadata?.site} />
+                    </dl>}
+                    {['Updated', 'Maintenance', 'Status Change'].includes(event.action) && <MovementAssetInfo
+                        asset={asset} branchName={branchName} snapshot={event.metadata}
+                        fallbackStatus={event.metadata?.asset_status || asset.status} />}
+                    {event.metadata?.remark && <dl className="mt-3"><ExpandableDetail label="Remarks" value={event.metadata.remark} /></dl>}
+                </li>)}
                 {pending && <li className="rounded-lg border border-border border-l-4 border-l-sky-500 p-4">
                     <div className="flex flex-wrap items-center gap-3 text-sm"><h3 className="font-semibold">{pending.metadata?.employee_name || '—'}</h3>
                         <span className="text-muted-foreground">{$ui('Planned assignment')}: {formatRecordDate(pending.metadata?.effective_date || '')}</span>
@@ -153,7 +236,6 @@ export function AssetMovementCard({ movement, branchName, canManage, onCancelPla
                     </div>
                     <dl className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
                         <Info label="Physical Location" value={pending.metadata?.site} />
-                        <Info label="Recorded by" value={pending.actor_name} />
                     </dl>
                     {pending.metadata?.remark && <p className="mt-4 whitespace-pre-wrap break-words text-xs text-muted-foreground">{$ui('Remarks')}: {pending.metadata.remark}</p>}
                 </li>}
@@ -170,10 +252,30 @@ export function AssetMovementCard({ movement, branchName, canManage, onCancelPla
                     <MovementAssetInfo asset={asset} branchName={branchName}
                         snapshot={{ ...valuesAt(registration?.created_at), ...registration?.metadata }}
                         fallbackStatus={registrationStatus} showStatus={false} />
-                    <p className="mt-4 whitespace-pre-wrap break-words text-sm">
-                        <span className="text-muted-foreground">{$ui('Remarks')}: </span>
-                        {registration?.metadata?.remark || '—'}
-                    </p>
+                    {/* Remarks section */}
+                    {registration?.metadata?.remark && (
+                        <div className="mt-4 grid grid-cols-[120px_1fr] gap-4 text-sm">
+                            <span className="font-semibold text-muted-foreground">{$ui('Remarks')}</span>
+                            <p className="whitespace-pre-wrap break-words">{registration.metadata.remark}</p>
+                        </div>
+                    )}
+                    {/* Attachments section */}
+                    {!!registration?.metadata?.attachments?.length && (
+                        <section aria-label={$ui('Attachments')} className="mt-6">
+                            <div className="grid grid-cols-[120px_1fr] gap-4 text-sm">
+                                <span className="font-semibold text-muted-foreground">{$ui('Attachments')}</span>
+                                <ul className="flex flex-wrap gap-2">
+                                    {registration.metadata.attachments.map((file: any, index: number) => <li key={`${file.url}-${index}`}>
+                                        <AssetAttachmentLink href={file.url} className="inline-flex max-w-full items-center gap-2 rounded-lg border border-border bg-muted/40 px-3 py-2 text-sm text-primary hover:bg-muted">
+                                            <i className="ri-attachment-line" aria-hidden="true" />
+                                            <span className="break-all">{file.name}</span>
+                                            <i className="ri-external-link-line" aria-hidden="true" />
+                                        </AssetAttachmentLink>
+                                    </li>)}
+                                </ul>
+                            </div>
+                        </section>
+                    )}
                 </li>
             </ol>
         </section>

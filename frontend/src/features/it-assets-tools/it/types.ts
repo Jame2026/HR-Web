@@ -260,6 +260,7 @@ export interface StationeryRequestFormState {
 }
 
 export interface AssetHistoryEvent {
+    revision?: string;
     assignment_record?: { assignment_id?: string; assigned_at?: string | null; effective_date?: string | null; assign_note?: string | null; return_note?: string | null };
     id: string;
     entity_id: string;
@@ -308,6 +309,11 @@ export interface AssetHistoryEvent {
         record_id?: string;
         attachments?: Array<{ name: string; url: string }>;
         // Asset Change Status ('Status Changed' events)
+        transfer_state?: string;
+        applied_at?: string;
+        status_type_id?: string | null;
+        from_branch_id?: string | null;
+        to_branch_id?: string | null;
         status_type?: string | null;
         from_branch_name?: string | null;
         to_branch_name?: string | null;
