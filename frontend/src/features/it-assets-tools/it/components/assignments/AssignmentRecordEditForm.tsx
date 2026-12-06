@@ -3,7 +3,9 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useUiText } from "@/hooks/useUiText";
 import { SearchableSelect } from "@/components/SearchableSelect";
 import { formatEmployeeDesignation } from "@/shared/lib/employeeName";
-import type { AssetRecordEdit, Employee, ITAsset } from "../../types";
+import type { AssetRecordAttachment, AssetRecordEdit, Employee, ITAsset } from "../../types";
+import { AssignmentAttachmentsField } from "./AssignmentAttachmentsField";
+import { sameRecordAttachments } from "./assignmentAttachments";
 import { AssetSelectionDialog } from "./AssetSelectionDialog";
 import { useAssetPickerInventory } from '../../hooks/useAssetPickerInventory';
 import {
@@ -51,8 +53,11 @@ export function AssignmentRecordEditForm({ record, records, assets: scopedAssets
     const [employeeId, setEmployeeId] = useState(record.employeeId);
     const [assetId, setAssetId] = useState(record.assetId);
     const [date, setDate] = useState(record.date);
+    const initialAttachments = record.attachments ?? [];
     const [remark, setRemark] = useState(record.remark);
     const [verificationNotes, setVerificationNotes] = useState(record.verificationNotes || '');
+    const [attachments, setAttachments] = useState<AssetRecordAttachment[]>(initialAttachments);
+    const [uploadingAttachments, setUploadingAttachments] = useState(false);
     const [assignFor, setAssignFor] = useState<AssignFor>((record.assignFor as AssignFor) || "Full Day");
     const [never, setNever] = useState(record.toDateNever !== false);
     const [toDate, setToDate] = useState(record.toDate?.slice(0, 10) || record.date);
@@ -112,6 +117,7 @@ export function AssignmentRecordEditForm({ record, records, assets: scopedAssets
         date !== record.date ||
         remark.trim() !== record.remark.trim() ||
         verificationNotes.trim() !== (record.verificationNotes || '').trim() ||
+        !sameRecordAttachments(attachments, initialAttachments) ||
         (!returning &&
             (assignFor !== ((record.assignFor as AssignFor) || "Full Day") ||
                 never !== (record.toDateNever !== false) ||
@@ -127,7 +133,7 @@ export function AssignmentRecordEditForm({ record, records, assets: scopedAssets
     };
     const submit = async (event: React.FormEvent) => {
         event.preventDefault();
-        if (pending.current) return;
+        if (pending.current || uploadingAttachments) return;
         if (!employeeId || !assetId) {
             setError($ui("Select an employee and an asset."));
             return;
@@ -145,6 +151,7 @@ export function AssignmentRecordEditForm({ record, records, assets: scopedAssets
                 date,
                 remark: remark.trim(),
                 ...(returning ? { return_note: verificationNotes.trim() } : { assign_note: verificationNotes.trim() }),
+                attachments,
                 employee_id: employeeId,
                 asset_id: assetId,
                 ...(returning ? {} : { assign_for: assignFor, to_date_never: never, to_date: never ? null : toDate }),
@@ -175,11 +182,11 @@ export function AssignmentRecordEditForm({ record, records, assets: scopedAssets
             <AssignmentFormHeader
                 title={returning ? "Edit Asset Return" : "Edit Asset Assignment"}
                 onBack={onClose}
-                disabled={saving}
+                disabled={saving || uploadingAttachments}
                 headingRef={headingRef}
             />
-            <form onSubmit={submit} noValidate aria-busy={saving} className="min-w-0 space-y-5">
-                <fieldset disabled={saving} className="min-w-0 space-y-5">
+            <form onSubmit={submit} noValidate aria-busy={saving || uploadingAttachments} className="min-w-0 space-y-5">
+                <fieldset disabled={saving || uploadingAttachments} className="min-w-0 space-y-5">
                     {locked && (
                         <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
                             {$ui(lockReason)}
@@ -293,6 +300,12 @@ export function AssignmentRecordEditForm({ record, records, assets: scopedAssets
                                     placeholder={$ui(returning ? 'e.g. Good condition. Charger and bag returned. Minor scratch on cover.' : 'e.g. Good condition. Charger and bag included. Verified at handover.')}
                                     className={`${formTextarea} max-w-md`} />
                             </AssignmentFieldRow>
+                            <AssignmentAttachmentsField
+                                attachments={attachments}
+                                onChange={setAttachments}
+                                disabled={saving}
+                                onUploadingChange={setUploadingAttachments}
+                            />
                         </div>
                     </AssignmentFormSection>
                     <AssignmentFormSection title="ASSET INFO" id="record-edit-assets" headerExtra={changeAssetButton}>
@@ -387,7 +400,7 @@ export function AssignmentRecordEditForm({ record, records, assets: scopedAssets
                 <div className="flex flex-wrap items-center justify-end gap-3 rounded-lg border border-slate-200/80 bg-white p-4 pr-20 shadow-xs dark:border-border dark:bg-card sm:pl-6 sm:pr-24">
                     <button
                         type="button"
-                        disabled={saving}
+                        disabled={saving || uploadingAttachments}
                         onClick={onClose}
                         className="inline-flex min-h-12 min-w-32 items-center justify-center rounded-lg border border-input bg-muted px-6 py-3 text-base font-medium disabled:opacity-50"
                     >
@@ -395,7 +408,7 @@ export function AssignmentRecordEditForm({ record, records, assets: scopedAssets
                     </button>
                     <button
                         type="submit"
-                        disabled={saving || !changed || !!dateError || !employeeId || !assetId}
+                        disabled={saving || uploadingAttachments || !changed || !!dateError || !employeeId || !assetId}
                         title={!changed ? $ui("No changes to save") : undefined}
                         className="inline-flex min-h-12 min-w-32 items-center justify-center gap-2 rounded-lg bg-primary px-6 py-3 text-base font-medium text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50"
                     >

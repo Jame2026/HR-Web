@@ -1,5 +1,6 @@
 import { normalizeAssetNoteFields } from '../../assetRecordNotes';
-import type { AssetHistoryEvent, Employee, ITAsset } from "../../types";
+import type { AssetHistoryEvent, AssetRecordAttachment, Employee, ITAsset } from "../../types";
+import { parseRecordAttachments } from './assignmentAttachments';
 
 export type AssignmentTab = "Assigned" | "Returned";
 export interface AssignmentRecord {
@@ -32,6 +33,8 @@ export interface AssignmentRecord {
     remark: string;
     verificationNotes?: string;
     assignCondition?: string;
+    attachments?: AssetRecordAttachment[];
+    assignAttachments?: AssetRecordAttachment[];
     condition: string;
     status: "Assigned" | "Returned" | "Unknown";
     currentAsset?: ITAsset;
@@ -132,6 +135,7 @@ export function buildAssignmentRecords(
             remark: metadata.remark || "",
             verificationNotes: (source.action === 'Returned' ? metadata.return_note : metadata.assign_note) || '',
             assignCondition: metadata.assign_note ?? undefined,
+            attachments: parseRecordAttachments(metadata.attachments),
             condition: metadata.condition || "",
             status:
                 source.action === "Returned"
@@ -146,10 +150,12 @@ export function buildAssignmentRecords(
         } satisfies AssignmentRecord;
     });
     for (const record of records) {
-        if (record.kind === 'Returned' && record.assignCondition === undefined && record.assignmentId) {
-            record.assignCondition = records.find(item => item.kind === 'Assigned' &&
+        if (record.kind === 'Returned' && record.assignmentId) {
+            const linked = records.find(item => item.kind === 'Assigned' &&
                 item.assignmentId === record.assignmentId && item.assetId === record.assetId &&
-                item.employeeId === record.employeeId)?.verificationNotes;
+                item.employeeId === record.employeeId);
+            if (record.assignCondition === undefined) record.assignCondition = linked?.verificationNotes;
+            if (linked?.attachments?.length) record.assignAttachments = linked.attachments;
         }
         if (record.kind === "Assigned") record.assignedDate = record.date;
         else if (record.assignmentId)

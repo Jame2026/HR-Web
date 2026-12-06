@@ -57,6 +57,17 @@ export const assetImportSchema = z
         { message: 'Asset tags must be unique within the import', path: ['assets'] },
     );
 
+export const assetAttachmentsSchema = z
+    .array(
+        z
+            .object({
+                name: z.string().trim().min(1).max(255),
+                url: z.url().refine((url) => /^https?:\/\//i.test(url), 'Use an HTTP or HTTPS attachment URL'),
+            })
+            .strict(),
+    )
+    .max(10);
+
 export const assetChangeStatusSchema = z.object({
     type_id: z.string().min(1).max(100),
     effective_date: z.iso.date(),
@@ -64,10 +75,7 @@ export const assetChangeStatusSchema = z.object({
     site: z.string().trim().min(1).max(255),
     remark: z.string().trim().max(2000).optional(),
     expected_branch_id: z.uuid().nullable(),
-    attachments: z.array(z.object({
-        name: z.string().trim().min(1).max(255),
-        url: z.url().refine(url => /^https?:\/\//i.test(url), 'Use an HTTP or HTTPS attachment URL'),
-    }).strict()).max(10).optional(),
+    attachments: assetAttachmentsSchema.optional(),
 }).strict();
 
 export const assetTransferEditSchema = assetChangeStatusSchema.omit({ expected_branch_id: true }).extend({

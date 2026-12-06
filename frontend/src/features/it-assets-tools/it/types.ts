@@ -35,10 +35,16 @@ export interface ITAssetAccessScope {
     divisions: string[];
 }
 
+export interface AssetRecordAttachment {
+    name: string;
+    url: string;
+}
+
 export interface AssetRecordInfo {
     date?: string;
     remark?: string;
     assign_note?: string;
+    attachments?: AssetRecordAttachment[];
     expected_assignment_id?: string;
     assign_for?: 'Full Day' | 'Half Day' | 'Hourly';
     to_date_never?: boolean;
@@ -52,6 +58,7 @@ export interface AssetBatchReturn {
     employee_id: string;
     date: string;
     remark: string;
+    attachments?: AssetRecordAttachment[];
     assets: Array<{ asset_id: string; expected_assignment_id: string | null; return_note?: string }>;
 }
 
@@ -330,6 +337,7 @@ export interface AssetRecordEdit {
     remark: string;
     return_note?: string;
     assign_note?: string;
+    attachments?: AssetRecordAttachment[];
     employee_id?: string;
     asset_id?: string;
     assign_for?: "Full Day" | "Half Day" | "Hourly";

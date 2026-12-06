@@ -74,7 +74,7 @@ export function MovementAssetInfo({ asset, snapshot, branchName, fallbackStatus,
         </div>)}
         {conditionNotes && <ExpandableDetail label="Condition Notes" value={conditionNotes} />}
     </dl>
-    <div className={`mt-4 grid min-w-0 grid-cols-1 gap-x-6 gap-y-4 ${detailsAside ? 'lg:grid-cols-5' : ''}`}>
+    <div className={`mt-4 grid min-w-0 grid-cols-1 gap-x-6 gap-y-4 group-data-[expanded=false]/movement:hidden ${detailsAside ? 'lg:grid-cols-5' : ''}`}>
         <dl className={`grid min-w-0 grid-cols-1 content-start gap-4 text-sm ${detailsAside ? 'lg:col-span-2' : ''}`}>
             {details.map(([label, value]) => <ExpandableDetail key={label} label={label} value={value} />)}
         </dl>

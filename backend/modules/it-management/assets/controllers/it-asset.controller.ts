@@ -7,7 +7,7 @@ import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '.
 import { z } from 'zod';
 import { Prisma } from '@prisma/client';
 import { batchAssignmentSchema, batchReturnSchema } from '../../validators/asset-assignment.validator.js';
-import { assetTransferEditSchema, assetChangeStatusSchema, assetImportSchema } from '../../validators/it-asset.validator.js';
+import { assetTransferEditSchema, assetChangeStatusSchema, assetImportSchema, assetAttachmentsSchema } from '../../validators/it-asset.validator.js';
 import { prisma } from '../../../../config/database.js';
 
 export class ItAssetController {
@@ -70,7 +70,7 @@ export class ItAssetController {
                     : await itAssetService.returnBatch(
                           input.employee_id,
                           input.assets,
-                          { date: input.date, remark: input.remark },
+                          { date: input.date, remark: input.remark, attachments: input.attachments },
                           actor,
                           scopes,
                       );
@@ -89,6 +89,7 @@ export class ItAssetController {
                     employee_id: z.uuid(),
                     date: z.iso.date().optional(),
                     remark: z.string().trim().max(2000).optional(),
+                    attachments: assetAttachmentsSchema.optional(),
                 })
                 .strict()
                 .safeParse(req.body);
@@ -303,6 +304,7 @@ export class ItAssetController {
                     expected_assignment_id: z.uuid().optional(),
                     date: z.iso.date().optional(),
                     remark: z.string().trim().max(2000).optional(),
+                    attachments: assetAttachmentsSchema.optional(),
                 })
                 .strict()
                 .safeParse(req.body);

@@ -6,10 +6,12 @@ import type {
     AssetBatchAssignment,
     AssetBatchReturn,
     AssetHistoryEvent,
+    AssetRecordAttachment,
     AssetRecordInfo,
     Employee,
     ITAsset,
 } from '../../types';
+import { AssignmentAttachmentsField } from './AssignmentAttachmentsField';
 import { canReceiveAssets, employeeDisplayName, employeePickerOption, buildAssignmentRecords, formatRecordDate } from './assignmentRecords';
 import { AssetSelectionDialog } from './AssetSelectionDialog';
 import { useAssetPickerInventory } from '../../hooks/useAssetPickerInventory';
@@ -61,6 +63,8 @@ export function AssetAssignmentForm({
     const [remarkInput, setRemarkInput] = useState('');
     const [remarkEdited, setRemarkEdited] = useState(false);
     const [verificationNotes, setVerificationNotes] = useState('');
+    const [attachments, setAttachments] = useState<AssetRecordAttachment[]>([]);
+    const [uploadingAttachments, setUploadingAttachments] = useState(false);
     const [picker, setPicker] = useState(false);
     const inventory = useAssetPickerInventory(!returning && (picker || initialAssetIds.length > 0), scopedAssets);
     const assets = returning ? scopedAssets : inventory.assets;
@@ -109,10 +113,11 @@ export function AssetAssignmentForm({
         setRemarkEdited(false);
         setRemarkInput('');
         setVerificationNotes('');
+        if (returning || employeeId) setAttachments([]);
     };
     const submit = async (event: React.FormEvent) => {
         event.preventDefault();
-        if (pending.current) return;
+        if (pending.current || uploadingAttachments) return;
         if (!employee || !selectedRows.length) {
             setError($ui('Select an employee and at least one asset.'));
             return;
@@ -140,6 +145,7 @@ export function AssetAssignmentForm({
                       employee_id: employeeId,
                       date,
                       remark: remark.trim(),
+                      attachments,
                       assets: selectedRows.map((asset) => ({
                           asset_id: asset.id,
                           expected_assignment_id: assignment(asset.id)?.assignmentId ?? null,
@@ -153,6 +159,7 @@ export function AssetAssignmentForm({
                           date,
                           remark: remark.trim(),
                           assign_note: verificationNotes.trim(),
+                          attachments,
                           assign_for: assignFor,
                           to_date_never: never,
                           to_date: never ? null : toDate,
@@ -198,10 +205,10 @@ export function AssetAssignmentForm({
             <AssignmentFormHeader
                 title={returning ? 'Create Asset Return' : 'Create Asset Assignment'}
                 onBack={onClose}
-                disabled={saving}
+                disabled={saving || uploadingAttachments}
             />
-            <form onSubmit={submit} aria-busy={saving} className="min-w-0 space-y-5">
-                <fieldset disabled={saving} className="min-w-0 space-y-5">
+            <form onSubmit={submit} aria-busy={saving || uploadingAttachments} className="min-w-0 space-y-5">
+                <fieldset disabled={saving || uploadingAttachments} className="min-w-0 space-y-5">
                     <AssignmentFormSection title="EMPLOYEE INFO" id="assignment-employee-info">
                         <AssignmentFieldRow label="Employee Name" htmlFor="assignment-employee" required>
                             <SearchableSelect
@@ -309,6 +316,12 @@ export function AssetAssignmentForm({
                                     className={`${formTextarea} max-w-md`}
                                 />
                             </AssignmentFieldRow>
+                            <AssignmentAttachmentsField
+                                attachments={attachments}
+                                onChange={setAttachments}
+                                disabled={saving}
+                                onUploadingChange={setUploadingAttachments}
+                            />
                         </div>
                     </AssignmentFormSection>
                     <AssignmentFormSection title="ASSET INFO" id="assignment-assets" headerExtra={buttons}>
@@ -433,7 +446,7 @@ export function AssetAssignmentForm({
                 <div className="flex flex-wrap items-center justify-end gap-3 rounded-lg border border-slate-200/80 bg-white p-4 pr-20 shadow-xs dark:border-border dark:bg-card sm:pl-6 sm:pr-24">
                     <button
                         type="button"
-                        disabled={saving}
+                        disabled={saving || uploadingAttachments}
                         onClick={onClose}
                         className="inline-flex min-h-12 min-w-32 items-center justify-center rounded-lg border border-input bg-muted px-6 py-3 text-base font-medium disabled:opacity-50"
                     >
@@ -441,7 +454,7 @@ export function AssetAssignmentForm({
                     </button>
                     <button
                         type="submit"
-                        disabled={saving || !employeeId || !selectedRows.length}
+                        disabled={saving || uploadingAttachments || !employeeId || !selectedRows.length}
                         className="inline-flex min-h-12 min-w-32 items-center justify-center gap-2 rounded-lg bg-primary px-6 py-3 text-base font-medium text-primary-foreground disabled:opacity-50"
                     >
                         <AssetActionLabel loading={saving}>{$ui('Save')}</AssetActionLabel>

@@ -181,3 +181,21 @@ test('transfer corrections hydrate saved fields and revision while preserving or
     const deleted = event('transfer-delete', 'Record Deleted', '2026-01-22', { record_id: transfer.id, previous_revision: correction.id });
     assert.equal(buildAssetMovements([asset], [transfer, correction, deleted], [])[0].statusChanges.length, 0);
 });
+
+test('return records keep assignment attachments separate and respect cleared return attachments', () => {
+    const assignFile = { name: 'handover.pdf', url: 'https://example.com/handover.pdf' };
+    const returnFile = { name: 'return.pdf', url: 'https://example.com/return.pdf' };
+    const assignment = { ...assigned, metadata: { ...assigned.metadata, attachments: [assignFile] } };
+    const handback = { ...returned, metadata: { ...returned.metadata, attachments: [returnFile] } };
+    const row = buildAssetMovements([asset], [registered, assignment, handback], [])[0];
+    const cycle = row.cycles.find(item => item.assignment.assignmentId === 'cycle1')!;
+    assert.deepEqual(cycle.assignment.attachments, [assignFile]);
+    assert.deepEqual(cycle.returned?.attachments, [returnFile]);
+    assert.deepEqual(cycle.returned?.assignAttachments, [assignFile]);
+    const cleared = event('clear-return', 'Record Updated', '2026-01-12', { record_id: returned.id, previous_revision: returned.id, attachments: [] });
+    cleared.entity_id = returned.id;
+    const corrected = buildAssetMovements([asset], [registered, assignment, handback, cleared], [])[0];
+    const correctedCycle = corrected.cycles.find(item => item.assignment.assignmentId === 'cycle1')!;
+    assert.deepEqual(correctedCycle.returned?.attachments, []);
+    assert.deepEqual(correctedCycle.returned?.assignAttachments, [assignFile]);
+});

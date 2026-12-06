@@ -20,6 +20,7 @@ export interface AssetRecordInfo {
     remark?: string;
     return_note?: string;
     assign_note?: string;
+    attachments?: Array<{ name: string; url: string }>;
     expected_assignment_id?: string;
     assign_for?: 'Full Day' | 'Half Day' | 'Hourly';
     to_date_never?: boolean;
@@ -448,6 +449,7 @@ export class ItAssetService {
                     ...(action === 'Assigned'
                         ? {
                               assign_note: record.assign_note ?? null,
+                              ...(record.attachments !== undefined ? { attachments: record.attachments } : {}),
                               assignment_id: randomUUID(),
                               assigned_at: record.date ? `${record.date}T00:00:00.000Z` : new Date().toISOString(),
                           }
@@ -455,6 +457,7 @@ export class ItAssetService {
                     ...(action === 'Returned'
                         ? {
                               return_note: record.return_note ?? null,
+                              ...(record.attachments !== undefined ? { attachments: record.attachments } : {}),
                               assign_for: previous?.assign_for ?? null,
                               to_date_never: previous?.to_date_never ?? null,
                               to_date: previous?.to_date ?? null,
@@ -834,6 +837,7 @@ export class ItAssetService {
                     date: values.date,
                     remark: values.remark,
                     return_note: values.return_note,
+                    attachments: values.attachments,
                     expected_assignment_id:
                         typeof (open?.metadata as Record<string, unknown> | null)?.assignment_id === 'string'
                             ? ((open!.metadata as Record<string, unknown>).assignment_id as string)
@@ -866,6 +870,7 @@ export class ItAssetService {
                 remark: values.remark,
                 assign_for: values.assign_for,
                 assign_note: values.assign_note,
+                attachments: values.attachments,
                 to_date_never: values.to_date_never,
                 to_date: values.to_date ?? null,
             },

@@ -3,6 +3,7 @@ import { StatusBadge } from '@/shared/components/ui/StatusBadge';
 import type { AssignmentRecord } from './assignmentRecords';
 import { formatRecordDate } from './assignmentRecords';
 import { AssignmentEmployeeCard } from './assignmentFormLayout';
+import { AssignmentAttachmentList } from './AssignmentAttachmentsField';
 import type { Employee } from '../../types';
 
 export function AssignmentRecordDetail({ record, employee, onBack }: { record: AssignmentRecord; employee?: Employee; onBack: () => void }) {
@@ -93,6 +94,20 @@ export function AssignmentRecordDetail({ record, employee, onBack }: { record: A
                             <dd className="mt-2 whitespace-pre-wrap text-[13px] leading-6 text-foreground [overflow-wrap:anywhere]">{snapshot?.condition_notes || '—'}</dd>
                         </div>
                     </dl>
+                    {(Boolean(record.attachments?.length) || Boolean(record.assignAttachments?.length)) && (
+                        <dl className="mt-6 min-w-0 space-y-4 border-t border-border pt-5">
+                            {returning && Boolean(record.assignAttachments?.length) && (
+                                <div className="min-w-0">
+                                    <dt className="mb-2 text-xs font-medium text-muted-foreground">{t('Assign Attachments')}</dt>
+                                    <dd><AssignmentAttachmentList attachments={record.assignAttachments} /></dd>
+                                </div>
+                            )}
+                            <div className="min-w-0">
+                                <dt className="mb-2 text-xs font-medium text-muted-foreground">{t(returning ? 'Return Attachments' : 'Attachments')}</dt>
+                                <dd><AssignmentAttachmentList attachments={record.attachments} /></dd>
+                            </div>
+                        </dl>
+                    )}
                 </section>
 
                 <section aria-labelledby="asset-record-asset-info" className="min-w-0 p-4 sm:p-6">

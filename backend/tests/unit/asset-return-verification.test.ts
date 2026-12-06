@@ -76,6 +76,7 @@ test('assignment handover notes persist separately from later return notes', asy
         employee_id: employeeId,
         assignments: [{ asset_id: ids[0], date: '2026-12-01', remark: 'Issued for work',
             assign_note: '  New laptop. Charger included.  ',
+            attachments: [{ name: 'handover.pdf', url: 'https://example.com/handover.pdf' }],
             assign_for: 'Full Day', to_date_never: true, to_date: null }],
     };
     const parsed = batchAssignmentSchema.parse(assignmentInput);
@@ -115,10 +116,12 @@ test('assignment handover notes persist separately from later return notes', asy
         await service.returnBatch(employeeId, [{ asset_id: asset.id,
             expected_assignment_id: events[0].metadata.assignment_id,
             return_note: 'Minor scratch. Charger returned.' }],
-            { date: '2026-12-05', remark: 'Offboarding' }, 'Admin', scopes);
+            { date: '2026-12-05', remark: 'Offboarding', attachments: [{ name: 'return.pdf', url: 'https://example.com/return.pdf' }] }, 'Admin', scopes);
         assert.equal(events[0].metadata.assign_note, 'New laptop. Charger included.');
         assert.equal(events[1].metadata.return_note, 'Minor scratch. Charger returned.');
         assert.equal(events[1].metadata.assign_note, undefined);
+        assert.deepEqual(events[0].metadata.attachments, assignmentInput.assignments[0].attachments);
+        assert.deepEqual(events[1].metadata.attachments, [{ name: 'return.pdf', url: 'https://example.com/return.pdf' }]);
         assert.equal(asset.employee_id, null);
         assert.equal(asset.status, 'inventory');
         assert.equal(assignmentRows.rows.length, 1);
@@ -206,4 +209,13 @@ test('a legacy assignment can change asset using its normalized persisted cycle 
     assert.equal(rows.rows.length, 2);
     assert.equal(rows.rows[0].assignment_deleted, true);
     assert.equal(rows.rows[1].asset_id, targetAsset.id);
+});
+
+
+test('return attachments reject unsafe URLs and excessive counts, and permit explicit clears', () => {
+    const attachment = { name: 'return.pdf', url: 'https://example.com/return.pdf' };
+    assert.equal(batchReturnSchema.safeParse({ ...input(), attachments: [attachment] }).success, true);
+    assert.equal(batchReturnSchema.safeParse({ ...input(), attachments: [] }).success, true);
+    assert.equal(batchReturnSchema.safeParse({ ...input(), attachments: Array(11).fill(attachment) }).success, false);
+    assert.equal(batchReturnSchema.safeParse({ ...input(), attachments: [{ ...attachment, url: 'javascript:alert(1)' }] }).success, false);
 });
