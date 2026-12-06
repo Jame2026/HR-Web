@@ -99,6 +99,8 @@ export class ItAssetService {
                 const text = (key: string) =>
                     typeof resolved.metadata[key] === 'string' ? (resolved.metadata[key] as string) : null;
                 let assignedAt = text('assigned_at');
+                let assignedBranchName: string | null = null;
+                let assignedSite: string | null = null;
                 const assignmentId = text('assignment_id');
                 if (assignmentId) {
                     const source = await prisma.audit_logs.findFirst({
@@ -112,8 +114,11 @@ export class ItAssetService {
                     });
                     if (source) {
                         const assignment = await resolveAssetRecord(prisma, source);
-                        if (!assignment.deleted && assignment.metadata.employee_id === employeeId)
+                        if (!assignment.deleted && assignment.metadata.employee_id === employeeId) {
                             assignedAt = effectiveRecordDate(source, assignment.metadata);
+                            assignedBranchName = typeof assignment.metadata.asset_branch_name === 'string' ? assignment.metadata.asset_branch_name : null;
+                            assignedSite = typeof assignment.metadata.site === 'string' ? assignment.metadata.site : null;
+                        }
                     }
                 }
                 // Return the historical snapshot, even if the asset is reassigned or deleted later.
@@ -140,6 +145,8 @@ export class ItAssetService {
                         returned_at: effectiveRecordDate(event, resolved.metadata),
                         returned_by: event.actor_name,
                         assigned_at: assignedAt,
+                        assigned_branch_name: assignedBranchName,
+                        assigned_site: assignedSite,
                         remark: text('remark'),
                         assign_note: text('assign_note'),
                         return_note: text('return_note'),
@@ -235,6 +242,8 @@ export class ItAssetService {
                     ? {
                           assigned_by: (current.event.actor_name && actors.get(current.event.actor_name)) || current.event.actor_name,
                           assigned_at: effectiveRecordDate(current.event, current.metadata),
+                          assigned_branch_name: text('asset_branch_name'),
+                          assigned_site: text('site'),
                           assign_for: text('assign_for'),
                           to_date: text('to_date'),
                           to_date_never: metadata?.to_date_never === true,

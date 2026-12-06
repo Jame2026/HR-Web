@@ -1,3 +1,4 @@
+import { loadEmployeeAssetLocations } from './employee-asset-location.js';
 import { prisma } from '../../../config/database.js';
 import { itAssetService } from '../../it-management/assets/services/it-asset.service.js';
 import { type AssetOrgScope, canAccessAssetInOrg } from '../../it-management/assets/services/asset-org-scope.js';
@@ -38,6 +39,7 @@ export async function listEmployeeAssets(
     }) : [],
   ]);
   const inventoryById = new Map(inventory.map((asset) => [asset.id, asset]));
+  const effectiveLocations = await loadEmployeeAssetLocations(prisma, assetIds);
   // Repair start (latest "Maintenance" event) for returned assets that are currently under repair.
   const repairIds = inventory.filter((asset) => asset.status === 'maintenance' && !asset.deleted_at).map((asset) => asset.id);
   const repairEvents = repairIds.length ? await prisma.audit_logs.findMany({
@@ -68,7 +70,7 @@ export async function listEmployeeAssets(
       const asset = inventoryById.get(row.id);
       const management = !!asset && asset.employee_id === employeeId && canViewManagement(asset.branch_id);
       return {
-        ...row, management,
+        ...row, ...effectiveLocations.get(row.id), management,
         ...(management && asset ? { ...managementDetails(asset), warranty_years: asset.warranty_years } : {}),
         assigned_date: row.assignment?.assigned_at ?? null,
         remark: row.assignment?.remark ?? null,
@@ -82,6 +84,7 @@ export async function listEmployeeAssets(
         ...record, management,
         branches: asset ? asset.branches : branch_id ? branchesById.get(branch_id) ?? null : null,
         site: asset ? asset.site : record.site,
+        ...(record.asset_id ? effectiveLocations.get(record.asset_id) : {}),
         ...(management && asset ? {
           ...managementDetails(asset),
           use_for: asset.use_for,

@@ -21,6 +21,8 @@ export type AssetDetailsRecord = Pick<ITAsset, 'id' | 'name' | 'status'> &
             returned_at?: string | null;
             returned_by?: string | null;
             assigned_at?: string | null;
+            assigned_branch_name?: string | null;
+            assigned_site?: string | null;
             remark?: string | null;
             return_note?: string | null;
             assign_note?: string | null;
@@ -28,6 +30,8 @@ export type AssetDetailsRecord = Pick<ITAsset, 'id' | 'name' | 'status'> &
         assignment?: {
             assigned_by?: string | null;
             assigned_at?: string | null;
+            assigned_branch_name?: string | null;
+            assigned_site?: string | null;
             assign_for?: string | null;
             to_date?: string | null;
             to_date_never?: boolean;
@@ -99,7 +103,7 @@ export function AssetDetails({ asset, onClose, personal = false, employee, onAtt
     ];
     // Sections and field order mirror the Register Asset form.
     const identityFields = [
-        ['Business Unit (BU)', asset.branches?.name],
+        [employee || asset.assignment ? 'Current BU' : 'Business Unit (BU)', asset.branches?.name],
         ['Brand', asset.brand],
         ['Asset Model', model],
         ['Serial Number', asset.serial_number],
@@ -108,7 +112,7 @@ export function AssetDetails({ asset, onClose, personal = false, employee, onAtt
         ['Category', asset.category],
         ['Type', asset.type],
         ['Asset Tag ID', asset.asset_tag],
-        ['Physical Location / Branch', asset.site],
+        [employee || asset.assignment ? 'Current Site' : 'Physical Location / Branch', asset.site],
         ['Condition', asset.condition ? $ui(asset.condition) : null],
         ['Condition Notes', asset.condition_notes],
         ['Status', $ui(asset.return_record ? 'Returned' : assetStatusConfig(asset).label)],
@@ -168,6 +172,8 @@ export function AssetDetails({ asset, onClose, personal = false, employee, onAtt
     );
     const assignment = asset.assignment;
     const assignmentFields = [
+        ['Assigned BU', assignment?.assigned_branch_name],
+        ['Assigned Site', assignment?.assigned_site],
         ['Assigned On', formatAssetDate(assignment?.assigned_at)],
         ['Assigned By', assignment?.assigned_by],
         ['Assigned For', assignment?.assign_for ? $ui(assignment.assign_for) : null],
@@ -176,6 +182,8 @@ export function AssetDetails({ asset, onClose, personal = false, employee, onAtt
         ['Assign Condition', assignment?.assign_note],
     ];
     const returnFields = [
+        ['Assigned BU', asset.return_record?.assigned_branch_name],
+        ['Assigned Site', asset.return_record?.assigned_site],
         ['Assigned On', formatAssetDate(asset.return_record?.assigned_at)],
         ['Return Date', formatAssetDate(asset.return_record?.returned_at)],
         ['Returned By', asset.return_record?.returned_by],
