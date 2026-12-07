@@ -33,7 +33,14 @@ function addMissingOperations(existing: Record<string, unknown>) {
         ...(route.public ? {} : { security: [{ bearerAuth: [] }] }),
         ...(parameters.length ? { parameters } : {}),
         ...(route.body ? { requestBody: { required: Boolean((schema && Array.isArray((schema as { required?: unknown }).required) && (schema as { required: unknown[] }).required.length)), ...(schema ? {} : { description: 'See the route implementation for supported fields; this schema is not yet specified.' }), content: { 'application/json': { schema: schema || { type: 'object', additionalProperties: true } } } } } : {}),
-        responses: { '200': { description: 'Request processed; response shape depends on the operation' }, ...(route.public ? {} : { '401': { description: 'Authentication required' } }) },
+        responses: { '200': { description: 'Request processed; response shape depends on the operation' },
+          ...(route.tag === 'IT assets' ? {
+            '400': { description: 'Invalid input or asset/category business rule' },
+            '403': { description: 'Action or record is outside the caller’s access scope' },
+            '404': { description: 'Requested asset, request or history record was not found' },
+            '409': { description: 'Stale version/revision, duplicate identifiers or conflicting lifecycle state; refresh before retrying' },
+            ...(route.method === 'post' && ['/it/assets', '/it/assets/requests', '/it/assets/statuses'].includes(route.path) ? { '201': { description: 'Created successfully' } } : {}),
+          } : {}), ...(route.public ? {} : { '401': { description: 'Authentication required' } }) },
       },
     };
   }

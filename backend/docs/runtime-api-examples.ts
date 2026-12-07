@@ -1,3 +1,4 @@
+import { assetRequestExamples } from './openapi-asset-examples.js';
 // Examples contain synthetic data. IDs, tokens, codes, and credentials must be
 // replaced with values from the running test environment.
 type Example = { summary: string; value: Record<string, unknown> };
@@ -7,6 +8,7 @@ const id = '11111111-1111-4111-8111-111111111111';
 const password = 'ExamplePassword123!';
 
 export const runtimeRequestExamples: Record<string, Examples> = {
+  ...assetRequestExamples,
   'post /auth/login': {
     email: example('Sign in with a test email', { email: 'tester@example.com', password }),
     phone: example('Sign in with a test phone number', { email: '+85512345678', password }),

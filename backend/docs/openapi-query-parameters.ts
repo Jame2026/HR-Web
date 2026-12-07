@@ -1,8 +1,10 @@
+import { assetQueryParameters } from './openapi-assets.js';
 const string = { type: 'string' };
 const uuid = { type: 'string', format: 'uuid' };
 const date = { type: 'string', format: 'date' };
 
 export const queryParameters: Record<string, Array<Record<string, unknown>>> = {
+  ...assetQueryParameters,
   'post /hr/meeting-rooms/bookings': [
     { name: 'Idempotency-Key', in: 'header', required: true, description: 'Generate a fresh UUID for a new booking. Reuse it only when retrying that same request.', schema: { ...uuid, example: '6f01503d-0ec6-45a0-9e6b-150164fbb804' } },
   ],
@@ -117,12 +119,6 @@ export const queryParameters: Record<string, Array<Record<string, unknown>>> = {
   ],
   'get /documents': [
     { name: 'branchId', in: 'query', description: 'Optional branch UUID; non-global users are restricted to their assigned branch.', schema: uuid },
-  ],
-  'get /it/assets/categories': [{ name: 'branchId', in: 'query', required: true, schema: uuid }],
-  'get /it/assets/conditions': [{ name: 'branchId', in: 'query', required: true, schema: uuid }],
-  'get /it/assets/category-types': [{ name: 'branchId', in: 'query', required: true, schema: uuid }],
-  'get /it/management-data': [
-    { name: 'branchId', in: 'query', description: 'Optional branch UUID. Non-global users may only select their assigned branch.', schema: uuid },
   ],
   'get /tools': [
     { name: 'branchId', in: 'query', description: 'Branch UUID to scope the tool catalogue; branch users are always restricted to their own branch.', schema: uuid },
