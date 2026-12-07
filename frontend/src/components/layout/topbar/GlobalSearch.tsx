@@ -108,7 +108,7 @@ const GlobalSearch = memo(function GlobalSearch({
       {expanded && (
         <div
           data-motion="popover"
-          className="fixed inset-x-4 top-[calc(5rem+env(safe-area-inset-top,0px))] md:absolute md:right-0 md:left-auto md:top-full md:mt-2 md:w-[420px] bg-popover text-popover-foreground rounded-xl border border-border z-50 shadow-xl overflow-hidden"
+          className="fixed inset-x-4 top-[calc(3.5rem+0.25rem+env(safe-area-inset-top,0px))] md:absolute md:right-0 md:left-auto md:top-full md:mt-2 md:w-[420px] bg-popover text-popover-foreground rounded-xl border border-border z-50 shadow-xl overflow-hidden"
         >
           {/* Search input inside popover */}
           <div className="relative border-b border-border">

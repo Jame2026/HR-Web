@@ -27,6 +27,11 @@ interface AttendanceHeaderProps {
   timeRequests?: TimeRequest[];
   onOpenTimeRequestSetting?: () => void;
   onExportTimeRequestsExcel?: () => void;
+  // On phones the search moves up beside the section button; the filter toolbar
+  // renders its own copy from `sm` upward.
+  searchValue?: string;
+  onSearchChange?: (value: string) => void;
+  searchPlaceholder?: string;
 }
 
 export const AttendanceHeader = memo(function AttendanceHeader({
@@ -51,6 +56,9 @@ export const AttendanceHeader = memo(function AttendanceHeader({
   timeRequests = [],
   onOpenTimeRequestSetting,
   onExportTimeRequestsExcel,
+  searchValue = "",
+  onSearchChange,
+  searchPlaceholder,
 }: AttendanceHeaderProps) {
   const $ui = useAppUiText();
   const [timeRequestMenuOpen, setTimeRequestMenuOpen] = useState(false);
@@ -100,13 +108,28 @@ export const AttendanceHeader = memo(function AttendanceHeader({
     <PageHeader
       title={activeSubView === "time-requests" ? $ui("Time Request") : $ui("Time & Attendance Hub")}
       subtitle={activeSubView === "time-requests" ? $ui("Adjustment Requests") : undefined}
+      actionsClassName="max-sm:flex-nowrap"
       actions={
-        canManageTimeRequests ? (
+        <>
+          {onSearchChange && activeSubView === "records" && (
+            <div className="relative min-w-0 flex-1 sm:hidden">
+              <i className="ri-search-line pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground" aria-hidden="true" />
+              <input
+                type="search"
+                value={searchValue}
+                onChange={(event) => onSearchChange(event.target.value)}
+                aria-label={searchPlaceholder ?? $ui("Search name, notes")}
+                placeholder={searchPlaceholder ?? $ui("Search name, notes")}
+                className="h-9 w-full rounded-xl border border-input bg-card pl-9 pr-3 text-xs text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/20"
+              />
+            </div>
+          )}
+          {canManageTimeRequests && (
           <div className="relative inline-block" ref={timeRequestMenuRef}>
             <button
               type="button"
               onClick={() => setTimeRequestMenuOpen((prev) => !prev)}
-              className="inline-flex items-center justify-center gap-2 bg-primary hover:bg-primary/90 text-primary-foreground px-4 py-2.5 rounded-xl text-xs font-bold transition-colors shadow-xs cursor-pointer whitespace-nowrap"
+              className="inline-flex shrink-0 items-center justify-center gap-2 bg-primary hover:bg-primary/90 text-primary-foreground px-4 py-2.5 rounded-xl text-xs font-bold transition-colors shadow-xs cursor-pointer whitespace-nowrap max-sm:px-3"
             >
               <span>{activeSubView === "time-requests" ? $ui("Time Request") : $ui("Attendance Logs")}</span>
               <i className={`ri-arrow-down-s-line text-xs transition-transform duration-150 ${timeRequestMenuOpen ? "rotate-180" : ""}`} />
@@ -216,7 +239,8 @@ export const AttendanceHeader = memo(function AttendanceHeader({
               </div>
             )}
           </div>
-        ) : undefined
+          )}
+        </>
       }
     />
   );

@@ -57,23 +57,23 @@ export default function TopBar() {
       />
 
       <header
-        className="sticky top-0 z-40 bg-card border-b border-border/70 transition-colors duration-200"
+        className="sticky top-0 z-40 border-b border-[#eef0f3] bg-card transition-colors duration-200 dark:border-border/70 md:border-border/70"
         style={{ paddingTop: "env(safe-area-inset-top, 0px)" }}
       >
-        <div className="flex min-h-20 items-center gap-3 px-4 py-4 sm:gap-5 md:px-6 lg:px-8">
+        <div className="flex h-14 items-center gap-2 px-4 py-0 md:h-auto md:min-h-20 md:gap-5 md:px-6 md:py-4 lg:px-8">
           {/* Mobile brand (desktop shows the sidebar logo instead) */}
           <Link to="/" className="flex min-w-0 items-center gap-2 md:hidden" aria-label={$ui("HRSystem")}>
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-full border border-border/70 bg-card p-1">
+            <span className="flex size-8 shrink-0 items-center justify-center rounded-full border border-border/70 bg-card p-0.5">
               <img src="/logo-icon.png" alt="" className="h-full w-full rounded-full object-contain" />
             </span>
-            <span className="truncate text-sm font-bold tracking-tight text-foreground">{$ui("HRSystem")}</span>
+            <span className="truncate text-[16px] font-semibold leading-none tracking-tight text-foreground">{$ui("HRSystem")}</span>
           </Link>
 
           {/* Spacer to push controls to the right */}
           <div className="flex-1 min-w-0" />
 
           {/* Search, notification, and profile controls grouped together on the right */}
-          <div className="topbar-controls ml-auto flex shrink-0 items-center gap-2 sm:gap-4">
+          <div className="topbar-controls ml-auto flex shrink-0 items-center gap-1 md:gap-4">
             <GlobalSearch
               searchQuery={searchQuery}
               setSearchQuery={setSearchQuery}

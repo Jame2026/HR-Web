@@ -63,7 +63,7 @@ const NotificationDropdown = memo(function NotificationDropdown({
       >
         <AppIcon aria-hidden="true" className="ri-notification-3-line text-[22px]" />
         {unreadCount > 0 && (
-          <span className="absolute top-1 right-1 w-4 h-4 bg-red-500 text-white text-[9px] font-bold rounded-full flex items-center justify-center ring-2 ring-white dark:ring-slate-900 shadow-2xs">
+          <span className="absolute top-1 right-1 w-4 h-4 bg-red-500 text-white text-[9px] font-bold leading-none rounded-full flex items-center justify-center ring-2 ring-card shadow-2xs">
             {unreadCount > 9 ? "9+" : unreadCount}
           </span>
         )}

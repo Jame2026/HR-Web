@@ -116,6 +116,8 @@ export default function AttendancePage() {
           canManageTimeRequests={canCreateTimeRequest}
           onSyncFromDevice={requests.handleSyncFromDevice}
           timeRequests={requests.filteredTimeRequests ?? requests.timeRequests}
+          searchValue={filters.searchQuery}
+          onSearchChange={filters.setSearchQuery}
         />
       )}
 

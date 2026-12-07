@@ -79,7 +79,7 @@ const ProfileDropdown = memo(function ProfileDropdown({
       >
         {avatarUrl
           ? <img src={avatarUrl} alt="" className="h-full w-full rounded-full object-cover" />
-          : <div className="flex h-full w-full items-center justify-center rounded-full bg-accent text-primary text-sm font-semibold">{initials}</div>
+          : <div className="flex h-full w-full items-center justify-center rounded-full bg-accent text-primary text-xs font-semibold md:text-sm">{initials}</div>
         }
       </button>
 

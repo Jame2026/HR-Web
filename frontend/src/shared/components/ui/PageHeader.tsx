@@ -6,6 +6,7 @@ interface PageHeaderProps {
   title: string;
   subtitle?: string;
   actions?: ReactNode;
+  actionsClassName?: string;
   mobileActionsLabel?: string;
   breadcrumbs?: Array<{ label: string; href?: string }>;
 }
@@ -14,6 +15,7 @@ export const PageHeader: React.FC<PageHeaderProps> = ({
   title,
   subtitle,
   actions,
+  actionsClassName,
   mobileActionsLabel,
   breadcrumbs,
 }) => {
@@ -46,7 +48,7 @@ export const PageHeader: React.FC<PageHeaderProps> = ({
       </div>
 
       {actions && (
-        <div className={`flex flex-wrap items-center gap-2 ${mobileActionsLabel ? "w-full justify-between sm:w-auto sm:justify-start" : ""}`}>
+        <div className={`flex flex-wrap items-center gap-2 ${mobileActionsLabel ? "w-full justify-between sm:w-auto sm:justify-start" : ""} ${actionsClassName ?? ""}`}>
           {mobileActionsLabel && <h2 className="text-sm font-semibold text-foreground sm:hidden">{mobileActionsLabel}</h2>}
           {actions}
         </div>

@@ -77,7 +77,7 @@ export const AttendanceControlBar = memo(function AttendanceControlBar({
   };
 
   return (
-    <section aria-label={$ui("Attendance Records")} className="mb-4 rounded-xl border border-border bg-card shadow-sm max-sm:rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:shadow-none">
+    <section aria-label={$ui("Attendance Records")} className="mb-4 rounded-xl border border-border bg-card shadow-sm max-sm:hidden">
       <div className="hidden flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-4 sm:flex sm:px-5">
         <h2 className="text-sm font-semibold text-foreground">{$ui("Attendance Records")}</h2>
         <span className="text-xs font-medium text-muted-foreground tabular-nums">
@@ -86,7 +86,7 @@ export const AttendanceControlBar = memo(function AttendanceControlBar({
       </div>
 
       <FilterToolbar
-        className="border-b-0 max-sm:rounded-2xl max-sm:border max-sm:border-border max-sm:bg-card max-sm:p-3 max-sm:[&_input]:h-11 max-sm:[&_input]:rounded-xl max-sm:[&_input]:bg-white max-sm:[&>[data-ui=filter-toolbar-advanced]]:hidden"
+        className="border-b-0"
         searchValue={searchQuery}
         onSearchChange={setSearchQuery}
         searchPlaceholder={$ui("Search name, notes")}

@@ -3,11 +3,15 @@
 /* Top bar: plain icon buttons instead of outlined circles. */
 @media (max-width: 767px) {
   .topbar-controls #topbar-search-btn,
-  .topbar-controls #topbar-notif-btn {
+  .topbar-controls #topbar-notif-btn,
+  .topbar-controls #topbar-profile-btn {
     width: 40px;
     height: 40px;
     border-color: transparent;
     background: transparent;
+  }
+  .topbar-controls #topbar-search-btn,
+  .topbar-controls #topbar-notif-btn {
     color: hsl(var(--muted-foreground));
   }
   .topbar-controls #topbar-search-btn > span,
@@ -16,9 +20,12 @@
     height: 22px;
   }
   .topbar-controls #topbar-profile-btn {
-    width: 36px;
-    height: 36px;
-    margin-left: 4px;
-    border-radius: 10px;
+    padding: 0;
+    border-radius: 9999px;
+  }
+  .topbar-controls #topbar-profile-btn > img,
+  .topbar-controls #topbar-profile-btn > div {
+    width: 32px;
+    height: 32px;
   }
 }
