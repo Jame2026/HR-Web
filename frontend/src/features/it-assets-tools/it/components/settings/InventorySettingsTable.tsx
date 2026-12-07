@@ -125,7 +125,7 @@ export const InventorySettingsTable = memo(function InventorySettingsTable({
                             <th className="px-4 py-3 text-foreground font-medium">{$ui("Remark")}</th>
                             <th className="px-4 py-3 w-28 text-foreground font-medium">{$ui("Status")}</th>
                             {canManage && (
-                                <th className="px-4 py-3 w-20 text-right text-foreground font-medium">{$ui("Action")}</th>
+                                <th className="px-4 py-3 w-44 text-right text-foreground font-medium">{$ui("Action")}</th>
                             )}
                         </tr>
                     </thead>
@@ -175,24 +175,26 @@ export const InventorySettingsTable = memo(function InventorySettingsTable({
                                     </td>
                                     {canManage && (
                                         <td className="px-4 py-3 text-right">
-                                            <div className="flex items-center justify-end gap-1">
+                                            <div className="flex items-center justify-end gap-2 whitespace-nowrap">
                                                 <button
                                                     type="button"
                                                     disabled={disabled}
                                                     onClick={() => onEdit(item)}
-                                                    className="p-1 text-muted-foreground hover:text-primary hover:bg-accent rounded-lg transition-colors cursor-pointer"
+                                                    className="inline-flex items-center gap-1.5 rounded-lg border border-input px-3 py-1.5 text-xs text-muted-foreground transition-colors hover:bg-accent hover:text-primary cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
                                                     title={$ui("Edit")}
                                                 >
-                                                    <i className="ri-edit-line text-xs" />
+                                                    <i className="ri-edit-line text-xs" aria-hidden="true" />
+                                                    {$ui("Edit")}
                                                 </button>
                                                 <button
                                                     type="button"
                                                     disabled={disabled}
                                                     onClick={() => void remove([item.id])}
-                                                    className="p-1 text-muted-foreground hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
+                                                    className="inline-flex items-center gap-1.5 rounded-lg border border-destructive/40 px-3 py-1.5 text-xs text-destructive transition-colors hover:bg-destructive/5 cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
                                                     title={$ui("Delete")}
                                                 >
-                                                    <i className="ri-delete-bin-line text-xs" />
+                                                    <i className="ri-delete-bin-line text-xs" aria-hidden="true" />
+                                                    {$ui("Delete")}
                                                 </button>
                                             </div>
                                         </td>
