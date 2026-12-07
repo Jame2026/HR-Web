@@ -552,7 +552,7 @@ export function AssetModalFormFields({
                         )}
                 </div>
                 <p className="asset-inventory-hint">
-                    {$ui('12 months = 1 year. The dates define the exact warranty period.')}
+                    {$ui(warrantyRequired ? '12 months = 1 year. The dates define the exact warranty period.' : 'Warranty is optional. Leave the period and dates blank if no warranty applies.')}
                 </p>
             </section>
         </div>
