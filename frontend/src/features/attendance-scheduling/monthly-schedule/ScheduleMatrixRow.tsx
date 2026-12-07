@@ -13,11 +13,22 @@ interface ScheduleMatrixRowProps {
   matrixViewMode?: MatrixViewMode;
   onToggleSelect: (id: string) => void;
   onCellClick: (data: any) => void;
-  onCellHover: (data: { empId: string; dateString: string; text: string; x: number; y: number } | null) => void;
+  onCellHover: (data: { empId: string; dateString: string; text: string; x: number; y: number; bottom?: number } | null) => void;
 }
 
+const AVATAR_TONES = [
+  "bg-sky-100 text-sky-700",
+  "bg-emerald-100 text-emerald-700",
+  "bg-violet-100 text-violet-700",
+  "bg-amber-100 text-amber-700",
+  "bg-rose-100 text-rose-700",
+  "bg-teal-100 text-teal-700",
+  "bg-indigo-100 text-indigo-700",
+  "bg-orange-100 text-orange-700",
+];
+
 function getRowBaseColor(_emp: EmployeeRosterRow, _index: number): string {
-  return "bg-primary";
+  return "bg-primary/10";
 }
 
 export const ScheduleMatrixRow = memo(function ScheduleMatrixRow({
@@ -31,8 +42,9 @@ export const ScheduleMatrixRow = memo(function ScheduleMatrixRow({
   onCellHover,
 }: ScheduleMatrixRowProps) {
   const $ui = useAppUiText();
-  const rowBg = isSelected ? "bg-blue-50/40" : "bg-white hover:bg-accent";
+  const rowBg = isSelected ? "bg-accent" : "bg-card hover:bg-accent/60";
   const rowBaseColor = getRowBaseColor(emp, index);
+  const avatarTone = AVATAR_TONES[index % AVATAR_TONES.length];
 
   return (
     <tr className={`transition-colors ${rowBg}`}>
@@ -52,7 +64,7 @@ export const ScheduleMatrixRow = memo(function ScheduleMatrixRow({
       </td>
 
       {/* Employee Avatar + Name + Code */}
-      <td className={`sticky left-[88px] z-10 ${rowBg} w-[200px] min-w-[200px] max-w-[200px] px-3.5 py-2 border-b border-r border-border`}>
+      <td className={`sticky left-[88px] z-10 ${rowBg} w-[210px] min-w-[210px] max-w-[210px] px-3.5 py-2 border-b border-border`}>
         <div className="flex items-center gap-2.5">
           {emp.avatarUrl ? (
             <img
@@ -61,7 +73,7 @@ export const ScheduleMatrixRow = memo(function ScheduleMatrixRow({
               className="w-7 h-7 rounded-full object-cover shrink-0 ring-1 ring-gray-200"
             />
           ) : (
-            <div className="w-7 h-7 rounded-full bg-muted text-primary font-bold text-[10px] flex items-center justify-center shrink-0 border border-border">
+            <div className={`w-7 h-7 rounded-full font-bold text-[10px] flex items-center justify-center shrink-0 ${avatarTone}`}>
               {$ui(emp.name.slice(0, 2).toUpperCase())}
             </div>
           )}
@@ -87,7 +99,7 @@ export const ScheduleMatrixRow = memo(function ScheduleMatrixRow({
       </td>
 
       {/* Designation */}
-      <td className={`sticky left-[288px] z-10 ${rowBg} w-[160px] min-w-[160px] max-w-[160px] px-3 py-2 border-b border-r-2 border-input shadow-[4px_0_8px_-2px_rgba(0,0,0,0.06)]`}>
+      <td className={`sticky left-[298px] z-10 ${rowBg} w-[170px] min-w-[170px] max-w-[170px] px-3 py-2 border-b border-border shadow-[4px_0_8px_-2px_rgba(0,0,0,0.06)]`}>
         <p className="text-[11px] font-semibold text-foreground truncate leading-tight">
           {emp.role}
         </p>
@@ -98,15 +110,15 @@ export const ScheduleMatrixRow = memo(function ScheduleMatrixRow({
 
       {/* S C L Indicator for Time Sheet */}
       {matrixViewMode === "timesheet" && (
-        <td className={`sticky left-[448px] z-10 ${rowBg} w-[26px] min-w-[26px] max-w-[26px] p-0.5 border-b border-r border-border text-center`}>
+        <td className={`sticky left-[468px] z-10 ${rowBg} w-[28px] min-w-[28px] max-w-[28px] p-0.5 border-b border-border text-center`}>
           <div className="flex flex-col h-[56px] justify-between items-center py-0 font-mono select-none">
-            <span className="w-5 h-[18px] bg-primary text-primary-foreground font-extrabold text-[9px] flex items-center justify-center rounded-[2px] shadow-2xs">
+            <span className="w-5 h-[18px] bg-primary text-primary-foreground font-bold text-[9px] flex items-center justify-center rounded-[3px] shadow-2xs">
               S
             </span>
-            <span className="w-5 h-[18px] bg-white border border-primary/50 text-primary font-extrabold text-[9px] flex items-center justify-center rounded-[2px] shadow-2xs">
+            <span className="w-5 h-[18px] bg-primary/10 ring-1 ring-inset ring-primary/40 text-primary font-bold text-[9px] flex items-center justify-center rounded-[3px] shadow-2xs">
               C
             </span>
-            <span className="w-5 h-[18px] bg-primary text-primary-foreground font-extrabold text-[9px] flex items-center justify-center rounded-[2px] shadow-2xs">
+            <span className="w-5 h-[18px] bg-emerald-500 text-white font-bold text-[9px] flex items-center justify-center rounded-[3px] shadow-2xs">
               L
             </span>
           </div>

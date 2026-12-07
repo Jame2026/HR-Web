@@ -9686,5 +9686,11 @@ export default {
   "ui.No approval chain was recorded for this request.": "No approval chain was recorded for this request.",
   "ui.This leave was created directly by an administrator and did not go through an approval step.": "This leave was created directly by an administrator and did not go through an approval step.",
   "ui.Approval chain is unavailable because the configured flow could not be resolved.": "Approval chain is unavailable because the configured flow could not be resolved.",
+  "ui.Failed to load asset options. Refresh to try again.": "Failed to load asset options. Refresh to try again.",
+  "ui.Assigned User": "Assigned User",
+  "ui.Manage employee attendance schedule": "Manage employee attendance schedule",
+  "ui.Select all employees": "Select all employees",
+  "ui.First page": "First page",
+  "ui.Assign Template": "Assign Template",
   "ui.This module is being prepared. It will be available in a future update.": "This module is being prepared. It will be available in a future update."
 };

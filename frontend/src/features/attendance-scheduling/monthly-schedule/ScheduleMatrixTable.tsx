@@ -12,15 +12,24 @@ interface ScheduleMatrixTableProps {
   toggleSelectAll: () => void;
   toggleSelectOne: (id: string) => void;
   onCellClick: (data: any) => void;
-  onCellHover: (data: { empId: string; dateString: string; text: string; x: number; y: number } | null) => void;
+  onCellHover: (data: { empId: string; dateString: string; text: string; x: number; y: number; bottom?: number } | null) => void;
 }
+
+const FOOTER_LEGEND = [
+  { label: "Present", dot: "bg-primary" },
+  { label: "OFF", dot: "bg-[#1E293B]" },
+  { label: "Leave", dot: "bg-amber-400" },
+  { label: "Deficit", dot: "bg-emerald-500" },
+];
+
+const HEAD = "bg-[#1B2A57] text-white border-b border-[#243566]";
 
 export const ScheduleMatrixTable = memo(function ScheduleMatrixTable({
   loading,
   dayColumns,
   scheduledEmployees,
   selectedIds,
-  matrixViewMode = "roster",
+  matrixViewMode = "timesheet",
   toggleSelectAll,
   toggleSelectOne,
   onCellClick,
@@ -32,33 +41,49 @@ export const ScheduleMatrixTable = memo(function ScheduleMatrixTable({
   const totalPages = Math.max(1, Math.ceil(scheduledEmployees.length / pageSize));
   const safePage = Math.min(currentPage, totalPages);
   const paginatedEmployees = scheduledEmployees.slice((safePage - 1) * pageSize, safePage * pageSize);
+  const firstShown = (safePage - 1) * pageSize + 1;
+  const lastShown = Math.min(safePage * pageSize, scheduledEmployees.length);
 
   return (
-    <div className="bg-white border border-border rounded-xl shadow-xs overflow-hidden relative">
+    <div className="relative overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
       {loading && (
-        <div className="absolute inset-0 bg-white/70 backdrop-blur-xs flex items-center justify-center z-30">
-          <div className="flex items-center gap-2 text-xs font-semibold text-blue-600">
-            <i className="ri-loader-4-line animate-spin text-base" />{$ui("Loading schedule matrix...")}</div>
+        <div className="absolute inset-0 z-30 flex items-center justify-center bg-background/70 backdrop-blur-xs">
+          <div className="flex items-center gap-2 text-xs font-semibold text-primary">
+            <i className="ri-loader-4-line animate-spin text-base" aria-hidden="true" />
+            {$ui("Loading schedule matrix...")}
+          </div>
         </div>
       )}
 
-      <div className="overflow-x-auto max-h-[72vh] relative select-none">
-        <table className="border-separate border-spacing-0 text-left text-xs min-w-full">
-          <thead className="sticky top-0 z-20 bg-white shadow-xs">
+      <div className="relative max-h-[72vh] select-none overflow-x-auto">
+        <table className="min-w-full border-separate border-spacing-0 text-left text-xs">
+          <thead className="sticky top-0 z-20">
             <tr>
-              <th className="sticky left-0 z-30 bg-white w-[40px] min-w-[40px] max-w-[40px] px-2.5 py-2.5 text-center border-b border-r border-border">
+              <th className={`sticky left-0 z-30 w-[40px] min-w-[40px] max-w-[40px] px-2.5 py-2.5 text-center ${HEAD}`}>
                 <input
                   type="checkbox"
                   checked={selectedIds.size > 0 && selectedIds.size === scheduledEmployees.length}
                   onChange={toggleSelectAll}
-                  className="rounded border-input text-blue-600 focus:ring-blue-500 cursor-pointer"
+                  aria-label={$ui("Select all employees")}
+                  className="cursor-pointer rounded border-white/40 bg-transparent"
                 />
               </th>
-              <th className="sticky left-[40px] z-30 bg-white w-[48px] min-w-[48px] max-w-[48px] px-2 py-2.5 text-center text-[11px] font-bold text-muted-foreground border-b border-r border-border">{$ui("No.")}</th>
-              <th className="sticky left-[88px] z-30 bg-white w-[200px] min-w-[200px] max-w-[200px] px-3.5 py-2.5 text-[11px] font-bold text-foreground border-b border-r border-border">{$ui("Employee")}</th>
-              <th className="sticky left-[288px] z-30 bg-white w-[160px] min-w-[160px] max-w-[160px] px-3 py-2.5 text-[11px] font-bold text-foreground border-b border-r-2 border-input shadow-[4px_0_8px_-2px_rgba(0,0,0,0.06)]">{$ui("Position")}</th>
+              <th className={`sticky left-[40px] z-30 w-[48px] min-w-[48px] max-w-[48px] px-2 py-2.5 text-center text-[11px] font-semibold text-blue-100 ${HEAD}`}>
+                {$ui("No.")}
+              </th>
+              <th className={`sticky left-[88px] z-30 w-[210px] min-w-[210px] max-w-[210px] px-3.5 py-2.5 text-[11px] font-semibold text-white ${HEAD}`}>
+                {$ui("Employee")}
+              </th>
+              <th className={`sticky left-[298px] z-30 w-[170px] min-w-[170px] max-w-[170px] px-3 py-2.5 text-[11px] font-semibold text-white shadow-[4px_0_8px_-2px_rgba(0,0,0,0.18)] ${HEAD}`}>
+                {$ui("Position")}
+              </th>
               {matrixViewMode === "timesheet" && (
-                <th className="sticky left-[448px] z-30 bg-white w-[26px] min-w-[26px] max-w-[26px] p-0 border-b border-r border-border text-center text-[8.5px] font-extrabold text-muted-foreground font-mono select-none" title={$ui("S: Scheduled / C: Clocked / L: Deficit")}>{$ui("HRS")}</th>
+                <th
+                  className={`sticky left-[468px] z-30 w-[28px] min-w-[28px] max-w-[28px] p-0 text-center text-[8.5px] font-bold text-blue-200 ${HEAD}`}
+                  title={$ui("S: Scheduled / C: Clocked / L: Deficit")}
+                >
+                  {$ui("HRS")}
+                </th>
               )}
               {dayColumns.map((col) => {
                 const todayStr = new Date().toISOString().slice(0, 10);
@@ -66,21 +91,13 @@ export const ScheduleMatrixTable = memo(function ScheduleMatrixTable({
                 return (
                   <th
                     key={col.dayNumber}
-                    className={`w-[66px] min-w-[66px] max-w-[66px] px-1 py-1.5 text-center border-b border-r border-border transition-colors ${
-                      isToday
-                        ? "bg-indigo-50/70 text-primary border-primary/30 font-bold"
-                        : col.isHoliday
-                        ? "bg-orange-50 text-orange-950 border-orange-200"
-                        : col.isWeekend
-                        ? "bg-muted text-foreground"
-                        : "bg-white text-foreground"
-                    }`}
-                    title={isToday ? $ui("Today - {{value0}}, Day {{value1}}", { value0: (col.dayName), value1: (col.dayNumber) }) : col.holidayName || $ui("{{value0}}, Day {{value1}}", { value0: (col.dayName), value1: (col.dayNumber) })}
+                    className={`w-[66px] min-w-[66px] max-w-[66px] px-1 py-1.5 text-center ${HEAD}`}
+                    title={isToday ? $ui("Today - {{value0}}, Day {{value1}}", { value0: col.dayName, value1: col.dayNumber }) : col.holidayName || $ui("{{value0}}, Day {{value1}}", { value0: col.dayName, value1: col.dayNumber })}
                   >
-                    <div className="font-extrabold text-[12px] leading-tight">{col.dayNumber}</div>
-                    <div className={`text-[10px] font-semibold uppercase tracking-wider leading-tight mt-0.5 ${
-                      isToday ? "text-primary font-bold" : col.isHoliday ? "text-orange-700 font-bold" : col.isWeekend ? "text-muted-foreground" : "text-muted-foreground"
-                    }`}>
+                    <div className={`text-[12px] font-bold leading-tight ${isToday ? "text-amber-300" : col.isHoliday ? "text-orange-300" : "text-white"}`}>
+                      {col.dayNumber}
+                    </div>
+                    <div className={`mt-0.5 text-[10px] font-semibold uppercase leading-tight tracking-wider ${isToday ? "text-amber-300" : col.isHoliday ? "text-orange-300" : "text-blue-200"}`}>
                       {col.dayName}
                     </div>
                   </th>
@@ -88,16 +105,25 @@ export const ScheduleMatrixTable = memo(function ScheduleMatrixTable({
               })}
               {matrixViewMode === "timesheet" && (
                 <>
-                  <th className="w-[82px] min-w-[82px] px-1 py-1.5 text-center border-b border-r border-border text-[10.5px] font-bold text-foreground leading-tight">{$ui("Work Schedule(Hour)")}</th>
-                  <th className="w-[84px] min-w-[84px] px-1 py-1.5 text-center border-b border-r border-border text-[10.5px] font-bold text-foreground leading-tight">{$ui("On Duty Hour")}</th>
+                  <th className={`w-[82px] min-w-[82px] px-1 py-1.5 text-center text-[10.5px] font-semibold leading-tight text-white ${HEAD}`}>
+                    {$ui("Work Schedule(Hour)")}
+                  </th>
+                  <th className={`w-[84px] min-w-[84px] px-1 py-1.5 text-center text-[10.5px] font-semibold leading-tight text-white ${HEAD}`}>
+                    {$ui("On Duty Hour")}
+                  </th>
                 </>
               )}
             </tr>
           </thead>
-          <tbody className="bg-white">
+          <tbody className="bg-card">
             {scheduledEmployees.length === 0 ? (
               <tr>
-                <td colSpan={4 + dayColumns.length + (matrixViewMode === "timesheet" ? 3 : 0)} className="text-center py-12 text-muted-foreground border-b border-border">{$ui("No employees match your search or filter.")}</td>
+                <td
+                  colSpan={4 + dayColumns.length + (matrixViewMode === "timesheet" ? 3 : 0)}
+                  className="border-b border-border py-12 text-center text-muted-foreground"
+                >
+                  {$ui("No employees match your search or filter.")}
+                </td>
               </tr>
             ) : (
               paginatedEmployees.map((emp, idx) => (
@@ -118,23 +144,71 @@ export const ScheduleMatrixTable = memo(function ScheduleMatrixTable({
         </table>
       </div>
 
-      {/* Pagination Footer */}
       {scheduledEmployees.length > 0 && (
-        <div className="flex items-center justify-between px-4 py-3 border-t border-border bg-white text-xs select-none">
-          <div className="flex items-center gap-1">
-            <button type="button" disabled={safePage === 1} onClick={() => setCurrentPage(1)} className="w-7 h-7 flex items-center justify-center border border-border rounded text-muted-foreground hover:bg-accent disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer">«</button>
-            <button type="button" disabled={safePage === 1} onClick={() => setCurrentPage((p) => Math.max(1, p - 1))} className="w-7 h-7 flex items-center justify-center border border-border rounded text-muted-foreground hover:bg-accent disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer">‹</button>
-            {Array.from({ length: totalPages }).slice(0, 5).map((_, i) => {
-              const pNum = i + 1;
-              const isActive = pNum === safePage;
-              return (
-                <button key={pNum} type="button" onClick={() => setCurrentPage(pNum)} className={`w-7 h-7 flex items-center justify-center rounded text-xs font-semibold cursor-pointer ${isActive ? "bg-primary text-primary-foreground" : "border border-border text-foreground hover:bg-accent"}`}>{pNum}</button>
-              );
-            })}
-            <button type="button" disabled={safePage === totalPages} onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))} className="w-7 h-7 flex items-center justify-center border border-border rounded text-muted-foreground hover:bg-accent disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer">›</button>
-            <button type="button" disabled={safePage === totalPages} onClick={() => setCurrentPage(totalPages)} className="w-7 h-7 flex items-center justify-center border border-border rounded text-muted-foreground hover:bg-accent disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer">»</button>
+        <div className="flex flex-col gap-3 border-t border-border bg-card px-4 py-3 text-xs select-none sm:flex-row sm:items-center sm:justify-between">
+          {/* Status legend */}
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
+            {FOOTER_LEGEND.map((item) => (
+              <span key={item.label} className="inline-flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground">
+                <span aria-hidden="true" className={`size-2 rounded-full ${item.dot}`} />
+                {$ui(item.label)}
+              </span>
+            ))}
           </div>
-          <div className="text-muted-foreground text-[11px]">{$ui("Showing")}{(safePage - 1) * pageSize + 1}{" "}{$ui("to")}{" "}{$ui(Math.min(safePage * pageSize, scheduledEmployees.length))}{" "}{$ui("of")}{" "}{scheduledEmployees.length}{$ui("employees")}</div>
+
+          <div className="flex flex-wrap items-center justify-between gap-3 sm:justify-end">
+            <span className="text-[11px] text-muted-foreground">
+              {$ui("Showing")} {firstShown}-{lastShown} {$ui("of")} {scheduledEmployees.length} {$ui("employees")}
+            </span>
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                disabled={safePage === 1}
+                onClick={() => setCurrentPage(1)}
+                aria-label={$ui("First page")}
+                className="flex size-7 items-center justify-center rounded-md border border-border text-muted-foreground hover:bg-accent disabled:cursor-not-allowed disabled:opacity-30"
+              >
+                <i className="ri-arrow-left-double-line text-sm" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                disabled={safePage === 1}
+                onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                aria-label={$ui("Previous page")}
+                className="flex size-7 items-center justify-center rounded-md border border-border text-muted-foreground hover:bg-accent disabled:cursor-not-allowed disabled:opacity-30"
+              >
+                <i className="ri-arrow-left-s-line text-sm" aria-hidden="true" />
+              </button>
+              {Array.from({ length: totalPages }).slice(0, 5).map((_, i) => {
+                const pNum = i + 1;
+                const isActive = pNum === safePage;
+                return (
+                  <button
+                    key={pNum}
+                    type="button"
+                    onClick={() => setCurrentPage(pNum)}
+                    aria-current={isActive ? "page" : undefined}
+                    className={`flex size-7 items-center justify-center rounded-md text-xs font-semibold ${
+                      isActive
+                        ? "bg-primary text-primary-foreground"
+                        : "border border-border text-foreground hover:bg-accent"
+                    }`}
+                  >
+                    {pNum}
+                  </button>
+                );
+              })}
+              <button
+                type="button"
+                disabled={safePage === totalPages}
+                onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                aria-label={$ui("Next page")}
+                className="flex size-7 items-center justify-center rounded-md border border-border text-muted-foreground hover:bg-accent disabled:cursor-not-allowed disabled:opacity-30"
+              >
+                <i className="ri-arrow-right-s-line text-sm" aria-hidden="true" />
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </div>

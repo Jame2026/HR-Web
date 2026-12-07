@@ -1,4 +1,5 @@
-import { useState, memo } from "react";
+import { useState, useEffect, memo } from "react";
+import { ScheduleMatrixHoverTooltip, type HoveredCellState } from "./ScheduleMatrixHoverTooltip";
 import { useAttendanceScheduleMatrix } from "./useAttendanceScheduleMatrix";
 import { ScheduleMatrixHeader } from "./ScheduleMatrixHeader";
 import { ScheduleMatrixToolbar } from "./ScheduleMatrixToolbar";
@@ -60,11 +61,25 @@ export const AttendanceScheduleMatrixView = memo(function AttendanceScheduleMatr
   } = useAttendanceScheduleMatrix();
 
   const [matrixViewMode, setMatrixViewMode] = useState<MatrixViewMode>("timesheet");
-  const [hoveredCell, setHoveredCell] = useState<{ empId: string; dateString: string; text: string; x: number; y: number } | null>(null);
+  const [hoveredCell, setHoveredCell] = useState<HoveredCellState | null>(null);
   const [contextMenu, setContextMenu] = useState<{ position: { x: number; y: number }; target: ContextMenuTarget } | null>(null);
   const [logModalTarget, setLogModalTarget] = useState<ContextMenuTarget | null>(null);
   const [leaveModal, setLeaveModal] = useState<{ target: ContextMenuTarget; mode: "self" | "for_employee" } | null>(null);
   const [missionModal, setMissionModal] = useState<{ target: ContextMenuTarget; mode: "self" | "for_employee" } | null>(null);
+
+  useEffect(() => {
+    if (!hoveredCell) return;
+    const dismiss = () => setHoveredCell(null);
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") dismiss();
+    };
+    window.addEventListener("scroll", dismiss, true);
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      window.removeEventListener("scroll", dismiss, true);
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [hoveredCell]);
 
   const handleCellClick = (data: any) => {
     const currentCode = data.currentCode || data.code || "OFF";
@@ -77,8 +92,6 @@ export const AttendanceScheduleMatrixView = memo(function AttendanceScheduleMatr
         activeTab={activeTab}
         setActiveTab={setActiveTab}
         unscheduledCount={unscheduledEmployees.length}
-        onNavigateToTemplates={onNavigateToTemplates}
-        onNavigateToShifts={onNavigateToShifts}
       />
 
       <ScheduleMatrixToolbar
@@ -132,15 +145,7 @@ export const AttendanceScheduleMatrixView = memo(function AttendanceScheduleMatr
         />
       )}
 
-      {hoveredCell && (
-        <div
-          style={{ position: "fixed", left: `${hoveredCell.x}px`, top: `${hoveredCell.y - 8}px`, transform: "translate(-50%, -100%)", pointerEvents: "none" }}
-          className="z-50 bg-[#1E293B] text-white px-2.5 py-1 rounded-md text-[11px] font-semibold shadow-xl border border-slate-700 animate-in fade-in duration-75 whitespace-nowrap"
-        >
-          {hoveredCell.text}
-          <div className="absolute top-full left-1/2 -translate-x-1/2 border-4 border-transparent border-t-[#1E293B]" />
-        </div>
-      )}
+      {hoveredCell && !contextMenu && <ScheduleMatrixHoverTooltip cell={hoveredCell} />}
 
       <ScheduleMatrixContextMenu
         position={contextMenu?.position || null}

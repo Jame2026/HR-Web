@@ -68,7 +68,7 @@
     opacity: 0.9;
   }
   100% {
-    transform: translate3d(0, 0, 0);
+    transform: none;
     box-shadow: none;
     opacity: 1;
   }
@@ -81,7 +81,7 @@
     opacity: 0.9;
   }
   100% {
-    transform: translate3d(0, 0, 0);
+    transform: none;
     box-shadow: none;
     opacity: 1;
   }
@@ -89,34 +89,28 @@
 
 .hire-tab-slide-right,
 .animate-cover-slide-right {
-  animation: hireSlideFromRight 0.5s cubic-bezier(0.22, 1, 0.36, 1) forwards !important;
-  will-change: transform, box-shadow;
+  animation: hireSlideFromRight 0.5s cubic-bezier(0.22, 1, 0.36, 1) backwards !important;
 }
 
 .hire-tab-slide-left,
 .animate-cover-slide-left {
-  animation: hireSlideFromLeft 0.5s cubic-bezier(0.22, 1, 0.36, 1) forwards !important;
-  will-change: transform, box-shadow;
+  animation: hireSlideFromLeft 0.5s cubic-bezier(0.22, 1, 0.36, 1) backwards !important;
 }
 
 .animate-cover-next {
-  animation: powerpointCoverNext 0.38s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-  will-change: transform, opacity;
+  animation: powerpointCoverNext 0.38s cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 .animate-cover-prev {
-  animation: powerpointCoverPrev 0.38s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-  will-change: transform, opacity;
+  animation: powerpointCoverPrev 0.38s cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 .animate-cover-down {
-  animation: powerpointCoverDown 0.42s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-  will-change: transform, opacity;
+  animation: powerpointCoverDown 0.42s cubic-bezier(0.16, 1, 0.3, 1) backwards;
 }
 
 .animate-cover-up {
-  animation: powerpointCoverUp 0.42s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-  will-change: transform, opacity;
+  animation: powerpointCoverUp 0.42s cubic-bezier(0.16, 1, 0.3, 1) backwards;
 }
 
 @keyframes powerpointCoverDownExit {

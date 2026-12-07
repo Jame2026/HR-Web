@@ -9711,5 +9711,11 @@ export default {
   "ui.No approval chain was recorded for this request.": "មិនមានកំណត់ត្រាខ្សែសង្វាក់អនុម័តសម្រាប់សំណើនេះទេ។",
   "ui.This leave was created directly by an administrator and did not go through an approval step.": "ការឈប់សម្រាកនេះត្រូវបានបង្កើតដោយផ្ទាល់ដោយអ្នកគ្រប់គ្រង ហើយមិនបានឆ្លងកាត់ជំហានអនុម័តទេ។",
   "ui.Approval chain is unavailable because the configured flow could not be resolved.": "ខ្សែសង្វាក់អនុម័តមិនអាចប្រើបានទេ ព្រោះលំហូរដែលបានកំណត់មិនអាចដោះស្រាយបាន។",
+  "ui.Failed to load asset options. Refresh to try again.": "មិនអាចផ្ទុកជម្រើសទ្រព្យសម្បត្តិបានទេ។ សូមផ្ទុកឡើងវិញដើម្បីព្យាយាមម្តងទៀត។",
+  "ui.Assigned User": "អ្នកប្រើដែលបានកំណត់",
+  "ui.Manage employee attendance schedule": "គ្រប់គ្រងកាលវិភាគវត្តមានបុគ្គលិក",
+  "ui.Select all employees": "ជ្រើសរើសបុគ្គលិកទាំងអស់",
+  "ui.First page": "ទំព័រដំបូង",
+  "ui.Assign Template": "កំណត់ពុម្ពគំរូ",
   "ui.This module is being prepared. It will be available in a future update.": "ម៉ូឌុលនេះកំពុងត្រូវបានរៀបចំ។ វានឹងមាននៅក្នុងបច្ចុប្បន្នភាពនាពេលអនាគត។"
 };

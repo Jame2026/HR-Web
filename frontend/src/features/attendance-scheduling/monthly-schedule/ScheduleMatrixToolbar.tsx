@@ -36,6 +36,13 @@ interface ScheduleMatrixToolbarProps {
   onViewModeChange?: (mode: string) => void;
 }
 
+const LEGEND = [
+  { key: "S", label: "Scheduled", className: "bg-primary text-primary-foreground" },
+  { key: "C", label: "Clocked", className: "bg-primary/10 text-primary ring-1 ring-inset ring-primary/40" },
+  { key: "L", label: "Deficit", className: "bg-primary text-primary-foreground" },
+  { key: "O", label: "OFF", className: "bg-[#1E293B] text-white" },
+];
+
 export const ScheduleMatrixToolbar = memo(function ScheduleMatrixToolbar({
   search,
   setSearch,
@@ -70,104 +77,111 @@ export const ScheduleMatrixToolbar = memo(function ScheduleMatrixToolbar({
   const [viewMenuOpen, setViewMenuOpen] = useState(false);
 
   return (
-    <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-      {/* Search Input */}
-      <div className="flex items-center w-full sm:w-80">
-        <input
-          type="text"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder={$ui("Search...")}
-          className="flex-1 px-3.5 py-2 text-xs border border-r-0 border-input rounded-l-lg focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white"
-        />
-        <button
-          type="button"
-          className="px-3.5 py-2 bg-primary text-primary-foreground rounded-r-lg hover:bg-primary transition-colors cursor-pointer"
-        >
-          <i className="ri-search-line text-sm" />
-        </button>
+    <div className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-3 shadow-sm lg:flex-row lg:items-center lg:justify-between">
+      <div className="flex min-w-0 flex-1 flex-col gap-3 sm:flex-row sm:items-center">
+        {/* Search with inline icon */}
+        <div className="relative w-full sm:max-w-xs">
+          <i
+            className="ri-search-line pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground"
+            aria-hidden="true"
+          />
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder={$ui("Search employee...")}
+            aria-label={$ui("Search employee...")}
+            className="w-full rounded-lg border border-input bg-background py-2 pl-9 pr-3 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-primary/30"
+          />
+        </div>
+
+        {/* S / C / L / O legend — timesheet only */}
+        {matrixViewMode === "timesheet" && (
+          <div className="flex flex-wrap items-center gap-1.5 select-none">
+            {LEGEND.map((item) => (
+              <span
+                key={item.key}
+                className="inline-flex items-center gap-1.5 rounded-md border border-border bg-background px-2 py-1 text-[10.5px] font-semibold text-foreground"
+              >
+                <span
+                  aria-hidden="true"
+                  className={`flex size-3.5 items-center justify-center rounded-[3px] text-[8px] font-bold leading-none ${item.className}`}
+                >
+                  {item.key}
+                </span>
+                {$ui(item.label)}
+              </span>
+            ))}
+          </div>
+        )}
       </div>
 
-      {/* Timesheet Indicator Legend */}
-      {matrixViewMode === "timesheet" && (
-        <div className="hidden xl:flex items-center gap-2 px-3 py-1 bg-white border border-border rounded-full text-[11px] text-muted-foreground shadow-2xs font-mono select-none">
-          <span className="flex items-center gap-1 font-semibold text-foreground">
-            <span className="w-3.5 h-3.5 bg-primary text-primary-foreground text-[8px] flex items-center justify-center rounded-[2px] font-bold">S</span>{$ui("Scheduled")}</span>
-          <span className="text-gray-300">·</span>
-          <span className="flex items-center gap-1 font-semibold text-foreground">
-            <span className="w-3.5 h-3.5 bg-white border border-primary/50 text-primary text-[8px] flex items-center justify-center rounded-[2px] font-bold">C</span>{$ui("Clocked")}</span>
-          <span className="text-gray-300">·</span>
-          <span className="flex items-center gap-1 font-semibold text-foreground">
-            <span className="w-3.5 h-3.5 bg-primary text-primary-foreground text-[8px] flex items-center justify-center rounded-[2px] font-bold">L</span>{$ui("Deficit")}</span>
-          <span className="text-gray-300">·</span>
-          <span className="flex items-center gap-1 font-semibold text-foreground">
-            <span className="w-3.5 h-3.5 bg-[#1E293B] text-white text-[8px] flex items-center justify-center rounded-[2px] font-bold">O</span>{$ui("OFF")}</span>
-        </div>
-      )}
-
-      {/* Right Controls */}
-      <div className="flex flex-wrap items-center gap-2.5">
-        {/* View Dropdown */}
+      <div className="flex flex-wrap items-center gap-2">
+        {/* View mode */}
         <div className="relative">
           <button
             type="button"
             onClick={() => setViewMenuOpen((v) => !v)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-primary text-primary-foreground rounded-full text-xs font-bold hover:bg-primary cursor-pointer shadow-xs transition-colors"
+            aria-expanded={viewMenuOpen}
+            className="inline-flex items-center gap-1.5 rounded-full bg-primary px-3.5 py-1.5 text-xs font-bold text-primary-foreground shadow-xs transition-colors hover:bg-primary/90"
           >
             <span>{matrixViewMode === "timesheet" ? $ui("Time Sheet") : $ui("Roster")}</span>
-            <i className={`ri-arrow-down-s-line text-white/90 transition-transform ${viewMenuOpen ? "rotate-180" : ""}`} />
+            <i className={`ri-arrow-down-s-line text-white/90 transition-transform ${viewMenuOpen ? "rotate-180" : ""}`} aria-hidden="true" />
           </button>
 
           {viewMenuOpen && (
             <>
               <div className="fixed inset-0 z-20" onClick={() => setViewMenuOpen(false)} />
-              <div className="absolute left-0 top-full mt-1.5 w-36 bg-white border border-border rounded-xl shadow-xl z-30 py-1 text-xs select-none">
-                <button
-                  type="button"
-                  onClick={() => { setMatrixViewMode?.("roster"); setViewMenuOpen(false); }}
-                  className={`w-full px-3 py-2 text-left flex items-center justify-between cursor-pointer ${matrixViewMode === "roster" ? "font-bold text-primary bg-indigo-50/70" : "text-foreground hover:bg-accent"}`}
-                >
-                  <span>{$ui("Roster")}</span>
-                  {matrixViewMode === "roster" && <i className="ri-check-line text-primary font-bold" />}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => { setMatrixViewMode?.("timesheet"); setViewMenuOpen(false); }}
-                  className={`w-full px-3 py-2 text-left flex items-center justify-between cursor-pointer ${matrixViewMode === "timesheet" ? "font-bold text-primary bg-indigo-50/70" : "text-foreground hover:bg-accent"}`}
-                >
-                  <span>{$ui("Time Sheet")}</span>
-                  {matrixViewMode === "timesheet" && <i className="ri-check-line text-primary font-bold" />}
-                </button>
+              <div className="absolute left-0 top-full z-30 mt-1.5 w-36 rounded-xl border border-border bg-popover py-1 text-xs shadow-xl select-none">
+                {(["roster", "timesheet"] as MatrixViewMode[]).map((mode) => (
+                  <button
+                    key={mode}
+                    type="button"
+                    onClick={() => {
+                      setMatrixViewMode?.(mode);
+                      setViewMenuOpen(false);
+                    }}
+                    className={`flex w-full items-center justify-between px-3 py-2 text-left ${
+                      matrixViewMode === mode
+                        ? "bg-accent font-bold text-primary"
+                        : "text-foreground hover:bg-accent"
+                    }`}
+                  >
+                    <span>{mode === "timesheet" ? $ui("Time Sheet") : $ui("Roster")}</span>
+                    {matrixViewMode === mode && <i className="ri-check-line font-bold text-primary" aria-hidden="true" />}
+                  </button>
+                ))}
               </div>
             </>
           )}
         </div>
 
-        {/* Month Navigator */}
-        <div className="inline-flex items-center bg-white border border-input rounded-lg shadow-2xs overflow-hidden">
+        {/* Date range navigator */}
+        <div className="inline-flex items-center overflow-hidden rounded-lg border border-input bg-background shadow-2xs">
           <button
             type="button"
             onClick={prevMonth}
             title={$ui("Previous Month")}
-            className="px-2 py-1.5 hover:bg-accent text-muted-foreground hover:text-foreground border-r border-border transition-colors cursor-pointer"
+            aria-label={$ui("Previous Month")}
+            className="border-r border-border px-2 py-1.5 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
           >
-            <i className="ri-arrow-left-s-line text-sm" />
+            <i className="ri-arrow-left-s-line text-sm" aria-hidden="true" />
           </button>
-          <div className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-blue-600 bg-white min-w-[210px] justify-center">
-            <i className="ri-calendar-line text-blue-500" />
+          <div className="flex min-w-[190px] items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-primary">
+            <i className="ri-calendar-line text-primary" aria-hidden="true" />
             <span>{$ui(dateRangeLabel)}</span>
           </div>
           <button
             type="button"
             onClick={nextMonth}
             title={$ui("Next Month")}
-            className="px-2 py-1.5 hover:bg-accent text-muted-foreground hover:text-foreground border-l border-border transition-colors cursor-pointer"
+            aria-label={$ui("Next Month")}
+            className="border-l border-border px-2 py-1.5 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
           >
-            <i className="ri-arrow-right-s-line text-sm" />
+            <i className="ri-arrow-right-s-line text-sm" aria-hidden="true" />
           </button>
         </div>
 
-        {/* Full Filter — identical to Attendance Logs */}
         <FilterFlyoutMenu
           filterBranch={filterBranch}
           setFilterBranch={setFilterBranch}
