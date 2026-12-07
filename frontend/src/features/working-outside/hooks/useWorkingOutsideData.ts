@@ -16,11 +16,13 @@ import { fetchOutsideCheckoutContext, type OutsideCheckoutContext, fetchAllOutsi
 export function useWorkingOutsideData() {
   const { isLineManager, isAdmin, isSuperAdmin, isEmployee } = usePermissions();
   const { employee: myEmployee } = useMyEmployee();
-  const { targetBranch } = useBranchScope();
+  const { targetBranch, isBranchScoped, effectiveBranchName } = useBranchScope();
 
   const [records, setRecords] = useState<MissionRecord[]>([]);
   const [checkoutContext, setCheckoutContext] = useState<OutsideCheckoutContext | null>(null);
   const [loading, setLoading] = useState(true);
+  const [scopedOutCount, setScopedOutCount] = useState(0);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const activeOutsideRecord = useMemo(() => {
     if (!myEmployee?.id) return null;
     return (records.find(t => t.assigned_to === myEmployee.id && t.work_status === "checked_in") as unknown as OutsideWorkRecord) || null;
@@ -32,12 +34,18 @@ export function useWorkingOutsideData() {
 
   const loadData = useCallback(async () => {
     setLoading(true);
+    setLoadError(null);
     try {
       const [data, context] = await Promise.allSettled([fetchAllOutsideWork(), fetchOutsideCheckoutContext()]);
       if (data.status === 'fulfilled') setRecords(data.value);
+      else {
+        // Keep whatever is on screen; a failed refresh must not look like "no records".
+        setLoadError((data.reason as Error)?.message || appUiText("Failed to load working outside records"));
+      }
       setCheckoutContext(context.status === 'fulfilled' ? context.value : null);
     } catch (err) {
       console.error("Failed to load working outside records:", err);
+      setLoadError((err as Error)?.message || appUiText("Failed to load working outside records"));
     } finally {
       setLoading(false);
     }
@@ -65,6 +73,10 @@ export function useWorkingOutsideData() {
     () => filterOutsideRecords(scopedRecords, searchQuery),
     [scopedRecords, searchQuery]
   );
+
+  useEffect(() => {
+    setScopedOutCount(records.length - scopedRecords.length);
+  }, [records, scopedRecords]);
 
   const handleExportExcel = useCallback(async () => {
     if (filteredRecords.length === 0) {
@@ -139,6 +151,10 @@ export function useWorkingOutsideData() {
     records,
     setRecords,
     loading,
+    loadError,
+    scopedOutCount,
+    branchScoped: isBranchScoped,
+    branchName: effectiveBranchName || null,
     activeOutsideRecord,
     checkoutContext,
     searchQuery,

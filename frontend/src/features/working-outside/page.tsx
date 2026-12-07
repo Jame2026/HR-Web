@@ -19,6 +19,10 @@ export default function WorkingOutsidePage() {
   const $ui = useAppUiText();
   const {
     loading,
+    loadError,
+    scopedOutCount,
+    branchScoped,
+    branchName,
     activeOutsideRecord,
     checkoutContext,
     searchQuery,
@@ -119,11 +123,27 @@ export default function WorkingOutsidePage() {
         onExportExcel={handleExportExcel}
       />
 
+      {loadError && !loading && (
+        <div
+          role="alert"
+          className="flex items-start gap-2 rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-3 text-xs text-destructive"
+        >
+          <AppIcon className="ri-error-warning-line mt-0.5 size-4 shrink-0" aria-hidden="true" />
+          <div className="min-w-0">
+            <p className="font-semibold">{$ui("Could not load working outside records")}</p>
+            <p className="mt-0.5 break-words text-destructive/80">{loadError}</p>
+          </div>
+        </div>
+      )}
+
       {loading ? (
         <RecordsTableSkeleton columns={10} />
       ) : (
         <OutsideWorkTableView
           records={filteredRecords}
+          scopedOutCount={scopedOutCount}
+          activeBranchName={branchName}
+          branchScoped={branchScoped}
           onSelectRecord={(r) => setSelectedRecord(r)}
           onCheckOut={(r) => setCheckInOutTask({ task: r, mode: "check_out" })}
           onDeleteRecord={handleDelete}

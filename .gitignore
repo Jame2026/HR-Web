@@ -127,3 +127,4 @@ playwright/
 !tests/frontend/playwright.leave-e2e.config.ts
 scripts/record-readme.mjs
 
+.fast 

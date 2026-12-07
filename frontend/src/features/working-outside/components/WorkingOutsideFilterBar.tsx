@@ -24,16 +24,20 @@ export function WorkingOutsideFilterBar({
       searchPlaceholder={tx('Search...')}
       searchAriaLabel={tx('Search working outside records')}
       actions={
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          onClick={onExportExcel}
-          title={tx('Export to Excel')}
-        >
-          <AppIcon aria-hidden="true" className="ri-download-2-line size-4" />
-          {tx('Export')}
-        </Button>
+        // Export is a secondary action: the dock and search stay on phones, the
+        // spreadsheet download is desktop-only.
+        <div className="hidden sm:block">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={onExportExcel}
+            title={tx('Export to Excel')}
+          >
+            <AppIcon aria-hidden="true" className="ri-download-2-line size-4" />
+            {tx('Export')}
+          </Button>
+        </div>
       }
     />
   );

@@ -9,6 +9,9 @@ interface OutsideWorkTableViewProps {
   onCheckOut?: (record: MissionRecord) => void;
   onDeleteRecord?: (record: MissionRecord) => void;
   canManage?: boolean;
+  scopedOutCount?: number;
+  activeBranchName?: string | null;
+  branchScoped?: boolean;
 }
 
 export function OutsideWorkTableView({
@@ -17,6 +20,9 @@ export function OutsideWorkTableView({
   onCheckOut,
   onDeleteRecord,
   canManage = true,
+  scopedOutCount = 0,
+  activeBranchName = null,
+  branchScoped = false,
 }: OutsideWorkTableViewProps) {
   const $ui = useAppUiText();
   const [currentPage, setCurrentPage] = useState(1);
@@ -33,6 +39,44 @@ export function OutsideWorkTableView({
 
   const startRecord = records.length === 0 ? 0 : (safePage - 1) * pageSize + 1;
   const endRecord = Math.min(safePage * pageSize, records.length);
+
+  // The empty state must live outside the horizontally scrolling table: the table is
+  // ~950px wide, so a cell centered on it lands far outside a 390px viewport.
+  if (records.length === 0) {
+    return (
+      <div className="bg-white border border-border rounded-2xl shadow-xs overflow-hidden">
+        <div className="flex min-h-[240px] flex-col items-center justify-center px-5 py-12 text-center text-muted-foreground">
+          <i className={`${scopedOutCount > 0 || branchScoped ? "ri-filter-3-line" : "ri-map-pin-user-line"} mb-2 text-3xl text-slate-300 dark:text-foreground`} />
+          {scopedOutCount > 0 ? (
+            <>
+              <p className="text-sm font-semibold text-foreground">
+                {$ui(scopedOutCount === 1 ? "{{value0}} record is outside your branch" : "{{value0}} records are outside your branch", { value0: scopedOutCount.toLocaleString() })}
+              </p>
+              <p className="mt-0.5 text-xs text-muted-foreground">
+                {activeBranchName
+                  ? $ui("You are viewing {{value0}}. Switch branch to see records from other locations.", { value0: activeBranchName })
+                  : $ui("Switch branch to see records from other locations.")}
+              </p>
+            </>
+          ) : branchScoped ? (
+            <>
+              <p className="text-sm font-semibold text-foreground">{$ui("No working outside records for your branch")}</p>
+              <p className="mt-0.5 text-xs text-muted-foreground">
+                {activeBranchName
+                  ? $ui("You are viewing {{value0}}. Switch branch to see records from other locations.", { value0: activeBranchName })
+                  : $ui("Switch branch to see records from other locations.")}
+              </p>
+            </>
+          ) : (
+            <>
+              <p className="text-sm font-semibold text-foreground">{$ui("No working outside records")}</p>
+              <p className="mt-0.5 text-xs text-muted-foreground">{$ui("No punch logs found for this period")}</p>
+            </>
+          )}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="bg-white border border-border rounded-2xl shadow-xs overflow-hidden">
@@ -54,31 +98,19 @@ export function OutsideWorkTableView({
             </tr>
           </thead>
           <tbody className="divide-y divide-border text-xs text-foreground">
-            {records.length === 0 ? (
-              <tr>
-                <td colSpan={11} className="py-12 text-center text-muted-foreground">
-                  <div className="flex flex-col items-center justify-center">
-                    <i className="ri-map-pin-user-line text-3xl mb-2 text-slate-300 dark:text-foreground" />
-                    <p className="text-sm font-semibold text-foreground">{$ui("No working outside records")}</p>
-                    <p className="text-xs text-muted-foreground mt-0.5">{$ui("No punch logs found for this period")}</p>
-                  </div>
-                </td>
-              </tr>
-            ) : (
-              paginatedRecords.map((r) => (
-                <OutsideWorkTableRow
-                  key={r.id}
-                  record={r}
-                  isMenuOpen={openMenuId === r.id}
-                  onToggleMenu={() => setOpenMenuId((prev) => (prev === r.id ? null : r.id))}
-                  onCloseMenu={() => setOpenMenuId(null)}
-                  onSelectRecord={onSelectRecord}
-                  onCheckOut={onCheckOut}
-                  onDeleteRecord={onDeleteRecord}
-                  canManage={canManage}
-                />
-              ))
-            )}
+            {paginatedRecords.map((r) => (
+              <OutsideWorkTableRow
+                key={r.id}
+                record={r}
+                isMenuOpen={openMenuId === r.id}
+                onToggleMenu={() => setOpenMenuId((prev) => (prev === r.id ? null : r.id))}
+                onCloseMenu={() => setOpenMenuId(null)}
+                onSelectRecord={onSelectRecord}
+                onCheckOut={onCheckOut}
+                onDeleteRecord={onDeleteRecord}
+                canManage={canManage}
+              />
+            ))}
           </tbody>
         </table>
       </div>
