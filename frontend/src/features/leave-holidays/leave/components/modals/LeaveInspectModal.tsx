@@ -23,7 +23,6 @@ interface LeaveInspectModalProps {
   hasBuAdminEndorseAccess?: boolean;
   isHrReviewer?: boolean;
   onOpenApprovalModal: (req: LeaveRequest, action: "approved" | "rejected") => void;
-  onOpenFlowSettings?: () => void;
   getLeaveTypeStats?: (empId: string, type: string) => LeaveTypeBalanceStats;
 }
 
@@ -40,7 +39,6 @@ export const LeaveInspectModal = memo(function LeaveInspectModal({
   hasBuAdminEndorseAccess,
   isHrReviewer,
   onOpenApprovalModal,
-  onOpenFlowSettings,
   getLeaveTypeStats,
 }: LeaveInspectModalProps) {
   const $ui = useAppUiText();
@@ -145,10 +143,7 @@ export const LeaveInspectModal = memo(function LeaveInspectModal({
           ) : undefined}
         />
         <LeaveDetailTypeInfo request={inspectRequest} />
-        <LeaveDetailApproversInfo
-          request={inspectRequest}
-          onOpenFlowSettings={onOpenFlowSettings}
-        />
+        <LeaveDetailApproversInfo request={inspectRequest} />
         <LeaveDetailAttachmentSection request={inspectRequest} />
 
       </div>

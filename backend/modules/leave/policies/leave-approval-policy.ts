@@ -1,4 +1,4 @@
-/** Pure stage evaluation. Callers must resolve dynamic roles and persist decisions transactionally. */
+
 export interface ApprovalPolicyStep {
   id: string;
   step: number;
@@ -22,8 +22,9 @@ export type ApprovalStageResult =
 type InvalidStageResult = Extract<ApprovalStageResult, { state: 'invalid' }>;
 type ResolvedStage = { number: number; operator: string; resolved: Array<{ step: ApprovalPolicyStep; participants: string[] }> };
 
-function selectActiveSteps(steps: ApprovalPolicyStep[], leaveDays?: number): ApprovalPolicyStep[] | InvalidStageResult {
-  const active: ApprovalPolicyStep[] = [];
+/** Steps that actually apply to a request of `leaveDays` days. CC entries never authorize a decision. */
+export function selectActiveApprovalSteps<T extends ApprovalPolicyStep>(steps: T[], leaveDays?: number): T[] | InvalidStageResult {
+  const active: T[] = [];
   for (const step of steps) {
     if (step.approvalCondition === 'CC' || step.conditionPrefix === 'CC') continue;
     if (step.condition && step.condition !== '>=0') {
@@ -65,7 +66,7 @@ export function evaluateApprovalStages(
   resolveParticipants: (step: ApprovalPolicyStep) => string[] | null,
   leaveDays?: number,
 ): ApprovalStageResult {
-  const active = selectActiveSteps(steps, leaveDays);
+  const active = selectActiveApprovalSteps(steps, leaveDays);
   if (!Array.isArray(active)) return active;
   const stages = resolveStages(active, resolveParticipants);
   if (!Array.isArray(stages)) return stages;

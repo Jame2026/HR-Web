@@ -9708,5 +9708,8 @@ export default {
   "ui.Notified": "បានជូនដំណឹង",
   "ui.Back to Self-Service": "ត្រឡប់ទៅសេវាផ្ទាល់ខ្លួនវិញ",
   "ui.Back to Dashboard": "ត្រឡប់ទៅផ្ទាំងសង្ខេបវិញ",
+  "ui.No approval chain was recorded for this request.": "មិនមានកំណត់ត្រាខ្សែសង្វាក់អនុម័តសម្រាប់សំណើនេះទេ។",
+  "ui.This leave was created directly by an administrator and did not go through an approval step.": "ការឈប់សម្រាកនេះត្រូវបានបង្កើតដោយផ្ទាល់ដោយអ្នកគ្រប់គ្រង ហើយមិនបានឆ្លងកាត់ជំហានអនុម័តទេ។",
+  "ui.Approval chain is unavailable because the configured flow could not be resolved.": "ខ្សែសង្វាក់អនុម័តមិនអាចប្រើបានទេ ព្រោះលំហូរដែលបានកំណត់មិនអាចដោះស្រាយបាន។",
   "ui.This module is being prepared. It will be available in a future update.": "ម៉ូឌុលនេះកំពុងត្រូវបានរៀបចំ។ វានឹងមាននៅក្នុងបច្ចុប្បន្នភាពនាពេលអនាគត។"
 };

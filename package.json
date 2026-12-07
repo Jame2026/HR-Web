@@ -79,8 +79,8 @@
     "effect": "^3.22.1",
     "websocket-driver": "^0.8.2",
     "cross-spawn": "^7.1.0",
-    "glob": "^14.0.6",
-    "minimatch": "^11.0.8",
+    "glob": "^14.0.8",
+    "minimatch": "^11.0.10",
     "i18next": "^26.3.4",
     "@prisma/config": {
       "deepmerge-ts": "^8.0.0",
@@ -97,8 +97,8 @@
       "effect": "^3.22.1",
       "websocket-driver": "^0.8.2",
       "@grpc/grpc-js": "1.14.7",
-      "glob": "^14.0.6",
-      "minimatch": "^11.0.8",
+      "glob": "^14.0.8",
+      "minimatch": "^11.0.10",
       "i18next": "^26.3.4"
     }
   }

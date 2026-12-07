@@ -13,7 +13,6 @@ import { OutsideWorkActiveBanner, MediaLightboxModal } from "@/features/self-ser
 import { RecordsTableSkeleton } from "@/features/missions";
 import { WorkingOutsideCheckInActions } from "./components/WorkingOutsideCheckInActions";
 import { formatKhmerFullName } from "@/shared/lib/employeeName";
-import { Button } from "@/shared/components/ui/button";
 import { AppIcon } from "@/shared/components/ui/app-icon";
 
 export default function WorkingOutsidePage() {
@@ -90,14 +89,7 @@ export default function WorkingOutsidePage() {
 
   return (
     <div className="min-h-screen bg-white p-4 sm:p-6 font-sans space-y-4 max-w-[1600px] mx-auto">
-      <div className="flex items-center justify-between gap-3 pt-1 pb-3">
-        <h1 className="text-xl font-normal text-foreground tracking-tight">{$ui("Working Outside")}</h1>
-        <Button type="button" variant="outline" size="sm" onClick={loadData} disabled={loading} aria-busy={loading}
-          title={$ui("Sync / Refresh")} className="shrink-0 sm:hidden">
-          <AppIcon aria-hidden="true" className={`ri-refresh-line size-4 ${loading ? "animate-spin" : ""}`} />
-          {$ui("Sync")}
-        </Button>
-      </div>
+      <h1 className="pt-1 pb-3 text-xl font-normal text-foreground tracking-tight">{$ui("Working Outside")}</h1>
 
       {activeOutsideRecord && <OutsideWorkActiveBanner activeRecord={activeOutsideRecord} />}
 
@@ -129,7 +121,7 @@ export default function WorkingOutsidePage() {
         </div>
       </section>
 
-      {/* Filter Bar with Search, Cloud Sync, Excel Export, Dropdowns, and Custom Date Range */}
+      {/* Filter Bar with Search, Excel Export, Dropdowns, and Custom Date Range */}
       <WorkingOutsideFilterBar
         search={searchQuery}
         onSearchChange={setSearchQuery}
@@ -143,7 +135,6 @@ export default function WorkingOutsidePage() {
         dateRange={dateRange}
         onDateRangeChange={handleDateRangePreset}
         onExportExcel={handleExportExcel}
-        onRefresh={loadData}
       />
 
       {loading ? (

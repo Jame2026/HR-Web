@@ -94,7 +94,7 @@ export const ScheduleMatrixTimeSheetCell = memo(function ScheduleMatrixTimeSheet
         });
       }}
       onMouseLeave={() => onHover(null)}
-      className={`w-[66px] min-w-[66px] max-w-[66px] p-0.5 border-b border-r border-border cursor-pointer select-none transition-all hover:ring-2 hover:ring-blue-400 hover:z-10`}
+      className={`relative w-[66px] min-w-[66px] max-w-[66px] p-0.5 border-b border-r border-border cursor-pointer select-none transition-all hover:ring-2 hover:ring-blue-400 hover:z-10`}
     >
       <div className={`w-full rounded-[3px] overflow-hidden ${cellBg} text-white shadow-2xs font-mono`}>
         {/* Tier S: Scheduled */}

@@ -22,7 +22,8 @@ export interface MissionsFilterBarProps {
   dateRange: MissionDateRange;
   onDateRangeChange: (preset: string, start?: string, end?: string, label?: string) => void;
   onExportExcel: () => void;
-  onRefresh: () => void;
+  /** Omit to hide the Sync button; not every list has a manual refresh. */
+  onRefresh?: () => void;
 }
 
 export const MissionsFilterBar: React.FC<MissionsFilterBarProps> = ({
@@ -80,10 +81,12 @@ export const MissionsFilterBar: React.FC<MissionsFilterBarProps> = ({
           <AppIcon className="ri-download-2-line size-4" />
           {$ui("Export")}
         </Button>
-        <Button type="button" variant="outline" size="sm" onClick={onRefresh} title={$ui("Sync / Refresh")}>
-          <AppIcon className="ri-refresh-line size-4" />
-          {$ui("Sync")}
-        </Button>
+        {onRefresh && (
+          <Button type="button" variant="outline" size="sm" onClick={onRefresh} title={$ui("Sync / Refresh")}>
+            <AppIcon className="ri-refresh-line size-4" />
+            {$ui("Sync")}
+          </Button>
+        )}
         {filterCount > 0 && (
           <Button type="button" variant="ghost" size="sm" onClick={clearFilters} className="text-muted-foreground">
             {$ui("Clear Filters")}

@@ -34,6 +34,7 @@ cross-module touchpoint. Read this before changing anything under
 | `DELETE /leaves/:id` | `:132` | Soft delete (`deleted_at`, `deleted_by`) |
 | `POST /leaves/:id/decision` | `leave.controller.ts:77` | **Approval.** Requires UUID `Idempotency-Key` header; body `{ action: approve|reject, stepId, note? }` |
 | `GET /leaves/:id/decision-state` | `leave.controller.ts:98` | Returns `{ status, evaluation }`; `evaluation.eligibleStepIds` tells the UI which step the caller may act on |
+| `GET /leaves/:id/decision-trail` | `leave.controller.ts:149` | The chain actually applied: frozen `policy_snapshot` + `leave_decision_events`. Returns `{ available:false, steps:[] }` when no chain was recorded (e.g. created directly as approved). Same visibility rules as `decision-state` |
 | `POST /leaves/:id/approve` | `leave.controller.ts:69` | **Disabled** — always 503 |
 | `POST /leaves/apply` | `leave.service.ts:14` | Legacy camelCase DTO path; **no frontend caller** |
 
@@ -90,6 +91,7 @@ services       leave.service.ts               (legacy apply + list)
                annual-leave-schedule.ts             (schedule → shift windows)
                annual-leave-calculation.ts          (pure minute math)
                leave-decision-transaction.ts        (approval transaction)
+               leave-decision-trail.service.ts      (recorded chain for the detail view)
                leave-decision-notifier.ts           (audit + notifications)
 policies       leave-policy-selection.ts      (which group applies)
                leave-policy-resolver.ts       (group steps → real approver IDs)
@@ -250,11 +252,17 @@ HR reviewer cache).
    for display — pass it in as `baseDays` only. Self-service previously did read it raw, which made
    a mid-year joiner show 18 days instead of the prorated value.
 10. **Creation is overlap-guarded server-side.** `LeaveRequestMutationService.create`
-   (`services/leave-request-mutation.service.ts:26`) runs in a transaction: it takes a
-   `FOR UPDATE` lock on the employee row, then reuses `LeaveRepository.findOverlapping` and throws
-   `409` when a `pending`/`approved` request intersects the range. The lock is what makes two
-   simultaneous submissions safe. Any new create path must go through this method rather than
-   calling `prisma.leave_requests.create` directly.
+    (`services/leave-request-mutation.service.ts:26`) runs in a transaction: it takes a
+    `FOR UPDATE` lock on the employee row, then reuses `LeaveRepository.findOverlapping` and throws
+    `409` when a `pending`/`approved` request intersects the range. The lock is what makes two
+    simultaneous submissions safe. Any new create path must go through this method rather than
+    calling `prisma.leave_requests.create` directly.
+11. **Displayed approvals come from the recorded trail, never from configuration.** The detail view
+    renders `GET /leaves/:id/decision-trail`, which reads only `leave_decision_policies` and
+    `leave_decision_events`. A request created directly as `approved` (Super Admin or
+    "Create New Leave") writes neither, so it shows no approvers instead of a resolved flow that
+    implies somebody signed off. Never re-derive the chain in the browser from
+    `getStoredApproverFlow` / `leave_approval_groups` for display.
 
 ---
 

@@ -9683,5 +9683,8 @@ export default {
   "ui.Notified": "Notified",
   "ui.Back to Self-Service": "Back to Self-Service",
   "ui.Back to Dashboard": "Back to Dashboard",
+  "ui.No approval chain was recorded for this request.": "No approval chain was recorded for this request.",
+  "ui.This leave was created directly by an administrator and did not go through an approval step.": "This leave was created directly by an administrator and did not go through an approval step.",
+  "ui.Approval chain is unavailable because the configured flow could not be resolved.": "Approval chain is unavailable because the configured flow could not be resolved.",
   "ui.This module is being prepared. It will be available in a future update.": "This module is being prepared. It will be available in a future update."
 };
