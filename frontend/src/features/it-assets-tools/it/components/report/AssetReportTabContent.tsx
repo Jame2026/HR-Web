@@ -143,19 +143,19 @@ export function AssetReportTabContent({ assets, employees, history, categoryName
         <AssetOverview assets={assets} loading={loading} />
         <div className="core-filter-panel">
             <div className="core-filter-controls">
-                <div className="core-filter-field"><span>{t('Asset')}</span>
-                    <AssetSelect aria-label={t('Asset')} value={selectedAssetId} disabled={loading} onChange={event => { setAssetId(event.target.value); setStatus(''); }} className="core-filter-select">
-                        <option value="">{t('All Assets')}</option>
-                        {categoryAssets.map(asset => <option key={asset.id} value={asset.id}>{coreModel(asset)} · {asset.asset_tag || asset.serial_number || asset.id}</option>)}
-                    </AssetSelect>
-                </div>
+                <AssetBusinessUnitSelect className="core-filter-select" labelClassName="core-filter-label" onChange={reset} />
                 <div className="core-filter-field"><span>{t('Category')}</span>
                     <AssetSelect aria-label={t('Category')} value={selectedCategory} disabled={loading} onChange={event => { setCategory(event.target.value); setAssetId(''); setStatus(''); }} className="core-filter-select">
                         <option value="">{t('All Categories')}</option>
                         {categories.map(name => <option key={name} value={name}>{name}</option>)}
                     </AssetSelect>
                 </div>
-                <AssetBusinessUnitSelect className="core-filter-select" labelClassName="core-filter-label" onChange={reset} />
+                <div className="core-filter-field"><span>{t('Asset')}</span>
+                    <AssetSelect aria-label={t('Asset')} value={selectedAssetId} disabled={loading} onChange={event => { setAssetId(event.target.value); setStatus(''); }} className="core-filter-select">
+                        <option value="">{t('All Assets')}</option>
+                        {categoryAssets.map(asset => <option key={asset.id} value={asset.id}>{coreModel(asset)} · {asset.asset_tag || asset.serial_number || asset.id}</option>)}
+                    </AssetSelect>
+                </div>
                 <div className="core-filter-field"><span>{t('Status')}</span>
                     <AssetSelect aria-label={t('Status')} value={selectedStatus} disabled={loading} onChange={event => setStatus(event.target.value)} className="core-filter-select"><option value="">{t('Status: All')}</option>{statuses.map(option => <option key={option.value} value={option.value}>{t(option.label)}</option>)}</AssetSelect>
                 </div>
