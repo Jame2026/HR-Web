@@ -1,3 +1,4 @@
+import { AssignmentAttachmentList } from "../assignments/AssignmentAttachmentsField";
 import { AssetDetailPage } from "../shared/AssetDetailPage";
 import { useUiText } from "@/hooks/useUiText";
 import { useStorageImage } from "@/hooks/useStorageImage";
@@ -38,8 +39,8 @@ function FieldSection({ title, fields }: { title: string; fields: Field[] }) {
 
 export function AssetHistoryDetail({ row, asset, onClose }: { row: AssetHistoryRow; asset?: ITAsset; onClose: () => void }) {
     const $ui = useUiText();
-    const photoUrl = useStorageImage(asset?.photo_url);
-    const model = asset?.branch_model?.trim() || row.name;
+    const photoUrl = useStorageImage(row.photoUrl);
+    const model = row.model || row.name;
     const lifecycle = row.action === "Assigned" || row.action === "Returned";
     const currentHolder = asset?.employees ? personName(asset.employees) : asset ? $ui("Unassigned") : null;
 
@@ -48,25 +49,28 @@ export function AssetHistoryDetail({ row, asset, onClose }: { row: AssetHistoryR
         ["History Date", formatRecordDate(row.date)],
         ["Effective Date", row.effectiveDate ? formatRecordDate(row.effectiveDate) : null],
         ["Performed By", row.actor],
-        ["Recorded At", new Date(row.timestamp).toLocaleString()],
-        ...(row.verificationNotes ? [[row.action === "Returned" ? "Return Condition" : "Assign Condition", row.verificationNotes] as Field] : []),
+        ["Recorded At", new Date(row.timestamp).toLocaleString('en-GB', { timeZone: 'Asia/Phnom_Penh' })],
+        ...(row.transferFrom || row.transferTo ? [['From BU / Site', row.transferFrom], ['To BU / Site', row.transferTo]] as Field[] : []),
+        ...(row.assignCondition ? [['Assign Condition', row.assignCondition] as Field] : []),
+        ...(row.returnCondition ? [['Return Condition', row.returnCondition] as Field] : []),
     ];
     // Asset sections mirror the Register Asset form; values recorded on the event win over current asset data.
     const assetFields: Field[] = [
-        ["Business Unit (BU)", asset?.branches?.name],
-        ["Brand", asset?.brand],
+        ["Business Unit (BU)", row.businessUnit],
+        ["Brand", row.brand],
         ["Asset Model", model],
         ["Serial Number", row.serialNumber],
-        ["Use For", asset?.use_for],
-        ["Specs", asset?.specs],
+        ["Use For", row.useFor],
+        ["Specs", row.specs],
         ["Category", row.category],
         ["Type", row.categoryType],
         ["Asset Tag ID", row.tag],
         ["Physical Location / Branch", row.site],
         ["Condition", row.condition ? $ui(row.condition) : null],
+        ["Condition Notes", row.conditionNotes],
         ["Current Status", asset ? $ui(assetStatusConfig(asset).label) : $ui("Asset no longer available")],
         ["Currently Assigned To", currentHolder],
-        ["Accessory", asset?.description],
+        ["Accessory", row.accessory],
     ];
     const financialFields: Field[] = [
         ["Lifecycle Period", asset?.lifecycle_years == null ? null : `${asset.lifecycle_years} ${$ui("years")}`],
@@ -131,12 +135,25 @@ export function AssetHistoryDetail({ row, asset, onClose }: { row: AssetHistoryR
                 <FieldSection title="Asset Identification" fields={assetFields} />
             </div>
             <div className="border-t border-border pt-4">
-                <FieldSection title="Financial & Lifecycle" fields={financialFields} />
+                <FieldSection title="Current Financial & Lifecycle" fields={financialFields} />
             </div>
             {(row.employee || lifecycle) && (
                 <div className="border-t border-border pt-4">
                     <FieldSection title="Employee Info" fields={employeeFields} />
                 </div>
+            )}
+            {(row.attachments.length > 0 || row.assignAttachments.length > 0) && (
+                <section className="space-y-4 border-t border-border pt-4">
+                    <h2 className="asset-detail-section-title uppercase text-primary">{$ui('Attachments')}</h2>
+                    {row.assignAttachments.length > 0 && <div className="space-y-2">
+                        <h3 className="text-xs text-muted-foreground">{$ui('Assign Attachments')}</h3>
+                        <AssignmentAttachmentList attachments={row.assignAttachments} />
+                    </div>}
+                    {row.attachments.length > 0 && <div className="space-y-2">
+                        <h3 className="text-xs text-muted-foreground">{$ui(lifecycle ? row.action === 'Returned' ? 'Return Attachments' : 'Assign Attachments' : 'Activity Attachments')}</h3>
+                        <AssignmentAttachmentList attachments={row.attachments} />
+                    </div>}
+                </section>
             )}
             <section className="space-y-3 border-t border-border pt-4">
                 <h2 className="asset-detail-section-title uppercase text-primary">{$ui("Remark")}</h2>

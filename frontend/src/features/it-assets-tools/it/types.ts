@@ -279,6 +279,7 @@ export interface AssetHistoryEvent {
         asset_name?: string;
         asset_tag?: string | null;
         asset_branch_name?: string | null;
+        photo_url?: string | null;
         brand?: string | null;
         branch_model?: string | null;
         specs?: string | null;
