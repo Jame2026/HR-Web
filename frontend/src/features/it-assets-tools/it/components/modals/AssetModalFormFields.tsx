@@ -57,8 +57,8 @@ export function AssetModalFormFields({
     const repair = mode === 'repair';
     const inventory = mode === 'inventory';
     const policy = categoryPolicy(categories, form.category, form.type);
-    // Warranty fields always show (create and edit alike); the category only decides if they are required.
-    const warrantyRequired = inventory && policy.configured && policy.warranty;
+    // Warranty starts required before category selection; afterward the selected category controls it.
+    const warrantyRequired = inventory && (!form.category.trim() || (policy.configured && policy.warranty));
     const set = (field: keyof AssetFormState, value: string) =>
         setAssetForm((previous) =>
             field === 'warranty_months' || field === 'warranty_from' || field === 'warranty_to'
