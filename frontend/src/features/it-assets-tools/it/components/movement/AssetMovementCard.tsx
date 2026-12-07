@@ -112,14 +112,14 @@ export function AssetMovementCard({ movement, branchName, canManage, onCancelPla
                         <section aria-label={$ui('Attachments')} className="mt-5 min-w-0 group-data-[expanded=false]/movement:hidden">
                             <dl className="grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-2">
                                 {Boolean(assignment.attachments?.length) && (
-                                    <div className="min-w-0">
-                                        <dt className="mb-2 text-xs font-medium text-muted-foreground">{$ui('Assign Attachments')}</dt>
+                                    <div className="grid min-w-0 grid-cols-[10rem_minmax(0,1fr)] items-start gap-3">
+                                        <dt className="pt-2 text-xs font-medium text-muted-foreground">{$ui('Assign Attachments')}</dt>
                                         <dd className="min-w-0"><AssignmentAttachmentList attachments={assignment.attachments} /></dd>
                                     </div>
                                 )}
                                 {Boolean(returned?.attachments?.length) && (
-                                    <div className="min-w-0">
-                                        <dt className="mb-2 text-xs font-medium text-muted-foreground">{$ui('Return Attachments')}</dt>
+                                    <div className="grid min-w-0 grid-cols-[10rem_minmax(0,1fr)] items-start gap-3">
+                                        <dt className="pt-2 text-xs font-medium text-muted-foreground">{$ui('Return Attachments')}</dt>
                                         <dd className="min-w-0"><AssignmentAttachmentList attachments={returned?.attachments} /></dd>
                                     </div>
                                 )}
@@ -133,9 +133,9 @@ export function AssetMovementCard({ movement, branchName, canManage, onCancelPla
                     {record.remark && <p className="mt-2 whitespace-pre-wrap break-words text-xs">{$ui('Remarks')}: {record.remark}</p>}
                     {record.verificationNotes && <dl className="mt-2"><ExpandableDetail label="Return Condition" value={record.verificationNotes} inline /></dl>}
                     {Boolean(record.attachments?.length) && (
-                        <section aria-label={$ui('Return Attachments')} className="mt-5 min-w-0 group-data-[expanded=false]/movement:hidden">
-                            <h4 className="mb-2 text-xs font-medium text-muted-foreground">{$ui('Return Attachments')}</h4>
-                            <AssignmentAttachmentList attachments={record.attachments} />
+                        <section aria-label={$ui('Return Attachments')} className="mt-5 grid min-w-0 grid-cols-[8.5rem_minmax(0,1fr)] items-start gap-3 group-data-[expanded=false]/movement:hidden">
+                            <h4 className="pt-2 text-xs font-medium text-muted-foreground">{$ui('Return Attachments')}</h4>
+                            <div className="min-w-0"><AssignmentAttachmentList attachments={record.attachments} /></div>
                         </section>
                     )}
                 </li>)}
