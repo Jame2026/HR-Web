@@ -191,7 +191,7 @@ export function AssetReportTabContent({ assets, employees, history, categoryName
                         <td><span style={statusStyle.style} className={`core-state ${statusStyle.bg} ${statusStyle.text} ${statusStyle.border}`}><b aria-hidden="true" style={statusStyle.dotStyle} />{t(state)}</span></td>
                         <td><strong>{money(a)}</strong><small>{formatRecordDate(a.purchase_date || '')}</small></td>
                         <td><div className="core-row-actions"><DropdownMenu modal={false}>
-                            <DropdownMenuTrigger asChild><button type="button" aria-label={`${t('Actions')}: ${a.asset_tag || a.name}`} title={t('Actions')}><i className="ri-more-2-fill" aria-hidden="true" /></button></DropdownMenuTrigger>
+                            <DropdownMenuTrigger asChild><button type="button" aria-label={`${t('Actions')}: ${a.asset_tag || a.name}`} title={t('Actions')}><i className="ri-more-2-fill text-lg" aria-hidden="true" /></button></DropdownMenuTrigger>
                             <DropdownMenuContent data-asset-popup="" align="end">
                                 <DropdownMenuItem onSelect={() => onViewDetails(a)}><i className="ri-eye-line" aria-hidden="true" />{t('View Details')}</DropdownMenuItem>
                                 <DropdownMenuItem disabled={printing} onSelect={() => void receipt(a)}><i className="ri-file-text-line" aria-hidden="true" />{t('Receipt')}</DropdownMenuItem>

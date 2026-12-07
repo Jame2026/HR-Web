@@ -1,6 +1,7 @@
 import { AssetActionLabel } from "../shared/AssetActionLabel";
 import { useMemo, useRef, useState } from 'react';
 import { useUiText } from '@/hooks/useUiText';
+import { DatePickerDMY } from '@/components/common/DatePickerDMY';
 import { SearchableSelect } from '@/components/SearchableSelect';
 import type {
     AssetBatchAssignment,
@@ -244,14 +245,15 @@ export function AssetAssignmentForm({
                                 </AssignmentFieldRow>
                             )}
                             <AssignmentFieldRow label={returning ? 'Return Date' : 'From Date'} htmlFor="assignment-date" required>
-                                <input
-                                    id="assignment-date"
-                                    type="date"
-                                    required
-                                    value={date}
-                                    onChange={(event) => setDate(event.target.value)}
-                                    className={`${formField} max-w-md`}
-                                />
+                                <div className="w-full max-w-md">
+                                    <DatePickerDMY
+                                        id="assignment-date"
+                                        required
+                                        value={date}
+                                        onChange={setDate}
+                                        className={`${formField} pr-9`}
+                                    />
+                                </div>
                             </AssignmentFieldRow>
                             {!returning && (
                                 <AssignmentFieldRow label="To Date" required alignTop>
@@ -276,16 +278,17 @@ export function AssetAssignmentForm({
                                             <label className="sr-only" htmlFor="assignment-to-date">
                                                 {$ui('To Date')}
                                             </label>
-                                            <input
-                                                id="assignment-to-date"
-                                                type="date"
-                                                required={!never}
-                                                disabled={never || saving}
-                                                min={date}
-                                                value={toDate}
-                                                onChange={(event) => setToDate(event.target.value)}
-                                                className={formField}
-                                            />
+                                            <div className="min-w-0 flex-1">
+                                                <DatePickerDMY
+                                                    id="assignment-to-date"
+                                                    required={!never}
+                                                    disabled={never || saving}
+                                                    min={date}
+                                                    value={toDate}
+                                                    onChange={setToDate}
+                                                    className={`${formField} pr-9`}
+                                                />
+                                            </div>
                                         </div>
                                     </div>
                                 </AssignmentFieldRow>

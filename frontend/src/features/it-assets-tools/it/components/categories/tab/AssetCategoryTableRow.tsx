@@ -74,8 +74,8 @@ export const AssetCategoryTableRow = memo(function AssetCategoryTableRow({
             <td className="px-4 text-right">
                 <DropdownMenu>
                     <DropdownMenuTrigger asChild>
-                        <button type="button" aria-label={`${$ui("Category")}: ${card.name}`} className="inline-grid size-8 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground">
-                            <i className="ri-more-2-fill" aria-hidden="true" />
+                        <button type="button" aria-label={`${$ui("Category")}: ${card.name}`} className="inline-grid size-8 shrink-0 cursor-pointer place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                            <i className="ri-more-2-fill text-lg" aria-hidden="true" />
                         </button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent data-asset-popup="" align="end">

@@ -130,7 +130,7 @@ export function AssetBusinessUnitSettings({ branches, onCreated, onChanged }: {
                                         aria-label={`${tx('More options')}: ${branch.name}`}
                                         className="grid size-8 flex-none place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground data-[state=open]:bg-muted data-[state=open]:text-foreground"
                                     >
-                                        <i className="ri-more-2-fill text-base" aria-hidden="true" />
+                                        <i className="ri-more-2-fill text-lg" aria-hidden="true" />
                                     </button>
                                 </DropdownMenuTrigger>
                                 <DropdownMenuContent data-asset-popup="" align="end" className="min-w-36">
