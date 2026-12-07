@@ -79,7 +79,6 @@ export function AssetWorkflowForm({
         // Required (completion) date starts on today (Cambodia time); users can change or clear it.
         [date, setDate] = useState(() => warrantyToday());
     const [requestedFor, setRequestedFor] = useState(defaultScopedTarget),
-        [repairWork, setRepairWork] = useState(''),
         [repairAccessories, setRepairAccessories] = useState('');
     const [departments, setDepartments] = useState<Array<{ id: string; name: string; status: string }>>([]);
     const [approvalMode, setApprovalMode] = useState<'AND' | 'OR'>('AND');
@@ -212,7 +211,6 @@ export function AssetWorkflowForm({
                       }
                     : {
                           asset_id: selectedAsset,
-                          repair_work: repairWork.trim() || null,
                           repair_accessories: repairAccessories.trim() || null,
                       }),
                 quantity,
@@ -392,6 +390,7 @@ export function AssetWorkflowForm({
                         {required(kind === 'repair' ? 'Problem / Repair Reason' : 'Purchase Reason')}
                         <textarea
                             aria-label={$ui('Request reason')}
+                            placeholder={$ui(kind === 'repair' ? 'e.g. Laptop will not turn on. Please inspect and repair.' : 'e.g. New laptop needed for daily office work.')}
                             required
                             maxLength={2000}
                             rows={3}
@@ -403,20 +402,10 @@ export function AssetWorkflowForm({
                     {kind === 'repair' && (
                         <>
                             <label className="block space-y-1 text-sm">
-                                <span>{$ui('Repair Work / Parts Needed')}</span>
-                                <textarea
-                                    aria-label={$ui('Repair Work / Parts Needed')}
-                                    maxLength={2000}
-                                    rows={2}
-                                    value={repairWork}
-                                    onChange={(event) => setRepairWork(event.target.value)}
-                                    className={field}
-                                />
-                            </label>
-                            <label className="block space-y-1 text-sm">
                                 <span>{$ui('Accessories Sent for Repair')}</span>
                                 <input
                                     aria-label={$ui('Accessories Sent for Repair')}
+                                    placeholder={$ui('e.g. Charger, mouse, and laptop bag')}
                                     maxLength={1000}
                                     value={repairAccessories}
                                     onChange={(event) => setRepairAccessories(event.target.value)}
