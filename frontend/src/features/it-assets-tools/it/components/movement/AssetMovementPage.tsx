@@ -69,7 +69,7 @@ export function AssetMovementPage({
     const deleteStatusChange = async (eventId: string) => {
         if (!await confirmAction($ui('Delete this change status record? The asset will stay in its current business unit and site.'))) return;
         try {
-            await api.delete(`/it/assets/status-changes/${encodeURIComponent(eventId)}`);
+            await api.delete(`/it/assets/transfers/${encodeURIComponent(eventId)}`);
             toast($ui('Removed'), $ui('Change status record deleted.'), 'success');
             await onChanged();
         } catch (error) {

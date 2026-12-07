@@ -82,7 +82,7 @@ export const AssetInfoCard: React.FC<AssetInfoCardProps> = ({ employee, onCountL
     ? async (attachments: NonNullable<AssetDetailsRecord["attachments"]>) => {
         const assetId = selectedAsset.asset_id || selectedAsset.id;
         try {
-          await api.put(`/it/assets/${encodeURIComponent(assetId)}`, { attachments });
+          await api.patch(`/it/assets/${encodeURIComponent(assetId)}`, { attachments });
           await refreshAssets();
           return true;
         } catch (error) {

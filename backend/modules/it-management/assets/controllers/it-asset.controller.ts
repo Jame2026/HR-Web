@@ -1,3 +1,4 @@
+import { resolveAssetRecord } from '../services/asset-record-state.js';
 import type { Request, Response, NextFunction } from 'express';
 import { requireAssetManagement, requireAssetRead } from '../services/it-asset-access.js';
 import { canAccessAssetInOrg, canAccessEmployeeInOrg } from '../services/asset-org-scope.js';
@@ -7,7 +8,7 @@ import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '.
 import { z } from 'zod';
 import { Prisma } from '@prisma/client';
 import { batchAssignmentSchema, batchReturnSchema } from '../../validators/asset-assignment.validator.js';
-import { assetTransferEditSchema, assetChangeStatusSchema, assetImportSchema, assetAttachmentsSchema } from '../../validators/it-asset.validator.js';
+import { assetTransferEditSchema, assetChangeStatusSchema, assetImportSchema } from '../../validators/it-asset.validator.js';
 import { prisma } from '../../../../config/database.js';
 
 export class ItAssetController {
@@ -43,9 +44,9 @@ export class ItAssetController {
             next(error instanceof z.ZodError ? new ValidationError('Invalid asset ID') : error);
         }
     }
-    async batch(req: Request, res: Response, next: NextFunction, returning = false) {
+    async batch(req: Request, res: Response, next: NextFunction, returning = false, body: unknown = req.body) {
         try {
-            const input = returning ? batchReturnSchema.parse(req.body) : batchAssignmentSchema.parse(req.body);
+            const input = returning ? batchReturnSchema.parse(body) : batchAssignmentSchema.parse(body);
             const access = await requireAssetManagement(req);
             const targetEmployee = 'assignments' in input ? await itAssetService.getEmployeeScope(input.employee_id) : null;
             const employeeBranchId = targetEmployee?.branch_id ?? null;
@@ -79,65 +80,6 @@ export class ItAssetController {
             if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2034')
                 return next(new ConflictError('Asset changed. Refresh and try again'));
             next(error instanceof z.ZodError ? new ValidationError('Invalid asset request', error.flatten()) : error);
-        }
-    }
-    async assignAsset(req: Request, res: Response, next: NextFunction) {
-        try {
-            const input = z
-                .object({
-                    asset_id: z.uuid(),
-                    employee_id: z.uuid(),
-                    date: z.iso.date().optional(),
-                    remark: z.string().trim().max(2000).optional(),
-                    attachments: assetAttachmentsSchema.optional(),
-                })
-                .strict()
-                .safeParse(req.body);
-            if (!input.success)
-                return res.status(400).json({ success: false, message: 'Invalid asset assignment request' });
-            const access = await requireAssetManagement(req);
-            const { asset_id, employee_id, ...record } = input.data;
-            const current = await itAssetService.getScope(asset_id);
-            const targetEmployee = await itAssetService.getEmployeeScope(employee_id);
-            if (
-                !canAccessRecord(access, { branchId: current.branchId }) ||
-                !canAccessRecord(access, { branchId: targetEmployee.branch_id }) ||
-                !canAccessAssetInOrg(access.orgScope, current) ||
-                !canAccessEmployeeInOrg(access.orgScope, targetEmployee)
-            )
-                throw new ForbiddenError();
-            res.json({
-                success: true,
-                data: await itAssetService.update(
-                    asset_id,
-                    { employee_id, status: 'active' },
-                    req.user?.email || req.user!.id,
-                    current.branchId,
-                    false,
-                    undefined,
-                    record,
-                ),
-            });
-        } catch (error) {
-            next(error);
-        }
-    }
-    async myReturns(req: Request, res: Response, next: NextFunction) {
-        try {
-            if (!z.object({}).strict().safeParse(req.query).success)
-                return res.status(400).json({ success: false, message: 'Personal asset filters are not supported' });
-            res.json({ success: true, data: await itAssetService.listMyReturns(req.user?.employeeId) });
-        } catch (error) {
-            next(error);
-        }
-    }
-    async mine(req: Request, res: Response, next: NextFunction) {
-        try {
-            if (!z.object({}).strict().safeParse(req.query).success)
-                return res.status(400).json({ success: false, message: 'Personal asset filters are not supported' });
-            res.json({ success: true, data: await itAssetService.listMine(req.user?.employeeId) });
-        } catch (error) {
-            next(error);
         }
     }
     async assignByTags(req: Request, res: Response, next: NextFunction) {
@@ -233,8 +175,7 @@ export class ItAssetController {
     }
     async changeStatus(req: Request, res: Response, next: NextFunction) {
         try {
-            const id = z.uuid().parse(req.params.id);
-            const input = assetChangeStatusSchema.parse(req.body);
+            const { asset_id: id, ...input } = assetChangeStatusSchema.extend({ asset_id: z.uuid() }).parse(req.body);
             const access = await requireAssetManagement(req);
             const current = await itAssetService.getScope(id);
             // Managers need access to both the current and the target business unit.
@@ -254,11 +195,18 @@ export class ItAssetController {
     async editStatusChange(req: Request, res: Response, next: NextFunction) {
         try {
             const eventId = z.uuid().parse(req.params.eventId);
-            const input = assetTransferEditSchema.parse(req.body);
+            const patch = assetTransferEditSchema.partial().required({ expected_revision: true }).parse(req.body);
             const access = await requireAssetManagement(req);
             const result = await prisma.$transaction(async tx => {
                 const source = await tx.audit_logs.findFirst({ where: { id: eventId, module: 'it', entity_type: 'it_asset', action: 'Status Change' } });
                 if (!source?.entity_id) throw new NotFoundError('Transfer not found');
+                const resolved = await resolveAssetRecord(tx, source);
+                const meta = resolved.metadata;
+                const input = assetTransferEditSchema.parse({
+                    type_id: meta.status_type_id, effective_date: meta.effective_date,
+                    branch_id: meta.to_branch_id, site: meta.to_site,
+                    remark: meta.remark ?? '', attachments: meta.attachments ?? [], ...patch,
+                });
                 const asset = await tx.it_assets.findFirst({ where: { id: source.entity_id, deleted_at: null }, include: { employees: true } });
                 if (!asset) throw new NotFoundError('Asset not found');
                 if (!canAccessRecord(access, { branchId: asset.branch_id }) ||
@@ -294,42 +242,6 @@ export class ItAssetController {
             if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2034')
                 return next(new ConflictError('Record changed. Refresh and try again'));
             next(error instanceof z.ZodError ? new ValidationError('Invalid change status record') : error);
-        }
-    }
-    async returnAsset(req: Request, res: Response, next: NextFunction) {
-        try {
-            const input = z
-                .object({
-                    expected_employee_id: z.uuid(),
-                    expected_assignment_id: z.uuid().optional(),
-                    date: z.iso.date().optional(),
-                    remark: z.string().trim().max(2000).optional(),
-                    attachments: assetAttachmentsSchema.optional(),
-                })
-                .strict()
-                .safeParse(req.body);
-            if (!input.success)
-                return res
-                    .status(400)
-                    .json({ success: false, message: 'Expected employee is required to return an asset' });
-            const id = req.params.id as string;
-            const access = await requireAssetManagement(req);
-            const current = await itAssetService.getScope(id);
-            if (!canAccessRecord(access, { branchId: current.branchId }) || !canAccessAssetInOrg(access.orgScope, current))
-                throw new ForbiddenError();
-            const { expected_employee_id, ...record } = input.data;
-            res.json({
-                success: true,
-                data: await itAssetService.returnAsset(
-                    id,
-                    req.user?.email || req.user!.id,
-                    current.branchId,
-                    expected_employee_id,
-                    record,
-                ),
-            });
-        } catch (error) {
-            next(error);
         }
     }
     async remove(req: Request, res: Response, next: NextFunction) {

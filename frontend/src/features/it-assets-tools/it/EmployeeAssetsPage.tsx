@@ -30,7 +30,7 @@ export default function EmployeeAssetsPage() {
         const load = async () => {
             const current = ++request;
             try {
-                const rows = await api.get<AssetDetailsRecord[]>("/it/assets/mine");
+                const rows = await api.get<AssetDetailsRecord[]>("/it/assets/assignments?scope=mine&status=assigned");
                 if (cancelled || current !== request) return;
                 setAssets(rows);
                 setFailed(false);

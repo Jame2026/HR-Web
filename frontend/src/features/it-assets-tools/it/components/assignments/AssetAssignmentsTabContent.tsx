@@ -40,7 +40,7 @@ interface AssetAssignmentsTabContentProps {
     loading?: boolean;
     scopeKey?: string;
     listTab?: AssignmentTab;
-    onChangeRecord: (id: string, revision: string, values?: AssetRecordEdit, force?: boolean) => Promise<boolean>;
+    onChangeRecord: (id: string, revision: string, values?: AssetRecordEdit, force?: boolean, part?: "assignment" | "return") => Promise<boolean>;
     /** Assets moved out of this BU by Change Status; used only to show their records (BU, cost, status). */
     movedOutAssets?: ITAsset[];
     /**
@@ -174,18 +174,18 @@ export function AssetAssignmentsTabContent({
     const selectedRecords = filtered.filter((record) => selected.includes(record.id));
     const allSelected = filtered.length > 0 && filtered.every((record) => selected.includes(record.id));
     const canDelete = (record: AssignmentRecord) =>
-        !!record.sourceId &&
+        !!record.assignmentId && !!record.sourceId &&
         record.status !== 'Assigned' &&
         (record.kind === 'Returned' || record.status === 'Returned');
     const canForceDelete = (record: AssignmentRecord) =>
-        !!record.sourceId && record.kind === 'Assigned' && record.status === 'Assigned' && !!record.currentAsset;
+        !!record.assignmentId && !!record.sourceId && record.kind === 'Assigned' && record.status === 'Assigned' && !!record.currentAsset;
     const sortable = (key: SortKey) => setSort((current) => ({ key, asc: current.key === key ? !current.asc : true }));
     const change = async (record: AssignmentRecord, values?: AssetRecordEdit, force = false) => {
-        if (!canManage || !record.sourceId || pending.current) return false;
+        if (!canManage || !record.assignmentId || !record.sourceId || pending.current) return false;
         pending.current = true;
         setBusy(true);
         try {
-            return await onChangeRecord(record.sourceId, record.revision, values, force);
+            return await onChangeRecord(record.assignmentId!, record.revision, values, force, record.kind === "Returned" ? "return" : "assignment");
         } finally {
             pending.current = false;
             setBusy(false);
@@ -230,7 +230,7 @@ export function AssetAssignmentsTabContent({
         let failed = 0;
         try {
             for (const record of choices) {
-                const saved = await onChangeRecord(record.sourceId!, record.revision, undefined, mode === 'force');
+                const saved = await onChangeRecord(record.assignmentId!, record.revision, undefined, mode === 'force', record.kind === 'Returned' ? 'return' : 'assignment');
                 if (!saved) failed++;
             }
             setSelected([]);
@@ -777,7 +777,7 @@ export function AssetAssignmentsTabContent({
                                                             </DropdownMenuItem>
                                                         )}
                                                         <DropdownMenuItem
-                                                            disabled={!record.sourceId}
+                                                            disabled={!record.sourceId || !record.assignmentId}
                                                             onSelect={() => setEditing(record)}
                                                         >
                                                             {$ui('Edit')}

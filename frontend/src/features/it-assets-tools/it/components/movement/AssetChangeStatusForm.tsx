@@ -129,10 +129,11 @@ export function AssetChangeStatusForm({ assets, branches, onClose, onSaved, edit
                 ...(remark.trim() ? { remark: remark.trim() } : {}),
                 attachments,
             };
-            if (editing) await api.put(`/it/assets/status-changes/${encodeURIComponent(editing.id)}`, {
+            if (editing) await api.patch(`/it/assets/transfers/${encodeURIComponent(editing.id)}`, {
                 ...payload, expected_revision: editing.revision || editing.id,
             });
-            else await api.post(`/it/assets/${encodeURIComponent(asset.id)}/change-status`, {
+            else await api.post('/it/assets/transfers', {
+                asset_id: asset.id,
                 ...payload, expected_branch_id: asset.branch_id ?? null,
             });
             toast($ui('Saved'), $ui('Asset status changed.'), 'success');

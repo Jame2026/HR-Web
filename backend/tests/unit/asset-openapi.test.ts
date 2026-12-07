@@ -7,25 +7,30 @@ import { assetRequestExamples } from '../../docs/openapi-asset-examples.js';
 
 const paths = openApiDocument.paths as Record<string, any>;
 test('all registered asset routes have authenticated documentation and concrete write schemas', () => {
-    const source = readFileSync(new URL('../../modules/it-management/assets/routes/it-asset.routes.ts', import.meta.url), 'utf8');
-    const routes = [...source.matchAll(/router\.(get|post|put|delete)\('([^']+)'/g)];
-    assert.equal(routes.length, 45);
-    for (const [, method, relative] of routes) {
-        const path = '/it/assets' + (relative === '/' ? '' : relative.replace(/:([a-zA-Z]+)/g, '{$1}'));
+    const resources = { 'it-asset': '/it/assets', 'asset-assignments': '/it/assets/assignments', 'asset-returns': '/it/assets/returns', 'asset-transfers': '/it/assets/transfers' };
+    let count = 0;
+    for (const [file, prefix] of Object.entries(resources)) {
+      const source = readFileSync(new URL(`../../modules/it-management/assets/routes/${file}.routes.ts`, import.meta.url), 'utf8');
+      const routes = [...source.matchAll(/router\.(get|post|put|patch|delete)\('([^']+)'/g)];
+      count += routes.length;
+      for (const [, method, relative] of routes) {
+        const path = prefix + (relative === '/' ? '' : relative.replace(/:([a-zA-Z]+)/g, '{$1}'));
         const operation = paths[path]?.[method];
         assert.ok(operation, `${method} ${path}`);
         assert.deepEqual(operation.security, [{ bearerAuth: [] }]);
         assert.ok(operation.responses['403']);
-        if (['post', 'put'].includes(method)) {
+        if (['post', 'put', 'patch'].includes(method)) {
             const schema = operation.requestBody?.content['application/json'].schema;
-            assert.ok(schema?.properties && Object.keys(schema.properties).length > 0, `${method} ${path} body`);
+            assert.ok(schema?.properties && Object.keys(schema.properties).length > 0 || schema?.anyOf?.length, `${method} ${path} body`);
         }
+      }
     }
+    assert.equal(count, 43);
 });
 test('batch examples validate against the API and include conditions and files', () => {
-    batchAssignmentSchema.parse(assetRequestExamples['post /it/assets/assign-batch'].assign.value);
-    batchReturnSchema.parse(assetRequestExamples['post /it/assets/return-batch'].return.value);
-    const schema = paths['/it/assets/assign-batch'].post.requestBody.content['application/json'].schema;
+    batchAssignmentSchema.parse(assetRequestExamples['post /it/assets/assignments'].assign.value);
+    batchReturnSchema.parse(assetRequestExamples['post /it/assets/returns'].return.value);
+    const schema = paths['/it/assets/assignments'].post.requestBody.content['application/json'].schema.anyOf[0];
     assert.equal(schema.properties.assignments.maxItems, 100);
     assert.equal(schema.properties.assignments.items.properties.attachments.maxItems, 10);
     assert.ok(schema.properties.assignments.items.properties.assign_note);
@@ -48,6 +53,30 @@ test('management data and employee asset endpoints complete the documented asset
         assert.deepEqual(paths[path].get.security, [{ bearerAuth: [] }]);
     }
     const count = Object.entries(paths).filter(([path]) => path.startsWith('/it/assets'))
-        .reduce((total, [, item]) => total + ['get', 'post', 'put', 'delete'].filter(method => item[method]).length, 0);
-    assert.equal(count, 45);
+        .reduce((total, [, item]) => total + ['get', 'post', 'put', 'patch', 'delete'].filter(method => item[method]).length, 0);
+    assert.equal(count, 43);
+});
+
+
+test('partial edits and handover parts are documented and old paths are removed', () => {
+    for (const path of ['/it/assets/assign', '/it/assets/assign-batch', '/it/assets/return-batch', '/it/assets/mine', '/it/assets/{id}/details', '/it/assets/records/{recordId}']) assert.equal(paths[path], undefined);
+    for (const path of ['/it/assets/assignments/{id}', '/it/assets/transfers/{eventId}']) {
+        const schema = paths[path].patch.requestBody.content['application/json'].schema;
+        assert.deepEqual(schema.required, ['expected_revision']);
+    }
+    assert.ok(paths['/it/assets/assignments/{id}'].patch.parameters.find((p: any) => p.name === 'part'));
+    assert.ok(paths['/it/assets/{id}'].patch);
+    assert.equal(paths['/it/assets/{id}'].put, undefined);
+});
+
+
+test('nested resources are mounted before the generic asset ID route', () => {
+    const source = readFileSync(new URL('../../routes/index.ts', import.meta.url), 'utf8');
+    const assets = source.indexOf("apiRouter.use('/it/assets', itAssetRoutes)");
+    assert.ok(assets >= 0);
+    for (const resource of ['assignments', 'returns', 'transfers']) {
+        const position = source.indexOf(`apiRouter.use('/it/assets/${resource}',`);
+        assert.ok(position >= 0 && position < assets, `${resource} must resolve before /it/assets/:id`);
+        assert.equal(paths[`/it/asset-${resource}`], undefined);
+    }
 });

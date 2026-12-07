@@ -162,7 +162,12 @@ export function useAssetMutations({
             if (!canManage || mutationPending.current) return false;
             mutationPending.current = true;
             try {
-                await api.post("/it/assets/assign", { asset_id: asset.id, employee_id: employeeId, ...record });
+                await api.post("/it/assets/assignments", { employee_id: employeeId, assignments: [{
+                    asset_id: asset.id, date: record.date || assetToday(), remark: record.remark?.trim() || 'Asset assigned',
+                    assign_for: record.assign_for || 'Full Day', to_date_never: record.to_date_never ?? true,
+                    to_date: record.to_date_never === false ? record.to_date ?? null : null,
+                    assign_note: record.assign_note, attachments: record.attachments,
+                }] });
                 toast(appUiText("Asset Assigned"), asset.name, "success");
                 await loadData();
                 return true;
@@ -185,7 +190,7 @@ export function useAssetMutations({
             if (!canManage || mutationPending.current) return false;
             mutationPending.current = true;
             try {
-                await api.post(`/it/assets/${mode}-batch`, body);
+                await api.post(mode === "assign" ? "/it/assets/assignments" : "/it/assets/returns", body);
                 toast(
                     appUiText(mode === "assign" ? "Asset Assigned" : "Asset Returned"),
                     appUiText("Saved successfully."),
@@ -212,10 +217,15 @@ export function useAssetMutations({
             if (!canManage || mutationPending.current) return false;
             mutationPending.current = true;
             try {
-                await api.post(`/it/assets/${encodeURIComponent(asset.id)}/return`, {
-                    expected_employee_id: asset.employee_id,
-                    ...record,
-                });
+                const body = { date: record.date || assetToday(), remark: record.remark?.trim() || 'Asset returned',
+                    return_note: record.return_note, attachments: record.attachments };
+                if (record.expected_assignment_id) {
+                    await api.post(`/it/assets/assignments/${encodeURIComponent(record.expected_assignment_id)}/return`, body);
+                } else {
+                    const cycles = await api.get<Array<{ id: string }>>(`/it/assets/assignments?${new URLSearchParams({ asset_id: asset.id, status: 'assigned' })}`);
+                    await api.post('/it/assets/returns', { ...body, employee_id: asset.employee_id,
+                        assets: [{ asset_id: asset.id, expected_assignment_id: cycles[0]?.id ?? null, return_note: record.return_note }] });
+                }
                 toast(
                     appUiText("Asset Returned"),
                     appUiText("{{value0}} returned to stock.", { value0: asset.name }),
@@ -363,7 +373,7 @@ export function useAssetMutations({
                           ).categories ?? STANDARD_ASSET_CATEGORIES)
                         : categories;
                 const policy = categoryPolicy(scopedCategories, assetForm.category, assetForm.type);
-                await api.put(`/it/assets/${encodeURIComponent(editingAsset.id)}`, {
+                await api.patch(`/it/assets/${encodeURIComponent(editingAsset.id)}`, {
                     name: model,
                     ...(policy.tagging ? { asset_tag: assetForm.asset_tag } : {}),
                     type: resolvedType,
@@ -436,13 +446,13 @@ export function useAssetMutations({
     );
 
     const handleChangeAssetRecord = useCallback(
-        async (id: string, revision: string, values?: AssetRecordEdit, force = false) => {
+        async (id: string, revision: string, values?: AssetRecordEdit, force = false, part: "assignment" | "return" = "assignment") => {
             if (!canManage || mutationPending.current) return false;
             mutationPending.current = true;
             try {
                 const body = { expected_revision: revision, ...values, ...(force ? { force: true } : {}) };
-                const url = `/it/assets/records/${encodeURIComponent(id)}`;
-                if (values) await api.put(url, body);
+                const url = `/it/assets/assignments/${encodeURIComponent(id)}?part=${part}`;
+                if (values) await api.patch(url, body);
                 else await api.delete(url, { body: JSON.stringify(body) });
                 await loadData();
                 toast(
@@ -472,7 +482,7 @@ export function useAssetMutations({
             if (!canManage || mutationPending.current) return false;
             mutationPending.current = true;
             try {
-                await api.put(`/it/assets/${encodeURIComponent(id)}`, { attachments });
+                await api.patch(`/it/assets/${encodeURIComponent(id)}`, { attachments });
                 await loadData();
                 return true;
             } catch (error) {

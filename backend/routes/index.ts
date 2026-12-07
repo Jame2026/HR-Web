@@ -1,3 +1,6 @@
+import { assetAssignmentRoutes } from '../modules/it-management/assets/routes/asset-assignments.routes.js';
+import { assetReturnRoutes } from '../modules/it-management/assets/routes/asset-returns.routes.js';
+import { assetTransferRoutes } from '../modules/it-management/assets/routes/asset-transfers.routes.js';
 import { Router } from 'express';
 import { authRoutes } from '../modules/auth/index.js';
 import { employeeRoutes } from '../modules/employees/index.js';
@@ -46,6 +49,9 @@ apiRouter.use('/notifications', notificationsRoutes);
 apiRouter.use('/announcements', announcementsRoutes);
 apiRouter.use('/tools', toolsRoutes);
 apiRouter.use('/it/tickets', itTicketRoutes);
+apiRouter.use('/it/assets/assignments', assetAssignmentRoutes);
+apiRouter.use('/it/assets/returns', assetReturnRoutes);
+apiRouter.use('/it/assets/transfers', assetTransferRoutes);
 apiRouter.use('/it/assets', itAssetRoutes);
 apiRouter.use('/it/management-data', itManagementDataRoutes);
 apiRouter.use('/document-folders', documentFolderRoutes);

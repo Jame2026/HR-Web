@@ -44,6 +44,7 @@ export interface AssetRecordInfo {
     date?: string;
     remark?: string;
     assign_note?: string;
+    return_note?: string;
     attachments?: AssetRecordAttachment[];
     expected_assignment_id?: string;
     assign_for?: 'Full Day' | 'Half Day' | 'Hourly';

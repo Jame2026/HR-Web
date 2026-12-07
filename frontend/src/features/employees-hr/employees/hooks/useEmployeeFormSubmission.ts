@@ -335,7 +335,7 @@ export function useEmployeeFormSubmission({ form, targetBranch, actorName, roleN
         // Link booked assets in it_assets table
         if (form.asset_bookings && form.asset_bookings.length > 0 && newEmp?.id) {
           try {
-            await api.post("/it/assets/assign-batch", {
+            await api.post("/it/assets/assignments", {
               employee_id: newEmp.id,
               assignments: form.asset_bookings.map(booking => ({
                 asset_id: booking.id, date: booking.from_date, remark: booking.remark,

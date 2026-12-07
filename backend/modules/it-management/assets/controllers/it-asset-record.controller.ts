@@ -10,12 +10,13 @@ import { assignmentFields, verificationNotesSchema } from '../../validators/asse
 import { assetAttachmentsSchema } from '../../validators/it-asset.validator.js';
 import { canAccessRecord } from '../../../../services/module-access-policy.js';
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../../../../utils/http-error.js';
-import { resolveAssetRecord } from '../services/asset-record-state.js';
+import { effectiveRecordDate, resolveAssetRecord } from '../services/asset-record-state.js';
 
 /** Corrections and soft deletion are appended; original lifecycle evidence remains intact. */
 export async function changeAssetRecord(req: Request, res: Response, next: NextFunction) {
     try {
-        const id = z.uuid().parse(req.params.recordId);
+        const assignmentId = z.uuid().parse(req.params.id);
+        const { part } = z.object({ part: z.enum(['assignment', 'return']).default('assignment') }).strict().parse(req.query);
         const removing = req.method === 'DELETE';
         const input = z
             .object({
@@ -37,15 +38,7 @@ export async function changeAssetRecord(req: Request, res: Response, next: NextF
             .refine((value) =>
                 removing
                     ? Object.keys(value).every((key) => ['expected_revision', 'force'].includes(key))
-                    : value.force === undefined && value.date !== undefined && value.remark !== undefined,
-            )
-            .refine(
-                (value) =>
-                    value.to_date_never === undefined ||
-                    (value.to_date_never
-                        ? !value.to_date
-                        : !!value.to_date && (!value.date || value.to_date >= value.date)),
-                { message: 'End date must be on or after the assignment date, or choose Never', path: ['to_date'] },
+                    : value.force === undefined && Object.keys(value).some(key => key !== 'expected_revision'),
             )
             .safeParse(req.body);
         if (!input.success) throw new ValidationError('Invalid asset record request', input.error.flatten());
@@ -65,6 +58,9 @@ export async function changeAssetRecord(req: Request, res: Response, next: NextF
         }
         const data = await prisma.$transaction(
             async (tx) => {
+                const assignment = await tx.it_asset_assignments.findUnique({ where: { id: assignmentId } });
+                const id = part === 'return' ? assignment?.return_event_id : assignment?.assignment_event_id;
+                if (!id) throw new NotFoundError('Assignment or return record not found');
                 const source = await tx.audit_logs.findFirst({
                     where: { id, module: 'it', entity_type: 'it_asset', action: { in: ['Assigned', 'Returned'] } },
                 });
@@ -105,6 +101,10 @@ export async function changeAssetRecord(req: Request, res: Response, next: NextF
                 const revision = current.revision;
                 if (current.deleted || revision !== input.data.expected_revision)
                     throw new ConflictError('Record changed. Refresh and try again');
+                if (!removing) {
+                    input.data.date ??= effectiveRecordDate(source, current.metadata);
+                    input.data.remark ??= typeof current.metadata.remark === 'string' ? current.metadata.remark : '';
+                }
                 if (removing && input.data.force) {
                     const asset = source.entity_id ? await tx.it_assets.findFirst({
                         where: { id: source.entity_id, deleted_at: null }, include: { employees: true },
@@ -122,6 +122,14 @@ export async function changeAssetRecord(req: Request, res: Response, next: NextF
                     input.data.to_date !== undefined;
                 if (assignFields && source.action !== 'Assigned')
                     throw new ValidationError('Assign For and To Date apply to assignment records only');
+                if (assignFields) {
+                    const never = input.data.to_date_never ?? current.metadata.to_date_never ?? true;
+                    const end = input.data.to_date !== undefined ? input.data.to_date : current.metadata.to_date;
+                    if ((never && input.data.to_date) || (!never && (typeof end !== 'string' || end < input.data.date!)))
+                        throw new ValidationError('End date must be on or after the assignment date, or choose Never');
+                    input.data.to_date_never = Boolean(never);
+                    input.data.to_date = never ? null : end as string;
+                }
                 if (input.data.return_note !== undefined && source.action !== 'Returned')
                     throw new ValidationError('Verification notes apply to return records only');
                 if (input.data.assign_note !== undefined && source.action !== 'Assigned')
@@ -166,7 +174,7 @@ export async function changeAssetRecord(req: Request, res: Response, next: NextF
                 }
                 if (input.data.date !== undefined) {
                     const toDateNever = input.data.to_date_never ?? current.metadata.to_date_never;
-                    const toDate = input.data.to_date_never !== undefined ? input.data.to_date : current.metadata.to_date;
+                    const toDate = input.data.to_date !== undefined ? input.data.to_date : current.metadata.to_date;
                     if (
                         source.action === 'Assigned' &&
                         toDateNever === false &&
@@ -208,8 +216,8 @@ export async function changeAssetRecord(req: Request, res: Response, next: NextF
                                         assign_for: input.data.assign_for ?? current.metadata.assign_for ?? null,
                                         to_date_never: input.data.to_date_never ?? current.metadata.to_date_never ?? null,
                                         to_date:
-                                            input.data.to_date_never !== undefined
-                                                ? (input.data.to_date ?? null)
+                                            input.data.to_date !== undefined
+                                                ? input.data.to_date
                                                 : (current.metadata.to_date ?? null),
                                     }
                                   : {}),
