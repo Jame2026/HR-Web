@@ -1,3 +1,4 @@
+import { DatePickerDMY } from '@/components/common/DatePickerDMY';
 import { AssetExportMenu } from "../assets/AssetExportMenu";
 import { AssetBusinessUnitSelect } from '../shared/AssetBusinessUnitSelect';
 import { useAssetDetail } from "../../hooks/useAssetDetail";
@@ -501,32 +502,30 @@ export function AssetAssignmentsTabContent({
                                     <label htmlFor="record-date-from" className="mb-1 block text-xs">
                                         {$ui('From')}
                                     </label>
-                                    <input
+                                    <DatePickerDMY prefillTodayOnFocus={false}
                                         id="record-date-from"
-                                        type="date"
                                         value={from}
                                         max={to || undefined}
-                                        onChange={(event) => {
-                                            setFrom(event.target.value);
+                                        onChange={(dateValue) => {
+                                            setFrom(dateValue);
                                             setSelected([]);
                                         }}
-                                        className={field}
+                                        className={`${field} pr-9`}
                                     />
                                 </div>
                                 <div>
                                     <label htmlFor="record-date-to" className="mb-1 block text-xs">
                                         {$ui('To')}
                                     </label>
-                                    <input
+                                    <DatePickerDMY prefillTodayOnFocus={false}
                                         id="record-date-to"
-                                        type="date"
                                         value={to}
                                         min={from || undefined}
-                                        onChange={(event) => {
-                                            setTo(event.target.value);
+                                        onChange={(dateValue) => {
+                                            setTo(dateValue);
                                             setSelected([]);
                                         }}
-                                        className={field}
+                                        className={`${field} pr-9`}
                                     />
                                 </div>
                                 <button

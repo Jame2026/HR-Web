@@ -1,3 +1,4 @@
+import { DatePickerDMY } from '@/components/common/DatePickerDMY';
 import { AssetActionLabel } from "../shared/AssetActionLabel";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useUiText } from "@/hooks/useUiText";
@@ -228,17 +229,16 @@ export function AssignmentRecordEditForm({ record, records, assets: scopedAssets
                             )}
                             <AssignmentFieldRow label={returning ? "Return Date" : "From Date"} htmlFor="record-edit-date" required alignTop>
                                 <div className="max-w-md space-y-1">
-                                    <input
+                                    <DatePickerDMY prefillTodayOnFocus={false}
                                         id="record-edit-date"
-                                        type="date"
                                         required
                                         value={date}
                                         min={minDate || undefined}
                                         max={maxDate || undefined}
                                         aria-invalid={!!dateError}
                                         aria-describedby={dateError ? "record-edit-date-error" : undefined}
-                                        onChange={(event) => setDate(event.target.value)}
-                                        className={`${formField} ${dateError ? "border-destructive" : ""}`}
+                                        onChange={(dateValue) => setDate(dateValue)}
+                                        className={`${formField} pr-9 ${dateError ? "border-destructive" : ""}`}
                                     />
                                     {dateError && (
                                         <p id="record-edit-date-error" role="alert" className="text-xs text-destructive">
@@ -265,15 +265,14 @@ export function AssignmentRecordEditForm({ record, records, assets: scopedAssets
                                             <label className="sr-only" htmlFor="record-edit-to-date">
                                                 {$ui("To Date")}
                                             </label>
-                                            <input
+                                            <DatePickerDMY prefillTodayOnFocus={false}
                                                 id="record-edit-to-date"
-                                                type="date"
                                                 required={!never}
                                                 disabled={never || saving}
                                                 min={date}
                                                 value={toDate}
-                                                onChange={(event) => setToDate(event.target.value)}
-                                                className={formField}
+                                                onChange={(dateValue) => setToDate(dateValue)}
+                                                className={`${formField} pr-9`}
                                             />
                                         </div>
                                     </div>

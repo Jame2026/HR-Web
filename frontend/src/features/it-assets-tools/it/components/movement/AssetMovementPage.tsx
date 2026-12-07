@@ -1,3 +1,4 @@
+import { DatePickerDMY } from '@/components/common/DatePickerDMY';
 import { useMemo, useState, type ReactNode } from 'react';
 import { api } from '@/shared/lib/apiClient';
 import { confirmAction } from '@/shared/components/ui/confirmation';
@@ -196,11 +197,11 @@ export function AssetMovementPage({
                 <PopoverContent data-asset-popup="" align="end" className="max-w-[calc(100vw-32px)] space-y-3">
                     <p className="text-sm font-medium">{$ui('Movement Date')}</p>
                     <div><label htmlFor="movement-date-from" className="mb-1 block text-xs">{$ui('From')}</label>
-                        <input id="movement-date-from" type="date" value={from} max={to || undefined} className={dateField}
-                            onChange={event => { setFrom(event.target.value); setPage(1); selection.clear(); }} /></div>
+                        <DatePickerDMY prefillTodayOnFocus={false} id="movement-date-from" value={from} max={to || undefined} className={`${dateField} pr-9`}
+                            onChange={dateValue => { setFrom(dateValue); setPage(1); selection.clear(); }} /></div>
                     <div><label htmlFor="movement-date-to" className="mb-1 block text-xs">{$ui('To')}</label>
-                        <input id="movement-date-to" type="date" value={to} min={from || undefined} className={dateField}
-                            onChange={event => { setTo(event.target.value); setPage(1); selection.clear(); }} /></div>
+                        <DatePickerDMY prefillTodayOnFocus={false} id="movement-date-to" value={to} min={from || undefined} className={`${dateField} pr-9`}
+                            onChange={dateValue => { setTo(dateValue); setPage(1); selection.clear(); }} /></div>
                     <button type="button" className="text-xs text-primary" onClick={() => { setFrom(''); setTo(''); setPage(1); selection.clear(); }}>{$ui('Clear')}</button>
                 </PopoverContent>
             </Popover>

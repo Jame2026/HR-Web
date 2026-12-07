@@ -1,3 +1,4 @@
+import { DatePickerDMY } from '@/components/common/DatePickerDMY';
 import { AssetActionLabel } from "../shared/AssetActionLabel";
 import { AssetRequestAction } from '../../assetRequestEnums';
 import { AssetSelect } from '@/features/it-assets-tools/it/components/shared/AssetSelect';
@@ -314,12 +315,11 @@ export function AssetRequestDecision({
                                     </label>
                                     <label className="block text-sm">
                                         {$ui('Purchase Date')}
-                                        <input
+                                        <DatePickerDMY prefillTodayOnFocus={false}
                                             aria-label={$ui('Received purchase date')}
-                                            type="date"
                                             value={purchaseDate}
-                                            onChange={(event) => setPurchaseDate(event.target.value)}
-                                            className={field}
+                                            onChange={(dateValue) => setPurchaseDate(dateValue)}
+                                            className={`${field} pr-9`}
                                         />
                                     </label>
                                     <label className="block text-sm">
@@ -370,26 +370,24 @@ export function AssetRequestDecision({
                                             </label>
                                             <label className="block text-sm">
                                                 {$ui('Warranty From')}
-                                                <input
+                                                <DatePickerDMY prefillTodayOnFocus={false}
                                                     aria-label={$ui('Received warranty from')}
                                                     required
-                                                    type="date"
                                                     value={from}
                                                     max={to || undefined}
-                                                    onChange={(event) => setFrom(event.target.value)}
-                                                    className={field}
+                                                    onChange={(dateValue) => setFrom(dateValue)}
+                                                    className={`${field} pr-9`}
                                                 />
                                             </label>
                                             <label className="block text-sm">
                                                 {$ui('Warranty To')}
-                                                <input
+                                                <DatePickerDMY prefillTodayOnFocus={false}
                                                     aria-label={$ui('Received warranty to')}
                                                     required
-                                                    type="date"
                                                     value={to}
                                                     min={from || undefined}
-                                                    onChange={(event) => setTo(event.target.value)}
-                                                    className={field}
+                                                    onChange={(dateValue) => setTo(dateValue)}
+                                                    className={`${field} pr-9`}
                                                 />
                                             </label>
                                         </div>

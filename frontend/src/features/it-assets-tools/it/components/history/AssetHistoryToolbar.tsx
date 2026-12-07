@@ -1,3 +1,4 @@
+import { DatePickerDMY } from '@/components/common/DatePickerDMY';
 import { useAssetFilterCatalogs } from '../../hooks/useAssetFilterCatalogs';
 import { AssetSearchInput } from '../shared/AssetSearchInput';
 import { AssetBusinessUnitSelect } from '../shared/AssetBusinessUnitSelect';
@@ -109,26 +110,24 @@ export function AssetHistoryToolbar({
                             <label htmlFor="history-date-from" className="mb-1 block text-xs">
                                 {$ui('From')}
                             </label>
-                            <input
+                            <DatePickerDMY prefillTodayOnFocus={false}
                                 id="history-date-from"
-                                type="date"
                                 max={filters.to || undefined}
                                 value={filters.from}
-                                onChange={(event) => onFilters({ from: event.target.value })}
-                                className={fieldClass}
+                                onChange={(dateValue) => onFilters({ from: dateValue })}
+                                className={`${fieldClass} pr-9`}
                             />
                         </div>
                         <div>
                             <label htmlFor="history-date-to" className="mb-1 block text-xs">
                                 {$ui('To')}
                             </label>
-                            <input
+                            <DatePickerDMY prefillTodayOnFocus={false}
                                 id="history-date-to"
-                                type="date"
                                 min={filters.from || undefined}
                                 value={filters.to}
-                                onChange={(event) => onFilters({ to: event.target.value })}
-                                className={fieldClass}
+                                onChange={(dateValue) => onFilters({ to: dateValue })}
+                                className={`${fieldClass} pr-9`}
                             />
                         </div>
                         <button

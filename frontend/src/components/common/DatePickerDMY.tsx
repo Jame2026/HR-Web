@@ -2,7 +2,7 @@ import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React, { useState, useEffect, useRef, memo } from "react";
 import { getCurrentDmyDatePlaceholder } from "./datePlaceholders";
 
-interface DatePickerDMYProps {
+interface DatePickerDMYProps extends Pick<React.AriaAttributes, "aria-label" | "aria-invalid" | "aria-describedby"> {
   value?: string | null; // ISO YYYY-MM-DD or empty
   onChange: (isoValue: string) => void;
   required?: boolean;
@@ -35,6 +35,7 @@ export const DatePickerDMY = memo(function DatePickerDMY({
   name,
   prefillTodayOnFocus = true,
   commitPrefillOnFocus = false,
+  ...ariaProps
 }: Readonly<DatePickerDMYProps>) {
   const $ui = useAppUiText();
   // Convert YYYY-MM-DD -> DD/MM/YYYY for display
@@ -71,9 +72,9 @@ export const DatePickerDMY = memo(function DatePickerDMY({
     const picker = hiddenInputRef.current;
     if (!picker) return;
     textInputRef.current?.setCustomValidity(
-      picker.validity.rangeUnderflow || picker.validity.rangeOverflow ? picker.validationMessage : "",
+      !disabled && (picker.validity.rangeUnderflow || picker.validity.rangeOverflow) ? picker.validationMessage : "",
     );
-  }, [value, min, max]);
+  }, [value, min, max, disabled]);
 
   useEffect(() => {
     setText(isoToDmy(value));
@@ -197,6 +198,7 @@ export const DatePickerDMY = memo(function DatePickerDMY({
   return (
     <div className="relative inline-flex items-center w-full">
       <input
+        {...ariaProps}
         ref={textInputRef}
         type="tel"
         inputMode="numeric"
@@ -235,6 +237,7 @@ export const DatePickerDMY = memo(function DatePickerDMY({
       <input
         ref={hiddenInputRef}
         type="date"
+        disabled={disabled}
         tabIndex={-1}
         min={min}
         max={max}
