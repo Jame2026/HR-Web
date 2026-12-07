@@ -1291,7 +1291,6 @@ export default {
   "ui.Recent Activity": "សកម្មភាពថ្មីៗ",
   "ui.GPS verified": "GPS បានផ្ទៀងផ្ទាត់",
   "ui.Review your day": "ពិនិត្យថ្ងៃរបស់អ្នក",
-  "ui.{{value0}} worked": "បានធ្វើការ {{value0}}",
   "ui.Unable to load the location map.": "មិនអាចផ្ទុកផែនទីទីតាំងបានទេ។",
   "ui.Recent Applicants": "បេក្ខជនថ្មីៗ",
   "ui.No applicants yet": "មិនទាន់មានបេក្ខជននៅឡើយ",
@@ -9717,5 +9716,9 @@ export default {
   "ui.Select all employees": "ជ្រើសរើសបុគ្គលិកទាំងអស់",
   "ui.First page": "ទំព័រដំបូង",
   "ui.Assign Template": "កំណត់ពុម្ពគំរូ",
+  "ui.Switch branch": "ប្តូរសាខា",
+  "ui.Choose the workplace you are working in.": "ជ្រើសរើសទីកន្លែងធ្វើការរបស់អ្នក។",
+  "ui.No branch is assigned to your account.": "មិនមានសាខាត្រូវបានកំណត់សម្រាប់គណនីរបស់អ្នកទេ។",
+  "ui.Open menu": "បើកម៉ឺនុយ",
   "ui.This module is being prepared. It will be available in a future update.": "ម៉ូឌុលនេះកំពុងត្រូវបានរៀបចំ។ វានឹងមាននៅក្នុងបច្ចុប្បន្នភាពនាពេលអនាគត។"
 };

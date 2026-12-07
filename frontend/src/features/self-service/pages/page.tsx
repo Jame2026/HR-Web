@@ -113,8 +113,8 @@ export default function SelfServicePage() {
               {/* Tab Navigation Strip */}
               <TabsNav activeTab={activeTab} onTabChange={setActiveTab} />
 
-              {/* Tab Content Container */}
-              <div id="self-service-content" className="bg-card border border-border rounded-xl shadow-sm p-4">
+              {/* Tab content sits directly on the page; each tab owns its own card surface. */}
+              <div id="self-service-content">
                 {selectedEmployee && (
                   <TabContent
                     activeTab={activeTab}

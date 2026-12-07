@@ -10,6 +10,8 @@ interface AttendanceDateRangeModalProps {
   toDate: string;
   todayYMD: string;
   onApply: (preset: DatePreset, from: string, to: string) => void;
+  /** Which edge of the trigger the popover hangs from. */
+  align?: "left" | "right";
 }
 
 const PRESET_OPTIONS: { id: DatePreset; label: string }[] = [
@@ -29,6 +31,7 @@ export function AttendanceDateRangeModal({
   toDate,
   todayYMD,
   onApply,
+  align = "left",
 }: AttendanceDateRangeModalProps) {
   const $ui = useAppUiText();
   const [selectedPreset, setSelectedPreset] = useState<DatePreset>(preset);
@@ -73,11 +76,13 @@ export function AttendanceDateRangeModal({
   return (
     <div
       ref={modalRef}
-      className="absolute top-full mt-2 left-0 z-50 w-[340px] sm:w-[380px] bg-white border border-border rounded-xl shadow-2xl p-4 transition-all animate-in fade-in zoom-in-95 duration-150"
+      className={`absolute top-full z-50 mt-2 w-[340px] rounded-xl border border-border bg-card p-4 shadow-2xl transition-all animate-in fade-in zoom-in-95 duration-150 sm:w-[380px] ${
+        align === "right" ? "right-0" : "left-0"
+      }`}
     >
       {/* Header */}
       <div className="pb-2.5 border-b border-border">
-        <h4 className="text-[11px] font-bold text-sky-500 uppercase tracking-wider">{$ui("Date Range")}</h4>
+        <h4 className="text-[11px] font-bold uppercase tracking-wider text-primary">{$ui("Date Range")}</h4>
       </div>
 
       {/* Body: Period Frequency Selector */}
@@ -89,14 +94,14 @@ export function AttendanceDateRangeModal({
             <button
               type="button"
               onClick={() => setIsDropdownOpen((prev) => !prev)}
-              className="bg-[#2b8de3] hover:bg-[#2272b8] text-white px-3 py-1.5 rounded-lg text-xs font-medium flex items-center justify-between gap-2 min-w-[110px] cursor-pointer shadow-xs transition-colors"
+              className="flex min-w-[110px] cursor-pointer items-center justify-between gap-2 rounded-lg bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground shadow-xs transition-colors hover:bg-primary/90"
             >
               <span>{$ui(currentLabel)}</span>
               <i className={`ri-arrow-down-s-fill text-xs transition-transform ${isDropdownOpen ? "rotate-180" : ""}`} />
             </button>
 
             {isDropdownOpen && (
-              <div className="absolute right-0 top-full mt-1 w-36 bg-white border border-border rounded-lg shadow-xl py-1 z-50 animate-in fade-in duration-100">
+              <div className="absolute right-0 top-full z-50 mt-1 w-36 rounded-lg border border-border bg-card py-1 shadow-xl animate-in fade-in duration-100">
                 {PRESET_OPTIONS.map((opt) => (
                   <button
                     key={opt.id}
@@ -107,7 +112,7 @@ export function AttendanceDateRangeModal({
                     }}
                     className={`w-full text-left px-3 py-1.5 text-xs transition-colors cursor-pointer ${
                       selectedPreset === opt.id
-                        ? "bg-sky-50 dark:bg-sky-950/50 text-sky-600 dark:text-sky-400 font-semibold"
+                        ? "bg-primary/10 font-semibold text-primary"
                         : "text-foreground hover:bg-accent"
                     }`}
                   >
@@ -130,7 +135,7 @@ export function AttendanceDateRangeModal({
                   type="date"
                   value={customFrom}
                   onChange={(e) => setCustomFrom(e.target.value)}
-                  className="w-full px-2.5 py-1.5 bg-muted border border-border rounded-lg text-xs text-foreground focus:outline-none focus:border-sky-500"
+                  className="w-full rounded-lg border border-border bg-muted px-2.5 py-1.5 text-xs text-foreground focus:border-primary focus:outline-none"
                 />
               </div>
               <div>
@@ -139,7 +144,7 @@ export function AttendanceDateRangeModal({
                   type="date"
                   value={customTo}
                   onChange={(e) => setCustomTo(e.target.value)}
-                  className="w-full px-2.5 py-1.5 bg-muted border border-border rounded-lg text-xs text-foreground focus:outline-none focus:border-sky-500"
+                  className="w-full rounded-lg border border-border bg-muted px-2.5 py-1.5 text-xs text-foreground focus:border-primary focus:outline-none"
                 />
               </div>
             </div>
@@ -152,7 +157,7 @@ export function AttendanceDateRangeModal({
         <button
           type="button"
           onClick={handleDone}
-          className="px-3.5 py-1.5 bg-[#2b8de3] hover:bg-[#2272b8] text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 cursor-pointer shadow-xs transition-colors"
+          className="flex cursor-pointer items-center gap-1.5 rounded-lg bg-primary px-3.5 py-1.5 text-xs font-semibold text-primary-foreground shadow-xs transition-colors hover:bg-primary/90"
         >
           <i className="ri-checkbox-circle-line text-sm" />
           <span>{$ui("Done")}</span>
@@ -160,7 +165,7 @@ export function AttendanceDateRangeModal({
         <button
           type="button"
           onClick={onClose}
-          className="px-3 py-1.5 bg-white hover:bg-accent border border-input text-foreground rounded-lg text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition-colors"
+          className="flex cursor-pointer items-center gap-1.5 rounded-lg border border-input bg-card px-3 py-1.5 text-xs font-semibold text-foreground transition-colors hover:bg-accent"
         >
           <i className="ri-close-line text-sm" />
           <span>{$ui("Discard")}</span>

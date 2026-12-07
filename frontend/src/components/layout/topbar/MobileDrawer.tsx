@@ -1,13 +1,13 @@
 import { useUiText } from "@/hooks/useUiText";
 import { AppIcon } from "@/shared/components/ui/app-icon";
-import React, { memo, useRef, useState, useEffect } from "react";
+import { memo, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { Link, useLocation, type Location } from "react-router-dom";
 import * as Dialog from "@radix-ui/react-dialog";
 import { Button } from "@/shared/components/ui/button";
-import { useLocation } from "react-router-dom";
 import { useBranchScope } from "@/context/BranchContext";
-import { NavItem } from "../sidebar/NavItem";
-import { SidebarFooter } from "../sidebar/SidebarFooter";
-import { DRAWER_GROUPS } from "./constants";
+import { isPhoneSyntheticEmail, syntheticEmailToPhone, formatDisplayPhone } from "@/lib/phoneUtils";
+import { isNavRouteActive } from "../sidebar/navigation";
+import { DRAWER_GROUPS, type DrawerGroup, type DrawerItem } from "./constants";
 
 interface MobileDrawerProps {
   open: boolean;
@@ -21,149 +21,479 @@ interface MobileDrawerProps {
   canOpenRecycleBin: boolean;
 }
 
-function getVisibleGroups(can: MobileDrawerProps["can"], canOpenRecycleBin: boolean) {
+/** Matches the panel's `transition: transform 280ms` in mobile-drawer.css. */
+const PANEL_EXIT_MS = 280;
+
+/**
+ * Keeps a CSS-transitioned element mounted long enough to animate both ways.
+ *
+ * The element must mount closed and flip open on the next frame; mounting it
+ * already open would paint it in place and skip the slide-in.
+ */
+function useSlideTransition(open: boolean, exitMs: number) {
+  const [mounted, setMounted] = useState(open);
+  const [active, setActive] = useState(false);
+
+  useEffect(() => {
+    if (open) {
+      setMounted(true);
+      const frame = requestAnimationFrame(() => setActive(true));
+      return () => cancelAnimationFrame(frame);
+    }
+    setActive(false);
+    const timer = window.setTimeout(() => setMounted(false), exitMs);
+    return () => window.clearTimeout(timer);
+  }, [open, exitMs]);
+
+  return { mounted, active };
+}
+
+/** Groups and items the current user may see, in menu order. */
+function getVisibleGroups(can: MobileDrawerProps["can"], canOpenRecycleBin: boolean): DrawerGroup[] {
   const groups = DRAWER_GROUPS.map((group) => ({
     ...group,
     items: group.items
       .filter((item) => item.module !== "notifications")
-      .map((item) => item.children
-        ? {
-            ...item,
-            children: item.children.filter((child) => child.path === "/recycle-bin"
-              ? canOpenRecycleBin
-              : can(child.module || item.module)),
-          }
-        : item)
-      .filter((item) => item.children ? item.children.length > 0 : can(item.module)),
+      .map((item) =>
+        item.children
+          ? {
+              ...item,
+              children: item.children.filter((child) =>
+                child.path === "/recycle-bin" ? canOpenRecycleBin : can(child.module || item.module)
+              ),
+            }
+          : item
+      )
+      .filter((item) => (item.children ? item.children.length > 0 : can(item.module))),
   })).filter((group) => group.items.length > 0);
 
   if (can("settings")) {
     const systemGroup = groups.find((group) => group.label === "System");
+    const settingsItem: DrawerItem = { path: "/settings", label: "Settings", icon: "ri-settings-3-line", module: "settings" };
     if (systemGroup && !systemGroup.items.some((item) => item.path === "/settings" && !item.children)) {
-      systemGroup.items.push({ path: "/settings", label: "Settings", icon: "ri-settings-3-line", module: "settings" });
+      systemGroup.items.push(settingsItem);
     } else if (!systemGroup) {
-      groups.push({ label: "System", items: [{ path: "/settings", label: "Settings", icon: "ri-settings-3-line", module: "settings" }] });
+      groups.push({ label: "System", items: [settingsItem] });
     }
   }
   return groups;
 }
 
+/** A single navigable row. */
+function DrawerLeaf({ item, active, onNavigate }: { item: DrawerItem; active: boolean; onNavigate: () => void }) {
+  const tx = useUiText();
+  return (
+    <Link to={item.path} onClick={onNavigate} aria-current={active ? "page" : undefined} className="mobile-drawer-item">
+      <AppIcon aria-hidden="true" className={`${item.icon} mobile-drawer-item-icon`} />
+      <span className="mobile-drawer-item-label">{tx(item.label)}</span>
+    </Link>
+  );
+}
+
+/**
+ * An expandable group. The parent owns the open-group state, so opening one
+ * group closes whichever was open before.
+ */
+function DrawerGroupRow({
+  group,
+  location,
+  isParentActive,
+  isOpen,
+  onToggle,
+  onNavigate,
+}: {
+  group: DrawerItem;
+  location: Location;
+  isParentActive: boolean;
+  isOpen: boolean;
+  onToggle: () => void;
+  onNavigate: () => void;
+}) {
+  const tx = useUiText();
+  const panelId = useId();
+  const children = group.children ?? [];
+
+  return (
+    <div className="mobile-drawer-group" data-open={isOpen} data-active={isParentActive}>
+      <button
+        type="button"
+        onClick={onToggle}
+        className="mobile-drawer-item mobile-drawer-group-toggle"
+        aria-expanded={isOpen}
+        aria-controls={panelId}
+      >
+        <AppIcon aria-hidden="true" className={`${group.icon} mobile-drawer-item-icon`} />
+        <span className="mobile-drawer-item-label">{tx(group.label)}</span>
+        <AppIcon aria-hidden="true" className="ri-arrow-down-s-line mobile-drawer-item-chevron" />
+      </button>
+
+      <div id={panelId} className="mobile-drawer-subnav" data-open={isOpen} aria-hidden={!isOpen} inert={!isOpen}>
+        <div className="mobile-drawer-subnav-inner">
+          <div className="mobile-drawer-sublinks">
+            {children.map((child) => (
+              <Link
+                key={child.path}
+                to={child.path}
+                onClick={onNavigate}
+                aria-current={isNavRouteActive(child.path, location, true) ? "page" : undefined}
+                className="mobile-drawer-child"
+              >
+                {tx(child.label)}
+              </Link>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** Bottom sheet that switches the active branch using the shared branch state. */
+function BranchSheet({ onClose }: { onClose: () => void }) {
+  const tx = useUiText();
+  const { visibleBranches, selectedBranchId, setSelectedBranchId } = useBranchScope();
+  const headingId = useId();
+  const { mounted, active } = useSlideTransition(true, 240);
+
+  if (!mounted) return null;
+
+  return (
+    <>
+      <div className="mobile-drawer-sheet-backdrop" data-open={active} onClick={onClose} aria-hidden="true" />
+      <div
+        className="mobile-drawer-sheet"
+        data-open={active}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={headingId}
+      >
+        <span className="mobile-drawer-sheet-handle" aria-hidden="true" />
+        <div className="mobile-drawer-sheet-header">
+          <h2 id={headingId} className="mobile-drawer-sheet-title">
+            {tx("Switch branch")}
+          </h2>
+          <p className="mobile-drawer-sheet-caption">{tx("Choose the workplace you are working in.")}</p>
+        </div>
+
+        <div className="mobile-drawer-sheet-list" role="radiogroup" aria-labelledby={headingId}>
+          {visibleBranches.length === 0 ? (
+            <p className="mobile-drawer-sheet-empty">{tx("No branch is assigned to your account.")}</p>
+          ) : (
+            visibleBranches.map((branch) => {
+              const checked = branch.id === selectedBranchId;
+              return (
+                <button
+                  key={branch.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={checked}
+                  onClick={() => {
+                    setSelectedBranchId(branch.id);
+                    onClose();
+                  }}
+                  className="mobile-drawer-sheet-option"
+                >
+                  <AppIcon aria-hidden="true" className="ri-building-line mobile-drawer-item-icon" />
+                  <span className="mobile-drawer-sheet-option-label">
+                    {branch.is_site ? tx("↳ {{value0}} (Site)", { value0: branch.name }) : branch.name}
+                  </span>
+                  {checked && <AppIcon aria-hidden="true" className="ri-check-line mobile-drawer-sheet-option-check" />}
+                </button>
+              );
+            })
+          )}
+        </div>
+
+        <div className="mobile-drawer-sheet-footer">
+          <Button className="w-full" variant="outline" onClick={onClose}>
+            {tx("Cancel")}
+          </Button>
+        </div>
+      </div>
+    </>
+  );
+}
+
 const MobileDrawer = memo(function MobileDrawer({
-  open, onClose, displayName, avatarUrl, userEmail, handleLogout, can, isBranchAdmin, canOpenRecycleBin,
+  open,
+  onClose,
+  displayName,
+  avatarUrl,
+  userEmail,
+  handleLogout,
+  can,
+  isBranchAdmin,
+  canOpenRecycleBin,
 }: MobileDrawerProps) {
   const tx = useUiText();
   const location = useLocation();
-  const { visibleBranches, selectedBranchId, setSelectedBranchId, userBranchName, isSuperAdmin, isHrDivision } = useBranchScope();
-  const touchStartX = useRef(0), touchCurrentX = useRef(0), isDragging = useRef(false);
-  const [dragX, setDragX] = useState(0);
+  const {
+    visibleBranches,
+    effectiveBranchName,
+    userBranchName,
+    isSuperAdmin,
+    isHrDivision,
+  } = useBranchScope();
+
   const [confirmLogout, setConfirmLogout] = useState(false);
+  const [branchSheetOpen, setBranchSheetOpen] = useState(false);
+  const [openGroup, setOpenGroup] = useState<string | null>(null);
+  const [dragX, setDragX] = useState(0);
 
+  const touchStartX = useRef(0);
+  const touchCurrentX = useRef(0);
+  const isDragging = useRef(false);
 
-  const handleTouchStart = (e: React.TouchEvent) => {
-    touchStartX.current = e.touches[0].clientX;
-    touchCurrentX.current = e.touches[0].clientX;
-    isDragging.current = true;
-    setDragX(0);
-  };
-  const handleTouchMove = (e: React.TouchEvent) => {
-    if (!isDragging.current) return;
-    touchCurrentX.current = e.touches[0].clientX;
-    const dx = e.touches[0].clientX - touchStartX.current;
-    if (dx > 0) setDragX(dx);
-  };
-  const handleTouchEnd = () => {
-    isDragging.current = false;
-    if (touchCurrentX.current - touchStartX.current > 60) {
-      setConfirmLogout(false);
-      onClose();
-    }
-    setDragX(0);
-  };
+  const { mounted, active } = useSlideTransition(open, PANEL_EXIT_MS);
 
-  const visibleGroups = getVisibleGroups(can, canOpenRecycleBin);
-  const canSwitchBranch = isSuperAdmin || isHrDivision || (isBranchAdmin && visibleBranches.length > 1);
+  const groups = useMemo(() => getVisibleGroups(can, canOpenRecycleBin), [can, canOpenRecycleBin]);
+  const canSwitchBranch = isSuperAdmin || isHrDivision || (Boolean(isBranchAdmin) && visibleBranches.length > 1);
+  const branchLabel = effectiveBranchName || userBranchName || tx("No BU");
 
-  const handleDrawerClose = () => {
+  const initials = displayName
+    .split(" ")
+    .filter(Boolean)
+    .map((part) => part[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
+  const contact = isPhoneSyntheticEmail(userEmail)
+    ? formatDisplayPhone(syntheticEmailToPhone(userEmail))
+    : userEmail;
+
+  /** The group that owns the current route opens by default. */
+  const activeGroupPath = useMemo(() => {
+    const owner = groups.find((group) =>
+      group.items.some((item) =>
+        item.children?.length
+          ? item.children.some((child) => isNavRouteActive(child.path, location, true))
+          : isNavRouteActive(item.path, location)
+      )
+    );
+    const item = owner?.items.find((entry) =>
+      entry.children?.length
+        ? entry.children.some((child) => isNavRouteActive(child.path, location, true))
+        : isNavRouteActive(entry.path, location)
+    );
+    return item?.path ?? null;
+  }, [groups, location]);
+
+  const closeDrawer = useCallback(() => {
     setConfirmLogout(false);
+    setBranchSheetOpen(false);
+    setDragX(0);
     onClose();
-  };
+  }, [onClose]);
 
+  // Reset transient UI whenever the drawer opens.
+  useEffect(() => {
+    if (!open) return;
+    setConfirmLogout(false);
+    setBranchSheetOpen(false);
+    setDragX(0);
+    setOpenGroup(activeGroupPath);
+  }, [open, activeGroupPath]);
+
+  // Close if the viewport grows into desktop territory mid-session.
   useEffect(() => {
     if (!open) return;
     const desktop = window.matchMedia("(min-width: 768px)");
-    const closeOnDesktop = () => { if (desktop.matches) onClose(); };
+    const closeOnDesktop = () => {
+      if (desktop.matches) onClose();
+    };
     closeOnDesktop();
     desktop.addEventListener("change", closeOnDesktop);
     return () => desktop.removeEventListener("change", closeOnDesktop);
   }, [open, onClose]);
 
+  // Lock body scroll while the drawer is mounted.
+  useEffect(() => {
+    if (!mounted) return;
+    const { body } = document;
+    const previousOverflow = body.style.overflow;
+    const previousPaddingRight = body.style.paddingRight;
+    const scrollbarWidth = window.innerWidth - document.documentElement.clientWidth;
+    body.style.overflow = "hidden";
+    if (scrollbarWidth > 0) body.style.paddingRight = `${scrollbarWidth}px`;
+    return () => {
+      body.style.overflow = previousOverflow;
+      body.style.paddingRight = previousPaddingRight;
+    };
+  }, [mounted]);
+
+  // Esc closes the drawer (and the branch sheet first, if it is open).
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      if (branchSheetOpen) setBranchSheetOpen(false);
+      else closeDrawer();
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [open, branchSheetOpen, closeDrawer]);
+
+  const handleTouchStart = (event: React.TouchEvent) => {
+    touchStartX.current = event.touches[0].clientX;
+    touchCurrentX.current = event.touches[0].clientX;
+    isDragging.current = true;
+    setDragX(0);
+  };
+
+  const handleTouchMove = (event: React.TouchEvent) => {
+    if (!isDragging.current) return;
+    touchCurrentX.current = event.touches[0].clientX;
+    const dx = event.touches[0].clientX - touchStartX.current;
+    // Swipe right to dismiss; leftward movement is ignored.
+    if (dx > 0) setDragX(dx);
+  };
+
+  const handleTouchEnd = () => {
+    isDragging.current = false;
+    if (touchCurrentX.current - touchStartX.current > 60) closeDrawer();
+    setDragX(0);
+  };
+
+  const handleSignOut = () => {
+    closeDrawer();
+    handleLogout();
+  };
+
+  // Inline transform wins over the class rule while dragging, and data-dragging
+  // disables the transition so the panel tracks the finger 1:1.
+  const panelStyle = dragX > 0 ? { transform: `translate(${dragX}px, -50%)` } : undefined;
+
   return (
-    <Dialog.Root open={open} onOpenChange={(nextOpen) => { if (!nextOpen) handleDrawerClose(); }}>
-      <Dialog.Portal>
-        <Dialog.Overlay data-motion="none" className="mobile-menu-overlay fixed inset-0 z-[70] bg-black/40 backdrop-blur-sm" />
-        <Dialog.Content
-          aria-describedby={undefined}
-          data-motion="none"
-          onCloseAutoFocus={(event) => {
-            event.preventDefault();
-            document.getElementById("mobile-menu-trigger")?.focus();
-          }}
-          className="mobile-menu-panel"
-          style={{
-            ...(dragX > 0 ? { transform: `translateX(${dragX}px)` } : {}),
-          }}
-          onTouchStart={handleTouchStart} onTouchMove={handleTouchMove} onTouchEnd={handleTouchEnd}
-          onTouchCancel={() => { isDragging.current = false; setDragX(0); }}
-        >
-          <button type="button" className="sidebar-edge-toggle" onClick={handleDrawerClose} aria-label={tx("Close menu")}>
-            <AppIcon aria-hidden="true" className="ri-arrow-right-s-line text-xl" />
-          </button>
-          <div className="sidebar-brand">
-            <div className="sidebar-brand-link">
-              <img src="/logo-mark.png" alt="" />
-              <Dialog.Title>{tx("Workspace")}</Dialog.Title>
-            </div>
-          </div>
+    <>
+      {/*
+        The edge handle is a sibling of the dialog rather than a child, so it
+        stays visible while the panel is open and travels with its edge.
+      */}
+      <button
+        type="button"
+        onClick={() => (open ? closeDrawer() : window.dispatchEvent(new CustomEvent("toggle-mobile-drawer")))}
+        className="mobile-drawer-handle"
+        data-open={open}
+        aria-label={open ? tx("Close menu") : tx("Open menu")}
+        aria-expanded={open}
+        aria-controls="mobile-drawer-panel"
+      >
+        <AppIcon aria-hidden="true" className={open ? "ri-arrow-right-s-line text-sm" : "ri-arrow-left-s-line text-sm"} />
+      </button>
 
-          {(canSwitchBranch || userBranchName) && (
-            <div className="mx-4 mb-4 rounded-xl border border-border bg-muted/30 px-3 py-3">
-              {canSwitchBranch ? (
-                <label className="block">
-                  <span className="mb-2 block text-xs font-medium text-muted-foreground">{tx("Branch / BU")}</span>
-                  <select value={selectedBranchId} onChange={(e) => setSelectedBranchId(e.target.value)} className="min-h-11 w-full rounded-lg border border-input bg-card px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                    {visibleBranches.length === 0 && <option value="">{tx("No BU")}</option>}
-                    {visibleBranches.map((branch) => <option key={branch.id} value={branch.id}>{branch.is_site ? tx("↳ {{value0}} (Site)", { value0: branch.name }) : branch.name}</option>)}
-                  </select>
-                </label>
-              ) : <p className="flex items-center gap-2 text-sm font-medium"><AppIcon aria-hidden="true" className="ri-building-line text-primary" /><span className="truncate">{userBranchName}</span></p>}
-            </div>
-          )}
-
-          <nav aria-label={tx("More Apps & Modules")} className="sidebar-navigation">
-            {visibleGroups.map((group) => (
-              <div key={group.label} className="sidebar-nav-group">
-                <h2 className="sidebar-group-label">{tx(group.label)}</h2>
-                <div className="sidebar-nav-rows">
-                  {group.items.map((item) => <NavItem key={item.path} item={item} location={location} isExpanded unreadCount={0} onNavigate={handleDrawerClose} />)}
+      {mounted && (
+        <Dialog.Root open onOpenChange={(next) => { if (!next) closeDrawer(); }}>
+          <Dialog.Portal>
+            <Dialog.Overlay data-motion="none" data-open={active} className="mobile-drawer-overlay" />
+            <Dialog.Content
+              id="mobile-drawer-panel"
+              aria-describedby={undefined}
+              data-motion="none"
+              data-open={active}
+              data-dragging={dragX > 0}
+              className="mobile-drawer-panel"
+              style={panelStyle}
+              onCloseAutoFocus={(event) => {
+                event.preventDefault();
+                document.getElementById("mobile-menu-trigger")?.focus();
+              }}
+              onTouchStart={handleTouchStart}
+              onTouchMove={handleTouchMove}
+              onTouchEnd={handleTouchEnd}
+              onTouchCancel={() => {
+                isDragging.current = false;
+                setDragX(0);
+              }}
+            >
+              <div className="mobile-drawer-header">
+                <div className="mobile-drawer-brand">
+                  <img src="/logo-mark.png" alt="" />
+                  <div className="mobile-drawer-brand-text">
+                    <Dialog.Title className="mobile-drawer-title">{tx("Workspace")}</Dialog.Title>
+                    <span className="mobile-drawer-branch-caption">{branchLabel}</span>
+                  </div>
                 </div>
               </div>
-            ))}
-          </nav>
 
-          {confirmLogout ? (
-            <div className="shrink-0 space-y-3 border-t border-border p-4">
-              <p className="text-sm font-semibold">{tx("Sign Out?")}</p>
-              <div className="flex gap-2">
-                <Button className="flex-1" variant="outline" onClick={() => setConfirmLogout(false)}>{tx("Cancel")}</Button>
-                <Button className="flex-1" variant="destructive" onClick={() => { handleDrawerClose(); handleLogout(); }}>{tx("Log Out")}</Button>
-              </div>
-            </div>
-          ) : (
-            <SidebarFooter isExpanded avatarUrl={avatarUrl} displayName={displayName} userEmail={userEmail} signingOut={false} onNavigate={handleDrawerClose} onSignOut={() => setConfirmLogout(true)} />
-          )}
-        </Dialog.Content>
-      </Dialog.Portal>
-    </Dialog.Root>
+              <nav className="mobile-drawer-nav" aria-label={tx("More Apps & Modules")}>
+                {groups.map((group) => (
+                  <div key={group.label} className="mobile-drawer-nav-section">
+                    {group.items.map((item) =>
+                      item.children && item.children.length > 1 ? (
+                        <DrawerGroupRow
+                          key={item.path}
+                          group={item}
+                          location={location}
+                          isParentActive={item.children.some((child) => isNavRouteActive(child.path, location, true))}
+                          isOpen={openGroup === item.path}
+                          onToggle={() => setOpenGroup((current) => (current === item.path ? null : item.path))}
+                          onNavigate={closeDrawer}
+                        />
+                      ) : (
+                        <DrawerLeaf
+                          key={item.path}
+                          item={
+                            item.children?.length === 1
+                              ? { ...item.children[0], module: item.children[0].module || item.module }
+                              : item
+                          }
+                          active={isNavRouteActive(item.children?.length === 1 ? item.children[0].path : item.path, location)}
+                          onNavigate={closeDrawer}
+                        />
+                      )
+                    )}
+                  </div>
+                ))}
+              </nav>
+
+              {confirmLogout ? (
+                <div className="mobile-drawer-confirm">
+                  <p className="mobile-drawer-confirm-title">{tx("Sign Out?")}</p>
+                  <div className="mobile-drawer-confirm-actions">
+                    <Button className="flex-1" variant="outline" onClick={() => setConfirmLogout(false)}>
+                      {tx("Cancel")}
+                    </Button>
+                    <Button className="flex-1" variant="destructive" onClick={handleSignOut}>
+                      {tx("Log Out")}
+                    </Button>
+                  </div>
+                </div>
+              ) : (
+                <div className="mobile-drawer-footer">
+                  <button
+                    type="button"
+                    onClick={() => (canSwitchBranch ? setBranchSheetOpen(true) : closeDrawer())}
+                    className="mobile-drawer-profile"
+                    aria-haspopup={canSwitchBranch ? "dialog" : undefined}
+                    aria-label={canSwitchBranch ? tx("Switch branch") : tx("My Profile")}
+                  >
+                    <span className="mobile-drawer-avatar">
+                      {avatarUrl ? <img src={avatarUrl} alt="" /> : initials}
+                    </span>
+                    <span className="mobile-drawer-identity">
+                      <span className="mobile-drawer-identity-name">{displayName}</span>
+                      {contact && <span className="mobile-drawer-identity-contact">{contact}</span>}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setConfirmLogout(true)}
+                    className="mobile-drawer-signout"
+                    aria-label={tx("Sign out")}
+                    title={tx("Sign out")}
+                  >
+                    <AppIcon aria-hidden="true" className="ri-logout-box-r-line text-lg" />
+                  </button>
+                </div>
+              )}
+            </Dialog.Content>
+          </Dialog.Portal>
+        </Dialog.Root>
+      )}
+
+      {open && branchSheetOpen && <BranchSheet onClose={() => setBranchSheetOpen(false)} />}
+    </>
   );
 });
 

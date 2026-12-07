@@ -122,6 +122,7 @@ const artwork: Record<string, string> = {
   'ri-logout-box-r-line': icon34,
   'ri-map-pin-2-line': icon35,
   'ri-map-pin-user-line': icon36,
+  'ri-map-pin-time-line': icon35,
   'ri-megaphone-line': icon37,
   'ri-money-dollar-circle-line': icon38,
   'ri-moon-line': icon39,

@@ -99,20 +99,7 @@ export const AttendanceHeader = memo(function AttendanceHeader({
   return (
     <PageHeader
       title={activeSubView === "time-requests" ? $ui("Time Request") : $ui("Time & Attendance Hub")}
-      subtitle={activeSubView === "time-requests" ? $ui("Adjustment Requests") : $ui("Historical Logs")}
-      mobileActionsLabel={activeSubView === "records" ? $ui("Historical Logs") : undefined}
-      breadcrumbs={
-        activeSubView === "time-requests"
-          ? [
-              { label: "Workforce Operations", href: "/dashboard" },
-              { label: "Attendance & Timesheets", href: "/attendance" },
-              { label: "Time Request" },
-            ]
-          : [
-              { label: "Workforce Operations", href: "/dashboard" },
-              { label: "Attendance & Timesheets" },
-            ]
-      }
+      subtitle={activeSubView === "time-requests" ? $ui("Adjustment Requests") : undefined}
       actions={
         canManageTimeRequests ? (
           <div className="relative inline-block" ref={timeRequestMenuRef}>

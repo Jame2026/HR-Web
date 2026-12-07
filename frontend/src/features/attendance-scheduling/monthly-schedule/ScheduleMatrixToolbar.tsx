@@ -1,15 +1,21 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
-import { useState, memo } from "react";
+import { useState, useMemo, memo } from "react";
 import type { MatrixViewMode } from "./types";
 import { FilterFlyoutMenu } from "@/features/attendance-scheduling/attendance-logs/components/filters/FilterFlyoutMenu";
+import { AttendanceDateRangePicker } from "@/features/attendance-scheduling/attendance-logs/components/AttendanceDateRangePicker";
+import { computeDateRangeBounds } from "@/features/attendance-scheduling/attendance-logs/hooks/attendanceDateRangeUtils";
 import type { WorkLocation } from "../attendance-logs/types";
+import type { DatePreset } from "../attendance-logs/types";
 
 interface ScheduleMatrixToolbarProps {
   search: string;
   setSearch: (val: string) => void;
-  dateRangeLabel: string;
   prevMonth: () => void;
   nextMonth: () => void;
+  monthStartYMD: string;
+  monthEndYMD: string;
+  todayYMD: string;
+  onApplyMonthRange: (bounds: { start: string; end: string }) => void;
   filterDept: string;
   setFilterDept: (val: string) => void;
   filterWorkLocation: string;
@@ -46,9 +52,12 @@ const LEGEND = [
 export const ScheduleMatrixToolbar = memo(function ScheduleMatrixToolbar({
   search,
   setSearch,
-  dateRangeLabel,
   prevMonth,
   nextMonth,
+  monthStartYMD,
+  monthEndYMD,
+  todayYMD,
+  onApplyMonthRange,
   filterBranch,
   setFilterBranch,
   filterDivision,
@@ -76,11 +85,21 @@ export const ScheduleMatrixToolbar = memo(function ScheduleMatrixToolbar({
   const $ui = useAppUiText();
   const [viewMenuOpen, setViewMenuOpen] = useState(false);
 
+  // The matrix is month-scoped, so surface the preset that produced this month when one matches.
+  const activePreset = useMemo<DatePreset>(() => {
+    const candidates: DatePreset[] = ["today", "this_week", "last_week", "this_month", "last_month"];
+    const match = candidates.find((preset) => {
+      const bounds = computeDateRangeBounds(preset, todayYMD);
+      return bounds?.start === monthStartYMD && bounds?.end === monthEndYMD;
+    });
+    return match ?? "custom_range";
+  }, [monthStartYMD, monthEndYMD, todayYMD]);
+
   return (
     <div className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-3 shadow-sm lg:flex-row lg:items-center lg:justify-between">
       <div className="flex min-w-0 flex-1 flex-col gap-3 sm:flex-row sm:items-center">
         {/* Search with inline icon */}
-        <div className="relative w-full sm:max-w-xs">
+        <div className="relative w-full sm:w-[340px]">
           <i
             className="ri-search-line pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground"
             aria-hidden="true"
@@ -91,7 +110,7 @@ export const ScheduleMatrixToolbar = memo(function ScheduleMatrixToolbar({
             onChange={(e) => setSearch(e.target.value)}
             placeholder={$ui("Search employee...")}
             aria-label={$ui("Search employee...")}
-            className="w-full rounded-lg border border-input bg-background py-2 pl-9 pr-3 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-primary/30"
+            className="w-full rounded-xl border border-input bg-muted/60 py-2 pl-9 pr-3 text-xs text-foreground transition-colors focus:border-primary/40 focus:bg-card focus:ring-2 focus:ring-primary/20 focus:outline-none"
           />
         </div>
 
@@ -101,7 +120,7 @@ export const ScheduleMatrixToolbar = memo(function ScheduleMatrixToolbar({
             {LEGEND.map((item) => (
               <span
                 key={item.key}
-                className="inline-flex items-center gap-1.5 rounded-md border border-border bg-background px-2 py-1 text-[10.5px] font-semibold text-foreground"
+                className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-2.5 py-1 text-[11px] font-bold text-foreground"
               >
                 <span
                   aria-hidden="true"
@@ -156,31 +175,18 @@ export const ScheduleMatrixToolbar = memo(function ScheduleMatrixToolbar({
           )}
         </div>
 
-        {/* Date range navigator */}
-        <div className="inline-flex items-center overflow-hidden rounded-lg border border-input bg-background shadow-2xs">
-          <button
-            type="button"
-            onClick={prevMonth}
-            title={$ui("Previous Month")}
-            aria-label={$ui("Previous Month")}
-            className="border-r border-border px-2 py-1.5 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-          >
-            <i className="ri-arrow-left-s-line text-sm" aria-hidden="true" />
-          </button>
-          <div className="flex min-w-[190px] items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-primary">
-            <i className="ri-calendar-line text-primary" aria-hidden="true" />
-            <span>{$ui(dateRangeLabel)}</span>
-          </div>
-          <button
-            type="button"
-            onClick={nextMonth}
-            title={$ui("Next Month")}
-            aria-label={$ui("Next Month")}
-            className="border-l border-border px-2 py-1.5 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-          >
-            <i className="ri-arrow-right-s-line text-sm" aria-hidden="true" />
-          </button>
-        </div>
+        {/* Date range — same control and presets as Attendance logs */}
+        <AttendanceDateRangePicker
+          filterDatePreset={activePreset}
+          setFilterDatePreset={() => {}}
+          singleDate={monthStartYMD}
+          fromDate={monthStartYMD}
+          toDate={monthEndYMD}
+          todayYMD={todayYMD}
+          variant="plain"
+          onPeriodShift={(direction) => (direction === "prev" ? prevMonth() : nextMonth())}
+          onApplyRange={onApplyMonthRange}
+        />
 
         <FilterFlyoutMenu
           filterBranch={filterBranch}

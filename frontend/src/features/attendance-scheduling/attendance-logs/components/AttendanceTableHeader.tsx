@@ -72,7 +72,9 @@ export function AttendanceTableHeader({
           </span>
         </th>
         <th className="hidden py-2.5 px-3 min-w-[100px] text-left font-bold text-foreground whitespace-nowrap sm:table-cell">{$ui("Status")}</th>
-        <th className="w-12 py-3 px-2 text-center font-bold text-foreground sm:w-16 sm:py-2.5 sm:px-3"><span className="sr-only">{$ui("View Details")}</span></th>
+        <th className="w-[84px] py-3 px-1.5 text-center font-bold text-foreground sm:w-16 sm:py-2.5 sm:px-3">
+          <span className="sr-only">{$ui("Check In")} / {$ui("Check Out")}</span>
+        </th>
       </tr>
     </thead>
   );

@@ -23,15 +23,6 @@ export default function WorkingOutsidePage() {
     checkoutContext,
     searchQuery,
     setSearchQuery,
-    selectedType,
-    setSelectedType,
-    selectedFilter,
-    setSelectedFilter,
-    selectedStatus,
-    setSelectedStatus,
-    dateRange,
-    workTypes,
-    handleDateRangePreset,
     handleExportExcel,
     filteredRecords,
     isSupervisorOnly,
@@ -121,19 +112,10 @@ export default function WorkingOutsidePage() {
         </div>
       </section>
 
-      {/* Filter Bar with Search, Excel Export, Dropdowns, and Custom Date Range */}
+      {/* Search and Excel Export Toolbar */}
       <WorkingOutsideFilterBar
         search={searchQuery}
         onSearchChange={setSearchQuery}
-        selectedType={selectedType}
-        onTypeChange={setSelectedType}
-        missionTypes={workTypes}
-        selectedFilter={selectedFilter}
-        onFilterChange={setSelectedFilter}
-        selectedStatus={selectedStatus}
-        onStatusChange={setSelectedStatus}
-        dateRange={dateRange}
-        onDateRangeChange={handleDateRangePreset}
         onExportExcel={handleExportExcel}
       />
 

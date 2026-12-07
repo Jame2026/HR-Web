@@ -33,16 +33,12 @@ export function AttendanceHistoryCard({
   const displayTotal = totalHoursFormatted || `${totalHours.toFixed(1)}h`;
 
   return (
-    <div className="overflow-hidden rounded-xl border border-border bg-white shadow-2xs">
-      <div className="flex min-h-10 items-center justify-between gap-3 border-b border-border bg-muted px-4 py-2">
-        <span className="text-xs font-bold uppercase tracking-wider text-foreground sm:text-sm">{$ui("Daily Attendance Records")}</span>
-        <div className="flex shrink-0 items-center gap-2">
-          <span className="text-xs font-semibold text-muted-foreground">
-            {displayTotal}{$ui("total")}</span>
-          <span className="inline-flex min-w-6 items-center justify-center rounded-full bg-slate-200 px-2 py-0.5 text-[11px] font-bold text-foreground dark:bg-slate-700">
-            {records.length}
-          </span>
-        </div>
+    <div className="overflow-hidden rounded-xl border border-border bg-white shadow-2xs dark:bg-slate-900">
+      <div className="flex min-h-10 items-center justify-between gap-3 border-b border-border px-4 py-2.5">
+        <span className="text-[13px] font-bold text-foreground sm:text-sm">{$ui("Records")}</span>
+        <span className="shrink-0 text-[11px] font-semibold text-muted-foreground sm:text-xs">
+          {$ui("Total")} {displayTotal}{" · "}{records.length}
+        </span>
       </div>
 
       {records.length === 0 ? (

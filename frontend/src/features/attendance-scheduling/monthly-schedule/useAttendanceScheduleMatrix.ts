@@ -1,6 +1,7 @@
 import { useState, useMemo, useCallback, useEffect } from "react";
 import { useBranchScope } from "@/context/BranchContext";
 import { attendanceCache } from "@/features/attendance-scheduling/attendance-logs/services/attendanceCacheService";
+import { todayYMD as getTodayYMD, toYMD } from "@/lib/date";
 import { DAY_NAMES_SHORT, CAMBODIA_OCTOBER_HOLIDAYS } from "./matrixConstants";
 import { useMatrixDataLoader } from "./useMatrixDataLoader";
 import { buildRosterRows } from "./matrixRosterBuilder";
@@ -91,6 +92,18 @@ export function useAttendanceScheduleMatrix() {
 
   const prevMonth = useCallback(() => setCurrentDate((p) => new Date(p.getFullYear(), p.getMonth() - 1, 1)), []);
   const nextMonth = useCallback(() => setCurrentDate((p) => new Date(p.getFullYear(), p.getMonth() + 1, 1)), []);
+  const goToMonth = useCallback((date: Date) => {
+    setCurrentDate(new Date(date.getFullYear(), date.getMonth(), 1));
+  }, []);
+
+  const monthBounds = useMemo(() => {
+    const year = currentDate.getFullYear();
+    const month = currentDate.getMonth();
+    return {
+      start: toYMD(new Date(year, month, 1)),
+      end: toYMD(new Date(year, month + 1, 0)),
+    };
+  }, [currentDate]);
 
   const dayColumns: DayColumn[] = useMemo(() => {
     const year = currentDate.getFullYear();
@@ -248,18 +261,14 @@ export function useAttendanceScheduleMatrix() {
     });
   }, []);
 
-  const dateRangeLabel = useMemo(() => {
-    const year = currentDate.getFullYear();
-    const month = currentDate.getMonth();
-    const totalDays = new Date(year, month + 1, 0).getDate();
-    return `01/${String(month + 1).padStart(2, "0")}/${year} - ${String(totalDays).padStart(2, "0")}/${String(month + 1).padStart(2, "0")}/${year}`;
-  }, [currentDate]);
-
   return {
     currentDate,
-    dateRangeLabel,
+    monthStartYMD: monthBounds.start,
+    monthEndYMD: monthBounds.end,
+    todayYMD: getTodayYMD(),
     prevMonth,
     nextMonth,
+    goToMonth,
     dayColumns,
     availableShifts,
     scheduledEmployees,

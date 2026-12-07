@@ -1285,7 +1285,6 @@ export default {
   "ui.Recent Activity": "Recent Activity",
   "ui.GPS verified": "GPS verified",
   "ui.Review your day": "Review your day",
-  "ui.{{value0}} worked": "{{value0}} worked",
   "ui.Unable to load the location map.": "Unable to load the location map.",
   "ui.Recent Applicants": "Recent Applicants",
   "ui.No applicants yet": "No applicants yet",
@@ -9692,5 +9691,9 @@ export default {
   "ui.Select all employees": "Select all employees",
   "ui.First page": "First page",
   "ui.Assign Template": "Assign Template",
+  "ui.Switch branch": "Switch branch",
+  "ui.Choose the workplace you are working in.": "Choose the workplace you are working in.",
+  "ui.No branch is assigned to your account.": "No branch is assigned to your account.",
+  "ui.Open menu": "Open menu",
   "ui.This module is being prepared. It will be available in a future update.": "This module is being prepared. It will be available in a future update."
 };

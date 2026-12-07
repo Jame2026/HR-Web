@@ -9,7 +9,6 @@ import { getSubordinateEmployeeIds } from "@/lib/subordinateUtils";
 import { toast } from "@/components/Toast";
 import type { MissionRecord } from "../types";
 import type { OutsideWorkRecord } from "@/features/self-service";
-import type { MissionDateRange } from "@/features/missions";
 import { formatDMY } from "@/features/missions";
 import { formatKhmerFullName } from "@/shared/lib/employeeName";
 import { fetchOutsideCheckoutContext, type OutsideCheckoutContext, fetchAllOutsideWork, deleteOutsideWork } from "../services/outsideWorkService";
@@ -28,16 +27,6 @@ export function useWorkingOutsideData() {
   }, [records, myEmployee?.id]);
 
   const [searchQuery, setSearchQuery] = useState("");
-  const [selectedType, setSelectedType] = useState("");
-  const [selectedFilter, setSelectedFilter] = useState("all");
-  const [selectedStatus, setSelectedStatus] = useState("all");
-
-  const currentYear = new Date().getFullYear();
-  const [dateRange, setDateRange] = useState<MissionDateRange>({
-    start: `${currentYear}-01-01`,
-    end: `${currentYear}-12-31`,
-    label: `01/01/${currentYear} - 31/12/${currentYear}`,
-  });
 
   const isSupervisorOnly = Boolean(isLineManager && !isAdmin && !isSuperAdmin);
 
@@ -72,76 +61,9 @@ export function useWorkingOutsideData() {
     });
   }, [records, targetBranch, isSupervisorOnly, myEmployee]);
 
-  // Extract unique work types
-  const workTypes = useMemo(() => {
-    const set = new Set<string>();
-    scopedRecords.forEach((r) => {
-      const t = (r.work_type || r.mission_type || "Outside Work").trim();
-      if (t) set.add(t);
-    });
-    return Array.from(set).sort();
-  }, [scopedRecords]);
-
-  const filteredRecords = useMemo(() => filterOutsideRecords(scopedRecords, selectedType, selectedFilter, selectedStatus, dateRange, searchQuery), [scopedRecords, selectedType, selectedFilter, selectedStatus, dateRange, searchQuery]);
-
-  const handleDateRangePreset = useCallback(
-    (preset: string, customStart?: string, customEnd?: string, customLabel?: string) => {
-      const now = new Date();
-      const y = now.getFullYear();
-      const m = now.getMonth();
-
-      if (preset === "this_year") {
-        setDateRange({
-          start: `${y}-01-01`,
-          end: `${y}-12-31`,
-          label: `01/01/${y} - 31/12/${y}`,
-        });
-      } else if (preset === "this_month") {
-        const lastDay = new Date(y, m + 1, 0).getDate();
-        const mStr = String(m + 1).padStart(2, "0");
-        setDateRange({
-          start: `${y}-${mStr}-01`,
-          end: `${y}-${mStr}-${String(lastDay).padStart(2, "0")}`,
-          label: `01/${mStr}/${y} - ${String(lastDay).padStart(2, "0")}/${mStr}/${y}`,
-        });
-      } else if (preset === "last_month") {
-        const prevMonthDate = new Date(y, m - 1, 1);
-        const py = prevMonthDate.getFullYear();
-        const pm = prevMonthDate.getMonth();
-        const lastDay = new Date(py, pm + 1, 0).getDate();
-        const pmStr = String(pm + 1).padStart(2, "0");
-        setDateRange({
-          start: `${py}-${pmStr}-01`,
-          end: `${py}-${pmStr}-${String(lastDay).padStart(2, "0")}`,
-          label: `01/${pmStr}/${py} - ${String(lastDay).padStart(2, "0")}/${pmStr}/${py}`,
-        });
-      } else if (preset === "today") {
-        const mStr = String(m + 1).padStart(2, "0");
-        const dStr = String(now.getDate()).padStart(2, "0");
-        setDateRange({
-          start: `${y}-${mStr}-${dStr}`,
-          end: `${y}-${mStr}-${dStr}`,
-          label: `${dStr}/${mStr}/${y}`,
-        });
-      } else if (preset === "all") {
-        setDateRange({
-          start: "",
-          end: "",
-          label: "All Time",
-        });
-      } else if (customStart && customEnd) {
-        let s = customStart;
-        let e = customEnd;
-        if (s > e) [s, e] = [e, s];
-        const label = customLabel || (s === e ? formatDMY(s) : `${formatDMY(s)} - ${formatDMY(e)}`);
-        setDateRange({
-          start: s,
-          end: e,
-          label,
-        });
-      }
-    },
-    []
+  const filteredRecords = useMemo(
+    () => filterOutsideRecords(scopedRecords, searchQuery),
+    [scopedRecords, searchQuery]
   );
 
   const handleExportExcel = useCallback(async () => {
@@ -221,15 +143,6 @@ export function useWorkingOutsideData() {
     checkoutContext,
     searchQuery,
     setSearchQuery,
-    selectedType,
-    setSelectedType,
-    selectedFilter,
-    setSelectedFilter,
-    selectedStatus,
-    setSelectedStatus,
-    dateRange,
-    workTypes,
-    handleDateRangePreset,
     handleExportExcel,
     filteredRecords,
     isSupervisorOnly,

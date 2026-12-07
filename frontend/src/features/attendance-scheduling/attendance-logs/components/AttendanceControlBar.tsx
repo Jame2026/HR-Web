@@ -86,12 +86,12 @@ export const AttendanceControlBar = memo(function AttendanceControlBar({
       </div>
 
       <FilterToolbar
-        className="border-b-0 max-sm:rounded-2xl max-sm:border max-sm:border-border max-sm:bg-card max-sm:p-3 max-sm:[&_input]:h-11 max-sm:[&_input]:rounded-xl max-sm:[&_input]:bg-white"
+        className="border-b-0 max-sm:rounded-2xl max-sm:border max-sm:border-border max-sm:bg-card max-sm:p-3 max-sm:[&_input]:h-11 max-sm:[&_input]:rounded-xl max-sm:[&_input]:bg-white max-sm:[&>[data-ui=filter-toolbar-advanced]]:hidden"
         searchValue={searchQuery}
         onSearchChange={setSearchQuery}
         searchPlaceholder={$ui("Search name, notes")}
         searchAriaLabel={$ui("Search name, notes")}
-        actions={<>
+        actions={<div className="hidden flex-wrap items-center gap-2 sm:flex">
           <Button
             type="button"
             variant="outline"
@@ -111,8 +111,8 @@ export const AttendanceControlBar = memo(function AttendanceControlBar({
             isFourPunchMode={isFourPunchMode}
             shifts={shifts}
           />
-        </>}
-        quickFilters={<>
+        </div>}
+        quickFilters={<div className="hidden flex-wrap items-center gap-2 text-xs sm:flex">
           <select
             aria-label={$ui("Status")}
             value={filterStatus}
@@ -142,7 +142,7 @@ export const AttendanceControlBar = memo(function AttendanceControlBar({
               {$ui("Clear Filters")}
             </Button>
           )}
-        </>}
+        </div>}
         advancedOpen={showFilters}
         advancedId="attendance-records-filters"
         advancedFilters={

@@ -23,9 +23,12 @@ export const AttendanceScheduleMatrixView = memo(function AttendanceScheduleMatr
   onViewAttendanceLog,
 }: AttendanceScheduleMatrixViewProps) {
   const {
-    dateRangeLabel,
     prevMonth,
     nextMonth,
+    monthStartYMD,
+    monthEndYMD,
+    todayYMD,
+    goToMonth,
     dayColumns,
     scheduledEmployees,
     unscheduledEmployees,
@@ -97,9 +100,12 @@ export const AttendanceScheduleMatrixView = memo(function AttendanceScheduleMatr
       <ScheduleMatrixToolbar
         search={search}
         setSearch={setSearch}
-        dateRangeLabel={dateRangeLabel}
         prevMonth={prevMonth}
         nextMonth={nextMonth}
+        monthStartYMD={monthStartYMD}
+        monthEndYMD={monthEndYMD}
+        todayYMD={todayYMD}
+        onApplyMonthRange={(bounds) => goToMonth(new Date(`${bounds.start}T00:00:00`))}
         filterBranch={filterBranch}
         setFilterBranch={setFilterBranch}
         filterDivision={filterDivision}

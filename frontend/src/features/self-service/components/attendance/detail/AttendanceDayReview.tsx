@@ -1,6 +1,5 @@
 import { useUiText } from "@/hooks/useUiText";
 import { getUiLocale } from "@/i18n/locale";
-import { calcRecordMinutes, fmtHM } from "../../../selfServiceUtils";
 import type { BranchGeofence } from "../../../types";
 import { AttendanceDetailTimeline } from "./AttendanceDetailTimeline";
 import { AttendanceLocationMap } from "./AttendanceLocationMap";
@@ -38,11 +37,15 @@ function formatDisplayDate(value: string): string {
   return date.toLocaleDateString(getUiLocale("en-US"), { weekday: "short", day: "numeric", month: "short", year: "numeric" });
 }
 
-export function AttendanceDayReview({ date, record, office, mapLoading = false, onBack, hideTimeline = false }: AttendanceDayReviewProps) {
+export function AttendanceDayReview({
+  date,
+  record,
+  office,
+  mapLoading = false,
+  onBack,
+  hideTimeline = false,
+}: AttendanceDayReviewProps) {
   const $ui = useUiText();
-  const durationLabel = record.hours_worked != null && Number.isFinite(Number(record.hours_worked))
-    ? fmtHM(Number(record.hours_worked))
-    : fmtHM(calcRecordMinutes(record.clock_in, record.clock_out) / 60);
 
   return (
     <div className="space-y-4">
@@ -64,10 +67,6 @@ export function AttendanceDayReview({ date, record, office, mapLoading = false, 
             <h2 className="truncate text-lg font-semibold tracking-tight text-foreground sm:text-2xl">{formatDisplayDate(date)}</h2>
           </div>
         </div>
-        <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white shadow-sm dark:bg-slate-100 dark:text-slate-900">
-          <i aria-hidden="true" className="ri-time-line" />
-          {$ui("{{value0}} worked", { value0: durationLabel })}
-        </span>
       </header>
 
       {!hideTimeline && (

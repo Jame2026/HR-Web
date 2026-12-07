@@ -132,25 +132,25 @@ export function AssetAssignmentForm({
         try {
             const saved = returning
                 ? await onSave('return', {
-                      employee_id: employeeId,
-                      date,
-                      remark: remark.trim(),
-                      assets: selectedRows.map((asset) => ({
-                          asset_id: asset.id,
-                          expected_assignment_id: assignment(asset.id)?.assignmentId ?? null,
-                      })),
-                  })
+                    employee_id: employeeId,
+                    date,
+                    remark: remark.trim(),
+                    assets: selectedRows.map((asset) => ({
+                        asset_id: asset.id,
+                        expected_assignment_id: assignment(asset.id)?.assignmentId ?? null,
+                    })),
+                })
                 : await onSave('assign', {
-                      employee_id: employeeId,
-                      assignments: selectedRows.map((asset) => ({
-                          asset_id: asset.id,
-                          date,
-                          remark: remark.trim(),
-                          assign_for: assignFor,
-                          to_date_never: never,
-                          to_date: never ? null : toDate,
-                      })),
-                  });
+                    employee_id: employeeId,
+                    assignments: selectedRows.map((asset) => ({
+                        asset_id: asset.id,
+                        date,
+                        remark: remark.trim(),
+                        assign_for: assignFor,
+                        to_date_never: never,
+                        to_date: never ? null : toDate,
+                    })),
+                });
             if (saved) onClose();
             else setError($ui('Could not save. Review the error and try again.'));
         } catch (failure) {
