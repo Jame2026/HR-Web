@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { useAuth } from "@/features/auth";
 import { useUiText } from "@/hooks/useUiText";
 import { api } from "@/shared/lib/apiClient";
-import PageLoadingSkeleton from "@/components/PageLoadingSkeleton";
+import { AssetRouteLoadingSkeleton } from "./components/AssetRouteLoadingSkeleton";
 import { assetStatusConfig } from "./assetStatuses";
 import { AssetDetails, type AssetDetailsRecord } from "./components/assets/AssetDetails";
 import { formatAssetDate } from "./assetDates";
@@ -60,7 +60,7 @@ export default function EmployeeAssetsPage() {
 
     const selectedAsset = assets.find((asset) => asset.id === selectedId);
 
-    if (loading) return <PageLoadingSkeleton />;
+    if (loading) return <AssetRouteLoadingSkeleton />;
     if (selectedAsset) return (
         <div data-asset-ui="" className="w-full px-4 pb-4 pt-2 sm:px-5 sm:pb-5 lg:px-6 lg:pb-6">
             <AssetDetails asset={selectedAsset} personal onClose={closeDetail} />

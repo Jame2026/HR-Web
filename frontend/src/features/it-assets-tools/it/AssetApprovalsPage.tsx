@@ -1,12 +1,12 @@
 import { usePermissions } from '@/features/auth';
-import PageLoadingSkeleton from '@/components/PageLoadingSkeleton';
+import { AssetRouteLoadingSkeleton } from './components/AssetRouteLoadingSkeleton';
 import { useUiText } from '@/hooks/useUiText';
 import { AssetRequests } from './components/assignments/AssetRequests';
 import './asset-ui.css';
 export default function AssetApprovalsPage() {
     const { loading, isEmployee, can } = usePermissions();
     const $ui = useUiText();
-    if (loading) return <PageLoadingSkeleton />;
+    if (loading) return <AssetRouteLoadingSkeleton />;
     return (
         <div data-asset-ui="" className="space-y-4 p-4 sm:p-6">
             <div className="flex items-center justify-between">

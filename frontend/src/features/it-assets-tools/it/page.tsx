@@ -30,7 +30,7 @@ import { AssetCategoriesTabContent } from "./components/categories/AssetCategori
 import { ITModalsContainer } from "./components/modals/ITModalsContainer";
 import { PartnerBranchPrivacyShield } from "@/components/PartnerBranchPrivacyShield";
 import { useITManagement } from "./hooks/useITManagement";
-import PageLoadingSkeleton from "@/components/PageLoadingSkeleton";
+import { AssetRouteLoadingSkeleton } from "./components/AssetRouteLoadingSkeleton";
 import { exportAssetsToExcel, exportToJSON } from "./exportUtils";
 import { toast } from "@/components/Toast";
 import type { ITAsset, ITTabType } from "./types";
@@ -233,8 +233,12 @@ export default function ITManagement() {
         }
     };
 
-    if (it.loading) {
-        return <PageLoadingSkeleton />;
+    const inventoryForm = params.get('form');
+    const openingEditor = (inventoryForm === 'create' || inventoryForm === 'edit') && it.canManage &&
+        !it.loadError && (it.refreshing || (inventoryForm === 'edit' && !it.editingAsset &&
+            it.viewAssets.some(asset => asset.id === params.get('assetId'))));
+    if (it.loading || openingEditor) {
+        return <AssetRouteLoadingSkeleton />;
     }
 
     if (it.isPartnerBranchBlocked) {

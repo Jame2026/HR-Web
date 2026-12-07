@@ -32,6 +32,14 @@ interface Props {
     mode?: 'inventory' | 'purchase' | 'repair';
 }
 
+const TEXT_PLACEHOLDERS: Partial<Record<keyof AssetFormState, string>> = {
+    branch_model: 'e.g. Dell Latitude 5440',
+    name: 'e.g. Dell Latitude 5440',
+    phone_number: 'e.g. 012 345 678',
+    serial_number: 'e.g. DL-5440-893201',
+    vendor_supplier: 'e.g. PTC Computer',
+};
+
 export function AssetModalFormFields({
     categories,
     assetForm: form,
@@ -87,6 +95,7 @@ export function AssetModalFormFields({
                 disabled={repair && key !== 'vendor_supplier'}
                 id={id}
                 value={String(form[key] ?? '')}
+                placeholder={$ui(TEXT_PLACEHOLDERS[key] || 'Enter value')}
                 onChange={(event) => set(key, event.target.value)}
                 maxLength={maxLength}
                 required={required}
@@ -107,6 +116,7 @@ export function AssetModalFormFields({
                     max={max}
                     step="1"
                     value={form[key]}
+                    placeholder={$ui('e.g. 4')}
                     onChange={(event) => set(key, event.target.value)}
                 />
                 <span>{$ui('years')}</span>
@@ -241,7 +251,7 @@ export function AssetModalFormFields({
                         false,
                         true,
                     )}
-                    {field('asset-type', 'Type', <input id="asset-type" readOnly value={categoryType} />)}
+                    {field('asset-type', 'Type', <input id="asset-type" readOnly value={categoryType} placeholder={$ui('Auto-filled from category')} />)}
                     {!inventory && text('asset-name', 'Asset Model', 'name', 255, true)}
                     {policy.tagging &&
                         field(
@@ -399,6 +409,7 @@ export function AssetModalFormFields({
                             'Specs',
                             <textarea
                                 id="asset-specs"
+                                placeholder={$ui('e.g. Intel Core i5, 16GB RAM, 512GB SSD')}
                                 maxLength={2000}
                                 rows={3}
                                 value={form.specs}
@@ -414,6 +425,7 @@ export function AssetModalFormFields({
                             <div>
                                 <input
                                     id="asset-quantity"
+                                    placeholder={$ui('e.g. 1')}
                                     type="number"
                                     min="1"
                                     max={inventory && policy.serial ? 1 : 100}
@@ -470,6 +482,7 @@ export function AssetModalFormFields({
                         'Purchase Date',
                         <DatePickerDMY
                             id="asset-purchase-date"
+                            placeholder="DD/MM/YYYY"
                             value={form.purchase_date}
                             onChange={(value) => set('purchase_date', value)}
                         />,
@@ -491,6 +504,7 @@ export function AssetModalFormFields({
                             </AssetSelect>
                             <input
                                 id="asset-price"
+                                placeholder={$ui('e.g. 450.00')}
                                 type="number"
                                 min="0"
                                 max="9999999999.99"
@@ -509,6 +523,7 @@ export function AssetModalFormFields({
                             <div className="asset-inventory-unit">
                                 <input
                                     id="asset-warranty-months"
+                                    placeholder={$ui('e.g. 12')}
                                     disabled={repair}
                                     type="number"
                                     min="0"
@@ -528,6 +543,7 @@ export function AssetModalFormFields({
                             'Warranty From',
                             <DatePickerDMY
                                 id="asset-warranty-from"
+                                placeholder="DD/MM/YYYY"
                                 disabled={repair}
                                 required={warrantyRequired || form.warranty_months !== ''}
                                 value={form.warranty_from}
@@ -541,6 +557,7 @@ export function AssetModalFormFields({
                             'Warranty To',
                             <DatePickerDMY
                                 id="asset-warranty-to"
+                                placeholder="DD/MM/YYYY"
                                 disabled={repair}
                                 required={warrantyRequired || form.warranty_months !== ''}
                                 value={form.warranty_to}
