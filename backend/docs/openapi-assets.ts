@@ -1,7 +1,8 @@
+import { updateAssetRecordSchema, deleteAssetRecordSchema } from '../modules/it-management/assets/controllers/it-asset-record.controller.js';
 import { z } from 'zod';
 import type { Route } from './openapi-route-types.js';
 import { itAssetSchema, assetImportSchema, createAssetTransferSchema, patchAssetTransferSchema, assetAttachmentsSchema } from '../modules/it-management/validators/it-asset.validator.js';
-import { batchAssignmentSchema, batchReturnSchema, assignmentFields, assignmentByTagsSchema, returnAssignmentSchema } from '../modules/it-management/validators/asset-assignment.validator.js';
+import { batchAssignmentSchema, batchReturnSchema, assignmentByTagsSchema, returnAssignmentSchema } from '../modules/it-management/validators/asset-assignment.validator.js';
 import { taggingSettingsSchema } from '../modules/it-management/assets/services/asset-tagging.js';
 import { AssetRequestAction } from '../modules/it-management/assets/constants/asset-request.enums.js';
 
@@ -79,8 +80,8 @@ const schemas: Record<string, z.ZodType> = {
   'post /it/assets/assignments': z.union([batchAssignmentSchema, assignmentByTagsSchema]),
   'post /it/assets/returns': batchReturnSchema,
   'post /it/assets/assignments/{id}/return': returnAssignmentSchema,
-  'patch /it/assets/assignments/{id}': z.object({ expected_revision: uuid, date: date.optional(), remark: note.optional(), assign_note: note.optional(), return_note: note.optional(), attachments: attachments.optional(), employee_id: uuid.optional(), asset_id: uuid.optional(), assign_for: assignmentFields.assign_for.optional(), to_date_never: z.boolean().optional(), to_date: date.nullable().optional() }).strict(),
-  'delete /it/assets/assignments/{id}': z.object({ expected_revision: uuid, force: z.boolean().optional() }).strict(),
+  'patch /it/assets/assignments/{id}': updateAssetRecordSchema,
+  'delete /it/assets/assignments/{id}': deleteAssetRecordSchema,
   'post /it/assets/transfers': createAssetTransferSchema,
   'patch /it/assets/transfers/{id}': patchAssetTransferSchema,
   'put /it/assets/{id}/movement-plan': z.object({ expected_revision: uuid.nullable(), employee_id: uuid, date, remark: note }).strict(),

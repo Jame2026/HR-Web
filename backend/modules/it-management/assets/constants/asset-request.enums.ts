@@ -1,4 +1,6 @@
-/** Values are persisted in request JSON and returned unchanged by the API. */
+/**
+ * Values are persisted in request JSON and returned unchanged by the API.
+ */
 export enum AssetRequestStatus {
     PendingBU = 'pending_bu',
     PendingFinance = 'pending_finance',
@@ -12,7 +14,9 @@ export enum AssetRequestStatus {
     Cancelled = 'cancelled',
 }
 
-/** User actions, separate from statuses and audit-history event names. */
+/**
+ * User actions, separate from statuses and audit-history event names.
+ */
 export enum AssetRequestAction {
     Approve = 'approve',
     Reject = 'reject',

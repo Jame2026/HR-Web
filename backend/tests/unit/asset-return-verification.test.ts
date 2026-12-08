@@ -219,3 +219,32 @@ test('return attachments reject unsafe URLs and excessive counts, and permit exp
     assert.equal(batchReturnSchema.safeParse({ ...input(), attachments: Array(11).fill(attachment) }).success, false);
     assert.equal(batchReturnSchema.safeParse({ ...input(), attachments: [{ ...attachment, url: 'javascript:alert(1)' }] }).success, false);
 });
+
+/**
+ * General inventory edits should not mutate caller data or emit a handover event.
+ */
+test('inventory update preserves frozen input and records an ordinary update', async () => {
+    const asset: any = { id: ids[0], name: 'Laptop', employee_id: null, branch_id: null,
+        status: 'inventory', asset_status_id: null, deleted_at: null };
+    const events: any[] = [];
+    const tx: any = {
+        it_assets: {
+            findFirst: async () => ({ ...asset }),
+            updateMany: async ({ data }: any) => { Object.assign(asset, data); return { count: 1 }; },
+            findUniqueOrThrow: async () => ({ ...asset }),
+        },
+        system_settings: { findUnique: async () => null, findMany: async () => [] },
+        audit_logs: { create: async ({ data }: any) => { events.push(data); return data; } },
+    };
+    const original = prisma.$transaction;
+    prisma.$transaction = (async (handler: any) => handler(tx)) as any;
+    try {
+        const input = Object.freeze({ name: 'Updated laptop', quantity: 1 });
+        const updated = await new ItAssetService().update(asset.id, input, 'Admin', null);
+        assert.equal(updated.name, 'Updated laptop');
+        assert.deepEqual(input, { name: 'Updated laptop', quantity: 1 });
+        assert.equal(events[0].action, 'Updated');
+        assert.equal(asset.employee_id, null);
+        assert.equal(asset.status, 'inventory');
+    } finally { prisma.$transaction = original; }
+});

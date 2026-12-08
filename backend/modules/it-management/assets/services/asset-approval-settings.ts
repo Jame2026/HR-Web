@@ -4,12 +4,14 @@ import { randomUUID } from 'node:crypto';
 import type { AssetWorkflowRequest } from '../controllers/it-asset-requests.controller.js';
 import { ConflictError, ForbiddenError, ValidationError } from '../../../../utils/http-error.js';
 
-/** Settings are the sole rule editor; preserve requests that already received a response. */
+/**
+ * Settings are the sole rule editor; preserve requests that already received a response.
+ */
 export async function syncPendingAssetApprovalRules(
     tx: Prisma.TransactionClient,
     branchId: string,
     mode: 'AND' | 'OR',
-    actor: { id: string; name: string },
+    actor: { id: string; name: string }
 ) {
     const records = await tx.it_asset_requests.findMany({ where: { branch_id: branchId } });
     for (const record of records) {
@@ -21,7 +23,9 @@ export async function syncPendingAssetApprovalRules(
             row.history.some((event) => /^(bu|finance)_(approve|reject)$/.test(event.action))
         )
             continue;
-        const remark = `${row.approval_mode || 'AND'} → ${mode}. Updated from business unit approval settings.`;
+        const remark = `${
+            row.approval_mode || 'AND'
+        } → ${mode}. Updated from business unit approval settings.`;
         const updated: AssetWorkflowRequest = {
             ...row,
             approval_mode: mode,
@@ -42,7 +46,8 @@ export async function syncPendingAssetApprovalRules(
             where: { id: row.id, value: record.value },
             data: { value: JSON.stringify(updated) },
         });
-        if (saved.count !== 1) throw new ConflictError('Request changed. Reload approval settings before saving');
+        if (saved.count !== 1)
+            throw new ConflictError('Request changed. Reload approval settings before saving');
         const recipients = [row.created_by, row.bu_user_id, ...(mode === 'OR' ? [row.finance_user_id] : [])];
         for (const userId of new Set(recipients))
             await tx.notifications.create({
@@ -66,6 +71,9 @@ type ApproverAssignment = {
     app_roles: { name: string; category: string | null; is_admin: boolean | null } | null;
 };
 
+/**
+ * Validates an active non-employee approver and builds the approver identity shown in requests.
+ */
 function approverDetails(user: ApproverUser | null, assignment: ApproverAssignment | null) {
     if (!user || user.deleted_at || (user.banned_until && user.banned_until > new Date()))
         throw new ValidationError('Approvers must have active user accounts');
@@ -74,13 +82,16 @@ function approverDetails(user: ApproverUser | null, assignment: ApproverAssignme
         ?.trim()
         .toLowerCase()
         .replace(/[\s-]+/g, '_');
-    const configured = ['super_admin', 'admin', 'chairperson', 'line_manager', 'employee'].includes(category || '');
+    const configured = ['super_admin', 'admin', 'chairperson', 'line_manager', 'employee'].includes(
+        category || ''
+    );
     const employee =
         !(role?.is_admin || role?.name === 'Super Admin') &&
         (configured
             ? category === 'employee'
             : /employee|staff/i.test(role?.name || '') && !/admin|manager/i.test(role?.name || ''));
-    if (!role || employee) throw new ForbiddenError('Employee accounts are view-only and cannot be asset approvers');
+    if (!role || employee)
+        throw new ForbiddenError('Employee accounts are view-only and cannot be asset approvers');
     return {
         id: user.id,
         name: assignment?.display_name || user.email || user.id,
@@ -89,6 +100,9 @@ function approverDetails(user: ApproverUser | null, assignment: ApproverAssignme
     };
 }
 
+/**
+ * Loads and validates the current account and role for one asset request approver.
+ */
 export async function activeAssetApprover(tx: Prisma.TransactionClient, userId: string) {
     const user = await tx.users.findUnique({
         where: { id: userId },
@@ -102,7 +116,9 @@ export async function activeAssetApprover(tx: Prisma.TransactionClient, userId: 
     return approverDetails(user, assignment);
 }
 
-/** Load candidates with two bulk reads, rather than two queries per account. */
+/**
+ * Load candidates with two bulk reads, rather than two queries per account.
+ */
 export async function assetApproverCandidates(tx: Prisma.TransactionClient) {
     const assignments = await tx.user_role_assignments.findMany({
         where: { deleted_at: null, user_id: { not: null } },

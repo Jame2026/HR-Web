@@ -24,7 +24,13 @@ export const defaultTaggingSettings: z.infer<typeof taggingSettingsSchema> = {
     tagSegment: 'Tag',
     sequenceNumber: '0001',
 };
+/**
+ * Builds the storage key for one business unit’s asset tagging configuration.
+ */
 export const taggingSettingsKey = (branchId: string) => `it_asset_tagging:${branchId}`;
+/**
+ * Loads business-unit tagging settings or the default configuration when none is saved.
+ */
 export async function readTaggingSettings(tx: Prisma.TransactionClient, branchId: string) {
     const row = await tx.system_settings.findUnique({ where: { key: taggingSettingsKey(branchId) } });
     return row?.value
@@ -32,24 +38,38 @@ export async function readTaggingSettings(tx: Prisma.TransactionClient, branchId
         : { version: null, settings: defaultTaggingSettings };
 }
 
-// Preview does not reserve a number. Allocation runs inside the asset's serializable transaction.
+/**
+ * Preview does not reserve a number. Allocation runs inside the asset's serializable transaction.
+ * Builds the next category tag and advances its sequence only when allocation is requested.
+ */
 export async function nextAssetTag(
     tx: Prisma.TransactionClient,
     branchId: string,
     categoryName: string,
-    reserve = false,
+    reserve = false
 ) {
     const { settings } = await readTaggingSettings(tx, branchId);
     const categories = (await assetCategoriesFor(tx, branchId)) ?? [];
-    const category = categories.find((item) => item.id === assetCategoryId({ category: categoryName }, categories));
+    const category = categories.find(
+        (item) => item.id === assetCategoryId({ category: categoryName }, categories)
+    );
     if (category && !category.tag?.trim()) return null;
-    const parts = [settings.prefix, settings.tagSegment === 'Tag' ? category?.tag?.trim() : ''].filter(Boolean);
+    const parts = [settings.prefix, settings.tagSegment === 'Tag' ? category?.tag?.trim() : ''].filter(
+        Boolean
+    );
     const stem = `${parts.join('-') || 'AST'}-`;
-    const key = `it_asset_tag_sequence:${branchId}:${createHash('sha256').update(stem.toLowerCase()).digest('hex')}`;
+    const key = `it_asset_tag_sequence:${branchId}:${createHash('sha256')
+        .update(stem.toLowerCase())
+        .digest('hex')}`;
     const counter = await tx.system_settings.findUnique({ where: { key } });
     let number = Math.max(Number(settings.sequenceNumber), Number(counter?.value || 0) + 1);
-    // Include historical/deleted IDs so a printed tag is never issued again.
-    const existing = await tx.it_assets.findMany({ where: { branch_id: branchId }, select: { asset_tag: true } });
+    /**
+     * Include historical/deleted IDs so a printed tag is never issued again.
+     */
+    const existing = await tx.it_assets.findMany({
+        where: { branch_id: branchId },
+        select: { asset_tag: true },
+    });
     for (const asset of existing) {
         if (!asset.asset_tag?.toLowerCase().startsWith(stem.toLowerCase())) continue;
         const suffix = asset.asset_tag.slice(stem.length);

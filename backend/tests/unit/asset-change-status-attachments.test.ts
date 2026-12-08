@@ -29,7 +29,7 @@ test('change status rejects unsafe attachment URLs, unnamed files and excessive 
 
 test('change status stores attachments on its movement event without replacing asset attachments', async () => {
     const { prisma } = await import('../../config/database.js');
-    const { ItAssetService } = await import('../../modules/it-management/assets/services/it-asset.service.js');
+    const { AssetTransferService } = await import('../../modules/it-management/assets/services/asset-transfer.service.js');
     const asset = { id: 'asset', name: 'Laptop', branch_id: input.branch_id, site: 'Old Site',
         deleted_at: null, employee_id: null, status: 'inventory', asset_status_id: null, specs: 'Original specs',
         condition: 'Good', condition_notes: 'Original condition', description: 'Charger', brand: 'Dell', branch_model: 'Latitude' };
@@ -51,7 +51,7 @@ test('change status stores attachments on its movement event without replacing a
     const original = prisma.$transaction;
     prisma.$transaction = (async (callback: any) => callback(tx)) as typeof prisma.$transaction;
     try {
-        await new ItAssetService().changeStatus(asset.id, { ...input, expected_branch_id: asset.branch_id, attachments }, 'Manager');
+        await new AssetTransferService().create(asset.id, { ...input, expected_branch_id: asset.branch_id, attachments }, 'Manager');
     } finally {
         prisma.$transaction = original;
     }
@@ -65,4 +65,37 @@ test('change status stores attachments on its movement event without replacing a
     assert.deepEqual(events[0].metadata.attachments, attachments);
     assert.equal(updates.length, 1);
     assert.equal(Object.hasOwn(updates[0], 'attachments'), false);
+});
+
+/**
+ * Transfer creation must keep stale-source and destination-conflict guards before writes.
+ */
+test('transfer creation rejects stale branches and preserves tag and serial conflict messages', async () => {
+    const { prisma } = await import('../../config/database.js');
+    const { AssetTransferService } = await import('../../modules/it-management/assets/services/asset-transfer.service.js');
+    const originalTransaction = prisma.$transaction;
+    const asset = { id: 'asset', branch_id: 'source', site: 'Source Site', asset_tag: 'TAG-1', serial_number: 'SERIAL-1' };
+    let duplicate: any = null;
+    let writes = 0;
+    const tx = {
+        it_assets: {
+            findFirst: async ({ where }: any) => where.id?.not ? duplicate : asset,
+            updateMany: async () => { writes++; return { count: 1 }; },
+        },
+        system_settings: { findUnique: async () => ({ key: 'it_asset_status_types', value: JSON.stringify({
+            statusTypes: [{ id: input.type_id, name: 'Transfer', status: 'Active' }],
+        }) }) },
+    };
+    prisma.$transaction = (async (callback: any) => callback(tx)) as any;
+    try {
+        const service = new AssetTransferService();
+        await assert.rejects(service.create(asset.id, { ...input, expected_branch_id: 'stale' }, 'Manager'), /Asset changed/);
+        duplicate = { asset_tag: 'TAG-1', serial_number: null };
+        await assert.rejects(service.create(asset.id, { ...input, expected_branch_id: 'source' }, 'Manager'), /Asset Tag ID already exists/);
+        duplicate = { asset_tag: null, serial_number: 'SERIAL-1' };
+        await assert.rejects(service.create(asset.id, { ...input, expected_branch_id: 'source' }, 'Manager'), /Serial Number already exists/);
+        assert.equal(writes, 0);
+    } finally {
+        prisma.$transaction = originalTransaction;
+    }
 });

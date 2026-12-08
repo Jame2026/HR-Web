@@ -7,7 +7,9 @@ interface Asset {
     type?: string | null;
 }
 
-/** Keep this legacy membership rule aligned with the inventory category cards. */
+/**
+ * Keep this legacy membership rule aligned with the inventory category cards.
+ */
 export function assetCategoryId(asset: Asset, categories: Category[]) {
     const name = asset.category?.trim().toLowerCase();
     if (name) {

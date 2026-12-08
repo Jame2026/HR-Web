@@ -6,21 +6,34 @@ import { ConflictError, ForbiddenError, ValidationError } from '../../../../util
 import { requireAssetManagement } from '../services/it-asset-access.js';
 import { canAccessAssetInOrg, canAccessEmployeeInOrg } from '../services/asset-org-scope.js';
 import { itAssetService } from '../services/it-asset.service.js';
-import { batchAssignmentSchema, batchReturnSchema, assignmentByTagsSchema } from '../../validators/asset-assignment.validator.js';
+import {
+    batchAssignmentSchema,
+    batchReturnSchema,
+    assignmentByTagsSchema,
+} from '../../validators/asset-assignment.validator.js';
 
 type AssetAccess = Awaited<ReturnType<typeof requireAssetManagement>>;
 
+/**
+ * Checks each selected asset and collects the business-unit identifiers used by the batch operation.
+ */
 async function getAuthorizedAssetBranches(access: AssetAccess, items: Array<{ asset_id: string }>) {
     const branches = new Map<string, string | null>();
     for (const item of items) {
         const asset = await itAssetService.getScope(item.asset_id);
-        if (!canAccessRecord(access, { branchId: asset.branchId }) || !canAccessAssetInOrg(access.orgScope, asset))
+        if (
+            !canAccessRecord(access, { branchId: asset.branchId }) ||
+            !canAccessAssetInOrg(access.orgScope, asset)
+        )
             throw new ForbiddenError();
         branches.set(item.asset_id, asset.branchId);
     }
     return branches;
 }
 
+/**
+ * Maps validation and concurrent-write failures to the existing handover API errors.
+ */
 function handleHandoverError(error: unknown, next: NextFunction) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2034')
         return next(new ConflictError('Asset changed. Refresh and try again'));
@@ -28,31 +41,26 @@ function handleHandoverError(error: unknown, next: NextFunction) {
 }
 
 export class AssetHandoversController {
+    /**
+     * Validates the recipient and selected assets before saving all handovers atomically.
+     */
     async assignAssets(req: Request, res: Response, next: NextFunction) {
         try {
             const input = batchAssignmentSchema.parse(req.body);
             const access = await requireAssetManagement(req);
             const employee = await itAssetService.getEmployeeScope(input.employee_id);
-            if (!canAccessRecord(access, { branchId: employee.branch_id }) ||
-                !canAccessEmployeeInOrg(access.orgScope, employee)) throw new ForbiddenError();
+            if (
+                !canAccessRecord(access, { branchId: employee.branch_id }) ||
+                !canAccessEmployeeInOrg(access.orgScope, employee)
+            )
+                throw new ForbiddenError();
             const branches = await getAuthorizedAssetBranches(access, input.assignments);
             const actor = req.user?.email || req.user!.id;
-            const data = await itAssetService.assignBatch(input.employee_id, input.assignments, actor, branches);
-            res.json({ success: true, data });
-        } catch (error) {
-            handleHandoverError(error, next);
-        }
-    }
-
-    async returnAssets(req: Request, res: Response, next: NextFunction, body: unknown = req.body) {
-        try {
-            const input = batchReturnSchema.parse(body);
-            const access = await requireAssetManagement(req);
-            const branches = await getAuthorizedAssetBranches(access, input.assets);
-            const actor = req.user?.email || req.user!.id;
-            const data = await itAssetService.returnBatch(
-                input.employee_id, input.assets,
-                { date: input.date, remark: input.remark, attachments: input.attachments }, actor, branches,
+            const data = await itAssetService.assignBatch(
+                input.employee_id,
+                input.assignments,
+                actor,
+                branches
             );
             res.json({ success: true, data });
         } catch (error) {
@@ -60,6 +68,31 @@ export class AssetHandoversController {
         }
     }
 
+    /**
+     * Validates return details and asset access before saving all returns atomically.
+     */
+    async returnAssets(req: Request, res: Response, next: NextFunction, body: unknown = req.body) {
+        try {
+            const input = batchReturnSchema.parse(body);
+            const access = await requireAssetManagement(req);
+            const branches = await getAuthorizedAssetBranches(access, input.assets);
+            const actor = req.user?.email || req.user!.id;
+            const data = await itAssetService.returnBatch(
+                input.employee_id,
+                input.assets,
+                { date: input.date, remark: input.remark, attachments: input.attachments },
+                actor,
+                branches
+            );
+            res.json({ success: true, data });
+        } catch (error) {
+            handleHandoverError(error, next);
+        }
+    }
+
+    /**
+     * Validates tag selection and recipient access before assigning matching inventory.
+     */
     async assignByTags(req: Request, res: Response, next: NextFunction) {
         try {
             const input = assignmentByTagsSchema.safeParse(req.body);
@@ -80,7 +113,7 @@ export class AssetHandoversController {
                     input.data.asset_tags,
                     req.user?.email || req.user!.id,
                     access.global,
-                    access.orgScope,
+                    access.orgScope
                 ),
             });
         } catch (error) {

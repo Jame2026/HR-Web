@@ -1,3 +1,4 @@
+import { getAuthorizedAssignments } from '../../modules/it-management/assets/services/asset-assignment-queries.js';
 import assert from 'node:assert/strict';
 import test, { type TestContext } from 'node:test';
 import type { Request, Response } from 'express';
@@ -6,7 +7,10 @@ import { changeAssetRecord } from '../../modules/it-management/assets/controller
 import { listAssetAssignments, returnAssetAssignment } from '../../modules/it-management/assets/controllers/asset-assignments.controller.js';
 import { assetHandoversController } from '../../modules/it-management/assets/controllers/asset-handovers.controller.js';
 import { assetTransfersController } from '../../modules/it-management/assets/controllers/asset-transfers.controller.js';
+import { assetTransferService } from '../../modules/it-management/assets/services/asset-transfer.service.js';
 import { itAssetService } from '../../modules/it-management/assets/services/it-asset.service.js';
+import { updateAssetRecord } from '../../modules/it-management/assets/services/asset-record-mutations.js';
+import { requireAssetManagement } from '../../modules/it-management/assets/services/it-asset-access.js';
 import { assignmentStore } from './support/asset-assignment-store.js';
 
 const cycleId = '10000000-0000-4000-8000-000000000001';
@@ -44,7 +48,7 @@ function fixture(t: TestContext) {
             { json: (value: any) => { result = value; } } as Response, value => { error = value; });
         return { error, result };
     };
-    return { changes, store, invoke };
+    return { changes, store, invoke, sources, tx };
 }
 
 test('PATCH uses cycle IDs, preserves omitted fields and changes a due date independently', async t => {
@@ -126,16 +130,16 @@ test('single return derives custody from the cycle and sends its identity to the
 
 test('transfer creation reads asset_id from the resource body', async t => {
     fixture(t);
-    const original = { scope: itAssetService.getScope, change: itAssetService.changeStatus };
-    t.after(() => { itAssetService.getScope = original.scope; itAssetService.changeStatus = original.change; });
+    const original = { scope: itAssetService.getScope, change: assetTransferService.create };
+    t.after(() => { itAssetService.getScope = original.scope; assetTransferService.create = original.change; });
     itAssetService.getScope = (async () => ({ branchId: cycleId })) as any;
     let saved: any;
-    itAssetService.changeStatus = (async (id, input) => { saved = { id, input }; return {}; }) as any;
+    assetTransferService.create = (async (id, input) => { saved = { id, input }; return {}; }) as any;
     let error: any;
     const req = { params: {}, body: { asset_id: cycleId, type_id: 'transfer', branch_id: returnId,
         site: 'New office', effective_date: '2026-12-10', expected_branch_id: cycleId },
         user: { id: 'user' } } as unknown as Request;
-    await assetTransfersController.create(req, { json: () => {} } as unknown as Response, value => { error = value; });
+    await assetTransfersController.createAssetTransfer(req, { json: () => {} } as unknown as Response, value => { error = value; });
     assert.equal(error, undefined);
     assert.equal(saved.id, cycleId);
     assert.equal(saved.input.branch_id, returnId);
@@ -190,4 +194,121 @@ test('return handler preserves cycle IDs, conditions and attachments in its batc
     assert.deepEqual(assets, body.assets);
     assert.deepEqual(details, { date: body.date, remark: body.remark, attachments: body.attachments });
     assert.equal(actor, 'user');
+});
+
+
+test('record schemas distinguish PATCH fields from ordinary and forced deletion', async t => {
+    const f = fixture(t);
+    assert.ok((await f.invoke({ expected_revision: assignId })).error);
+    assert.ok((await f.invoke({ expected_revision: assignId, force: true })).error);
+    assert.ok((await f.invoke({ expected_revision: returnId, remark: 'Not a delete field' }, 'return', cycleId, 'DELETE')).error);
+    assert.equal(f.changes.length, 0);
+    const deleted = await f.invoke({ expected_revision: returnId, force: false }, 'return', cycleId, 'DELETE');
+    assert.equal(deleted.error, undefined);
+    assert.equal(f.changes[0].action, 'Record Deleted');
+    assert.equal(f.changes[0].metadata.effective_date, undefined);
+});
+
+test('historical returns retain the audit assigned-date fallback', async t => {
+    const f = fixture(t);
+    // Legacy event reads may have no linked cycle summary; use the audit date.
+    f.store.findFirst = async () => null;
+    f.sources[1].metadata.assigned_at = '2026-12-01T00:00:00Z';
+    const response = await f.invoke({ expected_revision: returnId, date: '2026-11-30' }, 'return');
+    assert.match(response.error.message, /before the assignment date/);
+    assert.equal(f.changes.length, 0);
+});
+
+test('normal deletion cannot hide an active assignment', async t => {
+    const f = fixture(t);
+    f.store.rows[0].returned_at = null;
+    const response = await f.invoke({ expected_revision: assignId }, 'assignment', cycleId, 'DELETE');
+    assert.match(response.error.message, /Return the asset before deleting/);
+    assert.equal(f.changes.length, 0);
+});
+
+test('service merges updates without mutating caller input', async t => {
+    const f = fixture(t);
+    const access = await requireAssetManagement({ user: { id: 'user' } } as unknown as Request);
+    const input = Object.freeze({ expected_revision: assignId, to_date_never: true });
+    await updateAssetRecord({ assignmentId: cycleId, part: 'assignment', actor: 'user', access }, input);
+    assert.deepEqual(input, { expected_revision: assignId, to_date_never: true });
+    assert.equal(f.changes[0].metadata.to_date, null);
+    assert.equal(f.changes[0].metadata.remark, 'Original remark');
+});
+
+test('forced deletion still requires current asset access and delegates within the transaction', async t => {
+    const f = fixture(t);
+    const asset = { branch_id: 'branch', employees: null };
+    (f.tx as any).it_assets = { findFirst: async () => asset };
+    const forceDelete = t.mock.method(itAssetService, 'forceDeleteAssignmentInTransaction', async () => ({ deleted: true }) as any);
+    const response = await f.invoke({ expected_revision: assignId, force: true }, 'assignment', cycleId, 'DELETE');
+    assert.equal(response.error, undefined);
+    assert.deepEqual(response.result.data, { deleted: true });
+    assert.equal(forceDelete.mock.calls[0].arguments[0], f.tx);
+    assert.equal(forceDelete.mock.calls[0].arguments[1].id, assignId);
+    assert.equal(forceDelete.mock.calls[0].arguments[2], assignId);
+    assert.equal(f.changes.length, 0);
+});
+
+test('replacement retains unchanged handover fields and preserves explicit clears', async t => {
+    const f = fixture(t);
+    const access = await requireAssetManagement({ user: { id: 'user' } } as unknown as Request);
+    t.mock.method(itAssetService, 'getScope', async () => ({ branchId: 'branch' }) as any);
+    t.mock.method(itAssetService, 'getEmployeeScope', async () => ({ branch_id: 'branch' }) as any);
+    const replace = t.mock.method(itAssetService, 'reviseRecordInTransaction', async () => ({}) as any);
+    const employeeId = '10000000-0000-4000-8000-000000000010';
+    const result = await updateAssetRecord({ assignmentId: cycleId, part: 'assignment', actor: 'user', access }, {
+        expected_revision: assignId, employee_id: employeeId, assign_note: '', attachments: [],
+    });
+    assert.deepEqual(result, { replaced: true });
+    const values = replace.mock.calls[0].arguments[3];
+    assert.equal(values.employee_id, employeeId);
+    assert.equal(values.date, '2026-12-01');
+    assert.equal(values.remark, 'Original remark');
+    assert.equal(values.assign_note, '');
+    assert.deepEqual(values.attachments, []);
+    assert.equal(f.changes.length, 0);
+});
+
+/**
+ * Unauthorized readers must be rejected before malformed record IDs are parsed.
+ */
+test('management read permission checks precede assignment ID validation', async t => {
+    fixture(t);
+    prisma.user_role_assignments.findFirst = (async () => ({ app_roles: {
+        name: 'Employee', category: 'employee', branch_id: 'branch', is_admin: false, allowed_modules: ['it-management'],
+    } })) as any;
+    let error: any;
+    await listAssetAssignments({ params: { id: 'invalid' }, query: {}, user: { id: 'user' } } as unknown as Request,
+        {} as Response, value => { error = value; });
+    assert.equal(error?.statusCode, 403);
+});
+
+
+/**
+ * Management reads must not expose the other business unit's side of a handover.
+ */
+test('assignment queries preserve filters and independently hide inaccessible events', async t => {
+    const f = fixture(t);
+    const original = { list: prisma.it_asset_assignments.findMany, first: prisma.it_asset_assignments.findFirst,
+        changes: prisma.audit_logs.findMany };
+    t.after(() => { prisma.it_asset_assignments.findMany = original.list;
+        prisma.it_asset_assignments.findFirst = original.first; prisma.audit_logs.findMany = original.changes; });
+    const cycle = { ...f.store.rows[0], assignment_event: { ...f.sources[0], branch_id: 'other' },
+        return_event: f.sources[1], asset: { employee_id: null, employees: null } };
+    let where: any;
+    prisma.it_asset_assignments.findMany = (async (args: any) => { where = args.where; return [cycle]; }) as any;
+    prisma.it_asset_assignments.findFirst = f.store.findFirst as any;
+    prisma.audit_logs.findMany = (async () => []) as any;
+    const access = await requireAssetManagement({ user: { id: 'user' } } as unknown as Request);
+    const rows: any = await getAuthorizedAssignments({ ...access, global: false, branchId: 'branch' },
+        { status: 'returned', employee_id: 'employee' });
+    assert.equal(rows.length, 1);
+    assert.equal(rows[0].assignment, null);
+    assert.equal(rows[0].return.metadata.return_note, 'Received');
+    assert.equal(where.employee_id, 'employee');
+    assert.deepEqual(where.returned_at, { not: null });
+    assert.equal(where.return_deleted, false);
+    assert.deepEqual(where.OR, [{ assignment_event: { branch_id: 'branch' } }, { return_event: { branch_id: 'branch' } }]);
 });

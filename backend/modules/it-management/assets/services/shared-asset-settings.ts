@@ -13,10 +13,22 @@ export const SHARED_ASSET_SETTING_KEYS = {
     statusTypes: 'it_asset_status_types',
 } as const;
 
-/** Built-in Change Status Types until a business unit saves its own list. */
+/**
+ * Built-in Change Status Types until a business unit saves its own list.
+ */
 export const DEFAULT_ASSET_STATUS_TYPES = [
-    { id: 'transfer-bu', name: 'Transfer BU', remark: 'Asset moves to another business unit', status: 'Active' as const },
-    { id: 'relocate', name: 'Relocate', remark: 'Asset moves to another site in the same business unit', status: 'Active' as const },
+    {
+        id: 'transfer-bu',
+        name: 'Transfer BU',
+        remark: 'Asset moves to another business unit',
+        status: 'Active' as const,
+    },
+    {
+        id: 'relocate',
+        name: 'Relocate',
+        remark: 'Asset moves to another site in the same business unit',
+        status: 'Active' as const,
+    },
 ];
 
 export interface SharedSettingSnapshot<TItem extends { id?: unknown; name?: unknown }> {
@@ -26,6 +38,9 @@ export interface SharedSettingSnapshot<TItem extends { id?: unknown; name?: unkn
     globalRow: { key: string; value: string } | null;
 }
 
+/**
+ * Builds a stable version token from the legacy settings rows used to assemble a shared catalog.
+ */
 function legacyVersion(rows: Array<{ key: string; version: string | null }>) {
     if (rows.length === 1) return rows[0].version;
     return `legacy:${createHash('sha256')
@@ -34,6 +49,9 @@ function legacyVersion(rows: Array<{ key: string; version: string | null }>) {
         .slice(0, 24)}`;
 }
 
+/**
+ * Merges legacy catalog entries by stable identity while preserving configured values.
+ */
 function mergeItems<TItem extends { id?: unknown; name?: unknown }>(groups: TItem[][]): TItem[] {
     const seenIds = new Set<string>();
     const seenNames = new Set<string>();
@@ -51,12 +69,14 @@ function mergeItems<TItem extends { id?: unknown; name?: unknown }>(groups: TIte
     return merged;
 }
 
-/** Reads a globally shared IT asset setting, falling back to merged legacy branch-scoped entries before first save. */
+/**
+ * Reads a globally shared IT asset setting, falling back to merged legacy branch-scoped entries before first save.
+ */
 export async function readSharedAssetSetting<TItem extends { id?: unknown; name?: unknown }>(
     client: SettingClient,
     baseKey: string,
     listKey: string,
-    preferredBranchId?: string | null,
+    preferredBranchId?: string | null
 ): Promise<SharedSettingSnapshot<TItem>> {
     const globalRow = await client.system_settings.findUnique({ where: { key: baseKey } });
     if (globalRow?.value) {
@@ -107,7 +127,9 @@ export async function readSharedAssetSetting<TItem extends { id?: unknown; name?
     };
 }
 
-/** Saves a globally shared IT asset setting using optimistic version checks. */
+/**
+ * Saves a globally shared IT asset setting using optimistic version checks.
+ */
 export async function writeSharedAssetSetting<TItem extends { id?: unknown; name?: unknown }>(
     tx: Prisma.TransactionClient,
     options: {
@@ -117,7 +139,7 @@ export async function writeSharedAssetSetting<TItem extends { id?: unknown; name
         items: TItem[];
         conflictMessage: string;
         current: SharedSettingSnapshot<TItem>;
-    },
+    }
 ) {
     const { baseKey, listKey, expectedVersion, items, conflictMessage, current } = options;
     if (current.version !== expectedVersion) throw new ConflictError(conflictMessage);

@@ -5,12 +5,21 @@ import { validateBody } from '../../../../middleware/validation.middleware.js';
 import { itAssetController } from '../controllers/it-asset.controller.js';
 import { itAssetSchema } from '../../validators/it-asset.validator.js';
 import { assetTagging } from '../controllers/it-asset-tagging.controller.js';
-import { assetBrands, assetBranchModels, assetPurposes, assetStatusTypes } from '../controllers/it-asset-purposes.controller.js';
+import {
+    assetBrands,
+    assetBranchModels,
+    assetPurposes,
+    assetStatusTypes,
+} from '../controllers/it-asset-purposes.controller.js';
 
 import { assetCategories } from '../controllers/it-asset-categories.controller.js';
 import { assetConditions } from '../controllers/it-asset-conditions.controller.js';
 import { assetCategoryTypes } from '../controllers/it-asset-category-types.controller.js';
-import { assetRequestOptions, assetRequests, decideAssetRequest } from '../controllers/it-asset-requests.controller.js';
+import {
+    assetRequestOptions,
+    assetRequests,
+    decideAssetRequest,
+} from '../controllers/it-asset-requests.controller.js';
 import { assetApprovalSettings } from '../controllers/it-asset-approval-settings.controller.js';
 import { assetMovementPlan } from '../controllers/it-asset-movement.controller.js';
 import { assetStatuses } from '../controllers/it-asset-statuses.controller.js';
@@ -45,11 +54,11 @@ router.put('/status-types', assetStatusTypes);
 router.put('/conditions', assetConditions);
 router.get('/category-types', assetCategoryTypes);
 router.put('/category-types', assetCategoryTypes);
-router.post('/import', (req, res, next) => itAssetController.importAssets(req, res, next));
-router.post('/', validateBody(itAssetSchema), (req, res, next) => itAssetController.create(req, res, next));
+router.post('/import', itAssetController.importAssetInventory);
+router.post('/', validateBody(itAssetSchema), itAssetController.createAssetInventory);
 router.put('/:id/movement-plan', assetMovementPlan);
 router.delete('/:id/movement-plan', assetMovementPlan);
-router.get('/:id', (req, res, next) => itAssetController.details(req, res, next));
-router.patch('/:id', validateBody(itAssetSchema.partial()), (req, res, next) => itAssetController.update(req, res, next));
-router.delete('/:id', (req, res, next) => itAssetController.remove(req, res, next));
+router.get('/:id', itAssetController.getAssetDetails);
+router.patch('/:id', validateBody(itAssetSchema.partial()), itAssetController.updateAssetInventory);
+router.delete('/:id', itAssetController.deleteAssetInventory);
 export const itAssetRoutes = router;
