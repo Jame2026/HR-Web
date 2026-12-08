@@ -70,7 +70,6 @@ function CheckInTabContent({ d }: { d: CheckInDataReturn }) {
         records={d.records}
         totalHours={d.totalHours}
         totalHoursFormatted={d.totalHoursFormatted}
-        scheduleSettings={d.scheduleSettings}
       />
     </div>
   );

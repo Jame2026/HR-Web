@@ -1,5 +1,4 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
-import type { WorkScheduleSettings } from "@/lib/workSchedule";
 import { AttendanceRecordRow } from "../attendance/AttendanceRecordRow";
 
 interface AttendanceRecord {
@@ -20,15 +19,13 @@ interface AttendanceHistoryCardProps {
   records: AttendanceRecord[];
   totalHours: number;
   totalHoursFormatted?: string;
-  scheduleSettings: WorkScheduleSettings;
-  getStatusColor?: (status: string) => string;
 }
 
 export function AttendanceHistoryCard({
   records,
   totalHours,
   totalHoursFormatted,
-}: AttendanceHistoryCardProps) {
+}: Readonly<AttendanceHistoryCardProps>) {
   const $ui = useAppUiText();
   const displayTotal = totalHoursFormatted || `${totalHours.toFixed(1)}h`;
 

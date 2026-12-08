@@ -18,14 +18,16 @@ export function WorkingOutsideFilterBar({
 
   return (
     <FilterToolbar
-      className="rounded-xl border border-border bg-white p-3 shadow-2xs"
+      // Search is desktop-only for this feature; on phones the toolbar would be
+      // a bordered box containing nothing, since Export is also hidden there.
+      className="hidden rounded-xl border border-border bg-white p-3 shadow-2xs sm:block"
       searchValue={search}
       onSearchChange={onSearchChange}
       searchPlaceholder={tx('Search...')}
       searchAriaLabel={tx('Search working outside records')}
       actions={
-        // Export is a secondary action: the dock and search stay on phones, the
-        // spreadsheet download is desktop-only.
+        // Export is a secondary action: the whole toolbar is desktop-only, and
+        // this button is inside it.
         <div className="hidden sm:block">
           <Button
             type="button"

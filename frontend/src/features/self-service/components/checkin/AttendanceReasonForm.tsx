@@ -1,4 +1,4 @@
-import { useId, useState, type FormEvent } from "react";
+import { useId, useState, type SubmitEvent } from "react";
 import { useUiText } from "@/hooks/useUiText";
 import { Button } from "@/shared/components/ui/button";
 import type { AttendanceReasonAction } from "../../attendanceReason";
@@ -10,13 +10,13 @@ interface Props {
   onCancel: () => void;
 }
 
-export function AttendanceReasonForm({ action, processing, onSubmit, onCancel }: Props) {
+export function AttendanceReasonForm({ action, processing, onSubmit, onCancel }: Readonly<Props>) {
   const tx = useUiText();
   const inputId = useId();
   const [reason, setReason] = useState("");
   const [error, setError] = useState(false);
   const isCheckIn = action === "late-in";
-  const submit = (event: FormEvent<HTMLFormElement>) => {
+  const submit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!reason.trim()) { setError(true); return; }
     void onSubmit(reason.trim());
@@ -29,7 +29,6 @@ export function AttendanceReasonForm({ action, processing, onSubmit, onCancel }:
       </label>
       <textarea
         id={inputId}
-        autoFocus
         required
         rows={3}
         maxLength={1000}

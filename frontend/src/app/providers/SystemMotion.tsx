@@ -17,8 +17,6 @@ export function SystemMotion() {
     };
     const enter = (element: HTMLElement, order: number) => {
       if (element.dataset.motion === 'none' || element.closest('[data-motion="none"]')) return;
-      // Legacy feature modals use full-screen wrappers instead of a shared dialog.
-      // Do not also animate their nested backdrop layers.
       if (!element.dataset.motion && element.matches(legacyOverlay) && element.parentElement?.closest(legacyOverlay)) return;
       const closed = element.hidden || ['closed', 'inactive'].includes(element.dataset.state ?? '');
       if (closed) {

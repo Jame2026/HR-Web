@@ -1,6 +1,5 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
-import { Link } from "react-router-dom";
 import type { AttendanceRecord, BranchGeofence, OutsideWorkTask, CheckInStep } from "../../types";
 import { fmtHM, fmtRecordHours } from "../../selfServiceUtils";
 import { ClockGeofenceBanner } from "./ClockGeofenceBanner";
@@ -41,13 +40,6 @@ export const LiveClockActions = memo(function LiveClockActions(props: Props) {
             </p>
           </div>
           <p className="text-[11.5px] text-amber-900/80 dark:text-slate-300 leading-snug line-clamp-2">{currentOutsideTask.title}</p>
-          <Link
-            to="/working-outside"
-            className="w-full flex items-center justify-center gap-1.5 bg-amber-500 hover:bg-amber-600 text-white font-bold py-2 px-3 rounded-lg text-xs transition-colors cursor-pointer shadow-xs"
-          >
-            <i className="ri-task-line text-xs" />
-            <span>{$ui("Go to Tasks")}</span>
-          </Link>
         </div>
       )}
 

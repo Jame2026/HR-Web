@@ -44,7 +44,7 @@ export function OutsideWorkTableView({
   // ~950px wide, so a cell centered on it lands far outside a 390px viewport.
   if (records.length === 0) {
     return (
-      <div className="bg-white border border-border rounded-2xl shadow-xs overflow-hidden">
+      <div className="hidden bg-white border border-border rounded-2xl shadow-xs overflow-hidden sm:block">
         <div className="flex min-h-[240px] flex-col items-center justify-center px-5 py-12 text-center text-muted-foreground">
           <i className={`${scopedOutCount > 0 || branchScoped ? "ri-filter-3-line" : "ri-map-pin-user-line"} mb-2 text-3xl text-slate-300 dark:text-foreground`} />
           {scopedOutCount > 0 ? (
