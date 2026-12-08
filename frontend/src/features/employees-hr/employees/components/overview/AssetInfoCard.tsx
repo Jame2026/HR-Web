@@ -46,7 +46,7 @@ export const AssetInfoCard: React.FC<AssetInfoCardProps> = ({ employee, onCountL
     const fetchAssets = async () => {
       setLoading(true);
       try {
-        const data = await api.get<EmployeeAssetRecord[]>(`/employees/${encodeURIComponent(employee.id)}/assets`);
+        const data = await api.get<EmployeeAssetRecord[]>(`/it/assets/employees/${encodeURIComponent(employee.id)}`);
 
         if (isCancelled) return;
         setDbAssets(data);
@@ -70,7 +70,7 @@ export const AssetInfoCard: React.FC<AssetInfoCardProps> = ({ employee, onCountL
   // Reload without clearing the list, so an open detail page stays open.
   const refreshAssets = useCallback(async () => {
     try {
-      setDbAssets(await api.get<EmployeeAssetRecord[]>(`/employees/${encodeURIComponent(employee.id)}/assets`));
+      setDbAssets(await api.get<EmployeeAssetRecord[]>(`/it/assets/employees/${encodeURIComponent(employee.id)}`));
     } catch (err) {
       console.warn("Could not refresh employee assets:", err);
     }

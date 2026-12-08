@@ -575,7 +575,7 @@ export async function assetRequests(req: Request, res: Response, next: NextFunct
 
 export async function decideAssetRequest(req: Request, res: Response, next: NextFunction) {
     try {
-        const id = z.uuid().parse(req.params.requestId),
+        const id = z.uuid().parse(req.params.id),
             input = decisionSchema.parse(req.body);
         const access = await getAssetAccess(req);
         if (access.employeeOnly) throw new ForbiddenError('Employees have view-only asset access');

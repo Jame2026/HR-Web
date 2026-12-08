@@ -121,7 +121,7 @@ export function AssetWorkflowForm({
                 approval_mode?: 'AND' | 'OR';
                 business_unit?: string;
                 requester?: string;
-            }>(`/it/assets/request-options?branchId=${encodeURIComponent(selectedBranchId)}`),
+            }>(`/it/assets/requests/options?branchId=${encodeURIComponent(selectedBranchId)}`),
             kind === 'purchase' && !isScoped
                 ? api.get<Array<{ id: string; name: string; status: string }>>('/reference/departments')
                 : Promise.resolve([]),

@@ -194,7 +194,7 @@ export class ItAssetController {
     }
     async editStatusChange(req: Request, res: Response, next: NextFunction) {
         try {
-            const eventId = z.uuid().parse(req.params.eventId);
+            const eventId = z.uuid().parse(req.params.id);
             const patch = assetTransferEditSchema.partial().required({ expected_revision: true }).parse(req.body);
             const access = await requireAssetManagement(req);
             const result = await prisma.$transaction(async tx => {
@@ -223,7 +223,7 @@ export class ItAssetController {
     }
     async deleteStatusChange(req: Request, res: Response, next: NextFunction) {
         try {
-            const eventId = z.uuid().parse(req.params.eventId);
+            const eventId = z.uuid().parse(req.params.id);
             const access = await requireAssetManagement(req);
             const event = await prisma.audit_logs.findFirst({
                 where: { id: eventId, module: 'it', entity_type: 'it_asset', action: 'Status Change' },

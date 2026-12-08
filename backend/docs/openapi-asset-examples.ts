@@ -29,7 +29,7 @@ export const assetRequestExamples = {
       category_id: 'laptop_bundle', asset_name: 'Dell Latitude 5440', specifications: '16GB RAM, 512GB SSD', quantity: 1,
       reason: 'New employee equipment', estimated_cost: 450, currency: 'USD', required_date: '2026-12-10', attachments: [] } },
   },
-  'post /it/assets/requests/{requestId}/decision': {
+  'post /it/assets/requests/{id}/decisions': {
     approve: { summary: 'Approve at the current permitted stage', value: { expected_revision: revision, action: 'approve', remark: 'Budget approved' } },
     startRepair: { summary: 'Start an approved repair after returning the asset', value: { expected_revision: revision, action: 'start_repair', remark: 'Sent to vendor' } },
     completeRepair: { summary: 'Complete repair within the approved budget', value: { expected_revision: revision, action: 'complete_repair', remark: 'Tested and working', actual_cost: 75, condition: 'Good' } },

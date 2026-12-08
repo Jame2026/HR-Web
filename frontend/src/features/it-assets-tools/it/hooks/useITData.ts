@@ -72,7 +72,7 @@ export function useITData() {
     const loadAll = useCallback(async () => {
         const request = ++allRequest.current;
         try {
-            const data = await api.get<ITManagementDataResponse>("/it/management-data?all=true");
+            const data = await api.get<ITManagementDataResponse>("/it/assets/overview?all=true");
             if (request !== allRequest.current || !allBranchesRef.current) return;
             setAllData({ assetStatuses: data.assetStatuses ?? [], assets: data.assets ?? [], history: data.history ?? [], employees: data.employees ?? [] });
             setAllLoadError('');
@@ -101,7 +101,7 @@ export function useITData() {
             const params = new URLSearchParams();
             if (targetBranch && !isPartnerBranchBlocked) params.set("branchId", targetBranch);
             const data = await api.get<ITManagementDataResponse>(
-                `/it/management-data${params.size ? `?${params}` : ""}`,
+                `/it/assets/overview${params.size ? `?${params}` : ""}`,
             );
             if (scope.current !== targetBranch || request !== requestNumber.current) return;
             setLoadError("");

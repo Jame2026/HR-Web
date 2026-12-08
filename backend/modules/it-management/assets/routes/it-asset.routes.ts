@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { employeeController } from '../../../employees/controllers/employee.controller.js';
 import { authenticate } from '../../../../shared/middleware/auth.middleware.js';
 import { validateBody } from '../../../../middleware/validation.middleware.js';
 import { itAssetController } from '../controllers/it-asset.controller.js';
@@ -16,16 +17,18 @@ import { assetStatuses } from '../controllers/it-asset-statuses.controller.js';
 
 const router = Router();
 router.use(authenticate);
+router.get('/catalog', employeeController.assetCatalog);
+router.get('/employees/:id', employeeController.assets);
 router.get('/statuses', assetStatuses);
 router.post('/statuses', assetStatuses);
-router.put('/statuses/:statusId', assetStatuses);
-router.delete('/statuses/:statusId', assetStatuses);
+router.put('/statuses/:id', assetStatuses);
+router.delete('/statuses/:id', assetStatuses);
 router.get('/approval-settings', assetApprovalSettings);
 router.put('/approval-settings', assetApprovalSettings);
-router.get('/request-options', assetRequestOptions);
+router.get('/requests/options', assetRequestOptions);
 router.get('/requests', assetRequests);
 router.post('/requests', assetRequests);
-router.post('/requests/:requestId/decision', decideAssetRequest);
+router.post('/requests/:id/decisions', decideAssetRequest);
 router.get('/categories', assetCategories);
 router.get('/tagging', assetTagging);
 router.put('/tagging', assetTagging);

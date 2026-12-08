@@ -25,7 +25,7 @@ test('all registered asset routes have authenticated documentation and concrete 
         }
       }
     }
-    assert.equal(count, 43);
+    assert.equal(count, 45);
 });
 test('batch examples validate against the API and include conditions and files', () => {
     batchAssignmentSchema.parse(assetRequestExamples['post /it/assets/assignments'].assign.value);
@@ -38,29 +38,29 @@ test('batch examples validate against the API and include conditions and files',
 test('query requirements and revision handling match current settings and workflow routes', () => {
     assert.equal(paths['/it/assets/categories'].get.parameters.find((p: any) => p.name === 'branchId').required, false);
     assert.equal(paths['/it/assets/approval-settings'].get.parameters.find((p: any) => p.name === 'branchId').required, true);
-    assert.equal(paths['/it/assets/statuses/{statusId}'].delete.parameters.find((p: any) => p.name === 'version').required, true);
-    const decision = paths['/it/assets/requests/{requestId}/decision'].post.requestBody.content['application/json'];
+    assert.equal(paths['/it/assets/statuses/{id}'].delete.parameters.find((p: any) => p.name === 'version').required, true);
+    const decision = paths['/it/assets/requests/{id}/decisions'].post.requestBody.content['application/json'];
     assert.ok(decision.schema.required.includes('expected_revision'));
     assert.ok(decision.schema.properties.action.enum.includes('complete_repair'));
     assert.ok(decision.examples.completeRepair);
-    assert.ok(paths['/it/management-data'].get.parameters.find((p: any) => p.name === 'all'));
+    assert.ok(paths['/it/assets/overview'].get.parameters.find((p: any) => p.name === 'all'));
 });
 
 
 test('management data and employee asset endpoints complete the documented asset surface', () => {
-    for (const path of ['/it/management-data', '/employees/assets/catalog', '/employees/{id}/assets']) {
+    for (const path of ['/it/assets/overview', '/it/assets/catalog', '/it/assets/employees/{id}']) {
         assert.ok(paths[path]?.get, path);
         assert.deepEqual(paths[path].get.security, [{ bearerAuth: [] }]);
     }
     const count = Object.entries(paths).filter(([path]) => path.startsWith('/it/assets'))
         .reduce((total, [, item]) => total + ['get', 'post', 'put', 'patch', 'delete'].filter(method => item[method]).length, 0);
-    assert.equal(count, 43);
+    assert.equal(count, 46);
 });
 
 
 test('partial edits and handover parts are documented and old paths are removed', () => {
     for (const path of ['/it/assets/assign', '/it/assets/assign-batch', '/it/assets/return-batch', '/it/assets/mine', '/it/assets/{id}/details', '/it/assets/records/{recordId}']) assert.equal(paths[path], undefined);
-    for (const path of ['/it/assets/assignments/{id}', '/it/assets/transfers/{eventId}']) {
+    for (const path of ['/it/assets/assignments/{id}', '/it/assets/transfers/{id}']) {
         const schema = paths[path].patch.requestBody.content['application/json'].schema;
         assert.deepEqual(schema.required, ['expected_revision']);
     }
@@ -74,9 +74,23 @@ test('nested resources are mounted before the generic asset ID route', () => {
     const source = readFileSync(new URL('../../routes/index.ts', import.meta.url), 'utf8');
     const assets = source.indexOf("apiRouter.use('/it/assets', itAssetRoutes)");
     assert.ok(assets >= 0);
-    for (const resource of ['assignments', 'returns', 'transfers']) {
+    for (const resource of ['assignments', 'returns', 'transfers', 'overview']) {
         const position = source.indexOf(`apiRouter.use('/it/assets/${resource}',`);
         assert.ok(position >= 0 && position < assets, `${resource} must resolve before /it/assets/:id`);
         assert.equal(paths[`/it/asset-${resource}`], undefined);
     }
+});
+
+
+test('asset read routes and request subresources use the shared prefix', () => {
+    for (const path of ['/it/management-data', '/employees/assets/catalog', '/employees/{id}/assets', '/it/assets/request-options', '/it/assets/requests/{requestId}/decision', '/it/assets/transfers/{eventId}', '/it/assets/statuses/{statusId}']) {
+        assert.equal(paths[path], undefined, path);
+    }
+    const routes = readFileSync(new URL('../../modules/it-management/assets/routes/it-asset.routes.ts', import.meta.url), 'utf8');
+    assert.ok(routes.includes("router.get('/catalog', employeeController.assetCatalog)"));
+    assert.ok(routes.includes("router.get('/employees/:id', employeeController.assets)"));
+    const employees = readFileSync(new URL('../../modules/employees/routes/employee.routes.ts', import.meta.url), 'utf8');
+    assert.equal(employees.includes("router.get('/assets/catalog'"), false);
+    assert.equal(employees.includes("router.get('/:id/assets'"), false);
+    assert.ok(paths['/it/assets/catalog'].get.parameters.find((p: any) => p.name === 'branchId'));
 });

@@ -4,6 +4,6 @@ import { itAssetController } from '../controllers/it-asset.controller.js';
 const router = Router();
 router.use(authenticate);
 router.post('/', (req, res, next) => itAssetController.changeStatus(req, res, next));
-router.patch('/:eventId', (req, res, next) => itAssetController.editStatusChange(req, res, next));
-router.delete('/:eventId', (req, res, next) => itAssetController.deleteStatusChange(req, res, next));
+router.patch('/:id', (req, res, next) => itAssetController.editStatusChange(req, res, next));
+router.delete('/:id', (req, res, next) => itAssetController.deleteStatusChange(req, res, next));
 export const assetTransferRoutes = router;

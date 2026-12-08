@@ -92,7 +92,7 @@ export function AssetRequestDecision({
         setSaving(true);
         setError('');
         try {
-            await api.post(`/it/assets/requests/${encodeURIComponent(row.id)}/decision`, {
+            await api.post(`/it/assets/requests/${encodeURIComponent(row.id)}/decisions`, {
                 expected_revision: row.revision,
                 action,
                 remark: remark.trim(),

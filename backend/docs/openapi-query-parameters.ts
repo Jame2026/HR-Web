@@ -132,7 +132,7 @@ export const queryParameters: Record<string, Array<Record<string, unknown>>> = {
     { name: 'employeeCode', in: 'query', schema: string },
     { name: 'includeDeleted', in: 'query', schema: { type: 'boolean', default: false } },
   ],
-  'get /employees/assets/catalog': [
+  'get /it/assets/catalog': [
     { name: 'branchId', in: 'query', description: 'Optional branch UUID; caller employee-management scope is enforced.', schema: uuid },
   ],
   'get /recruitment/candidates/search': [

@@ -24,7 +24,7 @@ export async function assetStatuses(req: Request, res: Response, next: NextFunct
         await requireAssetSettingsWrite(req);
         const deleting = req.method === 'DELETE';
         const creating = req.method === 'POST';
-        const id = creating ? null : z.uuid().parse(req.params.statusId);
+        const id = creating ? null : z.uuid().parse(req.params.id);
         const input = creating ? assetStatusInput.parse(req.body) : deleting ? deleteInput.parse(req.query) : updateInput.parse(req.body);
         const result = await prisma.$transaction(async tx => {
             if (id) await tx.$queryRaw`SELECT id FROM public.it_asset_statuses WHERE id = ${id}::uuid FOR UPDATE`;
