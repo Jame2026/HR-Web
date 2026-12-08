@@ -7,8 +7,8 @@ import { getAssetAccess, requireAssetManagement } from '../services/it-asset-acc
 import { canAccessAssetInOrg } from '../services/asset-org-scope.js';
 import { resolveAssetRecord } from '../services/asset-record-state.js';
 import { itAssetService } from '../services/it-asset.service.js';
-import { itAssetController } from './it-asset.controller.js';
-import { assetAttachmentsSchema } from '../../validators/it-asset.validator.js';
+import { assetHandoversController } from './asset-handovers.controller.js';
+import { returnAssignmentSchema } from '../../validators/asset-assignment.validator.js';
 
 const querySchema = z.object({
     scope: z.enum(['management', 'mine']).default('management'),
@@ -77,16 +77,14 @@ export async function listAssetAssignments(req: Request, res: Response, next: Ne
 
 export async function createAssetAssignments(req: Request, res: Response, next: NextFunction) {
     // The two accepted selectors are mutually exclusive; their handlers validate strict schemas.
-    if (req.body && Object.hasOwn(req.body, 'asset_tags')) return itAssetController.assignByTags(req, res, next);
-    return itAssetController.batch(req, res, next);
+    if (req.body && Object.hasOwn(req.body, 'asset_tags')) return assetHandoversController.assignByTags(req, res, next);
+    return assetHandoversController.assignAssets(req, res, next);
 }
 
 export async function returnAssetAssignment(req: Request, res: Response, next: NextFunction) {
     try {
         const id = z.uuid().parse(req.params.id);
-        const body = z.object({ date: z.iso.date(), remark: z.string().trim().min(1).max(2000),
-            return_note: z.string().trim().max(2000).optional(), attachments: assetAttachmentsSchema.optional(),
-        }).strict().parse(req.body);
+        const body = returnAssignmentSchema.parse(req.body);
         const access = await requireAssetManagement(req);
         const cycle = await prisma.it_asset_assignments.findUnique({ where: { id } });
         if (!cycle) throw new NotFoundError('Assignment not found');
@@ -94,7 +92,7 @@ export async function returnAssetAssignment(req: Request, res: Response, next: N
         if (!canAccessRecord(access, { branchId: scope.branchId }) || !canAccessAssetInOrg(access.orgScope, scope))
             throw new ForbiddenError();
         if (cycle.returned_at || cycle.assignment_deleted) throw new ConflictError('Assignment is already closed');
-        return itAssetController.batch(req, res, next, true, {
+        return assetHandoversController.returnAssets(req, res, next, {
             employee_id: cycle.employee_id, date: body.date, remark: body.remark, attachments: body.attachments,
             assets: [{ asset_id: cycle.asset_id, expected_assignment_id: cycle.id, return_note: body.return_note }],
         });

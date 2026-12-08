@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import type { Route } from './openapi-route-types.js';
-import { itAssetSchema, assetImportSchema, assetChangeStatusSchema, assetTransferEditSchema, assetAttachmentsSchema } from '../modules/it-management/validators/it-asset.validator.js';
-import { batchAssignmentSchema, batchReturnSchema, assignmentFields } from '../modules/it-management/validators/asset-assignment.validator.js';
+import { itAssetSchema, assetImportSchema, createAssetTransferSchema, patchAssetTransferSchema, assetAttachmentsSchema } from '../modules/it-management/validators/it-asset.validator.js';
+import { batchAssignmentSchema, batchReturnSchema, assignmentFields, assignmentByTagsSchema, returnAssignmentSchema } from '../modules/it-management/validators/asset-assignment.validator.js';
 import { taggingSettingsSchema } from '../modules/it-management/assets/services/asset-tagging.js';
 import { AssetRequestAction } from '../modules/it-management/assets/constants/asset-request.enums.js';
 
@@ -76,13 +76,13 @@ const schemas: Record<string, z.ZodType> = {
   'post /it/assets': itAssetSchema,
   'patch /it/assets/{id}': itAssetSchema.partial(),
   'post /it/assets/import': assetImportSchema,
-  'post /it/assets/assignments': z.union([batchAssignmentSchema, z.object({ employee_id: uuid, asset_tags: z.array(z.string().trim().min(1).max(100)).min(1).max(100) }).strict()]),
+  'post /it/assets/assignments': z.union([batchAssignmentSchema, assignmentByTagsSchema]),
   'post /it/assets/returns': batchReturnSchema,
-  'post /it/assets/assignments/{id}/return': z.object({ date, remark: note.min(1), return_note: note.optional(), attachments: attachments.optional() }).strict(),
+  'post /it/assets/assignments/{id}/return': returnAssignmentSchema,
   'patch /it/assets/assignments/{id}': z.object({ expected_revision: uuid, date: date.optional(), remark: note.optional(), assign_note: note.optional(), return_note: note.optional(), attachments: attachments.optional(), employee_id: uuid.optional(), asset_id: uuid.optional(), assign_for: assignmentFields.assign_for.optional(), to_date_never: z.boolean().optional(), to_date: date.nullable().optional() }).strict(),
   'delete /it/assets/assignments/{id}': z.object({ expected_revision: uuid, force: z.boolean().optional() }).strict(),
-  'post /it/assets/transfers': assetChangeStatusSchema.extend({ asset_id: uuid }),
-  'patch /it/assets/transfers/{id}': assetTransferEditSchema.partial().required({ expected_revision: true }),
+  'post /it/assets/transfers': createAssetTransferSchema,
+  'patch /it/assets/transfers/{id}': patchAssetTransferSchema,
   'put /it/assets/{id}/movement-plan': z.object({ expected_revision: uuid.nullable(), employee_id: uuid, date, remark: note }).strict(),
   'delete /it/assets/{id}/movement-plan': z.object({ expected_revision: uuid.nullable() }).strict(),
   'post /it/assets/requests': z.object({ kind: z.enum(['purchase', 'repair']), branch_id: uuid, category_id: z.string().min(1).max(100).optional(), asset_id: uuid.optional(), quantity: z.number().int().min(1).max(100), reason: note.min(1), estimated_cost: z.number().min(0).max(9999999999.99).multipleOf(0.01), currency: z.string().regex(/^[A-Z]{3}$/), required_date: date.nullable(), attachments: attachments.default([]), asset_name: z.string().min(1).max(255).optional(), specifications: note.min(1).optional(), requested_for: z.string().max(255).nullable().optional(), vendor_supplier: z.string().max(255).nullable().optional(), repair_work: note.nullable().optional().describe('Legacy API field; no longer shown on the repair form'), repair_accessories: z.string().max(1000).nullable().optional(), asset_details: purchaseDetails.optional().describe('Purchase inventory preview; model, description, vendor, currency and unit price must match the request') }).strict(),

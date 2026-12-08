@@ -4,7 +4,8 @@ import type { Request, Response } from 'express';
 import { prisma } from '../../config/database.js';
 import { changeAssetRecord } from '../../modules/it-management/assets/controllers/it-asset-record.controller.js';
 import { listAssetAssignments, returnAssetAssignment } from '../../modules/it-management/assets/controllers/asset-assignments.controller.js';
-import { itAssetController } from '../../modules/it-management/assets/controllers/it-asset.controller.js';
+import { assetHandoversController } from '../../modules/it-management/assets/controllers/asset-handovers.controller.js';
+import { assetTransfersController } from '../../modules/it-management/assets/controllers/asset-transfers.controller.js';
 import { itAssetService } from '../../modules/it-management/assets/services/it-asset.service.js';
 import { assignmentStore } from './support/asset-assignment-store.js';
 
@@ -99,21 +100,20 @@ test('employee roles cannot read management assignments or mutate handovers', as
 
 test('single return derives custody from the cycle and sends its identity to the atomic batch', async t => {
     fixture(t);
-    const original = { cycle: prisma.it_asset_assignments.findUnique, scope: itAssetService.getScope, batch: itAssetController.batch };
-    t.after(() => { prisma.it_asset_assignments.findUnique = original.cycle; itAssetService.getScope = original.scope; itAssetController.batch = original.batch; });
+    const original = { cycle: prisma.it_asset_assignments.findUnique, scope: itAssetService.getScope, batch: assetHandoversController.returnAssets };
+    t.after(() => { prisma.it_asset_assignments.findUnique = original.cycle; itAssetService.getScope = original.scope; assetHandoversController.returnAssets = original.batch; });
     let closed = false;
     prisma.it_asset_assignments.findUnique = (async () => ({ id: cycleId, asset_id: 'asset', employee_id: 'employee',
         assignment_deleted: false, returned_at: closed ? new Date() : null })) as any;
     itAssetService.getScope = (async () => ({ branchId: 'branch' })) as any;
     let saved: any;
-    itAssetController.batch = (async (_req, _res, _next, returning, body) => { saved = { returning, body }; }) as any;
+    assetHandoversController.returnAssets = (async (_req, _res, _next, body) => { saved = { body }; }) as any;
     const req = { params: { id: cycleId }, user: { id: 'user' }, body: {
         date: '2026-12-10', remark: 'Received', return_note: 'Working', attachments: [],
     } } as unknown as Request;
     let error: any;
     await returnAssetAssignment(req, {} as Response, value => { error = value; });
     assert.equal(error, undefined);
-    assert.equal(saved.returning, true);
     assert.equal(saved.body.employee_id, 'employee');
     assert.deepEqual(saved.body.assets, [{ asset_id: 'asset', expected_assignment_id: cycleId, return_note: 'Working' }]);
     saved = null;
@@ -135,9 +135,59 @@ test('transfer creation reads asset_id from the resource body', async t => {
     const req = { params: {}, body: { asset_id: cycleId, type_id: 'transfer', branch_id: returnId,
         site: 'New office', effective_date: '2026-12-10', expected_branch_id: cycleId },
         user: { id: 'user' } } as unknown as Request;
-    await itAssetController.changeStatus(req, { json: () => {} } as unknown as Response, value => { error = value; });
+    await assetTransfersController.create(req, { json: () => {} } as unknown as Response, value => { error = value; });
     assert.equal(error, undefined);
     assert.equal(saved.id, cycleId);
     assert.equal(saved.input.branch_id, returnId);
     assert.equal(saved.input.asset_id, undefined);
+});
+
+test('assignment handler checks the recipient and every asset before saving a batch', async t => {
+    fixture(t);
+    let saves = 0;
+    let blockedAsset = true;
+    t.mock.method(itAssetService, 'getEmployeeScope', async () => ({ branch_id: cycleId }) as any);
+    t.mock.method(itAssetService, 'getScope', async (id: string) => {
+        if (blockedAsset && id === returnId) throw new Error('Asset unavailable');
+        return { branchId: cycleId } as any;
+    });
+    const save = t.mock.method(itAssetService, 'assignBatch', async () => { saves++; return []; });
+    const assignments = [assignId, returnId].map(asset_id => ({ asset_id, date: '2026-12-01',
+        remark: 'Issued', assign_note: 'Charger checked', assign_for: 'Full Day', to_date_never: true, to_date: null,
+        attachments: [{ name: 'handover.pdf', url: 'https://example.com/handover.pdf' }],
+    }));
+    const req = { body: { employee_id: cycleId, assignments }, user: { id: 'user', email: 'manager@example.com' } } as unknown as Request;
+    let error: any;
+    await assetHandoversController.assignAssets(req, { json: () => {} } as unknown as Response, value => { error = value; });
+    assert.match(error.message, /unavailable/);
+    assert.equal(saves, 0);
+    blockedAsset = false;
+    error = undefined;
+    await assetHandoversController.assignAssets(req, { json: () => {} } as unknown as Response, value => { error = value; });
+    assert.equal(error, undefined);
+    assert.equal(saves, 1);
+    const [employeeId, saved, actor, branches] = save.mock.calls[0].arguments as any[];
+    assert.equal(employeeId, cycleId);
+    assert.deepEqual(saved, assignments);
+    assert.equal(actor, 'manager@example.com');
+    assert.deepEqual([...branches], [[assignId, cycleId], [returnId, cycleId]]);
+});
+
+test('return handler preserves cycle IDs, conditions and attachments in its batch call', async t => {
+    fixture(t);
+    t.mock.method(itAssetService, 'getScope', async () => ({ branchId: cycleId }) as any);
+    const save = t.mock.method(itAssetService, 'returnBatch', async () => []);
+    const body = { employee_id: cycleId, date: '2026-12-10', remark: 'Received',
+        attachments: [{ name: 'return.pdf', url: 'https://example.com/return.pdf' }],
+        assets: [{ asset_id: assignId, expected_assignment_id: returnId, return_note: '' }],
+    };
+    let error: any;
+    await assetHandoversController.returnAssets({ body, user: { id: 'user' } } as unknown as Request,
+        { json: () => {} } as unknown as Response, value => { error = value; });
+    assert.equal(error, undefined);
+    const [employeeId, assets, details, actor] = save.mock.calls[0].arguments as any[];
+    assert.equal(employeeId, cycleId);
+    assert.deepEqual(assets, body.assets);
+    assert.deepEqual(details, { date: body.date, remark: body.remark, attachments: body.attachments });
+    assert.equal(actor, 'user');
 });

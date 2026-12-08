@@ -1,9 +1,9 @@
 import { Router } from 'express';
 import { authenticate } from '../../../../shared/middleware/auth.middleware.js';
-import { itAssetController } from '../controllers/it-asset.controller.js';
+import { assetTransfersController } from '../controllers/asset-transfers.controller.js';
 const router = Router();
 router.use(authenticate);
-router.post('/', (req, res, next) => itAssetController.changeStatus(req, res, next));
-router.patch('/:id', (req, res, next) => itAssetController.editStatusChange(req, res, next));
-router.delete('/:id', (req, res, next) => itAssetController.deleteStatusChange(req, res, next));
+router.post('/', (req, res, next) => assetTransfersController.create(req, res, next));
+router.patch('/:id', (req, res, next) => assetTransfersController.update(req, res, next));
+router.delete('/:id', (req, res, next) => assetTransfersController.remove(req, res, next));
 export const assetTransferRoutes = router;

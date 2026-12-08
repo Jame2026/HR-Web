@@ -81,3 +81,7 @@ export const assetChangeStatusSchema = z.object({
 export const assetTransferEditSchema = assetChangeStatusSchema.omit({ expected_branch_id: true }).extend({
     expected_revision: z.uuid(),
 }).strict();
+
+
+export const createAssetTransferSchema = assetChangeStatusSchema.extend({ asset_id: z.uuid() });
+export const patchAssetTransferSchema = assetTransferEditSchema.partial().required({ expected_revision: true });

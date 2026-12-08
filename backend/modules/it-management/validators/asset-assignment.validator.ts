@@ -61,3 +61,16 @@ export const batchReturnSchema = z
         message: 'Select each asset only once',
         path: ['assets'],
     });
+
+
+export const assignmentByTagsSchema = z.object({
+    employee_id: z.uuid(),
+    asset_tags: z.array(z.string().trim().min(1).max(100)).min(1).max(100),
+}).strict();
+
+export const returnAssignmentSchema = z.object({
+    date: z.iso.date(),
+    remark: assignmentFields.remark,
+    return_note: verificationNotesSchema.optional(),
+    attachments: assetAttachmentsSchema.optional(),
+}).strict();
