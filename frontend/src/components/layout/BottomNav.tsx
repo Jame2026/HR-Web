@@ -56,18 +56,26 @@ export default function BottomNav() {
       visible: can("leave"),
       active: location.pathname.startsWith("/leave"),
     },
+    {
+      id: "missions",
+      path: "/missions",
+      label: "Missions",
+      shortLabel: "Mission",
+      icon: "ri-plane-line",
+      activeIcon: "ri-plane-line",
+      visible: can("missions"),
+      active: location.pathname.startsWith("/missions"),
+    },
   ].filter((item) => item.visible);
-  const columns = items.length + 1;
-  const openMore = () => window.dispatchEvent(new CustomEvent("toggle-mobile-drawer"));
+  const columns = Math.max(items.length, 1);
   const { preview, position, handlers } = useMobileNavGesture(columns, (index) => {
     const item = items[index];
     if (item) navigate(item.path);
-    else openMore();
   });
 
   // The pill rests on the current page, then tracks the finger during a drag
   // preview so the highlight lands on whichever tab would be selected. Pages
-  // opened from More are not dock tabs, so no pill is shown there.
+  // outside the dock are reached from the side drawer, so no pill is shown there.
   const activeIndex = items.findIndex((item) => item.active);
   const pill = preview ? position : Math.max(activeIndex, 0);
   const showPill = preview !== null || activeIndex >= 0;
@@ -96,19 +104,6 @@ export default function BottomNav() {
             <span className="mobile-glass-label">{tx(item.shortLabel)}</span>
           </Link>
         ))}
-        <button
-          type="button"
-          id="mobile-menu-trigger"
-          aria-haspopup="dialog"
-          onClick={openMore}
-          aria-label={tx("More Apps & Modules")}
-          title={tx("More Apps & Modules")}
-          data-preview={preview?.index === items.length}
-          className="mobile-glass-item"
-        >
-          <AppIcon aria-hidden="true" className="ri-apps-2-line mobile-glass-icon" />
-          <span className="mobile-glass-label">{tx("More")}</span>
-        </button>
       </nav>
     </div>
   );

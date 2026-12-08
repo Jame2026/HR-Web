@@ -371,6 +371,7 @@ const MobileDrawer = memo(function MobileDrawer({
       */}
       <button
         type="button"
+        id="mobile-menu-trigger"
         onClick={() => (open ? closeDrawer() : window.dispatchEvent(new CustomEvent("toggle-mobile-drawer")))}
         className="mobile-drawer-handle"
         data-open={open}
