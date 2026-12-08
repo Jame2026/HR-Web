@@ -13,9 +13,6 @@ interface CachedLeaveData {
 
 let cachedLeaveData: CachedLeaveData | null = null;
 
-export function invalidateSelfServiceLeaveCache() {
-  cachedLeaveData = null;
-}
 
 interface UseSelfServiceLeaveDataProps {
   employeeId: string;

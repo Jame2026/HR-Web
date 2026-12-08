@@ -1,12 +1,5 @@
 import { api } from "@/shared/lib/apiClient";
 
-export interface RecipientInfo {
-  userId: string | null;
-  employeeId?: string | null;
-  name: string;
-  email?: string | null;
-  role?: string | null;
-}
 
 interface RecruitmentRecipientContext {
   employees: Array<{ id: string; first_name: string; last_name: string; email: string | null; phone?: string | null; role: string | null; department: string | null; branch_id: string | null }>;

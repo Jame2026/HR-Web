@@ -188,36 +188,8 @@ export const DEFAULT_DEPARTMENTS = [
   "Other",
 ];
 
-export const HIRING_EMPLOYEE_TYPES = [
-  "FULL-TIME",
-  "PART-TIME",
-  "CONTRACT",
-  "INTERNSHIP",
-  "HOD",
-  "PROBATION",
-];
 
-export const HIRING_EMPLOYEE_LEVELS = [
-  "Intern",
-  "Junior",
-  "Mid-level",
-  "Senior",
-  "Lead",
-  "Manager",
-  "Director",
-  "Executive",
-];
 
-export const HIRING_CONTRACT_TYPES = [
-  "Under probation",
-  "1-YEAR FDC",
-  "2-YEAR 3-MONTH FDC",
-  "2-YEAR FDC",
-  "3-MONTH FDC",
-  "3-YEAR FDC",
-  "5 YEARS FDC",
-  "PERMANENT (UDC)",
-];
 
 export const INITIAL_JOB_FORM: NewJobFormState = {
   title: "",

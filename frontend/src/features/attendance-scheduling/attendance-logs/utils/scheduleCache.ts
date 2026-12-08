@@ -10,14 +10,6 @@ let memoryCachedShifts: ManagedShift[] = [];
 let hasFetchedShifts = false;
 let pendingShiftsPromise: Promise<ManagedShift[]> | null = null;
 
-export function invalidateScheduleUtilsCache() {
-  hasFetchedTemplates = false;
-  hasFetchedShifts = false;
-  memoryCachedTemplates = [];
-  memoryCachedShifts = [];
-  pendingTemplatesPromise = null;
-  pendingShiftsPromise = null;
-}
 
 export function setMemoryCachedScheduleTemplates(templates: ScheduleTemplate[]) {
   if (Array.isArray(templates)) {

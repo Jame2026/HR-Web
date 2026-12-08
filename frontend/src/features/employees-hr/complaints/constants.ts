@@ -64,14 +64,5 @@ export const COMPLAINT_STATUS_CONFIG: Record<
   },
 };
 
-export const COMMON_TARGET_RECIPIENTS = [
-  "Human Resources Department",
-  "Operations Management",
-  "Direct Line Manager",
-  "General Management / CEO",
-  "Facilities & Administration",
-  "Safety & Compliance Officer",
-];
 
-export const COMPLAINT_TYPE_ORDER: ComplaintType[] = ["complaint", "suggestion", "grievance"];
 export const COMPLAINT_STATUS_ORDER: ComplaintStatus[] = ["pending", "in_review", "resolved", "dismissed"];

@@ -32,26 +32,7 @@ export const AMENITY_ITEMS = [
   { label: "Extra Chairs", icon: "ri-armchair-line" },
 ];
 
-export const QUICK_TITLES = [
-  "Operation Team Meeting",
-  "Ballangk Mall Sync",
-  "Client Presentation",
-  "Sprint Standup",
-  "Design Review",
-  "1-on-1 Check-in",
-  "Interview",
-  "Budget Review",
-];
 
-export const DURATION_OPTIONS = [
-  { label: "15m", mins: 15 },
-  { label: "30m", mins: 30 },
-  { label: "45m", mins: 45 },
-  { label: "1 hr", mins: 60 },
-  { label: "1.5 hr", mins: 90 },
-  { label: "2 hr", mins: 120 },
-  { label: "3 hr", mins: 180 },
-];
 
 export const SPECIAL_REQUIREMENTS_OPTIONS = [
   { label: "IT Support Assistance", icon: "ri-customer-service-2-line" },

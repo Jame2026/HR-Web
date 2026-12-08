@@ -52,26 +52,3 @@ export const OVERTIME_TYPES = [
   "Special Project Overtime (1.5x)",
 ] as const;
 
-export const OVERTIME_STATUS_CONFIG: Record<OvertimeStatus, { label: string; bg: string; text: string; border: string; icon: string }> = {
-  pending: {
-    label: "Pending Review",
-    bg: "bg-amber-50 dark:bg-amber-950/50",
-    text: "text-amber-700 dark:text-amber-300",
-    border: "border-amber-200 dark:border-amber-800/60",
-    icon: "ri-time-line",
-  },
-  approved: {
-    label: "Approved",
-    bg: "bg-emerald-50 dark:bg-emerald-950/50",
-    text: "text-emerald-700 dark:text-emerald-300",
-    border: "border-emerald-200 dark:border-emerald-800/60",
-    icon: "ri-checkbox-circle-line",
-  },
-  rejected: {
-    label: "Rejected",
-    bg: "bg-rose-50 dark:bg-rose-950/50",
-    text: "text-rose-700 dark:text-rose-300",
-    border: "border-rose-200 dark:border-rose-800/60",
-    icon: "ri-close-circle-line",
-  },
-};

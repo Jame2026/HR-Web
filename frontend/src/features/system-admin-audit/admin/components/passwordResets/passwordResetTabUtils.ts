@@ -50,11 +50,3 @@ export function applyResetFilters(requests: PasswordResetRequest[], filters: Res
   });
 }
 
-export function countByStatus(requests: PasswordResetRequest[]): Record<ResetStatusFilter, number> {
-  return {
-    all: requests.length,
-    pending: requests.filter((r) => r.status === "pending").length,
-    approved: requests.filter((r) => r.status === "approved").length,
-    rejected: requests.filter((r) => r.status === "rejected").length,
-  };
-}

@@ -56,13 +56,6 @@ Please tap the link below to activate your account and set up your password:
 After setting your password, you can sign in directly with your phone number and password.`;
 }
 
-/**
- * Creates a Telegram web share URL that opens Telegram's share dialog
- * pre-filled with the invitation link and message.
- */
-export function createTelegramShareUrl(inviteLink: string, message: string): string {
-  return `https://t.me/share/url?url=${encodeURIComponent(inviteLink)}&text=${encodeURIComponent(message)}`;
-}
 
 /**
  * Creates a Telegram direct contact URL for this phone number.

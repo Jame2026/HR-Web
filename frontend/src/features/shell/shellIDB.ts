@@ -62,23 +62,3 @@ export async function saveShellToIDB(shell: GlobalBootstrapResponse): Promise<vo
   }
 }
 
-export async function clearShellIDB(): Promise<void> {
-  try {
-    const db = await openDB();
-    return new Promise((resolve, reject) => {
-      const tx = db.transaction(STORE_NAME, 'readwrite');
-      const store = tx.objectStore(STORE_NAME);
-      const request = store.delete(KEY);
-      request.onsuccess = () => {
-        db.close();
-        resolve();
-      };
-      request.onerror = () => {
-        db.close();
-        reject(request.error);
-      };
-    });
-  } catch {
-    // ignore
-  }
-}

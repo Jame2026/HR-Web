@@ -70,14 +70,6 @@ export async function fetchMissionById(id: string): Promise<MissionRecord | null
   }
 }
 
-export async function fetchMissionComments(id: string) {
-  try {
-    return await api.get<any[]>(`/missions/${id}/comments`);
-  } catch (err) {
-    console.error(`Failed to fetch comments for mission #${id}:`, err);
-    return [];
-  }
-}
 
 export async function addMissionComment(id: string, content: string) {
   return await api.post<any[]>(`/missions/${id}/comments`, { content });

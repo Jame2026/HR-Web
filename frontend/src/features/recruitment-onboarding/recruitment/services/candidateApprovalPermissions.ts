@@ -14,7 +14,6 @@ export interface StepGateStatus {
   requiresPermissionHint: string;
 }
 
-export type StepGateResult = StepGateStatus;
 
 /**
  * Checks if the active user possesses permission to sign the given step.

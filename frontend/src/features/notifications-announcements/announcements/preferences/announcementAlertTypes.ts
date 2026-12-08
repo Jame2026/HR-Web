@@ -66,46 +66,8 @@ export interface AlertDeliveryOption {
   icon: string;
 }
 
-export const ALERT_DELIVERY_OPTIONS: AlertDeliveryOption[] = [
-  {
-    id: "banner",
-    label: "Dynamic Island Banner",
-    description: "Top floating glass bar with 1-click acknowledge button (Clean & non-blocking)",
-    icon: "ri-layout-top-line",
-  },
-  {
-    id: "modal",
-    label: "Centered Modal Dialog",
-    description: "High-urgency dialog takeover demanding confirmation before proceeding",
-    icon: "ri-window-line",
-  },
-  {
-    id: "compact_toast",
-    label: "Corner Toast Alert",
-    description: "Neat floating toast notification in the upper corner",
-    icon: "ri-notification-badge-line",
-  },
-];
 
-export const getStoredAlertDeliveryType = (): AlertDeliveryType => {
-  try {
-    const val = localStorage.getItem("hrm_announcement_alert_type");
-    if (val && ["banner", "modal", "compact_toast"].includes(val)) {
-      return val as AlertDeliveryType;
-    }
-  } catch {
-    // fallback
-  }
-  return "banner";
-};
 
-export const setStoredAlertDeliveryType = (type: AlertDeliveryType) => {
-  try {
-    localStorage.setItem("hrm_announcement_alert_type", type);
-  } catch {
-    // ignore
-  }
-};
 
 /**
  * Returns alert interval in seconds. 0 represents once only on publish.

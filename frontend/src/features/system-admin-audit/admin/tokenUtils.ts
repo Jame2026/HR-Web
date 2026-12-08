@@ -16,16 +16,4 @@ export function getInviteError(result: any) {
   return emailErr ? `${base} — ${emailErr}` : base;
 }
 
-/** Returns the current access token, refreshing first when close to expiry. */
-export async function getFreshAccessToken(): Promise<string | null> {
-  const session = getStoredSession();
-  if (!session) return null;
-  if (session.expiresAt - Date.now() / 1000 > 60) return session.accessToken;
-  const next = await refreshSession();
-  return next?.accessToken ?? null;
-}
 
-export async function forceRefreshAccessToken(): Promise<string | null> {
-  const next = await refreshSession();
-  return next?.accessToken ?? null;
-}

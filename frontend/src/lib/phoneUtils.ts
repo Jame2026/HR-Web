@@ -91,22 +91,6 @@ export function syntheticEmailToPhone(email?: string | null): string {
   return email.slice(0, -PHONE_EMAIL_DOMAIN.length);
 }
 
-/**
- * Returns the best user-facing contact string to display for an employee.
- * If email is a synthetic phone email or empty, returns their phone number.
- */
-export function getDisplayContact(email?: string | null, phone?: string | null): string {
-  if (email && !isPhoneSyntheticEmail(email)) {
-    return email;
-  }
-  if (phone) {
-    return phone;
-  }
-  if (email && isPhoneSyntheticEmail(email)) {
-    return syntheticEmailToPhone(email);
-  }
-  return "—";
-}
 
 /**
  * Applies an email/phone filter to employee rows returned by the API.

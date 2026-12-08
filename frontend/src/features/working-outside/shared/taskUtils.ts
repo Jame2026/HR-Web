@@ -56,12 +56,6 @@ export const getAvatarColor = (name: string) => {
   return AVATAR_PALETTES[idx];
 };
 
-export const formatMonthDay = (v: string | null) => {
-  if (!v) return "";
-  const d = new Date(`${v}T00:00:00`);
-  if (isNaN(d.getTime())) return v;
-  return d.toLocaleDateString(getUiLocale("en-US"), { month: "short", day: "numeric" });
-};
 
 export const formatDueDate = (v: string | null) => {
   if (!v) return "";
@@ -76,75 +70,7 @@ export const formatDueDate = (v: string | null) => {
   return d.toLocaleDateString(getUiLocale("en-US"), { month: "short", day: "numeric" });
 };
 
-export interface SubtaskInfo {
-  items: { id: string; title: string; completed: boolean }[];
-  total: number;
-  completed: number;
-}
 
-export const extractTaskMetadata = (desc: string | null) => {
-  if (!desc) {
-    return {
-      cleanDescription: "",
-      taskType: "Department Task",
-      startDate: "",
-      subtasks: [] as { id: string; title: string; completed: boolean }[],
-      blockerNote: "",
-    };
-  }
-
-  let text = desc;
-  let taskType = "Department Task";
-  let startDate = "";
-  let blockerNote = "";
-  const subtasks: { id: string; title: string; completed: boolean }[] = [];
-
-  // Match [Task Type: ...]
-  const typeMatch = text.match(/\[Task Type:\s*([^\]]+)\]/i);
-  if (typeMatch) {
-    taskType = typeMatch[1].trim();
-    text = text.replace(typeMatch[0], "");
-  }
-
-  // Match [Start Date: ...]
-  const startMatch = text.match(/\[Start Date:\s*([^\]]+)\]/i);
-  if (startMatch) {
-    startDate = startMatch[1].trim();
-    text = text.replace(startMatch[0], "");
-  }
-
-  // Match [Blocker: ...]
-  const blockerMatch = text.match(/\[Blocker:\s*([^\]]+)\]/i);
-  if (blockerMatch) {
-    blockerNote = blockerMatch[1].trim();
-    text = text.replace(blockerMatch[0], "");
-  }
-
-  // Parse markdown checkbox subtasks: - [x] or - [ ]
-  const lines = text.split("\n");
-  const cleanLines: string[] = [];
-
-  lines.forEach((line, idx) => {
-    const match = line.match(/^\s*-\s*\[([ xX])\]\s*(.+)$/);
-    if (match) {
-      subtasks.push({
-        id: `st-${idx}`,
-        completed: match[1].toLowerCase() === "x",
-        title: match[2].trim(),
-      });
-    } else {
-      cleanLines.push(line);
-    }
-  });
-
-  return {
-    cleanDescription: cleanLines.join("\n").trim(),
-    taskType,
-    startDate,
-    subtasks,
-    blockerNote,
-  };
-};
 
 export const formatSubtasksToDescription = (
   cleanDesc: string,
@@ -175,8 +101,6 @@ export const formatSubtasksToDescription = (
   return parts.join("\n\n").trim();
 };
 
-export const formatShortDate = (ts: string) =>
-  new Date(ts).toLocaleDateString(getUiLocale("en-US"), { month: "short", day: "numeric", year: "numeric" });
 
 export const fmtDuration = (from: string, to: string | null) => {
   const ms = (to ? new Date(to).getTime() : Date.now()) - new Date(from).getTime();
@@ -187,35 +111,6 @@ export const fmtDuration = (from: string, to: string | null) => {
   return `${Math.floor(mins / 60)}h ${mins % 60}m`;
 };
 
-export const activityText = (a: TaskActivity) => {
-  switch (a.action) {
-    case "created":
-      return "created this task";
-    case "status_changed":
-      return a.old_value
-        ? `changed status from ${prettyValue(a.old_value)} to ${prettyValue(a.new_value)}`
-        : `moved task to ${prettyValue(a.new_value)}`;
-    case "assigned":
-      return a.old_value
-        ? `reassigned task from ${a.old_value} to ${a.new_value || "an employee"}`
-        : `assigned task to ${a.new_value || "an employee"}`;
-    default:
-      switch (a.field) {
-        case "title":
-          return "updated title";
-        case "description":
-          return "updated description";
-        case "priority":
-          return a.old_value
-            ? `changed priority from ${prettyValue(a.old_value)} to ${prettyValue(a.new_value)}`
-            : `set priority to ${prettyValue(a.new_value)}`;
-        case "due_date":
-          return a.new_value ? `changed deadline to ${formatDueDate(a.new_value)}` : "removed deadline";
-        default:
-          return `updated ${a.field.replace(/_/g, " ")}`;
-      }
-  }
-};
 
 export async function notifyTaskAssignees(params: {
   employeeIds: string[];

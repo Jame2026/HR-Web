@@ -84,7 +84,6 @@ export interface Employee {
   biometric_user_id?: string | null;
 }
 
-export type DepartmentGroup = Record<string, Employee[]>;
 
 export interface BranchFormState {
   name: string;

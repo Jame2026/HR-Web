@@ -53,52 +53,7 @@ export function formatMovementTitle(m: EmployeeMovement): string {
   }
 }
 
-/**
- * Snapshot-shaped values built from the authoritative employee record.
- * Legacy movement snapshots were never applied to the employee row, so they can only
- * be shown as history, never as the employee's current details.
- */
-export function employeeSnapshotValues(employee?: Partial<Employee> | null): Record<string, any> {
-  if (!employee) return {};
-  const emp = employee as Record<string, any>;
-  const first = (...keys: string[]) => {
-    for (const key of keys) {
-      const value = emp[key];
-      if (value !== undefined && value !== null && value !== "") return value;
-    }
-    return undefined;
-  };
-  return {
-    division: first("division"),
-    department: first("department"),
-    position: first("position", "role"),
-    role: first("role", "position"),
-    employee_level: first("employee_level"),
-    bu_full_name: first("bu_full_name") ?? emp.branches?.name,
-    site: first("site") ?? emp.work_locations?.name,
-    employment_type: first("employment_type"),
-    supervisor: first("line_manager"),
-    head_of_department: first("head_of_department"),
-    contract_type: first("contract_type"),
-    contract_effective_date: first("contract_effective_date", "start_date", "join_date"),
-    contract_end_date: first("contract_end_date", "fdc_end_date"),
-    basic_salary: first("basic_salary"),
-    contract_rate: first("contract_rate"),
-    contract_rate_after: first("contract_rate_after"),
-    contract_rate_currency: first("contract_rate_currency"),
-    contract_rate_after_currency: first("contract_rate_after_currency"),
-    payroll_structure: first("payroll_structure"),
-    contract_rate_frequency: first("contract_rate_frequency"),
-    contract_rate_after_frequency: first("contract_rate_after_frequency"),
-    rate_items: emp.rate_items,
-  };
-}
 
-/**
- * Values to render for an employee on a movement card.
- * A movement is always a historical snapshot: render its own saved new_values and never
- * borrow today's employee row. Records with no stored snapshot render nothing.
- */
 export function movementDisplayValues(
   movement: Pick<EmployeeMovement, "new_values">,
   _employee?: Partial<Employee> | null,
@@ -109,22 +64,6 @@ export function movementDisplayValues(
     : {};
 }
 
-// Historical fields must come only from the saved snapshot, never today's employee.
-export function resolveMovementDisplayValues(m: EmployeeMovement, _emp?: Employee) {
-  const values = m.new_values || {};
-  return {
-    site: values.site || values.target_branch_name || "-",
-    department: values.department || values.target_department || "-",
-    designation: values.role || values.new_role || values.position || "-",
-    contractTypeStr: formatContractType(m),
-    employeeType: values.employment_type || "-",
-    supervisor: displaySupervisorName(values.supervisor || values.line_manager || values.target_reports_to),
-    rawSalary: values.new_salary ?? values.salary ?? values.basic_salary ?? values.contract_rate ?? null,
-    salaryFreq: values.contract_rate_frequency || values.salary_freq || "-",
-    rawSalaryAfter: values.salary_after_contract ?? values.salary_after_probation ?? values.contract_rate_after ?? values.salary_after ?? null,
-    salaryAfterFreq: values.contract_rate_after_frequency || values.salary_after_freq || "-",
-  };
-}
 
 const cambodiaDate = new Intl.DateTimeFormat("en-CA", {
   timeZone: "Asia/Phnom_Penh", year: "numeric", month: "2-digit", day: "2-digit",
@@ -142,7 +81,6 @@ export function isMovementCurrentEligible(
   if (movement.application_status !== "applied" || !movement.effective_date) return false;
   const date = new Date(movement.effective_date);
   if (Number.isNaN(date.getTime())) return false;
-  // Effective dates are business dates; timestamps are converted to Cambodia time.
   const dateOnly = /^\d{4}-\d{2}-\d{2}$/.test(movement.effective_date);
   if (dateOnly && date.toISOString().slice(0, 10) !== movement.effective_date) return false;
   const effectiveDay = dateOnly ? movement.effective_date : businessDate(date);
@@ -162,7 +100,6 @@ export function currentMovementId(movements: EmployeeMovement[], now = new Date(
   return sortMovements(movements).find((movement) => isMovementCurrentEligible(movement, now))?.id;
 }
 
-/** Status badge text; records saved before application tracking have no status and get no badge. */
 export function movementApplicationLabel(movement: { application_status?: string | null }): string {
   switch (movement.application_status) {
     case "applied": return "Applied";

@@ -17,39 +17,7 @@ export function isSupervisorOrHod(myEmployeeId?: string, requestEmployee?: any):
   return false;
 }
 
-export function isHrApprover(actorRole: string, hasRoleApprovalAccess = false, isHrReviewer = false): boolean {
-  const r = (actorRole || "").toLowerCase();
-  return (
-    isHrReviewer ||
-    hasRoleApprovalAccess ||
-    r.includes("hr manager") ||
-    r.includes("hr admin") ||
-    r.includes("hr officer") ||
-    r.includes("hr division") ||
-    r.includes("super admin") ||
-    r.includes("superadmin")
-  );
-}
 
-export function isBuAdminApprover(
-  actorRole: string,
-  isBranchAdmin = false,
-  isSuperAdmin = false
-): boolean {
-  const r = (actorRole || "").toLowerCase();
-  return (
-    isBranchAdmin ||
-    isSuperAdmin ||
-    r.includes("ceo") ||
-    r.includes("bu admin") ||
-    r.includes("be admin") ||
-    r.includes("branch admin") ||
-    r.includes("super admin") ||
-    r.includes("superadmin") ||
-    (r.includes("bu") && (r.includes("admin") || r.includes("ceo"))) ||
-    (r.includes("branch") && (r.includes("admin") || r.includes("ceo")))
-  );
-}
 
 export interface CanUserActOptions {
   request?: LeaveRequest | null;

@@ -20,7 +20,6 @@ export interface CheckInState {
   attachment: { name: string; type?: string | null; size: number } | null;
 }
 
-export const CHECK_IN_STEPS: CheckInStep[] = [1, 2, 3];
 
 /** PDF, DOCX, XLSX, PNG and JPG only — validated by both MIME type and extension. */
 export const SUPPORTING_FILE_TYPES = [
@@ -107,15 +106,6 @@ export function canCompleteStep(step: CheckInStep, state: CheckInState): boolean
   return validateAttachment(state.attachment) === null;
 }
 
-/** Blocks a second check-in while the first request is still in flight. */
-export function canSubmitCheckIn(
-  state: CheckInState,
-  submitting: boolean,
-  alreadyCheckedIn: boolean,
-): boolean {
-  if (submitting || alreadyCheckedIn) return false;
-  return canCompleteStep(1, state) && canCompleteStep(2, state) && canCompleteStep(3, state);
-}
 
 export function formatDuration(from: string | Date | null | undefined, to: string | Date | null | undefined): string {
   if (!from || !to) return "—";

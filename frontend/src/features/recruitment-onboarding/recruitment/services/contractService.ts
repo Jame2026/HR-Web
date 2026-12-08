@@ -16,11 +16,6 @@ export function setLocalContracts(contracts: EmploymentContract[]) {
   contractCache = contracts;
 }
 
-export async function fetchContracts(): Promise<EmploymentContract[]> {
-  const contracts = await api.get<EmploymentContract[]>("/recruitment/contracts");
-  setLocalContracts(contracts);
-  return contracts;
-}
 
 export async function fetchCandidateContract(candidateId: string): Promise<EmploymentContract | null> {
   const contracts = await api.get<EmploymentContract[]>(
@@ -30,24 +25,6 @@ export async function fetchCandidateContract(candidateId: string): Promise<Emplo
   return contracts[0] || null;
 }
 
-export async function saveContract(contract: EmploymentContract): Promise<EmploymentContract> {
-  const updated = await api.put<EmploymentContract>(`/recruitment/contracts/${encodeURIComponent(contract.id)}`, {
-    position_title: contract.position_title,
-    department: contract.department,
-    business_unit_name: contract.business_unit_name,
-    contract_type: contract.contract_type,
-    start_date: contract.start_date,
-    end_date: contract.end_date || null,
-    probation_months: contract.probation_months,
-    monthly_salary: contract.monthly_salary,
-    currency: contract.currency,
-    work_schedule: contract.work_schedule || null,
-    work_location: contract.work_location || null,
-    contract_url: contract.contract_url || null,
-  });
-  setLocalContracts([updated, ...contractCache.filter((item) => item.id !== updated.id)]);
-  return updated;
-}
 
 export async function createContractDraft(payload: {
   candidate_id: string;

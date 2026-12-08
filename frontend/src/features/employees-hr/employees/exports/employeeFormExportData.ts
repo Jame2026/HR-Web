@@ -60,9 +60,6 @@ export function getEmployeeFormExportSections(form: EmployeeFormState): Employee
   return sections;
 }
 
-export function getEmployeeFormExportRows(form: EmployeeFormState): EmployeeFormExportRow[] {
-  return getEmployeeFormExportSections(form).flatMap((section) => section.rows);
-}
 
 export function escapeEmployeeExportHtml(value: string): string {
   return value.replace(/[&<>"']/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[character]!);

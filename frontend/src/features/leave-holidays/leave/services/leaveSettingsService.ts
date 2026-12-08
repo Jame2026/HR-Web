@@ -260,9 +260,6 @@ export function getStoredLeaveTypes(): LeaveTypeSetting[] {
 let cachedLeaveSettings: { data: LeaveTypeSetting[]; timestamp: number } | null = null;
 let inflightLeaveSettings: Promise<LeaveTypeSetting[]> | null = null;
 
-export function invalidateLeaveSettingsCache() {
-  cachedLeaveSettings = null;
-}
 
 export async function fetchLeaveSettings(force = false): Promise<LeaveTypeSetting[]> {
   if (!force && cachedLeaveSettings && Date.now() - cachedLeaveSettings.timestamp < 120000) {

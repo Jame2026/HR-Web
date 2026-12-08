@@ -11,20 +11,6 @@ export type { ReportResult } from "./reportTypes";
 
 export type ReportFetcher = (config: ReportConfig) => Promise<ReportResult>;
 
-export const REPORT_FETCHERS: Record<string, ReportFetcher> = {
-  leave: fetchLeaveReport,
-  payroll: fetchPayrollReport,
-  headcount: fetchHeadcountReport,
-  expenses: fetchExpensesReport,
-  hire: fetchHireReport,
-  "daily-logs": fetchDailyLogsReport,
-  attendance: fetchAttendanceReport,
-  "attendance-summary": fetchAttendanceSummaryReport,
-  "meeting-rooms": fetchMeetingRoomsReport,
-  shifts: fetchShiftsReport,
-  onboarding: fetchOnboardingReport,
-  "onboarding-tasks": fetchOnboardingTasksReport,
-};
 
 export {
   fetchLeaveReport,

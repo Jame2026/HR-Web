@@ -57,9 +57,5 @@ export const getInitials = (emp?: { first_name?: string; last_name?: string } | 
   return `${emp.last_name?.[0] || ""}${emp.first_name?.[0] || ""}`.toUpperCase();
 };
 
-export const getFullName = (emp?: { first_name?: string; last_name?: string } | null): string => {
-  if (!emp) return "Unknown Member";
-  return `${emp.last_name || ""} ${emp.first_name || ""}`.trim();
-};
 
 export const getRoomImage = (room?: MeetingRoom | null): string => room?.image_url || "";
