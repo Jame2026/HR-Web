@@ -78,7 +78,6 @@ export class AssetHandoversController {
                 data: await itAssetService.assignByTags(
                     input.data.employee_id,
                     input.data.asset_tags,
-                    employeeBranchId,
                     req.user?.email || req.user!.id,
                     access.global,
                     access.orgScope,

@@ -277,9 +277,6 @@ export class ItAssetService {
         const personal = asset.employee_id ? await this.listMine(asset.employee_id) : [];
         return { ...asset, assignment: personal.find((row) => row.id === asset.id)?.assignment ?? null };
     }
-    async getEmployeeBranchId(employeeId: string) {
-        return (await this.getEmployeeScope(employeeId)).branch_id;
-    }
     async getEmployeeScope(employeeId: string) {
         const employee = await prisma.employees.findFirst({
             where: { id: employeeId, deleted_at: null },
@@ -504,7 +501,6 @@ export class ItAssetService {
     async assignByTags(
         employeeId: string,
         tags: string[],
-        branchId: string | null,
         actor: string,
         includeUnscoped = false,
         orgScope?: AssetOrgScope,
@@ -628,18 +624,9 @@ export class ItAssetService {
         if (employeeId) await this.event(tx, asset, 'Assigned', actor);
         return asset;
     }
-    async update(
-        id: string,
-        data: Input,
-        actor: string,
-        expectedBranchId: string | null,
-        returnOnly = false,
-        expectedEmployeeId?: string,
-        record: AssetRecordInfo = {},
-    ) {
+    async update(id: string, data: Input, actor: string, expectedBranchId: string | null) {
         return prisma.$transaction(
-            (tx) =>
-                this.updateInTransaction(tx, id, data, actor, expectedBranchId, returnOnly, expectedEmployeeId, record),
+            (tx) => this.updateInTransaction(tx, id, data, actor, expectedBranchId),
             { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
         );
     }
@@ -1110,23 +1097,6 @@ export class ItAssetService {
                 });
             },
             { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
-        );
-    }
-    async returnAsset(
-        id: string,
-        actor: string,
-        expectedBranchId: string | null,
-        expectedEmployeeId: string,
-        record: AssetRecordInfo = {},
-    ) {
-        return this.update(
-            id,
-            { employee_id: null, status: 'inventory' },
-            actor,
-            expectedBranchId,
-            true,
-            expectedEmployeeId,
-            record,
         );
     }
     async remove(id: string, actor: string, expectedBranchId: string | null) {
