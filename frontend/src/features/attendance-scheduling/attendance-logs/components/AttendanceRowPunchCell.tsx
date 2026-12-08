@@ -3,6 +3,7 @@ import { memo } from "react";
 import type { AttendanceRecord } from "../types";
 import { formatTime, calcNetHours } from "../constants";
 import { OutsideCheckoutChip } from "./OutsideCheckoutChip";
+import { OutsideWorkChip } from "./OutsideWorkChip";
 import { AutoCheckoutChip } from "./AutoCheckoutChip";
 
 interface AttendanceRowPunchCellProps {
@@ -34,6 +35,7 @@ export const AttendanceRowPunchCell = memo(function AttendanceRowPunchCell({
           {hasClockOut ? formatTime(r.clock_out) : "—"}
         </span>
         <OutsideCheckoutChip record={r} />
+        <OutsideWorkChip record={r} />
         {hasClockIn && hasClockOut && (
           <span className="text-[10px] font-semibold text-muted-foreground">
             ({netHours})

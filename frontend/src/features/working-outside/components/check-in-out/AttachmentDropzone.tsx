@@ -12,6 +12,11 @@ interface AttachmentDropzoneProps {
   disabled?: boolean;
 }
 
+/**
+ * Compact single-row uploader used by the check-in sheet. The whole row is the
+ * picker; once a file is chosen it turns into a file summary with a remove
+ * button, so the review step stays short on phones.
+ */
 export function AttachmentDropzone({ file, onSelect, onReject, disabled = false }: AttachmentDropzoneProps) {
   const $ui = useAppUiText();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -29,36 +34,24 @@ export function AttachmentDropzone({ file, onSelect, onReject, disabled = false 
 
   return (
     <div className="space-y-2">
-      <label className="block text-sm font-semibold text-foreground">
-        {$ui("Supporting Attachment")} <span className="text-red-500">*</span>
-      </label>
+      <div
+        className={`flex items-center gap-3 rounded-2xl border px-4 py-3.5 transition-colors ${
+          file
+            ? "border-solid border-emerald-400 bg-emerald-50/50 dark:border-emerald-800 dark:bg-emerald-950/20"
+            : dragging
+              ? "border-2 border-dashed border-primary bg-primary/5"
+              : "border-2 border-dashed border-primary/30 bg-muted/30"
+        }`}
+      >
+        <span
+          aria-hidden="true"
+          className={`grid size-10 shrink-0 place-items-center rounded-xl ${
+            file ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300" : "bg-primary/10 text-primary"
+          }`}
+        >
+          <i className={`${file ? "ri-file-paper-2-line" : "ri-upload-2-line"} text-lg`} />
+        </span>
 
-      {file ? (
-        <div className="flex items-center justify-between gap-3 rounded-xl border border-border bg-white p-3">
-          <div className="flex min-w-0 items-center gap-2.5">
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-              <i className="ri-file-paper-2-line text-base" />
-            </span>
-            <div className="min-w-0">
-              <p className="truncate text-xs font-semibold text-foreground">{file.name}</p>
-              <p className="text-[11px] text-muted-foreground">{Math.max(1, Math.round(file.size / 1024))} KB</p>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={() => {
-              onSelect(null);
-              if (inputRef.current) inputRef.current.value = "";
-            }}
-            disabled={disabled}
-            className="shrink-0 cursor-pointer rounded-md p-1.5 text-muted-foreground transition-colors hover:text-rose-600 disabled:opacity-50"
-            aria-label={$ui("Remove attachment")}
-            title={$ui("Remove attachment")}
-          >
-            <i className="ri-delete-bin-line text-sm" />
-          </button>
-        </div>
-      ) : (
         <button
           type="button"
           disabled={disabled}
@@ -73,15 +66,37 @@ export function AttachmentDropzone({ file, onSelect, onReject, disabled = false 
             setDragging(false);
             accept(event.dataTransfer.files?.[0]);
           }}
-          className={`flex w-full cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed px-4 py-8 text-center transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
-            dragging ? "border-primary bg-primary/5" : "border-border hover:border-primary/50 hover:bg-muted/40"
-          }`}
+          className="min-w-0 flex-1 cursor-pointer text-left disabled:cursor-not-allowed disabled:opacity-50"
+          aria-label={`${file ? $ui("Replace attachment") : $ui("Attach file")}, ${$ui("Required")}`}
+          aria-required="true"
         >
-          <i className="ri-upload-cloud-2-line text-2xl text-primary" />
-          <span className="text-xs font-semibold text-primary">{$ui("Click to upload or drag and drop")}</span>
-          <span className="text-[11px] text-muted-foreground">{$ui("PDF, DOCX, XLSX, PNG, JPG - Max 10MB")}</span>
+          <span className="block truncate text-sm font-medium text-foreground">
+            {file ? file.name : $ui("Attach file")}
+            <span className="ml-1 align-top text-rose-500" aria-hidden="true">*</span>
+          </span>
+          <span className="block text-xs text-muted-foreground">
+            {file
+              ? `${(file.size / 1024 / 1024).toFixed(2)} MB`
+              : $ui("PDF, DOCX, XLSX, PNG, JPG · 10MB")}
+          </span>
         </button>
-      )}
+
+        {file && (
+          <button
+            type="button"
+            disabled={disabled}
+            onClick={() => {
+              onSelect(null);
+              if (inputRef.current) inputRef.current.value = "";
+            }}
+            className="shrink-0 cursor-pointer rounded-md p-1.5 text-muted-foreground transition-colors hover:text-rose-600 disabled:opacity-50"
+            aria-label={$ui("Remove attachment")}
+            title={$ui("Remove attachment")}
+          >
+            <i className="ri-close-line text-base" />
+          </button>
+        )}
+      </div>
 
       <input
         ref={inputRef}

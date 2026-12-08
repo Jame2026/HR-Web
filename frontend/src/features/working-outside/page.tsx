@@ -20,9 +20,6 @@ export default function WorkingOutsidePage() {
   const {
     loading,
     loadError,
-    scopedOutCount,
-    branchScoped,
-    branchName,
     activeOutsideRecord,
     checkoutContext,
     searchQuery,
@@ -141,9 +138,6 @@ export default function WorkingOutsidePage() {
       ) : (
         <OutsideWorkTableView
           records={filteredRecords}
-          scopedOutCount={scopedOutCount}
-          activeBranchName={branchName}
-          branchScoped={branchScoped}
           onSelectRecord={(r) => setSelectedRecord(r)}
           onCheckOut={(r) => setCheckInOutTask({ task: r, mode: "check_out" })}
           onDeleteRecord={handleDelete}

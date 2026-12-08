@@ -4,7 +4,6 @@ import { filterOutsideRecords } from "./filterOutsideRecords";
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { usePermissions } from "@/features/auth";
 import { useMyEmployee } from "@/hooks/useMyEmployee";
-import { useBranchScope } from "@/context/BranchContext";
 import { getSubordinateEmployeeIds } from "@/lib/subordinateUtils";
 import { toast } from "@/components/Toast";
 import type { MissionRecord } from "../types";
@@ -14,14 +13,12 @@ import { formatKhmerFullName } from "@/shared/lib/employeeName";
 import { fetchOutsideCheckoutContext, type OutsideCheckoutContext, fetchAllOutsideWork, deleteOutsideWork } from "../services/outsideWorkService";
 
 export function useWorkingOutsideData() {
-  const { isLineManager, isAdmin, isSuperAdmin, isEmployee } = usePermissions();
+  const { isLineManager, isAdmin, isSuperAdmin, isEmployee, loading: permissionsLoading } = usePermissions();
   const { employee: myEmployee } = useMyEmployee();
-  const { targetBranch, isBranchScoped, effectiveBranchName } = useBranchScope();
 
   const [records, setRecords] = useState<MissionRecord[]>([]);
   const [checkoutContext, setCheckoutContext] = useState<OutsideCheckoutContext | null>(null);
   const [loading, setLoading] = useState(true);
-  const [scopedOutCount, setScopedOutCount] = useState(0);
   const [loadError, setLoadError] = useState<string | null>(null);
   const activeOutsideRecord = useMemo(() => {
     if (!myEmployee?.id) return null;
@@ -55,28 +52,28 @@ export function useWorkingOutsideData() {
     loadData();
   }, [loadData]);
 
+  // Visibility follows the role, not the branch switcher: the API already returns
+  // every record for a global role and the caller's branch for a branch role. On top
+  // of that, an employee sees only their own sessions and a line manager sees their
+  // team's (the API scopes managers by branch, not by reporting line). Trimming by
+  // the selected branch as well hid records a superadmin is allowed to see, which is
+  // the "records are outside your branch" dead end.
   const scopedRecords = useMemo(() => {
-    return records.filter((m) => {
-      if (targetBranch && m.employees?.branch_id && m.employees.branch_id !== targetBranch) return false;
-      if (isSupervisorOnly && myEmployee) {
-        const allEmployees = records.map((record) => record.employees).filter(Boolean) as any[];
-        const subordinateIds = getSubordinateEmployeeIds(allEmployees, myEmployee, true);
-        const isSelf = m.assigned_to === myEmployee.id;
-        const isSubordinate = subordinateIds.has(m.assigned_to);
-        if (!isSelf && !isSubordinate) return false;
-      }
-      return true;
-    });
-  }, [records, targetBranch, isSupervisorOnly, myEmployee]);
+    if (permissionsLoading) return [];
+    if (!myEmployee) return records;
+    if (isEmployee) return records.filter((m) => m.assigned_to === myEmployee.id);
+    if (isLineManager) {
+      const allEmployees = records.map((record) => record.employees).filter(Boolean) as any[];
+      const subordinateIds = getSubordinateEmployeeIds(allEmployees, myEmployee, true);
+      return records.filter((m) => m.assigned_to === myEmployee.id || subordinateIds.has(m.assigned_to));
+    }
+    return records;
+  }, [records, permissionsLoading, isEmployee, isLineManager, myEmployee]);
 
   const filteredRecords = useMemo(
     () => filterOutsideRecords(scopedRecords, searchQuery),
     [scopedRecords, searchQuery]
   );
-
-  useEffect(() => {
-    setScopedOutCount(records.length - scopedRecords.length);
-  }, [records, scopedRecords]);
 
   const handleExportExcel = useCallback(async () => {
     if (filteredRecords.length === 0) {
@@ -152,9 +149,6 @@ export function useWorkingOutsideData() {
     setRecords,
     loading,
     loadError,
-    scopedOutCount,
-    branchScoped: isBranchScoped,
-    branchName: effectiveBranchName || null,
     activeOutsideRecord,
     checkoutContext,
     searchQuery,

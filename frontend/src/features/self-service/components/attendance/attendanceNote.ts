@@ -1,0 +1,87 @@
+/**
+ * Turns an `attendance_records.notes` value into the parts an employee should see.
+ *
+ * The backend reuses that column for two very different things: the reason a
+ * person typed, and an audit trail it appends itself (`[Outside session 12]
+ * Check-in 09:12`, `[Work location] Outside`, `Auto checkout at …`). Only the
+ * typed copy belongs on screen, so the audit markers are stripped here.
+ */
+
+/** `Late check-in reason: traffic` — written by useClockInOutActions. */
+const LATE_REASON_RE = /^late\s*(?:check-?in)?\s*reason\s*:\s*/i;
+/** `Early checkout reason: school run` — written by self-attendance.service.ts. */
+const EARLY_REASON_RE = /^(?:early\s*(?:check-?out|leave)\s*reason|early checkout reason)\s*:\s*/i;
+/** `Outside checkout reason: field visit` — written by self-attendance.service.ts. */
+const OUTSIDE_CHECKOUT_REASON_RE = /^outside checkout reason\s*:\s*/i;
+
+/** Audit markers that occupy a whole line. */
+const TECHNICAL_LINE_RE =
+  /^(?:\[(?:work|checkout) location\]|\[outside session\b|outside (?:session|checkout|work)\b|auto checkout at\b|zkteco\b)/i;
+
+/**
+ * The same markers when they trail a written reason on one line. The bracketed
+ * form consumes its closing bracket so no `[` fragment survives the split.
+ */
+const TECHNICAL_INLINE_RE =
+  /\s*(?:\[(?:work|checkout) location\]|\[outside session[^\]]*\]|outside (?:session|work)\b|outside checkout (?:location|evidence|attachment)\b|auto checkout at\b)/i;
+
+/** A leftover is only real copy if it contains a letter or a digit. */
+const HAS_CONTENT_RE = /[\p{L}\p{N}]/u;
+
+function cleanText(value: string) {
+  const head = value.split(TECHNICAL_INLINE_RE)[0].replace(/\s+/g, " ").trim();
+  return HAS_CONTENT_RE.test(head) ? head : "";
+}
+
+export interface AttendanceNoteParts {
+  late: string | null;
+  early: string | null;
+  note: string | null;
+}
+
+/**
+ * Keeps only the reasons an employee typed, so a record reads like
+ * "Late reason: traffic". Returns null when there is nothing worth showing.
+ */
+export function parseAttendanceNote(
+  raw: string | null,
+  isLate: boolean,
+): AttendanceNoteParts | null {
+  const parts: AttendanceNoteParts = { late: null, early: null, note: null };
+  const loose: string[] = [];
+
+  for (const line of (raw ?? "").split(/\r?\n/)) {
+    const text = line.replace(/\s+/g, " ").trim();
+    if (!text) continue;
+
+    const late = text.match(LATE_REASON_RE);
+    if (late) {
+      parts.late = cleanText(text.slice(late[0].length)) || null;
+      continue;
+    }
+
+    const early = text.match(EARLY_REASON_RE);
+    if (early) {
+      parts.early = cleanText(text.slice(early[0].length)) || null;
+      continue;
+    }
+
+    const outside = text.match(OUTSIDE_CHECKOUT_REASON_RE);
+    if (outside) {
+      const reason = cleanText(text.slice(outside[0].length));
+      if (reason) loose.push(reason);
+      continue;
+    }
+
+    if (TECHNICAL_LINE_RE.test(text)) continue;
+
+    const free = cleanText(text);
+    if (free) loose.push(free);
+  }
+
+  // An unlabeled reason written at check-in belongs to the late reason when the record is late.
+  if (isLate && !parts.late) parts.late = loose.shift() ?? null;
+  if (loose.length) parts.note = loose.join(" · ") || null;
+
+  return parts.late || parts.early || parts.note ? parts : null;
+}

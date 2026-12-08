@@ -4,6 +4,7 @@ import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import { useNavigate } from "react-router-dom";
 import { calcNetHours } from "@/features/attendance-scheduling";
+import { parseAttendanceNote } from "./attendanceNote";
 
 interface RecordItem {
   id: string;
@@ -34,9 +35,6 @@ const STATUS_CONFIG: Record<string, { label: string; bg: string; text: string; b
   remote: { label: "Remote", bg: "bg-sky-50 dark:bg-sky-950/40", text: "text-sky-700 dark:text-sky-300", border: "border-sky-200 dark:border-sky-800/60", icon: "ri-home-office-line" },
 };
 
-const LATE_REASON_RE = /^late\s*check-?in\s*reason\s*:\s*/i;
-const EARLY_REASON_RE = /^early\s*(?:check-?out|leave)\s*reason\s*:\s*/i;
-
 function formatTime(t: string | null) {
   if (!t) return "—";
   const [h, m] = t.split(":");
@@ -49,23 +47,6 @@ function formatTime(t: string | null) {
 function formatMinutes(mins: number) {
   if (mins < 60) return `${mins}m`;
   return `${Math.floor(mins / 60)}h ${String(mins % 60).padStart(2, "0")}m`;
-}
-
-type NoteKind = "late" | "early" | "note";
-
-/** Splits a stored note into its reason label and the human-readable remainder. */
-function parseNote(raw: string | null): { kind: NoteKind; text: string } | null {
-  const value = raw?.trim();
-  if (!value) return null;
-  if (LATE_REASON_RE.test(value)) return { kind: "late", text: value.replace(LATE_REASON_RE, "").trim() };
-  if (EARLY_REASON_RE.test(value)) return { kind: "early", text: value.replace(EARLY_REASON_RE, "").trim() };
-  return { kind: "note", text: value };
-}
-
-function noteLabel(kind: NoteKind) {
-  if (kind === "early") return "Early leave:";
-  if (kind === "late") return "Late reason:";
-  return "Note:";
 }
 
 export const AttendanceRecordRow = memo(function AttendanceRecordRow({ record: r, isLast = false }: Props) {
@@ -98,7 +79,12 @@ export const AttendanceRecordRow = memo(function AttendanceRecordRow({ record: r
   const missingCheckout = !isTodayRecord && !!r.clock_in && !r.clock_out;
   const hasEarlyLeave = !!r.clock_in && !!r.clock_out && (r.early_leave_minutes || 0) > 0;
 
-  const note = parseNote(r.notes);
+  const note = parseAttendanceNote(r.notes, r.late_minutes > 0);
+  const reasonLines = [
+    note?.late && { label: "Late reason:", text: note.late },
+    note?.early && { label: "Early checkout reason:", text: note.early },
+    note?.note && { label: "Note:", text: note.note },
+  ].filter(Boolean) as Array<{ label: string; text: string }>;
 
   return (
     <div>
@@ -131,7 +117,7 @@ export const AttendanceRecordRow = memo(function AttendanceRecordRow({ record: r
         <div>
           <span className="font-semibold text-foreground tabular-nums">{$ui(formatTime(r.clock_out))}</span>
           <OutsideCheckoutChip record={r} />
-          {hasEarlyLeave && note?.kind !== "early" && (
+          {hasEarlyLeave && !note?.early && (
             <span className="mt-0.5 block text-[10.5px] text-muted-foreground">{$ui("Early check out")}</span>
           )}
         </div>
@@ -148,12 +134,12 @@ export const AttendanceRecordRow = memo(function AttendanceRecordRow({ record: r
             <i className={`${meta.icon} text-[11px]`} />
             <span className="capitalize">{$ui(meta.label)}</span>
           </span>
-          {note && (
-            <p className="mt-1 truncate text-[11px] text-foreground" title={note.text}>
-              <span className="font-normal text-muted-foreground">{$ui(noteLabel(note.kind))} </span>
-              <span className="font-medium text-foreground">{note.text}</span>
+          {reasonLines.map((line) => (
+            <p key={line.label} className="mt-1 truncate text-[11px] text-foreground" title={line.text}>
+              <span className="font-normal text-muted-foreground">{$ui(line.label)} </span>
+              <span className="font-medium text-foreground">{line.text}</span>
             </p>
-          )}
+          ))}
         </div>
       </div>
 
@@ -227,12 +213,12 @@ export const AttendanceRecordRow = memo(function AttendanceRecordRow({ record: r
           </div>
         )}
 
-        {note && (
-          <p className="mt-1.5 line-clamp-2 text-[11.5px] leading-snug text-muted-foreground">
-            <span>{$ui(noteLabel(note.kind))} </span>
-            <span className="font-medium text-foreground">{note.text}</span>
+        {reasonLines.map((line) => (
+          <p key={line.label} className="mt-1.5 line-clamp-2 text-[11.5px] leading-snug text-muted-foreground">
+            <span>{$ui(line.label)} </span>
+            <span className="font-medium text-foreground">{line.text}</span>
           </p>
-        )}
+        ))}
       </div>
     </div>
   );
