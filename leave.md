@@ -189,7 +189,10 @@ HR reviewer cache).
 `useSelfServiceLeave.ts` composes `useSelfServiceLeaveData` (own requests via
 `/leaves?employeeId=`, 60s poll with an approved/rejected toast), `...Balances`, and
 `...Mutations` (create + cancel). `components/LeaveTab.tsx` renders the shared
-`CreateLeaveForm`. Cache is module-level: call `invalidateSelfServiceLeaveCache()` after writes.
+`CreateLeaveForm`. Cache is module-level (`cachedLeaveData`): `fetchLeave()` and the 60s poll both
+rewrite it, so a create or cancel is picked up by the next poll without an explicit invalidation.
+There is no `invalidateSelfServiceLeaveCache()` helper — it was removed as unused; add one only if
+a writer ever stops refreshing the cache itself.
 
 ---
 
@@ -276,7 +279,7 @@ HR reviewer cache).
 | Picker scope differs from request scope | The Create Leave picker lists every employee for global users (via `/employees/directory`), while the Leave Requests list is still filtered by the topbar branch (`/leaves?branchId=`). If the branch switcher should be ignored end-to-end like the Employees page, drop `branchQuery` from the `/leaves` call too |
 | Ngrok testing hosts | `frontend/vite.config.ts` allows `*.ngrok-free.dev|.app` and `.ngrok.io` for `server` and `preview`; `backend/middleware/security/cors.middleware.ts` allows the same origins **only when `NODE_ENV !== 'production'`**. Both are testing conveniences — remove them or scope them to the exact tunnel host before shipping |
 | `/leaves/team?branchId=` returns 500 on a malformed UUID | `leave.controller.ts:180` takes `req.query.branchId` straight into a Prisma `where`; a non-UUID value raises `Inconsistent column data: Error creating UUID`. Validate with `z.uuid()` and return 400 |
-| No balances tab by design | `components/balances/LeaveBalancesTabContent.tsx` exists but is deliberately unmounted; `frontend/tests/global-filter-toolbar.test.mjs:173` asserts the leave hub ships **no** balances tab, tab key or URL state. Do not re-add one without changing that test and confirming the product decision |
+| No balances tab by design | `components/balances/LeaveBalancesTabContent.tsx` exists but is deliberately unmounted. **Nothing enforces this any more:** the cited `frontend/tests/global-filter-toolbar.test.mjs` does not exist, and no current test in `frontend/tests/` mentions balances, so a re-add would pass CI. Confirm the product decision before mounting it, and add the guard test back if the rule still holds |
 | Legacy routes still mounted | `POST /leaves/apply` is unused; `POST /leaves/:id/approve` returns 503 but is still documented in `backend/docs/openapi-core-routes.ts:87` |
 | Placeholder settings tabs | Blackout date, Compensatory, Leave Hourly rules are `alert()` stubs (`LeaveSettingsView.tsx:917,963,1009`) |
 | Reason field is overloaded | Attachments, remarks, category, approval condition and cancellation notes are encoded as `[Key: value]` lines inside `reason` — parsing depends on the notifier and `canUserActOnRequest` regexes |
