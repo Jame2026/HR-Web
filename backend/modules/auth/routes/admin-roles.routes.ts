@@ -7,6 +7,7 @@ router.use(authenticate);
 router.get('/app-roles', adminRolesController.listRoles);
 router.post('/app-roles', adminRolesController.createRole);
 router.put('/app-roles/:id', adminRolesController.updateRole);
+router.put('/app-roles/:id/permissions', adminRolesController.updatePermissions);
 router.delete('/app-roles/:id', adminRolesController.deleteRole);
 router.get('/assignments', adminRolesController.listAssignments);
 router.get('/password-reset-requests', adminRolesController.listPasswordResetRequests);

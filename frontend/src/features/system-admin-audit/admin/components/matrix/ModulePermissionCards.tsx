@@ -3,20 +3,21 @@ import { Fragment, memo } from "react";
 import type { AppRole } from "../../types";
 import { MODULE_GROUPS, getModulePermissionActions, type ModuleConfig } from "../../modulesConfig";
 import type { MatrixColumn } from "./types";
+import { actionGrantKey } from "./permissionGrants";
 
 /* ---------------------------------- Card --------------------------------- */
 
 interface ModuleCardProps {
   mod: ModuleConfig;
   displayedColumns: MatrixColumn[];
-  getRoleModules: (role: AppRole) => string[];
-  onTogglePermission: (role: AppRole, moduleKey: string) => void;
+  getCheckedGrants: (role: AppRole) => Set<string>;
+  onTogglePermission: (role: AppRole, moduleKey: string, action: string) => void;
 }
 
 const ModuleCard = memo(function ModuleCard({
   mod,
   displayedColumns,
-  getRoleModules,
+  getCheckedGrants,
   onTogglePermission,
 }: ModuleCardProps) {
   const $ui = useAppUiText();
@@ -50,8 +51,7 @@ const ModuleCard = memo(function ModuleCard({
 
           <tbody className="divide-y divide-gray-100 dark:divide-slate-800">
             {displayedColumns.map(({ role }) => {
-              const current = getRoleModules(role);
-              const isChecked = current.includes("*") || current.includes(mod.key);
+              const checked = getCheckedGrants(role);
 
               return (
                 <tr key={role.id} className="hover:bg-gray-50/70 dark:hover:bg-slate-800/40 transition-colors">
@@ -66,34 +66,38 @@ const ModuleCard = memo(function ModuleCard({
                     </span>
                   </td>
 
-                  {/* One checkbox per action column — all coupled to the module key */}
-                  {actions.map((action) => (
-                    <td
-                      key={action}
-                      onClick={() => onTogglePermission(role, mod.key)}
-                      className="p-3.5 text-center align-middle cursor-pointer"
-                    >
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onTogglePermission(role, mod.key);
-                        }}
-                        className={`mx-auto flex w-5 h-5 rounded border-2 items-center justify-center transition-all cursor-pointer ${
-                          isChecked
-                            ? "bg-emerald-500 border-emerald-500 text-white shadow-2xs"
-                            : "bg-white dark:bg-slate-900 border-gray-300 dark:border-slate-600 hover:border-emerald-400"
-                        }`}
-                        title={$ui("{{value0}} {{value1}} for {{value2}}", {
-                          value0: isChecked ? "Revoke" : "Grant",
-                          value1: mod.label,
-                          value2: role.name,
-                        })}
-                      >
-                        {isChecked && <i className="ri-check-line text-[11px] font-bold text-white" />}
-                      </button>
-                    </td>
-                  ))}
+                  {/* One checkbox per (role, action): each cell owns one grant. */}
+                  {actions.map((action) => {
+                    const permissionKey = actionGrantKey(mod.key, action);
+                    const isChecked = checked.has(permissionKey);
+                    return (
+                      <td key={permissionKey} className="p-3.5 text-center align-middle">
+                        <button
+                          type="button"
+                          role="checkbox"
+                          aria-checked={isChecked}
+                          aria-label={$ui("{{value0}} {{value1}} for {{value2}}", {
+                            value0: isChecked ? "Revoke" : "Grant",
+                            value1: `${mod.label} - ${action}`,
+                            value2: role.name,
+                          })}
+                          onClick={() => onTogglePermission(role, mod.key, action)}
+                          className={`mx-auto flex w-5 h-5 rounded border-2 items-center justify-center transition-all cursor-pointer ${
+                            isChecked
+                              ? "bg-emerald-500 border-emerald-500 text-white shadow-2xs"
+                              : "bg-white dark:bg-slate-900 border-gray-300 dark:border-slate-600 hover:border-emerald-400"
+                          }`}
+                          title={$ui("{{value0}} {{value1}} for {{value2}}", {
+                            value0: isChecked ? "Revoke" : "Grant",
+                            value1: `${mod.label} - ${action}`,
+                            value2: role.name,
+                          })}
+                        >
+                          {isChecked && <i className="ri-check-line text-[11px] font-bold text-white" />}
+                        </button>
+                      </td>
+                    );
+                  })}
                 </tr>
               );
             })}
@@ -110,16 +114,16 @@ interface ModulePermissionCardsProps {
   displayedColumns: MatrixColumn[];
   filteredModulesByGroup: Record<string, ModuleConfig[]>;
   collapsedGroups: Record<string, boolean>;
-  getRoleModules: (role: AppRole) => string[];
+  getCheckedGrants: (role: AppRole) => Set<string>;
   onToggleGroupCollapse: (groupName: string) => void;
-  onTogglePermission: (role: AppRole, moduleKey: string) => void;
+  onTogglePermission: (role: AppRole, moduleKey: string, action: string) => void;
 }
 
 export const ModulePermissionCards = memo(function ModulePermissionCards({
   displayedColumns,
   filteredModulesByGroup,
   collapsedGroups,
-  getRoleModules,
+  getCheckedGrants,
   onToggleGroupCollapse,
   onTogglePermission,
 }: ModulePermissionCardsProps) {
@@ -163,7 +167,7 @@ export const ModulePermissionCards = memo(function ModulePermissionCards({
                       key={mod.key}
                       mod={mod}
                       displayedColumns={displayedColumns}
-                      getRoleModules={getRoleModules}
+                      getCheckedGrants={getCheckedGrants}
                       onTogglePermission={onTogglePermission}
                     />
                   ))}

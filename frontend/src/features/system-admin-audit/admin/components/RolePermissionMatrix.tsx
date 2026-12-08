@@ -27,7 +27,8 @@ export const RolePermissionMatrix = memo(function RolePermissionMatrix({
     collapsedGroups,
     isSaving,
     totalSystemModules,
-    getRoleModules,
+    visibleModuleCount,
+    checkedGrantsFor,
     categoryGroups,
     displayedColumns,
     filteredModulesByGroup,
@@ -65,6 +66,7 @@ export const RolePermissionMatrix = memo(function RolePermissionMatrix({
         searchPermission={searchPermission}
         setSearchPermission={setSearchPermission}
         totalSystemModules={totalSystemModules}
+        visibleModuleCount={visibleModuleCount}
       />
 
       {/* Module permission cards: one card per module, roles as rows */}
@@ -72,7 +74,7 @@ export const RolePermissionMatrix = memo(function RolePermissionMatrix({
         displayedColumns={displayedColumns}
         filteredModulesByGroup={filteredModulesByGroup}
         collapsedGroups={collapsedGroups}
-        getRoleModules={getRoleModules}
+        getCheckedGrants={checkedGrantsFor}
         onToggleGroupCollapse={toggleGroupCollapse}
         onTogglePermission={handleTogglePermission}
       />

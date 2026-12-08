@@ -41,7 +41,7 @@ export const MatrixTopHeader = memo(function MatrixTopHeader({
         <div className="flex items-center gap-2">
           <h2 className="text-lg font-bold text-foreground">{$ui("Roles")}</h2>
           <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-muted text-foreground">
-            {totalSystemModules}{$ui("Total Modules")}</span>
+            {totalSystemModules}{" "}{$ui("Total Modules")}</span>
         </div>
       </div>
 

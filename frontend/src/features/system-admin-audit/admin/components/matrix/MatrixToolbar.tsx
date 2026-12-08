@@ -12,6 +12,8 @@ interface MatrixToolbarProps {
   searchPermission: string;
   setSearchPermission: (val: string) => void;
   totalSystemModules: number;
+  /** Modules still matching the search; equals totalSystemModules when idle. */
+  visibleModuleCount: number;
 }
 
 export const MatrixToolbar = memo(function MatrixToolbar({
@@ -23,6 +25,7 @@ export const MatrixToolbar = memo(function MatrixToolbar({
   searchPermission,
   setSearchPermission,
   totalSystemModules,
+  visibleModuleCount,
 }: MatrixToolbarProps) {
   const $ui = useAppUiText();
   return (
@@ -86,7 +89,14 @@ export const MatrixToolbar = memo(function MatrixToolbar({
       <div className="flex items-center gap-3 text-xs text-muted-foreground">
         <div className="flex items-center gap-1.5 font-semibold">
           <i className="ri-checkbox-circle-line text-primary dark:text-sky-400" />
-          <span>{totalSystemModules} {$ui("TOTAL")}</span>
+          <span>
+            {visibleModuleCount === totalSystemModules
+              ? `${totalSystemModules} ${$ui("TOTAL")}`
+              : $ui("{{value0}} of {{value1}}", {
+                  value0: visibleModuleCount,
+                  value1: totalSystemModules,
+                })}
+          </span>
         </div>
         <button
           type="button"

@@ -9,6 +9,12 @@ import { ForbiddenError, UnauthorizedError, ValidationError } from '../../../uti
 const plain = <T,>(value: T): T => JSON.parse(JSON.stringify(value, (_key, item) => typeof item === 'bigint' ? Number(item) : item));
 const ROLE_PROTECTED = ['id', 'created_at', 'updated_at'];
 
+// The matrix sends the diff it computed, never the whole checked set.
+const permissionDiffSchema = z.object({
+  grants: z.array(z.string().trim().min(1).max(200)).max(5000).optional(),
+  revokes: z.array(z.string().trim().min(1).max(200)).max(5000).optional(),
+}).strict();
+
 export class AdminRolesController extends BaseController {
   constructor(private readonly service: AdminRolesService = adminRolesService) { super(); }
 
@@ -51,6 +57,29 @@ export class AdminRolesController extends BaseController {
       const { data, errors } = parseModelData('app_roles', req.body, { mode: 'update', protected: ROLE_PROTECTED });
       if (errors.length) throw new ValidationError('Invalid role update', { errors });
       return this.ok(res, plain(await this.service.updateRole(id, data)));
+    } catch (error) { next(error); }
+  };
+  /**
+   * Applies a grant/revoke diff for one role through a single transactional RPC.
+   * Global administrators only; the database repeats that check and also rejects
+   * writes to the locked Super Admin role.
+   */
+  updatePermissions = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      await this.requireGlobal(req);
+      const id = this.roleId((req.params.id as string));
+      const parsed = permissionDiffSchema.safeParse(req.body ?? {});
+      if (!parsed.success) throw new ValidationError('Invalid permission diff', { errors: parsed.error.issues });
+      const grants = parsed.data.grants ?? [];
+      const revokes = parsed.data.revokes ?? [];
+      if (grants.length === 0 && revokes.length === 0) {
+        throw new ValidationError('Nothing to save');
+      }
+      const saved = await this.service.updatePermissions(id, grants, revokes, {
+        userId: req.user?.id ?? null,
+        email: req.user?.email ?? null,
+      });
+      return this.ok(res, { id, ...saved });
     } catch (error) { next(error); }
   };
   deleteRole = async (req: Request, res: Response, next: NextFunction) => {

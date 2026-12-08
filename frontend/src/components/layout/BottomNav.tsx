@@ -3,28 +3,46 @@ import { useUiText } from "@/hooks/useUiText";
 import { AppIcon } from "@/shared/components/ui/app-icon";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useMobileNavGesture } from "./useMobileNavGesture";
+import { useTodayPunchState } from "./useTodayCheckIn";
 import { usePermissions } from "@/features/auth";
+import { useMyEmployee } from "@/hooks/useMyEmployee";
 
 export default function BottomNav() {
   const tx = useUiText();
   const location = useLocation();
   const navigate = useNavigate();
   const { can } = usePermissions();
+  const { employee } = useMyEmployee();
   const currentTab = new URLSearchParams(location.search).get("tab");
+  const punchState = useTodayPunchState(employee?.id, `${location.pathname}${location.search}`);
+
+  // The dock's middle slot is the employee's punch action rather than Home, so a
+  // glance at the tab bar says whether they still owe a punch and which one.
+  // Without self-service access the tap lands on the dashboard, where no punch
+  // action exists, so the slot stays Home instead of promising one.
+  const canPunch = can("self-service");
+  const punchTab = !canPunch
+    ? { label: "Home", icon: "ri-home-5-line", activeIcon: "ri-home-5-fill" }
+    : punchState === "not-checked-in"
+      ? { label: "Check In", icon: "ri-login-box-line", activeIcon: "ri-login-box-line" }
+      : punchState === "checked-in"
+        ? { label: "Check Out", icon: "ri-logout-box-r-line", activeIcon: "ri-logout-box-r-line" }
+        : punchState === "checked-out"
+          ? { label: "Completed", icon: "ri-checkbox-circle-line", activeIcon: "ri-checkbox-circle-fill" }
+          : { label: "Home", icon: "ri-home-5-line", activeIcon: "ri-home-5-fill" };
 
   const items = [
     {
-      id: "home",
-      // This dock only renders on phones, so Home opens the mobile self-service
-      // presence screen (the dashboard stays a desktop surface). Falls back to the
-      // dashboard when the self-service module is not granted.
-      path: can("self-service") ? "/self-service" : "/dashboard",
-      label: "Home",
-      shortLabel: "Home",
-      icon: "ri-home-5-line",
-      activeIcon: "ri-home-5-fill",
+      // Attendance takes the first slot; Home (the mobile self-service presence
+      // screen) sits where Attendance used to be.
+      id: "attendance",
+      path: "/self-service?tab=attendance",
+      label: "My Attendance",
+      shortLabel: "Attendance",
+      icon: "ri-fingerprint-line",
+      activeIcon: "ri-fingerprint-fill",
       visible: true,
-      active: location.pathname.startsWith("/dashboard") || (location.pathname === "/self-service" && !currentTab),
+      active: location.pathname === "/self-service" && currentTab === "attendance",
     },
     {
       id: "working-outside",
@@ -37,14 +55,18 @@ export default function BottomNav() {
       active: location.pathname.startsWith("/working-outside"),
     },
     {
-      id: "attendance",
-      path: "/self-service?tab=attendance",
-      label: "My Attendance",
-      shortLabel: "Attendance",
-      icon: "ri-fingerprint-line",
-      activeIcon: "ri-fingerprint-fill",
+      id: "home",
+      // This dock only renders on phones, so this tab opens the mobile self-service
+      // presence screen (the dashboard stays a desktop surface). Falls back to the
+      // dashboard when the self-service module is not granted. Until the employee
+      // finishes the day it advertises the pending punch instead of Home.
+      path: canPunch ? "/self-service" : "/dashboard",
+      label: punchTab.label,
+      shortLabel: punchTab.label,
+      icon: punchTab.icon,
+      activeIcon: punchTab.activeIcon,
       visible: true,
-      active: location.pathname === "/self-service" && currentTab === "attendance",
+      active: location.pathname.startsWith("/dashboard") || (location.pathname === "/self-service" && !currentTab),
     },
     {
       id: "leave",
@@ -57,14 +79,14 @@ export default function BottomNav() {
       active: location.pathname.startsWith("/leave"),
     },
     {
-      id: "missions",
-      path: "/missions",
-      label: "Missions",
-      shortLabel: "Mission",
-      icon: "ri-plane-line",
-      activeIcon: "ri-plane-line",
-      visible: can("missions"),
-      active: location.pathname.startsWith("/missions"),
+      id: "payroll",
+      path: "/payroll-module",
+      label: "Payroll",
+      shortLabel: "Payroll",
+      icon: "ri-money-dollar-circle-line",
+      activeIcon: "ri-money-dollar-circle-line",
+      visible: can("payroll"),
+      active: location.pathname.startsWith("/payroll-module"),
     },
   ].filter((item) => item.visible);
   const columns = Math.max(items.length, 1);

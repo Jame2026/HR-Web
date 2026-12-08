@@ -1,12 +1,72 @@
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
+import { useMemo, useState } from "react";
 import { useBranchScope } from "@/context/BranchContext";
 import { PartnerBranchPrivacyShield } from "@/components/PartnerBranchPrivacyShield";
+import { PageHeader } from "@/shared/components/ui/PageHeader";
+import { useAttendanceAnalytics } from "./useAttendanceAnalytics";
+import { AnalyticsFiltersBar } from "./components/AnalyticsFiltersBar";
+import { KpiSummary } from "./components/KpiSummary";
+import {
+  AttendanceTrendCard,
+  MonthlyComparisonCard,
+} from "./components/AttendanceTrendCard";
+import {
+  DepartmentComparisonCard,
+  DistributionCard,
+} from "./components/DistributionCards";
+import { AttendanceExceptionsCard } from "./components/AttendanceExceptionsCard";
+import { RecentAttendanceTable } from "./components/RecentAttendanceTable";
+import { exportAnalyticsExcel, exportAnalyticsPDF } from "./analyticsExport";
+import { shortDayLabel } from "./deriveAnalytics";
+import { getUiLocale } from "@/i18n/locale";
 
 export default function Analytics() {
-  const { isPartnerBranchBlocked, userBranchName, userBranchId } = useBranchScope();
+  const $ui = useAppUiText();
+  const locale = getUiLocale("en-US");
+  const { isPartnerBranchBlocked, userBranchName, userBranchId, isBranchScoped, visibleBranches, targetBranch } =
+    useBranchScope();
+
+  const {
+    filters,
+    payload,
+    loading,
+    setRange,
+    setBranch,
+    setDepartment,
+  } = useAttendanceAnalytics({ branchId: isBranchScoped ? null : targetBranch });
+
+  const [exporting, setExporting] = useState(false);
+
+  const latestDateLabel = payload.trend.length
+    ? shortDayLabel(payload.trend[payload.trend.length - 1].date, locale)
+    : $ui("Latest recorded day");
+
+  const caption = useMemo(() => {
+    const branchName =
+      visibleBranches.find((branch) => branch.id === filters.branchId)?.name ||
+      (!filters.branchId ? $ui("All Branches") : filters.branchId);
+    const department = filters.department || $ui("All Departments");
+    return `${filters.dateFrom} → ${filters.dateTo} · ${branchName} · ${department}`;
+  }, [filters, visibleBranches, $ui]);
+
+  const departments = useMemo(
+    () => Array.from(new Set(payload.records.map((record) => record.department).filter((d) => d && d !== "—"))).sort(),
+    [payload.records],
+  );
+
+  const runExport = (kind: "excel" | "pdf") => {
+    setExporting(true);
+    try {
+      if (kind === "excel") exportAnalyticsExcel(payload, caption);
+      else exportAnalyticsPDF(payload, caption);
+    } finally {
+      setExporting(false);
+    }
+  };
 
   if (isPartnerBranchBlocked) {
     return (
-      <div className="p-6 lg:p-10 min-h-screen bg-white">
+      <div className="min-h-screen p-6 lg:p-10">
         <PartnerBranchPrivacyShield
           moduleName="Analytics Dashboard"
           userBranchName={userBranchName}
@@ -16,5 +76,65 @@ export default function Analytics() {
     );
   }
 
-  return <div className="p-6 lg:p-10 min-h-screen bg-white" />;
+  return (
+    <div className="mx-auto w-full max-w-[1600px] space-y-4 p-4 sm:p-6">
+      <PageHeader
+        title={$ui("Attendance Analytics")}
+        subtitle={$ui(
+          "Track attendance, punctuality and departmental trends across the selected period.",
+        )}
+      />
+
+      <AnalyticsFiltersBar
+        dateFrom={filters.dateFrom}
+        dateTo={filters.dateTo}
+        branchId={filters.branchId}
+        department={filters.department}
+        branches={visibleBranches}
+        departments={departments}
+        branchLocked={isBranchScoped}
+        onRangeChange={setRange}
+        onBranchChange={setBranch}
+        onDepartmentChange={setDepartment}
+        onExportExcel={() => runExport("excel")}
+        onExportPDF={() => runExport("pdf")}
+        exporting={exporting || payload.records.length === 0}
+      />
+
+      {payload.failed && !loading && (
+        <div
+          role="alert"
+          className="flex items-start gap-2 rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-3 text-xs text-destructive"
+        >
+          <i aria-hidden="true" className="ri-error-warning-line mt-0.5 size-4 shrink-0" />
+          <p>{$ui("Could not load attendance analytics. Check your connection and try again.")}</p>
+        </div>
+      )}
+
+      <KpiSummary kpis={payload.kpis} latestDateLabel={latestDateLabel} />
+
+      {/* Main analytics: trend takes two thirds, month-over-month the rest. */}
+      <div className={`grid grid-cols-1 gap-4 xl:grid-cols-3 ${loading ? "opacity-60" : ""}`}>
+        <div className="xl:col-span-2">
+          <AttendanceTrendCard
+            trend={payload.trend}
+            overallRate={payload.overallRate}
+            recordsInRange={payload.records.length}
+          />
+        </div>
+        <MonthlyComparisonCard monthly={payload.monthly} />
+      </div>
+
+      {/* Secondary analytics: distribution, department comparison, exceptions. */}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 xl:grid-cols-3">
+        <DistributionCard distribution={payload.distribution} total={payload.records.length} />
+        <DepartmentComparisonCard departments={payload.departments} />
+        <div className="lg:col-span-2 xl:col-span-1">
+          <AttendanceExceptionsCard exceptions={payload.exceptions} />
+        </div>
+      </div>
+
+      <RecentAttendanceTable records={payload.records} />
+    </div>
+  );
 }
