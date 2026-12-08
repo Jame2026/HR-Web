@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { buildAnalytics, emptyAnalytics } from "../src/features/dashboard-analytics-reports/analytics/deriveAnalytics.ts";
+import {
+  buildAnalytics,
+  emptyAnalytics,
+  kpiDayLabel,
+} from "../src/features/dashboard-analytics-reports/analytics/deriveAnalytics.ts";
 
 /** One raw API row, shaped as GET /analytics/attendance-records returns it. */
 function row(overrides = {}) {
@@ -203,4 +207,17 @@ test("an empty range does not divide by zero", () => {
   assert.equal(payload.overallRate, 0);
   assert.equal(payload.failed, false, "no rows is not a failure");
   assert.equal(payload.kpis.totalEmployees, 0);
+});
+
+test("the KPI subtitle names the real day instead of claiming Today", () => {
+  // Counts come from the newest day with records, which is not always today.
+  assert.equal(kpiDayLabel("2026-12-08", "2026-12-08", "en-US"), "Today");
+
+  // A stale range must say which day it is reporting, not "Today".
+  // en-US renders the short day as "Dec 5".
+  assert.equal(kpiDayLabel("2026-12-05", "2026-12-08", "en-US"), "Dec 5");
+  assert.notEqual(kpiDayLabel("2026-12-05", "2026-12-08", "en-US"), "Today");
+
+  // No rows at all: the caller falls back to its own wording.
+  assert.equal(kpiDayLabel("", "2026-12-08", "en-US"), "");
 });

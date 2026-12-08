@@ -166,6 +166,24 @@ export interface AttendanceKpis {
   absentEmployees: number;
 }
 
+/**
+ * Subtitle for the Present / Late / Absent cards.
+ *
+ * The counts come from the newest day that actually has records, which is not
+ * always today. Say so explicitly, otherwise "Present Today" reads as a claim
+ * about the wall clock and looks wrong on a Monday, after a holiday, or when
+ * the selected range ends in the past.
+ *
+ * @param latestDate newest recorded day, YYYY-MM-DD ("" when there are no rows)
+ * @param today today's date, YYYY-MM-DD, in the viewer's timezone
+ * @param locale BCP-47 tag used to format the day
+ */
+export function kpiDayLabel(latestDate: string, today: string, locale: string): string {
+  if (!latestDate) return "";
+  if (latestDate === today) return "Today";
+  return shortDayLabel(latestDate, locale);
+}
+
 export interface TrendPoint {
   date: string;
   label: string;

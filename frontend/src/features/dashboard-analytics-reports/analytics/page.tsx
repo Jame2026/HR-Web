@@ -17,7 +17,7 @@ import {
 import { AttendanceExceptionsCard } from "./components/AttendanceExceptionsCard";
 import { RecentAttendanceTable } from "./components/RecentAttendanceTable";
 import { exportAnalyticsExcel, exportAnalyticsPDF } from "./analyticsExport";
-import { shortDayLabel } from "./deriveAnalytics";
+import { kpiDayLabel } from "./deriveAnalytics";
 import { getUiLocale } from "@/i18n/locale";
 
 export default function Analytics() {
@@ -39,8 +39,19 @@ export default function Analytics() {
 
   const [exporting, setExporting] = useState(false);
 
-  const latestDateLabel = payload.trend.length
-    ? shortDayLabel(payload.trend[payload.trend.length - 1].date, locale)
+  // Local calendar day, not UTC: the counts are read from the newest recorded
+  // day, which is "Today" only when the viewer's date matches it.
+  const today = useMemo(() => {
+    const now = new Date();
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+  }, []);
+
+  const latestRecordedDate = payload.trend.length
+    ? payload.trend[payload.trend.length - 1].date
+    : "";
+
+  const latestDateLabel = latestRecordedDate
+    ? $ui(kpiDayLabel(latestRecordedDate, today, locale))
     : $ui("Latest recorded day");
 
   const caption = useMemo(() => {
