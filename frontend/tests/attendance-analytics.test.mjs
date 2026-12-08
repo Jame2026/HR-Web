@@ -97,6 +97,25 @@ test("department filter narrows every widget", () => {
   assert.equal(finance.records[0].department, "Finance");
 });
 
+test("employee search narrows every widget by name or code", () => {
+  const rows = [
+    row({ id: 1 }),
+    row({
+      id: 2,
+      employee_id: "EMP-002",
+      employees: { first_name: "Dara", last_name: "Sok", employee_code: "EMP-002", department: "Finance", role: "Employee", branches: { name: "HQ" } },
+    }),
+  ];
+  const byName = buildAnalytics(rows, { ...filters, search: "sok" }, "en-US");
+  assert.equal(byName.records.length, 1);
+  assert.equal(byName.records[0].employeeCode, "EMP-002");
+  assert.equal(byName.kpis.totalEmployees, 1);
+
+  const byCode = buildAnalytics(rows, { ...filters, search: "EMP-001" }, "en-US");
+  assert.equal(byCode.records.length, 1);
+  assert.equal(byCode.records[0].employeeName, "Khoeur Chem");
+});
+
 test("missing check-outs become exceptions, newest first", () => {
   const rows = [
     // Newest recorded day: still open, so the employee may simply be working.

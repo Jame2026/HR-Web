@@ -30,9 +30,11 @@ export default function Analytics() {
     filters,
     payload,
     loading,
+    departmentOptions,
     setRange,
     setBranch,
     setDepartment,
+    setSearch,
   } = useAttendanceAnalytics({ branchId: isBranchScoped ? null : targetBranch });
 
   const [exporting, setExporting] = useState(false);
@@ -48,11 +50,6 @@ export default function Analytics() {
     const department = filters.department || $ui("All Departments");
     return `${filters.dateFrom} → ${filters.dateTo} · ${branchName} · ${department}`;
   }, [filters, visibleBranches, $ui]);
-
-  const departments = useMemo(
-    () => Array.from(new Set(payload.records.map((record) => record.department).filter((d) => d && d !== "—"))).sort(),
-    [payload.records],
-  );
 
   const runExport = (kind: "excel" | "pdf") => {
     setExporting(true);
@@ -90,12 +87,14 @@ export default function Analytics() {
         dateTo={filters.dateTo}
         branchId={filters.branchId}
         department={filters.department}
+        search={filters.search ?? ""}
         branches={visibleBranches}
-        departments={departments}
+        departments={departmentOptions}
         branchLocked={isBranchScoped}
         onRangeChange={setRange}
         onBranchChange={setBranch}
         onDepartmentChange={setDepartment}
+        onSearchChange={setSearch}
         onExportExcel={() => runExport("excel")}
         onExportPDF={() => runExport("pdf")}
         exporting={exporting || payload.records.length === 0}

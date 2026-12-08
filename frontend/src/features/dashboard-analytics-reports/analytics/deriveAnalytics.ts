@@ -155,6 +155,8 @@ export interface AnalyticsFilters {
   branchId: string;
   /** "" means every department. */
   department: string;
+  /** "" means every employee; matches on name or employee code. */
+  search?: string;
 }
 
 export interface AttendanceKpis {
@@ -451,7 +453,13 @@ export function buildAnalytics(
   filters: AnalyticsFilters,
   locale: string,
 ): AnalyticsPayload {
-  const allRecords = toRecords(rows);
+  const needle = filters.search?.trim().toLowerCase() ?? "";
+  const allRecords = toRecords(rows).filter(
+    (record) =>
+      !needle ||
+      record.employeeName.toLowerCase().includes(needle) ||
+      record.employeeCode.toLowerCase().includes(needle),
+  );
   const records = filters.department
     ? allRecords.filter((record) => record.department === filters.department)
     : allRecords;

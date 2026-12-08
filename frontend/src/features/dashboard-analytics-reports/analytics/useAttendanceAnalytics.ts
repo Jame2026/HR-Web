@@ -6,6 +6,7 @@ import {
   buildAnalytics,
   emptyAnalytics,
   monthBounds,
+  toRecords,
   type AnalyticsFilters,
   type AnalyticsPayload,
   type RawAttendanceRow,
@@ -30,8 +31,10 @@ export function useAttendanceAnalytics({ branchId, departmentFilter = "" }: UseA
     dateTo: range.to,
     branchId: branchId || "",
     department: departmentFilter,
+    search: "",
   });
-  const [payload, setPayload] = useState<AnalyticsPayload>(() => emptyAnalytics());
+  const [rows, setRows] = useState<RawAttendanceRow[] | null>(null);
+  const [failed, setFailed] = useState(false);
   const [loading, setLoading] = useState(true);
   const [reloadToken, setReloadToken] = useState(0);
   const locale = getUiLocale("en-US");
@@ -45,6 +48,7 @@ export function useAttendanceAnalytics({ branchId, departmentFilter = "" }: UseA
     setFilters((prev) => (prev.department === departmentFilter ? prev : { ...prev, department: departmentFilter }));
   }, [departmentFilter]);
 
+  // Only the server-side filters refetch; search and department narrow the rows already loaded.
   useEffect(() => {
     let cancelled = false;
 
@@ -57,12 +61,14 @@ export function useAttendanceAnalytics({ branchId, departmentFilter = "" }: UseA
 
       setLoading(true);
       try {
-        const rows = await api.get<RawAttendanceRow[]>(`/analytics/attendance-records?${params.toString()}`);
+        const loaded = await api.get<RawAttendanceRow[]>(`/analytics/attendance-records?${params.toString()}`);
         if (cancelled) return;
-        setPayload(buildAnalytics(Array.isArray(rows) ? rows : [], filters, locale));
+        setRows(Array.isArray(loaded) ? loaded : []);
+        setFailed(false);
       } catch {
         if (cancelled) return;
-        setPayload(emptyAnalytics());
+        setRows(null);
+        setFailed(true);
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -72,7 +78,23 @@ export function useAttendanceAnalytics({ branchId, departmentFilter = "" }: UseA
     return () => {
       cancelled = true;
     };
-  }, [filters, reloadToken, locale]);
+  }, [filters.branchId, filters.dateFrom, filters.dateTo, reloadToken]);
+
+  const payload: AnalyticsPayload = useMemo(
+    () => (rows ? buildAnalytics(rows, filters, locale) : { ...emptyAnalytics(), failed }),
+    [rows, filters, locale, failed],
+  );
+
+  // Department choices come from every loaded row so picking one does not hide the others.
+  const departmentOptions = useMemo(
+    () =>
+      rows
+        ? Array.from(new Set(toRecords(rows).map((record) => record.department))).filter(
+            (department) => department && department !== "—",
+          ).sort()
+        : [],
+    [rows],
+  );
 
   const refresh = useCallback(() => setReloadToken((token) => token + 1), []);
   const setRange = useCallback((dateFrom: string, dateTo: string) => {
@@ -84,6 +106,9 @@ export function useAttendanceAnalytics({ branchId, departmentFilter = "" }: UseA
   const setDepartment = useCallback((department: string) => {
     setFilters((prev) => ({ ...prev, department }));
   }, []);
+  const setSearch = useCallback((search: string) => {
+    setFilters((prev) => ({ ...prev, search }));
+  }, []);
 
-  return { filters, payload, loading, refresh, setRange, setBranch, setDepartment };
+  return { filters, payload, loading, departmentOptions, refresh, setRange, setBranch, setDepartment, setSearch };
 }
