@@ -29,31 +29,36 @@ export function DataTable({ rows, columns }: DataTableProps) {
   } = useReportViewerPagination(rows);
 
   return (
-    <div className="bg-white rounded-2xl border border-border shadow-xs overflow-hidden">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 bg-muted border-b border-border">
-        <div className="flex items-center gap-2 flex-1 max-w-md">
+    <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-xs">
+      <div className="flex flex-col justify-between gap-3 border-b border-border bg-muted p-3.5 sm:flex-row sm:items-center">
+        <div className="flex max-w-md flex-1 items-center gap-2">
           <div className="relative w-full">
             <i className="ri-search-line absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-xs" />
             <input
               type="text"
               value={inTableSearch}
               onChange={(e) => setInTableSearch(e.target.value)}
+              aria-label={$ui("Instant search in this table...")}
               placeholder={$ui("Instant search in this table...")}
-              className="w-full pl-8 pr-7 py-1.5 bg-white border border-border rounded-lg text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary/20 transition-all shadow-2xs"
+              className="w-full rounded-lg border border-border bg-card py-1.5 pl-8 pr-7 text-xs text-foreground shadow-2xs transition-all placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary/20"
             />
             {inTableSearch && (
               <button
+                type="button"
                 onClick={() => setInTableSearch("")}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground cursor-pointer"
+                aria-label={$ui("Clear search")}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 cursor-pointer text-muted-foreground hover:text-foreground"
               >
-                <i className="ri-close-circle-fill text-xs" />
+                <i className="ri-close-circle-fill text-xs" aria-hidden="true" />
               </button>
             )}
           </div>
         </div>
 
-        <div className="flex items-center gap-3 self-end sm:self-auto flex-wrap">
-          <div className="flex items-center gap-1 bg-white p-1 rounded-lg border border-border shadow-2xs">
+        <div className="flex flex-wrap items-center gap-3 self-end sm:self-auto">
+          {/* Segmented control: the header row is already a surface, so this
+              carries no border, background or shadow of its own. */}
+          <div className="flex items-center gap-1 rounded-lg p-1">
             <button
               onClick={() => setDensity("compact")}
               title={$ui("Compact Density")}

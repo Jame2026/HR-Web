@@ -9746,5 +9746,6 @@ export default {
   "ui.Absent Employees": "Absent Employees",
   "ui.Could not load attendance analytics. Check your connection and try again.": "Could not load attendance analytics. Check your connection and try again.",
   "ui.Attendance Trend": "Attendance Trend",
-  "ui.Overall Attendance Rate": "Overall Attendance Rate"
+  "ui.Overall Attendance Rate": "Overall Attendance Rate",
+  "ui.Close quick actions": "Close quick actions"
 };

@@ -13,12 +13,10 @@ interface DatePickerDMYProps {
   max?: string;
   id?: string;
   name?: string;
-  /** When false, focusing an empty field does not template the current date. */
+ 
+  ariaLabel?: string;
   prefillTodayOnFocus?: boolean;
-  /**
-   * When true, the templated current date is also committed, so a single click selects today.
-   * The segments stay individually editable, which is faster than typing a whole date.
-   */
+
   commitPrefillOnFocus?: boolean;
 }
 
@@ -33,6 +31,7 @@ export const DatePickerDMY = memo(function DatePickerDMY({
   max,
   id,
   name,
+  ariaLabel,
   prefillTodayOnFocus = true,
   commitPrefillOnFocus = false,
 }: Readonly<DatePickerDMYProps>) {
@@ -205,6 +204,7 @@ export const DatePickerDMY = memo(function DatePickerDMY({
         name={name}
         required={required}
         disabled={disabled}
+        aria-label={ariaLabel ? $ui(ariaLabel) : $ui("Choose date (DD/MM/YYYY)")}
         placeholder={$ui(placeholder)}
         value={text}
         onChange={handleTextChange}

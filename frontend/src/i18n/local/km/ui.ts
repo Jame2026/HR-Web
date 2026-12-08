@@ -9771,5 +9771,6 @@ export default {
   "ui.Absent Employees": "បុគ្គលិកអវត្តមាន",
   "ui.Could not load attendance analytics. Check your connection and try again.": "មិនអាចផ្ទុកការវិភាគវត្តមានបានទេ។ សូមពិនិត្យការតភ្ជាប់ ហើយព្យាយាមម្តងទៀត។",
   "ui.Attendance Trend": "និន្នាការវត្តមាន",
-  "ui.Overall Attendance Rate": "អត្រាវត្តមានសរុប"
+  "ui.Overall Attendance Rate": "អត្រាវត្តមានសរុប",
+  "ui.Close quick actions": "បិទសកម្មភាពរហ័ស"
 };

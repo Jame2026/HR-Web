@@ -67,6 +67,7 @@ export function SetupRequirementsModal({
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
+              aria-label={$ui("Filter requirements by name...")}
               placeholder={$ui("Filter requirements by name...")}
               className="w-full pl-8 pr-3 py-1.5 bg-muted border border-border rounded-xl text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary focus:bg-card"
             />

@@ -159,7 +159,15 @@ function BranchSheet({ onClose }: { onClose: () => void }) {
 
   return (
     <>
-      <div className="mobile-drawer-sheet-backdrop" data-open={active} onClick={onClose} aria-hidden="true" />
+      {/* Real button, not a clickable div: Esc and keyboard users can reach it. */}
+      <button
+        type="button"
+        tabIndex={-1}
+        className="mobile-drawer-sheet-backdrop"
+        data-open={active}
+        onClick={onClose}
+        aria-label={tx("Close menu")}
+      />
       <div
         className="mobile-drawer-sheet"
         data-open={active}
