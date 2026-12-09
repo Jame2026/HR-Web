@@ -127,10 +127,10 @@ export const AssetFormPage = memo(function AssetFormPage({
                 photo_url: s3Item.url,
                 attachments: [...(prev.attachments || []).filter((attachment) => attachment.url !== prev.photo_url), s3Item],
             }));
-            toast(appUiText("Photo Uploaded"), appUiText("Asset photo saved to AWS S3."), "success");
+            toast(appUiText("Photo Uploaded"), appUiText("Asset photo saved."), "success");
         } catch (err) {
             console.error("Asset photo upload failed:", err);
-            toast(appUiText("Upload Failed"), err instanceof Error ? err.message : appUiText("Failed to upload photo to AWS S3"), "error");
+            toast(appUiText("Upload Failed"), err instanceof Error ? err.message : appUiText("Failed to upload photo."), "error");
         } finally {
             setUploadingPhoto(false);
         }
