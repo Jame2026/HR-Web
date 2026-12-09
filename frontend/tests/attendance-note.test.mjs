@@ -50,3 +50,27 @@ test("keeps a trailing reason and strips the audit markers around it", () => {
     { late: "traffic on Route 5", early: null, note: null },
   );
 });
+
+// Until migration 20261209110000 runs, the backend preserves a late reason in
+// `notes` instead of the dedicated column. The history row must still show it.
+
+test("a late reason appended after an audit line still reads back", () => {
+  const parts = parseAttendanceNote("Auto checkout at 17:05\nLate check-in reason: School run", true);
+  assert.ok(parts);
+  assert.equal(parts.late, "School run");
+});
+
+test("a Khmer late reason survives the notes fallback intact", () => {
+  const reason = "ចរាចរណ៍ជាប់ស្ទះនៅផ្លូវជាតិលេខ៤";
+  const parts = parseAttendanceNote(`Late check-in reason: ${reason}`, true);
+  assert.ok(parts);
+  assert.equal(parts.late, reason);
+});
+
+test("the dedicated column still wins over the note copy", () => {
+  const parts = parseAttendanceNote("Late check-in reason: old text", true, {
+    lateReason: "edited by HR",
+  });
+  assert.ok(parts);
+  assert.equal(parts.late, "edited by HR");
+});

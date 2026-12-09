@@ -78,13 +78,14 @@ export function shiftWindowFor(ctx: DayContext): ShiftWindow {
 
   const startMin = toMinutes(resolved.startTime);
   const rawEndMin = toMinutes(resolved.endTime);
-  const hasShift = !resolved.isOff && resolved.source !== 'default' && startMin !== null && rawEndMin !== null;
+
+  const substitutedSiteHours = resolved.source === 'site' && ctx.site?.hours_configured === false;
+  const hasShift = !resolved.isOff && resolved.source !== 'default' && !substitutedSiteHours && startMin !== null && rawEndMin !== null;
 
   if (!hasShift) {
     return { ...base, hasShift: false, startTime: '', endTime: '', startMin: 0, endMin: 0, overnight: false };
   }
 
-  // An end at or before the start means the shift crosses midnight.
   const overnight = rawEndMin <= startMin;
   const endMin = overnight ? rawEndMin + MINUTES_PER_DAY : rawEndMin;
 
@@ -99,12 +100,6 @@ export function shiftWindowFor(ctx: DayContext): ShiftWindow {
   };
 }
 
-/**
- * Minutes since the shift started, or null outside a shift.
- *
- * For an overnight shift, a clock time before the start belongs to the tail of
- * that shift and is pushed past midnight so the arithmetic stays monotonic.
- */
 function elapsedSinceStart(window: ShiftWindow, minutesOfDay: number): number {
   const now = window.overnight && minutesOfDay < window.startMin
     ? minutesOfDay + MINUTES_PER_DAY
@@ -123,10 +118,6 @@ export interface LateCheckIn {
   reason: 'LATE_REASON_REQUIRED' | null;
 }
 
-/**
- * Late check-in. A reason is required from `start + grace` onward; at exactly
- * `start + grace` the record is also marked late so the row and the demand agree.
- */
 export function lateCheckIn(window: ShiftWindow, minutesOfDay: number): LateCheckIn {
   if (!window.hasShift) {
     return { required: false, isLate: false, lateMinutes: 0, graceMinutes: window.graceMinutes, shiftStart: '', reason: null };
