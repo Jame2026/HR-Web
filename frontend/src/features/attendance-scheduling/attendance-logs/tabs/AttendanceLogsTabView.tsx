@@ -5,7 +5,9 @@ import type { Holiday } from "@/features/leave-holidays";
 
 
 import { AttendanceControlBar } from "../components/AttendanceControlBar";
+import { AttendanceLeaveBanner } from "../components/AttendanceLeaveBanner";
 import { RecordsTab } from "./RecordsTab";
+import type { LeaveDayEntry } from "../services/attendanceLeaveService";
 
 interface Props {
   myEmployee: Employee | null;
@@ -25,6 +27,7 @@ interface Props {
   canManage: boolean;
   isFourPunchMode: boolean;
   holidays: any;
+  onLeaveToday?: LeaveDayEntry[];
   shifts: any[];
   scheduleTemplates?: any[];
   totalRecordsCount: number;
@@ -53,6 +56,7 @@ export const AttendanceLogsTabView = memo(function AttendanceLogsTabView({
   canManage,
   isFourPunchMode,
   holidays,
+  onLeaveToday = [],
   shifts,
   scheduleTemplates,
   totalRecordsCount,
@@ -107,6 +111,8 @@ export const AttendanceLogsTabView = memo(function AttendanceLogsTabView({
         isFourPunchMode={isFourPunchMode}
         shifts={shifts}
       />
+
+      <AttendanceLeaveBanner onLeave={onLeaveToday} employees={employees} />
 
       <RecordsTab
         filteredRecords={filters.filteredRecords}

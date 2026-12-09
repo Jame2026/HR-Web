@@ -1,7 +1,7 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import type { LeaveRequest } from "../../types";
-import { LEAVE_TYPE_CONFIG, STATUS_CONFIG } from "../../constants";
+import { STATUS_CONFIG } from "../../constants";
 import { LeaveExportMenu } from "../LeaveExportMenu";
 import { LeaveDateRangeFilter } from "./LeaveDateRangeFilter";
 import { Button } from "@/shared/components/ui/button";
@@ -19,6 +19,7 @@ const filterSelectClassName = "flex h-9 w-[176px] min-w-[176px] shrink-0 cursor-
 interface FilterOption {
   value: string;
   label: string;
+  color?: string;
 }
 
 function FilterDropdown({
@@ -49,6 +50,13 @@ function FilterDropdown({
         <DropdownMenuRadioGroup value={value} onValueChange={onChange}>
           {options.map((option) => (
             <DropdownMenuRadioItem key={option.value} value={option.value} className="rounded-[4px] text-xs">
+              {option.color && (
+                <span
+                  aria-hidden="true"
+                  className="mr-1.5 inline-block h-2 w-2 shrink-0 rounded-full align-middle"
+                  style={{ backgroundColor: option.color }}
+                />
+              )}
               {option.label}
             </DropdownMenuRadioItem>
           ))}
@@ -65,6 +73,8 @@ interface LeaveFilterBarProps {
   setStatusFilter: (status: string) => void;
   leaveTypeFilter: string;
   setLeaveTypeFilter: (type: string) => void;
+  employeeFilter: string;
+  setEmployeeFilter: (employeeId: string) => void;
   dateFrom: string;
   dateTo: string;
   setDateRange: (from: string, to: string) => void;
@@ -83,6 +93,10 @@ interface LeaveFilterBarProps {
   setPage: (page: number) => void;
   filteredRequests?: LeaveRequest[];
   selectedRequests?: LeaveRequest[];
+  /** Leave types present in the data, resolved against the live type table. */
+  leaveTypeOptions?: FilterOption[];
+  /** Employees who actually have a request in scope. */
+  employeeOptions?: FilterOption[];
   onToast?: (toast: { type: "success" | "info" | "error"; message: string }) => void;
 }
 
@@ -93,6 +107,8 @@ export const LeaveFilterBar = memo(function LeaveFilterBar({
   setStatusFilter,
   leaveTypeFilter,
   setLeaveTypeFilter,
+  employeeFilter,
+  setEmployeeFilter,
   dateFrom,
   dateTo,
   setDateRange,
@@ -107,6 +123,8 @@ export const LeaveFilterBar = memo(function LeaveFilterBar({
   setPage,
   filteredRequests,
   selectedRequests,
+  leaveTypeOptions: typeOptions,
+  employeeOptions,
   onToast,
 }: LeaveFilterBarProps) {
   const $ui = useAppUiText();
@@ -114,6 +132,7 @@ export const LeaveFilterBar = memo(function LeaveFilterBar({
   const filterCount = [
     statusFilter !== "all" && statusFilter,
     leaveTypeFilter !== "all" && leaveTypeFilter,
+    employeeFilter !== "all" && employeeFilter,
     (dateFrom || dateTo) && `${dateFrom}:${dateTo}`,
     buFilter,
     siteFilter !== "all" && siteFilter,
@@ -125,6 +144,7 @@ export const LeaveFilterBar = memo(function LeaveFilterBar({
     setSearchQuery("");
     setStatusFilter("all");
     setLeaveTypeFilter("all");
+    setEmployeeFilter("all");
     setDateRange("", "");
     setBuFilter("");
     setSiteFilter("all");
@@ -144,10 +164,11 @@ export const LeaveFilterBar = memo(function LeaveFilterBar({
   ];
   const leaveTypeOptions = [
     { value: "all", label: $ui("All Leave Types") },
-    ...Object.keys(LEAVE_TYPE_CONFIG).map((type) => ({
-      value: type,
-      label: $ui(LEAVE_TYPE_CONFIG[type].label),
-    })),
+    ...(typeOptions ?? []),
+  ];
+  const employeeFilterOptions = [
+    { value: "all", label: $ui("All Employees") },
+    ...(employeeOptions ?? []),
   ];
 
   return (
@@ -202,6 +223,15 @@ export const LeaveFilterBar = memo(function LeaveFilterBar({
               options={leaveTypeOptions}
               onChange={(value) => {
                 setLeaveTypeFilter(value);
+                setPage(1);
+              }}
+            />
+            <FilterDropdown
+              label={$ui("Employee")}
+              value={employeeFilter}
+              options={employeeFilterOptions}
+              onChange={(value) => {
+                setEmployeeFilter(value);
                 setPage(1);
               }}
             />

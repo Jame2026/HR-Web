@@ -6,6 +6,7 @@ import { ValidationError } from '../../../utils/http-error.js';
 import { getModuleAccess } from '../../../middleware/guards/module-access.middleware.js';
 import { attendanceOperationsService } from '../services/attendance-operations.service.js';
 import { readReasonColumns } from '../services/attendance-record-reasons.js';
+import { attachLeaveToRecords } from '../services/attendance-leave-calendar.js';
 
 const router = Router();
 
@@ -106,6 +107,15 @@ router.get('/employees-with-records', async (req, res, next) => {
     const fmtDate2 = (d: Date | null) => d?.toISOString().slice(0, 10) ?? null;
     const fmtTime = (d: Date | null) => d?.toISOString().slice(11, 19) ?? null;
 
+    // Leave is attached per employee and date in a fixed number of range queries:
+    // an employee on leave has no punch, so without this the row reads as absent.
+    const { rows: withLeave, index: leaveIndex } = await attachLeaveToRecords(records as any[], {
+      employeeIds: recordEmployeeIds,
+      from: query.data.startDate,
+      to: query.data.endDate,
+      branchId: query.data.branchId ?? null,
+    });
+
     return res.json({
       success: true,
       data: {
@@ -117,7 +127,10 @@ router.get('/employees-with-records', async (req, res, next) => {
           ...e,
           join_date: fmtDate2((e as any).join_date),
         })),
-        records: records.map((r: any) => ({
+        // Days the employee did not punch at all have no row to attach to; the client
+        // generates those rows, so the leave days come back as a flat list too.
+        leaveDays: leaveIndex.entries(),
+        records: withLeave.map((r: any) => ({
           ...r,
           date: fmtDate2(r.date),
           clock_in: fmtTime(r.clock_in),
@@ -132,6 +145,7 @@ router.get('/employees-with-records', async (req, res, next) => {
           is_early_checkout: r.is_early_checkout ?? ((r.early_leave_minutes ?? 0) > 0 || r.early_checkout_reason != null),
           early_minutes: r.early_minutes ?? r.early_leave_minutes ?? 0,
           late_reason: r.late_reason ?? null,
+          leave: r.leave ?? null,
         })),
       },
     });

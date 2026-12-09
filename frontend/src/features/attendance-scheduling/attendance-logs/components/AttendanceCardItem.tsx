@@ -42,7 +42,21 @@ export const AttendanceCardItem = memo(function AttendanceCardItem({
   const $ui = useAppUiText();
   let cfg = STATUS_CONFIG[r.status] || STATUS_CONFIG.ontime || STATUS_CONFIG.present;
   let badgeLabel = cfg.label;
-  if (holiday) {
+  const leave = r.leave ?? null;
+  const leavePortion = leave && leave.portion !== "FULL" ? ` (${leave.portion})` : "";
+  const isSundayDate = new Date(`${r.date}T00:00:00`).getDay() === 0;
+  // Calendar rows for rest days carry status "holiday"; only a real holiday counts as Holiday.
+  // An unscheduled Sunday is a rest day; a scheduled one still needs punches.
+  const isDayOff = !holiday && !r.clock_in && !r.clock_out &&
+    (r.status === "holiday" || (isSundayDate && !r.shift_name));
+
+  // Leave outranks every absence heuristic below: a cleared day is not "No Clock in".
+  if (leave) {
+    cfg = STATUS_CONFIG.leave;
+    badgeLabel = leave.status === "approved"
+      ? `On leave – ${leave.typeName}${leavePortion}`
+      : `Leave pending – ${leave.typeName}${leavePortion}`;
+  } else if (holiday) {
     cfg = STATUS_CONFIG.holiday;
     badgeLabel = r.clock_in ? "Holiday Work (2.0x OT)" : `Holiday · ${holiday.name}`;
   } else if (r.status === "late" || (r.late_minutes != null && r.late_minutes > 0)) {
@@ -51,13 +65,7 @@ export const AttendanceCardItem = memo(function AttendanceCardItem({
   } else if ((r.status === "early" || (r.early_leave_minutes != null && r.early_leave_minutes > 0)) && r.clock_out) {
     cfg = STATUS_CONFIG.early;
     badgeLabel = r.early_leave_minutes ? `Early Leave (${r.early_leave_minutes}m)` : "Early Check Out";
-  }
-  const isSundayDate = new Date(`${r.date}T00:00:00`).getDay() === 0;
-  // Calendar rows for rest days carry status "holiday"; only a real holiday counts as Holiday.
-  // An unscheduled Sunday is a rest day; a scheduled one still needs punches.
-  const isDayOff = !holiday && !r.clock_in && !r.clock_out &&
-    (r.status === "holiday" || (isSundayDate && !r.shift_name));
-  if (isDayOff) {
+  } else if (isDayOff) {
     cfg = STATUS_CONFIG.holiday;
     badgeLabel = "Day Off";
   } else if (!r.clock_in && !r.clock_out && !holiday) {

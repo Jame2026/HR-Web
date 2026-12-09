@@ -37,6 +37,7 @@ export function useLeaveFilters(
     setDateTo(to);
   }, []);
   const [leaveTypeFilter, setLeaveTypeFilter] = useState("all");
+  const [employeeFilter, setEmployeeFilter] = useState("all");
   const [buFilter, setBuFilter] = useState("");
   const [siteFilter, setSiteFilter] = useState("all");
   const [divisionFilter, setDivisionFilter] = useState("");
@@ -108,6 +109,15 @@ export function useLeaveFilters(
     [employees]
   );
 
+  // One entry per employee that actually has a request, so the list stays short.
+  const employeeOptions = useMemo(() => {
+    const ids = new Set(requests.map((request) => request.employee_id));
+    return employees
+      .filter((employee) => ids.has(employee.id))
+      .map((employee) => ({ value: employee.id, label: getLeaveEmployeeName(employee) }))
+      .sort((a, b) => a.label.localeCompare(b.label));
+  }, [employees, requests]);
+
   const filteredRequests = useMemo(() => {
     const buSelected = selectedFilterValues(buFilter);
     const siteSelected = selectedFilterValues(siteFilter);
@@ -116,6 +126,7 @@ export function useLeaveFilters(
     return requests.filter((r) => {
       if (statusFilter !== "all" && r.status !== statusFilter) return false;
       if (leaveTypeFilter !== "all" && r.leave_type !== leaveTypeFilter) return false;
+      if (employeeFilter !== "all" && r.employee_id !== employeeFilter) return false;
       if (dateFrom && r.end_date < dateFrom) return false;
       if (dateTo && r.start_date > dateTo) return false;
       const record = employeeIndex.get(r.employee_id);
@@ -159,6 +170,7 @@ export function useLeaveFilters(
     requests,
     statusFilter,
     leaveTypeFilter,
+    employeeFilter,
     dateFrom,
     dateTo,
     searchQuery,
@@ -189,6 +201,9 @@ export function useLeaveFilters(
     setDateRange,
     leaveTypeFilter,
     setLeaveTypeFilter,
+    employeeFilter,
+    setEmployeeFilter,
+    employeeOptions,
     buFilter,
     setBuFilter,
     siteFilter,

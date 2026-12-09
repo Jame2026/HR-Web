@@ -69,7 +69,7 @@ export interface AttendanceRecord {
   break_out?: string | null;
   break_in?: string | null;
   hours_worked?: number | null;
-  status: "ontime" | "present" | "absent" | "late" | "half_day" | "remote" | "holiday" | "early" | "scheduled" | "working";
+  status: "ontime" | "present" | "absent" | "late" | "half_day" | "remote" | "holiday" | "early" | "scheduled" | "working" | "leave";
   late_minutes: number;
   early_leave_minutes?: number | null;
   notes: string | null;
@@ -77,6 +77,15 @@ export interface AttendanceRecord {
   work_location?: { id: string; name: string; is_four_punch_enabled?: boolean } | null;
   employees?: Employee;
   shift_name?: string | null;
+  /** Leave covering this day, from the attendance API. Null on a normal working day. */
+  leave?: {
+    id: string;
+    typeCode: string;
+    typeName: string;
+    color: string;
+    status: "approved" | "pending";
+    portion: "FULL" | "AM" | "PM";
+  } | null;
 }
 
 export interface NewRecordForm {

@@ -3,6 +3,8 @@ import type { AttendanceRecord, Employee } from "../types";
 import type { DateBounds } from "./attendanceDateRangeUtils";
 import { getCachedScheduleTemplates } from "../utils/scheduleCache";
 import type { Holiday } from "@/features/leave-holidays";
+import { leaveKey, type LeaveDayEntry } from "../services/attendanceLeaveService";
+import { leaveOverridesDay } from "../services/attendanceLeaveIndex";
 
 export function expandRecordsToCalendarDays(
   matchedRecords: AttendanceRecord[],
@@ -10,7 +12,8 @@ export function expandRecordsToCalendarDays(
   dateBounds: DateBounds | null,
   todayYMD: string,
   sortOrder: "asc" | "desc" = "asc",
-  holidays: Holiday[] = []
+  holidays: Holiday[] = [],
+  leaveDays: LeaveDayEntry[] = []
 ): AttendanceRecord[] {
   if (!dateBounds || !dateBounds.start || !dateBounds.end) {
     return matchedRecords;
@@ -38,6 +41,10 @@ export function expandRecordsToCalendarDays(
     existingMap.set(`${r.employee_id}_${dStr}`, r);
   });
 
+  // Leave lives on days that may have no attendance row at all, which is exactly
+  // the case this function generates rows for. Without it the day becomes "absent".
+  const leaveMap = new Map(leaveDays.map((day) => [leaveKey(day.employeeId, day.date), day]));
+
   const templates = getCachedScheduleTemplates();
   const holidayDates = new Set(holidays.map((holiday) => holiday.date.slice(0, 10)));
   const templateByEmp = new Map<string, any>();
@@ -61,7 +68,10 @@ export function expandRecordsToCalendarDays(
       const key = `${emp.id}_${dateStr}`;
       const existing = existingMap.get(key);
       if (existing) {
-        result.push(existing);
+        // A real punch on a leave day keeps its punches; the leave is added so the
+        // row can be highlighted and flagged as "clocked in during leave".
+        const leaveDay = leaveMap.get(key);
+        result.push(leaveDay ? { ...existing, leave: toRecordLeave(leaveDay) } : existing);
       } else {
         const d = new Date(`${dateStr}T00:00:00`);
         const dayOfWeek = d.getDay();
@@ -76,8 +86,17 @@ export function expandRecordsToCalendarDays(
         }
 
         const isHoliday = holidayDates.has(dateStr);
+        const leaveDay = leaveMap.get(key);
         let status: AttendanceRecord["status"] = isHoliday || isOffDay ? "holiday" : "absent";
         if (dateStr > todayYMD && !isOffDay && !isHoliday) status = "scheduled";
+        // Status priority: holiday > approved leave > pending leave > present/absent.
+        // A rest day or public holiday never becomes a leave day.
+        if (leaveOverridesDay({
+          hasLeave: Boolean(leaveDay),
+          isHoliday,
+          isOffDay,
+          isFuture: dateStr > todayYMD,
+        })) status = "leave";
 
         result.push({
           id: tempIdCounter--,
@@ -95,6 +114,7 @@ export function expandRecordsToCalendarDays(
           work_location_id: emp.default_work_location_id || null,
           employees: emp,
           work_location: (emp as any).work_locations || (emp.site ? { id: emp.default_work_location_id || "", name: emp.site } : null),
+          ...(leaveDay ? { leave: toRecordLeave(leaveDay) } : {}),
         } as unknown as AttendanceRecord);
       }
     });
@@ -110,4 +130,12 @@ export function expandRecordsToCalendarDays(
     const dateComp = a.date.localeCompare(b.date);
     return sortOrder === "desc" ? -dateComp : dateComp;
   });
+}
+
+/** Strips the employee/date keys the index needs but a record does not. */
+function toRecordLeave(day: LeaveDayEntry) {
+  return {
+    id: day.id, typeCode: day.typeCode, typeName: day.typeName,
+    color: day.color, status: day.status, portion: day.portion,
+  };
 }

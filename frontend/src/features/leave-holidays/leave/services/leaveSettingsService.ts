@@ -4,6 +4,10 @@ export interface LeaveTypeSetting {
   id: string;
   code: string;
   name: string;
+  /** Hex colour for the Leave Records badge and the Attendance Logs highlight. */
+  color?: string | null;
+  /** Short label shown inside a badge, e.g. "AL". Falls back to `code`. */
+  short_code?: string | null;
   period_type: "daily" | "hourly";
   rate: number;
   allow_compensatory: boolean;

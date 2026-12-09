@@ -6,6 +6,8 @@ import { toast } from "@/components/Toast";
 import type { Employee, AttendanceRecord, WorkLocation, BiometricDevice } from "../types";
 import { attendanceCache } from "../services/attendanceCacheService";
 import { fetchAttendanceFromDb } from "./attendanceDataFetcher";
+import { fetchLeaveCalendar, type LeaveDayEntry } from "../services/attendanceLeaveService";
+import { todayYMD as todayYMDLib } from "@/lib/date";
 
 export function useAttendanceData(
   isLeader: boolean,
@@ -38,6 +40,9 @@ export function useAttendanceData(
   const [employeeLevels, setEmployeeLevels] = useState<string[]>(() => attendanceCache.getCachedTableValues("employee_levels") || ["Intern", "Junior", "Mid-level", "Senior", "Lead", "Manager", "Director", "Executive"]);
   const [biometricDevices, setBiometricDevices] = useState<BiometricDevice[]>([]);
   const [loading, setLoading] = useState(!initialCached);
+  // Leave is fetched beside the punches: a day on leave may have no attendance row,
+  // so it cannot be attached to anything the listing returns.
+  const [leaveDays, setLeaveDays] = useState<LeaveDayEntry[]>([]);
 
   const isMountedRef = useRef(true);
   const isFetchingRef = useRef(false);
@@ -123,6 +128,18 @@ export function useAttendanceData(
         setRecordEmployees(resRecordEmployees);
         if (cachedMe) setMyEmployee((prev) => ({ ...prev, ...cachedMe }));
 
+        // A wide window keeps one request per employee-day and covers the default
+        // month view; the calendar endpoint is a single range query.
+        const today = todayYMDLib();
+        const from = resRecords.length ? `${today.slice(0, 4)}-01-01` : today;
+        try {
+          const calendar = await fetchLeaveCalendar(from, `${today.slice(0, 4)}-12-31`);
+          if (isMountedRef.current) setLeaveDays(calendar.days);
+        } catch {
+          // Leave is additive: a failure must not blank the attendance table.
+          if (isMountedRef.current) setLeaveDays([]);
+        }
+
         attendanceCache.setCachedAttendance(cacheKey, { records: resRecords, employees: resEmployees, recordEmployees: resRecordEmployees });
       } catch (err) {
         console.error("Failed to load attendance data:", err);
@@ -156,6 +173,6 @@ export function useAttendanceData(
     records, setRecords, employees, setEmployees, recordEmployees, setRecordEmployees, myEmployee, setMyEmployee,
     workLocations, branches, divisions, depts, positions, employeeTypes, employeeLevels,
     biometricDevices, loading, targetBranch, isPartnerBranchBlocked,
-    userBranchName, userBranchId, fetchData,
+    userBranchName, userBranchId, fetchData, leaveDays,
   };
 }

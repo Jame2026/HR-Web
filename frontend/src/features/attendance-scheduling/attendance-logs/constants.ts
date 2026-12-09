@@ -65,6 +65,17 @@ export const STATUS_CONFIG: Record<
     icon: "ri-calendar-event-line",
     dot: "bg-purple-500",
   },
+  // Days cleared by leave get their own status so they never read as "Absent".
+  // The row itself is tinted with the leave type's own colour.
+  leave: {
+    label: "On Leave",
+    short: "LV",
+    bg: "bg-teal-50 dark:bg-teal-950/60",
+    text: "text-teal-700 dark:text-teal-300",
+    border: "border-teal-200 dark:border-teal-800/60",
+    icon: "ri-calendar-check-line",
+    dot: "bg-teal-500",
+  },
   scheduled: {
     label: "Scheduled",
     short: "SCH",

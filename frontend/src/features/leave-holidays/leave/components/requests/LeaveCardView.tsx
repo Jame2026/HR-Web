@@ -3,16 +3,18 @@ import { memo } from "react";
 import type { LeaveRequest } from "../../types";
 import { formatLeaveDateRange } from "../../dateUtils";
 import {
-  getLeaveTypeDisplay,
   getLeaveEmployeeName,
   getLeaveEmployeeInitials,
   extractReasonAndRemark,
 } from "../../utils/leaveDisplayUtils";
 import { canUserActOnRequest } from "../../utils/leaveApprovalChain";
 import { canUserCancelLeaveRequest } from "../../utils/leaveCancellationEligibility";
+import { resolveLeaveType, type LeaveTypeOption } from "../../utils/leaveTypeResolver";
+import { safeLeaveColor } from "../../utils/leaveTypeStyle";
 
 interface LeaveCardViewProps {
   requests: LeaveRequest[];
+  leaveTypes: LeaveTypeOption[];
   canApproveLeave: boolean;
   myEmployeeId: string;
   myDepartment?: string;
@@ -31,6 +33,7 @@ interface LeaveCardViewProps {
 
 export const LeaveCardView = memo(function LeaveCardView({
   requests,
+  leaveTypes,
   canApproveLeave: _canApproveLeave,
   myEmployeeId,
   myDepartment,
@@ -50,8 +53,9 @@ export const LeaveCardView = memo(function LeaveCardView({
   return (
     <div className="lg:hidden space-y-3">
       {requests.map((r, idx) => {
-        const typeInfo = getLeaveTypeDisplay(r.leave_type);
-        const simpleTypeName = typeInfo.fullName.split("(")[0].trim();
+        const typeInfo = resolveLeaveType(r.leave_type, leaveTypes);
+        const typeColor = safeLeaveColor(typeInfo.color);
+        const approver = r.approvers?.[0] ?? null;
         const reqCode = `REQ-${idx + 100}`;
         const isOwn = r.employee_id === myEmployeeId;
         const canCancel = canUserCancelLeaveRequest({
@@ -117,10 +121,13 @@ export const LeaveCardView = memo(function LeaveCardView({
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 px-2.5 py-1.5 rounded-lg bg-[#ecfdf5] border border-[#a7f3d0] text-emerald-900">
-              <span className="min-w-0 font-bold text-[11px] sm:text-xs flex items-center gap-1.5 text-emerald-800">
-                <i className="ri-sun-line text-xs text-emerald-600 shrink-0" />
-                <span className="break-words">{simpleTypeName} ({typeInfo.code})</span>
+            <div
+              className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 px-2.5 py-1.5 rounded-lg border"
+              style={{ backgroundColor: `${typeColor}14`, borderColor: `${typeColor}55` }}
+            >
+              <span className="min-w-0 font-bold text-[11px] sm:text-xs flex items-center gap-1.5" style={{ color: typeColor }}>
+                <i className="ri-sun-line text-xs shrink-0" />
+                <span className="break-words">{typeInfo.name} ({typeInfo.code})</span>
               </span>
               <span className="font-bold text-[11px] sm:text-xs text-foreground">
                 {r.days} {r.days === 1 ? $ui("day") : $ui("days")} ({formatLeaveDateRange(r.start_date, r.end_date)})
@@ -129,6 +136,13 @@ export const LeaveCardView = memo(function LeaveCardView({
 
             {cleanReason && cleanReason !== "—" && (
               <p className="text-[11px] sm:text-xs text-foreground italic leading-relaxed pt-0.2 line-clamp-2">{$ui("&ldquo;")}{cleanReason}{$ui("&rdquo;")}</p>
+            )}
+
+            {approver && (
+              <p className="text-[10.5px] text-muted-foreground">
+                {$ui("Approver")}{": "}
+                <span className="font-medium text-foreground">{approver.name}</span>
+              </p>
             )}
 
             {cleanRemark && cleanRemark !== "—" && (

@@ -88,6 +88,20 @@ export function formatDMY(dateStr?: string | null): string {
   return `${day}/${month}/${year}`;
 }
 
+/**
+ * Minutes from midnight as a clock label, e.g. 480 -> "08:00".
+ *
+ * Half-day and hourly leave store the window as minute offsets, so the record list
+ * needs this to show which half of the shift was taken.
+ */
+export function formatMinutesOfDay(minutes?: number | null): string {
+  if (minutes == null || !Number.isFinite(minutes)) return "";
+  const clamped = Math.max(0, Math.min(24 * 60, Math.round(minutes)));
+  const hours = String(Math.floor(clamped / 60)).padStart(2, "0");
+  const mins = String(clamped % 60).padStart(2, "0");
+  return `${hours}:${mins}`;
+}
+
 export function formatDateTime(dateStr?: string | null): string {
   if (!dateStr) return "";
   const d = new Date(dateStr);

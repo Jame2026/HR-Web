@@ -11,6 +11,10 @@ import { parseTimeToMinutes } from "../constants";
 import { AttendanceRowPunchCell } from "./AttendanceRowPunchCell";
 import { AttendanceRowActions } from "./AttendanceRowActions";
 import { AttendanceRowEmployeeCell } from "./AttendanceRowEmployeeCell";
+import { LeaveRowBadge } from "./LeaveRowBadge";
+import { leaveRowStyle } from "../utils/leaveRowStyle";
+import { clockedInDuringLeave as isClockedInDuringLeave } from "../services/attendanceLeaveIndex";
+import { attendanceRowBadges } from "../utils/attendanceRowBadges";
 
 interface AttendanceTableRowProps {
   record: AttendanceRecord;
@@ -87,6 +91,13 @@ export const AttendanceTableRow = memo(function AttendanceTableRow({
     (r.status === "absent" && r.notes?.toLowerCase().includes("reject"))
   );
 
+  // Leave outranks the absence rules: a day cleared by approved leave is not absent
+  // just because there is no punch, and a pending request stays provisional.
+  const leave = r.leave ?? null;
+  const isOnLeave = Boolean(leave);
+  // A punch on a full day of approved leave is kept but flagged for HR review.
+  const clockedInDuringLeave = isClockedInDuringLeave(leave, hasClockIn || hasClockOut);
+
   const handleTimeRequestClick = (e: React.MouseEvent) => {
     e.stopPropagation();
     const url = new URL(window.location.href);
@@ -96,45 +107,25 @@ export const AttendanceTableRow = memo(function AttendanceTableRow({
     window.dispatchEvent(new PopStateEvent("popstate"));
   };
 
-  const badges: { label: string; status: string }[] = [];
-  if (isHoliday) {
-    badges.push({ label: "Holiday", status: "IN_PROGRESS" });
-  } else if (
-    ((r.status === "holiday") || isSunday || isOffScheduled) &&
-    !hasClockIn && !hasClockOut && totalShiftHours === 0
-  ) {
-    // Calendar rows for rest days carry status "holiday"; only a real holiday is labelled Holiday.
-    // A scheduled Sunday still needs punches, so it falls through to the rules below.
-    badges.push({ label: "Day Off", status: "INACTIVE" });
-  } else if (isSaturday && !hasClockIn && !hasClockOut && totalShiftHours === 0) {
-    badges.push({ label: "Day Off", status: "INACTIVE" });
-  } else if (!hasClockIn && !hasClockOut) {
-    if (r.date > todayYMD) {
-      badges.push({ label: "Scheduled", status: "DRAFT" });
-    } else {
-      // A scheduled working day with neither punch means both were missed.
-      badges.push({ label: "No Clock in / No Clock Out", status: "ABSENT" });
-    }
-  } else if (!hasClockIn) {
-    badges.push({ label: "No Clock in", status: "ABSENT" });
-  } else if (!hasClockOut && r.date < todayYMD) {
-    badges.push({ label: "No Clock Out", status: "ABSENT" });
-  } else if (!hasClockOut && r.date === todayYMD) {
-    badges.push({ label: "Working Now", status: "IN_PROGRESS" });
-  } else if (r.status === "absent") {
-    badges.push({ label: "Absent", status: "ABSENT" });
-  } else {
-    if (isLate) {
-      badges.push({ label: `Late ${lateMinutesToDisplay ? `${lateMinutesToDisplay}m` : ""}`, status: "LATE" });
-    }
-    if (isEarlyLeave) {
-      const earlyMins = (clockOutMin != null && scheduledEndMin != null && scheduledEndMin > clockOutMin)
-        ? scheduledEndMin - clockOutMin
-        : (r.early_leave_minutes || 0);
-      badges.push({ label: earlyMins > 0 ? `Early ${earlyMins}m` : "Early Check Out", status: "LATE" });
-    }
-    // A clean, complete attendance record needs no extra status badge.
-  }
+  // Leave is not a badge here: it renders as the type-coloured LeaveRowBadge.
+  const badges = isOnLeave ? [] : attendanceRowBadges({
+    status: r.status,
+    date: r.date,
+    todayYMD,
+    hasClockIn,
+    hasClockOut,
+    isHoliday: Boolean(isHoliday),
+    isSunday,
+    isSaturday,
+    isOffScheduled,
+    totalShiftHours,
+    isLate,
+    lateMinutes: lateMinutesToDisplay,
+    isEarlyLeave,
+    clockOutMin,
+    scheduledEndMin,
+    storedEarlyMinutes: r.early_leave_minutes || 0,
+  });
 
   const locationName =
     r.work_location?.name ||
@@ -144,9 +135,13 @@ export const AttendanceTableRow = memo(function AttendanceTableRow({
     "Main Office";
 
   return (
-    <tr className={`hover:bg-accent transition-colors border-b border-border text-xs ${
-      isSunday ? "bg-purple-50/20 dark:bg-purple-950/10" : ""
-    }`}>
+    <tr
+      className={`hover:bg-accent transition-colors border-b border-border text-xs ${
+        !isOnLeave && isSunday ? "bg-purple-50/20 dark:bg-purple-950/10" : ""
+      }`}
+      style={leave ? leaveRowStyle(leave) : undefined}
+      data-leave={leave ? `${leave.typeCode}:${leave.status}:${leave.portion}` : undefined}
+    >
       <td className="hidden py-2.5 px-3 text-center sm:table-cell">
         <input
           type="checkbox"
@@ -236,7 +231,9 @@ export const AttendanceTableRow = memo(function AttendanceTableRow({
 
       <td className="hidden py-2.5 px-3 whitespace-nowrap sm:table-cell">
         <div className="flex items-center gap-1 flex-wrap">
-          {r.date <= todayYMD && badges.length > 0 ? (
+          {leave ? (
+            <LeaveRowBadge leave={leave} clockedIn={clockedInDuringLeave} />
+          ) : r.date <= todayYMD && badges.length > 0 ? (
             badges.map((b, idx) => (
               <StatusBadge
                 key={idx}

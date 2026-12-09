@@ -14,6 +14,8 @@ export interface LeaveRequest {
   attachment_url?: string | null;
   category_law?: string | null;
   approved_by?: string | null;
+  /** Who decided the request, newest first. Empty for bulk approvals, which record no event. */
+  approvers?: Array<{ id: string; name: string; action: string; at: string }> | null;
   created_at: string;
   employees?: {
     first_name: string;

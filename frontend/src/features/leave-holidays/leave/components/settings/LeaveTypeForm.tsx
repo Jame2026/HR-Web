@@ -7,6 +7,7 @@ import { LeaveTypeContractRulesSection } from "./LeaveTypeContractRulesSection";
 import { LeaveFormShell } from "../form/LeaveFormShell";
 import { Button } from "@/shared/components/ui/button";
 import { AppIcon } from "@/shared/components/ui/app-icon";
+import { DEFAULT_LEAVE_COLOR } from "../../utils/leaveTypeStyle";
 
 interface LeaveTypeFormProps {
   initialData?: LeaveTypeSetting | null;
@@ -27,6 +28,8 @@ export const LeaveTypeForm: React.FC<LeaveTypeFormProps> = ({
   );
   const [code, setCode] = useState(initialData?.code || "");
   const [name, setName] = useState(initialData?.name || "");
+  const [color, setColor] = useState(initialData?.color || DEFAULT_LEAVE_COLOR);
+  const [shortCode, setShortCode] = useState(initialData?.short_code || initialData?.code || "");
   const [rate, setRate] = useState<number>(initialData?.rate ?? 1.0);
   const [allowCompensatory, setAllowCompensatory] = useState<boolean>(
     initialData?.allow_compensatory ?? false
@@ -52,6 +55,9 @@ export const LeaveTypeForm: React.FC<LeaveTypeFormProps> = ({
       id: initialData?.id,
       code,
       name,
+      // `short_code` falls back to the code so a badge always has a label.
+      color,
+      short_code: (shortCode || code).toUpperCase(),
       period_type: periodType,
       rate,
       allow_compensatory: allowCompensatory,
@@ -78,6 +84,10 @@ export const LeaveTypeForm: React.FC<LeaveTypeFormProps> = ({
         setCode={setCode}
         name={name}
         setName={setName}
+        color={color}
+        setColor={setColor}
+        shortCode={shortCode}
+        setShortCode={setShortCode}
         rate={rate}
         setRate={setRate}
         allowCompensatory={allowCompensatory}

@@ -2,6 +2,7 @@ import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React from "react";
 import { LeaveFormSection } from "../form/LeaveFormSection";
 import { FieldRow } from "@/features/employees-hr/employees/components/change-status/FieldRow";
+import { readableTextOn, safeLeaveColor, withAlpha } from "../../utils/leaveTypeStyle";
 
 interface LeaveTypeInfoSectionProps {
   periodType: "daily" | "hourly";
@@ -16,6 +17,10 @@ interface LeaveTypeInfoSectionProps {
   setAllowCompensatory: (val: boolean) => void;
   isUnpaid: boolean;
   setIsUnpaid: (val: boolean) => void;
+  color: string;
+  setColor: (val: string) => void;
+  shortCode: string;
+  setShortCode: (val: string) => void;
 }
 
 export const LeaveTypeInfoSection: React.FC<LeaveTypeInfoSectionProps> = ({
@@ -31,9 +36,15 @@ export const LeaveTypeInfoSection: React.FC<LeaveTypeInfoSectionProps> = ({
   setAllowCompensatory,
   isUnpaid,
   setIsUnpaid,
+  color,
+  setColor,
+  shortCode,
+  setShortCode,
 }) => {
   const $ui = useAppUiText();
   const controlClassName = "h-[36px] w-full rounded-[6px] border border-slate-200 bg-white text-sm text-foreground shadow-xs focus:border-[#0284c7] focus:outline-none focus:ring-1 focus:ring-[#0284c7] dark:border-border dark:bg-background";
+  const previewColor = safeLeaveColor(color);
+  const previewCode = (shortCode || code || "LV").toUpperCase();
 
   return (
     <LeaveFormSection title="Leave Type Info">
@@ -96,6 +107,61 @@ export const LeaveTypeInfoSection: React.FC<LeaveTypeInfoSectionProps> = ({
             onChange={(e) => setName(e.target.value)}
             className={controlClassName}
           />
+        </FieldRow>
+
+        <FieldRow label="Short Code" htmlFor="leave-type-short-code">
+          <input
+            id="leave-type-short-code"
+            name="short_code"
+            type="text"
+            autoCorrect="off"
+            autoCapitalize="characters"
+            spellCheck={false}
+            maxLength={10}
+            placeholder={$ui("e.g. AL, SL")}
+            value={shortCode}
+            onChange={(e) => setShortCode(e.target.value.toUpperCase())}
+            className={`${controlClassName} font-mono uppercase`}
+          />
+        </FieldRow>
+
+        <FieldRow label="Badge Colour" htmlFor="leave-type-color">
+          <div className="flex flex-wrap items-center gap-2">
+            <input
+              id="leave-type-color"
+              name="color"
+              type="color"
+              aria-label={$ui("Badge Colour")}
+              value={previewColor}
+              onChange={(e) => setColor(e.target.value.toUpperCase())}
+              className="h-[36px] w-14 cursor-pointer rounded-[6px] border border-slate-200 bg-white p-0.5 shadow-xs dark:border-border dark:bg-background"
+            />
+            <input
+              type="text"
+              aria-label={$ui("Badge Colour")}
+              value={color}
+              maxLength={7}
+              placeholder="#3B82F6"
+              onChange={(e) => setColor(e.target.value.toUpperCase())}
+              className={`${controlClassName} w-[110px] font-mono uppercase`}
+            />
+            {/* Preview: exactly what Leave Records and Attendance Logs will render. */}
+            <span className="inline-flex flex-wrap items-center gap-1.5">
+              <span
+                className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-semibold"
+                style={{ backgroundColor: previewColor, color: readableTextOn(previewColor) }}
+              >
+                <i className="ri-calendar-event-line text-[11px]" aria-hidden="true" />
+                <span>{previewCode}</span>
+              </span>
+              <span
+                className="inline-flex items-center gap-1 rounded-sm border px-2 py-1 text-[11px]"
+                style={{ backgroundColor: withAlpha(previewColor, 0.1), borderColor: previewColor, color: previewColor }}
+              >
+                {$ui("On leave")}
+              </span>
+            </span>
+          </div>
         </FieldRow>
 
         <FieldRow label="Rate" htmlFor="leave-type-rate" required>

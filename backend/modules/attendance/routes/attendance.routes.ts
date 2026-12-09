@@ -15,6 +15,7 @@ import { terminalRoutes } from './terminal.routes.js';
 import { timeRequestRoutes } from './time-requests.routes.js';
 import { timeLogRoutes } from './time-log.routes.js';
 import { employeeRecordsRoutes } from './employee-records.routes.js';
+import { attendanceLeaveRoutes } from './attendance-leave.routes.js';
 import { cacheService } from '../../../services/cache.service.js';
 import { attendanceNotificationController } from '../controllers/attendance-notification.controller.js';
 import { telegramReminderController } from '../controllers/telegram-reminder.controller.js';
@@ -27,8 +28,6 @@ router.use(scheduleTemplateRoutes);
 router.use('/terminal', terminalRoutes);
 router.use('/time-requests', timeRequestRoutes);
 
-// Web/mobile clock-in for the signed-in employee: the server's clock and the web schedule rule decide
-// time, status, late and early-leave minutes (services/self-attendance.service.ts).
 function selfEmployeeId(req: Request) {
   if (!req.user?.employeeId) throw new ForbiddenError('No employee record is linked to this account');
   return req.user.employeeId;
@@ -124,14 +123,11 @@ router.post('/auto-checkout/trigger', requireRoles('SUPER_ADMIN', 'ADMIN', 'HR A
 router.put('/records/:id', validateBody(AttendanceRecordUpdateSchema), attendanceRecordAccess('record'), attendanceController.updateRecord);
 router.delete('/records/:id', attendanceRecordAccess('record'), attendanceController.deleteRecord);
 
-// Restricted because this deliberately replaces the selected employee's
-// machine-derived punches for the chosen month.
 router.post('/rebuild-biometric', requireRoles('SUPER_ADMIN', 'ADMIN', 'HR ADMIN'), attendanceController.rebuildFromBiometricLogs);
 
-// Roster listing for the attendance page (routes/employee-records.routes.ts) and the
-// manual in/out log (routes/time-log.routes.ts).
 router.use(employeeRecordsRoutes);
 router.use(timeLogRoutes);
+router.use(attendanceLeaveRoutes);
 
 router.use(overtimeRoutes);
 

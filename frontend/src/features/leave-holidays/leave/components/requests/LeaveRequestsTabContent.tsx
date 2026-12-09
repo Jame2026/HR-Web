@@ -7,6 +7,8 @@ import { LeaveCardView } from "./LeaveCardView";
 import { LeavePagination } from "./LeavePagination";
 import { LeaveSelectionActionBar } from "./LeaveSelectionActionBar";
 import { LeaveEmptyState } from "./LeaveEmptyState";
+import { useLeaveTypeOptions } from "../../hooks/useLeaveTypeOptions";
+import { leaveTypeFilterOptions } from "../../utils/leaveTypeResolver";
 
 interface LeaveRequestsTabContentProps {
   searchQuery: string;
@@ -15,6 +17,9 @@ interface LeaveRequestsTabContentProps {
   setStatusFilter: (status: string) => void;
   leaveTypeFilter: string;
   setLeaveTypeFilter: (type: string) => void;
+  employeeFilter: string;
+  setEmployeeFilter: (employeeId: string) => void;
+  employeeOptions: Array<{ value: string; label: string }>;
   dateFrom: string;
   dateTo: string;
   setDateRange: (from: string, to: string) => void;
@@ -64,6 +69,7 @@ interface LeaveRequestsTabContentProps {
 export const LeaveRequestsTabContent = memo(function LeaveRequestsTabContent(props: LeaveRequestsTabContentProps) {
   const {
     searchQuery, setSearchQuery, statusFilter, setStatusFilter, leaveTypeFilter, setLeaveTypeFilter,
+    employeeFilter, setEmployeeFilter, employeeOptions,
     dateFrom, dateTo, setDateRange,
     buFilter, setBuFilter, siteFilter, setSiteFilter, divisionFilter, setDivisionFilter,
     positionFilter, setPositionFilter, buOptions, siteOptions, divisions, positions,
@@ -78,6 +84,14 @@ export const LeaveRequestsTabContent = memo(function LeaveRequestsTabContent(pro
   } = props;
 
   const canAdminBulkDelete = Boolean(isSuperAdmin || isBranchAdmin);
+
+  // Live leave types drive both the badges and the type filter, so a type HR creates
+  // later shows up with its own colour and label without a code change.
+  const leaveTypes = useLeaveTypeOptions();
+  const typeFilterOptions = useMemo(
+    () => leaveTypeFilterOptions(props.filteredRequests ?? props.pagedRows, leaveTypes),
+    [props.filteredRequests, props.pagedRows, leaveTypes],
+  );
 
   const {
     selectedIds, handleToggleSelect, handleSelectAll,
@@ -96,6 +110,7 @@ export const LeaveRequestsTabContent = memo(function LeaveRequestsTabContent(pro
 
   const commonViewProps = {
     requests: pagedRows,
+    leaveTypes,
     canApproveLeave,
     myEmployeeId,
     myDepartment,
@@ -121,6 +136,8 @@ export const LeaveRequestsTabContent = memo(function LeaveRequestsTabContent(pro
         setStatusFilter={setStatusFilter}
         leaveTypeFilter={leaveTypeFilter}
         setLeaveTypeFilter={setLeaveTypeFilter}
+        employeeFilter={employeeFilter}
+        setEmployeeFilter={setEmployeeFilter}
         dateFrom={dateFrom}
         dateTo={dateTo}
         setDateRange={setDateRange}
@@ -139,6 +156,8 @@ export const LeaveRequestsTabContent = memo(function LeaveRequestsTabContent(pro
         setPage={setPage}
         filteredRequests={filteredRequests}
         selectedRequests={selectedRequests}
+        leaveTypeOptions={typeFilterOptions}
+        employeeOptions={employeeOptions}
         onToast={onToast}
       />
 

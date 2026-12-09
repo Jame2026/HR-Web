@@ -1,23 +1,3 @@
-/**
- * Annual leave accrual and year-end carry-forward (pure, no I/O).
- *
- * Policy (do not change the brackets without an HR decision):
- *   - 1.5 days per month, counted from the joining date.
- *   - Joining / exit months are prorated by days worked in that month:
- *       >= 21 days -> 1.5, 15-20 -> 1.0, < 15 -> 0.
- *   - Probation accrues nothing until confirmation; the back-filled months are
- *     produced by the same month loop (see `calculateAnnualLeaveAccrual`).
- *   - At year end: year_end = carried_in + accrued - used, then
- *       carried_out = min(max(year_end, 0), 6) and forfeited = year_end - carried_out.
- *
- * All day values are in 0.5 steps and rounded to one decimal so NUMERIC(5,1) and
- * repeated arithmetic never drift.
- *
- * The year boundary is Asia/Phnom_Penh (UTC+7), not UTC. DATE columns arrive from
- * `pg`/Prisma as JS Dates at UTC midnight, so calendar work is done on UTC
- * components and on `YYYY-MM-DD` strings, never on local time.
- */
-
 export const AL_MONTHLY_DAYS = 1.5;
 export const AL_CARRY_FORWARD_CAP = 6;
 export const AL_TIME_ZONE = 'Asia/Phnom_Penh';
@@ -56,14 +36,12 @@ function utcDate({ year, month, day }: CalendarDate) {
   return Date.UTC(year, month - 1, day);
 }
 
-/** `YYYY-MM-DD` for a value, or null when it is not a usable date. */
 export function toDateOnly(value: DateLike): string | null {
   const parsed = parseDateOnly(value);
   if (!parsed) return null;
   return `${parsed.year}-${String(parsed.month).padStart(2, '0')}-${String(parsed.day).padStart(2, '0')}`;
 }
 
-/** Whole days from `from` to `to` (inclusive of both ends is the caller's job). */
 export function daysBetween(from: string, to: string): number {
   return Math.round((utcDate({ ...parseDateOnly(to)! }) - utcDate({ ...parseDateOnly(from)! })) / DAY_MS);
 }
@@ -72,7 +50,6 @@ export function yearOfDate(value: DateLike): number | null {
   return parseDateOnly(value)?.year ?? null;
 }
 
-/** Today's calendar date in the leave time zone (UTC+7), as `YYYY-MM-DD`. */
 export function todayInLeaveTimeZone(now: Date = new Date(), timeZone: string = AL_TIME_ZONE): string {
   const parts = new Intl.DateTimeFormat('en-CA', {
     timeZone,
@@ -84,7 +61,6 @@ export function todayInLeaveTimeZone(now: Date = new Date(), timeZone: string = 
   return `${pick('year')}-${pick('month')}-${pick('day')}`;
 }
 
-/** Current leave year in Asia/Phnom_Penh. On 1 Jan at 00:30 UTC+7 this is the new year. */
 export function currentLeaveYear(now: Date = new Date(), timeZone: string = AL_TIME_ZONE): number {
   return Number(todayInLeaveTimeZone(now, timeZone).slice(0, 4));
 }
@@ -95,14 +71,12 @@ export function roundDays(value: number): number {
   return Object.is(rounded, -0) ? 0 : rounded;
 }
 
-/** 15-20 days worked = 1 day, 21+ = 1.5 days, fewer than 15 = nothing. */
 export function proratedMonthDays(daysWorked: number): number {
   if (daysWorked < 15) return 0;
   if (daysWorked <= 20) return 1;
   return AL_MONTHLY_DAYS;
 }
 
-/** Internship/trainee contracts never receive annual leave. */
 export function isContractEligibleForAnnualLeave(contractType?: string | null): boolean {
   if (!contractType || !contractType.trim()) return false;
   const normalized = contractType.trim().toLowerCase();
@@ -112,14 +86,11 @@ export function isContractEligibleForAnnualLeave(contractType?: string | null): 
 export interface AccrualMonth {
   month: number;
   days: number;
-  /** True for the joining or exit month, where the bracket applies. */
-  prorated: boolean;
+  isProratedMonth: boolean;
 }
 
 export interface AnnualLeaveAccrual {
-  /** Contract allows annual leave. */
   eligible: boolean;
-  /** Probation has been passed by the accrual cut-off date. */
   confirmed: boolean;
   days: number;
   months: AccrualMonth[];
@@ -130,23 +101,10 @@ export interface AnnualLeaveAccrualInput {
   joinDate: DateLike;
   exitDate?: DateLike;
   contractType?: string | null;
-  /** Date probation was passed. NULL/undefined means still on probation. */
   confirmedAt?: DateLike;
-  /** Cut-off date; defaults to today in Asia/Phnom_Penh. Past years cap at 31 Dec. */
   asOf?: DateLike;
 }
 
-/**
- * Month-by-month accrual for one calendar year.
- *
- * Probation is a gate, not a different formula: while unconfirmed the result is
- * zero, and after confirmation the whole period from the joining month is
- * produced (that is the "back-fill"). The caller decides how much of a previous
- * year's back-fill may be carried (the 6-day cap).
- *
- * An in-progress month accrues nothing until it ends, except an exit month,
- * which accrues as soon as the exit date has passed.
- */
 export function calculateAnnualLeaveAccrual(input: AnnualLeaveAccrualInput): AnnualLeaveAccrual {
   const eligible = isContractEligibleForAnnualLeave(input.contractType);
   if (!eligible) return { eligible: false, confirmed: false, days: 0, months: [] };
@@ -182,17 +140,16 @@ export function calculateAnnualLeaveAccrual(input: AnnualLeaveAccrualInput): Ann
     const effectiveStart = isJoinMonth ? joinDate : monthStart;
     const effectiveEnd = isExitMonth && exitDate! < monthEnd ? exitDate! : monthEnd;
 
-    // A month still running has not accrued yet. An exit month counts once the
-    // exit date has passed even though the month itself is unfinished.
-    if (effectiveEnd > cutoff) break;
+    const monthStillOpen = effectiveEnd > cutoff;
+    if (monthStillOpen) break;
     if (effectiveEnd < effectiveStart) break;
 
     const daysWorked = daysBetween(effectiveStart, effectiveEnd) + 1;
-    const prorated = isJoinMonth || isExitMonth;
+    const isProratedMonth = isJoinMonth || isExitMonth;
     months.push({
       month,
-      days: prorated ? proratedMonthDays(daysWorked) : AL_MONTHLY_DAYS,
-      prorated,
+      days: isProratedMonth ? proratedMonthDays(daysWorked) : AL_MONTHLY_DAYS,
+      isProratedMonth,
     });
   }
 
@@ -208,8 +165,7 @@ export interface CarryForwardInput {
   carriedIn: number;
   accrued: number;
   used: number;
-  /** False for interns, exited employees, or anyone who may not carry days. */
-  eligible: boolean;
+  canCarryForward: boolean;
 }
 
 export interface CarryForwardResult {
@@ -218,19 +174,9 @@ export interface CarryForwardResult {
   forfeited: number;
 }
 
-/**
- * Year-end settlement.
- *
- *   year_end = carried_in + accrued - used
- *   carried  = min(max(year_end, 0), 6)
- *   forfeited = year_end - carried
- *
- * Ineligible employees keep the arithmetic truth (`yearEndBalance`) but carry
- * nothing, so every unused day shows as forfeited.
- */
-export function calculateCarryForward({ carriedIn, accrued, used, eligible }: CarryForwardInput): CarryForwardResult {
+export function calculateCarryForward({ carriedIn, accrued, used, canCarryForward }: CarryForwardInput): CarryForwardResult {
   const yearEndBalance = roundDays((Number.isFinite(carriedIn) ? carriedIn : 0) + (Number.isFinite(accrued) ? accrued : 0) - (Number.isFinite(used) ? used : 0));
-  if (!eligible) {
+  if (!canCarryForward) {
     return { yearEndBalance, carried: 0, forfeited: roundDays(Math.max(0, yearEndBalance)) };
   }
   const carried = roundDays(Math.min(Math.max(yearEndBalance, 0), AL_CARRY_FORWARD_CAP));
@@ -243,10 +189,6 @@ export interface LeaveDaysSpan {
   days: number;
 }
 
-/**
- * Days of one request that fall inside `year`, splitting a range that crosses
- * 31 December proportionally to the days it actually spans.
- */
 export function leaveDaysInsideYear(request: LeaveDaysSpan, year: number): number {
   const startDate = toDateOnly(request.start_date);
   const endDate = toDateOnly(request.end_date);
@@ -266,7 +208,6 @@ export function leaveDaysInsideYear(request: LeaveDaysSpan, year: number): numbe
   return roundDays((total * insideDays) / spanDays);
 }
 
-/** True when a request touches any day of the given year. */
 export function touchesYear(request: LeaveDaysSpan, year: number): boolean {
   const startDate = toDateOnly(request.start_date);
   const endDate = toDateOnly(request.end_date);

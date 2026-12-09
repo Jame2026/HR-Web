@@ -1,6 +1,7 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo, useState, useCallback } from "react";
 import type { LeaveRequest } from "../../types";
+import type { LeaveTypeOption } from "../../utils/leaveTypeResolver";
 import { canUserActOnRequest } from "../../utils/leaveApprovalChain";
 import { canUserCancelLeaveRequest } from "../../utils/leaveCancellationEligibility";
 import { LeaveTableHeader } from "./LeaveTableHeader";
@@ -8,6 +9,7 @@ import { LeaveTableRow } from "./LeaveTableRow";
 
 interface LeaveTableViewProps {
   requests: LeaveRequest[];
+  leaveTypes: LeaveTypeOption[];
   canApproveLeave: boolean;
   myEmployeeId: string;
   myDepartment?: string;
@@ -29,6 +31,7 @@ interface LeaveTableViewProps {
 
 export const LeaveTableView = memo(function LeaveTableView({
   requests,
+  leaveTypes,
   canApproveLeave,
   myEmployeeId,
   myDepartment,
@@ -89,6 +92,7 @@ export const LeaveTableView = memo(function LeaveTableView({
               <LeaveTableRow
                 key={r.id}
                 request={r}
+                leaveTypes={leaveTypes}
                 index={idx}
                 isSelected={selectedIds.has(r.id)}
                 onToggleSelect={onToggleSelect}

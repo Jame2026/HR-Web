@@ -1,19 +1,23 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
-import { memo } from "react";
+import { memo, useMemo } from "react";
 import type { LeaveRequest } from "../../types";
 import {
-  getLeaveTypeDisplay,
   formatDMY,
   formatDateTime,
+  formatMinutesOfDay,
   getLeaveEmployeeName,
   getLeaveEmployeeInitials,
   extractReasonAndRemark,
 } from "../../utils/leaveDisplayUtils";
 import { LeaveRowActionsDropdown } from "./LeaveRowActionsDropdown";
 import { formatBiometricId } from "@/lib/biometricUtils";
+import { resolveLeaveType, type LeaveTypeOption } from "../../utils/leaveTypeResolver";
+import { readableTextOn, safeLeaveColor, withAlpha } from "../../utils/leaveTypeStyle";
 
 interface LeaveTableRowProps {
   request: LeaveRequest;
+  /** Live leave types, so a type created later renders with its own colour. */
+  leaveTypes: LeaveTypeOption[];
   index: number;
   isSelected: boolean;
   onToggleSelect: (id: string) => void;
@@ -30,6 +34,7 @@ interface LeaveTableRowProps {
 
 export const LeaveTableRow = memo(function LeaveTableRow({
   request: r,
+  leaveTypes,
   index,
   isSelected,
   onToggleSelect,
@@ -44,8 +49,17 @@ export const LeaveTableRow = memo(function LeaveTableRow({
   onDelete,
 }: LeaveTableRowProps) {
   const $ui = useAppUiText();
-  const typeInfo = getLeaveTypeDisplay(r.leave_type);
+  const typeInfo = resolveLeaveType(r.leave_type, leaveTypes);
+  const typeColor = safeLeaveColor(typeInfo.color);
   const periodLabel = r.period === "hourly" ? "Hourly" : r.period === "half" ? "Half shift" : "Daily";
+  // Half days are stored on the same row as the requested minutes, so show which half.
+  const halfLabel = useMemo(() => {
+    if (r.period !== "hourly") return "";
+    const start = r.start_minute;
+    const end = r.end_minute;
+    if (start == null || end == null) return "";
+    return `${formatMinutesOfDay(start)}–${formatMinutesOfDay(end)}`;
+  }, [r.period, r.start_minute, r.end_minute]);
   const empName = getLeaveEmployeeName(r.employees);
   const empCode = r.employees?.employee_code || r.employees?.biometric_user_id || r.employee_id.slice(0, 5);
   const rawBio = r.employees?.biometric_user_id || r.employees?.employee_code;
@@ -59,6 +73,8 @@ export const LeaveTableRow = memo(function LeaveTableRow({
   const dateRangeStr = r.start_date === r.end_date
     ? `${formatDMY(r.start_date)} - ${formatDMY(r.end_date)}`
     : `${formatDMY(r.start_date)} - ${formatDMY(r.end_date)}`;
+
+  const approver = r.approvers?.[0] ?? null;
 
   return (
     <tr
@@ -80,11 +96,21 @@ export const LeaveTableRow = memo(function LeaveTableRow({
       </td>
 
       <td className="px-4 py-3 min-w-[220px]">
-        <div className="font-semibold text-foreground text-[13px] leading-snug">
-          {typeInfo.fullName}
+        <div className="flex items-center gap-1.5 flex-wrap">
+          <span
+            className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-semibold"
+            style={{ backgroundColor: typeColor, color: readableTextOn(typeColor) }}
+          >
+            <i className="ri-calendar-event-line text-[11px]" aria-hidden="true" />
+            <span>{typeInfo.code}</span>
+          </span>
+          <span className="font-semibold text-foreground text-[13px] leading-snug">{typeInfo.name}</span>
         </div>
         <div className="flex items-center gap-1.5 mt-1.5 flex-wrap">
-          <span className="px-1.5 py-0.5 bg-[#3b82f6] text-white text-[10px] font-medium rounded">
+          <span
+            className="px-1.5 py-0.5 text-[10px] font-medium rounded"
+            style={{ backgroundColor: withAlpha(typeColor, 0.14), color: typeColor }}
+          >
             {$ui(periodLabel)}
           </span>
           <span className="px-1.5 py-0.5 bg-white border border-input text-foreground text-[10px] font-medium rounded">
@@ -131,10 +157,19 @@ export const LeaveTableRow = memo(function LeaveTableRow({
         <div className="text-xs font-semibold text-foreground">{dateRangeStr}</div>
         <div className="flex items-center gap-1 mt-1.5 flex-wrap">
           <span className="px-1.5 py-0.5 bg-[#3b82f6] text-white text-[10px] font-semibold rounded">
-            {r.days} {r.days === 1 ? $ui("Days") : $ui("Days")}
+            {r.days} {$ui("Days")}
           </span>
-          <span className="px-1.5 py-0.5 bg-[#7e22ce] text-white text-[10px] font-semibold rounded">
-            {typeInfo.code} : - {r.days}{$ui("Days")}</span>
+          <span
+            className="px-1.5 py-0.5 text-[10px] font-semibold rounded"
+            style={{ backgroundColor: typeColor, color: readableTextOn(typeColor) }}
+          >
+            {typeInfo.code} : - {r.days} {$ui("Days")}
+          </span>
+          {halfLabel && (
+            <span className="px-1.5 py-0.5 border border-input text-[10px] font-medium rounded text-foreground">
+              {halfLabel}
+            </span>
+          )}
         </div>
       </td>
 
@@ -151,6 +186,14 @@ export const LeaveTableRow = memo(function LeaveTableRow({
         ) : (
           <span className="text-muted-foreground text-xs font-normal">—</span>
         )}
+        <div className="mt-1 text-[11px] text-muted-foreground">
+          {$ui("Approver")}{": "}
+          {approver ? (
+            <span className="font-medium text-foreground" title={formatDateTime(approver.at)}>{approver.name}</span>
+          ) : (
+            <span className="font-normal">—</span>
+          )}
+        </div>
       </td>
 
       <td className="px-4 py-3 text-center whitespace-nowrap">

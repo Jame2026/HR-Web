@@ -1,4 +1,7 @@
 import { prisma } from '../../../../config/database.js';
+import { todayInTimeZone } from '../../../leave/leave-calendar.js';
+import { loadHolidayDates } from '../../../attendance/services/attendance-leave-roster.js';
+import { loadLeaveIndex } from '../../../attendance/services/attendance-leave-calendar.js';
 
 export class DashboardService {
   async getSelfService(employeeId: string) {
@@ -6,16 +9,26 @@ export class DashboardService {
     today.setHours(0, 0, 0, 0);
     const tomorrow = new Date(today);
     tomorrow.setDate(tomorrow.getDate() + 1);
+    // The dashboard must agree with Attendance Logs, so it asks the same leave index
+    // rather than re-deriving "is this person on leave today" from raw dates.
+    const todayYMD = todayInTimeZone();
     const employee = await prisma.employees.findFirst({
       where: { id: employeeId, deleted_at: null },
       select: { id: true, first_name: true, last_name: true, display_name: true, full_name: true, role: true, department: true, avatar_url: true, branch_id: true, branches: { select: { name: true } } },
     });
-    const [leaveRequests, attendance, announcements] = await Promise.all([
+    const [leaveRequests, attendance, announcements, leaveToday] = await Promise.all([
       prisma.leave_requests.findMany({ where: { employee_id: employeeId, deleted_at: null }, orderBy: { created_at: 'desc' }, take: 5, select: { id: true, leave_type: true, start_date: true, end_date: true, status: true } }),
       prisma.attendance_records.findFirst({ where: { employee_id: employeeId, deleted_at: null, date: { gte: today, lt: tomorrow } }, orderBy: { created_at: 'desc' }, select: { status: true } }),
       prisma.announcements.findMany({ where: { deleted_at: null, OR: [...(employee?.branch_id ? [{ branch_id: employee.branch_id }] : []), { branch_id: null }] }, orderBy: [{ pinned: 'desc' }, { published_at: 'desc' }], take: 3, select: { id: true, title: true, content: true } }),
+      loadLeaveIndex({
+        employeeIds: [employeeId],
+        from: todayYMD,
+        to: todayYMD,
+        holidayDates: await loadHolidayDates(todayYMD, todayYMD, employee?.branch_id ?? null),
+        today: todayYMD,
+      }).then((index) => index.get(employeeId, todayYMD)),
     ]);
-    return { employee, leaveRequests, attendance, announcements };
+    return { employee, leaveRequests, attendance, announcements, leaveToday };
   }
 
   async getCompany(branchId: string, from: Date, to: Date, userId?: string) {

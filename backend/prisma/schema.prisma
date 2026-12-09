@@ -2179,6 +2179,9 @@ model leave_types {
   id                      String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   code                    String   @unique
   name                    String
+  /// Hex colour used for the badge in Leave Records and the highlight in Attendance Logs.
+  color                   String?
+  short_code              String?
   period_type             String   @default("daily")
   rate                    Decimal  @default(1.0) @db.Decimal
   allow_compensatory      Boolean  @default(false)

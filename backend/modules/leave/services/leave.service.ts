@@ -4,6 +4,7 @@ import { AppError, NotFoundError } from '../../../utils/http-error.js';
 import { UnitOfWork, unitOfWork } from '../../../models/unit-of-work.js';
 import { prisma } from '../../../config/database.js';
 import { calculateScheduledAnnualLeave } from './annual-leave-schedule.js';
+import { attachApprovers } from './leave-approver-lookup.js';
 
 export class LeaveService {
   constructor(
@@ -52,7 +53,7 @@ export class LeaveService {
   async listLeaves(branchId?: string, employeeId?: string, includeDeleted = false) {
     const employeeIds = employeeId?.split(',').map((id) => id.trim()).filter(Boolean) || [];
     const employeeFilter = employeeIds.length > 1 ? { in: employeeIds } : employeeIds[0];
-    return prisma.leave_requests.findMany({
+    const rows = await prisma.leave_requests.findMany({
       where: { ...(includeDeleted ? {} : { deleted_at: null }), ...(employeeIds.length ? { employee_id: employeeFilter } : {}), ...(branchId ? { employees: { branch_id: branchId } } : {}) },
       orderBy: { created_at: 'desc' },
       include: { employees: { select: {
@@ -62,6 +63,7 @@ export class LeaveService {
         biometric_user_id: true,
       } } },
     });
+    return attachApprovers(rows);
   }
 }
 
