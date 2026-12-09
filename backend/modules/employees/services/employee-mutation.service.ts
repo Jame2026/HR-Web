@@ -4,6 +4,7 @@ import { prisma } from '../../../config/database.js';
 import { canAccessRecord, type ModuleAccess } from '../../../services/module-access-policy.js';
 import { NotFoundError } from '../../../utils/http-error.js';
 import { MOVEMENT_FIELDS } from '../../employee-relations/policies/movement-patch-policy.js';
+import { stampAnnualLeaveConfirmation, annualLeaveConfirmationPatch } from './employee-annual-leave-confirmation.js';
 
 const basicSelect = { id: true, first_name: true, last_name: true, display_name: true, full_name: true, email: true, phone: true, branch_id: true } as const;
 const digits = (value: string) => value.replace(/\D/g, '').replace(/^855/, '').replace(/^0+/, '');
@@ -41,10 +42,19 @@ export class EmployeeMutationService {
 
   async updateEmployee(req: Request, id: string, branchId: string | null, data: Record<string, unknown>, candidateProfile?: Record<string, unknown>) {
     const row = await prisma.$transaction(async (tx) => {
-      const employee = await tx.employees.update({ where: { id }, data });
+      const previous = await tx.employees.findFirst({
+        where: { id },
+        select: { hiring_status: true, al_confirmed_at: true, start_date: true, join_date: true },
+      });
+      if (!previous) throw new NotFoundError('Employee not found');
+      const employee = await tx.employees.update({
+        where: { id },
+        data: { ...data, ...annualLeaveConfirmationPatch(previous, data) },
+      });
       if (NAME_FIELDS.some((key) => key in data)) await syncRoleDisplayName(tx, employee, resolveDisplayName(employee, data));
       if (candidateProfile) await syncCandidateProfile(tx, req, employee, branchId, candidateProfile);
       await syncJoiningHistory(tx, employee, data);
+      await stampAnnualLeaveConfirmation(tx, employee.id, previous, data);
       return employee;
     });
     await auditEmployeeUpdate(req, id, branchId, data);

@@ -1,4 +1,4 @@
-import { memo, useMemo } from "react";
+import { memo, useMemo, type ReactNode } from "react";
 import type { LeaveRequest } from "../../types";
 import { LeaveFilterBar } from "./LeaveFilterBar";
 import { LeaveTableView } from "./LeaveTableView";
@@ -62,6 +62,8 @@ interface LeaveRequestsTabContentProps {
   onBulkApprove?: (ids: string[]) => void;
   filteredRequests?: LeaveRequest[];
   onToast?: (toast: { type: "success" | "info" | "error"; message: string }) => void;
+  /** Export menu, rendered beside the filters so it exports the filtered rows. */
+  exportSlot?: ReactNode;
 }
 
 export const LeaveRequestsTabContent = memo(function LeaveRequestsTabContent(props: LeaveRequestsTabContentProps) {
@@ -127,6 +129,7 @@ export const LeaveRequestsTabContent = memo(function LeaveRequestsTabContent(pro
           setPage={setPage}
           leaveTypeOptions={typeFilterOptions}
           employeeOptions={employeeOptions}
+          actionSlot={props.exportSlot}
         />
       </div>
 

@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { useLeaveData } from "./useLeaveData";
 import { useLeaveBalances } from "./useLeaveBalances";
+import { usePersistedCarryForward } from "./usePersistedCarryForward";
 import { useLeaveFilters } from "./useLeaveFilters";
 import { useLeaveMutations } from "./useLeaveMutations";
 import { useHolidays } from "@/features/leave-holidays/holidays/hooks/useHolidays";
@@ -21,13 +22,19 @@ export function useLeave() {
     (data.user?.user_metadata?.display_name as string) || data.user?.email || "Unknown";
   const actorRole = data.role?.name || "Unknown";
 
-  // 2. Balances hook
+  // 2. Balances hook. Carried days come from the year-end rollover record rather than
+  // being recomputed from last year's requests on every render.
+  const carryForward = usePersistedCarryForward(
+    new Date().getFullYear(),
+    data.employees.map((employee) => employee.id)
+  );
   const balances = useLeaveBalances({
     requests: data.requests,
     calendarRequests: data.calendarRequests,
     employees: data.employees,
     myEmployee: data.myEmployee,
     leaveTypePolicies: data.leaveTypePolicies,
+    getCarriedForward: carryForward.getCarried,
   });
 
   const hasRoleApprovalAccess = Boolean(data.role?.leave_approve || data.role?.is_admin || data.isHrReviewer);

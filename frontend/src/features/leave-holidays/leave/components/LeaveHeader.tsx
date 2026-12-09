@@ -1,5 +1,5 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
-import { memo, type ReactNode } from "react";
+import { memo } from "react";
 import { Button } from "@/shared/components/ui/button";
 import { AppIcon } from "@/shared/components/ui/app-icon";
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from "@/shared/components/ui/dropdown-menu";
@@ -7,8 +7,6 @@ import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuIte
 interface LeaveHeaderProps {
   /** Filtered request count shown under the title. */
   requestCount: number;
-  /** Export menu rendered by the page so it uses the same filtered rows. */
-  exportSlot?: ReactNode;
   onRequestLeave: () => void;
   canManage?: boolean;
   onRequestLeaveFor?: () => void;
@@ -23,7 +21,6 @@ interface LeaveHeaderProps {
 
 export const LeaveHeader = memo(function LeaveHeader({
   requestCount,
-  exportSlot,
   onRequestLeave,
   canManage = true,
   onRequestLeaveFor,
@@ -43,38 +40,6 @@ export const LeaveHeader = memo(function LeaveHeader({
       </div>
 
       <div className="flex shrink-0 items-center gap-2">
-        {exportSlot}
-
-        {(onOpenLeaveSettings || onOpenHolidaysModal) && (
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button
-                type="button"
-                variant="outline"
-                size="icon"
-                aria-label={$ui("Leave settings")}
-                className="h-11 w-11 rounded-lg"
-              >
-                <AppIcon className="ri-more-line" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-56 rounded-lg">
-              {canManageSettings && onOpenLeaveSettings && (
-                <DropdownMenuItem onSelect={() => onOpenLeaveSettings()}>
-                  <i className="ri-settings-3-line text-muted-foreground text-base" />
-                  {$ui("Leave Setting")}
-                </DropdownMenuItem>
-              )}
-              {onOpenHolidaysModal && (
-                <DropdownMenuItem onSelect={() => onOpenHolidaysModal()}>
-                  <i className="ri-calendar-event-line text-muted-foreground text-base" />
-                  {$ui("Holidays")}
-                </DropdownMenuItem>
-              )}
-            </DropdownMenuContent>
-          </DropdownMenu>
-        )}
-
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button
@@ -106,6 +71,36 @@ export const LeaveHeader = memo(function LeaveHeader({
             )}
           </DropdownMenuContent>
         </DropdownMenu>
+
+        {(onOpenLeaveSettings || onOpenHolidaysModal) && (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                type="button"
+                variant="outline"
+                size="icon"
+                aria-label={$ui("Leave settings")}
+                className="h-11 w-11 rounded-lg"
+              >
+                <AppIcon className="ri-more-line" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-56 rounded-lg">
+              {canManageSettings && onOpenLeaveSettings && (
+                <DropdownMenuItem onSelect={() => onOpenLeaveSettings()}>
+                  <i className="ri-settings-3-line text-muted-foreground text-base" />
+                  {$ui("Leave Setting")}
+                </DropdownMenuItem>
+              )}
+              {onOpenHolidaysModal && (
+                <DropdownMenuItem onSelect={() => onOpenHolidaysModal()}>
+                  <i className="ri-calendar-event-line text-muted-foreground text-base" />
+                  {$ui("Holidays")}
+                </DropdownMenuItem>
+              )}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        )}
       </div>
     </header>
   );

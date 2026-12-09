@@ -263,13 +263,12 @@ export const AttendanceTableRow = memo(function AttendanceTableRow({
 
   const locationName = resolveLocationName(r, emp);
 
+  const sundayTint = isSunday ? " bg-blue-50/50 dark:bg-blue-950/15" : "";
+  const rowClassName = leave ? leaveRowClassName(leave) : `hover:bg-accent${sundayTint}`;
+
   return (
     <tr
-      className={`transition-colors border-b border-border text-xs ${
-        leave
-          ? leaveRowClassName(leave)
-          : `hover:bg-accent${isSunday ? " bg-blue-50/50 dark:bg-blue-950/15" : ""}`
-      }`}
+      className={`transition-colors border-b border-border text-xs ${rowClassName}`}
       style={leave ? leaveRowAccent(leave) : undefined}
       data-leave={leave ? `${leave.typeCode}:${leave.status}:${leave.portion}` : undefined}
     >

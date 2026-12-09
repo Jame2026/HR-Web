@@ -40,6 +40,42 @@ const today = () => {
     return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 };
 
+function buildEmployeeOptions(assets: ITAsset[], employees: Employee[], returning: boolean): Employee[] {
+    const options = new Map(employees.map((employee) => [employee.id, employee]));
+    for (const asset of assets) {
+        if (asset.employee_id && asset.employees && !options.has(asset.employee_id)) {
+            options.set(asset.employee_id, { ...asset.employees, department: asset.employees.department || '' });
+        }
+    }
+    return [...options.values()].filter((employee) => returning || canReceiveAssets(employee));
+}
+
+function getSubmissionError(params: {
+    $ui: (key: string) => string;
+    employee: Employee | undefined;
+    selectedRows: ITAsset[];
+    date: string;
+    remark: string;
+    returning: boolean;
+    never: boolean;
+    toDate: string;
+    assignment: (id: string) => any;
+}): string | null {
+    if (!params.employee || !params.selectedRows.length) {
+        return params.$ui('Select an employee and at least one asset.');
+    }
+    if (!params.date || !params.remark.trim() || (!params.returning && !params.never && (!params.toDate || params.toDate < params.date))) {
+        return params.$ui('Enter valid dates and a remark.');
+    }
+    if (params.returning && params.selectedRows.some((asset) => {
+        const record = params.assignment(asset.id);
+        return Boolean(record?.assignedDate && params.date < record.assignedDate);
+    })) {
+        return params.$ui('Return date cannot be before the assignment date');
+    }
+    return null;
+}
+
 export function AssetAssignmentForm({
     mode,
     assets: scopedAssets,
@@ -48,7 +84,7 @@ export function AssetAssignmentForm({
     initialAssetIds = [],
     onClose,
     onSave,
-}: Props) {
+}: Readonly<Props>) {
     const $ui = useUiText();
     const returning = mode === 'return';
     const initialEmployeeId = returning
@@ -73,16 +109,7 @@ export function AssetAssignmentForm({
     const [error, setError] = useState('');
     const pending = useRef(false);
     // Include former employees with outstanding assets so offboarding returns remain possible.
-    const employeeOptions = useMemo(() => {
-        const options = new Map(employees.map((employee) => [employee.id, employee]));
-        for (const asset of assets)
-            if (asset.employee_id && asset.employees && !options.has(asset.employee_id)) {
-                options.set(asset.employee_id, { ...asset.employees, department: asset.employees.department || '' });
-            }
-        return [...options.values()].filter(
-            (employee) => returning || canReceiveAssets(employee),
-        );
-    }, [assets, employees, returning]);
+    const employeeOptions = useMemo(() => buildEmployeeOptions(assets, employees, returning), [assets, employees, returning]);
     const employee = employeeOptions.find((item) => item.id === employeeId);
     const available = assets.filter(
         (asset) =>
@@ -116,25 +143,22 @@ export function AssetAssignmentForm({
         setVerificationNotes('');
         if (returning || employeeId) setAttachments([]);
     };
-    const submit = async (event: React.FormEvent) => {
+    const submit = async (event: React.FormEvent<HTMLFormElement>) => {
         event.preventDefault();
         if (pending.current || uploadingAttachments) return;
-        if (!employee || !selectedRows.length) {
-            setError($ui('Select an employee and at least one asset.'));
-            return;
-        }
-        if (!date || !remark.trim() || (!returning && !never && (!toDate || toDate < date))) {
-            setError($ui('Enter valid dates and a remark.'));
-            return;
-        }
-        if (
-            returning &&
-            selectedRows.some((asset) => {
-                const record = assignment(asset.id);
-                return record?.assignedDate && date < record.assignedDate;
-            })
-        ) {
-            setError($ui('Return date cannot be before the assignment date'));
+        const validationError = getSubmissionError({
+            $ui,
+            employee,
+            selectedRows,
+            date,
+            remark,
+            returning,
+            never,
+            toDate,
+            assignment,
+        });
+        if (validationError) {
+            setError(validationError);
             return;
         }
         pending.current = true;
@@ -168,8 +192,8 @@ export function AssetAssignmentForm({
                   });
             if (saved) onClose();
             else setError($ui('Could not save. Review the error and try again.'));
-        } catch (failure) {
-            setError(failure instanceof Error ? failure.message : $ui('Failed to update asset'));
+        } catch (error_) {
+            setError(error_ instanceof Error ? error_.message : $ui('Failed to update asset'));
         } finally {
             pending.current = false;
             setSaving(false);

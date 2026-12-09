@@ -1,5 +1,5 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
-import { memo } from "react";
+import { memo, type ReactNode } from "react";
 import { STATUS_CONFIG } from "../../constants";
 import { LeaveDateRangeFilter } from "./LeaveDateRangeFilter";
 import {
@@ -80,6 +80,8 @@ interface LeaveFilterBarProps {
   leaveTypeOptions?: FilterOption[];
   /** Employees who actually have a request in scope. */
   employeeOptions?: FilterOption[];
+  /** Row actions that belong with the filters (currently the Export menu). */
+  actionSlot?: ReactNode;
 }
 
 export const LeaveFilterBar = memo(function LeaveFilterBar({
@@ -97,6 +99,7 @@ export const LeaveFilterBar = memo(function LeaveFilterBar({
   setPage,
   leaveTypeOptions: typeOptions,
   employeeOptions,
+  actionSlot,
 }: LeaveFilterBarProps) {
   const $ui = useAppUiText();
 
@@ -134,7 +137,7 @@ export const LeaveFilterBar = memo(function LeaveFilterBar({
 
   return (
     <div className="flex flex-col gap-2.5 md:flex-row md:flex-wrap md:items-center md:gap-2">
-      <div className="relative w-full md:max-w-sm md:flex-1">
+      <div className="relative w-full md:w-auto md:max-w-sm md:flex-1">
         <i
           aria-hidden="true"
           className="ri-search-line pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-base text-[#64748B]"
@@ -152,7 +155,7 @@ export const LeaveFilterBar = memo(function LeaveFilterBar({
         />
       </div>
 
-      <div className="-mx-1 flex items-center gap-2 overflow-x-auto px-1 pb-1 md:mx-0 md:flex-1 md:flex-wrap md:overflow-visible md:px-0 md:pb-0">
+      <div className="-mx-1 flex items-center gap-2 overflow-x-auto px-1 pb-1 md:mx-0 md:ml-auto md:flex-wrap md:overflow-visible md:px-0 md:pb-0">
         <FilterDropdown
           label={$ui("Status")}
           value={statusFilter}
@@ -188,6 +191,7 @@ export const LeaveFilterBar = memo(function LeaveFilterBar({
             setPage(1);
           }}
         />
+        {actionSlot && <div className="shrink-0">{actionSlot}</div>}
         {hasActiveFilters && (
           <button
             type="button"

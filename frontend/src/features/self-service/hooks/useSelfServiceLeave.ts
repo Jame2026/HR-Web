@@ -3,6 +3,7 @@ import { INITIAL_LEAVE_FORM } from "@/features/leave-holidays";
 import type { Employee, LeaveFormData } from "@/features/leave-holidays";
 import { useSelfServiceLeaveData } from "./leave/useSelfServiceLeaveData";
 import { useSelfServiceLeaveBalances } from "./leave/useSelfServiceLeaveBalances";
+import { usePersistedCarryForward } from "@/features/leave-holidays/leave/hooks/usePersistedCarryForward";
 import { useSelfServiceLeaveMutations } from "./leave/useSelfServiceLeaveMutations";
 
 interface UseSelfServiceLeaveProps {
@@ -40,12 +41,18 @@ export function useSelfServiceLeave({
     onStatusToast: (type, message) => showToast(type, message),
   });
 
-  // 2. Balances Hook
+  // 2. Balances Hook. Carried days are read from the rollover record so Self Service and
+  // the Leave module report identical annual leave numbers.
+  const carryForward = usePersistedCarryForward(
+    new Date().getFullYear(),
+    [employeeId, ...data.allEmployees.map((employee) => employee.id)]
+  );
   const balances = useSelfServiceLeaveBalances({
     requests: data.requests,
     allEmployees: data.allEmployees,
     currentEmployee: data.currentEmployee,
     leaveTypePolicies: data.leaveTypePolicies,
+    getCarriedForward: carryForward.getCarried,
   });
 
   // 3. Mutations Hook

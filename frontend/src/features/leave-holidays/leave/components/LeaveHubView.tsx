@@ -41,12 +41,6 @@ export const LeaveHubView = memo(function LeaveHubView({
     <div className="space-y-4 md:space-y-6">
       <LeaveHeader
         requestCount={l.filteredRequests.length}
-        exportSlot={
-          <LeaveExportMenu
-            filteredRequests={l.filteredRequests}
-            onToast={l.setToast}
-          />
-        }
         canManage={l.canManage}
         onOpenHolidaysModal={() => setShowHolidaysModal(true)}
         canManageSettings={canModifyLeaveSettings}
@@ -110,6 +104,12 @@ export const LeaveHubView = memo(function LeaveHubView({
         onBulkApprove={l.handleBulkApprove}
         filteredRequests={l.filteredRequests}
         onToast={l.setToast}
+        exportSlot={
+          <LeaveExportMenu
+            filteredRequests={l.filteredRequests}
+            onToast={l.setToast}
+          />
+        }
       />
 
       <LeaveModalsContainer
