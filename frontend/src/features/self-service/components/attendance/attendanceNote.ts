@@ -46,6 +46,7 @@ export interface AttendanceNoteParts {
 export function parseAttendanceNote(
   raw: string | null,
   isLate: boolean,
+  explicit?: { lateReason?: string | null; earlyReason?: string | null },
 ): AttendanceNoteParts | null {
   const parts: AttendanceNoteParts = { late: null, early: null, note: null };
   const loose: string[] = [];
@@ -82,6 +83,13 @@ export function parseAttendanceNote(
   // An unlabeled reason written at check-in belongs to the late reason when the record is late.
   if (isLate && !parts.late) parts.late = loose.shift() ?? null;
   if (loose.length) parts.note = loose.join(" · ") || null;
+
+  // The dedicated columns are authoritative when they hold something: they are
+  // what the reason rule writes now, and they survive note-format changes.
+  const lateColumn = explicit?.lateReason?.trim();
+  const earlyColumn = explicit?.earlyReason?.trim();
+  if (lateColumn) parts.late = cleanText(lateColumn) || lateColumn;
+  if (earlyColumn) parts.early = cleanText(earlyColumn) || earlyColumn;
 
   return parts.late || parts.early || parts.note ? parts : null;
 }

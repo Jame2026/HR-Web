@@ -1,8 +1,12 @@
 import { useState, useRef, useEffect, useCallback } from "react";
+import { api } from "@/shared/lib/apiClient";
 import type { AttendanceRecord, BranchGeofence, OutsideWorkTask } from "../types";
 import { useGeofenceCheckIn } from "./useGeofenceCheckIn";
 import { useClockInOutActions } from "./useClockInOutActions";
-import { needsAttendanceReason, type AttendanceReasonAction, type AttendanceReasonSchedule } from "../attendanceReason";
+import {
+  needsAttendanceReason, readReasonRequired,
+  type AttendanceReasonAction, type AttendanceReasonSchedule, type ShiftToday,
+} from "../attendanceReason";
 
 interface UseCheckInMutationsProps {
   employeeId: string;
@@ -39,6 +43,9 @@ export function useCheckInMutations({
 }: UseCheckInMutationsProps) {
   const [toast, setToast] = useState<{ type: string; message: string } | null>(null);
   const [reasonAction, setReasonAction] = useState<AttendanceReasonAction | null>(null);
+  /** The server's own wording for the modal, so the employee sees the real shift and minutes. */
+  const [reasonPrompt, setReasonPrompt] = useState<string | null>(null);
+  const [shiftToday, setShiftToday] = useState<ShiftToday | null>(null);
   const actionInFlight = useRef(false);
 
   const showToast = useCallback((type: string, message: string) => {
@@ -48,6 +55,28 @@ export function useCheckInMutations({
 
   const clearToast = useCallback(() => {
     setToast(null);
+  }, []);
+
+  // Ask the server for today's shift so the modal can open before submitting.
+  const loadShiftToday = useCallback(async () => {
+    try {
+      const data = await api.get<ShiftToday>("/attendance/my-shift-today");
+      setShiftToday(data);
+      return data;
+    } catch {
+      // Non-fatal: the client estimate below still applies, and a 422 re-opens the modal.
+      setShiftToday(null);
+      return null;
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadShiftToday();
+  }, [loadShiftToday, employeeId, today]);
+
+  const openReason = useCallback((action: AttendanceReasonAction, message: string | null) => {
+    setReasonAction(action);
+    setReasonPrompt(message);
   }, []);
 
   const clockActions = useClockInOutActions({
@@ -60,6 +89,13 @@ export function useCheckInMutations({
     resetCheckInFlow: () => geofence.resetCheckInFlow(),
     showToast,
     loadRecords,
+    onReasonRequired: (action, details, message) => {
+      // The server disagreed with the client clock: reopen the modal with its message.
+      openReason(action, message);
+      if (details.minutesLate != null || details.minutesEarly != null) {
+        showToast("error", message);
+      }
+    },
   });
 
   const geofence = useGeofenceCheckIn({
@@ -69,6 +105,19 @@ export function useCheckInMutations({
     showToast,
   });
 
+  /**
+   * Whether a reason is needed before this action. The server's answer wins when
+   * it is known; otherwise the local estimate is used so the flow still works.
+   */
+  const reasonNeeded = useCallback((action: "in" | "out"): { needed: boolean; message: string | null } => {
+    if (shiftToday) {
+      if (!shiftToday.hasShift) return { needed: false, message: null };
+      const state = action === "in" ? shiftToday.late : shiftToday.early;
+      return { needed: state.required, message: state.message };
+    }
+    return { needed: needsAttendanceReason(action, reasonSchedule), message: null };
+  }, [shiftToday, reasonSchedule]);
+
   const performAttendance = useCallback(async (action: "in" | "out", reason?: string) => {
     if (actionInFlight.current || loading || branchLoading) return;
     if (todayOutsideWork && todayOutsideWork.work_status !== "checked_out") {
@@ -76,9 +125,12 @@ export function useCheckInMutations({
       return;
     }
     if (action === "in" ? isCheckedIn || isCheckedOut : !todayRecord || isCheckedOut) return;
-    if (needsAttendanceReason(action, reasonSchedule) && !reason?.trim()) {
-      setReasonAction(action === "in" ? "late-in" : "early-out");
-      return;
+    if (!reason?.trim()) {
+      const { needed, message } = reasonNeeded(action);
+      if (needed) {
+        openReason(action === "in" ? "late-in" : "early-out", message);
+        return;
+      }
     }
 
     actionInFlight.current = true;
@@ -86,22 +138,35 @@ export function useCheckInMutations({
     try {
       const location = await geofence.verifyLocation(action === "in" ? "check in" : "check out");
       if (!location.allowed) return;
-      // Recheck after GPS lookup in case it crossed the late-arrival boundary.
-      if (needsAttendanceReason(action, reasonSchedule) && !reason?.trim()) {
-        setReasonAction(action === "in" ? "late-in" : "early-out");
-        return;
+      // Recheck after the GPS lookup in case it crossed the late/early boundary.
+      if (!reason?.trim()) {
+        const { needed, message } = reasonNeeded(action);
+        if (needed) {
+          openReason(action === "in" ? "late-in" : "early-out", message);
+          return;
+        }
       }
       const saved = action === "in"
         ? await clockActions.handleClockIn(location.distance, reason, location.position)
         : await clockActions.handleClockOut({ distance: location.distance, reason, position: location.position });
-      if (saved) setReasonAction(null);
-    } catch {
-      showToast("error", "Could not complete attendance. Please try again.");
+      if (saved) {
+        setReasonAction(null);
+        setReasonPrompt(null);
+        // The shift state moved; refresh so the next action is judged correctly.
+        void loadShiftToday();
+      }
+    } catch (error) {
+      const required = readReasonRequired(error);
+      if (required) {
+        openReason(required.action, required.message);
+      } else {
+        showToast("error", "Could not complete attendance. Please try again.");
+      }
     } finally {
       actionInFlight.current = false;
       clockActions.setProcessing(false);
     }
-  }, [loading, branchLoading, todayOutsideWork, todayRecord, isCheckedIn, isCheckedOut, reasonSchedule, showToast, geofence, clockActions]);
+  }, [loading, branchLoading, todayOutsideWork, todayRecord, isCheckedIn, isCheckedOut, reasonNeeded, openReason, showToast, geofence, clockActions, loadShiftToday]);
 
   const handleRequestClockIn = useCallback(() => performAttendance("in"), [performAttendance]);
   const handleConfirmClockIn = handleRequestClockIn;
@@ -113,10 +178,13 @@ export function useCheckInMutations({
     await performAttendance(reasonAction === "late-in" ? "in" : "out", reason.trim());
   }, [reasonAction, performAttendance, showToast]);
   const cancelAttendanceReason = useCallback(() => {
-    if (!actionInFlight.current) setReasonAction(null);
+    if (!actionInFlight.current) {
+      setReasonAction(null);
+      setReasonPrompt(null);
+    }
   }, []);
 
-  useEffect(() => { setReasonAction(null); }, [employeeId, today]);
+  useEffect(() => { setReasonAction(null); setReasonPrompt(null); }, [employeeId, today]);
 
   // Auto check-in handler when query param triggers
   const autoStartHandled = useRef(false);
@@ -138,6 +206,10 @@ export function useCheckInMutations({
     toast,
     clearToast,
     reasonAction,
+    /** The server's message for the open modal, e.g. "You are 16 minutes late for your 8:00 AM shift…". */
+    reasonPrompt,
+    shiftToday,
+    reloadShiftToday: loadShiftToday,
     submitAttendanceReason,
     cancelAttendanceReason,
     processing: clockActions.processing,

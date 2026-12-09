@@ -9779,5 +9779,10 @@ export default {
   "ui.Search employees to assign": "ស្វែងរកបុគ្គលិកដើម្បីចាត់តាំង",
   "ui.Filter by Business Unit or Site": "ចម្រាញ់តាមអង្គភាព ឬទីតាំង",
   "ui.No employees match this search.": "គ្មានបុគ្គលិកត្រូវនឹងការស្វែងរកនេះទេ។",
-  "ui.{{value0}} selected employee(s) already belong to another template and were not added.": "បុគ្គលិកដែលបានជ្រើសរើស {{value0}} នាក់ស្ថិតក្នុងតំរូវផ្សេងហើយ ហើយមិនត្រូវបានបន្ថែមទេ។"
+  "ui.{{value0}} selected employee(s) already belong to another template and were not added.": "បុគ្គលិកដែលបានជ្រើសរើស {{value0}} នាក់ស្ថិតក្នុងតំរូវផ្សេងហើយ ហើយមិនត្រូវបានបន្ថែមទេ។",
+  "ui.Late check-in reason": "មូលហេតុចូលយឺត",
+  "ui.Early check-out reason": "មូលហេតុចេញមុនម៉ោង",
+  "ui.Please enter a reason.": "សូមបញ្ចូលមូលហេតុ។",
+  "ui.Please explain why you are checking in late.": "សូមពន្យល់ពីមូលហេតុដែលអ្នកចូលយឺត។",
+  "ui.Please explain why you are leaving early.": "សូមពន្យល់ពីមូលហេតុដែលអ្នកចេញមុនម៉ោង។",
 };

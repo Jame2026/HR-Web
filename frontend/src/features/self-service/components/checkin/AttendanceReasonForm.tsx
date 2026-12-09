@@ -6,11 +6,13 @@ import type { AttendanceReasonAction } from "../../attendanceReason";
 interface Props {
   action: AttendanceReasonAction;
   processing: boolean;
+  /** The server's own sentence, e.g. "You are 16 minutes late for your 8:00 AM shift." */
+  prompt?: string | null;
   onSubmit: (reason: string) => Promise<void>;
   onCancel: () => void;
 }
 
-export function AttendanceReasonForm({ action, processing, onSubmit, onCancel }: Readonly<Props>) {
+export function AttendanceReasonForm({ action, processing, prompt, onSubmit, onCancel }: Readonly<Props>) {
   const tx = useUiText();
   const inputId = useId();
   const [reason, setReason] = useState("");
@@ -27,11 +29,14 @@ export function AttendanceReasonForm({ action, processing, onSubmit, onCancel }:
       <label htmlFor={inputId} className="block text-sm font-semibold text-foreground">
         {tx(isCheckIn ? "Late check-in reason" : "Early check-out reason")}
       </label>
+      {prompt && (
+        <p role="status" className="text-xs leading-snug text-foreground">{tx(prompt)}</p>
+      )}
       <textarea
         id={inputId}
         required
         rows={3}
-        maxLength={1000}
+        maxLength={500}
         value={reason}
         disabled={processing}
         onChange={event => { setReason(event.target.value); setError(false); }}

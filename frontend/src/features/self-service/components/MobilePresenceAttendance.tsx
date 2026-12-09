@@ -62,6 +62,7 @@ function MobilePresenceAttendanceContent({
           key={d.reasonAction}
           action={d.reasonAction}
           processing={d.processing || d.checkInStep === "locating"}
+          prompt={d.reasonPrompt}
           onSubmit={d.submitAttendanceReason}
           onCancel={d.cancelAttendanceReason}
         />

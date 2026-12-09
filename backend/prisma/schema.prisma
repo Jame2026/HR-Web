@@ -741,6 +741,10 @@ model attendance_records {
   clock_out_longitude                                       Float?
   current_status                                            String?
   early_checkout_reason                                     String?
+  late_reason                                              String?
+  is_late                                                  Boolean              @default(false)
+  is_early_checkout                                        Boolean              @default(false)
+  early_minutes                                            Int                  @default(0)
   shift_id                                                  String?              @db.Uuid
   branches_attendance_records_clock_in_branch_idTobranches  branches?            @relation("attendance_records_clock_in_branch_idTobranches", fields: [clock_in_branch_id], references: [id], onUpdate: NoAction)
   branches_attendance_records_clock_out_branch_idTobranches branches?            @relation("attendance_records_clock_out_branch_idTobranches", fields: [clock_out_branch_id], references: [id], onUpdate: NoAction)

@@ -13,6 +13,12 @@ interface RecordItem {
   clock_out: string | null;
   status: string;
   late_minutes: number;
+  /** Written by the reason rule at check-in; authoritative when present. */
+  late_reason?: string | null;
+  /** Written by the reason rule at check-out; authoritative when present. */
+  early_checkout_reason?: string | null;
+  is_late?: boolean;
+  is_early_checkout?: boolean;
   early_leave_minutes?: number;
   hours_worked?: number | string | null;
   break_out?: string | null;
@@ -77,9 +83,12 @@ export const AttendanceRecordRow = memo(function AttendanceRecordRow({ record: r
 
   const stillCheckedIn = isTodayRecord && !!r.clock_in && !r.clock_out;
   const missingCheckout = !isTodayRecord && !!r.clock_in && !r.clock_out;
-  const hasEarlyLeave = !!r.clock_in && !!r.clock_out && (r.early_leave_minutes || 0) > 0;
+  const hasEarlyLeave = !!r.clock_in && !!r.clock_out && (r.is_early_checkout || (r.early_leave_minutes || 0) > 0);
 
-  const note = parseAttendanceNote(r.notes, r.late_minutes > 0);
+  const note = parseAttendanceNote(r.notes, r.late_minutes > 0, {
+    lateReason: r.late_reason ?? null,
+    earlyReason: r.early_checkout_reason ?? null,
+  });
   const reasonLines = [
     note?.late && { label: "Late reason:", text: note.late },
     note?.early && { label: "Early checkout reason:", text: note.early },

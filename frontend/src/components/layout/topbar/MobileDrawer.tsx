@@ -73,13 +73,20 @@ function getVisibleGroups(can: MobileDrawerProps["can"], canOpenRecycleBin: bool
       .filter((item) => (item.children ? item.children.length > 0 : can(item.module))),
   })).filter((group) => group.items.length > 0);
 
+  // SYSTEM_ITEMS already ships an Administration row at `/settings` (a parent
+  // with children). Only add the plain Settings leaf when that row did not
+  // survive the permission filter; matching on path alone keeps the item key
+  // unique, since the drawer keys rows by path.
   if (can("settings")) {
     const systemGroup = groups.find((group) => group.label === "System");
-    const settingsItem: DrawerItem = { path: "/settings", label: "Settings", icon: "ri-settings-3-line", module: "settings" };
-    if (systemGroup && !systemGroup.items.some((item) => item.path === "/settings" && !item.children)) {
-      systemGroup.items.push(settingsItem);
+    const hasSettingsRow = systemGroup?.items.some((item) => item.path === "/settings") ?? false;
+    if (systemGroup && !hasSettingsRow) {
+      systemGroup.items.push({ path: "/settings", label: "Settings", icon: "ri-settings-3-line", module: "settings" });
     } else if (!systemGroup) {
-      groups.push({ label: "System", items: [settingsItem] });
+      groups.push({
+        label: "System",
+        items: [{ path: "/settings", label: "Settings", icon: "ri-settings-3-line", module: "settings" }],
+      });
     }
   }
   return groups;

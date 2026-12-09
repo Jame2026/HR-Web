@@ -9754,5 +9754,10 @@ export default {
   "ui.Search employees to assign": "Search employees to assign",
   "ui.Filter by Business Unit or Site": "Filter by Business Unit or Site",
   "ui.No employees match this search.": "No employees match this search.",
-  "ui.{{value0}} selected employee(s) already belong to another template and were not added.": "{{value0}} selected employee(s) already belong to another template and were not added."
+  "ui.{{value0}} selected employee(s) already belong to another template and were not added.": "{{value0}} selected employee(s) already belong to another template and were not added.",
+  "ui.Late check-in reason": "Late check-in reason",
+  "ui.Early check-out reason": "Early check-out reason",
+  "ui.Please enter a reason.": "Please enter a reason.",
+  "ui.Please explain why you are checking in late.": "Please explain why you are checking in late.",
+  "ui.Please explain why you are leaving early.": "Please explain why you are leaving early.",
 };

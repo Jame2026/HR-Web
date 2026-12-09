@@ -51,6 +51,13 @@ export class TooManyRequestsError extends AppError {
   }
 }
 
+/** 422 for a request that is well-formed but missing a required explanation. */
+export class ReasonRequiredError extends AppError {
+  constructor(message: string, details: { code: string; [key: string]: unknown }) {
+    super(message, 422, details);
+  }
+}
+
 export function handlePrismaError(error: unknown): never {
   if (error instanceof Prisma.PrismaClientKnownRequestError) {
     switch (error.code) {

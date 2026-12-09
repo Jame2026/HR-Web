@@ -1,12 +1,33 @@
 import { z } from 'zod';
 
+/**
+ * A reason the employee types. Whitespace is trimmed before checking, so a
+ * blank reason can never satisfy a required field, and at least one letter or
+ * digit is required in UTF-8 terms so Khmer counts as content.
+ */
+const reasonText = (max: number) => z.string()
+  .max(max, `Keep the reason under ${max} characters`)
+  .transform((value) => value.trim())
+  .refine((value) => value.length === 0 || /[\p{L}\p{N}]/u.test(value), {
+    message: 'The reason needs at least one letter or digit',
+  })
+  .optional();
+
+/** Late and early reasons are capped at 500 characters by the product rule. */
+const REASON_MAX = 500;
+
 export const CheckInSchema = z.object({
   latitude: z.number().optional(),
   longitude: z.number().optional(),
   /** Optional note stored with the attendance record. */
   notes: z.string().max(2000).optional(),
-  /** Optional reason appended to the attendance note for early checkout. */
-  earlyReason: z.string().max(1000).optional(),
+  /**
+   * Required by the server once the check-in reaches shift start + grace.
+   * The shift comes from the employee's own template for today (shift-window.ts).
+   */
+  lateReason: reasonText(REASON_MAX),
+  /** Optional reason for finishing before the shift end. */
+  earlyReason: reasonText(1000),
 });
 
 export const CheckOutSchema = CheckInSchema.extend({

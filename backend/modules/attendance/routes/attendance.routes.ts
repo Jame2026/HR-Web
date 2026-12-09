@@ -5,6 +5,8 @@ import { validateBody } from '../../../middleware/validation.middleware.js';
 import { CheckInSchema, CheckOutSchema, OutsideCheckOutSchema, AttendanceRecordCreateSchema, AttendanceRecordUpdateSchema } from '../validators/attendance.validator.js';
 import { authenticate } from '../../../shared/middleware/auth.middleware.js';
 import { attendanceOperationsService } from '../services/attendance-operations.service.js';
+import { Prisma } from '@prisma/client';
+import { prisma } from '../../../config/database.js';
 import { z } from 'zod';
 import { ForbiddenError, ValidationError } from '../../../utils/http-error.js';
 import { attendanceRecordAccess, authorizeAttendanceEmployee } from '../../../middleware/guards/attendance-access.middleware.js';
@@ -63,6 +65,11 @@ router.post('/check-out', validateBody(CheckOutSchema), async (req, res, next) =
 });
 router.get('/outside-check-out/context', async (req, res, next) => {
   try { res.json({ success: true, data: await selfAttendance.outsideCheckoutContext(selfEmployeeId(req)) }); }
+  catch (error) { next(error); }
+});
+/** Today's shift and whether a reason is already required, so the UI can ask before submitting. */
+router.get('/my-shift-today', async (req, res, next) => {
+  try { res.json({ success: true, data: await selfAttendance.myShiftToday(selfEmployeeId(req)) }); }
   catch (error) { next(error); }
 });
 router.post('/outside-check-out', validateBody(OutsideCheckOutSchema), async (req, res, next) => {
@@ -202,12 +209,38 @@ router.get('/employees-with-records', async (req, res, next) => {
         clock_out_latitude: true, clock_out_longitude: true,
         clock_in_branch_id: true, clock_out_branch_id: true, work_location_id: true,
         status: true, late_minutes: true, hours_worked: true, notes: true,
+        // late_reason, is_late, is_early_checkout and early_minutes may be absent until
+        // the migration runs, so they are read separately below.
+        early_checkout_reason: true,
         deleted_at: true,
         work_locations: { select: { id: true, name: true } },
       },
       orderBy: { date: 'desc' },
       take: query.data.limit ?? 5000,
     }) : [];
+
+    // `late_reason` lives behind a raw query: it is not in the generated client yet.
+    if (records.length > 0) {
+      const ids = records.map((row: any) => row.id);
+      try {
+        const reasons = await prisma.$queryRaw<Array<{ id: string; late_reason: string | null; is_late: boolean | null; is_early_checkout: boolean | null; early_minutes: number | null }>>`
+          SELECT id, late_reason, is_late, is_early_checkout, early_minutes
+          FROM public.attendance_records
+          WHERE id = ANY(ARRAY[${Prisma.join(ids.map((id: string) => Prisma.sql`${id}::uuid`))}]::uuid[])
+        `;
+        const byId = new Map(reasons.map((row) => [row.id, row]));
+        for (const row of records as any[]) {
+          const extra = byId.get(row.id);
+          if (!extra) continue;
+          row.late_reason = extra.late_reason;
+          row.is_late = extra.is_late;
+          row.is_early_checkout = extra.is_early_checkout;
+          row.early_minutes = extra.early_minutes;
+        }
+      } catch {
+        // Migration not applied yet: keep the derived flags above.
+      }
+    }
 
     const fmt = (d: Date | null) => d?.toISOString() ?? null;
     const fmtDate = (d: Date | null) => d?.toISOString().slice(0, 10) ?? null;
@@ -238,6 +271,10 @@ router.get('/employees-with-records', async (req, res, next) => {
           hours_worked: r.hours_worked != null ? Number(r.hours_worked) : null,
           deleted_at: fmt(r.deleted_at),
           work_location: r.work_locations ?? null,
+          is_late: r.is_late ?? (r.status === 'late' || (r.late_minutes ?? 0) > 0),
+          is_early_checkout: r.is_early_checkout ?? ((r.early_leave_minutes ?? 0) > 0 || r.early_checkout_reason != null),
+          early_minutes: r.early_minutes ?? r.early_leave_minutes ?? 0,
+          late_reason: r.late_reason ?? null,
         })),
       },
     });

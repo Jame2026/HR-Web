@@ -58,6 +58,7 @@ export function DesktopSelfServiceView({
               key={checkInData.reasonAction}
               action={checkInData.reasonAction}
               processing={checkInData.processing || checkInData.checkInStep === "locating"}
+              prompt={checkInData.reasonPrompt}
               onSubmit={checkInData.submitAttendanceReason}
               onCancel={checkInData.cancelAttendanceReason}
             />
