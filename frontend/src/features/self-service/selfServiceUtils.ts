@@ -73,8 +73,6 @@ export const fmtRecordHours = (
   return "—";
 };
 
-export const fmtClock = (t: string) =>
-  new Date(`2000-01-01T${t}`).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
 
 export const getStatusColor = (status: string) =>
   ATTENDANCE_STATUS_COLOR[status] || "bg-muted text-foreground";
@@ -96,14 +94,7 @@ export const fmtDateLabel = (ymd: string) =>
 export const rangesOverlap = (aStart: string, aEnd: string, bStart: string, bEnd: string) =>
   aStart <= bEnd && bStart <= aEnd;
 
-export const calcDays = (from: string, to: string) => {
-  if (!from || !to) return 0;
-  const d1 = new Date(from), d2 = new Date(to);
-  return Math.max(1, Math.ceil((d2.getTime() - d1.getTime()) / 86400000) + 1);
-};
 
-export const formatExact = (ts: string) =>
-  new Date(ts).toLocaleString(getUiLocale("en-US"), { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 
 export const fmtDuration = (from: string, to: string | null) => {
   const ms = (to ? new Date(to).getTime() : Date.now()) - new Date(from).getTime();

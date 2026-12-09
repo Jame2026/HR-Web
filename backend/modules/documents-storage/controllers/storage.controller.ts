@@ -17,13 +17,13 @@ export class StorageController extends BaseController {
       const [group, feature, owner, file, extra] = (key as string).split('/');
       const isRaster = /^image\/(?:jpeg|png|webp|gif|avif)$/i.test(contentType ?? '');
       const user = req.user;
-      const isProfilePhoto = group === 'avatars' && feature === 'avatars' && user &&
-        owner === user.id && /^[a-z0-9_.-]+$/i.test(file ?? '') && extra === undefined &&
-        isRaster;
+      const isProfilePhoto = group === 'avatars' && feature === 'avatars' &&
+        owner !== undefined && owner === user?.id &&
+        /^[a-z0-9_.-]+$/i.test(file ?? '') && extra === undefined && isRaster;
       const isAssetPhoto = group === 'avatars' && feature === 'assets' && owner === 'inventory-photos' &&
         /^[a-z0-9_.-]+$/i.test(file ?? '') && extra === undefined && isRaster;
       let uploadKey = key;
-      if (env.S3_AVATAR_PREFIX && isProfilePhoto) {
+      if (env.S3_AVATAR_PREFIX && isProfilePhoto && user) {
         uploadKey = `${env.S3_AVATAR_PREFIX}${await avatarOwnerFolder(user)}/${file}`;
         return this.ok(res, await this.service.createUploadUrl(uploadKey, contentType, { 'avatar-owner': user.id }));
       }

@@ -1,6 +1,7 @@
 import { useUiText } from "@/hooks/useUiText";
 import { useTranslation } from 'react-i18next';
 import { memo } from "react";
+import { StatusBadge } from "@/shared/components/ui/StatusBadge";
 import type { Employee } from "../types";
 import { getJobStatusBadge } from "../constants";
 import { EmployeeInfoCell, DepartmentLocationCell } from "./table/EmployeeRowCells";
@@ -58,7 +59,7 @@ export const EmployeesTableRow = memo(function EmployeesTableRow({
       {/* Designation */}
       <td className="border-b border-border/70 py-4 px-3">
         <p className="font-medium text-foreground truncate">{designation}</p>
-        <span className="inline-block mt-0.5 text-[11px] font-medium px-1.5 py-0.5 rounded border border-border text-muted-foreground bg-white">
+        <span className="inline-block mt-0.5 text-[11px] font-medium px-1.5 py-0.5 rounded border border-border text-muted-foreground bg-card">
           {tx(empType)}
         </span>
       </td>
@@ -101,11 +102,13 @@ export const EmployeesTableRow = memo(function EmployeesTableRow({
 
       {/* Status */}
       <td className="border-b border-border/70 py-4 px-3">
-        <div className="flex flex-col gap-0.5 items-start">
-          <span className={`inline-block text-[11px] font-medium px-2 py-0.5 rounded-full border border-border whitespace-nowrap leading-tight ${statusBadge.jobStatus === "Black List" ? "bg-destructive/10 text-destructive" : statusBadge.jobStatus === "Exited" ? "bg-muted text-muted-foreground" : "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300"}`}>
-            {tx(statusBadge.jobStatus)}
-          </span>
-          <span className={`inline-block text-[11px] font-medium px-2 py-0.5 rounded-full border border-border whitespace-nowrap leading-tight bg-muted text-muted-foreground`}>
+        <div className="flex flex-col gap-1 items-start">
+          <StatusBadge
+            status={statusBadge.jobStatus === "Black List" ? "REJECTED" : statusBadge.jobStatus === "Exited" ? "INACTIVE" : "ACTIVE"}
+            label={tx(statusBadge.jobStatus)}
+            size="sm"
+          />
+          <span className="inline-block text-[11px] font-medium px-2 py-0.5 rounded-sm border border-border whitespace-nowrap leading-tight bg-muted text-muted-foreground">
             {t(`employees.status.${e.status}`, { defaultValue: statusBadge.lifecycleStatus })}
           </span>
         </div>

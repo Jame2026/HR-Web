@@ -19,6 +19,8 @@ interface UseLeaveBalancesProps {
   employees: Employee[];
   myEmployee: Employee | null;
   leaveTypePolicies: LeaveTypePolicy[];
+  /** Persisted carried_in for the current year; when absent the previous year is recomputed. */
+  getCarriedForward?: (employeeId: string) => number;
 }
 
 export function useLeaveBalances({
@@ -27,6 +29,7 @@ export function useLeaveBalances({
   employees,
   myEmployee,
   leaveTypePolicies,
+  getCarriedForward,
 }: UseLeaveBalancesProps) {
   const currentYear = new Date().getFullYear();
 
@@ -78,6 +81,7 @@ export function useLeaveBalances({
    */
   const getCarryForwardDays = useCallback(
     (employeeId: string): number => {
+      if (getCarriedForward) return getCarriedForward(employeeId);
       const previousYear = currentYear - 1;
       const previousEntitlement = resolveEmployeeEntitlement({
         employeeId,
@@ -94,7 +98,7 @@ export function useLeaveBalances({
         getDaysInYear(employeeId, "annual", "pending", previousYear);
       return Math.min(Math.max(0, leftover), ANNUAL_CARRY_FORWARD_CAP);
     },
-    [currentYear, employees, myEmployee, leaveTypePolicies, getDaysInYear]
+    [currentYear, employees, myEmployee, leaveTypePolicies, getDaysInYear, getCarriedForward]
   );
 
   const getRemaining = useCallback(

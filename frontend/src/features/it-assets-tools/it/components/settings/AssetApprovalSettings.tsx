@@ -1,3 +1,4 @@
+import { AssetActionLabel } from "../shared/AssetActionLabel";
 import { AssetSelect } from '@/features/it-assets-tools/it/components/shared/AssetSelect';
 import { useEffect, useState } from 'react';
 import { api } from '@/shared/lib/apiClient';
@@ -164,7 +165,7 @@ export function AssetApprovalSettings({ branchId, onSaved }: { branchId: string;
                             value={mode}
                             disabled={saving}
                             onChange={(event) => setMode(event.target.value as 'AND' | 'OR')}
-                            className="min-h-10 w-full rounded border border-input bg-white px-2 text-sm"
+                            className="min-h-10 w-full rounded-lg border border-input bg-white px-2 text-sm"
                         >
                             <option value="AND">AND</option>
                             <option value="OR">OR</option>
@@ -187,9 +188,9 @@ export function AssetApprovalSettings({ branchId, onSaved }: { branchId: string;
                     <button
                         disabled={saving || !bu || !finance || bu === finance}
                         type="submit"
-                        className="w-fit rounded bg-primary px-4 py-2 text-sm text-white disabled:opacity-50"
+                        className="w-fit justify-self-end rounded-lg bg-primary px-4 py-2 text-sm text-white disabled:opacity-50 sm:col-span-3"
                     >
-                        {$ui(saving ? 'Saving...' : 'Save Approvers')}
+                        <AssetActionLabel loading={saving}>{$ui('Save Approvers')}</AssetActionLabel>
                     </button>
                 </form>
             ) : (

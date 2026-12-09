@@ -1,4 +1,5 @@
 import type { HiringRequest } from "../types";
+import { openPrintWindow, escapeHtml } from "@/lib/printWindow";
 import { resolveDocumentBranding } from "@/services/formLogoService";
 
 export function exportRequestsPDF(requests: HiringRequest[], title = "Employee Requisitions & Hiring Requests"): boolean {
@@ -14,12 +15,12 @@ export function exportRequestsPDF(requests: HiringRequest[], title = "Employee R
   const rows = requests.length > 0
     ? requests
         .map((r) => `<tr>
-          <td style="font-weight:700;color:#253C7D">${r.title}</td>
-          <td>${r.department}</td>
-          <td>${r.branches?.name || "All Branches"}</td>
+          <td style="font-weight:700;color:#253C7D">${escapeHtml(r.title)}</td>
+          <td>${escapeHtml(r.department)}</td>
+          <td>${escapeHtml(r.branches?.name || "All Branches")}</td>
           <td style="text-align:center;font-weight:700">${r.headcount || 1}</td>
           <td><span style="font-weight:700;text-transform:uppercase">${r.urgency}</span></td>
-          <td>${r.requested_by_name}</td>
+          <td>${escapeHtml(r.requested_by_name)}</td>
           <td>
             <span style="display:inline-block;padding:2px 8px;border-radius:6px;font-size:10px;font-weight:700;${
               r.status === "approved"
@@ -162,15 +163,5 @@ export function exportRequestsPDF(requests: HiringRequest[], title = "Employee R
     // Fallback if iframe fails
   }
 
-  const w = window.open("", "_blank");
-  if (w) {
-    w.document.write(html);
-    w.document.close();
-    w.focus();
-    setTimeout(() => {
-      w.print();
-      w.close();
-    }, 400);
-  }
-  return true;
+  return openPrintWindow(html, true);
 }

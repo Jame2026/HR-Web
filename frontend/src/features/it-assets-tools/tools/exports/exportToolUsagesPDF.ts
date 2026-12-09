@@ -1,10 +1,13 @@
 import type { ToolUsage, Tool } from "../types";
+import { openPrintWindow, escapeDeep, escapeHtml } from "@/lib/printWindow";
 
 export function exportToolUsagesPDF(
   usages: ToolUsage[],
   tools: Tool[],
   title = "Internal Tools Live Activity & Usage Audit Log"
 ): boolean {
+  usages = escapeDeep(usages);
+  title = escapeHtml(title);
   const total = usages.length;
 
   const getToolName = (toolId: number) => {
@@ -78,11 +81,5 @@ export function exportToolUsagesPDF(
   </body>
   </html>`;
 
-  const w = window.open("", "_blank");
-  if (w) {
-    w.document.write(html);
-    w.document.close();
-    setTimeout(() => w.print(), 400);
-  }
-  return true;
+  return openPrintWindow(html);
 }

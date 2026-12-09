@@ -1,9 +1,10 @@
-import { AssetSettingsImport, mapNamedAssetSetting } from "../../shared/AssetSettingsImport";
+import { AssetSettingsImport } from "../../shared/AssetSettingsImport";
+import { mapNamedAssetSetting } from "../../shared/assetImportHelpers";
 import { AssetExportMenu } from "../../assets/AssetExportMenu";
 import { exportAssetRows } from "../../../exportUtils";
 import { useAssetDetail } from "../../../hooks/useAssetDetail";
 import { AssetDetailPage } from "../../shared/AssetDetailPage";
-import { AssetSearchClear } from '@/features/it-assets-tools/it/components/shared/AssetSearchClear';
+import { AssetSearchInput } from '@/features/it-assets-tools/it/components/shared/AssetSearchInput';
 import { AssetSelect } from '@/features/it-assets-tools/it/components/shared/AssetSelect';
 import { Checkbox } from '@/shared/components/ui/checkbox';
 import { confirmAction } from '@/shared/components/ui/confirmation';
@@ -17,6 +18,7 @@ import {
 } from '@/shared/components/ui/dropdown-menu';
 import type { AssetCategoryType } from '../types';
 import { CategoryTypeModal } from './CategoryTypeModal';
+import { AssetSectionAction, AssetSectionHeader } from '../../shared/AssetSectionHeader';
 
 interface CategoryTypesSettingsProps {
     types: AssetCategoryType[];
@@ -100,20 +102,16 @@ export function CategoryTypesSettings({
 
     return (
         <div className="min-w-0 w-full space-y-4">
-            <div className="flex items-center justify-between pt-1">
-                <h2 className="text-base font-medium text-foreground tracking-tight">{$ui('Category Types')}</h2>
-                {canManage && (
-                    <button
-                        type="button"
-                        disabled={disabled}
+            <AssetSectionHeader
+                title={$ui('Category Types')}
+                action={canManage && (
+                    <AssetSectionAction
+                        label={$ui('Create Category Type')}
                         onClick={() => setModal({ item: null })}
-                        className="inline-flex items-center gap-1.5 px-3 py-1 rounded border border-primary/30 bg-white hover:bg-primary/5 text-primary text-xs font-medium transition-all shadow-none cursor-pointer disabled:opacity-50"
-                    >
-                        <i className="ri-add-circle-line text-xs" aria-hidden="true" />
-                        {$ui('Add Category Type')}
-                    </button>
+                        disabled={disabled}
+                    />
                 )}
-            </div>
+            />
             {loading && (
                 <p role="status" className="text-xs text-muted-foreground">
                     {$ui('Loading...')}
@@ -145,29 +143,7 @@ export function CategoryTypesSettings({
                                 <option value="Inactive">{$ui('Inactive')}</option>
                             </AssetSelect>
                         </div>
-                        <div className="asset-search">
-                            <label htmlFor="category-type-search" className="sr-only">
-                                {$ui('Search category types')}
-                            </label>
-                            <input
-                                id="category-type-search"
-                                value={search}
-                                onChange={(event) => setSearch(event.target.value)}
-                                placeholder={$ui('Search...')}
-                                className="asset-search-input"
-                            />
-                            {search && (
-                                <AssetSearchClear
-                                    onClear={() => {
-                                        setSearch('');
-                                    }}
-                                    className="asset-search-clear"
-                                />
-                            )}
-                            <span aria-hidden="true" className="asset-search-submit">
-                                <i className="ri-search-line" />
-                            </span>
-                        </div>
+                        <AssetSearchInput id="category-type-search" value={search} onValueChange={setSearch} aria-label={$ui('Search category types')} />
                     </div>
                     <div className="asset-directory-tools flex flex-wrap items-center gap-2">
                         {canManage && selected.length > 0 && (
@@ -237,12 +213,12 @@ export function CategoryTypesSettings({
                                                     type="button"
                                                     disabled={saving}
                                                     aria-label={`${$ui('Actions')}: ${type.name}`}
-                                                    className="inline-flex h-8 w-8 items-center justify-center rounded hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                                                 >
                                                     <i className="ri-more-2-fill text-lg" aria-hidden="true" />
                                                 </button>
                                             </DropdownMenuTrigger>
-                                            <DropdownMenuContent align="end">
+                                            <DropdownMenuContent data-asset-popup="" align="end">
                                                 <DropdownMenuItem
                                                     onSelect={() => openDetail(type.id)}
                                                 >

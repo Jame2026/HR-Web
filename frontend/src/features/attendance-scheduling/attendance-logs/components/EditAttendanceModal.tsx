@@ -70,7 +70,7 @@ export const EditAttendanceModal = memo(function EditAttendanceModal({
               }
               className="w-full px-3.5 py-2 bg-muted border border-border rounded-xl text-xs font-semibold text-foreground focus:bg-white focus:outline-none focus:border-primary cursor-pointer"
             >
-              {Object.entries(STATUS_CONFIG).filter(([k]) => k !== "present").map(([k, v]) => (
+              {Object.entries(STATUS_CONFIG).filter(([k]) => k !== "present" && k !== "leave").map(([k, v]) => (
                 <option key={k} value={k}>
                   {$ui(v.label)}
                 </option>

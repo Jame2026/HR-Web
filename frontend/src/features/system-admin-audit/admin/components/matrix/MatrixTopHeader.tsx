@@ -27,7 +27,7 @@ export const MatrixTopHeader = memo(function MatrixTopHeader({
   const $ui = useAppUiText();
   return (
     <div className="p-4 sm:p-5 border-b border-border flex flex-wrap items-center justify-between gap-4 bg-white">
-      {/* Left: Back Icon + Title + Subtabs (Users | Permissions) */}
+      {/* Left: Back Icon + Title */}
       <div className="flex items-center gap-3">
         <button
           type="button"
@@ -41,20 +41,7 @@ export const MatrixTopHeader = memo(function MatrixTopHeader({
         <div className="flex items-center gap-2">
           <h2 className="text-lg font-bold text-foreground">{$ui("Roles")}</h2>
           <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-muted text-foreground">
-            {totalSystemModules}{$ui("Total Modules")}</span>
-        </div>
-
-        {/* Subtabs Segmented Control */}
-        <div className="flex items-center bg-muted p-1 rounded-xl border border-border ml-1">
-          <button
-            type="button"
-            onClick={() => onNavigateToUsers && onNavigateToUsers()}
-            className="px-4 py-1.5 rounded-lg text-xs font-semibold text-foreground hover:text-foreground dark:hover:text-white transition-all cursor-pointer"
-          >{$ui("Users")}</button>
-          <button
-            type="button"
-            className="px-4 py-1.5 rounded-lg text-xs font-semibold bg-white text-primary dark:text-sky-400 shadow-xs cursor-default"
-          >{$ui("Permissions")}</button>
+            {totalSystemModules}{" "}{$ui("Total Modules")}</span>
         </div>
       </div>
 

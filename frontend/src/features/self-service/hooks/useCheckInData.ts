@@ -80,6 +80,10 @@ export function useCheckInData({ employeeId, employeeName, autoStart, autoCheckO
     handleClockOut: mutations.handleClockOut,
     resetCheckInFlow: mutations.resetCheckInFlow,
     reasonAction: mutations.reasonAction,
+    /** The server's wording for the open reason modal. */
+    reasonPrompt: mutations.reasonPrompt,
+    shiftToday: mutations.shiftToday,
+    reloadShiftToday: mutations.reloadShiftToday,
     submitAttendanceReason: mutations.submitAttendanceReason,
     cancelAttendanceReason: mutations.cancelAttendanceReason,
 

@@ -155,7 +155,7 @@ export const MissionsTableView: React.FC<MissionsTableViewProps> = ({
                     <td className="py-3 px-4">
                       <div className="flex flex-col gap-0.5 max-w-sm">
                         <span className="font-semibold text-foreground truncate">
-                          {mission.description || mission.title || "—"}
+                          {mission.title || mission.description || "—"}
                         </span>
                         <div className="flex items-center gap-3 text-[11px] text-muted-foreground flex-wrap">
                           {requestedOnStr && (

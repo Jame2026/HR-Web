@@ -7,6 +7,8 @@ import i18n from "./i18n";
 import { AuthProvider } from "@/features/auth";
 import { ThemeProvider } from "@/app/providers/ThemeContext";
 import { BranchProvider } from "@/features/organization";
+import { ShellProvider } from "@/features/shell/shellContext";
+import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { ToastContainer } from "@/components/Toast";
 import { SystemMotion } from "@/app/providers/SystemMotion";
 import { ConfirmationHost } from "@/shared/components/ui/ConfirmationHost";
@@ -19,12 +21,19 @@ function App() {
       <ThemeProvider>
         <AuthProvider>
           <BranchProvider>
-            <BrowserRouter basename={__BASE_PATH__}>
-              <SystemMotion />
-              <AppRoutes />
-              <ToastContainer />
-              <ConfirmationHost />
-            </BrowserRouter>
+            <ShellProvider>
+              <BrowserRouter basename={__BASE_PATH__}>
+                <SystemMotion />
+                {/* Catch render crashes from any route so a broken page shows the
+                    recovery screen instead of blanking the whole app. Toasts and
+                    confirmations stay outside so they still work after a crash. */}
+                <ErrorBoundary>
+                  <AppRoutes />
+                </ErrorBoundary>
+                <ToastContainer />
+                <ConfirmationHost />
+              </BrowserRouter>
+            </ShellProvider>
           </BranchProvider>
         </AuthProvider>
       </ThemeProvider>

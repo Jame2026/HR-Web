@@ -166,11 +166,6 @@ export const ProfileSidebar = memo(function ProfileSidebar({
           >
             <i className="ri-calendar-event-line text-muted-foreground" />{$ui("Request Leave")}</Link>
           <Link
-            to="/payroll-module"
-            className="flex items-center gap-2 p-2.5 rounded-lg hover:bg-accent text-[13px] text-foreground transition-colors cursor-pointer"
-          >
-            <i className="ri-money-dollar-circle-line text-muted-foreground" />{$ui("View Payslips")}</Link>
-          <Link
             to="/settings"
             className="flex items-center gap-2 p-2.5 rounded-lg hover:bg-accent text-[13px] text-foreground transition-colors cursor-pointer"
           >

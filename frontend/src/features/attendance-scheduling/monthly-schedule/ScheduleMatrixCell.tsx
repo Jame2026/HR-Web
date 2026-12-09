@@ -25,7 +25,7 @@ interface ScheduleMatrixCellProps {
     x: number;
     y: number;
   }) => void;
-  onHover: (data: { empId: string; dateString: string; text: string; x: number; y: number } | null) => void;
+  onHover: (data: { empId: string; dateString: string; text: string; x: number; y: number; bottom?: number } | null) => void;
 }
 
 export const ScheduleMatrixCell = memo(function ScheduleMatrixCell({
@@ -44,7 +44,14 @@ export const ScheduleMatrixCell = memo(function ScheduleMatrixCell({
   const pillStyle = getShiftPillStyle(code, isHoliday);
   const underlineColor = getStatusUnderlineColor(cellData?.status || "future");
 
-  const handleClick = (clientX: number, clientY: number) => {
+  const handleClick = (clientX: number, clientY: number, cellEl?: HTMLElement | null) => {
+    let x = clientX;
+    let y = clientY;
+    if (x === 0 && y === 0 && cellEl) {
+      const rect = cellEl.getBoundingClientRect();
+      x = rect.left + rect.width / 2;
+      y = rect.bottom;
+    }
     onClick({
       empId,
       empName,
@@ -56,17 +63,17 @@ export const ScheduleMatrixCell = memo(function ScheduleMatrixCell({
       status: cellData?.status,
       clockIn: cellData?.clockIn,
       clockOut: cellData?.clockOut,
-      x: clientX,
-      y: clientY,
+      x,
+      y,
     });
   };
 
   return (
     <td
-      onClick={(e) => handleClick(e.clientX, e.clientY)}
+      onClick={(e) => handleClick(e.clientX, e.clientY, e.currentTarget)}
       onContextMenu={(e) => {
         e.preventDefault();
-        handleClick(e.clientX, e.clientY);
+        handleClick(e.clientX, e.clientY, e.currentTarget);
       }}
       onMouseEnter={(e) => {
         const rect = e.currentTarget.getBoundingClientRect();
@@ -76,20 +83,21 @@ export const ScheduleMatrixCell = memo(function ScheduleMatrixCell({
           text: cellData?.tooltipText || code,
           x: rect.left + rect.width / 2,
           y: rect.top,
+          bottom: rect.bottom,
         });
       }}
       onMouseLeave={() => onHover(null)}
-      className={`w-[66px] min-w-[66px] max-w-[66px] p-1 text-center border-b border-r border-border relative group cursor-pointer transition-all ${
-        isHoliday ? "bg-orange-50/20" : isWeekend ? "bg-muted" : ""
-      } hover:ring-2 hover:ring-blue-400 hover:z-10`}
+      className={`group relative w-[66px] min-w-[66px] max-w-[66px] cursor-pointer border-b border-r border-border p-1 text-center transition-all ${
+        isHoliday ? "bg-orange-50/40" : isWeekend ? "bg-muted/60" : ""
+      } hover:z-10 hover:ring-2 hover:ring-inset hover:ring-primary/50`}
     >
       <div className="flex flex-col items-center justify-center py-0.5">
         <span
-          className={`w-full max-w-[60px] py-1 px-1 rounded text-[10px] font-bold tracking-tight text-center leading-none select-none shadow-2xs truncate block ${pillStyle.bg} ${pillStyle.text}`}
+          className={`block w-full max-w-[60px] truncate rounded px-1 py-1 text-center text-[10px] font-bold leading-none tracking-tight select-none ${pillStyle.bg} ${pillStyle.text}`}
         >
           {code}
         </span>
-        <div className={`w-6 h-[2px] rounded-full mt-1 transition-opacity ${underlineColor}`} />
+        <div className={`mt-1 h-[2px] w-6 rounded-full transition-opacity ${underlineColor}`} />
       </div>
     </td>
   );

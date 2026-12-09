@@ -1,7 +1,10 @@
-import type { AssetHistoryEvent, Employee, ITAsset } from "../../types";
+import { normalizeAssetNoteFields } from '../../assetRecordNotes';
+import type { AssetHistoryEvent, AssetRecordAttachment, Employee, ITAsset } from "../../types";
+import { parseRecordAttachments } from './assignmentAttachments';
 
 export type AssignmentTab = "Assigned" | "Returned";
 export interface AssignmentRecord {
+    assetSnapshot?: AssetHistoryEvent['metadata'];
     id: string;
     sourceId?: string;
     revision: string;
@@ -15,6 +18,7 @@ export interface AssignmentRecord {
     employeeName: string;
     employeeCode: string;
     department: string;
+    employeeBusinessUnit?: string;
     position: string;
     employmentType: string;
     contractType: string;
@@ -27,8 +31,12 @@ export interface AssignmentRecord {
     toDate?: string;
     date: string;
     remark: string;
+    verificationNotes?: string;
+    assignCondition?: string;
+    attachments?: AssetRecordAttachment[];
+    assignAttachments?: AssetRecordAttachment[];
     condition: string;
-    status: "Assigned" | "Full Return" | "Returned" | "Unknown";
+    status: "Assigned" | "Returned" | "Unknown";
     currentAsset?: ITAsset;
     deleted: boolean;
 }
@@ -39,8 +47,14 @@ export function buildAssignmentRecords(
     employees: Employee[],
 ): AssignmentRecord[] {
     const sources = history.filter((event) => event.action === "Assigned" || event.action === "Returned");
+    // Returns replaced by an edit (reverted) no longer close their assignment cycle.
+    const revertedIds = new Set(
+        history
+            .filter((event) => event.action === "Record Deleted" && event.metadata?.reverted === true)
+            .map((event) => event.metadata.record_id as string),
+    );
     const records: AssignmentRecord[] = sources.map((source) => {
-        let metadata = { ...source.metadata };
+        let metadata = normalizeAssetNoteFields(source.metadata);
         let revision = source.id;
         let deleted = false;
         const seen = new Set<string>();
@@ -55,7 +69,16 @@ export function buildAssignmentRecords(
             if (!change) break;
             revision = change.id;
             deleted = change.action === "Record Deleted";
-            metadata = { ...metadata, ...change.metadata };
+            metadata = { ...metadata, ...normalizeAssetNoteFields(change.metadata) };
+        }
+        if (source.assignment_record) {
+            const cycle = source.assignment_record;
+            if (cycle.assignment_id) metadata.assignment_id = cycle.assignment_id;
+            if (cycle.assigned_at !== undefined) metadata.assigned_at = cycle.assigned_at;
+            if (cycle.effective_date) metadata.effective_date = cycle.effective_date;
+            const noteKey = source.action === 'Returned' ? 'return_note' : 'assign_note';
+            metadata[noteKey] = cycle[noteKey];
+            if (source.action === 'Returned' && Object.hasOwn(cycle, 'assign_note')) metadata.assign_note = cycle.assign_note;
         }
         const employee = employees.find((item) => item.id === metadata.employee_id);
         const asset = assets.find((item) => item.id === source.entity_id);
@@ -63,13 +86,17 @@ export function buildAssignmentRecords(
             source.action === "Assigned" &&
             !!metadata.assignment_id &&
             sources.some(
-                (event) => event.action === "Returned" && event.metadata?.assignment_id === metadata.assignment_id,
+                (event) =>
+                    event.action === "Returned" &&
+                    !revertedIds.has(event.id) &&
+                    (event.assignment_record?.assignment_id || event.metadata?.assignment_id) === metadata.assignment_id,
             );
         const currentAsset =
             source.action === "Assigned" && !returned && asset?.employee_id === metadata.employee_id
                 ? asset
                 : undefined;
         return {
+            assetSnapshot: metadata,
             id: source.id,
             sourceId: source.id,
             revision,
@@ -80,9 +107,17 @@ export function buildAssignmentRecords(
             assetTag: metadata.asset_tag || asset?.asset_tag || "—",
             category: metadata.asset_category || asset?.category || "",
             employeeId: metadata.employee_id || "",
-            employeeName: metadata.employee_name || (employee ? `${employee.last_name} ${employee.first_name}` : "—"),
+            // Records keep their saved name; only an explicit display name (as the Leave form shows) replaces it.
+            employeeName:
+                employee?.display_name?.replace(/\s+/g, " ").trim() ||
+                metadata.employee_name ||
+                personName(employee) ||
+                "—",
             employeeCode: metadata.employee_code || employee?.employee_code || "",
             department: metadata.department || employee?.department || "",
+            employeeBusinessUnit: Object.hasOwn(metadata, 'employee_branch_name')
+                ? metadata.employee_branch_name || ''
+                : employee?.branches?.name || '',
             position: metadata.position || employee?.position || "",
             employmentType: metadata.employment_type || employee?.employment_type || "",
             contractType: metadata.contract_type || employee?.contract_type || "",
@@ -98,12 +133,15 @@ export function buildAssignmentRecords(
                 (source.action === "Assigned" ? metadata.assigned_at?.slice(0, 10) : "") ||
                 source.created_at.slice(0, 10),
             remark: metadata.remark || "",
+            verificationNotes: (source.action === 'Returned' ? metadata.return_note : metadata.assign_note) || '',
+            assignCondition: metadata.assign_note ?? undefined,
+            attachments: parseRecordAttachments(metadata.attachments),
             condition: metadata.condition || "",
             status:
                 source.action === "Returned"
                     ? "Returned"
                     : returned
-                      ? "Full Return"
+                      ? "Returned"
                       : currentAsset
                         ? "Assigned"
                         : "Unknown",
@@ -112,6 +150,13 @@ export function buildAssignmentRecords(
         } satisfies AssignmentRecord;
     });
     for (const record of records) {
+        if (record.kind === 'Returned' && record.assignmentId) {
+            const linked = records.find(item => item.kind === 'Assigned' &&
+                item.assignmentId === record.assignmentId && item.assetId === record.assetId &&
+                item.employeeId === record.employeeId);
+            if (record.assignCondition === undefined) record.assignCondition = linked?.verificationNotes;
+            if (linked?.attachments?.length) record.assignAttachments = linked.attachments;
+        }
         if (record.kind === "Assigned") record.assignedDate = record.date;
         else if (record.assignmentId)
             record.assignedDate =
@@ -130,13 +175,10 @@ export function buildAssignmentRecords(
             assetTag: asset.asset_tag,
             category: asset.category || "",
             employeeId: asset.employee_id!,
-            employeeName: employee
-                ? `${employee.last_name} ${employee.first_name}`
-                : asset.employees
-                  ? `${asset.employees.last_name} ${asset.employees.first_name}`
-                  : "—",
+            employeeName: personName(employee) || personName(asset.employees) || "—",
             employeeCode: employee?.employee_code || "",
             department: employee?.department || asset.employees?.department || "",
+            employeeBusinessUnit: employee?.branches?.name || '',
             position: employee?.position || "",
             employmentType: employee?.employment_type || "",
             contractType: employee?.contract_type || "",
@@ -164,15 +206,56 @@ export function latestAssetLifecycleDates(history: AssetHistoryEvent[]) {
         const dates = kind === "Assigned" ? assigned : returned;
         if (!dates.has(assetId)) dates.set(assetId, date);
     }
-    return { assigned, returned };
+    // Latest repair start ("Maintenance" event) per asset.
+    const repair = new Map<string, string>();
+    for (const event of history) {
+        if (event.action !== "Maintenance") continue;
+        const date = event.metadata?.effective_date || event.created_at.slice(0, 10);
+        const current = repair.get(event.entity_id);
+        if (!current || date > current) repair.set(event.entity_id, date);
+    }
+    return { assigned, returned, repair };
 }
 
 export function formatRecordDate(date: string) {
     return date
-        ? new Date(`${date.slice(0, 10)}T00:00:00`).toLocaleDateString(undefined, {
+        ? new Date(`${date.slice(0, 10)}T00:00:00`).toLocaleDateString('en-GB', {
               day: "2-digit",
               month: "short",
               year: "numeric",
           })
         : "—";
+}
+
+/** Only employed staff can receive new assets; onboarding staff are not eligible yet. */
+export function canReceiveAssets(employee: Pick<Employee, "status">) {
+    return employee.status === "active";
+}
+
+/** Name shown in pickers and cards: display name first (as the Leave form does), then "Last First". */
+export function employeeDisplayName(employee: Pick<Employee, "first_name" | "last_name" | "display_name">) {
+    return personName(employee);
+}
+
+/**
+ * Person name as shown across HR (Leave form): display name first, then "Last First".
+ * Lives here (no runtime imports) so this module stays self-contained; itUtils re-exports it.
+ */
+export function personName(person?: { first_name?: string | null; last_name?: string | null; display_name?: string | null } | null): string {
+    if (!person) return "";
+    const display = person.display_name?.replace(/\s+/g, " ").trim();
+    return display || `${person.last_name ?? ""} ${person.first_name ?? ""}`.replace(/\s+/g, " ").trim();
+}
+
+/** Picker option: display name as the label; the legal name stays searchable in the sub-label. */
+export function employeePickerOption(employee: Employee, designation: string) {
+    const legal = `${employee.last_name ?? ""} ${employee.first_name ?? ""}`.replace(/\s+/g, " ").trim();
+    const label = employeeDisplayName(employee);
+    return {
+        value: employee.id,
+        label,
+        sublabel: [employee.employee_code, legal !== label ? legal : "", employee.department, designation]
+            .filter(Boolean)
+            .join(" · "),
+    };
 }

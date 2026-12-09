@@ -1,9 +1,12 @@
 import type { Announcement } from "../types";
+import { openPrintWindow, escapeDeep, escapeHtml } from "@/lib/printWindow";
 
 export function exportAnnouncementsPDF(
   announcements: Announcement[],
   title = "Corporate Announcements & Broadcast Register"
 ): boolean {
+  announcements = escapeDeep(announcements);
+  title = escapeHtml(title);
   const total = announcements.length;
   const urgentCount = announcements.filter((a) => a.priority === "urgent" || a.priority === "high").length;
   const pinnedCount = announcements.filter((a) => a.pinned).length;
@@ -99,11 +102,5 @@ export function exportAnnouncementsPDF(
   </body>
   </html>`;
 
-  const w = window.open("", "_blank");
-  if (w) {
-    w.document.write(html);
-    w.document.close();
-    setTimeout(() => w.print(), 400);
-  }
-  return true;
+  return openPrintWindow(html);
 }

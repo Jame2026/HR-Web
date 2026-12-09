@@ -35,9 +35,7 @@ export function LeaveFormApproversSection({
 
   const {
     steps,
-    matchedGroupName,
     hasBoth,
-    hasSupervisor,
     resolvedSupervisor,
     resolvedHod,
     buName,
@@ -58,20 +56,6 @@ export function LeaveFormApproversSection({
       {/* Header with Title, BU indicator, Condition Toggle, and View Mode Toggle */}
       <div className="mb-4 flex items-center justify-between gap-2 flex-wrap">
         <div className="flex items-center gap-2 flex-wrap">
-
-          {buName && (
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] sm:text-[10.5px] font-semibold bg-blue-50 dark:bg-blue-950/40 text-primary dark:text-blue-300 border border-blue-200/80 dark:border-blue-900/60 shadow-2xs">
-              <i className="ri-building-line text-xs" />
-              <span>{$ui("BU:")}{" "}<strong className="font-bold">{buName}</strong></span>
-            </span>
-          )}
-
-          {matchedGroupName && (
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] sm:text-[10.5px] font-semibold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-900/60 shadow-2xs">
-              <i className="ri-flow-chart text-xs" />
-              <span>{$ui("Flow:")}{" "}<strong className="font-bold">{matchedGroupName}</strong></span>
-            </span>
-          )}
 
           {hasBoth && (
             <div className="inline-flex items-center gap-1 bg-muted p-0.5 rounded-lg border border-border shadow-2xs">
@@ -104,12 +88,6 @@ export function LeaveFormApproversSection({
             </div>
           )}
 
-          {!hasBoth && hasSupervisor && (
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] sm:text-[10.5px] font-semibold bg-muted text-foreground border border-border shadow-2xs">
-              <i className="ri-user-check-line text-xs" />
-              <span>{$ui("1-Step Approval (Supervisor + CC to HR)")}</span>
-            </span>
-          )}
         </div>
 
         <div className="flex items-center gap-1 bg-muted p-0.5 rounded-lg border border-border">
@@ -160,7 +138,6 @@ export function LeaveFormApproversSection({
       <div className="mt-3">
         <ApproverBannerNotice
           hasBoth={hasBoth}
-          hasSupervisor={hasSupervisor}
           activeCondition={activeCondition}
           resolvedSupervisor={resolvedSupervisor}
           resolvedHod={resolvedHod}

@@ -6,6 +6,7 @@ import {
   computeDateRangeBounds,
   formatYMDToDMY,
   shiftDateBounds,
+  type DateBounds,
 } from "../hooks/attendanceDateRangeUtils";
 import { AttendanceDateRangeModal } from "./AttendanceDateRangeModal";
 
@@ -13,24 +14,33 @@ interface AttendanceDateRangePickerProps {
   filterDatePreset: DatePreset;
   setFilterDatePreset: (preset: DatePreset) => void;
   singleDate: string;
-  setSingleDate: (date: string) => void;
+  setSingleDate?: (date: string) => void;
   fromDate: string;
-  setFromDate: (date: string) => void;
+  setFromDate?: (date: string) => void;
   toDate: string;
-  setToDate: (date: string) => void;
+  setToDate?: (date: string) => void;
   todayYMD?: string;
+  /** Override arrow behaviour, e.g. to step a whole month instead of a day range. */
+  onPeriodShift?: (direction: "prev" | "next") => void;
+  /** Notified with the resolved bounds after a preset or custom range is applied. */
+  onApplyRange?: (bounds: DateBounds) => void;
+  /** "plain" keeps the collapsed control subtle when the range is owned by the caller. */
+  variant?: "default" | "plain";
 }
 
 export const AttendanceDateRangePicker = memo(function AttendanceDateRangePicker({
   filterDatePreset,
   setFilterDatePreset,
   singleDate,
-  setSingleDate,
+  setSingleDate = () => {},
   fromDate,
-  setFromDate,
+  setFromDate = () => {},
   toDate,
-  setToDate,
+  setToDate = () => {},
   todayYMD = new Date().toISOString().split("T")[0],
+  onPeriodShift,
+  onApplyRange,
+  variant = "default",
 }: AttendanceDateRangePickerProps) {
   const $ui = useAppUiText();
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -51,9 +61,15 @@ export const AttendanceDateRangePicker = memo(function AttendanceDateRangePicker
       : `${formatYMDToDMY(currentBounds.start)} - ${formatYMDToDMY(currentBounds.end)}`;
   }
 
-  const isActive = Boolean(filterDatePreset && filterDatePreset !== "today");
+  const isActive =
+    variant === "default" &&
+    Boolean(filterDatePreset && filterDatePreset !== "today");
 
   const handleShift = (direction: "prev" | "next") => {
+    if (onPeriodShift) {
+      onPeriodShift(direction);
+      return;
+    }
     const shiftFromBounds = currentBounds || { start: todayYMD, end: todayYMD };
     const nextBounds = shiftDateBounds(shiftFromBounds, direction);
     setFilterDatePreset("custom_range");
@@ -64,24 +80,37 @@ export const AttendanceDateRangePicker = memo(function AttendanceDateRangePicker
 
   const handleApply = (preset: DatePreset, from: string, to: string) => {
     setFilterDatePreset(preset);
+    let resolved: DateBounds | null = null;
     if (preset === "custom_range") {
       setFromDate(from);
       setToDate(to);
       setSingleDate(from);
+      resolved = { start: from, end: to };
     } else if (preset === "today") {
       setSingleDate(todayYMD);
       setFromDate(todayYMD);
       setToDate(todayYMD);
+      resolved = { start: todayYMD, end: todayYMD };
+    } else {
+      resolved = computeDateRangeBounds(preset, todayYMD, singleDate, fromDate, toDate);
     }
+    if (resolved) onApplyRange?.(resolved);
   };
 
-  const groupClassName = isActive || isModalOpen
+  const isPlain = variant === "plain";
+  const highlighted = !isPlain && (isModalOpen || isActive);
+
+  const groupClassName = highlighted
     ? "border-primary"
+    : isPlain && isModalOpen
+      ? "border-primary/60"
     : "border-input hover:border-ring/40";
-  const labelClassName = isActive || isModalOpen
+  const labelClassName = highlighted
     ? "bg-primary text-primary-foreground"
-    : "bg-card text-foreground hover:bg-accent";
-  const arrowClassName = isActive || isModalOpen
+    : isPlain
+      ? "bg-card font-semibold text-primary hover:bg-primary/5"
+      : "bg-card text-foreground hover:bg-accent";
+  const arrowClassName = highlighted
     ? "text-primary-foreground hover:bg-white/10"
     : "text-muted-foreground hover:bg-accent hover:text-foreground";
 
@@ -129,6 +158,7 @@ export const AttendanceDateRangePicker = memo(function AttendanceDateRangePicker
         toDate={toDate || currentBounds?.end || todayYMD}
         todayYMD={todayYMD}
         onApply={handleApply}
+        align={isPlain ? "right" : "left"}
       />
     </div>
   );

@@ -19,6 +19,15 @@ interface MyEmployee {
   branches: { name: string } | null;
 }
 
+interface LeaveToday {
+  id: string;
+  typeCode: string;
+  typeName: string;
+  color: string;
+  status: "approved" | "pending";
+  portion: "FULL" | "AM" | "PM";
+}
+
 export default function SelfServiceHome() {
   const $ui = useAppUiText();
   const { user } = useAuth();
@@ -29,6 +38,7 @@ export default function SelfServiceHome() {
   const [myLeave, setMyLeave] = useState<any[]>([]);
   const [todayAttendance, setTodayAttendance] = useState<any | null>(null);
   const [announcements, setAnnouncements] = useState<any[]>([]);
+  const [leaveToday, setLeaveToday] = useState<LeaveToday | null>(null);
 
   // Guard: only fetch once per mount regardless of how many times `can` re-renders
   const hasFetched = useRef(false);
@@ -39,11 +49,12 @@ export default function SelfServiceHome() {
 
     (async () => {
       try {
-        const data = await api.get<{ employee: MyEmployee | null; leaveRequests: any[]; attendance: any; announcements: any[] }>("/dashboard/me");
+        const data = await api.get<{ employee: MyEmployee | null; leaveRequests: any[]; attendance: any; announcements: any[]; leaveToday: LeaveToday | null }>("/dashboard/me");
         setMe(data.employee);
         setMyLeave(data.leaveRequests || []);
         setTodayAttendance(data.attendance || null);
         setAnnouncements(can("announcements") ? data.announcements || [] : []);
+        setLeaveToday(data.leaveToday ?? null);
       } finally {
         setLoading(false);
       }
@@ -74,6 +85,25 @@ export default function SelfServiceHome() {
           <h1 className="text-3xl md:text-5xl font-bold leading-tight tracking-tight mt-1">{displayName}</h1>
           {me && (
             <p className="text-white/80 text-sm mt-3">{me.role}{" "}{$ui("&middot;")}{" "}{me.department}{" "}{$ui("&middot;")}{" "}{me.branches?.name || $ui("HQ")}</p>
+          )}
+          {leaveToday && (
+            <div
+              className="mt-4 inline-flex flex-wrap items-center gap-2 rounded-2xl border px-3.5 py-2 text-xs font-semibold shadow-2xs backdrop-blur"
+              style={
+                leaveToday.status === "approved"
+                  ? { backgroundColor: "rgba(255,255,255,0.95)", borderColor: leaveToday.color, color: leaveToday.color }
+                  : { backgroundColor: "rgba(255,255,255,0.85)", borderColor: leaveToday.color, borderStyle: "dashed", color: leaveToday.color }
+              }
+              role="status"
+            >
+              <i className={leaveToday.status === "approved" ? "ri-calendar-check-line" : "ri-time-line"} aria-hidden="true" />
+              <span>
+                {leaveToday.status === "approved"
+                  ? $ui("On leave today – {{value0}}", { value0: leaveToday.typeName })
+                  : $ui("Leave pending today – {{value0}}", { value0: leaveToday.typeName })}
+                {leaveToday.portion !== "FULL" ? ` (${leaveToday.portion})` : ""}
+              </span>
+            </div>
           )}
         </div>
       </section>

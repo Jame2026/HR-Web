@@ -85,36 +85,7 @@ export const DEFAULT_FIRST_FLOW_GROUP: LeaveApprovalFlowGroup = {
   steps: DEFAULT_UNI_TABLE_STEPS,
 };
 
-export const DEFAULT_LEAVE_APPROVAL_GROUPS: LeaveApprovalFlowGroup[] = [
-  DEFAULT_FIRST_FLOW_GROUP,
-];
 
-export function convertApproverConfigsToTableSteps(configs: any[]): LeaveApprovalFlowStep[] {
-  const result: LeaveApprovalFlowStep[] = [];
-  if (!Array.isArray(configs)) return result;
-
-  for (const step of configs) {
-    const approvers = step.approvers || [];
-    for (let i = 0; i < approvers.length; i++) {
-      const app = approvers[i];
-      const isFirstRow = result.length === 0;
-      result.push({
-        id: `step-${step.id || step.stepNumber || 1}-${app.id || i}`,
-        conditionPrefix: isFirstRow ? "" : (step.condition || "AND"),
-        approvalCondition: (step.condition as "AND" | "OR") || "AND",
-        flowTitle: "Notified to",
-        flowType: "Employee",
-        description: app.name || "Approver",
-        employeeId: app.id,
-        condition: ">=0",
-        step: step.stepNumber || 1,
-        expiredHours: "",
-        displayInPrint: true,
-      });
-    }
-  }
-  return result;
-}
 
 export function convertTableStepsToApproverConfigs(tableSteps: LeaveApprovalFlowStep[]): any[] {
   if (!Array.isArray(tableSteps) || tableSteps.length === 0) return [];

@@ -7,22 +7,79 @@ export type LeaveTypeSettingsInput = {
   id?: string; code: string; name: string; period_type: 'daily' | 'hourly'; rate: number; allow_compensatory: boolean;
   is_unpaid: boolean; eligible_for: 'both' | 'male' | 'female'; excluded_contract_types: string[]; request_in_advance: boolean;
   require_attachment: boolean; is_active: boolean; default_days?: number; created_at?: string; updated_at?: string;
+  color?: string | null; short_code?: string | null;
 };
 export type LeaveRuleInput = {
   id: string; code: string; name: string; leave_type_codes: string[]; total_employee: number; remark: string;
   status: 'Active' | 'Disabled'; target_criteria: Prisma.InputJsonValue;
 };
 
+type TypeStyle = { color: string | null; short_code: string | null };
+
+/** Same guard as `leave-type-catalog.ts`: never let a missing column break the settings page. */
+function isMissingColumn(error: unknown): boolean {
+  return typeof error === 'object' && error !== null && (error as { code?: string }).code === '42703';
+}
+
+async function readTypeColors(ids: string[]): Promise<Map<string, TypeStyle>> {
+  if (!ids.length) return new Map();
+  try {
+    const rows = await prisma.$queryRaw<Array<{ id: string; color: string | null; short_code: string | null }>>`
+      SELECT id, color, short_code FROM public.leave_types WHERE id = ANY(${ids}::uuid[])`;
+    return new Map(rows.map((row) => [row.id, { color: row.color, short_code: row.short_code }]));
+  } catch (error) {
+    if (!isMissingColumn(error)) throw error;
+    return new Map();
+  }
+}
+
+/**
+ * Writes the two styling columns for one type.
+ *
+ * Returns `null` when the migration has not been applied yet so the caller can fall
+ * back to the seeded palette instead of saving a type that suddenly lost its colour.
+ */
+async function writeTypeStyle(id: string, color?: string | null, short_code?: string | null): Promise<TypeStyle | null> {
+  if (color === undefined && short_code === undefined) return null;
+  const nextColor = color === undefined ? null : color;
+  const nextShort = short_code === undefined ? null : short_code;
+  try {
+    const rows = await prisma.$queryRaw<TypeStyle[]>`
+      UPDATE public.leave_types
+      SET color = COALESCE(${nextColor}::text, color),
+          short_code = COALESCE(${nextShort}::text, short_code, upper(code))
+      WHERE id = ${id}::uuid
+      RETURNING color, short_code`;
+    return rows[0] ?? null;
+  } catch (error) {
+    if (isMissingColumn(error)) return null;
+    throw error;
+  }
+}
+
 export class LeaveSettingsDataService {
-  async listTypes() { return (await prisma.leave_types.findMany({ orderBy: { created_at: 'asc' } })).map((row) => ({ ...row, rate: Number(row.rate) })); }
+  async listTypes() {
+    const rows = await prisma.leave_types.findMany({ orderBy: { created_at: 'asc' } });
+    const colors = await readTypeColors(rows.map((row) => row.id));
+    return rows.map((row) => ({
+      ...row,
+      rate: Number(row.rate),
+      color: colors.get(row.id)?.color ?? null,
+      short_code: colors.get(row.id)?.short_code ?? null,
+    }));
+  }
   async saveType(input: LeaveTypeSettingsInput) {
-    const { id, default_days: _days, created_at: _created, updated_at: _updated, ...data } = input;
+    // `color` and `short_code` are read and written with raw SQL: the deployed Prisma
+    // client predates them (the engine DLL is locked by the dev server, so it cannot be
+    // regenerated), and an unknown field in `data` would fail the typed upsert.
+    const { id, default_days: _days, created_at: _created, updated_at: _updated, color, short_code, ...data } = input;
     const row = id
       ? await prisma.leave_types.upsert({ where: { id }, create: { id, ...data }, update: { ...data, updated_at: new Date() } })
       : await prisma.leave_types.create({ data });
+    const styled = await writeTypeStyle(row.id, color, short_code);
     cacheService.invalidatePrefix('ref:leave_types');
     cacheService.invalidatePrefix('http:');
-    return { ...row, rate: Number(row.rate) };
+    return { ...row, rate: Number(row.rate), color: styled?.color ?? null, short_code: styled?.short_code ?? null };
   }
   listPolicies() { return prisma.leave_type_policies.findMany({ select: { type: true, default_days: true } }); }
   listRules() { return prisma.leave_entitlement_rules.findMany({ orderBy: { created_at: 'asc' } }); }

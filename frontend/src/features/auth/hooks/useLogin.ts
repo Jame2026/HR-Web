@@ -120,7 +120,9 @@ export function useLogin() {
         setStep("otp");
         setResendCooldown(30);
       } else {
-        navigate("/self-service");
+        // `login()` has already stored the tokens and set the auth user, so the
+        // guard renders /self-service instead of bouncing back to this page.
+        navigate("/self-service", { replace: true });
       }
     } catch (err: any) {
       if (err.telegramNotConnected || err.botUrl || err.message?.includes("Telegram is not connected")) {
@@ -162,7 +164,7 @@ export function useLogin() {
     setLoading(true);
     try {
       await verifyOTP(email, code, password, rememberDevice);
-      navigate("/self-service");
+      navigate("/self-service", { replace: true });
     } catch (err: any) {
       setError(err.message || appUiText("Invalid verification code"));
       setOtp(["", "", "", "", "", ""]);

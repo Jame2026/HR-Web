@@ -4,51 +4,45 @@ import { filterOutsideRecords } from "./filterOutsideRecords";
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { usePermissions } from "@/features/auth";
 import { useMyEmployee } from "@/hooks/useMyEmployee";
-import { useBranchScope } from "@/context/BranchContext";
 import { getSubordinateEmployeeIds } from "@/lib/subordinateUtils";
 import { toast } from "@/components/Toast";
 import type { MissionRecord } from "../types";
 import type { OutsideWorkRecord } from "@/features/self-service";
-import type { MissionDateRange } from "@/features/missions";
 import { formatDMY } from "@/features/missions";
 import { formatKhmerFullName } from "@/shared/lib/employeeName";
 import { fetchOutsideCheckoutContext, type OutsideCheckoutContext, fetchAllOutsideWork, deleteOutsideWork } from "../services/outsideWorkService";
 
 export function useWorkingOutsideData() {
-  const { isLineManager, isAdmin, isSuperAdmin, isEmployee } = usePermissions();
+  const { isLineManager, isAdmin, isSuperAdmin, isEmployee, loading: permissionsLoading } = usePermissions();
   const { employee: myEmployee } = useMyEmployee();
-  const { targetBranch } = useBranchScope();
 
   const [records, setRecords] = useState<MissionRecord[]>([]);
   const [checkoutContext, setCheckoutContext] = useState<OutsideCheckoutContext | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const activeOutsideRecord = useMemo(() => {
     if (!myEmployee?.id) return null;
     return (records.find(t => t.assigned_to === myEmployee.id && t.work_status === "checked_in") as unknown as OutsideWorkRecord) || null;
   }, [records, myEmployee?.id]);
 
   const [searchQuery, setSearchQuery] = useState("");
-  const [selectedType, setSelectedType] = useState("");
-  const [selectedFilter, setSelectedFilter] = useState("all");
-  const [selectedStatus, setSelectedStatus] = useState("all");
-
-  const currentYear = new Date().getFullYear();
-  const [dateRange, setDateRange] = useState<MissionDateRange>({
-    start: `${currentYear}-01-01`,
-    end: `${currentYear}-12-31`,
-    label: `01/01/${currentYear} - 31/12/${currentYear}`,
-  });
 
   const isSupervisorOnly = Boolean(isLineManager && !isAdmin && !isSuperAdmin);
 
   const loadData = useCallback(async () => {
     setLoading(true);
+    setLoadError(null);
     try {
       const [data, context] = await Promise.allSettled([fetchAllOutsideWork(), fetchOutsideCheckoutContext()]);
       if (data.status === 'fulfilled') setRecords(data.value);
+      else {
+        // Keep whatever is on screen; a failed refresh must not look like "no records".
+        setLoadError((data.reason as Error)?.message || appUiText("Failed to load working outside records"));
+      }
       setCheckoutContext(context.status === 'fulfilled' ? context.value : null);
     } catch (err) {
       console.error("Failed to load working outside records:", err);
+      setLoadError((err as Error)?.message || appUiText("Failed to load working outside records"));
     } finally {
       setLoading(false);
     }
@@ -58,90 +52,27 @@ export function useWorkingOutsideData() {
     loadData();
   }, [loadData]);
 
+  // Visibility follows the role, not the branch switcher: the API already returns
+  // every record for a global role and the caller's branch for a branch role. On top
+  // of that, an employee sees only their own sessions and a line manager sees their
+  // team's (the API scopes managers by branch, not by reporting line). Trimming by
+  // the selected branch as well hid records a superadmin is allowed to see, which is
+  // the "records are outside your branch" dead end.
   const scopedRecords = useMemo(() => {
-    return records.filter((m) => {
-      if (targetBranch && m.employees?.branch_id && m.employees.branch_id !== targetBranch) return false;
-      if (isSupervisorOnly && myEmployee) {
-        const allEmployees = records.map((record) => record.employees).filter(Boolean) as any[];
-        const subordinateIds = getSubordinateEmployeeIds(allEmployees, myEmployee, true);
-        const isSelf = m.assigned_to === myEmployee.id;
-        const isSubordinate = subordinateIds.has(m.assigned_to);
-        if (!isSelf && !isSubordinate) return false;
-      }
-      return true;
-    });
-  }, [records, targetBranch, isSupervisorOnly, myEmployee]);
+    if (permissionsLoading) return [];
+    if (!myEmployee) return records;
+    if (isEmployee) return records.filter((m) => m.assigned_to === myEmployee.id);
+    if (isLineManager) {
+      const allEmployees = records.map((record) => record.employees).filter(Boolean) as any[];
+      const subordinateIds = getSubordinateEmployeeIds(allEmployees, myEmployee, true);
+      return records.filter((m) => m.assigned_to === myEmployee.id || subordinateIds.has(m.assigned_to));
+    }
+    return records;
+  }, [records, permissionsLoading, isEmployee, isLineManager, myEmployee]);
 
-  // Extract unique work types
-  const workTypes = useMemo(() => {
-    const set = new Set<string>();
-    scopedRecords.forEach((r) => {
-      const t = (r.work_type || r.mission_type || "Outside Work").trim();
-      if (t) set.add(t);
-    });
-    return Array.from(set).sort();
-  }, [scopedRecords]);
-
-  const filteredRecords = useMemo(() => filterOutsideRecords(scopedRecords, selectedType, selectedFilter, selectedStatus, dateRange, searchQuery), [scopedRecords, selectedType, selectedFilter, selectedStatus, dateRange, searchQuery]);
-
-  const handleDateRangePreset = useCallback(
-    (preset: string, customStart?: string, customEnd?: string, customLabel?: string) => {
-      const now = new Date();
-      const y = now.getFullYear();
-      const m = now.getMonth();
-
-      if (preset === "this_year") {
-        setDateRange({
-          start: `${y}-01-01`,
-          end: `${y}-12-31`,
-          label: `01/01/${y} - 31/12/${y}`,
-        });
-      } else if (preset === "this_month") {
-        const lastDay = new Date(y, m + 1, 0).getDate();
-        const mStr = String(m + 1).padStart(2, "0");
-        setDateRange({
-          start: `${y}-${mStr}-01`,
-          end: `${y}-${mStr}-${String(lastDay).padStart(2, "0")}`,
-          label: `01/${mStr}/${y} - ${String(lastDay).padStart(2, "0")}/${mStr}/${y}`,
-        });
-      } else if (preset === "last_month") {
-        const prevMonthDate = new Date(y, m - 1, 1);
-        const py = prevMonthDate.getFullYear();
-        const pm = prevMonthDate.getMonth();
-        const lastDay = new Date(py, pm + 1, 0).getDate();
-        const pmStr = String(pm + 1).padStart(2, "0");
-        setDateRange({
-          start: `${py}-${pmStr}-01`,
-          end: `${py}-${pmStr}-${String(lastDay).padStart(2, "0")}`,
-          label: `01/${pmStr}/${py} - ${String(lastDay).padStart(2, "0")}/${pmStr}/${py}`,
-        });
-      } else if (preset === "today") {
-        const mStr = String(m + 1).padStart(2, "0");
-        const dStr = String(now.getDate()).padStart(2, "0");
-        setDateRange({
-          start: `${y}-${mStr}-${dStr}`,
-          end: `${y}-${mStr}-${dStr}`,
-          label: `${dStr}/${mStr}/${y}`,
-        });
-      } else if (preset === "all") {
-        setDateRange({
-          start: "",
-          end: "",
-          label: "All Time",
-        });
-      } else if (customStart && customEnd) {
-        let s = customStart;
-        let e = customEnd;
-        if (s > e) [s, e] = [e, s];
-        const label = customLabel || (s === e ? formatDMY(s) : `${formatDMY(s)} - ${formatDMY(e)}`);
-        setDateRange({
-          start: s,
-          end: e,
-          label,
-        });
-      }
-    },
-    []
+  const filteredRecords = useMemo(
+    () => filterOutsideRecords(scopedRecords, searchQuery),
+    [scopedRecords, searchQuery]
   );
 
   const handleExportExcel = useCallback(async () => {
@@ -217,19 +148,11 @@ export function useWorkingOutsideData() {
     records,
     setRecords,
     loading,
+    loadError,
     activeOutsideRecord,
     checkoutContext,
     searchQuery,
     setSearchQuery,
-    selectedType,
-    setSelectedType,
-    selectedFilter,
-    setSelectedFilter,
-    selectedStatus,
-    setSelectedStatus,
-    dateRange,
-    workTypes,
-    handleDateRangePreset,
     handleExportExcel,
     filteredRecords,
     isSupervisorOnly,

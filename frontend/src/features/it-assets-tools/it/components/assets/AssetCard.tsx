@@ -1,11 +1,12 @@
+import { assetStatusConfig } from '../../assetStatuses';
 import type { AssetWorkflowRequest } from '../assignments/workflowTypes';
 import { InventoryRequestStatus } from './InventoryRequestStatus';
 import { useUiText as useAppUiText } from '@/hooks/useUiText';
 import { memo } from 'react';
 import { Link } from 'react-router-dom';
 import type { ITAsset } from '../../types';
-import { ASSET_TYPE_CONFIG, ASSET_STATUS_CONFIG } from '../../constants';
-import { initials } from '../../itUtils';
+import { ASSET_TYPE_CONFIG } from '../../constants';
+import { initials, personName } from '../../itUtils';
 
 interface AssetCardProps {
     asset: ITAsset;
@@ -30,7 +31,7 @@ export const AssetCard = memo(function AssetCard({
 }: AssetCardProps) {
     const $ui = useAppUiText();
     const typeCfg = ASSET_TYPE_CONFIG[asset.type] || ASSET_TYPE_CONFIG.Other;
-    const statusCfg = ASSET_STATUS_CONFIG[asset.status] || ASSET_STATUS_CONFIG.active;
+    const statusCfg = assetStatusConfig(asset);
 
     return (
         <div className="asset-card bg-white border border-border flex flex-col justify-between group">
@@ -38,7 +39,7 @@ export const AssetCard = memo(function AssetCard({
                 <div className="flex items-start justify-between gap-3 mb-3.5">
                     <div className="flex items-center gap-2.5 min-w-0">
                         <div
-                            className={`w-8 h-8 rounded-md flex items-center justify-center text-base shrink-0 ${typeCfg.bg} ${typeCfg.color}`}
+                            className={`w-8 h-8 rounded-lg flex items-center justify-center text-base shrink-0 ${typeCfg.bg} ${typeCfg.color}`}
                         >
                             <i className={typeCfg.icon} />
                         </div>
@@ -51,9 +52,9 @@ export const AssetCard = memo(function AssetCard({
                     </div>
 
                     <span
-                        className={`text-[10px] font-medium px-2 py-0.5 rounded border shrink-0 flex items-center gap-1 ${statusCfg.bg} ${statusCfg.text} ${statusCfg.border}`}
+                        style={statusCfg.style} className={`text-[10px] font-medium px-2 py-0.5 rounded border shrink-0 flex items-center gap-1 ${statusCfg.bg} ${statusCfg.text} ${statusCfg.border}`}
                     >
-                        <span className={`w-1.5 h-1.5 rounded-full ${statusCfg.dot}`} />
+                        <span style={statusCfg.dotStyle} className={`w-1.5 h-1.5 rounded-full ${statusCfg.dot}`} />
                         {$ui(statusCfg.label)}
                     </span>
                 </div>
@@ -76,7 +77,7 @@ export const AssetCard = memo(function AssetCard({
                                     {$ui(initials(asset.employees.first_name, asset.employees.last_name))}
                                 </div>
                                 <span className="truncate">
-                                    {asset.employees.last_name} {asset.employees.first_name}
+                                    {personName(asset.employees)}
                                 </span>
                             </Link>
                         ) : (
@@ -111,7 +112,7 @@ export const AssetCard = memo(function AssetCard({
                 <div className="pt-3 border-t border-border flex items-center justify-end gap-1">
                     <button
                         onClick={() => onEdit(asset)}
-                        className="p-1.5 text-muted-foreground hover:text-foreground hover:bg-accent rounded transition-colors cursor-pointer"
+                        className="p-1.5 text-muted-foreground hover:text-foreground hover:bg-accent rounded-lg transition-colors cursor-pointer"
                         title={$ui('Edit Asset')}
                     >
                         <i className="ri-edit-line text-sm" />
@@ -120,14 +121,14 @@ export const AssetCard = memo(function AssetCard({
                         <button
                             type="button"
                             onClick={() => onRequestRepair(asset)}
-                            className="rounded px-2 py-1 text-xs text-primary"
+                            className="rounded-lg px-2 py-1 text-xs text-primary"
                         >
                             {$ui('Request Repair')}
                         </button>
                     )}
                     <button
                         onClick={() => onDelete(asset)}
-                        className="p-1.5 text-muted-foreground hover:text-rose-600 hover:bg-rose-50 rounded transition-colors cursor-pointer"
+                        className="p-1.5 text-muted-foreground hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
                         title={$ui('Delete Asset')}
                     >
                         <i className="ri-delete-bin-line text-sm" />

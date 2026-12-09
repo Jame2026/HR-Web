@@ -45,7 +45,6 @@ export interface CandidateDocument {
   reviewed_at?: string;
 }
 
-export type StageEvidenceStatus = "verified" | "pending" | "upcoming";
 
 export interface CandidateApplication {
   id: string;

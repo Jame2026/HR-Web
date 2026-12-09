@@ -37,7 +37,11 @@ export function Last7DaysCard({
       </div>
 
       <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,4.5rem),1fr))] gap-2 p-2 sm:p-2.5">
-        {last7Days.map((d) => {
+        {last7Days.filter((d) => {
+          // Weekends are not working days, so they get no column.
+          const day = new Date(`${d}T12:00:00Z`).getUTCDay();
+          return day !== 0 && day !== 6;
+        }).map((d) => {
           const rec = records.find((r) => r.date === d);
           const dt = new Date(d);
           const dayName = dt.toLocaleDateString(getUiLocale("en-US"), { weekday: "short" }).slice(0, 3);

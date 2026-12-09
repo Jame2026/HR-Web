@@ -19,13 +19,17 @@ export const itAssetSchema = z
         purchase_date: z.iso.date().nullable().optional(),
         description: z.string().nullable().optional(),
         condition: z.string().max(100).nullable().optional(),
+        condition_notes: z.string().trim().max(2000).nullable().optional(),
         price: z.number().min(0).nullable().optional(),
         price_currency: z.string().max(10).nullable().optional(),
         site: z.string().max(255).nullable().optional(),
         serial_number: z.string().max(255).nullable().optional(),
+        imei: z.string().trim().max(32).nullable().optional(),
+        phone_number: z.string().trim().max(40).nullable().optional(),
         branch_id: z.uuid().nullable().optional(),
         employee_id: z.uuid().nullable().optional(),
         status: z.enum(['inventory', 'active', 'maintenance', 'retired']).optional(),
+        asset_status_id: z.uuid().nullable().optional(),
         photo_url: z.string().nullable().optional(),
         attachments: z.array(z.unknown()).optional(),
     })
@@ -52,3 +56,32 @@ export const assetImportSchema = z
         },
         { message: 'Asset tags must be unique within the import', path: ['assets'] },
     );
+
+export const assetAttachmentsSchema = z
+    .array(
+        z
+            .object({
+                name: z.string().trim().min(1).max(255),
+                url: z.url().refine((url) => /^https?:\/\//i.test(url), 'Use an HTTP or HTTPS attachment URL'),
+            })
+            .strict(),
+    )
+    .max(10);
+
+export const assetChangeStatusSchema = z.object({
+    type_id: z.string().min(1).max(100),
+    effective_date: z.iso.date(),
+    branch_id: z.uuid(),
+    site: z.string().trim().min(1).max(255),
+    remark: z.string().trim().max(2000).optional(),
+    expected_branch_id: z.uuid().nullable(),
+    attachments: assetAttachmentsSchema.optional(),
+}).strict();
+
+export const assetTransferEditSchema = assetChangeStatusSchema.omit({ expected_branch_id: true }).extend({
+    expected_revision: z.uuid(),
+}).strict();
+
+
+export const createAssetTransferSchema = assetChangeStatusSchema.extend({ asset_id: z.uuid() });
+export const patchAssetTransferSchema = assetTransferEditSchema.partial().required({ expected_revision: true });

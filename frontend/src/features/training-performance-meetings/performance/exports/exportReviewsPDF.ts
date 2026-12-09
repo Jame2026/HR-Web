@@ -1,4 +1,5 @@
 import type { Review } from "../types";
+import { openPrintWindow, escapeHtml } from "@/lib/printWindow";
 
 export function exportReviewsPDF(reviews: Review[], title = "Employee Performance Appraisals Report"): boolean {
   const total = reviews.length;
@@ -11,10 +12,10 @@ export function exportReviewsPDF(reviews: Review[], title = "Employee Performanc
   const rows = reviews.length > 0
     ? reviews
         .map((r) => {
-          const empName = `${r.employee?.last_name || ""} ${r.employee?.first_name || ""}`.trim() || "Employee";
-          const dept = r.employee?.department || "—";
-          const role = r.employee?.role || "Staff";
-          const reviewerName = r.reviewer ? `${r.reviewer.last_name} ${r.reviewer.first_name}` : "Manager";
+          const empName = escapeHtml(`${r.employee?.last_name || ""} ${r.employee?.first_name || ""}`.trim() || "Employee");
+          const dept = escapeHtml(r.employee?.department || "—");
+          const role = escapeHtml(r.employee?.role || "Staff");
+          const reviewerName = escapeHtml(r.reviewer ? `${r.reviewer.last_name} ${r.reviewer.first_name}` : "Manager");
           const period = `${r.quarter} ${r.year}`;
           const scoreStr = r.overall_score ? `${r.overall_score.toFixed(1)} / 5.0` : "—";
           const status = (r.status || "draft").toUpperCase();
@@ -31,7 +32,7 @@ export function exportReviewsPDF(reviews: Review[], title = "Employee Performanc
                 ${status}
               </span>
             </td>
-            <td style="font-size:10px;color:#475569;max-width:200px">${r.strengths || r.comments || "—"}</td>
+            <td style="font-size:10px;color:#475569;max-width:200px">${escapeHtml(r.strengths || r.comments || "—")}</td>
           </tr>`;
         })
         .join("")
@@ -99,11 +100,5 @@ export function exportReviewsPDF(reviews: Review[], title = "Employee Performanc
   </body>
   </html>`;
 
-  const w = window.open("", "_blank");
-  if (w) {
-    w.document.write(html);
-    w.document.close();
-    setTimeout(() => w.print(), 400);
-  }
-  return true;
+  return openPrintWindow(html);
 }

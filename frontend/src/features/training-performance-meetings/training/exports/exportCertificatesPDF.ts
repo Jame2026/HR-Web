@@ -1,4 +1,5 @@
 import type { Enrollment } from "../types";
+import { openPrintWindow, escapeHtml } from "@/lib/printWindow";
 
 export function exportCertificatesPDF(certificates: Enrollment[], title = "Employee Training Certifications Register"): boolean {
   const total = certificates.length;
@@ -6,9 +7,9 @@ export function exportCertificatesPDF(certificates: Enrollment[], title = "Emplo
   const rows = certificates.length > 0
     ? certificates
         .map((c) => {
-          const empName = `${c.employees?.last_name || ""} ${c.employees?.first_name || ""}`.trim() || "Staff Member";
-          const dept = c.employees?.department || "—";
-          const courseTitle = c.training_courses?.title || "Training Module";
+          const empName = escapeHtml(`${c.employees?.last_name || ""} ${c.employees?.first_name || ""}`.trim() || "Staff Member");
+          const dept = escapeHtml(c.employees?.department || "—");
+          const courseTitle = escapeHtml(c.training_courses?.title || "Training Module");
           const completedDate = c.completed_at ? new Date(c.completed_at).toLocaleDateString() : "—";
           const scoreStr = c.score !== null ? `${c.score}%` : "PASSED";
 
@@ -83,11 +84,5 @@ export function exportCertificatesPDF(certificates: Enrollment[], title = "Emplo
   </body>
   </html>`;
 
-  const w = window.open("", "_blank");
-  if (w) {
-    w.document.write(html);
-    w.document.close();
-    setTimeout(() => w.print(), 400);
-  }
-  return true;
+  return openPrintWindow(html);
 }

@@ -1,6 +1,19 @@
+import { Prisma } from '@prisma/client';
 import { prisma } from '../../../config/database.js';
 import { isGlobalAdmin, type GrantRole } from '../policies/role-grant-policy.js';
-import { NotFoundError, ValidationError } from '../../../utils/http-error.js';
+import { ForbiddenError, NotFoundError, ValidationError } from '../../../utils/http-error.js';
+
+/** One stored (role, permission) pair from public.role_permissions. */
+interface RolePermissionRow {
+  role_id: bigint | number;
+  permission: string;
+}
+
+/** The saved state a permission write returns to the caller. */
+export interface SavedRolePermissions {
+  allowed_modules: string[];
+  permissions: string[];
+}
 
 export class AdminRolesService {
   async callerRole(userId: string, email: string | undefined, fallbackRole: string | undefined): Promise<GrantRole | null> {
@@ -13,11 +26,106 @@ export class AdminRolesService {
     return null;
   }
 
-  listRoles() { return prisma.app_roles.findMany({ orderBy: { id: 'asc' } }); }
-  createRole(data: Record<string, unknown>) { return prisma.app_roles.create({ data: data as never }); }
+  /**
+   * Every role plus its permission rows.
+   *
+   * `permissions` is the granular list the matrix edits; `allowed_modules` stays
+   * the derived module list every other resolver reads. A role that has no rows
+   * yet (table not migrated, or written by an older code path) falls back to its
+   * allowed_modules so no access is invented or lost.
+   */
+  async listRoles() {
+    const roles = await prisma.app_roles.findMany({ orderBy: { id: 'asc' } });
+    let rows: RolePermissionRow[] = [];
+    try {
+      rows = await prisma.$queryRaw<RolePermissionRow[]>`
+        SELECT role_id, permission FROM public.role_permissions
+      `;
+    } catch (error) {
+      // 42P01 = table does not exist yet (migration not applied).
+      if ((error as { meta?: { code?: string } })?.meta?.code !== '42P01') throw error;
+    }
+
+    const byRole = new Map<number, string[]>();
+    for (const row of rows) {
+      const roleId = Number(row.role_id);
+      const list = byRole.get(roleId);
+      if (list) list.push(row.permission);
+      else byRole.set(roleId, [row.permission]);
+    }
+
+    return roles.map((role) => ({
+      ...role,
+      permissions: (byRole.get(Number(role.id)) ?? role.allowed_modules ?? []).slice().sort(),
+    }));
+  }
+
+  /**
+   * Applies a grant/revoke diff for one role through update_role_permissions(),
+   * which deletes the revokes, inserts the grants and recomputes
+   * allowed_modules in a single transaction.
+   */
+  async updatePermissions(
+    id: number,
+    grants: string[],
+    revokes: string[],
+    actor: { userId?: string | null; email?: string | null },
+  ): Promise<SavedRolePermissions> {
+    try {
+      const rows = await prisma.$queryRaw<SavedRolePermissions[]>`
+        SELECT allowed_modules, permissions
+        FROM public.update_role_permissions(
+          ${BigInt(id)},
+          ${JSON.stringify(grants ?? [])}::jsonb,
+          ${JSON.stringify(revokes ?? [])}::jsonb,
+          ${actor.userId ?? null},
+          ${actor.email ?? null}
+        )
+      `;
+      const saved = rows[0];
+      if (!saved) throw new ValidationError('The permission change was not saved');
+      return {
+        allowed_modules: saved.allowed_modules ?? [],
+        permissions: saved.permissions ?? [],
+      };
+    } catch (error) {
+      throw mapPermissionWriteError(error);
+    }
+  }
+
+  /**
+   * Keeps role_permissions aligned when a role is created or edited through the
+   * role form, which still speaks the module-level allowed_modules contract.
+   */
+  private async replacePermissionRows(tx: Prisma.TransactionClient, roleId: number, modules: string[]) {
+    const clean = Array.from(new Set((modules ?? []).map((entry) => String(entry).trim()).filter(Boolean)));
+    await tx.$executeRaw`DELETE FROM public.role_permissions WHERE role_id = ${BigInt(roleId)}`;
+    if (clean.length === 0) return;
+    await tx.$executeRaw`
+      INSERT INTO public.role_permissions (role_id, permission)
+      SELECT ${BigInt(roleId)}, entry
+      FROM jsonb_array_elements_text(${JSON.stringify(clean)}::jsonb) AS entry
+      ON CONFLICT (role_id, permission) DO NOTHING
+    `;
+  }
+  createRole(data: Record<string, unknown>) {
+    return prisma.$transaction(async (tx) => {
+      const role = await tx.app_roles.create({ data: data as never });
+      await this.replacePermissionRows(tx, Number(role.id), role.allowed_modules ?? []);
+      return role;
+    });
+  }
   async updateRole(id: number, data: Record<string, unknown>) {
     if (!await prisma.app_roles.findUnique({ where: { id }, select: { id: true } })) throw new NotFoundError('Role not found');
-    return prisma.app_roles.update({ where: { id }, data: { ...data, updated_at: new Date() } as never });
+    return prisma.$transaction(async (tx) => {
+      const role = await tx.app_roles.update({ where: { id }, data: { ...data, updated_at: new Date() } as never });
+      // Only rewrite the permission rows when the caller actually sent modules,
+      // so a rename cannot wipe the granular matrix behind the role.
+      if (Array.isArray(data.allowed_modules)) {
+        await this.replacePermissionRows(tx, id, role.allowed_modules ?? []);
+      }
+      return role;
+    });
   }
   async deleteRole(id: number) {
     const inUse = await prisma.user_role_assignments.count({ where: { role_id: id, deleted_at: null } });
@@ -44,6 +152,19 @@ export class AdminRolesService {
     const result = await prisma.password_reset_requests.updateMany({ where: { id, deleted_at: null }, data: { deleted_at: new Date(), deleted_by: deletedBy } });
     if (!result.count) throw new NotFoundError('Request not found');
   }
+}
+
+/** Turns the RPC's SQLSTATEs into the API's typed errors. */
+function mapPermissionWriteError(error: unknown): Error {
+  const meta = (error as { meta?: { code?: string; message?: string } })?.meta;
+  const code = meta?.code ?? '';
+  const message = meta?.message || (error as Error)?.message || 'Failed to save permissions';
+
+  if (code === '42501') return new ForbiddenError(message.replace(/^.*?ERROR:\s*/i, '').trim());
+  if (code === 'P0002') return new NotFoundError('Role not found');
+  if (code === 'P0004' || code === '22023') return new ValidationError(message.replace(/^.*?ERROR:\s*/i, '').trim());
+  if (meta?.code) return new ValidationError(message.replace(/^.*?ERROR:\s*/i, '').trim());
+  return error instanceof Error ? error : new Error(String(error));
 }
 
 export const adminRolesService = new AdminRolesService();

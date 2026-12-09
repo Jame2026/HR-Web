@@ -25,8 +25,6 @@ router.get('/manager-names', employeeController.managerNames);
 router.post('/import', validateBody(z.object({ employees: z.array(z.record(z.string(), z.unknown())).min(1).max(500) }).strict()), employeeController.importEmployees);
 router.get('/:id/profile-relations', employeeController.profileRelations);
 router.get('/directory-metadata', cacheResponse(120), employeeController.directoryMetadata);
-router.get('/assets/catalog', employeeController.assetCatalog);
-router.get('/:id/assets', employeeController.assets);
 router.get('/approval-options', employeeController.approvalOptions);
 router.get('/me', employeeController.currentMe);
 router.get('/:id', employeeController.getById);

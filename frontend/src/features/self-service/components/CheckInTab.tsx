@@ -36,38 +36,40 @@ function CheckInTabContent({ d }: { d: CheckInDataReturn }) {
   const today = d.past7Days[0] || new Date().toISOString().slice(0, 10);
 
   return (
-    <div className="space-y-6">
-      {/* Rolling 30-day statistics */}
-      <MonthStatsCard
-        recordsCount={d.records.length}
-        presentCount={d.presentCount}
-        daysWithHours={d.daysWithHours}
-        punctuality={d.punctuality}
-        onTimeCount={d.presentCount - d.lateCount}
-        lateCount={d.lateCount}
-        earlyLeaveCount={d.earlyLeaveCount}
-        absentCount={d.absentCount}
-        totalHours={d.totalHours}
-        totalHoursFormatted={d.totalHoursFormatted}
-        avgHours={d.avgHours}
-        scheduleSettings={d.scheduleSettings}
-      />
+    // gap-* rather than space-y-*: space-y still adds margin for a hidden sibling.
+    <div className="flex flex-col gap-6">
+      {/* Summaries are desktop-only; mobile opens straight into daily records. */}
+      <div className="hidden md:block">
+        <MonthStatsCard
+          recordsCount={d.records.length}
+          presentCount={d.presentCount}
+          daysWithHours={d.daysWithHours}
+          punctuality={d.punctuality}
+          onTimeCount={d.presentCount - d.lateCount}
+          absentCount={d.absentCount}
+          totalHours={d.totalHours}
+          totalHoursFormatted={d.totalHoursFormatted}
+          avgHours={d.avgHours}
+          scheduleSettings={d.scheduleSettings}
+        />
+      </div>
 
       {/* Last 7 Days Overview */}
-      <Last7DaysCard
-        last7Days={d.past7Days}
-        records={d.records}
-        today={today}
-        scheduleSettings={d.scheduleSettings}
-        fmtHM={fmtHM}
-      />
+      <div className="hidden md:block">
+        <Last7DaysCard
+          last7Days={d.past7Days}
+          records={d.records}
+          today={today}
+          scheduleSettings={d.scheduleSettings}
+          fmtHM={fmtHM}
+        />
+      </div>
 
       {/* Daily records use the same rolling 30-day dataset as the summaries. */}
       <AttendanceHistoryCard
         records={d.records}
         totalHours={d.totalHours}
         totalHoursFormatted={d.totalHoursFormatted}
-        scheduleSettings={d.scheduleSettings}
       />
     </div>
   );

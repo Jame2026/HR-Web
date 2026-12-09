@@ -36,12 +36,6 @@ export const DEPARTMENTS = [
   "Other",
 ];
 
-export const BU_DEFAULT_EMPLOYEE_TYPES = [
-  "FULL-TIME",
-  "HOD",
-  "INTERNSHIP",
-  "PART-TIME",
-];
 
 export const BU_DEFAULT_EMPLOYEE_LEVELS = [
   "Intern",
@@ -70,19 +64,6 @@ export const BU_DEFAULT_POSITIONS = [
   "Acting Assistant Store Manager",
 ];
 
-export const BU_DEFAULT_DEPARTMENTS = [
-  "HUMAN RESOURCES",
-  "ADMINISTRATION",
-  "BUSINESS DEVELOPMENT",
-  "FINANCE AND ACCOUNTING",
-  "INFORMATION TECHNOLOGY (IT)",
-  "INTERNAL AUDIT AND LOSS PREVENTION",
-  "MANAGEMENT",
-  "MARKETING",
-  "MERCHANDISE",
-  "OPERATIONS",
-  "OPERATIONS KITCHEN",
-];
 
 export const BU_DEFAULT_CONTRACT_TYPES = [
   "Under probation",

@@ -76,18 +76,26 @@ export const RecordsTab = memo(function RecordsTab({
   return (
     <div>
       {isFiltered && (
-        <div className="flex items-center justify-between gap-3 px-4 py-2.5 mb-3 bg-blue-50/80 dark:bg-blue-950/40 border border-blue-200/80 dark:border-blue-800/60 rounded-2xl text-xs text-blue-900 dark:text-blue-200 shadow-2xs">
-          <div className="flex items-center gap-2 flex-wrap">
+        <div className="mb-3 flex items-center justify-between gap-3 rounded-2xl border border-blue-200/80 bg-blue-50/80 px-4 py-2.5 text-xs text-blue-900 shadow-2xs dark:border-blue-800/60 dark:bg-blue-950/40 dark:text-blue-200">
+          <div className="hidden items-center gap-2 flex-wrap sm:flex">
             <i className="ri-filter-3-fill text-primary dark:text-sky-400 text-sm" />
-            <span>{$ui("Filters are active: Showing")}<strong>{filteredRecords.length}</strong> {totalRecordsCount !== undefined ? $ui("of {{value0}}", { value0: (totalRecordsCount) }) : ""}{$ui("records.")}</span>
+            <span>
+              {$ui("Filters are active: Showing")}{" "}
+              <strong>{filteredRecords.length}</strong>{" "}
+              {totalRecordsCount !== undefined ? $ui("of {{value0}}", { value0: (totalRecordsCount) }) : ""}{" "}
+              {$ui("records.")}
+            </span>
           </div>
           {onResetFilters && (
             <button
               type="button"
               onClick={onResetFilters}
-              className="inline-flex items-center gap-1 font-bold text-primary dark:text-sky-400 hover:underline cursor-pointer text-xs shrink-0"
+              className="inline-flex shrink-0 cursor-pointer items-center gap-1 text-xs font-bold text-primary hover:underline dark:text-sky-400"
             >
-              <i className="ri-refresh-line" />{$ui("Clear Filters (Show All Dates)")}</button>
+              <i className="ri-refresh-line" />
+              <span className="sm:hidden">{$ui("Clear Filters")}</span>
+              <span className="hidden sm:inline">{$ui("Clear Filters (Show All Dates)")}</span>
+            </button>
           )}
         </div>
       )}

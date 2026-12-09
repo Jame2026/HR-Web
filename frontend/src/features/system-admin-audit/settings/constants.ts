@@ -13,7 +13,6 @@ export const SETTINGS_SECTIONS = [
   { key: "email_smtp", label: "Email (SMTP)", icon: "ri-mail-settings-line" },
   { key: "permissions", label: "Permissions", icon: "ri-lock-2-line" },
   { key: "branches", label: "Organization", icon: "ri-building-line" },
-  { key: "integrations", label: "Integrations", icon: "ri-apps-2-line" },
 ];
 
 export const keyLabels: Record<string, string> = {
@@ -136,10 +135,3 @@ export const currencyOptions = [
   "CHF",
 ];
 
-export const INTEGRATIONS = [
-  { name: "Slack", connected: true, desc: "Send HR notifications to Slack channels", lastSync: "2 hours ago" },
-  { name: "Google Workspace", connected: true, desc: "Sync employee accounts and calendars", lastSync: "1 day ago" },
-  { name: "Zoom", connected: false, desc: "Schedule interviews and meetings", lastSync: "Never" },
-  { name: "QuickBooks", connected: true, desc: "Sync payroll and financial data", lastSync: "3 hours ago" },
-  { name: "Stripe", connected: false, desc: "Process reimbursements and bonuses", lastSync: "Never" },
-];

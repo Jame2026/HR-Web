@@ -13,6 +13,11 @@ const leaveTypeSchema = z.object({
   eligible_for: z.enum(['both', 'male', 'female']), excluded_contract_types: z.array(z.string().trim().max(100)).max(100),
   request_in_advance: z.boolean(), require_attachment: z.boolean(), is_active: z.boolean().default(true),
   default_days: z.number().optional(), created_at: z.string().optional(), updated_at: z.string().optional(),
+  // Styling for the Leave Records badge and the Attendance Logs highlight. Both are
+  // optional so an older client can still save a type; the catalog falls back to the
+  // seeded palette when no colour is stored.
+  color: z.string().trim().regex(/^#[0-9A-Fa-f]{6}$/, 'Colour must be a hex value such as #3B82F6').nullable().optional(),
+  short_code: z.string().trim().min(1).max(10).nullable().optional(),
 }).strict();
 const ruleSchema = z.object({
   id: z.string().trim().min(1).max(100).regex(/^[A-Za-z0-9_-]+$/), code: z.string().trim().min(1).max(50),

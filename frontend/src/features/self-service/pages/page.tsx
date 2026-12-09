@@ -1,6 +1,6 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { useState, useEffect } from "react";
-import PageLoadingSkeleton from "@/components/PageLoadingSkeleton";
+import { SelfServiceLoadingSkeleton } from "../components/SelfServiceLoadingSkeleton";
 import { useSearchParams } from "react-router-dom";
 import { useSelfServiceData } from "../hooks/useSelfServiceData";
 import { useCheckInData } from "../hooks/useCheckInData";
@@ -58,7 +58,7 @@ export default function SelfServicePage() {
   });
 
   if (loading) {
-    return <PageLoadingSkeleton />;
+    return <SelfServiceLoadingSkeleton />;
   }
 
   if (noOwnRecord) {
@@ -113,8 +113,8 @@ export default function SelfServicePage() {
               {/* Tab Navigation Strip */}
               <TabsNav activeTab={activeTab} onTabChange={setActiveTab} />
 
-              {/* Tab Content Container */}
-              <div id="self-service-content" className="bg-card border border-border rounded-xl shadow-sm p-4">
+              {/* Tab content sits directly on the page; each tab owns its own card surface. */}
+              <div id="self-service-content">
                 {selectedEmployee && (
                   <TabContent
                     activeTab={activeTab}

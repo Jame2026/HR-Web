@@ -3,6 +3,12 @@ import { PageTransition } from "@/shared/components/ui/PageTransition";
 import { type RouteObject, Navigate } from "react-router-dom";
 import AppLayout from "@/components/layout/AppLayout";
 import PageLoadingSkeleton from "@/components/PageLoadingSkeleton";
+import { LeaveLoadingSkeleton } from "@/features/leave-holidays/leave/components/LeaveLoadingSkeleton";
+import { DashboardLoadingSkeleton } from "@/features/dashboard-analytics-reports/dashboard/components/DashboardLoadingSkeleton";
+import { EmployeesLoadingSkeleton } from "@/features/employees-hr/employees/components/EmployeesLoadingSkeleton";
+import { AttendanceLoadingSkeleton } from "@/features/attendance-scheduling/attendance-logs/components/AttendanceLoadingSkeleton";
+import { SelfServiceLoadingSkeleton } from "@/features/self-service/components/SelfServiceLoadingSkeleton";
+import { AssetRouteLoadingSkeleton } from "@/features/it-assets-tools/it/components/AssetRouteLoadingSkeleton";
 import ProtectedRoute from "@/app/router/guards/ProtectedRoute";
 import { RequireAdmin, RequireModule, RequireRecycleBin } from "@/app/router/guards/RequirePermission";
 
@@ -41,7 +47,7 @@ const EmployeeSettingsPage = lazy(() => import("@/features/employees-hr/employee
 const ChangeStatusSettingPage = lazy(() => import("@/features/employees-hr/status-changes/settings/ChangeStatusSettingPage"));
 const Onboarding = lazy(() => import("@/features/recruitment-onboarding/onboarding/page"));
 const Leave = lazy(() => import("@/features/leave-holidays").then((feature) => ({ default: feature.LeavePage })));
-const PayrollModule = lazy(() => import("@/features/payroll-finance/payroll/page"));
+const LeaveCalendarPage = lazy(() => import("@/features/leave-holidays").then((feature) => ({ default: feature.LeaveCalendarPage })));
 const Finance = lazy(() => import("@/features/payroll-finance/finance/page"));
 const AssetInventoryRoute = lazy(() => import("@/features/it-assets-tools/it/AssetInventoryRoute"));
 const ITManagement = lazy(() => import("@/features/it-assets-tools").then((feature) => ({ default: feature.ITManagementPage })));
@@ -63,8 +69,11 @@ const Analytics = lazy(() => import("@/features/dashboard-analytics-reports").th
 const Reports = lazy(() => import("@/features/dashboard-analytics-reports").then((feature) => feature.loadReportsPage()));
 const AuditLog = lazy(() => import("@/features/system-admin-audit").then((feature) => feature.loadAuditPage()));
 const SelfService = lazy(() => import("@/features/self-service/pages/page"));
+const NewRequestPage = lazy(() => import("@/features/self-service/pages/NewRequestPage"));
+const AttendanceDetailPage = lazy(() => import("@/features/self-service/pages/AttendanceDetailPage"));
 const OnboardingChecklist = lazy(() => import("@/features/recruitment-onboarding/checklists/page"));
-const PayrollApproval = lazy(() => import("@/features/payroll-finance/payroll-approval/page"));
+const PayrollComingSoon = lazy(() => import("@/features/payroll-finance/comingSoon").then((feature) => ({ default: feature.PayrollComingSoon })));
+const PayrollApprovalComingSoon = lazy(() => import("@/features/payroll-finance/comingSoon").then((feature) => ({ default: feature.PayrollApprovalComingSoon })));
 const Performance = lazy(() => import("@/features/training-performance-meetings/performance/page"));
 const Announcements = lazy(() => import("@/features/notifications-announcements").then((feature) => feature.loadAnnouncementsPage()));
 const Shifts = lazy(() => import("@/features/attendance-scheduling/shifts/page"));
@@ -90,10 +99,15 @@ const fallback = <PageLoadingSkeleton />;
 
 // Wraps a lazy page in its Suspense boundary plus a module-permission guard.
 // `module` must match key(s) in ALL_MODULES / app_roles.allowed_modules.
-function mod(module: string | string[], element: ReactElement) {
+// `routeFallback`, when given, is the skeleton shown while the page's code
+// bundle and permission check resolve — so the loading state matches the page
+// being opened instead of a generic layout.
+function mod(module: string | string[], element: ReactElement, routeFallback?: ReactElement) {
   return (
-    <Suspense fallback={fallback}>
-      <RequireModule module={module}><PageTransition>{element}</PageTransition></RequireModule>
+    <Suspense fallback={routeFallback ?? fallback}>
+      <RequireModule module={module} loadingFallback={routeFallback}>
+        <PageTransition>{element}</PageTransition>
+      </RequireModule>
     </Suspense>
   );
 }
@@ -107,16 +121,16 @@ const routes: RouteObject[] = [
     element: <ProtectedRoute><AppLayout /></ProtectedRoute>,
     children: [
       { index: true, element: <Navigate to="/self-service" replace /> },
-      { path: "dashboard", element: mod("dashboard", <Home />) },
-      { path: "employees", element: mod("employees", <Employees />) },
+      { path: "dashboard", element: mod("dashboard", <Home />, <DashboardLoadingSkeleton />) },
+      { path: "employees", element: mod("employees", <Employees />, <EmployeesLoadingSkeleton />) },
       { path: "employees/settings", element: mod("employees", <EmployeeSettingsPage />) },
       { path: "employees/:id", element: mod("employees", <EmployeeProfile />) },
       { path: "onboarding", element: mod("onboarding", <Onboarding />) },
-      { path: "leave", element: mod(["leave", "leave-calendar"], <Leave />) },
-      { path: "payroll-module", element: mod("payroll", <PayrollModule />) },
+      { path: "leave", element: mod("leave", <Leave />, <LeaveLoadingSkeleton />) },
+      { path: "payroll-module", element: mod("payroll", <PayrollComingSoon />) },
       { path: "finance", element: mod("finance", <Finance />) },
-      { path: "it-management", element: mod(["it-management", "assets"], <ITManagement />) },
-      { path: "assets", element: <Suspense fallback={fallback}><AssetInventoryRoute /></Suspense> },
+      { path: "it-management", element: mod(["it-management", "assets"], <ITManagement />, <AssetRouteLoadingSkeleton />) },
+      { path: "assets", element: <Suspense fallback={<AssetRouteLoadingSkeleton />}><AssetInventoryRoute /></Suspense> },
       { path: "hire", element: mod("hire", <Hire />) },
       { path: "hire/candidate/:id", element: mod("hire", <CandidateDetail />) },
       { path: "hire/candidates/:id", element: mod("hire", <CandidateDetail />) },
@@ -135,10 +149,12 @@ const routes: RouteObject[] = [
       { path: "analytics", element: mod("analytics", <Analytics />) },
       { path: "reports", element: mod("reports", <Reports />) },
       { path: "audit-log", element: mod("audit-log", <AuditLog />) },
-      { path: "self-service", element: mod("self-service", <SelfService />) },
+      { path: "self-service", element: mod("self-service", <SelfService />, <SelfServiceLoadingSkeleton />) },
+      { path: "self-service/new-request", element: mod("self-service", <NewRequestPage />) },
+      { path: "self-service/attendance/:date", element: mod("self-service", <AttendanceDetailPage />) },
       { path: "onboarding-checklist", element: mod("onboarding-checklist", <OnboardingChecklist />) },
-      { path: "leave-calendar", element: <Navigate to="/leave?tab=calendar" replace /> },
-      { path: "payroll-approval", element: mod("payroll-approval", <PayrollApproval />) },
+      { path: "leave-calendar", element: mod("leave-calendar", <LeaveCalendarPage />) },
+      { path: "payroll-approval", element: mod("payroll-approval", <PayrollApprovalComingSoon />) },
       { path: "performance", element: mod("performance", <Performance />) },
       { path: "announcements", element: mod("announcements", <Announcements />) },
       { path: "shifts", element: mod("shifts", <Shifts />) },
@@ -150,7 +166,7 @@ const routes: RouteObject[] = [
       { path: "missions/:id", element: mod("missions", <ViewMissionDetailPage />) },
       { path: "missions/settings", element: mod(["missions", "settings"], <MissionSettingsPage />) },
       { path: "working-outside", element: mod("working-outside", <WorkingOutside />) },
-      { path: "attendance", element: mod(["attendance", "shifts"], <Attendance />) },
+      { path: "attendance", element: mod(["attendance", "shifts"], <Attendance />, <AttendanceLoadingSkeleton />) },
       { path: "terminal", element: <Navigate to="/terminal/devices" replace /> },
       { path: "terminal/:tab", element: mod(["terminal", "terminal-devices", "terminal-clock-locations", "terminal-employee-on-devices", "terminal-device-identifications", "terminal-device-migration"], <TerminalPage />) },
       { path: "training", element: mod("training", <Training />) },

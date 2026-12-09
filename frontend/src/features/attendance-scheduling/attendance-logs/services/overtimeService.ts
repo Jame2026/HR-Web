@@ -27,20 +27,6 @@ export function calcOvertimeHours(
   return parseFloat((totalMin / 60).toFixed(2));
 }
 
-export async function fetchOvertimeRecords(
-  targetBranch?: string | null,
-  employeeId?: string | null
-): Promise<OvertimeRecord[]> {
-  const query = new URLSearchParams();
-  if (employeeId) query.set("employeeId", employeeId);
-  else if (targetBranch) query.set("branchId", targetBranch);
-  try {
-    return await api.get<OvertimeRecord[]>(`/attendance/overtime${query.size ? `?${query}` : ""}`);
-  } catch (error) {
-    console.error("Error fetching overtime records:", error);
-    return [];
-  }
-}
 
 export async function createOvertimeRecord(params: {
   form: NewOvertimeForm;
@@ -87,28 +73,4 @@ export async function createOvertimeRecord(params: {
   }
 }
 
-export async function updateOvertimeStatus(
-  id: string,
-  status: OvertimeStatus,
-  _approverEmployeeId?: string | null,
-  rejectionReason?: string | null
-): Promise<boolean> {
-  // The server records the signed-in employee as approver.
-  try {
-    await api.post(`/attendance/overtime/${id}/status`, { status, rejection_reason: rejectionReason || null });
-    return true;
-  } catch (error) {
-    console.error("Error updating overtime status:", error);
-    return false;
-  }
-}
 
-export async function deleteOvertimeRecord(id: string): Promise<boolean> {
-  try {
-    await api.delete(`/attendance/overtime/${id}`);
-    return true;
-  } catch (error) {
-    console.error("Error deleting overtime record:", error);
-    return false;
-  }
-}

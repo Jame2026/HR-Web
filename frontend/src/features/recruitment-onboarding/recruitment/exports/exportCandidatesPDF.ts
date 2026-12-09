@@ -1,4 +1,5 @@
 import type { Candidate } from "../types";
+import { openPrintWindow, escapeHtml } from "@/lib/printWindow";
 import { resolveDocumentBranding } from "@/services/formLogoService";
 
 export function exportCandidatesPDF(candidates: Candidate[], title = "Candidate Applicants Roster"): boolean {
@@ -29,11 +30,11 @@ export function exportCandidatesPDF(candidates: Candidate[], title = "Candidate 
               : "background:#f1f5f9;color:#475569";
 
           return `<tr>
-            <td style="font-weight:700;color:#253C7D">${c.full_name}</td>
-            <td>${c.email}<br/><span style="font-size:10px;color:#64748b">${c.phone || "—"}</span></td>
+            <td style="font-weight:700;color:#253C7D">${escapeHtml(c.full_name)}</td>
+            <td>${escapeHtml(c.email)}<br/><span style="font-size:10px;color:#64748b">${escapeHtml(c.phone || "—")}</span></td>
             <td style="font-weight:600">${jobTitle}</td>
             <td>${dept}</td>
-            <td>${c.source || "Direct"}</td>
+            <td>${escapeHtml(c.source || "Direct")}</td>
             <td>
               <span style="display:inline-block;padding:2px 8px;border-radius:6px;font-size:10px;font-weight:700;${stageColor}">
                 ${stage}
@@ -110,11 +111,5 @@ export function exportCandidatesPDF(candidates: Candidate[], title = "Candidate 
   </body>
   </html>`;
 
-  const w = window.open("", "_blank");
-  if (w) {
-    w.document.write(html);
-    w.document.close();
-    setTimeout(() => w.print(), 400);
-  }
-  return true;
+  return openPrintWindow(html);
 }

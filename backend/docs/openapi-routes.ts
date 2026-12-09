@@ -32,8 +32,15 @@ function addMissingOperations(existing: Record<string, unknown>) {
         tags: [route.tag], summary: route.summary, ...(route.description ? { description: route.description } : {}),
         ...(route.public ? {} : { security: [{ bearerAuth: [] }] }),
         ...(parameters.length ? { parameters } : {}),
-        ...(route.body ? { requestBody: { required: Boolean((schema && Array.isArray((schema as { required?: unknown }).required) && (schema as { required: unknown[] }).required.length)), ...(schema ? {} : { description: 'See the route implementation for supported fields; this schema is not yet specified.' }), content: { 'application/json': { schema: schema || { type: 'object', additionalProperties: true } } } } } : {}),
-        responses: { '200': { description: 'Request processed; response shape depends on the operation' }, ...(route.public ? {} : { '401': { description: 'Authentication required' } }) },
+        ...(route.body ? { requestBody: { required: Boolean(schema && (route.tag === 'IT assets' && ['post', 'patch'].includes(route.method) || Array.isArray((schema as { required?: unknown }).required) && (schema as { required: unknown[] }).required.length)), ...(schema ? {} : { description: 'See the route implementation for supported fields; this schema is not yet specified.' }), content: { 'application/json': { schema: schema || { type: 'object', additionalProperties: true } } } } } : {}),
+        responses: { '200': { description: 'Request processed; response shape depends on the operation' },
+          ...(route.tag === 'IT assets' ? {
+            '400': { description: 'Invalid input or asset/category business rule' },
+            '403': { description: 'Action or record is outside the caller’s access scope' },
+            '404': { description: 'Requested asset, request or history record was not found' },
+            '409': { description: 'Stale version/revision, duplicate identifiers or conflicting lifecycle state; refresh before retrying' },
+            ...(route.method === 'post' && ['/it/assets', '/it/assets/requests', '/it/assets/statuses'].includes(route.path) ? { '201': { description: 'Created successfully' } } : {}),
+          } : {}), ...(route.public ? {} : { '401': { description: 'Authentication required' } }) },
       },
     };
   }
@@ -45,7 +52,7 @@ export default addMissingOperations
 export function addOperationDescriptions(documentedPaths: Record<string, unknown>) {
   const paths = { ...documentedPaths } as Record<string, Record<string, any>>;
   for (const path of Object.values(paths)) {
-    for (const method of ['get', 'post', 'put', 'delete']) {
+    for (const method of ['get', 'post', 'put', 'patch', 'delete']) {
       const operation = path[method];
       if (!operation || operation.description) continue;
       const summary = operation.summary || 'Process this request';

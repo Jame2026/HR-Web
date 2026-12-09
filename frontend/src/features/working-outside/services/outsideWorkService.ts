@@ -3,13 +3,8 @@ import { parseMissionRecord } from "@/features/missions";
 import type { MissionRecord } from "@/features/missions";
 
 export async function fetchAllOutsideWork(): Promise<MissionRecord[]> {
-  try {
-    const list = await api.get<any[]>("/working-outside");
-    return (list || []).map(parseMissionRecord);
-  } catch (err) {
-    console.error("Failed to fetch outside work via backend API:", err);
-    return [];
-  }
+  const list = await api.get<any[]>("/working-outside");
+  return (list || []).map(parseMissionRecord);
 }
 
 export async function checkInOutsideWork(payload: {

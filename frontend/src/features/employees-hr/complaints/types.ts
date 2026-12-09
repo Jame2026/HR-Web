@@ -67,15 +67,6 @@ export const EMPTY_COMPLAINT_FORM: ComplaintFormState = {
   attachment_name: "",
 };
 
-export interface ComplaintEmployee {
-  id: string;
-  first_name: string;
-  last_name: string;
-  role: string | null;
-  department: string | null;
-  avatar_url: string | null;
-  branch_id?: string | null;
-}
 
 export interface ComplaintStats {
   total: number;

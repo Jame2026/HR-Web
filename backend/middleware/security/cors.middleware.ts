@@ -1,10 +1,6 @@
 import cors, { CorsOptions } from 'cors';
 import { env } from '../../config/env.js';
 
-/**
- * 🌐 1. Static Production & Development URLs
- * These origins are always whitelisted by default.
- */
 const STATIC_ALLOWED_ORIGINS: string[] = [
   'https://hrsystem.opssolution.tech',
   'http://localhost:5173',
@@ -20,10 +16,7 @@ const STATIC_ALLOWED_ORIGINS: string[] = [
   'http://localhost:8081',
 ];
 
-/**
- * ⚙️ 2. Dynamic Origins from Environment Variables (.env.docker)
- * Resolves env.FRONTEND_URL and env.CORS_ORIGIN
- */
+
 function getAllowedOrigins(): string[] | boolean {
   // If explicitly set to '*' allow all (useful for dev)
   if (env.CORS_ORIGIN === '*') {
@@ -79,7 +72,9 @@ const corsOptions: CorsOptions = {
           isAllowed = origin.protocol === 'https:' && (
             origin.hostname.endsWith('.ngrok-free.dev') ||
             origin.hostname.endsWith('.ngrok-free.app') ||
-            origin.hostname.endsWith('.ngrok.io')
+            origin.hostname.endsWith('.ngrok.io') ||
+            origin.hostname.endsWith('.trycloudflare.com') ||
+            origin.hostname.endsWith('.exp.direct')
           );
         }
       } catch {

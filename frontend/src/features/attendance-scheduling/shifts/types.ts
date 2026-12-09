@@ -66,12 +66,6 @@ export interface ShiftForm {
   notes: string;
 }
 
-export interface DaySummary {
-  count: number;
-  totalCapacity: number;
-  totalAssigned: number;
-  totalHours: number;
-}
 
 export interface StaffWorkloadItem {
   employee: Employee;

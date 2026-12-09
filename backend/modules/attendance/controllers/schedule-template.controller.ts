@@ -1,14 +1,32 @@
 import type { Request, Response, NextFunction } from 'express';
 import { z } from 'zod';
 import { BaseController } from '../../../controllers/base.controller.js';
+import { prisma } from '../../../config/database.js';
 import { assertRecordAccess, getModuleAccess, requireModuleAccess, type ModuleAccess } from '../../../middleware/guards/module-access.middleware.js';
 import { serializeModelRow } from '../../../services/model-fields.js';
 import { scheduleTemplateService, ScheduleTemplateService } from '../services/schedule-template.service.js';
+import {
+  conflictErrorFor,
+  isUniqueViolation,
+} from '../services/schedule-template-conflicts.js';
 import { ForbiddenError, NotFoundError, ValidationError } from '../../../utils/http-error.js';
 
 const uuid = z.uuid();
 const MAX_SETTING_BYTES = 1_000_000;
+const MAX_ASSIGNED_EMPLOYEES = 5000;
 const SETTINGS: Record<string, string> = { schedule_templates: 'shifts', overtime_types: 'attendance' };
+
+const scheduleTemplateSchema = z.object({
+  id: z.string().min(1).max(200),
+  title: z.string().max(200).optional(),
+  status: z.enum(['Active', 'Disabled']).optional(),
+  assigned_employee_ids: z.array(z.string().min(1)).max(MAX_ASSIGNED_EMPLOYEES).optional(),
+}).loose();
+
+const scheduleTemplatesSchema = z.array(scheduleTemplateSchema).max(MAX_ASSIGNED_EMPLOYEES);
+
+const idsSchema = z.object({ employeeIds: z.array(uuid).max(MAX_ASSIGNED_EMPLOYEES) }).strict();
+const templateSchema = z.object({ templateId: z.string().min(1).max(200).nullable() }).strict();
 
 function settingKey(raw: string) {
   if (!Object.hasOwn(SETTINGS, raw)) throw new NotFoundError('Unknown attendance setting');
@@ -16,6 +34,17 @@ function settingKey(raw: string) {
 }
 function assertCompanyWide(access: ModuleAccess) {
   if (!access.global && access.branchId) throw new ForbiddenError('Company-wide access is required to change this setting');
+}
+
+async function withConflictMapping<T>(employeeIds: string[], run: () => Promise<T>): Promise<T> {
+  try {
+    return await run();
+  } catch (error) {
+    if (!isUniqueViolation(error)) throw error;
+    const conflict = await conflictErrorFor(prisma, employeeIds);
+    if (!conflict) throw error;
+    throw conflict;
+  }
 }
 
 export class ScheduleTemplateController extends BaseController {
@@ -33,9 +62,14 @@ export class ScheduleTemplateController extends BaseController {
     try {
       const key = settingKey((req.params.key as string));
       assertCompanyWide(await requireModuleAccess(req, SETTINGS[key]));
+      if (key === 'schedule_templates') {
+        const parsed = scheduleTemplatesSchema.safeParse(req.body.value);
+        if (!parsed.success) throw new ValidationError('Invalid schedule templates', z.flattenError(parsed.error));
+      }
       const value = JSON.stringify(req.body.value);
       if (Buffer.byteLength(value) > MAX_SETTING_BYTES) throw new ValidationError('Setting is too large');
-      await this.service.saveSetting(key, value);
+      const assigned = key === 'schedule_templates' ? collectAssigned(req.body.value) : [];
+      await withConflictMapping(assigned, () => this.service.saveSetting(key, value));
       return this.ok(res, { key });
     } catch (error) { next(error); }
   };
@@ -43,9 +77,11 @@ export class ScheduleTemplateController extends BaseController {
   listTemplates = async (_req: Request, res: Response, next: NextFunction) => {
     try { return this.ok(res, await this.service.listTemplates()); } catch (error) { next(error); }
   };
+
   listTemplateNames = async (_req: Request, res: Response, next: NextFunction) => {
     try { return this.ok(res, await this.service.listTemplateNames()); } catch (error) { next(error); }
   };
+
   listAssignments = async (_req: Request, res: Response, next: NextFunction) => {
     try { return this.ok(res, await this.service.listAssignments()); } catch (error) { next(error); }
   };
@@ -65,14 +101,15 @@ export class ScheduleTemplateController extends BaseController {
   setEmployeeTemplate = async (req: Request, res: Response, next: NextFunction) => {
     try {
       const employeeId = uuid.safeParse(req.params.employeeId as string);
-      const body = z.object({ templateId: z.string().min(1).max(200).nullable() }).strict().safeParse(req.body);
+      const body = templateSchema.safeParse(req.body);
       if (!employeeId.success) throw new ValidationError('Invalid employee ID');
-      if (!body.success) throw new ValidationError('Invalid working schedule');
+      if (!body.success) throw new ValidationError('Invalid working schedule', z.flattenError(body.error));
       const access = await requireModuleAccess(req, 'employees');
       const employee = await this.service.findScheduleEmployee(employeeId.data);
       if (!employee) throw new NotFoundError('Employee not found');
       assertRecordAccess(access, { employeeId: employee.id, branchId: employee.branch_id }, { allowOwn: false });
-      return this.ok(res, await this.service.setEmployeeTemplate(employee.id, body.data.templateId));
+      const result = await withConflictMapping([employee.id], () => this.service.setEmployeeTemplate(employee.id, body.data.templateId));
+      return this.ok(res, result);
     } catch (error) { next(error); }
   };
 
@@ -80,7 +117,7 @@ export class ScheduleTemplateController extends BaseController {
     try {
       const id = uuid.safeParse((req.params.id as string));
       if (!id.success) throw new ValidationError('Invalid template ID');
-      const parsed = z.object({ employeeIds: z.array(uuid).max(5000) }).strict().safeParse(req.body);
+      const parsed = idsSchema.safeParse(req.body);
       if (!parsed.success) throw new ValidationError('Invalid employee assignments', z.flattenError(parsed.error));
       const access = await requireModuleAccess(req, 'shifts');
       const template = await this.service.findTemplate(id.data);
@@ -88,10 +125,23 @@ export class ScheduleTemplateController extends BaseController {
       const employeeIds = [...new Set(parsed.data.employeeIds)];
       const employees = await this.service.findEmployees(employeeIds);
       if (employees.length !== employeeIds.length) throw new ValidationError('An assigned employee does not exist');
-      if (!access.global && access.branchId && employees.some((employee) => employee.branch_id !== access.branchId)) throw new ForbiddenError('Employees from another branch cannot be assigned');
-      if (!access.global && access.branchId && await this.service.countForeignAssignments(template.id, access.branchId)) throw new ForbiddenError('Template has assignments in another branch');
-      await this.service.replaceAssignments(template.id, employeeIds);
-      return this.ok(res, { count: employeeIds.length });
+      if (!access.global && access.branchId) {
+        if (employees.some((employee) => employee.branch_id !== access.branchId)) throw new ForbiddenError('Employees from another branch cannot be assigned');
+        if (await this.service.countForeignAssignments(template.id, access.branchId)) throw new ForbiddenError('Template has assignments in another branch');
+      }
+      const result = await withConflictMapping(employeeIds, () => this.service.replaceAssignments(template.id, employeeIds));
+      return this.ok(res, result);
+    } catch (error) { next(error); }
+  };
+
+  setTemplateStatus = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      assertCompanyWide(await requireModuleAccess(req, 'shifts'));
+      const id = uuid.safeParse((req.params.id as string));
+      const body = z.object({ status: z.enum(['Active', 'Disabled']) }).strict().safeParse(req.body);
+      if (!id.success) throw new ValidationError('Invalid template ID');
+      if (!body.success) throw new ValidationError('status must be Active or Disabled');
+      return this.ok(res, await this.service.setTemplateStatus(id.data, body.data.status));
     } catch (error) { next(error); }
   };
 
@@ -134,6 +184,16 @@ export class ScheduleTemplateController extends BaseController {
       return this.ok(res, rows.map(({ shifts, ...row }) => ({ ...row, shift: shifts ? serializeModelRow('shifts', shifts as unknown as Record<string, unknown>) : null })));
     } catch (error) { next(error); }
   };
+}
+
+function collectAssigned(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  const ids = value.flatMap((template) => (
+    template && typeof template === 'object' && Array.isArray((template as { assigned_employee_ids?: unknown[] }).assigned_employee_ids)
+      ? (template as { assigned_employee_ids: unknown[] }).assigned_employee_ids
+      : []
+  ));
+  return [...new Set(ids.filter((id): id is string => typeof id === 'string'))];
 }
 
 export const scheduleTemplateController = new ScheduleTemplateController();

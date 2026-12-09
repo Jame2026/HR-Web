@@ -3,12 +3,14 @@ import { formatKhmerFullName } from "@/shared/lib/employeeName";
 import { resolveReportEmploymentStatus } from "../constants";
 import { formatDMY } from "../dateUtils";
 import type { EmployeeDirectoryExportOptions } from "../employeeDirectoryDisplay";
+import { openPrintWindow, escapeDeep, escapeHtml } from "@/lib/printWindow";
 
 export function exportEmployeesPDF(
   employees: Employee[],
   _accountStatus: Record<string, AccountStatus> = {},
   options: EmployeeDirectoryExportOptions | string = {}
 ): boolean {
+  employees = escapeDeep(employees);
   const title = typeof options === "string" ? options : "Employee Workforce & Form Information Directory";
   const total = employees.length;
   const activeCount = employees.filter((e) => (e.status || "active") === "active").length;
@@ -149,11 +151,5 @@ export function exportEmployeesPDF(
   </body>
   </html>`;
 
-  const w = window.open("", "_blank");
-  if (w) {
-    w.document.write(html);
-    w.document.close();
-    setTimeout(() => w.print(), 400);
-  }
-  return true;
+  return openPrintWindow(html);
 }

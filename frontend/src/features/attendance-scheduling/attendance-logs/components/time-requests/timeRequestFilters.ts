@@ -50,18 +50,6 @@ export const INITIAL_TIME_REQUEST_FILTERS: TimeRequestListFilterValue = {
   employee: EMPTY_EMPLOYEE_FILTERS,
 };
 
-export function hasActiveEmployeeFilters(employee?: EmployeeFilters | null): boolean {
-  if (!employee) return false;
-  return Boolean(
-    (employee.branch && employee.branch !== "all") ||
-    (employee.workLocation && employee.workLocation !== "all") ||
-    (employee.division && employee.division !== "all") ||
-    (employee.department && employee.department !== "all") ||
-    (employee.role && employee.role !== "all") ||
-    (employee.employmentType && employee.employmentType !== "all") ||
-    Boolean(employee.employeeLevel && employee.employeeLevel !== "all")
-  );
-}
 
 export function countActiveTimeRequestFilters(value: TimeRequestListFilterValue): number {
   const employee = value.employee || EMPTY_EMPLOYEE_FILTERS;

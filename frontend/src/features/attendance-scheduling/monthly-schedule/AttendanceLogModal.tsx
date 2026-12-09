@@ -1,5 +1,6 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
+import { createPortal } from "react-dom";
 import type { ContextMenuTarget } from "./ScheduleMatrixContextMenu";
 import { getShiftPillStyle } from "./shiftCodeStyles";
 
@@ -15,12 +16,12 @@ export const AttendanceLogModal = memo(function AttendanceLogModal({
   onOpenTimeLog,
 }: AttendanceLogModalProps) {
   const $ui = useAppUiText();
-  if (!target) return null;
+  if (!target || typeof document === "undefined") return null;
 
   const pill = getShiftPillStyle(target.currentCode, false);
   const hasClockIn = Boolean(target.clockIn);
 
-  return (
+  return createPortal(
     <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4">
       <div className="bg-white rounded-2xl p-5 shadow-2xl border border-border max-w-sm w-full space-y-4 animate-in zoom-in-95 duration-100">
         <div className="flex items-center justify-between pb-3 border-b border-border">
@@ -104,6 +105,7 @@ export const AttendanceLogModal = memo(function AttendanceLogModal({
           >{$ui("Close")}</button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 });

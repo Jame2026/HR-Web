@@ -5,6 +5,7 @@ export interface AssetCategoryCardConfig {
     trackingBadges: string[];
     keywords: string[];
     tag?: string;
+    color?: string;
     manageQuantity?: boolean;
     allowRequest?: boolean;
     trackSerialNumber?: boolean;

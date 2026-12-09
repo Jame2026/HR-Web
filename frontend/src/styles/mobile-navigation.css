@@ -1,33 +1,33 @@
+/* ── Mobile bottom dock: iOS-style frosted glass ──────────────────────────── */
+
 .mobile-glass-dock {
   position: fixed;
   inset: auto 0 0;
   z-index: 50;
+  display: flex;
   justify-content: center;
-  padding: 0 16px calc(18px + env(safe-area-inset-bottom, 0px));
+  padding: 0 16px calc(6px + env(safe-area-inset-bottom, 0px));
   pointer-events: none;
 }
 
 .mobile-glass-nav {
-  --glass-rim: rgb(255 255 255 / 0.5);
-  --glass-shadow: rgb(0 0 0 / 0.4);
-  --glass-active-color: rgb(255 255 255);
-  --glass-track: linear-gradient(180deg, rgb(100 104 110 / 0.76), rgb(33 36 40 / 0.9));
-  --glass-lens: linear-gradient(145deg, rgb(215 221 230 / 0.24), rgb(93 99 108 / 0.42) 42%, rgb(45 49 57 / 0.64));
+  --glass-count: 4;
+  --glass-active: 0;
   position: relative;
   isolation: isolate;
   display: grid;
   grid-template-columns: repeat(var(--glass-count), minmax(0, 1fr));
   width: 100%;
-  max-width: 520px;
-  padding: 6px;
-  border: 1px solid rgb(255 255 255 / 0.32);
-  border-radius: 999px;
-  background: rgb(45 48 53 / 0.97);
+  max-width: 560px;
+  padding: 10px;
+  border: 1px solid rgb(255 255 255 / 0.8);
+  border-radius: 36px;
+  background: rgb(255 255 255 / 0.92);
   box-shadow:
-    0 16px 36px -10px var(--glass-shadow),
-    0 3px 8px hsl(var(--foreground) / 0.08),
-    inset 0 1.5px 1px var(--glass-rim),
-    inset 0 -2px 4px hsl(var(--foreground) / 0.08);
+    inset 0 1px 0 rgb(255 255 255 / 0.9),
+    inset 0 -1px 0 rgb(15 23 42 / 0.06),
+    0 20px 50px -16px rgb(15 23 42 / 0.22),
+    0 0 0 1px rgb(15 23 42 / 0.04);
   pointer-events: auto;
   touch-action: pan-y;
   user-select: none;
@@ -35,34 +35,29 @@
   -webkit-touch-callout: none;
 }
 
-/* Reflected light sits above the frosted surface and below every control. */
-.mobile-glass-nav::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  border-radius: inherit;
-  background: linear-gradient(155deg, rgb(255 255 255 / 0.16), transparent 42%, rgb(255 255 255 / 0.03));
-  pointer-events: none;
+@supports ((backdrop-filter: blur(24px)) or (-webkit-backdrop-filter: blur(24px))) {
+  .mobile-glass-nav {
+    background: linear-gradient(180deg, rgb(255 255 255 / 0.8), rgb(248 250 252 / 0.6));
+    -webkit-backdrop-filter: blur(24px) saturate(180%);
+    backdrop-filter: blur(24px) saturate(180%);
+  }
 }
 
+/* Raised pill that slides between the tabs. */
 .mobile-glass-selection {
   position: absolute;
-  inset: -6px auto -6px 6px;
+  inset: 10px auto 10px 10px;
   z-index: -1;
-  width: calc((100% - 12px) / var(--glass-count));
-  border: 1px solid rgb(255 255 255 / 0.65);
-  border-radius: 999px;
-  background: var(--glass-lens);
+  width: calc((100% - 20px) / var(--glass-count));
+  border: 1px solid rgb(255 255 255 / 0.9);
+  border-radius: 26px;
+  background: linear-gradient(180deg, rgb(241 245 249 / 1), rgb(226 232 240 / 0.9));
   box-shadow:
-    inset 1px 1.5px 2px var(--glass-rim),
-    inset -1px -2px 4px hsl(var(--foreground) / 0.08),
-    0 7px 16px hsl(var(--foreground) / 0.1);
-  -webkit-backdrop-filter: blur(8px) saturate(140%);
-  backdrop-filter: blur(8px) saturate(140%);
+    inset 0 1.5px 0 rgb(255 255 255 / 0.95),
+    0 6px 18px -8px rgb(15 23 42 / 0.28);
   opacity: 0;
   transform: translate3d(calc(var(--glass-active) * 100%), 0, 0);
-  transition: transform 480ms cubic-bezier(0.2, 1.18, 0.32, 1), opacity 180ms ease;
+  transition: transform 480ms cubic-bezier(0.34, 1.4, 0.5, 1), opacity 180ms ease;
   pointer-events: none;
 }
 
@@ -70,6 +65,7 @@
   opacity: 1;
 }
 
+/* While a drag preview runs the pill tracks the finger instead of easing. */
 .mobile-glass-nav[data-interacting="true"] .mobile-glass-selection {
   transition: opacity 120ms ease;
 }
@@ -77,36 +73,56 @@
 .mobile-glass-item {
   display: flex;
   min-width: 0;
-  min-height: 56px;
+  min-height: 64px;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 3px;
-  padding: 6px 3px;
+  gap: 4px;
+  padding: 8px 4px;
+  border: 0;
   border-radius: 26px;
-  color: rgb(235 237 240 / 0.85);
+  background: transparent;
+  color: #334155;
+  font: inherit;
+  cursor: pointer;
   -webkit-tap-highlight-color: transparent;
   touch-action: pan-y;
-  cursor: pointer;
-  transition: color 200ms ease, background-color 200ms ease, transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition: color 200ms ease, transform 150ms ease;
+}
+
+@media (hover: hover) {
+  .mobile-glass-item:hover {
+    color: #0f172a;
+  }
 }
 
 .mobile-glass-item[aria-current="page"],
 .mobile-glass-item[data-preview="true"] {
-  color: var(--glass-active-color);
-}
-.mobile-glass-item[aria-current="page"] .mobile-glass-label {
-  font-weight: 600;
+  color: #0f172a;
 }
 
-.mobile-glass-icon {
-  font-size: 23px;
-  line-height: 1;
+.mobile-glass-item[aria-current="page"] .mobile-glass-label {
+  font-weight: 700;
+}
+
+.mobile-glass-item:active {
+  transform: scale(0.94);
+}
+
+.mobile-glass-item:focus-visible {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: 2px;
+}
+
+/* AppIcon carries a fixed size utility, so the dock sizes it by specificity. */
+.mobile-glass-nav .mobile-glass-icon {
+  width: 26px;
+  height: 26px;
   transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .mobile-glass-nav[data-interacting="true"] .mobile-glass-item[data-preview="true"] .mobile-glass-icon {
-  transform: translateY(-1px) scale(1.12);
+  transform: translateY(-1px) scale(1.1);
 }
 
 .mobile-glass-label {
@@ -114,46 +130,33 @@
   overflow: hidden;
   font-size: 12px;
   font-weight: 500;
-  line-height: 1.5;
+  line-height: 1.3;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.mobile-glass-item:active {
-  background-color: rgb(255 255 255 / 0.1);
-  transform: scale(0.93);
-}
-
-.mobile-glass-item:focus-visible {
-  outline: 2px solid white;
-  outline-offset: -2px;
-}
-
-.dark .mobile-glass-nav {
-  --glass-rim: rgb(255 255 255 / 0.42);
-  --glass-shadow: rgb(0 0 0 / 0.5);
-  --glass-active-color: hsl(var(--foreground));
-  --glass-track: linear-gradient(180deg, rgb(100 104 110 / 0.62), rgb(33 36 40 / 0.85));
-  --glass-lens: linear-gradient(145deg, rgb(215 221 230 / 0.17), rgb(93 99 108 / 0.32) 42%, rgb(45 49 57 / 0.55));
-  border-color: rgb(255 255 255 / 0.26);
-}
-
-.dark .mobile-glass-nav::before {
-  background: linear-gradient(155deg, rgb(255 255 255 / 0.08), transparent 42%, hsl(var(--primary) / 0.06));
-}
-
-@supports ((backdrop-filter: blur(24px)) or (-webkit-backdrop-filter: blur(24px))) {
+@media (max-width: 520px) {
   .mobile-glass-nav {
-    background: var(--glass-track);
-    -webkit-backdrop-filter: blur(24px) saturate(180%);
-    backdrop-filter: blur(24px) saturate(180%);
+    padding: 6px;
+    border-radius: 28px;
   }
-}
-
-@media (hover: hover) {
-  .mobile-glass-item:hover {
-    color: white;
-    background-color: rgb(255 255 255 / 0.07);
+  .mobile-glass-selection {
+    inset: 6px auto 6px 6px;
+    width: calc((100% - 12px) / var(--glass-count));
+    border-radius: 22px;
+  }
+  .mobile-glass-item {
+    min-height: 56px;
+    gap: 3px;
+    padding: 4px 2px;
+    border-radius: 22px;
+  }
+  .mobile-glass-nav .mobile-glass-icon {
+    width: 22px;
+    height: 22px;
+  }
+  .mobile-glass-label {
+    font-size: 10px;
   }
 }
 
@@ -172,104 +175,83 @@
   }
 }
 
+/* The frosted light blue reads as glare on a dark page, so the dock falls back
+   to the app's dark card surface while keeping the same raised pill. */
+.dark .mobile-glass-nav {
+  border-color: rgb(255 255 255 / 0.12);
+  background: hsl(225 16% 12% / 0.94);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.08),
+    inset 0 -1px 0 rgb(0 0 0 / 0.35),
+    0 20px 50px -12px rgb(0 0 0 / 0.6),
+    0 0 0 1px rgb(255 255 255 / 0.04);
+}
+
+@supports ((backdrop-filter: blur(24px)) or (-webkit-backdrop-filter: blur(24px))) {
+  .dark .mobile-glass-nav {
+    background: linear-gradient(180deg, hsl(225 14% 20% / 0.72), hsl(225 18% 10% / 0.8));
+  }
+}
+
+.dark .mobile-glass-selection {
+  border-color: rgb(255 255 255 / 0.16);
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.16), rgb(255 255 255 / 0.08));
+  box-shadow:
+    inset 0 1.5px 0 rgb(255 255 255 / 0.14),
+    0 6px 18px -6px rgb(0 0 0 / 0.55);
+}
+
+.dark .mobile-glass-item {
+  color: rgb(203 213 225 / 0.8);
+}
+
+.dark .mobile-glass-item[aria-current="page"],
+.dark .mobile-glass-item[data-preview="true"] {
+  color: #f8fafc;
+}
+
+.dark .mobile-glass-item:focus-visible {
+  outline-color: #e2e8f0;
+}
+
+@media (hover: hover) {
+  .dark .mobile-glass-item:hover {
+    color: #e2e8f0;
+  }
+}
+
 @media (prefers-reduced-transparency: reduce) {
   .mobile-glass-nav {
-    background: rgb(45 48 53);
+    background: #ffffff;
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
   .mobile-glass-selection {
-    background: rgb(91 96 106);
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
+    background: #e2e8f0;
+  }
+  .dark .mobile-glass-nav {
+    background: hsl(225 16% 12%);
+  }
+  .dark .mobile-glass-selection {
+    background: hsl(224 24% 26%);
   }
 }
 
 @media (forced-colors: active) {
-  .mobile-glass-nav {
+  :is(.mobile-glass-nav, .dark .mobile-glass-nav) {
     background: Canvas;
     border-color: CanvasText;
   }
-  .mobile-glass-item {
+  :is(.mobile-glass-selection, .dark .mobile-glass-selection) {
+    background: Canvas;
+    border-color: CanvasText;
+  }
+  :is(.mobile-glass-item, .dark .mobile-glass-item) {
     color: LinkText;
   }
-  .mobile-glass-item[aria-current="page"] {
+  :is(.mobile-glass-item, .dark .mobile-glass-item)[aria-current="page"] {
     outline: 2px solid Highlight;
     outline-offset: -2px;
   }
 }
 
-/* A narrow reflected rim gives the selector its raised lens silhouette. */
-.mobile-glass-selection::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background: linear-gradient(130deg, rgb(255 255 255 / 0.4), transparent 28%, transparent 75%, rgb(255 255 255 / 0.12));
-  pointer-events: none;
-}
-
-.mobile-glass-nav[data-interacting="true"] .mobile-glass-item[data-preview="true"] .mobile-glass-icon {
-  filter: drop-shadow(0 0 5px rgb(255 255 255 / 0.3));
-}
-
-/* ── Mobile app look (reference: HRSystem mobile home) ───────────────────── */
-
-/* Top bar: plain icon buttons instead of outlined circles. */
-@media (max-width: 767px) {
-  .topbar-controls #topbar-search-btn,
-  .topbar-controls #topbar-notif-btn {
-    width: 40px;
-    height: 40px;
-    border-color: transparent;
-    background: transparent;
-    color: hsl(var(--muted-foreground));
-  }
-  .topbar-controls #topbar-search-btn > span,
-  .topbar-controls #topbar-notif-btn > span:first-child {
-    width: 22px;
-    height: 22px;
-  }
-  .topbar-controls #topbar-profile-btn {
-    width: 36px;
-    height: 36px;
-    margin-left: 4px;
-    border-radius: 10px;
-  }
-}
-
-/* Bottom bar: navy pill, icon-only, active item in a lighter pill. */
-.mobile-glass-nav {
-  --glass-track: linear-gradient(180deg, rgb(30 58 138 / 0.96), rgb(11 35 88 / 0.98));
-  --glass-lens: linear-gradient(145deg, rgb(255 255 255 / 0.26), rgb(255 255 255 / 0.12));
-  --glass-rim: rgb(255 255 255 / 0.28);
-  --glass-shadow: rgb(11 35 88 / 0.45);
-  background: rgb(18 44 108 / 0.98);
-  border-color: rgb(255 255 255 / 0.14);
-}
-.dark .mobile-glass-nav {
-  --glass-track: linear-gradient(180deg, rgb(30 58 138 / 0.9), rgb(11 35 88 / 0.95));
-  --glass-active-color: rgb(255 255 255);
-  border-color: rgb(255 255 255 / 0.12);
-}
-.mobile-glass-item {
-  min-height: 48px;
-  padding: 4px 3px;
-  color: rgb(219 228 255 / 0.78);
-}
-.mobile-glass-item[aria-current="page"] {
-  background: rgb(255 255 255 / 0.16);
-  box-shadow: inset 0 1px 1px rgb(255 255 255 / 0.25), 0 4px 10px rgb(2 6 23 / 0.25);
-}
-.mobile-glass-icon {
-  font-size: 22px;
-}
-/* Names stay available to assistive tech through each item's aria-label. */
-.mobile-glass-label {
-  display: none;
-}
-@media (prefers-reduced-transparency: reduce) {
-  .mobile-glass-nav {
-    background: rgb(18 44 108);
-  }
-}

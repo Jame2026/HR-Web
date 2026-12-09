@@ -1,3 +1,5 @@
+import { DatePickerDMY } from '@/components/common/DatePickerDMY';
+import { AssetActionLabel } from "../shared/AssetActionLabel";
 import { AssetRequestAction } from '../../assetRequestEnums';
 import { AssetSelect } from '@/features/it-assets-tools/it/components/shared/AssetSelect';
 import { useEffect, useRef, useState } from 'react';
@@ -90,7 +92,7 @@ export function AssetRequestDecision({
         setSaving(true);
         setError('');
         try {
-            await api.post(`/it/assets/requests/${encodeURIComponent(row.id)}/decision`, {
+            await api.post(`/it/assets/requests/${encodeURIComponent(row.id)}/decisions`, {
                 expected_revision: row.revision,
                 action,
                 remark: remark.trim(),
@@ -139,13 +141,13 @@ export function AssetRequestDecision({
             if (mounted.current) setSaving(false);
         }
     };
-    const field = 'w-full rounded border border-input bg-white px-3 py-2 text-sm';
+    const field = 'w-full rounded-lg border border-input bg-white px-3 py-2 text-sm';
     const loading = (receive && !categories) || ((receive || completeRepair) && options.loading);
     const nextStatus = row.transitions?.[action];
     const statusPreview = nextStatus && (
         <div
             aria-label={$ui('Status update')}
-            className="flex flex-wrap items-center gap-2 rounded border border-border bg-muted/40 p-3 text-sm"
+            className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-muted/40 p-3 text-sm"
         >
             <span>{$ui(statusLabel(row.status))}</span>
             <i className="ri-arrow-right-line text-muted-foreground" aria-hidden="true" />
@@ -177,7 +179,7 @@ export function AssetRequestDecision({
                                 {$ui('Please confirm that you want to cancel this asset request.')}
                             </p>
                             {statusPreview}
-                            <div className="rounded-md border border-border bg-muted/40 p-3 text-sm">
+                            <div className="rounded-lg border border-border bg-muted/40 p-3 text-sm">
                                 <p className="font-medium">{row.asset_name || row.category_name}</p>
                                 <p className="mt-1 text-muted-foreground">
                                     {row.category_name} · {row.quantity} {$ui('unit(s)')}
@@ -213,7 +215,7 @@ export function AssetRequestDecision({
                                 type="button"
                                 disabled={saving}
                                 onClick={onClose}
-                                className="rounded border border-input px-4 py-2"
+                                className="rounded-lg border border-input px-4 py-2"
                             >
                                 {$ui('Keep Request')}
                             </button>
@@ -222,7 +224,7 @@ export function AssetRequestDecision({
                                 disabled={saving || !remark.trim()}
                                 className="!bg-destructive px-4 py-2 !text-destructive-foreground disabled:opacity-50"
                             >
-                                {$ui(saving ? 'Saving...' : 'Yes, Cancel Request')}
+                                <AssetActionLabel loading={saving}>{$ui('Yes, Cancel Request')}</AssetActionLabel>
                             </button>
                         </div>
                     </form>
@@ -313,12 +315,11 @@ export function AssetRequestDecision({
                                     </label>
                                     <label className="block text-sm">
                                         {$ui('Purchase Date')}
-                                        <input
+                                        <DatePickerDMY prefillTodayOnFocus={false}
                                             aria-label={$ui('Received purchase date')}
-                                            type="date"
                                             value={purchaseDate}
-                                            onChange={(event) => setPurchaseDate(event.target.value)}
-                                            className={field}
+                                            onChange={(dateValue) => setPurchaseDate(dateValue)}
+                                            className={`${field} pr-9`}
                                         />
                                     </label>
                                     <label className="block text-sm">
@@ -369,26 +370,24 @@ export function AssetRequestDecision({
                                             </label>
                                             <label className="block text-sm">
                                                 {$ui('Warranty From')}
-                                                <input
+                                                <DatePickerDMY prefillTodayOnFocus={false}
                                                     aria-label={$ui('Received warranty from')}
                                                     required
-                                                    type="date"
                                                     value={from}
                                                     max={to || undefined}
-                                                    onChange={(event) => setFrom(event.target.value)}
-                                                    className={field}
+                                                    onChange={(dateValue) => setFrom(dateValue)}
+                                                    className={`${field} pr-9`}
                                                 />
                                             </label>
                                             <label className="block text-sm">
                                                 {$ui('Warranty To')}
-                                                <input
+                                                <DatePickerDMY prefillTodayOnFocus={false}
                                                     aria-label={$ui('Received warranty to')}
                                                     required
-                                                    type="date"
                                                     value={to}
                                                     min={from || undefined}
-                                                    onChange={(event) => setTo(event.target.value)}
-                                                    className={field}
+                                                    onChange={(dateValue) => setTo(dateValue)}
+                                                    className={`${field} pr-9`}
                                                 />
                                             </label>
                                         </div>
@@ -451,19 +450,19 @@ export function AssetRequestDecision({
                     </div>
                     <div className="asset-dialog-footer">
                         <button
-                            type="submit"
-                            disabled={saving || !!loading || !!options.error}
-                            className="rounded bg-primary px-4 py-2 text-white disabled:opacity-50"
-                        >
-                            {$ui(saving ? 'Saving...' : actionLabel(action))}
-                        </button>
-                        <button
                             type="button"
                             disabled={saving}
                             onClick={onClose}
-                            className="rounded border border-input px-4 py-2"
+                            className="rounded-lg border border-input px-4 py-2"
                         >
                             {$ui('Cancel')}
+                        </button>
+                        <button
+                            type="submit"
+                            disabled={saving || !!loading || !!options.error}
+                            className="rounded-lg bg-primary px-4 py-2 text-white disabled:opacity-50"
+                        >
+                            <AssetActionLabel loading={saving}>{$ui(actionLabel(action))}</AssetActionLabel>
                         </button>
                     </div>
                 </form>

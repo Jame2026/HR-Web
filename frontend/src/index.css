@@ -1,5 +1,6 @@
 @import "./styles/base.css";
 @import "./styles/typography.css";
+@import "./styles/mobile-type-scale.css";
 @import "./styles/self-service-profile.css";
 @import "./styles/animations.css";
 @import "./styles/motion.css";
@@ -8,7 +9,10 @@
 @import "./styles/dark-components.css";
 @import "./styles/dark-employee-modal.css";
 @import "./styles/mobile-navigation.css";
+@import "./styles/mobile-drawer.css";
+@import "./styles/mobile-topbar.css";
 @import "./styles/sidebar-navigation.css";
+@import "./styles/uiverse-wipe-checkbox.css";
 
 /* Shared shadcn/ui tokens for controls, navigation, and page surfaces. */
 :root {
@@ -28,6 +32,12 @@
   --accent-foreground: 226 70% 40%;
   --destructive: 350 75% 45%;
   --destructive-foreground: 0 0% 100%;
+  --success: 152 55% 36%;
+  --success-foreground: 0 0% 100%;
+  --warning: 32 95% 40%;
+  --warning-foreground: 0 0% 100%;
+  --info: 201 90% 40%;
+  --info-foreground: 0 0% 100%;
   --border: 220 16% 90%;
   --input: 220 14% 82%;
   --ring: 226 70% 52%;
@@ -51,6 +61,12 @@
   --accent-foreground: 226 90% 84%;
   --destructive: 350 75% 45%;
   --destructive-foreground: 0 0% 100%;
+  --success: 152 45% 52%;
+  --success-foreground: 158 45% 10%;
+  --warning: 38 92% 58%;
+  --warning-foreground: 30 60% 12%;
+  --info: 201 90% 62%;
+  --info-foreground: 205 65% 12%;
   --border: 225 12% 22%;
   --input: 225 12% 30%;
   --ring: 226 90% 76%;
@@ -126,8 +142,9 @@ textarea {
   margin-left: 0;
 }
 
+/* Clears the labelled mobile dock (nav padding + 64px tab + dock padding). */
 .app-main-body {
-  padding-bottom: calc(6rem + env(safe-area-inset-bottom, 0px));
+  padding-bottom: calc(7rem + env(safe-area-inset-bottom, 0px));
 }
 
 @media (min-width: 768px) {
@@ -194,4 +211,104 @@ textarea {
 @keyframes confirmation-slide-from-right {
   from { opacity: 0; transform: translate(64px, -50%); }
   to { opacity: 1; transform: translate(0, -50%); }
+}
+
+/*
+ * Mobile type scale — applies to every screen at <=767px (phone widths).
+ * Tokens live in styles/mobile-type-scale.css.
+ *
+ * This block is unlayered and sits after the @tailwind directives, so it
+ * outranks the layered text utilities regardless of selector specificity.
+ */
+@media (max-width: 767px) {
+  /* Nothing below 11px. These are the only arbitrary sizes used under the floor. */
+  .text-\[7px\],
+  .text-\[7\.5px\],
+  .text-\[8px\],
+  .text-\[8\.5px\],
+  .text-\[9px\],
+  .text-\[9\.5px\],
+  .text-\[10px\],
+  .text-\[10\.5px\] {
+    font-size: var(--fs-floor);
+  }
+
+  /* Mobile body default is 15px; elements without a size utility inherit it. */
+  body {
+    font-size: var(--fs-body);
+    line-height: var(--lh-body);
+  }
+
+  /*
+   * Sizes already inside the scale's ranges are left alone: text-[11px] and
+   * text-[11.5px] are badge (11-12px), text-xs / text-[12px] / text-[12.5px] /
+   * text-[13px] are caption (12-13px), text-sm / text-[14px] are small (14px).
+   */
+  .text-base {
+    font-size: var(--fs-body);
+  }
+
+  /* Shared text roles resolve to the scale. */
+  .ui-text-title {
+    font-size: var(--fs-h3);
+    font-weight: var(--fs-h3-weight);
+    line-height: var(--lh-heading);
+  }
+
+  .ui-text-body,
+  .ui-text-secondary {
+    font-size: var(--fs-body);
+    line-height: var(--lh-body);
+  }
+
+  .ui-text-emphasis {
+    font-size: var(--fs-small);
+    line-height: var(--lh-body);
+  }
+
+  .ui-text-caption {
+    font-size: var(--fs-caption);
+    line-height: var(--lh-body);
+  }
+
+  .ui-text-badge {
+    font-size: var(--fs-badge);
+    font-weight: var(--fs-badge-weight);
+  }
+
+  /*
+   * Headings take the ramp only when they carry no size utility of their own.
+   * Roughly half the h3/h4 elements in this app are intentional small labels
+   * (section eyebrows, card captions); resizing those would be a regression,
+   * so any explicit text-size class — named or arbitrary — opts the heading out.
+   */
+  :where(h1):not([class*="text-["]):not(.text-xs):not(.text-sm):not(.text-base):not(.text-lg):not(.text-xl):not(.text-2xl):not(.text-3xl):not(.text-4xl):not(.text-5xl) {
+    font-size: var(--fs-h1);
+    font-weight: var(--fs-h1-weight);
+    line-height: var(--lh-heading);
+  }
+
+  :where(h2):not([class*="text-["]):not(.text-xs):not(.text-sm):not(.text-base):not(.text-lg):not(.text-xl):not(.text-2xl):not(.text-3xl):not(.text-4xl):not(.text-5xl) {
+    font-size: var(--fs-h2);
+    font-weight: var(--fs-h2-weight);
+    line-height: var(--lh-heading);
+  }
+
+  :where(h3):not([class*="text-["]):not(.text-xs):not(.text-sm):not(.text-base):not(.text-lg):not(.text-xl):not(.text-2xl):not(.text-3xl):not(.text-4xl):not(.text-5xl) {
+    font-size: var(--fs-h3);
+    font-weight: var(--fs-h3-weight);
+    line-height: var(--lh-heading);
+  }
+
+  /* Live-chat widget label; the vendor rule uses !important. */
+  #_ocw_sublbl {
+    font-size: var(--fs-badge) !important;
+  }
+
+  /* 16px minimum stops iOS Safari from zooming the page when a field focuses. */
+  input:is(:not([type="checkbox"], [type="radio"], [type="file"], [type="hidden"], [type="range"], [type="color"], [type="image"], [type="submit"], [type="reset"], [type="button"])),
+  select:is(:not([multiple])),
+  textarea {
+    font-size: var(--fs-input);
+  }
 }

@@ -1,4 +1,4 @@
-import type { CSSProperties } from "react";
+import { useEffect, type CSSProperties } from "react";
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { AppIcon } from "@/shared/components/ui/app-icon";
 import { Outlet, useLocation } from "react-router-dom";
@@ -41,6 +41,21 @@ function LayoutContent() {
 
 
   useFCM();
+
+  // Warm the Leave route's lazy chunk while the app is idle, so opening Leave
+  // goes straight to its data skeleton instead of waiting on a chunk download.
+  useEffect(() => {
+    if (permsLoading || location.pathname.startsWith("/leave")) return;
+    const prefetch = () => {
+      void import("@/features/leave-holidays").catch(() => undefined);
+    };
+    if (typeof window.requestIdleCallback === "function") {
+      const id = window.requestIdleCallback(prefetch, { timeout: 2500 });
+      return () => window.cancelIdleCallback(id);
+    }
+    const timer = window.setTimeout(prefetch, 1500);
+    return () => window.clearTimeout(timer);
+  }, [permsLoading, location.pathname]);
 
   if (!permsLoading && !role && !isBootstrapAdminEmail(user?.email)) {
     return <NotInDirectoryScreen />;

@@ -76,7 +76,7 @@ export const AttendanceTableView = memo(function AttendanceTableView({
   return (
     <div className="bg-white rounded-2xl border border-border shadow-2xs overflow-hidden">
       <div className="overflow-x-auto">
-        <table className="w-full text-left text-xs border-collapse">
+        <table className="w-full table-fixed text-left text-xs border-collapse sm:table-auto">
           <AttendanceTableHeader
             allSelected={allSelected}
             onToggleSelectAll={handleToggleSelectAll}

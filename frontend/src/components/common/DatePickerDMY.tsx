@@ -2,7 +2,7 @@ import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React, { useState, useEffect, useRef, memo } from "react";
 import { getCurrentDmyDatePlaceholder } from "./datePlaceholders";
 
-interface DatePickerDMYProps {
+interface DatePickerDMYProps extends Pick<React.AriaAttributes, "aria-label" | "aria-invalid" | "aria-describedby"> {
   value?: string | null; // ISO YYYY-MM-DD or empty
   onChange: (isoValue: string) => void;
   required?: boolean;
@@ -13,12 +13,10 @@ interface DatePickerDMYProps {
   max?: string;
   id?: string;
   name?: string;
-  /** When false, focusing an empty field does not template the current date. */
+ 
+  ariaLabel?: string;
   prefillTodayOnFocus?: boolean;
-  /**
-   * When true, the templated current date is also committed, so a single click selects today.
-   * The segments stay individually editable, which is faster than typing a whole date.
-   */
+
   commitPrefillOnFocus?: boolean;
 }
 
@@ -33,8 +31,10 @@ export const DatePickerDMY = memo(function DatePickerDMY({
   max,
   id,
   name,
+  ariaLabel,
   prefillTodayOnFocus = true,
   commitPrefillOnFocus = false,
+  ...ariaProps
 }: Readonly<DatePickerDMYProps>) {
   const $ui = useAppUiText();
   // Convert YYYY-MM-DD -> DD/MM/YYYY for display
@@ -71,9 +71,9 @@ export const DatePickerDMY = memo(function DatePickerDMY({
     const picker = hiddenInputRef.current;
     if (!picker) return;
     textInputRef.current?.setCustomValidity(
-      picker.validity.rangeUnderflow || picker.validity.rangeOverflow ? picker.validationMessage : "",
+      !disabled && (picker.validity.rangeUnderflow || picker.validity.rangeOverflow) ? picker.validationMessage : "",
     );
-  }, [value, min, max]);
+  }, [value, min, max, disabled]);
 
   useEffect(() => {
     setText(isoToDmy(value));
@@ -197,6 +197,7 @@ export const DatePickerDMY = memo(function DatePickerDMY({
   return (
     <div className="relative inline-flex items-center w-full">
       <input
+        {...ariaProps}
         ref={textInputRef}
         type="tel"
         inputMode="numeric"
@@ -205,6 +206,7 @@ export const DatePickerDMY = memo(function DatePickerDMY({
         name={name}
         required={required}
         disabled={disabled}
+        aria-label={ariaLabel ? $ui(ariaLabel) : $ui("Choose date (DD/MM/YYYY)")}
         placeholder={$ui(placeholder)}
         value={text}
         onChange={handleTextChange}
@@ -215,7 +217,7 @@ export const DatePickerDMY = memo(function DatePickerDMY({
         maxLength={10}
         className={
           className ||
-          "w-full px-3 py-1.5 bg-white border border-input rounded text-xs text-foreground focus:outline-none focus:border-sky-500 font-mono tracking-wider pr-8"
+          "w-full px-3 py-1.5 bg-card border border-input rounded text-xs text-foreground focus:outline-none focus:border-primary font-mono tracking-wider pr-8"
         }
       />
       
@@ -235,6 +237,7 @@ export const DatePickerDMY = memo(function DatePickerDMY({
       <input
         ref={hiddenInputRef}
         type="date"
+        disabled={disabled}
         tabIndex={-1}
         min={min}
         max={max}

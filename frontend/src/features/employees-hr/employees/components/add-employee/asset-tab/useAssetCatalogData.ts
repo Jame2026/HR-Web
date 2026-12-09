@@ -14,7 +14,7 @@ export function useAssetCatalogData(branchId?: string | null) {
       const rows = await api.get<Array<{
         id: string; name: string; asset_tag?: string | null; type?: string | null; category?: string | null;
         serial_number?: string | null; branch_id?: string | null; status: string; branches?: { name: string } | null;
-      }>>(`/employees/assets/catalog${query}`);
+      }>>(`/it/assets/catalog${query}`);
       const catalog = rows.map((asset) => {
         const matchingCat = STANDARD_ASSET_CATEGORIES.find(
           (category) => category.name === asset.category || category.id === asset.category || category.keywords.some((keyword) => asset.name.toLowerCase().includes(keyword))

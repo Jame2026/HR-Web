@@ -1,4 +1,5 @@
 import type { Job } from "../types";
+import { openPrintWindow, escapeHtml } from "@/lib/printWindow";
 import { resolveDocumentBranding } from "@/services/formLogoService";
 
 export function exportJobsPDF(jobs: Job[], title = "Job Postings & Vacancies Report"): boolean {
@@ -14,10 +15,10 @@ export function exportJobsPDF(jobs: Job[], title = "Job Postings & Vacancies Rep
   const rows = jobs.length > 0
     ? jobs
         .map((j) => `<tr>
-          <td style="font-weight:700;color:#253C7D">${j.title}</td>
-          <td>${j.department}</td>
-          <td>${j.branches?.name || j.location || "All Branches"}</td>
-          <td>${j.type}</td>
+          <td style="font-weight:700;color:#253C7D">${escapeHtml(j.title)}</td>
+          <td>${escapeHtml(j.department)}</td>
+          <td>${escapeHtml(j.branches?.name || j.location || "All Branches")}</td>
+          <td>${escapeHtml(j.type)}</td>
           <td>$${Number(j.salary_min || 0).toLocaleString()} - $${Number(j.salary_max || 0).toLocaleString()}</td>
           <td>
             <span style="display:inline-block;padding:2px 8px;border-radius:6px;font-size:10px;font-weight:700;${
@@ -94,11 +95,5 @@ export function exportJobsPDF(jobs: Job[], title = "Job Postings & Vacancies Rep
   </body>
   </html>`;
 
-  const w = window.open("", "_blank");
-  if (w) {
-    w.document.write(html);
-    w.document.close();
-    setTimeout(() => w.print(), 400);
-  }
-  return true;
+  return openPrintWindow(html);
 }

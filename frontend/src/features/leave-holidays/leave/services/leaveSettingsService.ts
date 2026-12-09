@@ -4,6 +4,10 @@ export interface LeaveTypeSetting {
   id: string;
   code: string;
   name: string;
+  /** Hex colour for the Leave Records badge and the Attendance Logs highlight. */
+  color?: string | null;
+  /** Short label shown inside a badge, e.g. "AL". Falls back to `code`. */
+  short_code?: string | null;
   period_type: "daily" | "hourly";
   rate: number;
   allow_compensatory: boolean;
@@ -22,7 +26,7 @@ export const DEFAULT_LEAVE_TYPES: LeaveTypeSetting[] = [
   {
     id: "695b219c-0312-4b94-b507-02eece433c49",
     code: "AL",
-    name: "Annual Leave (ការឈប់សម្រាកប្រចាំឆ្នាំ)",
+    name: "Annual Leave",
     period_type: "daily",
     rate: 1.0,
     allow_compensatory: false,
@@ -37,7 +41,7 @@ export const DEFAULT_LEAVE_TYPES: LeaveTypeSetting[] = [
   {
     id: "7d138744-b59d-44c4-963c-0d8dca0a7e00",
     code: "SL",
-    name: "Sick Leave (ការឈប់សម្រាកដោយជំងឺ)",
+    name: "Sick Leave",
     period_type: "daily",
     rate: 1.0,
     allow_compensatory: false,
@@ -52,7 +56,7 @@ export const DEFAULT_LEAVE_TYPES: LeaveTypeSetting[] = [
   {
     id: "2eadbf4a-dd1e-41db-a611-fe7e8587a90d",
     code: "UL",
-    name: "Unpaid Leave (ការឈប់សម្រាកគ្មានប្រាក់ឈ្នួល)",
+    name: "Unpaid Leave",
     period_type: "daily",
     rate: 1.0,
     allow_compensatory: false,
@@ -67,7 +71,7 @@ export const DEFAULT_LEAVE_TYPES: LeaveTypeSetting[] = [
   {
     id: "83b0aee3-9627-42e8-adea-0f1e3522d3e3",
     code: "CL",
-    name: "Compensatory Leave (ផ្ទេរថ្ងៃបុណ្យ/ឈប់សម្រាក)",
+    name: "Compensatory Leave",
     period_type: "daily",
     rate: 1.0,
     allow_compensatory: true,
@@ -82,7 +86,7 @@ export const DEFAULT_LEAVE_TYPES: LeaveTypeSetting[] = [
   {
     id: "178c2925-7940-498c-a5f8-f31a8fc5a186",
     code: "ML",
-    name: "Maternity Leave (ការឈប់សម្រាកលំហែមាតុភាព)",
+    name: "Maternity Leave",
     period_type: "daily",
     rate: 1.0,
     allow_compensatory: false,
@@ -97,7 +101,7 @@ export const DEFAULT_LEAVE_TYPES: LeaveTypeSetting[] = [
   {
     id: "81706658-877e-48c4-bb32-88f59b901d44",
     code: "SP",
-    name: "Special Leave (ការឈប់សម្រាកពិសេសច្បាប់ការងារ)",
+    name: "Special Leave",
     period_type: "daily",
     rate: 1.0,
     allow_compensatory: false,
@@ -260,9 +264,6 @@ export function getStoredLeaveTypes(): LeaveTypeSetting[] {
 let cachedLeaveSettings: { data: LeaveTypeSetting[]; timestamp: number } | null = null;
 let inflightLeaveSettings: Promise<LeaveTypeSetting[]> | null = null;
 
-export function invalidateLeaveSettingsCache() {
-  cachedLeaveSettings = null;
-}
 
 export async function fetchLeaveSettings(force = false): Promise<LeaveTypeSetting[]> {
   if (!force && cachedLeaveSettings && Date.now() - cachedLeaveSettings.timestamp < 120000) {

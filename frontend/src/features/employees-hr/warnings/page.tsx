@@ -1,4 +1,5 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
+import PageLoadingSkeleton from "@/components/PageLoadingSkeleton";
 import { useEffect, useCallback } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { usePermissions } from "@/features/auth";
@@ -82,9 +83,8 @@ export default function DisciplinaryPage() {
 
   if (loading && filteredRecords.length === 0) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center bg-[#F8F9FB] dark:bg-slate-900">
-        <div className="w-9 h-9 border-3 border-primary border-t-transparent rounded-full animate-spin mb-3" />
-        <p className="text-xs font-semibold text-muted-foreground">{$ui("Loading warning records...")}</p>
+      <div className="min-h-screen bg-[#F8F9FB] dark:bg-slate-900">
+        <PageLoadingSkeleton />
       </div>
     );
   }

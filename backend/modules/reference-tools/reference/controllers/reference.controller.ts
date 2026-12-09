@@ -134,7 +134,7 @@ export class ReferenceController extends BaseController {
   };
   createWorkLocation = async (req: Request, res: Response, next: NextFunction) => { try {
     const access = await this.assertBranchesAccess(req);
-    const body = z.object({ branch_id: z.uuid() }).passthrough().safeParse(req.body);
+    const body = z.object({ branch_id: z.uuid() }).loose().safeParse(req.body);
     if (!body.success) throw new ValidationError('A valid branch_id is required for a work location');
     assertRecordAccess(access, { branchId: body.data.branch_id }, { allowOwn: false });
     return this.created(res, await referenceDataService.createWorkLocation(req.body));

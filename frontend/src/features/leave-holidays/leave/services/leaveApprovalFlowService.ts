@@ -21,13 +21,6 @@ export interface ApproverStepConfig {
   approvers: ApproverPerson[];
 }
 
-export interface UserApproverFlowConfig {
-  id: string;
-  targetType: "global" | "department" | "employee";
-  targetId?: string;
-  steps: ApproverStepConfig[];
-  updatedAt: string;
-}
 
 const approverFlowCache = new Map<string, ApproverStepConfig[]>();
 

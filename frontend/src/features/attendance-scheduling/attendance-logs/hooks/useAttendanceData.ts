@@ -6,6 +6,7 @@ import { toast } from "@/components/Toast";
 import type { Employee, AttendanceRecord, WorkLocation, BiometricDevice } from "../types";
 import { attendanceCache } from "../services/attendanceCacheService";
 import { fetchAttendanceFromDb } from "./attendanceDataFetcher";
+import type { LeaveDayEntry } from "../services/attendanceLeaveService";
 
 export function useAttendanceData(
   isLeader: boolean,
@@ -38,6 +39,9 @@ export function useAttendanceData(
   const [employeeLevels, setEmployeeLevels] = useState<string[]>(() => attendanceCache.getCachedTableValues("employee_levels") || ["Intern", "Junior", "Mid-level", "Senior", "Lead", "Manager", "Director", "Executive"]);
   const [biometricDevices, setBiometricDevices] = useState<BiometricDevice[]>([]);
   const [loading, setLoading] = useState(!initialCached);
+  // Leave is fetched beside the punches: a day on leave may have no attendance row,
+  // so it cannot be attached to anything the listing returns.
+  const [leaveDays, setLeaveDays] = useState<LeaveDayEntry[]>([]);
 
   const isMountedRef = useRef(true);
   const isFetchingRef = useRef(false);
@@ -105,7 +109,7 @@ export function useAttendanceData(
         const cachedMe = user?.email ? await attendanceCache.getMyEmployee(user.email) : null;
         const currentEmp = cachedMe || fallbackEmployee || myEmployeeRef.current;
 
-        const { records: resRecords, employees: resEmployees, recordEmployees: resRecordEmployees } = await fetchAttendanceFromDb({
+        const { records: resRecords, employees: resEmployees, recordEmployees: resRecordEmployees, leaveDays: resLeaveDays } = await fetchAttendanceFromDb({
           targetBranch,
           isLeader,
           canViewAllBranches,
@@ -122,6 +126,10 @@ export function useAttendanceData(
         setEmployees(resEmployees);
         setRecordEmployees(resRecordEmployees);
         if (cachedMe) setMyEmployee((prev) => ({ ...prev, ...cachedMe }));
+
+        // Leave days arrive with the listing, scoped to the same employees, so the
+        // table and the records can never disagree about who is on leave.
+        setLeaveDays(resLeaveDays);
 
         attendanceCache.setCachedAttendance(cacheKey, { records: resRecords, employees: resEmployees, recordEmployees: resRecordEmployees });
       } catch (err) {
@@ -156,6 +164,6 @@ export function useAttendanceData(
     records, setRecords, employees, setEmployees, recordEmployees, setRecordEmployees, myEmployee, setMyEmployee,
     workLocations, branches, divisions, depts, positions, employeeTypes, employeeLevels,
     biometricDevices, loading, targetBranch, isPartnerBranchBlocked,
-    userBranchName, userBranchId, fetchData,
+    userBranchName, userBranchId, fetchData, leaveDays,
   };
 }

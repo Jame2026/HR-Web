@@ -68,7 +68,7 @@ export const LeaveExportMenu = memo(function LeaveExportMenu({
   );
 
   return (
-    <DropdownMenu>
+    <DropdownMenu modal={false}>
       <DropdownMenuTrigger asChild>
         <Button
           type="button"
@@ -76,29 +76,30 @@ export const LeaveExportMenu = memo(function LeaveExportMenu({
           size="sm"
           aria-haspopup="menu"
           disabled={disabled || targets.length === 0}
-          className="group gap-1.5"
+          className="group h-11 w-11 justify-center gap-1.5 rounded-lg px-0 sm:h-10 sm:w-auto sm:px-3"
           title={$ui("Export {{value0}} leave records", { value0: (targets.length) })}
+          aria-label={$ui("Export")}
         >
           {exporting ? (
             <span className="size-3 animate-spin rounded-full border-2 border-primary border-t-transparent" />
           ) : (
             <i className="ri-download-line text-xs text-primary dark:text-blue-400" />
           )}
-          <span>
+          <span className="hidden sm:inline">
             {exporting
               ? $ui("Exporting...")
               : isSelectedMode
               ? $ui("Export ({{value0}})", { value0: (selectedRequests?.length) })
               : $ui("Export")}
           </span>
-          <i className="ri-arrow-down-s-line text-xs text-muted-foreground transition-transform duration-150 group-data-[state=open]:rotate-180" />
+          <i className="ri-arrow-down-s-line hidden text-xs text-muted-foreground transition-transform duration-150 group-data-[state=open]:rotate-180 sm:inline" />
         </Button>
       </DropdownMenuTrigger>
 
       <DropdownMenuContent
         align="end"
         sideOffset={6}
-        className="w-48 rounded-md border-border bg-white py-1 text-xs shadow-lg"
+        className="w-48 rounded-[8px] border-border bg-white py-1 text-xs shadow-lg"
       >
         <DropdownMenuLabel className="flex items-center justify-between border-b border-border px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
           <span>{$ui("Export As")}</span>

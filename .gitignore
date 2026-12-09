@@ -77,6 +77,7 @@ Desktop.ini
 *.sln
 *.sw?
 .claude/
+global-app-shell-architecture.md
 .agents/
 .freebuff/
 .qoder/
@@ -85,6 +86,14 @@ Desktop.ini
 .tmp/
 # Commit auto by Pisal ignore
 autopush.sh
+
+# GitHub workflows (qodana_code_quality.yml and friends stay local)
+.github/
+
+# Qodana analysis outputs (local runs of .github/workflows/qodana_code_quality.yml)
+qodana.sarif.all.json
+qodana-report/
+qodana/
 
 # Playwright
 !playwright.config.ts
@@ -118,3 +127,4 @@ playwright/
 !tests/frontend/playwright.leave-e2e.config.ts
 scripts/record-readme.mjs
 
+.fast 

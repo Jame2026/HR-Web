@@ -1,5 +1,4 @@
 import { resolveStorageImage } from "@/hooks/useStorageImage";
-import { api } from "@/shared/lib/apiClient";
 import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useRef, useCallback } from "react";
 import { useAuth } from "@/features/auth";
@@ -11,9 +10,10 @@ import { updateEmployee } from "@/features/employees-hr/employees/services/emplo
 
 interface UseProfileAvatarMutationsProps {
   employee: MyEmployee | null;
+  setEmployee?: React.Dispatch<React.SetStateAction<MyEmployee | null>>;
 }
 
-export function useProfileAvatarMutations({ employee }: UseProfileAvatarMutationsProps) {
+export function useProfileAvatarMutations({ employee, setEmployee }: UseProfileAvatarMutationsProps) {
   const { user, updateProfile } = useAuth();
   const { employee: myEmpCached } = useMyEmployee();
   const [avatarSrc, setAvatarSrc] = useState<string | null>(null);
@@ -31,6 +31,15 @@ export function useProfileAvatarMutations({ employee }: UseProfileAvatarMutation
     (e: React.ChangeEvent<HTMLInputElement>) => {
       const file = e.target.files?.[0];
       if (!file || !user) return;
+      if (avatarUrl) {
+        toast(
+          appUiText("Remove photo first"),
+          appUiText("Please remove your current profile photo before uploading a new one."),
+          "error"
+        );
+        e.target.value = "";
+        return;
+      }
       if (!file.type.startsWith("image/")) {
         toast(appUiText("Invalid file"), appUiText("Please choose an image file."), "error");
         e.target.value = "";
@@ -39,12 +48,20 @@ export function useProfileAvatarMutations({ employee }: UseProfileAvatarMutation
       setAvatarSrc(URL.createObjectURL(file));
       e.target.value = "";
     },
-    [user]
+    [user, avatarUrl]
   );
 
   const handleCropConfirm = useCallback(
     async (blob: Blob) => {
       if (!user) return;
+      if (avatarUrl) {
+        toast(
+          appUiText("Remove photo first"),
+          appUiText("Please remove your current profile photo before uploading a new one."),
+          "error"
+        );
+        return;
+      }
       setSavingCrop(true);
       try {
         const s3File = new File([blob], "avatar.jpg", { type: "image/jpeg" });
@@ -58,6 +75,8 @@ export function useProfileAvatarMutations({ employee }: UseProfileAvatarMutation
           if (result.error) throw new Error(result.error.message);
           invalidateMyEmployeeCache();
         }
+        // Reflect the new photo immediately in the profile page state.
+        setEmployee?.((prev) => (prev ? { ...prev, avatar_url: publicUrl } : prev));
         toast(appUiText("Photo updated"), appUiText("Profile photo saved."), "success");
       } catch (err: any) {
         toast(appUiText("Upload failed"), err.message || appUiText("Could not upload photo."), "error");
@@ -67,7 +86,7 @@ export function useProfileAvatarMutations({ employee }: UseProfileAvatarMutation
         setAvatarSrc(null);
       }
     },
-    [user, employee?.id, updateProfile, avatarSrc]
+    [user, employee?.id, updateProfile, avatarSrc, avatarUrl, setEmployee]
   );
 
   const handleEditAvatar = useCallback(async () => {
@@ -87,12 +106,13 @@ export function useProfileAvatarMutations({ employee }: UseProfileAvatarMutation
     setRemovingAvatar(true);
     try {
       if (avatarUrl) {
-        try {
-          const key = getS3KeyFromUrl(avatarUrl) ||
-            (await api.post<{ key: string }>("/storage/download-url", { url: avatarUrl })).key;
-          if (key) await deleteS3File(key);
-        } catch (error) {
-          console.warn("Avatar object deletion failed:", error);
+        const key = getS3KeyFromUrl(avatarUrl);
+        if (key) {
+          try {
+            await deleteS3File(key);
+          } catch (error) {
+            console.warn("Avatar object deletion failed:", error);
+          }
         }
       }
 
@@ -102,13 +122,15 @@ export function useProfileAvatarMutations({ employee }: UseProfileAvatarMutation
         await updateEmployee(employee.id, { avatar_url: null });
         invalidateMyEmployeeCache();
       }
+      // Clear the photo immediately in the profile page state.
+      setEmployee?.((prev) => (prev ? { ...prev, avatar_url: null } : prev));
       toast(appUiText("Photo removed"), appUiText("Your profile photo has been reset to default."), "success");
     } catch (err: any) {
       toast(appUiText("Error"), err.message || appUiText("Could not remove photo."), "error");
     } finally {
       setRemovingAvatar(false);
     }
-  }, [user, avatarUrl, employee?.id, updateProfile]);
+  }, [user, avatarUrl, employee?.id, updateProfile, setEmployee]);
 
   return {
     avatarSrc,

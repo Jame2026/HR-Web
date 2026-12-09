@@ -24,7 +24,7 @@ async function main() {
   });
   console.log('assignments:', J(assignees));
 
-  const roleIds = [...new Set(assignees.map((a) => a.role_id))];
+  const roleIds = [...new Set(assignees.map((a) => a.role_id).filter((id): id is bigint => id !== null))];
   const roles = await prisma.app_roles.findMany({
     where: { id: { in: roleIds } },
     select: { id: true, name: true, branch_id: true, is_admin: true, allowed_modules: true },

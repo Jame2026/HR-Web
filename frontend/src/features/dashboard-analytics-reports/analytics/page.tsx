@@ -1,149 +1,150 @@
-import { useAnalytics } from "./hooks/useAnalytics";
-import { AnalyticsHeader } from "./components/AnalyticsHeader";
-import { MetricCards } from "./components/MetricCards";
-import { AnalyticsNavTabs } from "./components/AnalyticsNavTabs";
-import { OverviewTab } from "./tabs/OverviewTab";
-import { LeaveTab } from "./tabs/LeaveTab";
-import { PayrollTab } from "./tabs/PayrollTab";
-import { HiringTab } from "./tabs/HiringTab";
-import { OffboardingTab } from "./tabs/OffboardingTab";
-import { ITTab } from "./tabs/ITTab";
-import { FinanceTab } from "./tabs/FinanceTab";
-import { BenefitsTab } from "./tabs/BenefitsTab";
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
+import { useMemo, useState } from "react";
+import { useBranchScope } from "@/context/BranchContext";
 import { PartnerBranchPrivacyShield } from "@/components/PartnerBranchPrivacyShield";
+import { PageHeader } from "@/shared/components/ui/PageHeader";
+import { useAttendanceAnalytics } from "./useAttendanceAnalytics";
+import { AnalyticsFiltersBar } from "./components/AnalyticsFiltersBar";
+import { KpiSummary } from "./components/KpiSummary";
+import {
+  AttendanceTrendCard,
+  MonthlyComparisonCard,
+} from "./components/AttendanceTrendCard";
+import {
+  DepartmentComparisonCard,
+  DistributionCard,
+} from "./components/DistributionCards";
+import { AttendanceExceptionsCard } from "./components/AttendanceExceptionsCard";
+import { RecentAttendanceTable } from "./components/RecentAttendanceTable";
+import { exportAnalyticsExcel, exportAnalyticsPDF } from "./analyticsExport";
+import { kpiDayLabel } from "./deriveAnalytics";
+import { getUiLocale } from "@/i18n/locale";
 
 export default function Analytics() {
-  const {
-    activeTab,
-    setActiveTab,
-    department,
-    setDepartment,
-    data,
-    aggregations,
-    exporter,
-  } = useAnalytics();
+  const $ui = useAppUiText();
+  const locale = getUiLocale("en-US");
+  const { isPartnerBranchBlocked, userBranchName, userBranchId, isBranchScoped, visibleBranches, targetBranch } =
+    useBranchScope();
 
-  if (data.isPartnerBranchBlocked) {
+  const {
+    filters,
+    payload,
+    loading,
+    departmentOptions,
+    setRange,
+    setBranch,
+    setDepartment,
+    setSearch,
+  } = useAttendanceAnalytics({ branchId: isBranchScoped ? null : targetBranch });
+
+  const [exporting, setExporting] = useState(false);
+
+  // Local calendar day, not UTC: the counts are read from the newest recorded
+  // day, which is "Today" only when the viewer's date matches it.
+  const today = useMemo(() => {
+    const now = new Date();
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+  }, []);
+
+  const latestRecordedDate = payload.trend.length
+    ? payload.trend[payload.trend.length - 1].date
+    : "";
+
+  const latestDateLabel = latestRecordedDate
+    ? $ui(kpiDayLabel(latestRecordedDate, today, locale))
+    : $ui("Latest recorded day");
+
+  const caption = useMemo(() => {
+    const branchName =
+      visibleBranches.find((branch) => branch.id === filters.branchId)?.name ||
+      (!filters.branchId ? $ui("All Branches") : filters.branchId);
+    const department = filters.department || $ui("All Departments");
+    return `${filters.dateFrom} → ${filters.dateTo} · ${branchName} · ${department}`;
+  }, [filters, visibleBranches, $ui]);
+
+  const runExport = (kind: "excel" | "pdf") => {
+    setExporting(true);
+    try {
+      if (kind === "excel") exportAnalyticsExcel(payload, caption);
+      else exportAnalyticsPDF(payload, caption);
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  if (isPartnerBranchBlocked) {
     return (
-      <div className="p-6 lg:p-10 min-h-screen bg-white">
+      <div className="min-h-screen p-6 lg:p-10">
         <PartnerBranchPrivacyShield
           moduleName="Analytics Dashboard"
-          userBranchName={data.userBranchName}
-          hasNoBranch={!data.userBranchId}
+          userBranchName={userBranchName}
+          hasNoBranch={!userBranchId}
         />
       </div>
     );
   }
 
   return (
-    <div className="p-6 lg:p-10 min-h-screen bg-white">
-      {/* Header with department filter and export dropdown */}
-      <AnalyticsHeader
-        department={department}
-        setDepartment={setDepartment}
-        departments={aggregations.departments}
-        exporting={exporter.exporting}
-        exportOpen={exporter.exportOpen}
-        setExportOpen={exporter.setExportOpen}
-        onExport={exporter.handleExport}
+    <div className="mx-auto w-full max-w-[1600px] space-y-4 p-4 sm:p-6">
+      <PageHeader
+        title={$ui("Attendance Analytics")}
+        subtitle={$ui(
+          "Track attendance, punctuality and departmental trends across the selected period.",
+        )}
       />
 
-      {/* Top 8 metric tiles */}
-      <MetricCards
-        totalEmployees={aggregations.totalEmployees}
-        activeEmployees={aggregations.activeEmployees}
-        avgTenure={aggregations.avgTenure}
-        openJobsCount={data.jobs.filter((j) => j.status === "active").length}
-        candidatesCount={data.candidates.length}
-        pendingLeaveCount={data.leaveRequests.filter((l) => l.status === "pending").length}
-        activeOffboardingCount={data.offboarding.filter((o) => o.status !== "completed").length}
-        openTickets={aggregations.openTickets}
-        assignedAssets={aggregations.assignedAssets}
-        totalAssets={data.itAssets.length}
-        totalExpense={aggregations.totalExpense}
+      <AnalyticsFiltersBar
+        dateFrom={filters.dateFrom}
+        dateTo={filters.dateTo}
+        branchId={filters.branchId}
+        department={filters.department}
+        search={filters.search ?? ""}
+        branches={visibleBranches}
+        departments={departmentOptions}
+        branchLocked={isBranchScoped}
+        onRangeChange={setRange}
+        onBranchChange={setBranch}
+        onDepartmentChange={setDepartment}
+        onSearchChange={setSearch}
+        onExportExcel={() => runExport("excel")}
+        onExportPDF={() => runExport("pdf")}
+        exporting={exporting || payload.records.length === 0}
       />
 
-      {/* Tab bar */}
-      <AnalyticsNavTabs activeTab={activeTab} setActiveTab={setActiveTab} />
-
-      {/* Tab Panels */}
-      {activeTab === "overview" && (
-        <OverviewTab
-          deptDistribution={aggregations.deptDistribution}
-          statusBreakdown={aggregations.statusBreakdown}
-          department={department}
-          departments={aggregations.departments}
-          employees={data.employees}
-          filteredEmps={aggregations.filteredEmps}
-          jobs={data.jobs}
-          payroll={data.payroll}
-        />
+      {payload.failed && !loading && (
+        <div
+          role="alert"
+          className="flex items-start gap-2 rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-3 text-xs text-destructive"
+        >
+          <i aria-hidden="true" className="ri-error-warning-line mt-0.5 size-4 shrink-0" />
+          <p>{$ui("Could not load attendance analytics. Check your connection and try again.")}</p>
+        </div>
       )}
 
-      {activeTab === "leave" && (
-        <LeaveTab
-          leaveByDept={aggregations.leaveByDept}
-          leaveByType={aggregations.leaveByType}
-          leaveRequests={data.leaveRequests}
-          empMap={aggregations.empMap}
-          department={department}
-        />
-      )}
+      <KpiSummary kpis={payload.kpis} latestDateLabel={latestDateLabel} />
 
-      {activeTab === "payroll" && (
-        <PayrollTab
-          salaryByDept={aggregations.salaryByDept}
-          payroll={data.payroll}
-          empMap={aggregations.empMap}
-          department={department}
-        />
-      )}
+      {/* Main analytics: trend takes two thirds, month-over-month the rest. */}
+      <div className={`grid grid-cols-1 gap-4 xl:grid-cols-3 ${loading ? "opacity-60" : ""}`}>
+        <div className="xl:col-span-2">
+          <AttendanceTrendCard
+            trend={payload.trend}
+            overallRate={payload.overallRate}
+            recordsInRange={payload.records.length}
+          />
+        </div>
+        <MonthlyComparisonCard monthly={payload.monthly} />
+      </div>
 
-      {activeTab === "hiring" && (
-        <HiringTab
-          hiringByDept={aggregations.hiringByDept}
-          candidates={data.candidates}
-        />
-      )}
+      {/* Secondary analytics: distribution, department comparison, exceptions. */}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 xl:grid-cols-3">
+        <DistributionCard distribution={payload.distribution} total={payload.records.length} />
+        <DepartmentComparisonCard departments={payload.departments} />
+        <div className="lg:col-span-2 xl:col-span-1">
+          <AttendanceExceptionsCard exceptions={payload.exceptions} />
+        </div>
+      </div>
 
-      {activeTab === "offboarding" && (
-        <OffboardingTab
-          offboarding={data.offboarding}
-          offboardingByReason={aggregations.offboardingByReason}
-          offboardingByStatus={aggregations.offboardingByStatus}
-        />
-      )}
-
-      {activeTab === "it" && (
-        <ITTab
-          itAssets={data.itAssets}
-          assignedAssets={aggregations.assignedAssets}
-          openTickets={aggregations.openTickets}
-          itAssetsByType={aggregations.itAssetsByType}
-          itAssetsByStatus={aggregations.itAssetsByStatus}
-          ticketsByPriority={aggregations.ticketsByPriority}
-          ticketsByStatus={aggregations.ticketsByStatus}
-        />
-      )}
-
-      {activeTab === "finance" && (
-        <FinanceTab
-          expenses={data.expenses}
-          totalExpense={aggregations.totalExpense}
-          paidExpense={aggregations.paidExpense}
-          expenseByCategory={aggregations.expenseByCategory}
-          expenseByStatus={aggregations.expenseByStatus}
-        />
-      )}
-
-      {activeTab === "benefits" && (
-        <BenefitsTab
-          benefitPlans={data.benefitPlans}
-          benefitEnrollments={data.benefitEnrollments}
-          employees={data.employees}
-          benefitEnrollmentByPlan={aggregations.benefitEnrollmentByPlan}
-        />
-      )}
+      <RecentAttendanceTable records={payload.records} />
     </div>
   );
 }

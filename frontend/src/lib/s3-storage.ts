@@ -43,9 +43,6 @@ export async function deleteS3File(key: string): Promise<void> {
   await api.post("/storage/delete", { key });
 }
 
-export function getS3PublicUrl(key: string): string {
-  return `${S3_PUBLIC_URL.replace(/\/$/, "")}/${key}`;
-}
 
 export function getS3KeyFromUrl(url: string): string | null {
   if (!S3_PUBLIC_URL) return null;
@@ -99,7 +96,7 @@ export async function uploadFileToS3(
   const res = await fetch(uploadUrl, {
     method: "PUT",
     body: uploadFile,
-    headers: { "Content-Type": uploadFile.type || "application/octet-stream", "If-None-Match": "*", ...headers },
+    headers: { "Content-Type": uploadFile.type || "application/octet-stream", ...headers },
   });
   if (!res.ok) throw new Error("Failed to upload file to AWS S3");
 
@@ -161,7 +158,7 @@ export async function uploadMediaToS3(
   const res = await fetch(uploadUrl, {
     method: "PUT",
     body: uploadFile,
-    headers: { "Content-Type": uploadFile.type || "application/octet-stream", "If-None-Match": "*", ...headers },
+    headers: { "Content-Type": uploadFile.type || "application/octet-stream", ...headers },
   });
   if (!res.ok) throw new Error("Failed to upload file to S3");
 
@@ -173,22 +170,6 @@ export async function uploadMediaToS3(
   };
 }
 
-/**
- * Upload multiple files to S3 in sequence.
- * Returns an array of MediaItem objects.
- */
-export async function uploadMultipleMediaToS3(
-  files: File[],
-  folder: string,
-  onProgress?: (index: number, pct: number) => void
-): Promise<MediaItem[]> {
-  const results: MediaItem[] = [];
-  for (let i = 0; i < files.length; i++) {
-    const item = await uploadMediaToS3(files[i], folder, (pct) => onProgress?.(i, pct));
-    results.push(item);
-  }
-  return results;
-}
 
 async function compressImage(file: File): Promise<Blob> {
   const url = URL.createObjectURL(file);

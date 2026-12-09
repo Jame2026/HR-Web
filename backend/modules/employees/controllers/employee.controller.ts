@@ -149,8 +149,13 @@ export class EmployeeController extends BaseController {
         throw new ForbiddenError('You can only view assets within your department or division');
       const access = await getModuleAccess(req, 'employees');
       assertRecordAccess(access, { employeeId: id.data, branchId: employee.branch_id ?? null }, { allowOwn: true });
+      // Super admins see everything; other roles follow their asset module permission and business-unit/org scope.
       return this.ok(res, await this.service.listEmployeeAssets(id.data, (branchId) =>
-        !assetAccess.employeeOnly && !assetAccess.isChairperson && canAccessRecord(assetAccess, { branchId }, { allowOwn: false }) && canAccessEmployeeInOrg(assetAccess.orgScope, employee),
+        assetAccess.isSuperAdmin || (
+          !assetAccess.employeeOnly && !assetAccess.isChairperson &&
+          canAccessRecord(assetAccess, { branchId }, { allowOwn: false }) &&
+          canAccessEmployeeInOrg(assetAccess.orgScope, employee)
+        ),
       ));
     } catch (error) { next(error); }
   };

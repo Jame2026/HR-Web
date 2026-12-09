@@ -3,6 +3,7 @@ import type { Holiday } from "@/features/leave-holidays";
 import type { DateBounds } from "./attendanceDateRangeUtils";
 import { matchAttendanceRecord } from "./attendanceFilterMatcher";
 import { expandRecordsToCalendarDays } from "./attendanceCalendarExpansion";
+import type { LeaveDayEntry } from "../services/attendanceLeaveService";
 
 export interface AttendanceEmployeeFilters {
   filterEmployeeId: string;
@@ -117,12 +118,13 @@ export function selectAttendanceRecords(
   filters: AttendanceSelectionFilters,
   sortField: string,
   sortOrder: "asc" | "desc",
-  holidays: Holiday[] = []
+  holidays: Holiday[] = [],
+  leaveDays: LeaveDayEntry[] = []
 ): AttendanceRecord[] {
   const matchedEmployees = employees.filter((employee) => matchAttendanceExpansionEmployee(employee, filters));
   // Bounded views include generated absences; the legacy all-dates preset stays record-only.
   const candidateRecords = filters.dateBounds
-    ? expandRecordsToCalendarDays(records, matchedEmployees, filters.dateBounds, filters.todayYMD, sortOrder, holidays)
+    ? expandRecordsToCalendarDays(records, matchedEmployees, filters.dateBounds, filters.todayYMD, sortOrder, holidays, leaveDays)
     : records;
   // Do not forward division: it has historically applied only to employee expansion.
   const rawMatches = candidateRecords.filter((record) => matchAttendanceRecord(record, {

@@ -11,6 +11,7 @@ interface FilterToolbarProps {
   searchPlaceholder: string;
   searchAriaLabel?: string;
   actions: ReactNode;
+  actionsClassName?: string;
   quickFilters?: ReactNode;
   advancedFilters?: ReactNode;
   advancedOpen?: boolean;
@@ -24,6 +25,7 @@ export function FilterToolbar({
   searchPlaceholder,
   searchAriaLabel = searchPlaceholder,
   actions,
+  actionsClassName,
   quickFilters,
   advancedFilters,
   advancedOpen = false,
@@ -44,7 +46,7 @@ export function FilterToolbar({
             className="bg-muted/30 pl-9 shadow-none"
           />
         </div>
-        <div className="flex flex-wrap items-center gap-2">{actions}</div>
+        <div className={cn("flex flex-wrap items-center gap-2", actionsClassName)}>{actions}</div>
       </div>
 
       {quickFilters && <div data-ui="filter-toolbar-quick" className="flex flex-wrap items-center gap-2 text-xs">{quickFilters}</div>}

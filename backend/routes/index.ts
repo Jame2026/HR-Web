@@ -1,8 +1,11 @@
+import { assetAssignmentRoutes } from '../modules/it-management/assets/routes/asset-assignments.routes.js';
+import { assetReturnRoutes } from '../modules/it-management/assets/routes/asset-returns.routes.js';
+import { assetTransferRoutes } from '../modules/it-management/assets/routes/asset-transfers.routes.js';
 import { Router } from 'express';
 import { authRoutes } from '../modules/auth/index.js';
 import { employeeRoutes } from '../modules/employees/index.js';
 import { attendanceRoutes, biometricRoutes, holidaysRoutes, terminalRoutes, workingOutsideRoutes } from '../modules/attendance/index.js';
-import { leaveRoutes } from '../modules/leave/index.js';
+import { leaveRoutes, leaveCarryForwardRoutes } from '../modules/leave/index.js';
 import { healthRoutes, settingsRoutes, publicRoutes, auditRoutes, recycleBinRoutes, systemSettingsRoutes, businessDataExportRoutes } from '../modules/system/index.js';
 import { referenceRoutes, toolsRoutes } from '../modules/reference-tools/index.js';
 import { storageRoutes, documentFolderRoutes, documentRoutes } from '../modules/documents-storage/index.js';
@@ -17,11 +20,14 @@ import { organizationRoutes } from '../modules/organization/index.js';
 import { missionsRoutes } from '../modules/missions/index.js';
 import { meetingsTrainingRoutes } from '../modules/meetings-training/index.js';
 import { itTicketRoutes, itAssetRoutes, itManagementDataRoutes } from '../modules/it-management/index.js';
+import { shellRoutes } from './shell.js';
 
 const apiRouter = Router();
 
 // Apply general rate limiting across API
 apiRouter.use(generalApiLimiter);
+
+apiRouter.use('/shell', shellRoutes);
 
 // Health check endpoints (/api/v1/health & /api/v1/health/ready)
 apiRouter.use('/health', healthRoutes);
@@ -39,6 +45,7 @@ apiRouter.use('/reference', referenceRoutes);
 apiRouter.use('/employees', employeeRoutes);
 apiRouter.use('/attendance', attendanceRoutes);
 apiRouter.use('/leaves', leaveRoutes);
+apiRouter.use('/leave-rollover', leaveCarryForwardRoutes);
 apiRouter.use('/holidays', holidaysRoutes);
 apiRouter.use('/storage', storageRoutes);
 apiRouter.use('/notifications/telegram', telegramRoutes);
@@ -46,8 +53,11 @@ apiRouter.use('/notifications', notificationsRoutes);
 apiRouter.use('/announcements', announcementsRoutes);
 apiRouter.use('/tools', toolsRoutes);
 apiRouter.use('/it/tickets', itTicketRoutes);
+apiRouter.use('/it/assets/assignments', assetAssignmentRoutes);
+apiRouter.use('/it/assets/returns', assetReturnRoutes);
+apiRouter.use('/it/assets/transfers', assetTransferRoutes);
+apiRouter.use('/it/assets/overview', itManagementDataRoutes);
 apiRouter.use('/it/assets', itAssetRoutes);
-apiRouter.use('/it/management-data', itManagementDataRoutes);
 apiRouter.use('/document-folders', documentFolderRoutes);
 apiRouter.use('/documents', documentRoutes);
 apiRouter.use('/dashboard', dashboardRoutes);

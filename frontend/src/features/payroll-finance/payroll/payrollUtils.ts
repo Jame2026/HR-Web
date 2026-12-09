@@ -3,6 +3,7 @@ import { uiText as appUiText } from "@/i18n/ui-text";
 import type { PayrollRecord } from "./types";
 import { toast } from "@/components/Toast";
 import { formatKhmerFullName } from "@/shared/lib/employeeName";
+import { openPrintWindow, escapeDeep, escapeHtml } from "@/lib/printWindow";
 
 export const initials = (first?: string, last?: string): string =>
   `${first?.[0] || ""}${last?.[0] || ""}`.toUpperCase();
@@ -24,6 +25,7 @@ export const formatMonthLabel = (monthStr: string): string => {
 };
 
 export const printPayslip = (p: PayrollRecord): void => {
+  p = escapeDeep(p);
   const empName = formatKhmerFullName(p.employees);
   const gross = Number(p.base_salary) + Number(p.bonus);
   const html = `<!DOCTYPE html>
@@ -71,12 +73,5 @@ export const printPayslip = (p: PayrollRecord): void => {
 </body>
 </html>`;
 
-  const win = window.open("", "_blank");
-  if (win) {
-    win.document.write(html);
-    win.document.close();
-    win.onload = () => {
-      win.print();
-    };
-  }
+  openPrintWindow(html);
 };

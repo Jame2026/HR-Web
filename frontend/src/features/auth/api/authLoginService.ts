@@ -9,7 +9,7 @@ import {
   clearDeviceRemembered,
   recordUserActivity,
 } from "../types/authTypes";
-import type { BackendLoginResponse, LoginResult } from "../types/authTypes";
+import type { AuthUser, BackendLoginResponse, LoginResult } from "../types/authTypes";
 
 /**
  * Backend Login Flow with rate limiting (Supabase resilience fallback removed â€”
@@ -30,6 +30,7 @@ export async function performLogin(
   let employeeEmail = "";
   let employeePhone = "";
   let backendTelegramOtpEnabled: boolean | undefined = undefined;
+  let responseUser: AuthUser | null = null;
 
   try {
     const res = await api.post<BackendLoginResponse>("/auth/login", {
@@ -45,6 +46,7 @@ export async function performLogin(
     if (typeof res.telegramOtpEnabled === "boolean") {
       backendTelegramOtpEnabled = res.telegramOtpEnabled;
     }
+    responseUser = toSessionUser(res.user);
   } catch (apiErr: any) {
     if (
       apiErr?.status === 429 ||
@@ -86,12 +88,22 @@ export async function performLogin(
       recordCurrentDeviceLogin(resolvedEmail);
     }
     // Keep existing 3-day window from OTP verification intact; do not reset countdown on routine login
-    return { otpRequired: false };
+    return { otpRequired: false, user: responseUser };
   }
 
   // Untrusted device and OTP enabled: Send 2FA/OTP code
   await sendOTP(resolvedEmail);
   return { otpRequired: true };
+}
+
+/**
+ * The signed-in identity from a login payload. Without it the caller learns that
+ * tokens were stored but not who they belong to, so the auth context has nothing
+ * to put in `user` until something else reloads the session.
+ */
+function toSessionUser(user: BackendLoginResponse["user"] | undefined): AuthUser | null {
+  if (!user?.id) return null;
+  return { id: user.id, email: user.email, role: user.role };
 }
 
 /**
@@ -102,7 +114,7 @@ export async function performVerifyOTP(
   otp: string,
   password: string,
   rememberDevice: boolean
-): Promise<void> {
+): Promise<AuthUser | null> {
   const resolvedEmail = await verifyOTPService(identifier, otp);
 
   const res = await api.post<BackendLoginResponse>("/auth/login", {
@@ -137,6 +149,8 @@ export async function performVerifyOTP(
     if (employeeEmail) clearDeviceRemembered(employeeEmail);
     if (employeePhone) clearDeviceRemembered(employeePhone);
   }
+
+  return toSessionUser(res.user);
 }
 
 /**

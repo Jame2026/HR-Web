@@ -1,6 +1,13 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
-import React, { useState, useRef, useEffect } from "react";
-import { Link } from "react-router-dom";
+import React from "react";
+import { Button } from "@/shared/components/ui/button";
+import { AppIcon } from "@/shared/components/ui/app-icon";
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuItem,
+} from "@/shared/components/ui/dropdown-menu";
 
 interface MissionsHeaderProps {
   title?: string;
@@ -33,102 +40,65 @@ export const MissionsHeader: React.FC<MissionsHeaderProps> = ({
   onCreateMissionRequestFor = onCreateForEmployee ?? onCreateMissionRequestFor;
   onCreateMissionRequest = onCreateSelf ?? onCreateMissionRequest;
   onOpenSettings = onGoToSettings ?? onOpenSettings;
-  const [showDropdown, setShowDropdown] = useState(false);
-  const dropdownRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const handleClickOutside = (e: MouseEvent) => {
-      const target = e.target as Node;
-      const insideMissionMenu = dropdownRef.current?.contains(target) ?? false;
-      if (!insideMissionMenu) {
-        setShowDropdown(false);
-      }
-    };
-    if (showDropdown) {
-      document.addEventListener("mousedown", handleClickOutside);
-    }
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, [showDropdown]);
 
   return (
-    <div className="flex items-center justify-between pt-1 pb-3">
+    <header className="flex flex-col gap-5 pb-3 pt-1 sm:flex-row sm:items-center sm:justify-between">
       {/* Title */}
-      <div className="flex items-center gap-3">
-        <h1 className="text-xl font-normal text-foreground tracking-tight">
+      <div>
+        <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
           {title}
         </h1>
       </div>
 
       {/* Top Right Actions */}
-      <div className="flex items-center gap-2">
-        {!hideMissionMenu && <div className="relative" ref={dropdownRef}>
-          <button
-            type="button"
-            onClick={() => setShowDropdown(!showDropdown)}
-            className="px-4 py-1.5 rounded-xs bg-[#0284c7] hover:bg-[#0369a1] text-white text-xs font-semibold flex items-center gap-2 transition-all cursor-pointer shadow-2xs"
-          >
-            <span>{$ui("Missions")}</span>
-            <i className={`ri-arrow-down-s-line text-xs transition-transform duration-150 ${showDropdown ? "rotate-180" : ""}`} />
-          </button>
+      <div className="flex shrink-0 items-center gap-2">
+        {!hideMissionMenu && (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button type="button">
+                <AppIcon className="ri-add-line size-4" />
+                {$ui("Missions")}
+                <AppIcon className="ri-arrow-down-s-line size-4 opacity-90" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-72 rounded-lg">
+              <DropdownMenuItem onSelect={() => onCreateNewMission()}>
+                <i className="ri-add-circle-line text-muted-foreground text-base" />
+                {$ui("Create New Mission")}
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => onCreateMissionRequest()}>
+                <i className="ri-file-add-line text-muted-foreground text-base" />
+                {$ui("Create Mission Request")}
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => onCreateMissionRequestFor()}>
+                <i className="ri-user-shared-line text-muted-foreground text-base" />
+                {$ui("Create Mission Request For")}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        )}
 
-          {showDropdown && (
-            <div
-              onClick={(e) => e.stopPropagation()}
-              className="absolute right-0 top-8 w-60 rounded-md bg-white border border-border shadow-xl py-1 z-50 text-xs animate-in fade-in zoom-in-95 duration-100 font-sans"
-            >
-              <button
+        {canManageSettings && onOpenSettings && (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
                 type="button"
-                onClick={() => {
-                  setShowDropdown(false);
-                  onCreateNewMission();
-                }}
-                className="w-full text-left px-3.5 py-2 text-xs font-medium text-foreground hover:bg-accent flex items-center gap-2.5 cursor-pointer"
+                variant="outline"
+                size="icon"
+                aria-label={$ui("Mission settings")}
               >
-                <i className="ri-add-circle-line text-sm text-primary dark:text-sky-400 shrink-0 w-5 text-center" />
-                <span>{$ui("Create New Mission")}</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setShowDropdown(false);
-                  onCreateMissionRequest();
-                }}
-                className="w-full text-left px-3.5 py-2 text-xs font-medium text-foreground hover:bg-accent flex items-center gap-2.5 cursor-pointer"
-              >
-                <i className="ri-mail-line text-sm text-muted-foreground shrink-0 w-5 text-center" />
-                <span>{$ui("Create Mission Request")}</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setShowDropdown(false);
-                  onCreateMissionRequestFor();
-                }}
-                className="w-full text-left px-3.5 py-2 text-xs font-medium text-foreground hover:bg-accent flex items-center gap-2.5 cursor-pointer"
-              >
-                <i className="ri-mail-send-line text-sm text-muted-foreground shrink-0 w-5 text-center" />
-                <span>{$ui("Create Mission Request For")}</span>
-              </button>
-
-              {canManageSettings && (
-                <Link
-                  to="/missions/settings"
-                  onClick={() => {
-                    setShowDropdown(false);
-                    if (onOpenSettings) onOpenSettings();
-                  }}
-                  className="w-full text-left px-3.5 py-2 text-xs font-medium text-foreground hover:bg-accent flex items-center gap-2.5 cursor-pointer border-t border-border"
-                >
-                  <i className="ri-settings-3-line text-sm text-muted-foreground shrink-0 w-5 text-center" />
-                  <span>{$ui("Setting")}</span>
-                </Link>
-              )}
-            </div>
-          )}
-        </div>}
+                <AppIcon className="ri-more-line" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-56 rounded-lg">
+              <DropdownMenuItem onSelect={() => onOpenSettings?.()}>
+                <i className="ri-settings-3-line text-muted-foreground text-base" />
+                {$ui("Setting")}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        )}
       </div>
-    </div>
+    </header>
   );
 };

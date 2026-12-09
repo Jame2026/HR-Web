@@ -3,11 +3,18 @@ import { toYMD } from "@/lib/date";
 import type { AttendanceRecord, DatePreset, Employee, ViewMode } from "../types";
 import { computeDateRangeBounds } from "./attendanceDateRangeUtils";
 import { recordsInAttendanceDateBounds, selectAttendanceRecords } from "./attendanceRecordSelection";
+import type { LeaveDayEntry } from "../services/attendanceLeaveService";
 import { useAttendanceFilterPersistence } from "./useAttendanceFilterPersistence";
 import { useAttendanceFilterUrlState } from "./useAttendanceFilterUrlState";
 import type { Holiday } from "@/features/leave-holidays";
 
-export function useAttendanceFilters(records: AttendanceRecord[], employees: Employee[], todayYMD: string, holidays: Holiday[] = []) {
+export function useAttendanceFilters(
+  records: AttendanceRecord[],
+  employees: Employee[],
+  todayYMD: string,
+  holidays: Holiday[] = [],
+  leaveDays: LeaveDayEntry[] = []
+) {
   const { activeTab, setActiveTab, page, setPage } = useAttendanceFilterUrlState();
 
   const [viewModeState, setViewModeState] = useState<ViewMode>(() => {
@@ -112,7 +119,7 @@ export function useAttendanceFilters(records: AttendanceRecord[], employees: Emp
     dateBounds: dateRangeBounds,
     searchQuery,
     todayYMD,
-  }, sortField, sortOrder, holidays), [records, employees, filterStatus, filterDivision, filterDepartment, filterRole, filterEmploymentType, filterEmployeeLevel, filterEmployeeId, filterWorkLocation, filterBranch, dateRangeBounds, searchQuery, todayYMD, sortOrder, sortField, holidays]);
+  }, sortField, sortOrder, holidays, leaveDays), [records, employees, filterStatus, filterDivision, filterDepartment, filterRole, filterEmploymentType, filterEmployeeLevel, filterEmployeeId, filterWorkLocation, filterBranch, dateRangeBounds, searchQuery, todayYMD, sortOrder, sortField, holidays, leaveDays]);
 
   const totalPages = Math.max(1, Math.ceil(filteredRecords.length / pageSize));
   const safePage = Math.min(page, totalPages);

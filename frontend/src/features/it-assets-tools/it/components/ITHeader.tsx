@@ -62,11 +62,11 @@ export const ITHeader = memo(function ITHeader({
                         {onOpenSettings && (
                             <DropdownMenu>
                                 <DropdownMenuTrigger asChild>
-                                    <button type="button" aria-label={$ui("More options")} className="grid size-10 place-items-center rounded-[10px] border border-input bg-card text-foreground shadow-sm hover:bg-muted">
+                                    <button type="button" aria-label={$ui("More options")} className="grid size-10 place-items-center rounded-lg border border-input bg-card text-foreground shadow-sm hover:bg-muted">
                                         <i className="ri-more-fill" aria-hidden="true" />
                                     </button>
                                 </DropdownMenuTrigger>
-                                <DropdownMenuContent align="end">
+                                <DropdownMenuContent data-asset-popup="" align="end">
                                     <DropdownMenuItem onSelect={onOpenSettings}>
                                         <i className="ri-settings-3-line" aria-hidden="true" />
                                         {$ui("Setting")}
@@ -80,14 +80,14 @@ export const ITHeader = memo(function ITHeader({
                         <button
                             type="button"
                             onClick={() => setShowAssetMenu((prev) => !prev)}
-                            className="asset-action inline-flex items-center gap-2 bg-primary hover:bg-[#1E2E5D] text-primary-foreground px-3.5 py-1.5 rounded-sm text-xs font-medium transition-all shadow-none cursor-pointer active:scale-98"
+                            className="asset-action inline-flex items-center gap-2 bg-primary hover:bg-[#1E2E5D] text-primary-foreground px-3.5 py-1.5 rounded-lg text-xs font-medium transition-all shadow-none cursor-pointer active:scale-98"
                         >
                             <span>{$ui("New")}</span>
                             <i className="ri-arrow-down-s-line text-xs ml-0.5" aria-hidden="true" />
                         </button>
 
                         {showAssetMenu && (
-                            <div className="absolute right-0 mt-2 w-max whitespace-nowrap bg-white rounded-md shadow-md border border-border py-1.5 z-40 animate-in fade-in zoom-in-95 duration-100 text-xs">
+                            <div className="absolute right-0 mt-2 w-max whitespace-nowrap bg-white rounded-lg shadow-md border border-border py-1.5 z-40 animate-in fade-in zoom-in-95 duration-100 text-xs">
                                 {/* Popover Triangle Arrow Pointer */}
                                 <div className="absolute -top-1.5 right-6 w-3 h-3 bg-white border-t border-l border-border rotate-45 z-40" />
 

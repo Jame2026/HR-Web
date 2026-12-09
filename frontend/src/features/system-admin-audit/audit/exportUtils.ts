@@ -1,5 +1,7 @@
 import type { AuditLog, ExportFormat } from "./types";
 import { formatAuditTimestamp } from "./constants";
+import { openPrintWindow, escapeHtml } from "@/lib/printWindow";
+import { utils, downloadXlsx } from "@/lib/xlsx";
 
 export const getExportCols = () => [
   "Timestamp",
@@ -43,13 +45,9 @@ export const getExportFilename = () => `audit-log-${new Date().toISOString().sub
 
 export const exportExcel = async (logs: AuditLog[], setExporting: (f: ExportFormat | null) => void) => {
   setExporting("xlsx");
-  const XLSX = await import("xlsx");
-  const aoa = [getExportCols(), ...getExportRows(logs)];
-  const ws = XLSX.utils.aoa_to_sheet(aoa);
-  ws["!cols"] = getExportCols().map((col) => ({ wch: Math.max(col.length + 2, 12) }));
-  const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, ws, "Audit Log");
-  XLSX.writeFile(wb, `${getExportFilename()}.xlsx`);
+  const wb = utils.book_new();
+  utils.book_append_sheet(wb, utils.aoa_to_sheet([getExportCols(), ...getExportRows(logs)]), "Audit Log");
+  downloadXlsx(wb, `${getExportFilename()}.xlsx`);
   setTimeout(() => setExporting(null), 800);
 };
 
@@ -63,7 +61,7 @@ export const exportPDF = (logs: AuditLog[], setExporting: (f: ExportFormat | nul
         `<tr>${r
           .map(
             (v) =>
-              `<td style="padding:6px 10px;border-bottom:1px solid #f0f0f0;font-size:12px">${v}</td>`
+              `<td style="padding:6px 10px;border-bottom:1px solid #f0f0f0;font-size:12px">${escapeHtml(v)}</td>`
           )
           .join("")}</tr>`
     )
@@ -85,13 +83,6 @@ export const exportPDF = (logs: AuditLog[], setExporting: (f: ExportFormat | nul
     <div class="footer">HRM_OPS HRMS · Confidential</div>
   </body></html>`;
 
-  const win = window.open("", "_blank");
-  if (win) {
-    win.document.write(html);
-    win.document.close();
-    win.onload = () => {
-      win.print();
-    };
-  }
+  openPrintWindow(html);
   setTimeout(() => setExporting(null), 800);
 };

@@ -38,38 +38,45 @@ export async function authenticate(req: Request, _res: Response, next: NextFunct
     if (!localClaims) {
       return next(new UnauthorizedError('Invalid or expired session token'));
     }
-    const sessionActive = await tokenService.isSessionActive(localClaims.sid, localClaims.sub);
+    // The three lookups are independent: run them concurrently so one session
+    // check instead of three serial round-trips (this runs on every request,
+    // including the 15s /shell/sync poll).
+    const [sessionActive, employee, assignment] = await Promise.all([
+      tokenService.isSessionActive(localClaims.sid, localClaims.sub),
+      (async () => {
+        const syntheticPhone = localClaims.email.toLowerCase().endsWith('@phone.hrmsystem.local')
+          ? localClaims.email.slice(0, -'@phone.hrmsystem.local'.length).replace(/\D/g, '')
+          : '';
+        const nationalPhone = syntheticPhone.startsWith('855') ? `0${syntheticPhone.slice(3)}` : syntheticPhone;
+        const phoneTail = nationalPhone.replace(/^0+/, '');
+        return prisma.employees.findFirst({
+          where: {
+            OR: [
+              ...(localClaims.email ? [{ email: { equals: localClaims.email, mode: 'insensitive' as const } }] : []),
+              { id: localClaims.sub },
+              ...(phoneTail ? [{ phone: { in: [nationalPhone, phoneTail, `855${phoneTail}`, `+855${phoneTail}`] } }] : []),
+            ],
+            deleted_at: null,
+          },
+          select: { id: true, role: true, branch_id: true, email: true },
+        });
+      })(),
+      prisma.user_role_assignments.findFirst({
+        where: {
+          deleted_at: null,
+          OR: [
+            { user_id: localClaims.sub },
+            ...(localClaims.email ? [{ email: { equals: localClaims.email, mode: 'insensitive' as const } }] : []),
+          ],
+        },
+        select: { app_roles: { select: { name: true } } },
+        orderBy: { updated_at: 'desc' },
+      }),
+    ]);
+
     if (!sessionActive) {
       return next(new UnauthorizedError('Session has expired or been revoked'));
     }
-
-    const syntheticPhone = localClaims.email.toLowerCase().endsWith('@phone.hrmsystem.local')
-      ? localClaims.email.slice(0, -'@phone.hrmsystem.local'.length).replace(/\D/g, '')
-      : '';
-    const nationalPhone = syntheticPhone.startsWith('855') ? `0${syntheticPhone.slice(3)}` : syntheticPhone;
-    const phoneTail = nationalPhone.replace(/^0+/, '');
-    const employee = await prisma.employees.findFirst({
-      where: {
-        OR: [
-          ...(localClaims.email ? [{ email: { equals: localClaims.email, mode: 'insensitive' as const } }] : []),
-          { id: localClaims.sub },
-          ...(phoneTail ? [{ phone: { in: [nationalPhone, phoneTail, `855${phoneTail}`, `+855${phoneTail}`] } }] : []),
-        ],
-        deleted_at: null,
-      },
-      select: { id: true, role: true, branch_id: true, email: true },
-    });
-    const assignment = await prisma.user_role_assignments.findFirst({
-      where: {
-        deleted_at: null,
-        OR: [
-          { user_id: localClaims.sub },
-          ...(localClaims.email ? [{ email: { equals: localClaims.email, mode: 'insensitive' as const } }] : []),
-        ],
-      },
-      select: { app_roles: { select: { name: true } } },
-      orderBy: { updated_at: 'desc' },
-    });
 
     req.user = {
       id: localClaims.sub,

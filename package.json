@@ -42,7 +42,8 @@
     "type:client": "npm --prefix frontend run type-check",
     "type:server": "npm --prefix backend run type-check",
     "type-check": "npm run type:all",
-    "snyk:test": "snyk test --all-projects --exclude=node_modules,dist --prune-repeated-subdependencies --detection-depth=2"
+    "snyk:test": "snyk test --all-projects --exclude=node_modules,dist --prune-repeated-subdependencies --detection-depth=2",
+    "qodana": "node scripts/qodana.mjs"
   },
   "dependencies": {
     "dotenv": "^17.4.2"
@@ -74,6 +75,31 @@
       "micromatch": "^4.0.8"
     },
     "jiti": "^2.7.0",
-    "deepmerge-ts": "7.1.6"
+    "deepmerge-ts": "^8.0.0",
+    "effect": "^3.22.1",
+    "websocket-driver": "^0.8.2",
+    "cross-spawn": "^7.1.0",
+    "glob": "^14.0.8",
+    "minimatch": "^11.0.10",
+    "i18next": "^26.3.4",
+    "@prisma/config": {
+      "deepmerge-ts": "^8.0.0",
+      "effect": "^3.22.1"
+    },
+    "@firebase/firestore": {
+      "@grpc/grpc-js": "1.14.7"
+    }
+  },
+  "pnpm": {
+    "overrides": {
+      "cross-spawn": "^7.1.0",
+      "deepmerge-ts": "^8.0.0",
+      "effect": "^3.22.1",
+      "websocket-driver": "^0.8.2",
+      "@grpc/grpc-js": "1.14.7",
+      "glob": "^14.0.8",
+      "minimatch": "^11.0.10",
+      "i18next": "^26.3.4"
+    }
   }
 }

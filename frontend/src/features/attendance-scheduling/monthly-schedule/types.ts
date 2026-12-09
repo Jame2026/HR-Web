@@ -1,12 +1,3 @@
-export interface MatrixShiftCode {
-  code: string;
-  name: string;
-  bgClass: string;
-  textClass: string;
-  startTime?: string;
-  endTime?: string;
-  isOff?: boolean;
-}
 
 export interface DayColumn {
   dayNumber: number;

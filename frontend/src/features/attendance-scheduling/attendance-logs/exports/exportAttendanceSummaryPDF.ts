@@ -1,10 +1,13 @@
 import type { EmployeeSummaryItem } from "../types";
 import { formatBiometricId } from "@/lib/biometricUtils";
+import { openPrintWindow, escapeDeep, escapeHtml } from "@/lib/printWindow";
 
 export function exportAttendanceSummaryPDF(
   summaries: EmployeeSummaryItem[],
   title = "Workforce Attendance Summary & Scorecard"
 ): boolean {
+  summaries = escapeDeep(summaries);
+  title = escapeHtml(title);
   const total = summaries.length;
   const avgRate = total > 0 ? Math.round(summaries.reduce((acc, s) => acc + (s.attendanceRate || 0), 0) / total) : 0;
   const totalHours = summaries.reduce((acc, s) => acc + (s.totalHours || 0), 0);
@@ -110,11 +113,5 @@ export function exportAttendanceSummaryPDF(
   </body>
   </html>`;
 
-  const w = window.open("", "_blank");
-  if (w) {
-    w.document.write(html);
-    w.document.close();
-    setTimeout(() => w.print(), 400);
-  }
-  return true;
+  return openPrintWindow(html);
 }

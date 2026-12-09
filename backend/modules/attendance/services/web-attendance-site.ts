@@ -10,6 +10,8 @@ export interface SiteSchedule {
   name: string; latitude: number | null; longitude: number | null; geofence_radius_m: number;
   work_start_time: string; work_end_time: string; break_start_time: string; break_end_time: string;
   late_grace_minutes: number; early_leave_grace_minutes: number; is_four_punch_enabled: boolean;
+
+  hours_configured?: boolean;
 }
 type PlaceRow = {
   name?: string | null; latitude?: unknown; longitude?: unknown; geofence_radius_m?: number | null;
@@ -28,6 +30,7 @@ export function siteSchedule(branch: PlaceRow | null, site: PlaceRow | null): Si
       late_grace_minutes: site.late_grace_minutes ?? branch?.late_grace_minutes ?? 15,
       early_leave_grace_minutes: site.early_leave_grace_minutes ?? branch?.early_leave_grace_minutes ?? 15,
       is_four_punch_enabled: site.is_four_punch_enabled ?? false,
+      hours_configured: Boolean(hhmm(site.work_start_time) && hhmm(site.work_end_time)),
     };
   }
   if (!branch) return null;
@@ -38,6 +41,7 @@ export function siteSchedule(branch: PlaceRow | null, site: PlaceRow | null): Si
     break_start_time: hhmm(branch.break_start_time) || '12:00', break_end_time: hhmm(branch.break_end_time) || '13:00',
     late_grace_minutes: branch.late_grace_minutes ?? 15, early_leave_grace_minutes: branch.early_leave_grace_minutes ?? 15,
     is_four_punch_enabled: branch.is_four_punch_enabled ?? false,
+    hours_configured: Boolean(hhmm(branch.work_start_time) && hhmm(branch.work_end_time)),
   };
 }
 

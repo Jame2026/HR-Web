@@ -1,16 +1,18 @@
 import { confirmAction } from '@/shared/components/ui/confirmation';
 import { uiText as appUiText } from '@/i18n/ui-text';
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import type { AssetLocation, AssetConditionItem } from '../../types';
 import { useBranchScope } from '@/context/BranchContext';
 import { usePermissions } from '@/features/auth';
 import { api } from '@/shared/lib/apiClient';
 import { toast } from '@/components/Toast';
-import type { AssetBrandSettings, AssetConditionSettings, AssetPurposeSettings } from '../../hooks/useAssetFormOptions';
+import type { AssetBrandSettings, AssetConditionSettings, AssetPurposeSettings, AssetStatusTypeSettings } from '../../hooks/useAssetFormOptions';
 import type { SettingsTabType } from './types';
 
 export function useInventorySettings(canManage: boolean, initialTab: SettingsTabType = 'locations') {
-    const { targetBranch, isPartnerBranchBlocked } = useBranchScope();
+    const { targetBranch, isPartnerBranchBlocked, branches: branchEntries } = useBranchScope();
+    // The branch list also holds sites (is_site); only real business units belong in BU lists.
+    const branches = useMemo(() => branchEntries.filter((branch) => !branch.is_site), [branchEntries]);
     const { can } = usePermissions();
     const branchId = !isPartnerBranchBlocked ? targetBranch : null;
     const scope = useRef(branchId);
@@ -29,12 +31,15 @@ export function useInventorySettings(canManage: boolean, initialTab: SettingsTab
     const [config, setConfig] = useState<AssetConditionSettings>({ version: null, conditions: [] });
     const [purposeConfig, setPurposeConfig] = useState<AssetPurposeSettings>({ version: null, purposes: [] });
     const [brandConfig, setBrandConfig] = useState<AssetBrandSettings>({ version: null, brands: [] });
+    const [statusTypeConfig, setStatusTypeConfig] = useState<AssetStatusTypeSettings>({ version: null, statusTypes: [] });
     const [searchQuery, setSearchQuery] = useState('');
     const [statusFilter, setStatusFilter] = useState<'all' | 'Active' | 'Inactive'>('all');
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [editingId, setEditingId] = useState<string | null>(null);
     const [formName, setFormName] = useState('');
     const [formRemark, setFormRemark] = useState('');
+    // Locations are created/edited for a chosen business unit (defaults to the selected one).
+    const [formBranchId, setFormBranchId] = useState('');
 
     const reload = useCallback(async () => {
         const request = ++requestNumber.current;
@@ -42,38 +47,45 @@ export function useInventorySettings(canManage: boolean, initialTab: SettingsTab
         setConfig({ version: null, conditions: [] });
         setPurposeConfig({ version: null, purposes: [] });
         setBrandConfig({ version: null, brands: [] });
+        setStatusTypeConfig({ version: null, statusTypes: [] });
         setSharedLoaded(false);
         setLoadError(false);
         setLoading(!isPartnerBranchBlocked);
         if (isPartnerBranchBlocked) return;
         try {
+            // Locations from every business unit (new ones are still created in the selected BU).
             const sitesPromise = branchId
-                ? api.get<Array<{ id: string; name: string; description?: string; branch_id: string }>>(
-                      `/reference/work-locations?${new URLSearchParams({ branchId })}`,
-                  )
+                ? api.get<Array<{ id: string; name: string; description?: string; branch_id: string }>>('/reference/work-locations')
                 : Promise.resolve([]);
-            const [sites, settings, purposeSettings, brandSettings] = await Promise.all([
+            const [sites, settings, purposeSettings, brandSettings, statusTypeSettings] = await Promise.all([
                 sitesPromise,
                 api.get<AssetConditionSettings>('/it/assets/conditions'),
                 api.get<AssetPurposeSettings>('/it/assets/purposes'),
                 api.get<AssetBrandSettings>('/it/assets/brands'),
+                api.get<AssetStatusTypeSettings>('/it/assets/status-types'),
             ]);
             if (request !== requestNumber.current || scope.current !== branchId) return;
+            const branchName = new Map(branches.map((branch) => [branch.id, branch.name]));
             setLocations(
                 branchId
                     ? sites
-                          .filter((site) => site.branch_id === branchId)
+                          // Every BU this user can access (super admins: all business units).
+                          .filter((site) => branchName.has(site.branch_id))
                           .map((site) => ({
                               id: site.id,
                               name: site.name,
                               remark: site.description || '',
-                              status: 'Active',
+                              status: 'Active' as const,
+                              branchId: site.branch_id,
+                              businessUnit: branchName.get(site.branch_id) || '',
                           }))
+                          .sort((a, b) => a.businessUnit.localeCompare(b.businessUnit) || a.name.localeCompare(b.name))
                     : [],
             );
             setConfig(settings);
             setPurposeConfig(purposeSettings);
             setBrandConfig(brandSettings);
+            setStatusTypeConfig(statusTypeSettings);
             setSharedLoaded(true);
             setLoadedBranch(branchId);
         } catch {
@@ -81,7 +93,7 @@ export function useInventorySettings(canManage: boolean, initialTab: SettingsTab
         } finally {
             if (request === requestNumber.current) setLoading(false);
         }
-    }, [branchId, isPartnerBranchBlocked]);
+    }, [branchId, isPartnerBranchBlocked, branches]);
 
     const cancelPending = useCallback(() => {
         requestNumber.current++;
@@ -110,6 +122,7 @@ export function useInventorySettings(canManage: boolean, initialTab: SettingsTab
         setEditingId(null);
         setFormName('');
         setFormRemark('');
+        setFormBranchId(branchId || '');
         setIsModalOpen(true);
     };
     const handleOpenEdit = (item: AssetLocation | AssetConditionItem) => {
@@ -117,12 +130,14 @@ export function useInventorySettings(canManage: boolean, initialTab: SettingsTab
         setEditingId(item.id);
         setFormName(item.name);
         setFormRemark(item.remark || '');
+        setFormBranchId((item as AssetLocation).branchId || branchId || '');
         setIsModalOpen(true);
     };
     const settingItems = {
         conditions: config.conditions,
         purposes: purposeConfig.purposes,
         brands: brandConfig.brands,
+        'status-types': statusTypeConfig.statusTypes,
     };
     const currentSettings = activeTab === 'locations' ? [] : settingItems[activeTab];
     const saveItems = async (items: AssetConditionItem[]) => {
@@ -132,6 +147,12 @@ export function useInventorySettings(canManage: boolean, initialTab: SettingsTab
                 purposes: items,
             });
             if (scope.current === branchId) setPurposeConfig(saved);
+        } else if (activeTab === 'status-types') {
+            const saved = await api.put<AssetStatusTypeSettings>('/it/assets/status-types', {
+                version: statusTypeConfig.version,
+                statusTypes: items,
+            });
+            if (scope.current === branchId) setStatusTypeConfig(saved);
         } else if (activeTab === 'brands') {
             const saved = await api.put<AssetBrandSettings>('/it/assets/brands', {
                 version: brandConfig.version,
@@ -207,13 +228,14 @@ export function useInventorySettings(canManage: boolean, initialTab: SettingsTab
     const handleSave = async (event: React.FormEvent) => {
         event.preventDefault();
         if (!formName.trim() || !ready || !canWrite || pending.current) return;
+        if (activeTab === 'locations' && !formBranchId) return;
         pending.current = true;
         setSaving(true);
         try {
             if (activeTab === 'locations') {
-                const body = { name: formName.trim(), description: formRemark.trim() };
+                const body = { name: formName.trim(), description: formRemark.trim(), branch_id: formBranchId };
                 if (editingId) await api.put(`/reference/work-locations/${encodeURIComponent(editingId)}`, body);
-                else await api.post('/reference/work-locations', { ...body, branch_id: branchId });
+                else await api.post('/reference/work-locations', body);
             } else {
                 const item: AssetConditionItem = {
                     id: editingId || crypto.randomUUID(),
@@ -251,7 +273,8 @@ export function useInventorySettings(canManage: boolean, initialTab: SettingsTab
                   (statusFilter === 'all' || item.status === statusFilter) &&
                   (!query ||
                       item.name.toLowerCase().includes(query) ||
-                      (item.remark || '').toLowerCase().includes(query)),
+                      (item.remark || '').toLowerCase().includes(query) ||
+                      ((item as AssetLocation).businessUnit || '').toLowerCase().includes(query)),
           );
 
     return {
@@ -267,6 +290,9 @@ export function useInventorySettings(canManage: boolean, initialTab: SettingsTab
         setFormName,
         formRemark,
         setFormRemark,
+        formBranchId,
+        setFormBranchId,
+        branchOptions: branches,
         handleOpenAdd,
         handleOpenEdit,
         handleDelete,

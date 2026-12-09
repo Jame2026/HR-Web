@@ -1,4 +1,5 @@
 import type { Goal, Employee } from "../types";
+import { openPrintWindow, escapeHtml } from "@/lib/printWindow";
 
 export function exportGoalsPDF(goals: Goal[], employees: Employee[], title = "Employee Goals & OKR Tracking"): boolean {
   const employeeMap = new Map<string, Employee>();
@@ -13,8 +14,8 @@ export function exportGoalsPDF(goals: Goal[], employees: Employee[], title = "Em
     ? goals
         .map((g) => {
           const emp = employeeMap.get(g.employee_id);
-          const empName = emp ? `${emp.last_name} ${emp.first_name}` : "Team Member";
-          const dept = emp?.department || "—";
+          const empName = escapeHtml(emp ? `${emp.last_name} ${emp.first_name}` : "Team Member");
+          const dept = escapeHtml(emp?.department || "—");
           const status = (g.status || "in_progress").replace(/_/g, " ").toUpperCase();
           const statusColor =
             g.progress >= 100 || g.status === "completed"
@@ -24,10 +25,10 @@ export function exportGoalsPDF(goals: Goal[], employees: Employee[], title = "Em
               : "background:#fef3c7;color:#92400e";
 
           return `<tr>
-            <td style="font-weight:700;color:#253C7D">${g.title}<br/><span style="font-size:10px;color:#64748b;font-weight:400">${g.description || ""}</span></td>
+            <td style="font-weight:700;color:#253C7D">${escapeHtml(g.title)}<br/><span style="font-size:10px;color:#64748b;font-weight:400">${escapeHtml(g.description || "")}</span></td>
             <td>${empName}</td>
             <td>${dept}</td>
-            <td style="font-weight:600">${g.target_date || "—"}</td>
+            <td style="font-weight:600">${escapeHtml(g.target_date || "—")}</td>
             <td style="text-align:center;font-weight:700">${g.progress || 0}%</td>
             <td>
               <span style="display:inline-block;padding:2px 8px;border-radius:6px;font-size:10px;font-weight:700;${statusColor}">
@@ -100,11 +101,5 @@ export function exportGoalsPDF(goals: Goal[], employees: Employee[], title = "Em
   </body>
   </html>`;
 
-  const w = window.open("", "_blank");
-  if (w) {
-    w.document.write(html);
-    w.document.close();
-    setTimeout(() => w.print(), 400);
-  }
-  return true;
+  return openPrintWindow(html);
 }

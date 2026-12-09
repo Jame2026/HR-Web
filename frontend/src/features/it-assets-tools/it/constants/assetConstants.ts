@@ -1,3 +1,4 @@
+import { assetToday } from "../assetDates";
 import type { AssetFormState } from "../types";
 
 export const ASSET_TYPE_CONFIG: Record<string, { label: string; icon: string; color: string; bg: string }> = {
@@ -24,37 +25,51 @@ export const ASSET_STATUS_CONFIG: Record<
     { label: string; bg: string; text: string; border: string; dot: string }
 > = {
     active: {
-        label: "Active / Deployed",
-        bg: "bg-emerald-50",
-        text: "text-emerald-700",
-        border: "border-emerald-200",
+        label: "Assigned",
+        bg: "bg-emerald-50 dark:bg-emerald-950/40",
+        text: "text-emerald-700 dark:text-emerald-300",
+        border: "border-emerald-200 dark:border-emerald-800",
         dot: "bg-emerald-500",
     },
     inventory: {
-        label: "In Stock / Ready",
-        bg: "bg-muted",
-        text: "text-foreground",
-        border: "border-border",
-        dot: "bg-muted-foreground",
+        label: "In Stock",
+        bg: "bg-blue-50 dark:bg-blue-950/40",
+        text: "text-blue-700 dark:text-blue-300",
+        border: "border-blue-200 dark:border-blue-800",
+        dot: "bg-blue-500",
     },
     maintenance: {
         label: "Under Repair",
-        bg: "bg-amber-50",
-        text: "text-amber-700",
-        border: "border-amber-200",
+        bg: "bg-amber-50 dark:bg-amber-950/40",
+        text: "text-amber-800 dark:text-amber-300",
+        border: "border-amber-200 dark:border-amber-800",
         dot: "bg-amber-500",
     },
     retired: {
         label: "Retired / Decommissioned",
-        bg: "bg-rose-50",
-        text: "text-rose-700",
-        border: "border-rose-200",
-        dot: "bg-rose-500",
+        bg: "bg-red-50 dark:bg-red-950/40",
+        text: "text-red-700 dark:text-red-300",
+        border: "border-red-200 dark:border-red-800",
+        dot: "bg-red-500",
     },
 };
 
+const CONDITION_COLORS: Record<string, string> = {
+    new: "bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800",
+    good: "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800",
+    fair: "bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800",
+    poor: "bg-orange-50 text-orange-800 border-orange-200 dark:bg-orange-950/40 dark:text-orange-300 dark:border-orange-800",
+    damaged: "bg-red-50 text-red-700 border-red-200 dark:bg-red-950/40 dark:text-red-300 dark:border-red-800",
+    broken: "bg-red-50 text-red-700 border-red-200 dark:bg-red-950/40 dark:text-red-300 dark:border-red-800",
+};
+
+export function assetConditionClasses(condition?: string | null): string {
+    return CONDITION_COLORS[condition?.trim().toLowerCase() || ''] || 'bg-muted text-muted-foreground border-border';
+}
+
 export const INITIAL_ASSET_FORM: AssetFormState = {
     quantity: 1,
+    asset_status_id: "",
     use_for: "",
     brand: "",
     branch_model: "",
@@ -69,13 +84,16 @@ export const INITIAL_ASSET_FORM: AssetFormState = {
     asset_tag: "",
     type: "Equipment",
     category: "",
-    purchase_date: new Date().toISOString().split("T")[0],
+    purchase_date: assetToday(),
     description: "",
     condition: "",
+    condition_notes: "",
     price: 0,
     price_currency: "USD",
     site: "",
     serial_number: "",
+    imei: "",
+    phone_number: "",
     branch_id: "",
     employee_id: "",
     status: "inventory",

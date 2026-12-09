@@ -59,7 +59,7 @@ export const SetupRequirementsStageSection = memo(function SetupRequirementsStag
   const allStageSelected = templates.length > 0 && stageSelectedCount === templates.length;
 
   return (
-    <div className="border border-border rounded-2xl overflow-hidden bg-white">
+    <div className="border border-border rounded-2xl overflow-hidden bg-card">
       {/* Stage Header */}
       <div className="p-3 bg-muted border-b border-border flex items-center justify-between gap-3">
         <div className="flex items-center gap-2">
@@ -91,7 +91,7 @@ export const SetupRequirementsStageSection = memo(function SetupRequirementsStag
               className={`flex items-start gap-2.5 p-2.5 rounded-xl border transition-all cursor-pointer text-xs ${
                 isChecked
                   ? "bg-blue-50/40 border-blue-200 text-foreground font-bold"
-                  : "bg-white border-border hover:bg-accent text-foreground font-medium"
+                  : "bg-card border-border hover:bg-accent text-foreground font-medium"
               }`}
             >
               <input

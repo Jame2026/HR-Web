@@ -2,6 +2,8 @@ export interface Employee {
     id: string;
     first_name: string;
     last_name: string;
+    /** Preferred name (same as the Leave form shows), e.g. "Kos Koeuk". */
+    display_name?: string | null;
     department: string;
     division?: string | null;
     role?: string;
@@ -18,6 +20,11 @@ export interface Employee {
     reports_to?: string | null;
     head_of_department_id?: string | null;
     work_locations?: { name: string } | null;
+    site?: string | null;
+    branches?: { name: string } | null;
+    /** Resolved by the API for the employee card (Leave form layout). */
+    supervisor_name?: string | null;
+    head_of_department_name?: string | null;
 }
 
 export interface ITAssetAccessScope {
@@ -28,9 +35,17 @@ export interface ITAssetAccessScope {
     divisions: string[];
 }
 
+export interface AssetRecordAttachment {
+    name: string;
+    url: string;
+}
+
 export interface AssetRecordInfo {
     date?: string;
     remark?: string;
+    assign_note?: string;
+    return_note?: string;
+    attachments?: AssetRecordAttachment[];
     expected_assignment_id?: string;
     assign_for?: 'Full Day' | 'Half Day' | 'Hourly';
     to_date_never?: boolean;
@@ -44,7 +59,8 @@ export interface AssetBatchReturn {
     employee_id: string;
     date: string;
     remark: string;
-    assets: Array<{ asset_id: string; expected_assignment_id: string | null }>;
+    attachments?: AssetRecordAttachment[];
+    assets: Array<{ asset_id: string; expected_assignment_id: string | null; return_note?: string }>;
 }
 
 export interface Branch {
@@ -52,7 +68,23 @@ export interface Branch {
     name: string;
 }
 
+export type AssetSystemState = 'inventory' | 'active' | 'maintenance' | 'retired';
+export type AssetStatusColor = 'blue' | 'green' | 'amber' | 'red' | 'purple' | 'slate' | `#${string}`;
+export interface AssetStatusDefinition {
+    id: string;
+    name: string;
+    system_state: AssetSystemState;
+    color: AssetStatusColor;
+    is_active: boolean;
+    is_system: boolean;
+    version: number;
+}
+
 export interface ITAsset {
+    asset_status_id?: string | null;
+    status_definition?: AssetStatusDefinition | null;
+    imei?: string | null;
+    phone_number?: string | null;
     use_for?: string | null;
     brand?: string | null;
     branch_model?: string | null;
@@ -69,6 +101,7 @@ export interface ITAsset {
     category?: string;
     purchase_date?: string | null;
     description?: string | null;
+    condition_notes?: string | null;
     condition?: 'New' | 'Good' | 'Fair' | 'Poor' | 'Damaged' | string;
     price?: number;
     price_currency?: string;
@@ -84,6 +117,7 @@ export interface ITAsset {
         id: string;
         first_name: string;
         last_name: string;
+        display_name?: string | null;
         department?: string;
         division?: string | null;
         avatar_url?: string | null;
@@ -106,6 +140,9 @@ export interface ITTicket {
 }
 
 export interface AssetFormState {
+    asset_status_id?: string;
+    imei?: string;
+    phone_number?: string;
     quantity: number | string;
     use_for: string;
     brand: string;
@@ -124,6 +161,7 @@ export interface AssetFormState {
     purchase_date: string;
     description: string;
     condition: string;
+    condition_notes?: string;
     price: number | string;
     price_currency: string;
     site: string;
@@ -148,7 +186,9 @@ export type ITTabType =
     | 'assets'
     | 'categories'
     | 'assignments'
+    | 'movement'
     | 'history'
+    | 'report'
     | 'requests'
     | 'tickets'
     | 'security'
@@ -160,6 +200,9 @@ export interface AssetLocation {
     name: string;
     remark?: string;
     status: 'Active' | 'Inactive';
+    /** The business unit this location belongs to (the Locations list spans every BU). */
+    branchId?: string;
+    businessUnit?: string;
 }
 
 export interface AssetConditionItem {
@@ -225,6 +268,8 @@ export interface StationeryRequestFormState {
 }
 
 export interface AssetHistoryEvent {
+    revision?: string;
+    assignment_record?: { assignment_id?: string; assigned_at?: string | null; effective_date?: string | null; assign_note?: string | null; return_note?: string | null };
     id: string;
     entity_id: string;
     action: string;
@@ -234,18 +279,33 @@ export interface AssetHistoryEvent {
     metadata: {
         asset_name?: string;
         asset_tag?: string | null;
+        asset_branch_name?: string | null;
+        photo_url?: string | null;
+        brand?: string | null;
+        branch_model?: string | null;
+        specs?: string | null;
+        use_for?: string | null;
+        asset_type?: string | null;
+        asset_status?: string | null;
+        asset_status_id?: string | null;
+        accessory?: string | null;
         employee_id?: string | null;
         employee_name?: string | null;
         department?: string | null;
         condition?: string | null;
+        condition_notes?: string | null;
         assignment_id?: string;
         assigned_at?: string | null;
         effective_date?: string;
+        reverted?: boolean;
         assign_for?: string | null;
         to_date_never?: boolean | null;
         to_date?: string | null;
         remark?: string | null;
+        return_note?: string | null;
+        assign_note?: string | null;
         employee_code?: string | null;
+        employee_branch_name?: string | null;
         position?: string | null;
         employment_type?: string | null;
         contract_type?: string | null;
@@ -256,7 +316,33 @@ export interface AssetHistoryEvent {
         asset_category_type?: string | null;
         serial_number?: string | null;
         record_id?: string;
+        attachments?: Array<{ name: string; url: string }>;
+        // Asset Change Status ('Status Changed' events)
+        transfer_state?: string;
+        applied_at?: string;
+        status_type_id?: string | null;
+        from_branch_id?: string | null;
+        to_branch_id?: string | null;
+        status_type?: string | null;
+        from_branch_name?: string | null;
+        to_branch_name?: string | null;
+        from_site?: string | null;
+        to_site?: string | null;
         previous_revision?: string;
         record_action?: string;
     } | null;
+}
+
+/** Values sent when editing an assignment/return record; a new employee or asset replaces the record. */
+export interface AssetRecordEdit {
+    date: string;
+    remark: string;
+    return_note?: string;
+    assign_note?: string;
+    attachments?: AssetRecordAttachment[];
+    employee_id?: string;
+    asset_id?: string;
+    assign_for?: "Full Day" | "Half Day" | "Hourly";
+    to_date_never?: boolean;
+    to_date?: string | null;
 }

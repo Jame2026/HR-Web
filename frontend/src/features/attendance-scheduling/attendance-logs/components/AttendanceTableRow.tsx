@@ -1,15 +1,24 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
-import type { AttendanceRecord } from "../types";
+import { StatusBadge } from "@/shared/components/ui/StatusBadge";
+import type { AttendanceRecord, Employee } from "../types";
 import { formatDMY } from "../exports";
 import type { Holiday } from "@/features/leave-holidays";
 import type { ManagedShift } from "./shifts-manager/types";
 import type { ScheduleTemplate } from "@/features/attendance-scheduling/schedule-templates/types";
 import { resolveRecordSchedule } from "../utils/scheduleDisplayUtils";
+import type { ResolvedShiftSchedule } from "../utils/scheduleTypes";
 import { parseTimeToMinutes } from "../constants";
 import { AttendanceRowPunchCell } from "./AttendanceRowPunchCell";
 import { AttendanceRowActions } from "./AttendanceRowActions";
 import { AttendanceRowEmployeeCell } from "./AttendanceRowEmployeeCell";
+import { LeaveRowBadge } from "./LeaveRowBadge";
+import { leaveRowAccent, leaveRowClassName } from "../utils/leaveRowStyle";
+import { clockedInDuringLeave as isClockedInDuringLeave } from "../services/attendanceLeaveIndex";
+import { attendanceRowBadges, type AttendanceRowBadge } from "../utils/attendanceRowBadges";
+
+type UiText = ReturnType<typeof useAppUiText>;
+type ScheduleWindow = ResolvedShiftSchedule["windows"][number];
 
 interface AttendanceTableRowProps {
   record: AttendanceRecord;
@@ -27,6 +36,162 @@ interface AttendanceTableRowProps {
   onDeleteRecord: (id: number | string) => void;
   onLogTimeForEmployee?: (employeeId: string) => void;
   onRebuildBiometric?: (employeeId: string, month: string) => void;
+}
+
+function resolveWindowEdges(windows: ScheduleWindow[] | undefined) {
+  if (!windows || windows.length === 0) return { firstWindow: null, lastWindow: null };
+  return { firstWindow: windows[0], lastWindow: windows.at(-1) ?? null };
+}
+
+function resolveDynamicLateMinutes(
+  isDynamicLate: boolean,
+  lateCountMode: ResolvedShiftSchedule["lateCountMode"],
+  rawLateMinutes: number,
+  shiftLateGrace: number
+): number {
+  if (!isDynamicLate) return 0;
+  if (lateCountMode === "after_grace") return Math.max(0, rawLateMinutes - shiftLateGrace);
+  return rawLateMinutes;
+}
+
+interface LatenessInfo {
+  isLate: boolean;
+  lateMinutesToDisplay: number;
+}
+
+/** Lateness is measured against the resolved shift window, falling back to the stored status/minutes when no window time is available. */
+function resolveLateness(
+  r: AttendanceRecord,
+  scheduledStartMin: number | null,
+  clockInMin: number | null,
+  lateGraceMinutes: number | undefined,
+  lateCountMode: ResolvedShiftSchedule["lateCountMode"]
+): LatenessInfo {
+  const shiftLateGrace = lateGraceMinutes ?? 15;
+  const rawLateMinutes = clockInMin != null && scheduledStartMin != null ? clockInMin - scheduledStartMin : 0;
+  const isDynamicLate = rawLateMinutes > shiftLateGrace;
+  const dynamicLateMinutes = resolveDynamicLateMinutes(isDynamicLate, lateCountMode, rawLateMinutes, shiftLateGrace);
+  const isLate = isDynamicLate || (r.status === "late" && (clockInMin == null || scheduledStartMin == null));
+  const lateMinutesToDisplay = isDynamicLate ? dynamicLateMinutes : (r.late_minutes || 0);
+  return { isLate, lateMinutesToDisplay };
+}
+
+function resolveIsEarlyLeave(
+  r: AttendanceRecord,
+  isClockOutAfterScheduledEnd: boolean,
+  clockOutMin: number | null,
+  scheduledEndMin: number | null
+): boolean {
+  if (r.status === "early") return true;
+  if (isClockOutAfterScheduledEnd) return false;
+  if (r.early_leave_minutes != null && r.early_leave_minutes > 0) return true;
+  return clockOutMin != null && scheduledEndMin != null && scheduledEndMin - clockOutMin > 0;
+}
+
+interface TimeRequestInfo {
+  isTimeRequest: boolean;
+  isRejected: boolean;
+}
+
+function resolveTimeRequestInfo(r: AttendanceRecord): TimeRequestInfo {
+  const isTimeRequest = Boolean(r.notes?.includes("[Time Request]"));
+  const isRejected = isTimeRequest && Boolean(
+    r.notes?.toLowerCase().includes("reject") ||
+    (r.status === "absent" && r.notes?.toLowerCase().includes("reject"))
+  );
+  return { isTimeRequest, isRejected };
+}
+
+function resolveLocationName(r: AttendanceRecord, emp: Employee | undefined): string {
+  return (
+    r.work_location?.name ||
+    (emp as any)?.work_locations?.name ||
+    emp?.site ||
+    emp?.branches?.name ||
+    "Main Office"
+  );
+}
+
+function getTimeRequestBadgeColorClass(isRejected: boolean, isLate: boolean): string {
+  if (isRejected) return "bg-red-600 hover:bg-red-700";
+  if (isLate) return "bg-orange-500 hover:bg-orange-600";
+  return "bg-emerald-600 hover:bg-emerald-700";
+}
+
+function getTimeRequestStatusLabel(isRejected: boolean, isLate: boolean): "Rejected" | "Late" | "On Time" {
+  if (isRejected) return "Rejected";
+  if (isLate) return "Late";
+  return "On Time";
+}
+
+function navigateToTimeRequestsView() {
+  const url = new URL(window.location.href);
+  url.searchParams.set("view", "time-requests");
+  window.history.pushState({}, "", url.toString());
+  window.dispatchEvent(new CustomEvent("navigate-attendance-view", { detail: "time-requests" }));
+  window.dispatchEvent(new PopStateEvent("popstate"));
+}
+
+/** The clickable badge that jumps to the Time Requests view; also reachable by keyboard. */
+function TimeRequestBadge({
+  notes,
+  isRejected,
+  isLate,
+  $ui,
+}: {
+  readonly notes: string | null;
+  readonly isRejected: boolean;
+  readonly isLate: boolean;
+  readonly $ui: UiText;
+}) {
+  const handleClick = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    navigateToTimeRequestsView();
+  };
+  const statusLabel = getTimeRequestStatusLabel(isRejected, isLate);
+
+  return (
+    <button
+      type="button"
+      onClick={handleClick}
+      className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-bold text-white shadow-2xs shrink-0 select-none cursor-pointer transition-colors ${getTimeRequestBadgeColorClass(isRejected, isLate)}`}
+      title={notes || $ui("Adjusted via Time Request ({{value0}})", { value0: statusLabel })}
+    >
+      <i className={`${isRejected ? "ri-close-circle-line" : "ri-history-line"} text-[10px]`} />
+      <span>{isRejected ? $ui("Rejected") : $ui("Time Request")}</span>
+    </button>
+  );
+}
+
+/** Leave badge takes priority; otherwise the earliest-matching status badge, or a dash. */
+function AttendanceStatusCell({
+  leave,
+  hasPunchDuringLeave,
+  date,
+  todayYMD,
+  badges,
+  $ui,
+}: {
+  readonly leave: AttendanceRecord["leave"];
+  readonly hasPunchDuringLeave: boolean;
+  readonly date: string;
+  readonly todayYMD: string;
+  readonly badges: AttendanceRowBadge[];
+  readonly $ui: UiText;
+}) {
+  if (leave) {
+    return <LeaveRowBadge leave={leave} hasPunchDuringLeave={hasPunchDuringLeave} />;
+  }
+  if (date <= todayYMD && badges.length > 0) {
+    return (
+      <>
+        {badges.map((b) => (
+          <StatusBadge key={b.label} status={b.status} label={$ui(b.label)} size="sm" />
+        ))}
+      </>
+    );
+  }
+  return <span className="text-muted-foreground/50 font-mono text-xs select-none">—</span>;
 }
 
 export const AttendanceTableRow = memo(function AttendanceTableRow({
@@ -52,117 +217,78 @@ export const AttendanceTableRow = memo(function AttendanceTableRow({
   const { shiftTitle, windows, totalShiftHours, lateGraceMinutes, lateCountMode } = resolveRecordSchedule(r, emp, shifts, scheduleTemplates);
   const hasClockIn = Boolean(r.clock_in);
   const hasClockOut = Boolean(r.clock_out);
-  const isRowFourPunch = Boolean(isFourPunchMode && (r.work_location?.is_four_punch_enabled ?? true));
   const isHoliday = holidayMap?.has(r.date);
   const isSunday = day === "Sun" || new Date(`${r.date}T00:00:00`).getDay() === 0;
   const isSaturday = day === "Sat" || new Date(`${r.date}T00:00:00`).getDay() === 6;
   const isOffScheduled = shiftTitle.includes("OFF") || totalShiftHours === 0;
 
-  const firstWindow = windows && windows.length > 0 ? windows[0] : null;
+  const { firstWindow, lastWindow } = resolveWindowEdges(windows);
   const scheduledStartMin = firstWindow ? parseTimeToMinutes(firstWindow.time_in) : null;
   const clockInMin = parseTimeToMinutes(r.clock_in);
-  const shiftLateGrace = lateGraceMinutes ?? 15;
-  const rawLateMinutes = clockInMin != null && scheduledStartMin != null ? clockInMin - scheduledStartMin : 0;
-  const isDynamicLate = rawLateMinutes > shiftLateGrace;
-  const dynamicLateMinutes = isDynamicLate
-    ? (lateCountMode === "after_grace" ? Math.max(0, rawLateMinutes - shiftLateGrace) : rawLateMinutes)
-    : 0;
-
-  const lastWindow = windows && windows.length > 0 ? windows[windows.length - 1] : null;
   const scheduledEndMin = lastWindow ? parseTimeToMinutes(lastWindow.time_out) : null;
   const clockOutMin = parseTimeToMinutes(r.clock_out);
   const isClockOutAfterScheduledEnd = clockOutMin != null && scheduledEndMin != null && clockOutMin >= scheduledEndMin;
 
-  const isLate = isDynamicLate || (r.status === "late" && (clockInMin == null || scheduledStartMin == null));
-  const lateMinutesToDisplay = isDynamicLate ? dynamicLateMinutes : (r.late_minutes || 0);
-  const isEarlyLeave = r.status === "early" || (!isClockOutAfterScheduledEnd && (
-    (r.early_leave_minutes != null && r.early_leave_minutes > 0) ||
-    (clockOutMin != null && scheduledEndMin != null && scheduledEndMin - clockOutMin > 0)
-  ));
+  const { isLate, lateMinutesToDisplay } = resolveLateness(r, scheduledStartMin, clockInMin, lateGraceMinutes, lateCountMode);
+  const isEarlyLeave = resolveIsEarlyLeave(r, isClockOutAfterScheduledEnd, clockOutMin, scheduledEndMin);
 
-  const isTimeRequest = Boolean(r.notes?.includes("[Time Request]"));
-  const isRejected = isTimeRequest && Boolean(
-    r.notes?.toLowerCase().includes("reject") ||
-    (r.status === "absent" && r.notes?.toLowerCase().includes("reject"))
-  );
+  const { isTimeRequest, isRejected } = resolveTimeRequestInfo(r);
 
-  const handleTimeRequestClick = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    const url = new URL(window.location.href);
-    url.searchParams.set("view", "time-requests");
-    window.history.pushState({}, "", url.toString());
-    window.dispatchEvent(new CustomEvent("navigate-attendance-view", { detail: "time-requests" }));
-    window.dispatchEvent(new PopStateEvent("popstate"));
-  };
+  // Leave outranks the absence rules: a day cleared by approved leave is not absent
+  // just because there is no punch, and a pending request stays provisional.
+  const leave = r.leave ?? null;
+  const isOnLeave = Boolean(leave);
+  // A punch on a full day of approved leave is kept but flagged for HR review.
+  const clockedInDuringLeave = isClockedInDuringLeave(leave, hasClockIn || hasClockOut);
 
-  const badges: { label: string; bg: string; text: string }[] = [];
-  if (isHoliday) {
-    badges.push({ label: "Holiday", bg: "bg-blue-600", text: "text-white" });
-  } else if (
-    ((r.status === "holiday") || isSunday || isOffScheduled) &&
-    !hasClockIn && !hasClockOut && totalShiftHours === 0
-  ) {
-    // Calendar rows for rest days carry status "holiday"; only a real holiday is labelled Holiday.
-    // A scheduled Sunday still needs punches, so it falls through to the rules below.
-    badges.push({ label: "Day Off", bg: "bg-purple-600 dark:bg-purple-700", text: "text-white" });
-  } else if (isSaturday && !hasClockIn && !hasClockOut && totalShiftHours === 0) {
-    badges.push({ label: "Day Off", bg: "bg-muted-foreground dark:bg-slate-600", text: "text-white" });
-  } else if (!hasClockIn && !hasClockOut) {
-    if (r.date > todayYMD) {
-      badges.push({ label: "Scheduled", bg: "bg-muted", text: "text-slate-100 dark:text-slate-100" });
-    } else {
-      // A scheduled working day with neither punch means both were missed.
-      badges.push({ label: "No Clock in / No Clock Out", bg: "bg-rose-500", text: "text-white" });
-    }
-  } else if (!hasClockIn) {
-    badges.push({ label: "No Clock in", bg: "bg-rose-500", text: "text-white" });
-  } else if (!hasClockOut && r.date < todayYMD) {
-    badges.push({ label: "No Clock Out", bg: "bg-rose-500", text: "text-white" });
-  } else if (!hasClockOut && r.date === todayYMD) {
-    badges.push({ label: "Working Now", bg: "bg-sky-600", text: "text-white" });
-  } else if (r.status === "absent") {
-    badges.push({ label: "Absent", bg: "bg-rose-600", text: "text-white" });
-  } else {
-    if (isLate) {
-      badges.push({ label: `Late ${lateMinutesToDisplay ? `${lateMinutesToDisplay}m` : ""}`, bg: "bg-orange-500", text: "text-white" });
-    }
-    if (isEarlyLeave) {
-      const earlyMins = (clockOutMin != null && scheduledEndMin != null && scheduledEndMin > clockOutMin)
-        ? scheduledEndMin - clockOutMin
-        : (r.early_leave_minutes || 0);
-      badges.push({ label: earlyMins > 0 ? `Early ${earlyMins}m` : "Early Check Out", bg: "bg-orange-500", text: "text-white" });
-    }
-    // A clean, complete attendance record needs no extra status badge.
-  }
+  // Leave is not a badge here: it renders as the light-blue LeaveRowBadge.
+  const badges = isOnLeave ? [] : attendanceRowBadges({
+    status: r.status,
+    date: r.date,
+    todayYMD,
+    hasClockIn,
+    hasClockOut,
+    isHoliday: Boolean(isHoliday),
+    isSunday,
+    isSaturday,
+    isOffScheduled,
+    totalShiftHours,
+    isLate,
+    lateMinutes: lateMinutesToDisplay,
+    isEarlyLeave,
+    clockOutMin,
+    scheduledEndMin,
+    storedEarlyMinutes: r.early_leave_minutes || 0,
+  });
 
-  const locationName =
-    r.work_location?.name ||
-    (emp as any)?.work_locations?.name ||
-    emp?.site ||
-    emp?.branches?.name ||
-    "Main Office";
+  const locationName = resolveLocationName(r, emp);
+
+  const sundayTint = isSunday ? " bg-blue-50/50 dark:bg-blue-950/15" : "";
+  const rowClassName = leave ? leaveRowClassName(leave) : `hover:bg-accent${sundayTint}`;
 
   return (
-    <tr className={`hover:bg-accent transition-colors border-b border-border text-xs ${
-      isSunday ? "bg-purple-50/20 dark:bg-purple-950/10" : ""
-    }`}>
-      <td className="py-2.5 px-3 text-center">
+    <tr
+      className={`transition-colors border-b border-border text-xs ${rowClassName}`}
+      style={leave ? leaveRowAccent(leave) : undefined}
+      data-leave={leave ? `${leave.typeCode}:${leave.status}:${leave.portion}` : undefined}
+    >
+      <td className="hidden py-2.5 px-3 text-center sm:table-cell">
         <input
           type="checkbox"
           checked={isSelected}
-          onChange={() => onToggleSelect && onToggleSelect(r.id)}
+          onChange={() => onToggleSelect?.(r.id)}
           className="w-3.5 h-3.5 rounded border-input text-primary focus:ring-primary cursor-pointer"
         />
       </td>
 
-      <td className="py-2.5 px-2.5 text-left font-bold text-muted-foreground">
+      <td className="py-4 px-2 text-center font-medium text-muted-foreground sm:py-2.5 sm:px-2.5 sm:text-left sm:font-bold">
         {index + 1}
       </td>
 
-      <td className="py-2.5 px-3 whitespace-nowrap">
+      <td className="py-4 px-2 whitespace-nowrap sm:py-2.5 sm:px-3">
         <p className="font-bold text-foreground text-xs">{dmy}</p>
         <span className={`inline-block px-1.5 py-0.2 text-[10.5px] font-semibold rounded border ${
-          isSunday ? "bg-purple-100 dark:bg-purple-950/50 text-purple-700 dark:text-purple-300 border-purple-200 dark:border-purple-800" : "bg-muted text-foreground border-border"
+          isSunday ? "bg-blue-50 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-800" : "bg-muted text-foreground border-border"
         }`}>
           {day}
         </span>
@@ -170,19 +296,19 @@ export const AttendanceTableRow = memo(function AttendanceTableRow({
 
       <AttendanceRowEmployeeCell record={r} employee={emp} onSelectRecord={onSelectRecord} />
 
-      <td className="py-2.5 px-3 whitespace-nowrap">
+      <td className="hidden py-2.5 px-3 whitespace-nowrap sm:table-cell">
         <p className="font-medium text-foreground text-xs truncate max-w-[150px]" title={emp?.position || emp?.role || $ui("Staff Member")}>
           {emp?.position || emp?.role || $ui("Staff Member")}
         </p>
       </td>
 
-      <td className="py-2.5 px-3 whitespace-nowrap">
+      <td className="hidden py-2.5 px-3 whitespace-nowrap sm:table-cell">
         <p className="font-medium text-foreground text-xs truncate max-w-[140px]" title={emp?.division || "—"}>
           {emp?.division || "—"}
         </p>
       </td>
 
-      <td className="py-2.5 px-3 whitespace-nowrap">
+      <td className="hidden py-2.5 px-3 whitespace-nowrap sm:table-cell">
         <p className="font-bold text-foreground uppercase tracking-tight text-xs">{emp?.department || "—"}</p>
         <span className="inline-flex items-center gap-1 px-1.5 py-0.2 text-[10.5px] font-medium text-foreground bg-muted rounded border border-border max-w-[150px] truncate" title={locationName}>
           <i className="ri-building-line text-[10.5px] text-muted-foreground shrink-0" />
@@ -190,27 +316,14 @@ export const AttendanceTableRow = memo(function AttendanceTableRow({
         </span>
       </td>
 
-      <td className="py-2.5 px-3 whitespace-nowrap">
+      <td className="hidden py-2.5 px-3 whitespace-nowrap sm:table-cell">
         <div className="flex items-center gap-1.5 flex-wrap">
           <p className="text-[11px] font-semibold text-foreground flex items-center gap-1 leading-tight" title={$ui(shiftTitle)}>
             <i className="ri-calendar-schedule-line text-primary dark:text-sky-400 text-xs shrink-0" />
             <span className="truncate max-w-[200px]">{$ui(shiftTitle)}</span>
           </p>
           {isTimeRequest && (
-            <span
-              onClick={handleTimeRequestClick}
-              className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-bold text-white shadow-2xs shrink-0 select-none cursor-pointer transition-colors ${
-                isRejected
-                  ? "bg-red-600 hover:bg-red-700"
-                  : isLate
-                    ? "bg-orange-500 hover:bg-orange-600"
-                    : "bg-emerald-600 hover:bg-emerald-700"
-              }`}
-              title={r.notes || $ui("Adjusted via Time Request ({{value0}})", { value0: (isRejected ? "Rejected" : isLate ? "Late" : "On Time") })}
-            >
-              <i className={`${isRejected ? "ri-close-circle-line" : "ri-history-line"} text-[10px]`} />
-              <span>{isRejected ? $ui("Rejected") : $ui("Time Request")}</span>
-            </span>
+            <TimeRequestBadge notes={r.notes} isRejected={isRejected} isLate={isLate} $ui={$ui} />
           )}
         </div>
         <div className="space-y-0.5 mt-1 text-[11px] text-foreground">
@@ -233,20 +346,16 @@ export const AttendanceTableRow = memo(function AttendanceTableRow({
         onEditRecord={onEditRecord}
       />
 
-      <td className="py-2.5 px-3 whitespace-nowrap">
+      <td className="hidden py-2.5 px-3 whitespace-nowrap sm:table-cell">
         <div className="flex items-center gap-1 flex-wrap">
-          {r.date <= todayYMD && badges.length > 0 ? (
-            badges.map((b, idx) => (
-              <span
-                key={idx}
-                className={`px-2 py-0.5 rounded-[4px] border border-black/10 dark:border-white/15 text-[11px] font-bold inline-block shadow-2xs ${b.bg} ${b.text}`}
-              >
-                {$ui(b.label)}
-              </span>
-            ))
-          ) : (
-            <span className="text-gray-300 dark:text-foreground font-mono text-xs select-none">—</span>
-          )}
+          <AttendanceStatusCell
+            leave={leave}
+            hasPunchDuringLeave={clockedInDuringLeave}
+            date={r.date}
+            todayYMD={todayYMD}
+            badges={badges}
+            $ui={$ui}
+          />
         </div>
       </td>
 

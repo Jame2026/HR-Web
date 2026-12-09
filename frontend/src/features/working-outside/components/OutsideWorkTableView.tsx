@@ -34,9 +34,23 @@ export function OutsideWorkTableView({
   const startRecord = records.length === 0 ? 0 : (safePage - 1) * pageSize + 1;
   const endRecord = Math.min(safePage * pageSize, records.length);
 
+  // The empty state must live outside the horizontally scrolling table: the table is
+  // ~950px wide, so a cell centered on it lands far outside a 390px viewport.
+  if (records.length === 0) {
+    return (
+      <div className="hidden bg-white border border-border rounded-2xl shadow-xs overflow-hidden sm:block">
+        <div className="flex min-h-[240px] flex-col items-center justify-center px-5 py-12 text-center text-muted-foreground">
+          <i className="ri-map-pin-user-line mb-2 text-3xl text-slate-300 dark:text-foreground" />
+          <p className="text-sm font-semibold text-foreground">{$ui("No working outside records")}</p>
+          <p className="mt-0.5 text-xs text-muted-foreground">{$ui("No punch logs found for this period")}</p>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="bg-white border border-border rounded-2xl shadow-xs overflow-hidden">
-      <div className="overflow-x-auto min-h-[240px]">
+      <div className="overflow-x-auto">
         <table className="w-full text-left border-collapse">
           <thead className="max-sm:[&_th]:whitespace-nowrap">
             <tr className="bg-muted border-b border-border text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
@@ -54,37 +68,25 @@ export function OutsideWorkTableView({
             </tr>
           </thead>
           <tbody className="divide-y divide-border text-xs text-foreground">
-            {records.length === 0 ? (
-              <tr>
-                <td colSpan={11} className="py-12 text-center text-muted-foreground">
-                  <div className="flex flex-col items-center justify-center">
-                    <i className="ri-map-pin-user-line text-3xl mb-2 text-slate-300 dark:text-foreground" />
-                    <p className="text-sm font-semibold text-foreground">{$ui("No working outside records")}</p>
-                    <p className="text-xs text-muted-foreground mt-0.5">{$ui("No punch logs found for this period")}</p>
-                  </div>
-                </td>
-              </tr>
-            ) : (
-              paginatedRecords.map((r) => (
-                <OutsideWorkTableRow
-                  key={r.id}
-                  record={r}
-                  isMenuOpen={openMenuId === r.id}
-                  onToggleMenu={() => setOpenMenuId((prev) => (prev === r.id ? null : r.id))}
-                  onCloseMenu={() => setOpenMenuId(null)}
-                  onSelectRecord={onSelectRecord}
-                  onCheckOut={onCheckOut}
-                  onDeleteRecord={onDeleteRecord}
-                  canManage={canManage}
-                />
-              ))
-            )}
+            {paginatedRecords.map((r) => (
+              <OutsideWorkTableRow
+                key={r.id}
+                record={r}
+                isMenuOpen={openMenuId === r.id}
+                onToggleMenu={() => setOpenMenuId((prev) => (prev === r.id ? null : r.id))}
+                onCloseMenu={() => setOpenMenuId(null)}
+                onSelectRecord={onSelectRecord}
+                onCheckOut={onCheckOut}
+                onDeleteRecord={onDeleteRecord}
+                canManage={canManage}
+              />
+            ))}
           </tbody>
         </table>
       </div>
 
       <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-5 py-3 border-t border-border bg-muted text-xs text-muted-foreground">
-        <div>{$ui("Showing")}{startRecord}{" "}{$ui("to")}{" "}{endRecord}{" "}{$ui("of")}{" "}{records.length}{$ui("records")}</div>
+        <div>{$ui("Showing")}{" "}{startRecord}{" "}{$ui("to")}{" "}{endRecord}{" "}{$ui("of")}{" "}{records.length}{" "}{$ui("records")}</div>
 
         {totalPages > 1 && (
           <div className="inline-flex items-center gap-1">

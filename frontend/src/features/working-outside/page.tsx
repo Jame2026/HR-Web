@@ -13,26 +13,17 @@ import { OutsideWorkActiveBanner, MediaLightboxModal } from "@/features/self-ser
 import { RecordsTableSkeleton } from "@/features/missions";
 import { WorkingOutsideCheckInActions } from "./components/WorkingOutsideCheckInActions";
 import { formatKhmerFullName } from "@/shared/lib/employeeName";
-import { Button } from "@/shared/components/ui/button";
 import { AppIcon } from "@/shared/components/ui/app-icon";
 
 export default function WorkingOutsidePage() {
   const $ui = useAppUiText();
   const {
     loading,
+    loadError,
     activeOutsideRecord,
     checkoutContext,
     searchQuery,
     setSearchQuery,
-    selectedType,
-    setSelectedType,
-    selectedFilter,
-    setSelectedFilter,
-    selectedStatus,
-    setSelectedStatus,
-    dateRange,
-    workTypes,
-    handleDateRangePreset,
     handleExportExcel,
     filteredRecords,
     isSupervisorOnly,
@@ -90,14 +81,7 @@ export default function WorkingOutsidePage() {
 
   return (
     <div className="min-h-screen bg-white p-4 sm:p-6 font-sans space-y-4 max-w-[1600px] mx-auto">
-      <div className="flex items-center justify-between gap-3 pt-1 pb-3">
-        <h1 className="text-xl font-normal text-foreground tracking-tight">{$ui("Working Outside")}</h1>
-        <Button type="button" variant="outline" size="sm" onClick={loadData} disabled={loading} aria-busy={loading}
-          title={$ui("Sync / Refresh")} className="shrink-0 sm:hidden">
-          <AppIcon aria-hidden="true" className={`ri-refresh-line size-4 ${loading ? "animate-spin" : ""}`} />
-          {$ui("Sync")}
-        </Button>
-      </div>
+      <h1 className="pt-1 pb-3 text-xl font-normal text-foreground tracking-tight">{$ui("Working Outside")}</h1>
 
       {activeOutsideRecord && <OutsideWorkActiveBanner activeRecord={activeOutsideRecord} />}
 
@@ -129,22 +113,25 @@ export default function WorkingOutsidePage() {
         </div>
       </section>
 
-      {/* Filter Bar with Search, Cloud Sync, Excel Export, Dropdowns, and Custom Date Range */}
+      {/* Search and Excel Export Toolbar */}
       <WorkingOutsideFilterBar
         search={searchQuery}
         onSearchChange={setSearchQuery}
-        selectedType={selectedType}
-        onTypeChange={setSelectedType}
-        missionTypes={workTypes}
-        selectedFilter={selectedFilter}
-        onFilterChange={setSelectedFilter}
-        selectedStatus={selectedStatus}
-        onStatusChange={setSelectedStatus}
-        dateRange={dateRange}
-        onDateRangeChange={handleDateRangePreset}
         onExportExcel={handleExportExcel}
-        onRefresh={loadData}
       />
+
+      {loadError && !loading && (
+        <div
+          role="alert"
+          className="flex items-start gap-2 rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-3 text-xs text-destructive"
+        >
+          <AppIcon className="ri-error-warning-line mt-0.5 size-4 shrink-0" aria-hidden="true" />
+          <div className="min-w-0">
+            <p className="font-semibold">{$ui("Could not load working outside records")}</p>
+            <p className="mt-0.5 break-words text-destructive/80">{loadError}</p>
+          </div>
+        </div>
+      )}
 
       {loading ? (
         <RecordsTableSkeleton columns={10} />

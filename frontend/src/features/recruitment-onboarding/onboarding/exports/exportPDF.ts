@@ -3,6 +3,7 @@ import { STAGES } from "../constants";
 import { getOverallProgress } from "../onboardingUtils";
 
 import { formatKhmerFullName } from "@/shared/lib/employeeName";
+import { openPrintWindow, escapeHtml } from "@/lib/printWindow";
 
 const getStageLabel = (stageKey: string) => {
   const match = STAGES.find((s) => s.key === stageKey);
@@ -36,10 +37,10 @@ export const exportOnboardingPDF = (
 
   const rows = requests
     .map((req) => {
-      const name = req.employees ? formatKhmerFullName(req.employees) : "Unknown";
-      const role = req.employees?.role || "—";
-      const dept = req.employees?.department || "—";
-      const branch = req.employees?.branches?.name || "Headquarters";
+      const name = escapeHtml(req.employees ? formatKhmerFullName(req.employees) : "Unknown");
+      const role = escapeHtml(req.employees?.role || "—");
+      const dept = escapeHtml(req.employees?.department || "—");
+      const branch = escapeHtml(req.employees?.branches?.name || "Headquarters");
       const stage = getStageLabel(req.stage);
       const status = getStatusLabel(req.status);
       const progress = getOverallProgress(req, documents);
@@ -143,10 +144,5 @@ export const exportOnboardingPDF = (
   </body>
   </html>`;
 
-  const w = window.open("", "_blank");
-  if (w) {
-    w.document.write(html);
-    w.document.close();
-    setTimeout(() => w.print(), 400);
-  }
+  openPrintWindow(html);
 };

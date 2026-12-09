@@ -37,7 +37,7 @@ export function SetupRequirementsModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/40 backdrop-blur-xs">
-      <div className="relative w-full max-w-2xl bg-white rounded-3xl shadow-2xl p-6 sm:p-7 max-h-[90vh] flex flex-col animate-in zoom-in-95 duration-150">
+      <div className="relative w-full max-w-2xl bg-card border border-border rounded-3xl shadow-2xl p-6 sm:p-7 max-h-[90vh] flex flex-col animate-in zoom-in-95 duration-150">
         {/* Modal Header */}
         <div className="flex items-start justify-between gap-3 pb-4 border-b border-border">
           <div>
@@ -67,8 +67,9 @@ export function SetupRequirementsModal({
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
+              aria-label={$ui("Filter requirements by name...")}
               placeholder={$ui("Filter requirements by name...")}
-              className="w-full pl-8 pr-3 py-1.5 bg-muted border border-border rounded-xl text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary focus:bg-white"
+              className="w-full pl-8 pr-3 py-1.5 bg-muted border border-border rounded-xl text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary focus:bg-card"
             />
           </div>
           <div className="flex items-center gap-2 text-xs">

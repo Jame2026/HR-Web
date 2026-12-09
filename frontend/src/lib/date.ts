@@ -57,3 +57,19 @@ export function addDaysYMD(ymd: string, days: number): string {
   d.setUTCDate(d.getUTCDate() + days);
   return d.toISOString().slice(0, 10);
 }
+
+// Calendar parts from a stored date value. Accepts a bare YYYY-MM-DD and a
+// full ISO timestamp: leave rows come back from Postgres DateTime columns as
+// "2026-12-04T00:00:00.000Z", so splitting on "-" yields "04T00:00:00.000Z"
+// and Number() turns it into NaN. Reading the leading date segment keeps the
+// intended calendar day regardless of the reader's own timezone offset.
+export function datePartsFromValue(value?: string | null): { y: number; m: number; d: number } | null {
+  if (!value) return null;
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(value.trim());
+  if (!match) return null;
+  const y = Number(match[1]);
+  const m = Number(match[2]);
+  const d = Number(match[3]);
+  if (!y || !m || !d || m > 12 || d > 31) return null;
+  return { y, m, d };
+}

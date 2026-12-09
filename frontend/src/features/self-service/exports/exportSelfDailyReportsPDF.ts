@@ -1,13 +1,14 @@
 import type { Employee, WorkLog } from "../types";
 import { getSelfServiceEmployeeName } from "../constants";
+import { openPrintWindow, escapeHtml } from "@/lib/printWindow";
 
 export function exportSelfDailyReportsPDF(
   logs: WorkLog[],
   employee: Employee | null,
   title = "My Daily Work Reports & Activities"
 ): boolean {
-  const empName = getSelfServiceEmployeeName(employee);
-  const dept = employee?.department || "General";
+  const empName = escapeHtml(getSelfServiceEmployeeName(employee));
+  const dept = escapeHtml(employee?.department || "General");
   const total = logs.length;
 
   const rows = logs.length > 0
@@ -19,8 +20,8 @@ export function exportSelfDailyReportsPDF(
           return `<tr>
             <td style="font-weight:700;color:#253C7D">${dateStr}</td>
             <td style="font-weight:600">${timeRange}</td>
-            <td style="font-weight:600">${l.activity || "—"}</td>
-            <td style="font-size:10px">${l.notes || "—"}</td>
+            <td style="font-weight:600">${escapeHtml(l.activity || "—")}</td>
+            <td style="font-size:10px">${escapeHtml(l.notes || "—")}</td>
           </tr>`;
         })
         .join("")
@@ -84,11 +85,5 @@ export function exportSelfDailyReportsPDF(
   </body>
   </html>`;
 
-  const w = window.open("", "_blank");
-  if (w) {
-    w.document.write(html);
-    w.document.close();
-    setTimeout(() => w.print(), 400);
-  }
-  return true;
+  return openPrintWindow(html);
 }

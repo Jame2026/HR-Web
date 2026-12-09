@@ -1,6 +1,5 @@
 import { getUiLocale } from "@/i18n/locale";
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
-import { Link } from "react-router-dom";
 import type { OutsideWorkRecord } from "./OutsideWorkCard";
 
 function fmtDuration(from: string, to: string | null) {
@@ -59,11 +58,6 @@ export function OutsideWorkActiveBanner({ activeRecord }: OutsideWorkActiveBanne
         <div className="shrink-0 flex items-center gap-2">
           <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-100 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800/80 px-3 py-1.5 rounded-full">
             <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />{$ui("Active")}</span>
-          <Link
-            to="/working-outside"
-            className="inline-flex items-center gap-1 text-[11px] font-bold text-primary-foreground bg-primary dark:bg-blue-600 hover:bg-[#1f3268] dark:hover:bg-blue-500 px-3 py-1.5 rounded-lg transition-colors"
-          >
-            <i className="ri-task-line" />{$ui("Go to Tasks")}</Link>
         </div>
       </div>
       {activeRecord.work_address && (

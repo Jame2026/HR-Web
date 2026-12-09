@@ -1,4 +1,7 @@
-import { AssetRequestAction as Action, AssetRequestStatus as Status } from '../constants/asset-request.enums.js';
+import {
+    AssetRequestAction as Action,
+    AssetRequestStatus as Status,
+} from '../constants/asset-request.enums.js';
 
 interface RequestState {
     kind?: 'purchase' | 'repair';
@@ -7,7 +10,9 @@ interface RequestState {
     history: Array<{ action: string }>;
 }
 
-/** State transitions only; caller permissions are applied separately. Missing transitions are forbidden. */
+/**
+ * State transitions only; caller permissions are applied separately. Missing transitions are forbidden.
+ */
 export function assetRequestTransitions(row: RequestState): Partial<Record<Action, Status>> {
     if (row.kind !== 'purchase' && row.kind !== 'repair') return {};
     const mode = row.approval_mode || 'AND';
@@ -33,7 +38,7 @@ export function assetRequestTransitions(row: RequestState): Partial<Record<Actio
                 ? {
                       [Action.Approve]: Status.Approved,
                       [Action.Reject]: row.history.some(
-                          (event) => event.action === 'bu_reject' || event.action === 'finance_reject',
+                          (event) => event.action === 'bu_reject' || event.action === 'finance_reject'
                       )
                           ? Status.Rejected
                           : Status.PendingEither,

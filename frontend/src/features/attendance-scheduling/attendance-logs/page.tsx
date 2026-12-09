@@ -94,7 +94,7 @@ export default function AttendancePage() {
   if (selectedRecord !== null) return overlayView;
 
   return (
-    <div className="attendance-hub min-h-screen bg-[#F8F9FB] p-5 sm:p-7 lg:p-8 font-sans">
+    <div className="attendance-hub min-h-screen bg-background p-4 sm:p-7 lg:p-8 font-sans">
       {activeMainTab === "attendance" && !isTimeRequestForm && !isTimeRequestDetailOpen && (
         <AttendanceHeader
           activeTab={filters.activeTab}
@@ -116,6 +116,8 @@ export default function AttendancePage() {
           canManageTimeRequests={canCreateTimeRequest}
           onSyncFromDevice={requests.handleSyncFromDevice}
           timeRequests={requests.filteredTimeRequests ?? requests.timeRequests}
+          searchValue={filters.searchQuery}
+          onSearchChange={filters.setSearchQuery}
         />
       )}
 

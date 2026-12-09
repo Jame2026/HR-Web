@@ -1,11 +1,12 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useMemo, useEffect, memo } from "react";
+import type { SubmitEvent } from "react";
 import type { ScheduleTemplate, ScheduleTemplateDayAssignment } from "./types";
 import type { ManagedShift } from "@/features/attendance-scheduling/attendance-logs/components/shifts-manager/types";
 import { useShiftsManager } from "@/features/attendance-scheduling/attendance-logs/components/shifts-manager/useShiftsManager";
 import { useBranchScope } from "@/context/BranchContext";
-import type { Employee, WorkLocation } from "../attendance-logs/types";
+import type { Employee } from "../attendance-logs/types";
 import { TemplateInfoCard } from "./TemplateInfoCard";
 import { TemplateEmployeeTable } from "./TemplateEmployeeTable";
 import { TemplateAddEmployeeModal } from "./TemplateAddEmployeeModal";
@@ -17,10 +18,12 @@ import {
 interface Props {
   initialData?: ScheduleTemplate | null;
   employees: Employee[];
-  workLocations?: WorkLocation[];
   shifts?: ManagedShift[];
   onBack: () => void;
-  onSave: (template: ScheduleTemplate) => void;
+  /** May be async: the roster is saved first and a conflicting one is rejected. */
+  onSave: (template: ScheduleTemplate) => void | Promise<void>;
+  /** Every template, so the picker can show who already belongs to another one. */
+  templates?: ScheduleTemplate[];
 }
 
 const DEFAULT_DAYS: ScheduleTemplateDayAssignment = {
@@ -33,6 +36,7 @@ export const CreateScheduleTemplateForm = memo(function CreateScheduleTemplateFo
   shifts: externalShifts,
   onBack,
   onSave,
+  templates = [],
 }: Props) {
   const $ui = useAppUiText();
   const { effectiveBranchName, effectiveBranchId } = useBranchScope();
@@ -59,6 +63,7 @@ export const CreateScheduleTemplateForm = memo(function CreateScheduleTemplateFo
   const [selectedInTable, setSelectedInTable] = useState<string[]>([]);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [saveMenuOpen, setSaveMenuOpen] = useState(false);
+  const [saving, setSaving] = useState(false);
 
   const calculatedTotals = useMemo(() => calculateScheduleTemplateTotals(days), [days]);
 
@@ -97,25 +102,36 @@ export const CreateScheduleTemplateForm = memo(function CreateScheduleTemplateFo
     setWorkingDays(calculatedTotals.workingDays);
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (!title.trim()) return alert(appUiText("Please enter a title for this schedule template."));
-    if (dayOffWeekend === "" || workingDays === "" || dayOffWeekend < 0 || workingDays < 0) {
-      return alert(appUiText("Please enter valid Day Off/Weekend and Working Days totals."));
+    if (saving) return;
+    if (!title.trim()) {
+      alert(appUiText("Please enter a title for this schedule template."));
+      return;
     }
-    onSave({
-      id: initialData?.id || `st-${Date.now()}`,
-      title: title.trim(),
-      site_id: siteId || undefined,
-      site_name: siteName,
-      days: { mon: days.mon || "OFF", tue: days.tue || "OFF", wed: days.wed || "OFF", thu: days.thu || "OFF", fri: days.fri || "OFF", sat: days.sat || "OFF", sun: days.sun || "OFF" },
-      day_off_weekend: dayOffWeekend,
-      working_days: workingDays,
-      total_employee: assignedIds.length,
-      assigned_employee_ids: assignedIds,
-      remark: remark.trim(),
-      status: initialData?.status || "Active",
-    });
+    if (dayOffWeekend === "" || workingDays === "" || dayOffWeekend < 0 || workingDays < 0) {
+      alert(appUiText("Please enter valid Day Off/Weekend and Working Days totals."));
+      return;
+    }
+    setSaveMenuOpen(false);
+    setSaving(true);
+    try {
+      await onSave({
+        id: initialData?.id || `st-${Date.now()}`,
+        title: title.trim(),
+        site_id: siteId || undefined,
+        site_name: siteName,
+        days: { mon: days.mon || "OFF", tue: days.tue || "OFF", wed: days.wed || "OFF", thu: days.thu || "OFF", fri: days.fri || "OFF", sat: days.sat || "OFF", sun: days.sun || "OFF" },
+        day_off_weekend: dayOffWeekend,
+        working_days: workingDays,
+        total_employee: assignedIds.length,
+        assigned_employee_ids: assignedIds,
+        remark: remark.trim(),
+        status: initialData?.status || "Active",
+      });
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -228,6 +244,8 @@ export const CreateScheduleTemplateForm = memo(function CreateScheduleTemplateFo
         assignedIds={assignedIds}
         onConfirm={(ids) => setAssignedIds((p) => Array.from(new Set([...p, ...ids])))}
         siteName={siteName}
+        templates={templates}
+        currentTemplateId={initialData?.id}
       />
     </div>
   );

@@ -44,7 +44,7 @@ export const TimeLogEmployeeInfoSection = memo(function TimeLogEmployeeInfoSecti
   const taxMethod = empDetail?.tax_method || emp?.tax_method || "Gross";
 
   return (
-    <div className="space-y-2">
+    <div className="hidden md:block space-y-2">
       <h3 className="text-xs font-bold text-primary dark:text-sky-400 uppercase tracking-wider">{$ui("EMPLOYEE INFO")}</h3>
 
       <div className="bg-white border border-border rounded-2xl p-6 shadow-2xs">

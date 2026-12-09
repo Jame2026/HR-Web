@@ -21,18 +21,6 @@ export interface Employee {
 }
 
 export type DisciplinarySeverity = "low" | "medium" | "high" | "critical";
-export type DisciplinaryType =
-  | "verbal_warning"
-  | "written_warning"
-  | "first_written_warning"
-  | "second_written_warning"
-  | "final_warning"
-  | "pip"
-  | "show_cause"
-  | "incident"
-  | "suspension"
-  | "termination"
-  | string;
 
 export interface DisciplinaryRecord {
   id: string;

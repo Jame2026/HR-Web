@@ -51,8 +51,9 @@ export function handleGeofenceLocationUpdate({
         alertedModes.add("checkin_geo");
         localStorage.setItem(dedupeKey("checkin_geo"), "1");
 
-        const checkinTitle = `📍 Arrived Near ${branch.name} (~${Math.round(dist)}m)`;
-        const checkinMsg = "Morning check-in reminder: You haven't checked in yet. Tap to check in now.";
+        const branchShortName = branch.name.replace(/\s*\(OPS SOLUTIONS CO\.,?\s*LTD\)\s*$/i, "");
+        const checkinTitle = `Arrived near ${branchShortName} (~${Math.round(dist)}m)`;
+        const checkinMsg = "You haven't checked in yet. Tap Check In.";
         const link = "/self-service?tab=checkin&quickCheckIn=1";
 
         onAlert({

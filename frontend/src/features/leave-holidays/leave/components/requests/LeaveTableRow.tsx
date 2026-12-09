@@ -2,21 +2,25 @@ import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import type { LeaveRequest } from "../../types";
 import {
-  getLeaveTypeDisplay,
-  formatDMY,
-  formatDateTime,
-  getLeaveEmployeeName,
-  getLeaveEmployeeInitials,
   extractReasonAndRemark,
+  formatDateTime,
+  formatDMY,
+  formatLeaveDurationLine,
+  getLeaveEmployeeName,
+  leaveStatusStyle,
 } from "../../utils/leaveDisplayUtils";
-import { LeaveRowActionsDropdown } from "./LeaveRowActionsDropdown";
 import { formatBiometricId } from "@/lib/biometricUtils";
+import { resolveLeaveType, type LeaveTypeOption } from "../../utils/leaveTypeResolver";
+import { safeLeaveColor } from "../../utils/leaveTypeStyle";
+import { EmployeeAvatar } from "./EmployeeAvatar";
+import { LeaveRowActionsDropdown } from "./LeaveRowActionsDropdown";
 
 interface LeaveTableRowProps {
   request: LeaveRequest;
-  index: number;
-  isSelected: boolean;
-  onToggleSelect: (id: string) => void;
+  /** Live leave types, so a type created later renders with its own colour. */
+  leaveTypes: LeaveTypeOption[];
+  /** Absolute position in the filtered list, so page 2 starts at 21. */
+  rowNumber: number;
   canAct: boolean;
   actionLabel: string;
   canCancel: boolean;
@@ -28,11 +32,12 @@ interface LeaveTableRowProps {
   onDelete?: (req: LeaveRequest) => void;
 }
 
+const cell = "px-3.5 py-3 align-middle";
+
 export const LeaveTableRow = memo(function LeaveTableRow({
   request: r,
-  index,
-  isSelected,
-  onToggleSelect,
+  leaveTypes,
+  rowNumber,
   canAct,
   actionLabel,
   canCancel,
@@ -44,128 +49,73 @@ export const LeaveTableRow = memo(function LeaveTableRow({
   onDelete,
 }: LeaveTableRowProps) {
   const $ui = useAppUiText();
-  const typeInfo = getLeaveTypeDisplay(r.leave_type);
-  const periodLabel = r.period === "hourly" ? "Hourly" : r.period === "half" ? "Half shift" : "Daily";
-  const empName = getLeaveEmployeeName(r.employees);
-  const empCode = r.employees?.employee_code || r.employees?.biometric_user_id || r.employee_id.slice(0, 5);
-  const rawBio = r.employees?.biometric_user_id || r.employees?.employee_code;
-  const bName = Array.isArray((r.employees as any)?.branches)
-    ? (r.employees as any)?.branches[0]?.name
-    : (r.employees as any)?.branches?.name || (r.employees as any)?.bu_full_name || "";
-  const bioId = formatBiometricId(rawBio, bName);
-
+  const type = resolveLeaveType(r.leave_type, leaveTypes);
+  const status = leaveStatusStyle(r.status);
   const { cleanReason, cleanRemark } = extractReasonAndRemark(r.reason, r.remark);
-
-  const dateRangeStr = r.start_date === r.end_date
-    ? `${formatDMY(r.start_date)} - ${formatDMY(r.end_date)}`
-    : `${formatDMY(r.start_date)} - ${formatDMY(r.end_date)}`;
+  const empName = getLeaveEmployeeName(r.employees);
+  const bioId = formatBiometricId(r.employees?.biometric_user_id || r.employees?.employee_code);
+  const approverName = r.approvers?.[0]?.name || r.approved_by || "";
+  const dateRange = r.start_date === r.end_date
+    ? formatDMY(r.start_date)
+    : `${formatDMY(r.start_date)} – ${formatDMY(r.end_date)}`;
+  const requestedAt = formatDateTime(r.created_at);
 
   return (
     <tr
-      className={`border-b border-border hover:bg-accent transition-colors ${
-        isSelected ? "bg-blue-50/40" : ""
-      }`}
+      id={`leave-request-desktop-${r.id}`}
+      className="border-b border-[#EEF2F6] transition-colors last:border-0 hover:bg-[#F8FAFC]"
     >
-      <td className="px-4 py-3 text-center">
-        <input
-          type="checkbox"
-          checked={isSelected}
-          onChange={() => onToggleSelect(r.id)}
-          className="w-4 h-4 rounded border-input text-primary focus:ring-0 cursor-pointer"
-        />
-      </td>
+      <td className={`${cell} text-xs tabular-nums text-[#64748B]`}>{rowNumber}</td>
 
-      <td className="px-3 py-3 text-xs text-muted-foreground font-medium">
-        {index + 1}
-      </td>
-
-      <td className="px-4 py-3 min-w-[220px]">
-        <div className="font-semibold text-foreground text-[13px] leading-snug">
-          {typeInfo.fullName}
-        </div>
-        <div className="flex items-center gap-1.5 mt-1.5 flex-wrap">
-          <span className="px-1.5 py-0.5 bg-[#3b82f6] text-white text-[10px] font-medium rounded">
-            {$ui(periodLabel)}
-          </span>
-          <span className="px-1.5 py-0.5 bg-white border border-input text-foreground text-[10px] font-medium rounded">
-            {r.days} {r.days === 1 ? $ui("day") : $ui("days")}
-          </span>
-        </div>
-      </td>
-
-      <td className="px-4 py-3 whitespace-nowrap min-w-[170px]">
+      <td className={cell}>
         <div className="flex items-center gap-2.5">
-          {r.employees?.avatar_url ? (
-            <img
-              src={r.employees.avatar_url}
-              alt={empName}
-              className="w-8 h-8 rounded-full object-cover border border-border"
-            />
-          ) : (
-            <div className="w-8 h-8 rounded-full bg-slate-200 text-foreground font-semibold text-xs flex items-center justify-center shrink-0">
-              {$ui(getLeaveEmployeeInitials(r.employees))}
-            </div>
-          )}
+          <EmployeeAvatar employee={r.employees} size={34} />
           <div className="min-w-0">
-            <div className="font-bold text-foreground text-[13px]">{empName}</div>
-            {bioId ? (
-              <div className="mt-0.5">
-                <span
-                  className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-mono font-medium bg-muted border border-border text-foreground shrink-0"
-                  title={$ui("Biometric ID: {{value0}}", { value0: (bioId) })}
-                >
-                  <i className="ri-fingerprint-line text-[10.5px] text-primary" />
-                  <span>{bioId}</span>
-                </span>
-              </div>
-            ) : (
-              <span className="inline-block mt-0.5 px-1 py-0.1 border border-input rounded text-[10px] text-muted-foreground font-mono">
-                {empCode}
-              </span>
-            )}
+            <div className="truncate text-[13px] font-semibold text-[#0F172A]">{empName}</div>
+            {bioId && <div className="mt-0.5 text-[11px] tabular-nums text-[#64748B]">{$ui("ID")} {bioId}</div>}
           </div>
         </div>
       </td>
 
-      <td className="px-4 py-3 whitespace-nowrap min-w-[190px]">
-        <div className="text-xs font-semibold text-foreground">{dateRangeStr}</div>
-        <div className="flex items-center gap-1 mt-1.5 flex-wrap">
-          <span className="px-1.5 py-0.5 bg-[#3b82f6] text-white text-[10px] font-semibold rounded">
-            {r.days} {r.days === 1 ? $ui("Days") : $ui("Days")}
-          </span>
-          <span className="px-1.5 py-0.5 bg-[#7e22ce] text-white text-[10px] font-semibold rounded">
-            {typeInfo.code} : - {r.days}{$ui("Days")}</span>
+      <td className={cell}>
+        <div className="flex items-center gap-2">
+          <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-[2px]" style={{ backgroundColor: safeLeaveColor(type.color) }} />
+          <span className="text-[13px] font-medium text-[#0F172A]">{type.name}</span>
         </div>
-      </td>
-
-      <td className="px-4 py-3 min-w-[200px]">
-        <div className="text-xs text-foreground font-medium line-clamp-1">{cleanReason}</div>
-        <div className="text-[11px] text-muted-foreground mt-1">{$ui("Requested by")}<span className="font-medium text-foreground">{empName}</span>{" "}{$ui("on")}{" "}
-          <span>{$ui(formatDateTime(r.created_at))}</span>
-        </div>
-      </td>
-
-      <td className="px-4 py-3 min-w-[150px]">
-        {cleanRemark !== "—" ? (
-          <div className="text-xs text-foreground font-medium line-clamp-2">{cleanRemark}</div>
-        ) : (
-          <span className="text-muted-foreground text-xs font-normal">—</span>
+        {type.khmerName && (
+          <p className="mt-0.5 pl-4 text-[11px] text-[#64748B]" lang="km">{type.khmerName}</p>
         )}
       </td>
 
-      <td className="px-4 py-3 text-center whitespace-nowrap">
-        {r.status === "approved" ? (
-          <span className="inline-block px-3 py-1 bg-[#14b8a6] text-white text-[11px] font-semibold rounded-md shadow-2xs">{$ui("Approved")}</span>
-        ) : r.status === "rejected" ? (
-          <span className="inline-block px-3 py-1 bg-rose-500 text-white text-[11px] font-semibold rounded-md shadow-2xs">{$ui("Rejected")}</span>
-        ) : r.status === "cancelled" ? (
-          <span className="inline-block px-3 py-1 bg-slate-400 text-white text-[11px] font-semibold rounded-md shadow-2xs">{$ui("Cancelled")}</span>
-        ) : (
-          <span className="inline-block px-3 py-1 bg-[#38bdf8] text-white text-[11px] font-semibold rounded-md shadow-2xs">{$ui("Pending")}</span>
+      <td className={`${cell} whitespace-nowrap`}>
+        <div className="text-[13px] font-semibold tabular-nums text-[#0F172A]">{dateRange}</div>
+        <div className="mt-0.5 text-[11px] text-[#64748B]">{formatLeaveDurationLine(r)}</div>
+      </td>
+
+      <td className={cell}>
+        <p className="max-w-[260px] truncate text-[13px] text-[#0F172A]" title={cleanReason}>{cleanReason}</p>
+        {requestedAt && (
+          <div className="mt-0.5 text-[11px] tabular-nums text-[#64748B]">{$ui("Requested")} {requestedAt}</div>
         )}
       </td>
 
-      <td className="px-4 py-3 text-right whitespace-nowrap">
+      <td className={cell}>
+        <p className={`max-w-[220px] truncate text-[13px] ${cleanRemark === "—" ? "text-[#64748B]" : "text-[#0F172A]"}`}>
+          {cleanRemark}
+        </p>
+        <div className="mt-0.5 truncate text-[11px] text-[#64748B]">
+          {$ui("Approver")} {approverName || "—"}
+        </div>
+      </td>
+
+      <td className={`${cell} whitespace-nowrap text-center`}>
+        <span className="inline-flex items-center gap-1.5">
+          <span aria-hidden="true" className={`h-2 w-2 rounded-full ${status.dot}`} />
+          <span className={`text-xs font-medium ${status.text}`}>{$ui(status.label)}</span>
+        </span>
+      </td>
+
+      <td className="px-2 py-1 text-right">
         <LeaveRowActionsDropdown
           request={r}
           canAct={canAct}
@@ -173,9 +123,9 @@ export const LeaveTableRow = memo(function LeaveTableRow({
           canCancel={canCancel}
           canDelete={canDelete}
           onInspect={onInspect}
-          onApprove={(req) => onApprove(req)}
-          onReject={(req) => onReject(req)}
-          onCancel={(req) => onCancel(req)}
+          onApprove={onApprove}
+          onReject={onReject}
+          onCancel={onCancel}
           onDelete={onDelete}
         />
       </td>

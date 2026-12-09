@@ -8,6 +8,7 @@ import { prisma } from '../../../config/database.js';
 import { z } from 'zod';
 import type { Prisma } from '@prisma/client';
 import { recordLeaveDecision } from '../services/leave-decision-transaction.js';
+import { loadLeaveDecisionTrail } from '../services/leave-decision-trail.service.js';
 import { recordLeaveDecisionSideEffects } from '../services/leave-decision-notifier.js';
 import { resolveLeavePolicy } from '../policies/leave-policy-resolver.js';
 import { evaluateApprovalStages, type ApprovalPolicyStep } from '../policies/leave-approval-policy.js';
@@ -142,6 +143,33 @@ export class LeaveController extends BaseController {
         leave.days,
       );
       return this.ok(res, { status: leave.status, evaluation });
+    } catch (err) { next(err); }
+  };
+
+  decisionTrail = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const leave = await prisma.leave_requests.findFirst({
+        where: { id: routeParam(req.params.id), deleted_at: null },
+        select: {
+          id: true, employee_id: true, status: true, days: true, reason: true,
+          employees: { select: { branch_id: true, reports_to: true, line_manager: true } },
+        },
+      });
+      if (!leave) throw new NotFoundError('Leave request not found');
+
+      const { global, branchId, branchAccess } = await leaveScope(req);
+      const actorId = req.user?.employeeId;
+      let visible = Boolean(global
+        || (branchAccess && branchId && leave.employees.branch_id === branchId)
+        || leave.employee_id === actorId
+        || (actorId && leave.employees.reports_to === actorId)
+        || (actorId && leave.employees.line_manager === actorId));
+      if (!visible && actorId && leave.status.toLowerCase() === 'pending') {
+        visible = await canViewPendingDecision(leave.id, actorId, leave.days);
+      }
+      if (!visible) throw new ForbiddenError();
+
+      return this.ok(res, await loadLeaveDecisionTrail(prisma, leave, resolveLeavePolicy));
     } catch (err) { next(err); }
   };
 

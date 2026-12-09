@@ -37,7 +37,11 @@ export function useAttendanceMetrics({
     [activeScopeRecords]
   );
   const lateCount = useMemo(() => activeScopeRecords.filter((r) => r.status === "late").length, [activeScopeRecords]);
-  const absentCount = useMemo(() => activeScopeRecords.filter((r) => r.status === "absent").length, [activeScopeRecords]);
+  // A day cleared by approved leave is not an absence, even if a stale row says so.
+  const absentCount = useMemo(
+    () => activeScopeRecords.filter((r) => r.status === "absent" && r.leave?.status !== "approved").length,
+    [activeScopeRecords]
+  );
   const remoteCount = useMemo(() => activeScopeRecords.filter((r) => r.status === "remote").length, [activeScopeRecords]);
   const workingNow = useMemo(
     () => records.filter((r) => r.date === todayYMD && r.clock_in && !r.clock_out).length,
@@ -98,7 +102,7 @@ export function useAttendanceMetrics({
       const empRecords = activeScopeRecords.filter((r) => r.employee_id === emp.id);
       const present = empRecords.filter((r) => r.status === "ontime" || r.status === "present" || r.status === "remote").length;
       const late = empRecords.filter((r) => r.status === "late").length;
-      const absent = empRecords.filter((r) => r.status === "absent").length;
+      const absent = empRecords.filter((r) => r.status === "absent" && r.leave?.status !== "approved").length;
       const remote = empRecords.filter((r) => r.status === "remote").length;
       const totalHours = empRecords.reduce((acc, r) => acc + calcHoursNum(r.clock_in, r.clock_out), 0);
       const totalLateMinutes = empRecords.reduce((acc, r) => acc + (r.late_minutes || 0), 0);

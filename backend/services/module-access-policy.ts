@@ -21,12 +21,16 @@ export interface ModuleAccess {
 export function resolveModuleAccess(role: ModuleRole | null | undefined, module: string, user: { employeeId?: string | null; branchId?: string | null }): ModuleAccess {
   const global = Boolean(role && !role.branch_id && (role.is_admin || role.allowed_modules.includes('*')));
   const allowed = role?.allowed_modules || [];
+  // The permissions matrix stores narrow grants as "module:Action" when only
+  // some columns are ticked. Those still grant the module; withholding a single
+  // action is enforced by the caller that owns that action, not here.
+  const grantsModule = (key: string) => allowed.includes(key) || allowed.some((entry) => entry.startsWith(`${key}:`));
   const hasModule = global || Boolean(role && (
     role.is_admin ||
     allowed.includes('*') ||
-    allowed.includes(module) ||
+    grantsModule(module) ||
     (module === 'terminal' && allowed.some((m) => m === 'terminal' || m.startsWith('terminal-'))) ||
-    (module.startsWith('terminal-') && allowed.includes('terminal'))
+    (module.startsWith('terminal-') && grantsModule('terminal'))
   ));
   return {
     global,

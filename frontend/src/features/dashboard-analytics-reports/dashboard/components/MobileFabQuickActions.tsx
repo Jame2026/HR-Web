@@ -27,9 +27,11 @@ export const MobileFabQuickActions = memo(function MobileFabQuickActions({
     >
       {/* Backdrop overlay when open */}
       {fabOpen && (
-        <div
+        <button
+          type="button"
           onClick={() => setFabOpen(false)}
-          className="fixed inset-0 bg-slate-900/30 backdrop-blur-xs z-30"
+          aria-label={$ui("Close quick actions")}
+          className="fixed inset-0 z-30 cursor-default bg-slate-900/30 backdrop-blur-xs"
         />
       )}
 

@@ -1,5 +1,5 @@
-import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
+import { AttendanceLoadingSkeleton } from "./AttendanceLoadingSkeleton";
 import type { AttendanceRecord, Employee, WorkLocation } from "../types";
 import { AttendanceHeader } from "./AttendanceHeader";
 import { PartnerBranchPrivacyShield } from "@/components/PartnerBranchPrivacyShield";
@@ -55,19 +55,13 @@ export const AttendanceFullViewOverlay = memo(function AttendanceFullViewOverlay
   onEditRecord,
   onDeleteRecord,
 }: Props) {
-  const $ui = useAppUiText();
   if (loading && !hasRecords) {
-    return (
-      <div className="attendance-hub min-h-screen flex flex-col items-center justify-center bg-[#F8F9FB]">
-        <div className="w-9 h-9 border-3 border-primary border-t-transparent rounded-full animate-spin mb-3" />
-        <p className="text-xs font-semibold text-muted-foreground">{$ui("Loading attendance control center...")}</p>
-      </div>
-    );
+    return <AttendanceLoadingSkeleton />;
   }
 
   if (isPartnerBranchBlocked) {
     return (
-      <div className="attendance-hub min-h-screen bg-[#F8F9FB] p-5 sm:p-7 lg:p-8 font-sans">
+      <div className="attendance-hub min-h-screen bg-background p-5 sm:p-7 lg:p-8 font-sans">
         <AttendanceHeader
           activeTab={activeTab}
           dateRangeBounds={dateRangeBounds}
@@ -104,8 +98,8 @@ export const AttendanceFullViewOverlay = memo(function AttendanceFullViewOverlay
       <CreateScheduleTemplateForm
         initialData={typeof scheduleTemplates.activeFormTemplate === "object" ? scheduleTemplates.activeFormTemplate : null}
         employees={employees}
-        workLocations={workLocations}
         shifts={shiftsManager.shifts}
+        templates={scheduleTemplates.templates}
         onBack={() => scheduleTemplates.setActiveFormTemplate(null)}
         onSave={scheduleTemplates.handleSaveTemplate}
       />

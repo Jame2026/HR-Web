@@ -1,3 +1,4 @@
+import { assetToday } from "../assetDates";
 import { warrantyMonths, warrantyPayload } from "../warrantyDates";
 import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useCallback, useEffect, useRef } from "react";
@@ -5,6 +6,7 @@ import { useSearchParams } from "react-router-dom";
 import { api } from "@/shared/lib/apiClient";
 import { toast } from "@/components/Toast";
 import type {
+    AssetRecordEdit,
     ITAsset,
     AssetFormState,
     AssetRecordInfo,
@@ -44,13 +46,17 @@ function formFromAsset(asset: ITAsset, fallbackBranch?: string | null): AssetFor
         purchase_date: asset.purchase_date?.slice(0, 10) || "",
         description: asset.description || "",
         condition: asset.condition || "",
+        condition_notes: asset.condition_notes || "",
         price: asset.price ?? 0,
         price_currency: asset.price_currency || "USD",
         site: asset.site || "",
         serial_number: asset.serial_number || "",
+        imei: asset.imei || "",
+        phone_number: asset.phone_number || "",
         branch_id: asset.branch_id || fallbackBranch || "",
         employee_id: asset.employee_id || "",
         status: asset.status || "inventory",
+        asset_status_id: asset.asset_status_id || "",
         photo_url: asset.photo_url || null,
         attachments: asset.attachments || [],
     };
@@ -68,7 +74,7 @@ export function useAssetMutations({
     const formAssetId = searchParams.get("assetId");
     const [editingAsset, setEditingAsset] = useState<ITAsset | null>(null);
     const [savingAsset, setSavingAsset] = useState(false);
-    const [assetForm, setAssetForm] = useState<AssetFormState>(INITIAL_ASSET_FORM);
+    const [assetForm, setAssetForm] = useState<AssetFormState>(() => ({ ...INITIAL_ASSET_FORM, purchase_date: assetToday() }));
 
     const mutationPending = useRef(false);
     const prevBranchRef = useRef(targetBranch);
@@ -77,7 +83,7 @@ export function useAssetMutations({
         prevBranchRef.current = targetBranch;
         if (!previousBranch || previousBranch === targetBranch) return;
         setEditingAsset(null);
-        setAssetForm({ ...INITIAL_ASSET_FORM, branch_id: targetBranch || "" });
+        setAssetForm({ ...INITIAL_ASSET_FORM, purchase_date: assetToday(), branch_id: targetBranch || "" });
         setSearchParams((current) => {
             if (!current.has("form") && !current.has("assetId")) return current;
             const next = new URLSearchParams(current);
@@ -103,7 +109,7 @@ export function useAssetMutations({
         if (!formMode && previousMode) {
             setAssetForm({
                 ...INITIAL_ASSET_FORM,
-                purchase_date: "",
+                purchase_date: assetToday(),
                 branch_id: targetBranch || "",
             });
         }
@@ -113,7 +119,7 @@ export function useAssetMutations({
 
     const closeAssetForm = useCallback(() => {
         setEditingAsset(null);
-        setAssetForm({ ...INITIAL_ASSET_FORM, branch_id: targetBranch || "" });
+        setAssetForm({ ...INITIAL_ASSET_FORM, purchase_date: assetToday(), branch_id: targetBranch || "" });
         setSearchParams((current) => {
             if (!current.has("form") && !current.has("assetId")) return current;
             const next = new URLSearchParams(current);
@@ -136,7 +142,7 @@ export function useAssetMutations({
             setEditingAsset(null);
             setAssetForm({
                 ...INITIAL_ASSET_FORM,
-                purchase_date: "",
+                purchase_date: assetToday(),
                 branch_id: targetBranch || "",
                 category,
             });
@@ -156,7 +162,12 @@ export function useAssetMutations({
             if (!canManage || mutationPending.current) return false;
             mutationPending.current = true;
             try {
-                await api.post("/it/assets/assign", { asset_id: asset.id, employee_id: employeeId, ...record });
+                await api.post("/it/assets/assignments", { employee_id: employeeId, assignments: [{
+                    asset_id: asset.id, date: record.date || assetToday(), remark: record.remark?.trim() || 'Asset assigned',
+                    assign_for: record.assign_for || 'Full Day', to_date_never: record.to_date_never ?? true,
+                    to_date: record.to_date_never === false ? record.to_date ?? null : null,
+                    assign_note: record.assign_note, attachments: record.attachments,
+                }] });
                 toast(appUiText("Asset Assigned"), asset.name, "success");
                 await loadData();
                 return true;
@@ -179,7 +190,7 @@ export function useAssetMutations({
             if (!canManage || mutationPending.current) return false;
             mutationPending.current = true;
             try {
-                await api.post(`/it/assets/${mode}-batch`, body);
+                await api.post(mode === "assign" ? "/it/assets/assignments" : "/it/assets/returns", body);
                 toast(
                     appUiText(mode === "assign" ? "Asset Assigned" : "Asset Returned"),
                     appUiText("Saved successfully."),
@@ -206,10 +217,15 @@ export function useAssetMutations({
             if (!canManage || mutationPending.current) return false;
             mutationPending.current = true;
             try {
-                await api.post(`/it/assets/${encodeURIComponent(asset.id)}/return`, {
-                    expected_employee_id: asset.employee_id,
-                    ...record,
-                });
+                const body = { date: record.date || assetToday(), remark: record.remark?.trim() || 'Asset returned',
+                    return_note: record.return_note, attachments: record.attachments };
+                if (record.expected_assignment_id) {
+                    await api.post(`/it/assets/assignments/${encodeURIComponent(record.expected_assignment_id)}/return`, body);
+                } else {
+                    const cycles = await api.get<Array<{ id: string }>>(`/it/assets/assignments?${new URLSearchParams({ asset_id: asset.id, status: 'assigned' })}`);
+                    await api.post('/it/assets/returns', { ...body, employee_id: asset.employee_id,
+                        assets: [{ asset_id: asset.id, expected_assignment_id: cycles[0]?.id ?? null, return_note: record.return_note }] });
+                }
                 toast(
                     appUiText("Asset Returned"),
                     appUiText("{{value0}} returned to stock.", { value0: asset.name }),
@@ -236,6 +252,10 @@ export function useAssetMutations({
             e.preventDefault();
             const model = assetForm.branch_model.trim();
             if (!model || !canManage || savingAsset) return;
+            if (assetForm.status === "active" && !assetForm.employee_id) {
+                toast(appUiText("Error"), appUiText("Select employee"), "error");
+                return;
+            }
             setSavingAsset(true);
 
             const resolvedBranch = assetForm.branch_id || targetBranch || null;
@@ -266,14 +286,18 @@ export function useAssetMutations({
                     specs: assetForm.specs.trim() || null,
                     lifecycle_years: assetForm.lifecycle_years === "" ? null : Number(assetForm.lifecycle_years),
                     vendor_supplier: assetForm.vendor_supplier.trim() || null,
-                    ...(policy.warranty ? warrantyPayload(assetForm) : {}),
+                    ...warrantyPayload(assetForm),
                     category: resolvedCategory,
                     purchase_date: assetForm.purchase_date || null,
                     description: assetForm.description || null,
                     condition: assetForm.condition || null,
+                    condition_notes: assetForm.condition_notes?.trim() || null,
                     price: Number(assetForm.price) || 0,
                     price_currency: assetForm.price_currency || "USD",
                     site: assetForm.site || null,
+                    imei: assetForm.imei?.trim() || null,
+                    phone_number: assetForm.phone_number?.trim() || null,
+                    asset_status_id: assetForm.asset_status_id || null,
                     ...(policy.serial ? { serial_number: assetForm.serial_number || null } : {}),
                     branch_id: resolvedBranch,
                     employee_id: assetForm.employee_id || null,
@@ -328,6 +352,10 @@ export function useAssetMutations({
             e.preventDefault();
             const model = assetForm.branch_model.trim();
             if (!model || !editingAsset || !canManage || savingAsset) return;
+            if (assetForm.status === "active" && !assetForm.employee_id) {
+                toast(appUiText("Error"), appUiText("Select employee"), "error");
+                return;
+            }
             setSavingAsset(true);
 
             const resolvedBranch = assetForm.branch_id || targetBranch || null;
@@ -345,7 +373,7 @@ export function useAssetMutations({
                           ).categories ?? STANDARD_ASSET_CATEGORIES)
                         : categories;
                 const policy = categoryPolicy(scopedCategories, assetForm.category, assetForm.type);
-                await api.put(`/it/assets/${encodeURIComponent(editingAsset.id)}`, {
+                await api.patch(`/it/assets/${encodeURIComponent(editingAsset.id)}`, {
                     name: model,
                     ...(policy.tagging ? { asset_tag: assetForm.asset_tag } : {}),
                     type: resolvedType,
@@ -355,16 +383,24 @@ export function useAssetMutations({
                     specs: assetForm.specs.trim() || null,
                     lifecycle_years: assetForm.lifecycle_years === "" ? null : Number(assetForm.lifecycle_years),
                     vendor_supplier: assetForm.vendor_supplier.trim() || null,
-                    ...(policy.warranty ? warrantyPayload(assetForm) : {}),
+                    ...warrantyPayload(assetForm),
                     category: resolvedCategory,
                     description: assetForm.description || null,
                     condition: assetForm.condition || null,
+                    condition_notes: assetForm.condition_notes?.trim() || null,
                     price: Number(assetForm.price) || 0,
                     price_currency: assetForm.price_currency || "USD",
                     site: assetForm.site || null,
+                    imei: assetForm.imei?.trim() || null,
+                    phone_number: assetForm.phone_number?.trim() || null,
+                    ...((assetForm.asset_status_id || null) !== (editingAsset.asset_status_id || null)
+                        ? { asset_status_id: assetForm.asset_status_id || null } : {}),
                     ...(policy.serial ? { serial_number: assetForm.serial_number || null } : {}),
+                    purchase_date: assetForm.purchase_date || null,
                     ...(resolvedBranch !== editingAsset.branch_id ? { branch_id: resolvedBranch } : {}),
                     ...(assetForm.status !== editingAsset.status ? { status: assetForm.status } : {}),
+                    ...((assetForm.employee_id || null) !== (editingAsset.employee_id || null)
+                        ? { employee_id: assetForm.employee_id || null } : {}),
                     photo_url: assetForm.photo_url || null,
                     attachments: assetForm.attachments || [],
                 });
@@ -410,13 +446,13 @@ export function useAssetMutations({
     );
 
     const handleChangeAssetRecord = useCallback(
-        async (id: string, revision: string, values?: { date: string; remark: string }) => {
+        async (id: string, revision: string, values?: AssetRecordEdit, force = false, part: "assignment" | "return" = "assignment") => {
             if (!canManage || mutationPending.current) return false;
             mutationPending.current = true;
             try {
-                const body = { expected_revision: revision, ...values };
-                const url = `/it/assets/records/${encodeURIComponent(id)}`;
-                if (values) await api.put(url, body);
+                const body = { expected_revision: revision, ...values, ...(force ? { force: true } : {}) };
+                const url = `/it/assets/assignments/${encodeURIComponent(id)}?part=${part}`;
+                if (values) await api.patch(url, body);
                 else await api.delete(url, { body: JSON.stringify(body) });
                 await loadData();
                 toast(
@@ -440,9 +476,33 @@ export function useAssetMutations({
         [canManage, loadData],
     );
 
+    /** Saves only the attachment list, used by upload/remove on the asset detail page. */
+    const handleUpdateAssetAttachments = useCallback(
+        async (id: string, attachments: NonNullable<ITAsset["attachments"]>) => {
+            if (!canManage || mutationPending.current) return false;
+            mutationPending.current = true;
+            try {
+                await api.patch(`/it/assets/${encodeURIComponent(id)}`, { attachments });
+                await loadData();
+                return true;
+            } catch (error) {
+                toast(
+                    appUiText("Error"),
+                    error instanceof Error ? error.message : appUiText("Failed to update asset"),
+                    "error",
+                );
+                return false;
+            } finally {
+                mutationPending.current = false;
+            }
+        },
+        [canManage, loadData],
+    );
+
     return {
         handleAssetBatch,
         handleChangeAssetRecord,
+        handleUpdateAssetAttachments,
         openCreateAsset,
         handleReturnAsset,
         handleAssignAsset,

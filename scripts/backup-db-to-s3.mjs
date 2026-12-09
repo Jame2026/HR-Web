@@ -126,6 +126,11 @@ function escapeSqlValue(val) {
   return `'${str}'`;
 }
 
+/** Quote an identifier, doubling embedded quotes so it cannot break out. */
+function quoteIdent(name) {
+  return `"${String(name).replace(/"/g, '""')}"`;
+}
+
 async function runBackup() {
   console.log("==================================================");
   console.log("🚀 Starting Supabase Database Backup to AWS S3...");
@@ -189,11 +194,12 @@ async function runBackup() {
         sqlStatements.push(`-- Rows: ${data.length}`);
 
         const columns = Object.keys(data[0]);
-        const colsSql = columns.map((c) => `"${c}"`).join(", ");
+        const colsSql = columns.map(quoteIdent).join(", ");
 
         for (const row of data) {
           const valuesSql = columns.map((col) => escapeSqlValue(row[col])).join(", ");
-          sqlStatements.push(`INSERT INTO public."${table}" (${colsSql}) VALUES (${valuesSql}) ON CONFLICT DO NOTHING;`);
+          // safe-anything:ignore — generates a pg_dump-style file; identifiers are quoteIdent-escaped, values escapeSqlValue-escaped, and tables come from the hardcoded CORE_TABLES list, not user input.
+          sqlStatements.push(`INSERT INTO public.${quoteIdent(table)} (${colsSql}) VALUES (${valuesSql}) ON CONFLICT DO NOTHING;`);
         }
         sqlStatements.push("");
       } else {

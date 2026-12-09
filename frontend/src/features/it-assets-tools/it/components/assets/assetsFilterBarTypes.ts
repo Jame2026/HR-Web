@@ -1,4 +1,4 @@
-import type { Branch, ITAsset } from "../../types";
+import type { Branch, ITAsset, AssetStatusDefinition } from "../../types";
 
 export interface AssetsFilterBarProps {
     canManage?: boolean;
@@ -10,6 +10,8 @@ export interface AssetsFilterBarProps {
     setAssetStatusFilter: (status: string) => void;
     assetConditionFilter?: string;
     setAssetConditionFilter?: (condition: string) => void;
+    /** Super admins may pick "All Business Units" (value 'all'). */
+    canViewAllBranches?: boolean;
     assetBranchFilter: string;
     setAssetBranchFilter: (branch: string) => void;
     dateRangeLabel?: string;
@@ -24,4 +26,6 @@ export interface AssetsFilterBarProps {
     onExport?: (format: "excel" | "json") => void;
     onImport?: () => void;
     assets?: ITAsset[];
+    categoryNames?: string[];
+    statusDefinitions?: AssetStatusDefinition[];
 }

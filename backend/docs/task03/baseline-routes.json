@@ -18594,7 +18594,7 @@
                   "change": {
                     "summary": "Use the test account current password",
                     "value": {
-                      "currentPassword": "REPLACE_WITH_CURRENT_PASSWORD",
+                      "currentPassword": "",
                       "newPassword": "ExamplePassword123!"
                     }
                   }
@@ -18648,7 +18648,7 @@
                   "update": {
                     "summary": "Use the test account current password",
                     "value": {
-                      "currentPassword": "REPLACE_WITH_CURRENT_PASSWORD",
+                      "currentPassword": "",
                       "newPassword": "ExamplePassword123!"
                     }
                   }

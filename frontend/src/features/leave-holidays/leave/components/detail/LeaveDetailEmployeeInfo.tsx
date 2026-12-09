@@ -1,141 +1,149 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
-import { memo, useEffect, useState } from "react";
+import { useStorageImage } from "@/hooks/useStorageImage";
+import { memo, useEffect, useState, type ReactNode } from "react";
 import { fetchEmployeeById } from "@/features/employees-hr";
-import type { LeaveRequest } from "../../types";
-import { formatDMY, getLeaveEmployeeName, getLeaveEmployeeInitials } from "../../utils/leaveDisplayUtils";
-import { formatDepartmentName } from "@/features/employees-hr";
+import { getStatusMeta } from "@/features/employees-hr/employees/constants";
 import { formatEmployeePosition } from "@/shared/lib/employeeName";
+import type { LeaveRequest } from "../../types";
+import { formatDMY, getLeaveEmployeeInitials, getLeaveEmployeeName } from "../../utils/leaveDisplayUtils";
 
 interface LeaveDetailEmployeeInfoProps {
   request: LeaveRequest;
+  actions?: ReactNode;
 }
 
 export const LeaveDetailEmployeeInfo = memo(function LeaveDetailEmployeeInfo({
   request,
+  actions,
 }: LeaveDetailEmployeeInfoProps) {
   const $ui = useAppUiText();
-  const [extraEmp, setExtraEmp] = useState<{
-    join_date?: string | null;
-    employment_type?: string | null;
-    contract_type?: string | null;
-    branch_name?: string | null;
-    supervisor_name?: string | null;
-    employee_code?: string | null;
-  }>({});
-
-  const emp = request.employees;
-  const empName = getLeaveEmployeeName(emp);
-  const effectiveCode = extraEmp.employee_code || emp?.employee_code || emp?.biometric_user_id || "";
+  const [fullEmployee, setFullEmployee] = useState<any>(null);
+  const [supervisorName, setSupervisorName] = useState("");
+  const [failedAvatar, setFailedAvatar] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
-    async function fetchFullEmp() {
-      try {
-        const data = await fetchEmployeeById(request.employee_id);
 
-        if (data && active) {
-          let supervisorName = "Unknown";
-          if (data.reports_to) {
-            const sup = await fetchEmployeeById(data.reports_to);
-            if (sup) supervisorName = getLeaveEmployeeName(sup);
-          }
+    async function fetchFullEmployee() {
+      const data = await fetchEmployeeById(request.employee_id);
+      if (!data || !active) return;
 
-          const rawCode = data.employee_code || data.biometric_user_id || "";
-          const branchName =
-            (data as any)?.branches?.name ||
-            (data as any)?.branches?.company_name ||
-            "OPS SOLUTIONS CO., LTD";
-
-          setExtraEmp({
-            join_date: data.join_date ? formatDMY(data.join_date) : "15/09/2025",
-            employment_type: (data as any)?.employment_type || "FULL-TIME",
-            contract_type: (data as any)?.contract_type || "PERMANENT (UDC)",
-            branch_name: branchName,
-            supervisor_name: supervisorName,
-            employee_code: rawCode,
-          });
-        }
-      } catch {
-        // fallback
+      setFullEmployee(data);
+      if (data.reports_to) {
+        const supervisor = await fetchEmployeeById(data.reports_to);
+        if (active && supervisor) setSupervisorName(getLeaveEmployeeName(supervisor));
       }
     }
-    if (request.employee_id) {
-      fetchFullEmp();
-    }
+
+    if (request.employee_id) void fetchFullEmployee();
     return () => {
       active = false;
     };
   }, [request.employee_id]);
 
-  return (
-    <div className="bg-white rounded-2xl border border-border p-4 sm:p-5 shadow-2xs space-y-3">
-      <div className="text-[#0284c7] dark:text-sky-400 font-bold text-xs tracking-wider uppercase pb-2 border-b border-border">{$ui("Employee Profile")}</div>
+  const emp: any = fullEmployee || request.employees;
+  const empName = getLeaveEmployeeName(emp);
+  // Avatars live in a private bucket, so the stored path needs a signed URL
+  // before it can render; a failed load falls back to initials instead of
+  // leaking the alt text across the card.
+  const avatarUrl = useStorageImage(emp?.avatar_url);
+  const showAvatar = Boolean(avatarUrl) && failedAvatar !== avatarUrl;
+  const branch = Array.isArray(emp?.branches) ? emp.branches[0] : emp?.branches;
+  const workLocation = Array.isArray(emp?.work_locations) ? emp.work_locations[0] : emp?.work_locations;
+  const employeeStatus = String(emp?.status || "active").toLowerCase();
+  const statusMeta = getStatusMeta(employeeStatus);
+  const statusLabel = employeeStatus === "active" ? "Employed" : statusMeta.label;
+  const statusClassName = employeeStatus === "active"
+    ? "bg-emerald-400 text-white"
+    : `${statusMeta.bg} ${statusMeta.text}`;
 
-      {/* Avatar & Employee Basic Info */}
-      <div className="flex items-center gap-3">
-        {emp?.avatar_url ? (
-          <img
-            src={emp.avatar_url}
-            alt={empName}
-            className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl object-cover border border-border shadow-2xs"
-          />
-        ) : (
-          <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-muted text-foreground font-bold text-base flex items-center justify-center border border-border shadow-2xs">
-            {$ui(getLeaveEmployeeInitials(emp))}
+  const columns = [
+    [
+      {
+        label: $ui("Employee Code"),
+        value: emp?.employee_code || emp?.employee_id || emp?.biometric_user_id || "—",
+      },
+      {
+        label: $ui("Position"),
+        value: formatEmployeePosition(emp?.position || emp?.role, emp?.employee_level) || "—",
+      },
+      { label: $ui("Division"), value: emp?.division || "—" },
+    ],
+    [
+      { label: $ui("Department"), value: emp?.department || "—" },
+      {
+        label: $ui("Business Unit"),
+        value: branch?.name || emp?.bu_full_name || emp?.company || emp?.code_bu || "—",
+      },
+      {
+        label: $ui("Supervisor"),
+        value: supervisorName || emp?.line_manager || "—",
+      },
+      { label: $ui("Head of Department"), value: emp?.head_of_department || "—" },
+    ],
+    [
+      { label: $ui("Site"), value: workLocation?.name || emp?.site || "—" },
+      {
+        label: $ui("Joining Date"),
+        value: formatDMY(emp?.join_date || emp?.start_date) || "—",
+      },
+      {
+        label: $ui("Employee Type"),
+        value: emp?.employment_type || emp?.employee_type || "—",
+      },
+    ],
+  ];
+
+  return (
+    <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3 dark:border-slate-800">
+        <h2 className="text-xs font-bold uppercase tracking-wide text-[#4a91b8] dark:text-sky-400">
+          {$ui("Employee Info")}
+        </h2>
+        {actions}
+      </div>
+
+      <div className="mt-3 flex items-center gap-3 rounded-xl bg-slate-50/70 p-3 dark:bg-slate-800/40 sm:p-5 md:mt-5 md:gap-6 md:p-5">
+        <div className="flex shrink-0 flex-col items-center justify-center gap-2 md:w-60 md:self-stretch md:gap-3 md:border-r md:border-slate-200 md:pr-7 dark:md:border-slate-800">
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full border border-slate-200 bg-white text-base font-bold text-slate-700 shadow-sm sm:h-40 sm:w-40 sm:text-4xl sm:ring-4 sm:ring-white dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:sm:ring-slate-900 lg:h-48 lg:w-48">
+            {showAvatar ? (
+              <img
+                src={avatarUrl}
+                alt={empName}
+                onError={() => setFailedAvatar(avatarUrl ?? null)}
+                className="h-full w-full object-cover"
+              />
+            ) : (
+              <span aria-hidden="true">{getLeaveEmployeeInitials(emp)}</span>
+            )}
           </div>
-        )}
-        <div className="min-w-0">
-          <h3 className="text-xs sm:text-sm font-bold text-foreground truncate">
+          <span className={`hidden rounded-full px-3 py-1 text-[10px] font-semibold shadow-2xs sm:inline-flex ${statusClassName}`}>
+            {$ui(statusLabel)}
+          </span>
+        </div>
+
+        <div className="min-w-0 flex-1 md:pl-1">
+          <h3 className="break-words text-base font-bold tracking-tight text-slate-800 dark:text-slate-100 sm:text-lg md:mb-5">
             {empName}
           </h3>
-          {effectiveCode && (
-            <p className="text-[11px] text-muted-foreground font-mono mt-0.5">
-              {effectiveCode}
-            </p>
-          )}
+          <dl className="mt-1 hidden grid-cols-1 gap-x-8 gap-y-5 sm:mt-5 sm:grid sm:grid-cols-2 md:mt-0 lg:grid-cols-3">
+            {columns.map((column, columnIndex) => (
+              <div key={columnIndex} className="space-y-5">
+                {column.map((detail) => (
+                  <div key={detail.label} className="min-w-0">
+                    <dd className="break-words text-xs font-semibold text-slate-700 dark:text-slate-200">
+                      {detail.value}
+                    </dd>
+                    <dt className="mt-1 text-[11px] font-normal text-slate-400 dark:text-slate-500">
+                      {detail.label}
+                    </dt>
+                  </div>
+                ))}
+              </div>
+            ))}
+          </dl>
         </div>
       </div>
-
-      {/* Metadata with Icons */}
-      <div className="space-y-2 text-xs pt-1">
-        {/* Designation */}
-        <div className="flex items-center gap-2 text-foreground font-medium">
-          <i className="ri-id-card-line text-muted-foreground text-sm shrink-0" />
-          <span className="truncate">{formatEmployeePosition((emp as any)?.position || emp?.role, (emp as any)?.employee_level) || $ui("Software Developer Intern")}</span>
-        </div>
-
-        {/* Department */}
-        <div className="flex items-center gap-2 text-foreground font-medium">
-          <i className="ri-briefcase-line text-muted-foreground text-sm shrink-0" />
-          <span className="truncate uppercase">{$ui(formatDepartmentName(emp?.department || "TECHNOLOGY & DEVELOPMENT"))}</span>
-        </div>
-
-        {/* 2-Column Row 1: Supervisor & BU Location with Employee Code */}
-        <div className="grid grid-cols-2 gap-2 pt-0.5">
-          <div className="flex items-center gap-2 text-foreground font-medium min-w-0">
-            <i className="ri-user-follow-line text-muted-foreground text-sm shrink-0" />
-            <span className="truncate">{extraEmp.supervisor_name || $ui("Not Assigned")}</span>
-          </div>
-          <div className="flex items-center gap-2 text-foreground font-medium min-w-0">
-            <i className="ri-global-line text-muted-foreground text-sm shrink-0" />
-            <span className="truncate font-medium">
-              {extraEmp.branch_name || $ui("OPS SOLUTIONS CO., LTD")}{effectiveCode ? $ui("{{value0}}", { value0: (effectiveCode) }) : ""}
-            </span>
-          </div>
-        </div>
-
-        {/* 2-Column Row 2: Employment Type & Contract Type */}
-        <div className="grid grid-cols-2 gap-2 pt-0.5">
-          <div className="flex items-center gap-2 text-foreground font-medium min-w-0">
-            <i className="ri-file-text-line text-muted-foreground text-sm shrink-0" />
-            <span className="truncate uppercase">{extraEmp.employment_type || $ui("FULL-TIME")}</span>
-          </div>
-          <div className="flex items-center gap-2 text-foreground font-medium min-w-0">
-            <i className="ri-shield-star-line text-muted-foreground text-sm shrink-0" />
-            <span className="truncate uppercase">{extraEmp.contract_type || $ui("PERMANENT (UDC)")}</span>
-          </div>
-        </div>
-      </div>
-    </div>
+    </section>
   );
 });

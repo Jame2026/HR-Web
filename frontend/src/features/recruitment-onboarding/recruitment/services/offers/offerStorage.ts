@@ -3,9 +3,6 @@ import type { OfferLetter } from "../../types";
 
 let offerCache: OfferLetter[] = [];
 
-export function getLocalOffers(): OfferLetter[] {
-  return offerCache;
-}
 
 export function setLocalOffers(offers: OfferLetter[]) {
   offerCache = offers;
@@ -117,15 +114,5 @@ export async function softDeleteOfferLetter(offerId: string, _deletedBy?: string
   return true;
 }
 
-export async function restoreOfferLetter(offerId: string): Promise<boolean> {
-  const restored = await api.post<OfferLetter>(`/recruitment/offers/${encodeURIComponent(offerId)}/restore`);
-  setLocalOffers([restored, ...offerCache.filter((offer) => offer.id !== restored.id)]);
-  return true;
-}
 
-export const deleteOfferLetter = softDeleteOfferLetter;
 
-/** Permanent deletion is intentionally unsupported; records are retained in the recycle bin. */
-export async function deleteForeverOfferLetter(_offerId: string): Promise<boolean> {
-  throw new Error("Permanent offer deletion is disabled. Move the offer to the recycle bin instead.");
-}

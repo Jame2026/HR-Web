@@ -1,4 +1,7 @@
-import type { AssetHistoryEvent, ITAsset } from "../../types";
+import { buildAssignmentRecords } from '../assignments/assignmentRecords';
+import { parseRecordAttachments } from '../assignments/assignmentAttachments';
+import { normalizeAssetNoteFields } from '../../assetRecordNotes';
+import type { AssetHistoryEvent, Employee, ITAsset } from "../../types";
 import type { AssetCategoryCardConfig } from "../../constants";
 
 export type HistorySearchField = "name" | "category" | "tag" | "serialNumber";
@@ -35,17 +38,43 @@ export interface AssetHistoryRow {
     condition: string;
     site: string;
     remark: string;
+    verificationNotes?: string;
+    assignCondition: string;
+    returnCondition: string;
+    attachments: ReturnType<typeof parseRecordAttachments>;
+    assignAttachments: ReturnType<typeof parseRecordAttachments>;
+    businessUnit: string;
+    brand: string;
+    model: string;
+    useFor: string;
+    specs: string;
+    accessory: string;
+    conditionNotes: string;
+    photoUrl: string;
+    transferFrom: string;
+    transferTo: string;
     actor: string;
     employee: string;
     description: string;
+    assetId: string;
+    employeeCode: string;
+    department: string;
+    position: string;
+    assignedDate: string;
+    assignFor: string;
+    toDate: string;
+    toDateNever: boolean;
 }
 
 export function buildAssetHistoryRows(
     history: AssetHistoryEvent[],
     assets: ITAsset[],
     categories: AssetCategoryCardConfig[],
+    employees: Employee[] = [],
 ): AssetHistoryRow[] {
+    const assignments = buildAssignmentRecords(assets, history, employees);
     const events = new Map(history.map((event) => [event.id, event]));
+    const employeeMap = new Map(employees.map((employee) => [employee.id, employee]));
     const assetMap = new Map(assets.map((asset) => [asset.id, asset]));
     return history.map((event) => {
         const source = event.metadata?.record_id ? events.get(event.metadata.record_id) : undefined;
@@ -59,7 +88,7 @@ export function buildAssetHistoryRows(
             revisions.unshift(previous.metadata);
             previousId = previous.metadata.previous_revision;
         }
-        const metadata = Object.assign({}, source?.metadata, ...revisions, event.metadata) as NonNullable<
+        const metadata = Object.assign({}, normalizeAssetNoteFields(source?.metadata), ...revisions.map(normalizeAssetNoteFields), normalizeAssetNoteFields(event.metadata)) as NonNullable<
             AssetHistoryEvent["metadata"]
         >;
         const asset = assetMap.get(source?.entity_id || event.entity_id);
@@ -70,11 +99,17 @@ export function buildAssetHistoryRows(
         };
         const category = field("asset_category", asset?.category || "");
         const categoryType = categories.find((item) => item.name === category)?.subType || "";
-        const auditDate = new Date(event.created_at).toLocaleDateString("en-CA");
+        const auditDate = new Date(event.created_at).toLocaleDateString("en-CA", { timeZone: 'Asia/Phnom_Penh' });
+        const action = source?.action ?? event.action;
+        const linkedAssignment = assignments.find(record => record.kind === 'Assigned' &&
+            !!metadata.assignment_id && record.assignmentId === metadata.assignment_id &&
+            record.assetId === (source?.entity_id || event.entity_id) && record.employeeId === metadata.employee_id);
+        const transfer = !!metadata.status_type;
+        const location = (side: 'from' | 'to') => [field(`${side}_branch_name`), field(`${side}_site`)].filter(Boolean).join(' · ');
         const lifecycle = event.action === "Assigned" || event.action === "Returned";
         const assignmentDate =
             event.action === "Assigned" && field("assigned_at")
-                ? new Date(field("assigned_at")).toLocaleDateString("en-CA")
+                ? field("assigned_at").slice(0, 10)
                 : "";
         return {
             id: event.id,
@@ -88,12 +123,38 @@ export function buildAssetHistoryRows(
             tag: field("asset_tag", asset?.asset_tag || ""),
             serialNumber: field("serial_number", asset?.serial_number || ""),
             condition: field("condition", asset?.condition || ""),
-            site: field("site", asset?.site || ""),
+            site: transfer ? field('to_site', field('site', asset?.site || '')) : field('site', asset?.site || ''),
+            businessUnit: transfer ? field('to_branch_name', field('asset_branch_name', asset?.branches?.name || '')) : field('asset_branch_name', asset?.branches?.name || ''),
+            brand: field('brand', asset?.brand || ''),
+            model: field('branch_model', field('asset_name', asset?.branch_model || asset?.name || '')),
+            useFor: field('use_for', asset?.use_for || ''),
+            specs: field('specs', asset?.specs || ''),
+            accessory: field('accessory', asset?.description || ''),
+            conditionNotes: field('condition_notes', asset?.condition_notes || ''),
+            photoUrl: field('photo_url', asset?.photo_url || ''),
+            transferFrom: transfer ? location('from') : '',
+            transferTo: transfer ? location('to') : '',
+            assignCondition: field('assign_note', action === 'Returned' ? linkedAssignment?.verificationNotes || '' : ''),
+            returnCondition: field('return_note'),
+            attachments: parseRecordAttachments(metadata.attachments),
+            assignAttachments: action === 'Returned' ? linkedAssignment?.attachments || [] : [],
             remark:
                 event.action === "Record Deleted" ? event.description || "" : field("remark", event.description || ""),
             actor: event.actor_name || "",
-            employee: field("employee_name"),
+            verificationNotes: action === 'Returned' ? field('return_note') : field('assign_note'),
+            // Saved name, unless the employee now has an explicit display name (as the Leave form shows).
+            employee:
+                employeeMap.get(field("employee_id"))?.display_name?.replace(/\s+/g, " ").trim() ||
+                field("employee_name"),
             description: event.description || "",
+            assetId: source?.entity_id || event.entity_id,
+            employeeCode: field("employee_code"),
+            department: field("department"),
+            position: field("position"),
+            assignedDate: field("assigned_at").slice(0, 10),
+            assignFor: field("assign_for"),
+            toDate: field("to_date").slice(0, 10),
+            toDateNever: metadata.to_date_never === true,
         };
     });
 }

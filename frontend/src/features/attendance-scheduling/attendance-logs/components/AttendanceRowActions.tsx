@@ -1,6 +1,7 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { useState, useRef, useEffect, memo } from "react";
 import type { AttendanceRecord } from "../types";
+import { formatTime } from "../constants";
 import { isPersistedAttendanceRecordId } from "../utils/attendanceRecordUtils";
 
 interface AttendanceRowActionsProps {
@@ -58,8 +59,31 @@ export const AttendanceRowActions = memo(function AttendanceRowActions({
   }, [actionMenuOpen]);
 
   return (
-    <td className="py-3 px-3 w-16 text-center relative whitespace-nowrap">
-      <div ref={actionMenuRef} className="inline-block text-left">
+    <td className="py-3 px-1.5 w-[84px] text-center relative whitespace-nowrap sm:px-3 sm:w-16">
+      <div
+        className="flex flex-col items-center gap-1 sm:hidden"
+        aria-label={$ui("Check In") + " / " + $ui("Check Out")}
+      >
+        <span
+          className="inline-flex items-center gap-1 text-xs leading-tight tabular-nums"
+          title={$ui("Check In")}
+        >
+          <i className="ri-login-box-line text-[11px] text-emerald-600" aria-hidden="true" />
+          <span className={r.clock_in ? "font-semibold text-foreground" : "text-muted-foreground"}>
+            {r.clock_in ? formatTime(r.clock_in) : "—"}
+          </span>
+        </span>
+        <span
+          className="inline-flex items-center gap-1 text-xs leading-tight tabular-nums"
+          title={$ui("Check Out")}
+        >
+          <i className="ri-logout-box-r-line text-[11px] text-rose-500" aria-hidden="true" />
+          <span className={r.clock_out ? "font-semibold text-foreground" : "text-muted-foreground"}>
+            {r.clock_out ? formatTime(r.clock_out) : "—"}
+          </span>
+        </span>
+      </div>
+      <div ref={actionMenuRef} className="hidden text-left sm:inline-block">
         <button
           type="button"
           onClick={(e) => {

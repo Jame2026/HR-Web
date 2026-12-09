@@ -74,7 +74,6 @@ export class StorageService {
       Bucket: env.S3_BUCKET,
       Key: key,
       ContentType: contentType || 'application/octet-stream',
-      IfNoneMatch: '*',
       Metadata: metadata,
     });
     const headers = metadata && Object.fromEntries(

@@ -63,7 +63,7 @@ const NotificationDropdown = memo(function NotificationDropdown({
       >
         <AppIcon aria-hidden="true" className="ri-notification-3-line text-[22px]" />
         {unreadCount > 0 && (
-          <span className="absolute top-1 right-1 w-4 h-4 bg-red-500 text-white text-[9px] font-bold rounded-full flex items-center justify-center ring-2 ring-white dark:ring-slate-900 shadow-2xs">
+          <span className="absolute top-1 right-1 w-4 h-4 bg-red-500 text-white text-[9px] font-bold leading-none rounded-full flex items-center justify-center ring-2 ring-card shadow-2xs">
             {unreadCount > 9 ? "9+" : unreadCount}
           </span>
         )}
@@ -97,7 +97,7 @@ const NotificationDropdown = memo(function NotificationDropdown({
                   }`}
                 >
                   <div className="flex items-start gap-2.5">
-                    <span className={`mt-1.5 w-2 h-2 rounded-full shrink-0 ${TYPE_DOT[n.type] ?? "bg-gray-300 dark:bg-slate-600"}`} />
+                    <span className={`mt-1.5 size-2 rounded-full shrink-0 ${TYPE_DOT[n.type] ?? "bg-muted-foreground/40"}`} />
                     <div className="min-w-0 flex-1">
                       <p className={`text-[12px] ${!n.is_read ? "font-bold text-foreground" : "font-medium text-foreground"}`}>
                         {$ui(stripEmojis(n.title))}

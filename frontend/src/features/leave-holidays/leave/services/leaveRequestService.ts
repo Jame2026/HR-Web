@@ -48,3 +48,35 @@ export const deleteLeaveRequest = (id: string) => api.delete<{ id: string }>(`/l
 export const bulkDeleteLeaveRequests = (ids: string[]) => api.post<{ count: number }>("/leaves/bulk-delete", { ids });
 
 export const bulkApproveLeaveRequests = (ids: string[]) => api.post<{ count: number }>("/leaves/bulk-approve", { ids });
+
+export interface LeaveDecisionTrailParticipant {
+  id: string;
+  name: string;
+  role: string;
+  avatarUrl: string | null;
+}
+
+export interface LeaveDecisionTrailStep {
+  id: string;
+  step: number;
+  flowType: string;
+  condition: "AND" | "OR";
+  participants: LeaveDecisionTrailParticipant[];
+  decisions: Array<{
+    employeeId: string;
+    action: "endorse" | "approve" | "reject";
+    note: string;
+    createdAt: string;
+  }>;
+}
+
+/** The approval chain the server actually applied. Never inferred from local flow settings. */
+export interface LeaveDecisionTrail {
+  available: boolean;
+  legacy?: boolean;
+  reason?: string;
+  steps: LeaveDecisionTrailStep[];
+}
+
+export const fetchLeaveDecisionTrail = (id: string) =>
+  api.get<LeaveDecisionTrail>(`/leaves/${encodeURIComponent(id)}/decision-trail`);

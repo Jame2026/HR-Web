@@ -1,13 +1,15 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React from "react";
 import type { LeaveFormData } from "../../types";
-import { AnnualLeavePeriodFields } from "./AnnualLeavePeriodFields";
+import { AnnualLeaveScheduleDetails, AnnualLeaveScheduleHeader } from "./AnnualLeaveScheduleFields";
 import { FieldRow } from "@/features/employees-hr/employees/components/change-status/FieldRow";
 import { DatePickerDMY } from "@/components/common/DatePickerDMY";
 
 interface LeaveDateRangeFieldsProps {
   formData: LeaveFormData;
   setFormData: React.Dispatch<React.SetStateAction<LeaveFormData>>;
+  /** Computed day count shown read-only as "Leave Period" on full-day annual leave. */
+  requestedDays?: number;
 }
 
 const inputClassName =
@@ -18,6 +20,7 @@ const textareaClassName =
 export function LeaveDateRangeFields({
   formData,
   setFormData,
+  requestedDays = 0,
 }: LeaveDateRangeFieldsProps) {
   const $ui = useAppUiText();
   const handleStartDateChange = (newStart: string) => {
@@ -34,6 +37,8 @@ export function LeaveDateRangeFields({
 
   return (
     <>
+      <AnnualLeaveScheduleHeader formData={formData} setFormData={setFormData} />
+
       <FieldRow label={$ui("From Date")} required>
         <div className="w-full max-w-md">
           <DatePickerDMY
@@ -56,9 +61,11 @@ export function LeaveDateRangeFields({
         </div>
       </FieldRow>
 
-      <FieldRow label="">
-        <AnnualLeavePeriodFields formData={formData} setFormData={setFormData} />
-      </FieldRow>
+      <AnnualLeaveScheduleDetails
+        formData={formData}
+        setFormData={setFormData}
+        requestedDays={requestedDays}
+      />
 
       <FieldRow label={$ui("Reason")} required className="sm:items-start">
         <textarea

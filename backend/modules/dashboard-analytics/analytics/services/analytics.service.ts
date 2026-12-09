@@ -36,7 +36,7 @@ export class AnalyticsService {
       select: {
         id: true, employee_id: true, date: true, clock_in: true, clock_out: true,
         status: true, late_minutes: true, notes: true, deleted_at: true, deleted_by: true,
-        employees: { select: { first_name: true, last_name: true, department: true, role: true, branches: { select: { name: true } } } },
+        employees: { select: { first_name: true, last_name: true, employee_code: true, department: true, role: true, branches: { select: { name: true } } } },
       },
       orderBy: [{ date: 'desc' }, { id: 'asc' }],
       take: 10000,

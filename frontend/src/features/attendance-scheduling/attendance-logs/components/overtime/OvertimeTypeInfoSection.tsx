@@ -98,13 +98,13 @@ export const OvertimeTypeInfoSection = memo(function OvertimeTypeInfoSection({
               <input aria-label={$ui("Time in hour")}
                 type="text" maxLength={2} value={inHour}
                 onChange={(e) => setInHour(e.target.value.replace(/\D/g, ""))}
-                className="w-full py-0.5 text-center font-mono text-xs font-black text-foreground bg-transparent focus:outline-none"
+                className="w-full py-0.5 text-center font-mono text-xs font-black text-foreground bg-transparent focus:outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
               />
               <span className="text-muted-foreground font-bold px-1">:</span>
               <input aria-label={$ui("Time in minute")}
                 type="text" maxLength={2} value={inMinute}
                 onChange={(e) => setInMinute(e.target.value.replace(/\D/g, ""))}
-                className="w-full py-0.5 text-center font-mono text-xs font-black text-foreground bg-transparent focus:outline-none"
+                className="w-full py-0.5 text-center font-mono text-xs font-black text-foreground bg-transparent focus:outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
               />
             </div>
             <div className="inline-flex bg-muted p-0.5 rounded-xl border border-border shrink-0">
@@ -129,13 +129,13 @@ export const OvertimeTypeInfoSection = memo(function OvertimeTypeInfoSection({
               <input aria-label={$ui("Time out hour")}
                 type="text" maxLength={2} value={outHour}
                 onChange={(e) => setOutHour(e.target.value.replace(/\D/g, ""))}
-                className="w-full py-0.5 text-center font-mono text-xs font-black text-foreground bg-transparent focus:outline-none"
+                className="w-full py-0.5 text-center font-mono text-xs font-black text-foreground bg-transparent focus:outline-none focus-visible:ring-2 focus-visible:ring-ring/60 rounded"
               />
               <span className="text-muted-foreground font-bold px-1">:</span>
               <input aria-label={$ui("Time out minute")}
                 type="text" maxLength={2} value={outMinute}
                 onChange={(e) => setOutMinute(e.target.value.replace(/\D/g, ""))}
-                className="w-full py-0.5 text-center font-mono text-xs font-black text-foreground bg-transparent focus:outline-none"
+                className="w-full py-0.5 text-center font-mono text-xs font-black text-foreground bg-transparent focus:outline-none focus-visible:ring-2 focus-visible:ring-ring/60 rounded"
               />
             </div>
             <div className="inline-flex bg-muted p-0.5 rounded-xl border border-border shrink-0">

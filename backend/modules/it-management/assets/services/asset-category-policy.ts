@@ -16,36 +16,52 @@ export interface AssetCategoryPolicy {
     trackWarranty?: boolean;
     trackTagging?: boolean;
 }
+/**
+ * Uses an explicit category feature flag before falling back to its legacy tracking badge.
+ */
 export const categoryFlag = (category: AssetCategoryPolicy, flag: keyof AssetCategoryPolicy, badge: string) =>
-    typeof category[flag] === 'boolean' ? (category[flag] as boolean) : !!category.trackingBadges?.includes(badge);
+    typeof category[flag] === 'boolean'
+        ? (category[flag] as boolean)
+        : !!category.trackingBadges?.includes(badge);
 
+/**
+ * Loads the shared category policy catalog with legacy business-unit fallback.
+ */
 export async function assetCategoriesFor(
     tx: Pick<Prisma.TransactionClient, 'system_settings'>,
-    branchId: string | null = null,
+    branchId: string | null = null
 ) {
     const { items } = await readSharedAssetSetting<AssetCategoryPolicy>(
         tx,
         SHARED_ASSET_SETTING_KEYS.categories,
         'categories',
-        branchId,
+        branchId
     );
     return items;
 }
 
+/**
+ * Applies category rules for quantity, serial numbers, tags and warranty fields.
+ */
 export async function applyAssetCategoryPolicy(
     tx: Prisma.TransactionClient,
     input: Record<string, unknown>,
-    existing?: Record<string, unknown>,
+    existing?: Record<string, unknown>
 ) {
     const merged = { ...existing, ...input };
     const categories = await assetCategoriesFor(tx, merged.branch_id as string | null);
-    // Unconfigured branches retain legacy behavior until categories are saved.
+    /**
+     * Unconfigured branches retain legacy behavior until categories are saved.
+     */
     if (categories === null) {
         if (Number(input.quantity ?? 1) !== 1)
             throw new ValidationError('Enable Manage Quantity in a saved category before bulk creation');
         const data = { ...input };
         const tag = String(merged.asset_tag ?? '').trim();
-        if (tag && (!existing || Object.hasOwn(input, 'asset_tag') || merged.branch_id !== existing.branch_id)) {
+        if (
+            tag &&
+            (!existing || Object.hasOwn(input, 'asset_tag') || merged.branch_id !== existing.branch_id)
+        ) {
             const duplicate = await tx.it_assets.findFirst({
                 where: {
                     branch_id: merged.branch_id as string | null,
@@ -72,10 +88,14 @@ export async function applyAssetCategoryPolicy(
     const quantity = Number(input.quantity ?? 1);
     if (quantity !== 1 && !categoryFlag(category, 'manageQuantity', 'Manage Quantity'))
         throw new ValidationError('Manage Quantity is disabled for this category');
-    if (quantity > 1 && (categoryFlag(category, 'trackSerialNumber', 'Track Serial Number') || merged.employee_id))
+    if (
+        quantity > 1 &&
+        (categoryFlag(category, 'trackSerialNumber', 'Track Serial Number') || merged.employee_id)
+    )
         throw new ValidationError('Create serial-tracked or assigned assets one unit at a time');
     const data = { ...input };
-    if (String(merged.category ?? '').trim() && typeof category.subType === 'string') data.type = category.subType;
+    if (String(merged.category ?? '').trim() && typeof category.subType === 'string')
+        data.type = category.subType;
     const serial = categoryFlag(category, 'trackSerialNumber', 'Track Serial Number');
     const warranty = categoryFlag(category, 'trackWarranty', 'Track Warranty');
     const tagging = categoryFlag(category, 'trackTagging', 'Track Tagging');
@@ -115,15 +135,20 @@ export async function applyAssetCategoryPolicy(
         throw new ValidationError('Warranty Year, From and To are required for this category');
     for (const [enabled, keys] of [
         [serial, ['serial_number']],
-        [warranty, ['warranty_years', 'warranty_from', 'warranty_to']],
+        /**
+         * Warranty is optional (never rejected) when the category does not track it; tracking only makes it required.
+         */
         [tagging, ['asset_tag']],
     ] as const) {
         if (!enabled)
             for (const key of keys) {
-                // Keep existing historical values, but do not accept new tracking data while disabled.
+                /**
+                 * Keep existing historical values, but do not accept new tracking data while disabled.
+                 */
                 const value = input[key];
                 const old = existing?.[key];
-                const day = (item: unknown) => (item instanceof Date ? item.toISOString().slice(0, 10) : item);
+                const day = (item: unknown) =>
+                    item instanceof Date ? item.toISOString().slice(0, 10) : item;
                 if (value != null && value !== '' && day(value) !== day(old))
                     throw new ValidationError(`${key} tracking is disabled for this category`);
                 delete data[key];

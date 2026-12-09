@@ -70,6 +70,10 @@ export class LeaveRequestMutationController {
         days: calculated?.days ?? input.days, reason: input.reason, status: input.status,
         period: period ? { period, start_minute: period === 'daily' ? null : input.start_minute ?? null, end_minute: period === 'daily' ? null : input.end_minute ?? null } : undefined,
       });
+      if (input.status === 'approved' && req.user?.employeeId) {
+        // Direct approval must still record who approved it, so the row shows an approver.
+        await this.service.recordApprovalEvent(row.id, req.user.employeeId, 'direct-create', 'Created and approved');
+      }
       await this.service.audit(req, input.status === 'approved' ? 'approved' : 'created', row.id, `${input.status === 'approved' ? 'Created and approved' : 'Submitted'} ${input.leave_type} leave for ${row.days} day(s) (${input.start_date} to ${input.end_date})`, target.branch_id);
       invalidate();
       return res.status(201).json({ success: true, data: { ...row, start_date: input.start_date, end_date: input.end_date } });
@@ -102,7 +106,7 @@ export class LeaveRequestMutationController {
       if (leaves.some((leave) => leave.employee_id === access.employeeId)) throw new ForbiddenError('Self-approval is not allowed');
       const notPending = leaves.filter((leave) => leave.status.toLowerCase() !== 'pending');
       if (notPending.length) throw new ConflictError(`${notPending.length} selected request(s) are not pending`);
-      const { count } = await this.service.bulkApprove(ids);
+      const { count } = await this.service.bulkApprove(ids, req.user?.employeeId ?? null);
       if (count !== ids.length) throw new ConflictError('Some requests were changed by someone else; reload and try again');
       await this.service.audit(req, 'approved', null, `Bulk approved ${count} leave requests`, null);
       invalidate();

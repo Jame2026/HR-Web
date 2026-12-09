@@ -50,3 +50,64 @@ export const ALL_MODULES: ModuleConfig[] = [
   { key: "unity-apps", label: "Unity Apps", icon: "ri-apps-line", group: "System", description: "Connected ecosystem apps and single sign-on links." },
   { key: "settings", label: "Settings", icon: "ri-settings-3-line", group: "System", description: "System configurations, SMTP email, and PIN security." },
 ];
+
+/**
+ * Presentational sub-permission columns per module card.
+ *
+ * Display-only: every column in a card is coupled to that module's single
+ * allowed_modules key — toggling any column grants or revokes the whole
+ * module. The data format (role.allowed_modules: string[]) is unchanged.
+ */
+export const MODULE_PERMISSION_ACTIONS: Record<string, string[]> = {
+  "self-service": ["View Profile", "Edit Profile", "Submit Requests"],
+  dashboard: ["View Dashboard", "View Statistics", "Export Data"],
+  employees: ["View Employees", "Create / Edit", "Delete", "Export"],
+  analytics: ["View Analytics", "View Statistics", "Export Data"],
+
+  onboarding: ["View Onboarding", "Manage Intake", "Approve Joiners"],
+  "onboarding-checklist": ["View Checklists", "Manage Tasks"],
+  leave: ["View Leave", "Request Leave", "Approve Leave", "View Balances"],
+  "leave-calendar": ["View Calendar", "Manage Holidays"],
+  hire: ["View Candidates", "Manage Pipeline", "Approve Offers"],
+  offboard: ["View Exits", "Manage Offboarding", "Approve Clearance"],
+  exit: ["View Exits", "Run Interviews", "Collect Feedback"],
+  complaints: ["View Complaints", "Respond", "Close Cases"],
+  "org-chart": ["View Org Chart", "Manage Structure", "Export"],
+  performance: ["View Reviews", "Set Goals", "Run Appraisals"],
+  attendance: ["View Attendance", "Edit Records", "Export Data"],
+  terminal: ["View Devices", "Manage Devices", "Sync Employees", "Migrate Devices"],
+  "terminal-devices": ["View Devices", "Manage Devices", "Run Commands"],
+  "terminal-clock-locations": ["View Locations", "Manage Locations"],
+  "terminal-employee-on-devices": ["View Enrollments", "Sync Employees"],
+  "terminal-device-migration": ["Run Migration", "View History"],
+  training: ["View Training", "Enroll Employees", "Manage Courses"],
+  disciplinary: ["View Cases", "Issue Warnings", "Close Cases"],
+  shifts: ["View Schedules", "Manage Shifts", "Assign Rosters"],
+  "meeting-rooms": ["View Rooms", "Book Rooms", "Approve Requests"],
+  missions: ["View Missions", "Create Requests", "Approve Missions"],
+  "working-outside": ["View Requests", "Approve Requests"],
+
+  payroll: ["View Payroll", "Manage Payroll", "Export Payroll"],
+  "payroll-approval": ["View Runs", "Approve Runs"],
+  finance: ["View Expenses", "Manage Claims", "Approve Claims"],
+  "it-management": ["View Assets", "Manage Assets", "Assign Assets"],
+  benefits: ["View Benefits", "Manage Benefits"],
+  tools: ["Run Calculators", "Use Generators"],
+  announcements: ["View Announcements", "Publish", "Manage"],
+  documents: ["View Documents", "Upload", "Manage Files"],
+
+  reports: ["Run Reports", "Export Data"],
+  "audit-log": ["View Audit Log", "Export Data"],
+
+  branches: ["View Organization", "Manage Branches", "Manage Departments"],
+  notifications: ["View Notifications", "Manage Rules"],
+  "unity-apps": ["View Apps", "Manage SSO Links"],
+  settings: ["View Settings", "Manage Settings"],
+};
+
+/** Fallback columns for any module not listed above. */
+export const DEFAULT_PERMISSION_ACTIONS: string[] = ["View", "Create / Edit", "Delete", "Export"];
+
+export function getModulePermissionActions(mod: ModuleConfig): string[] {
+  return MODULE_PERMISSION_ACTIONS[mod.key] ?? DEFAULT_PERMISSION_ACTIONS;
+}

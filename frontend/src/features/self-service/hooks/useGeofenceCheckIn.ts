@@ -5,7 +5,7 @@ import type { BranchGeofence, CheckInStep } from "../types";
 interface UseGeofenceCheckInProps {
   branch: BranchGeofence | null;
   branchLoading: boolean;
-  onWithinRange: (dist: number) => Promise<void> | void;
+  onWithinRange: (dist: number, position: GeolocationPosition) => Promise<void> | void;
   showToast: (type: string, message: string) => void;
 }
 
@@ -28,7 +28,7 @@ export function useGeofenceCheckIn({
   }, []);
 
   const verifyLocation = useCallback(
-    async (action: "check in" | "check out" = "check in"): Promise<{ allowed: boolean; distance: number | null }> => {
+    async (action: "check in" | "check out" = "check in"): Promise<{ allowed: boolean; distance: number | null; position?: GeolocationPosition }> => {
       // If branch coordinates are still loading, wait briefly instead of failing prematurely
       if (branchLoading) {
         let attempts = 0;
@@ -58,7 +58,7 @@ export function useGeofenceCheckIn({
         if (dist <= maxRadius) {
           setCheckInStep("idle");
           setCheckInMessage("");
-          return { allowed: true, distance: dist };
+          return { allowed: true, distance: dist, position: pos };
         } else {
           const accuracyNote = accuracy > maxRadius ? ` (Device GPS accuracy ±${accuracy}m)` : "";
           const msg = `You are ${dist}m away from ${branch.name}. You must be within ${maxRadius}m around the building to ${action}.${accuracyNote}`;
@@ -90,10 +90,10 @@ export function useGeofenceCheckIn({
         showToast("error", "You have an outside work task today. Please check in via Task Management.");
         return;
       }
-      const { allowed, distance } = await verifyLocation("check in");
-      if (allowed && distance != null) {
+      const { allowed, distance, position } = await verifyLocation("check in");
+      if (allowed && distance != null && position) {
         // Direct single-click execution without extra confirmation step
-        await onWithinRange(distance);
+        await onWithinRange(distance, position);
       }
     },
     [verifyLocation, onWithinRange, showToast]

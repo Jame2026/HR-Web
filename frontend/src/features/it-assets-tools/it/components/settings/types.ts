@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 
 export type CategorySettingsSection = "category" | "types" | "tagging";
 
-export type SettingsTabType = 'locations' | 'conditions' | 'purposes' | 'brands';
+export type SettingsTabType = 'locations' | 'conditions' | 'purposes' | 'brands' | 'status-types';
 
 export interface AssetInventorySettingsProps {
     initialSection?: CategorySettingsSection;
@@ -11,4 +11,5 @@ export interface AssetInventorySettingsProps {
     onBack: () => void;
     canManage?: boolean;
     branchId?: string | null;
+    onStatusChanged?: () => void | Promise<void>;
 }

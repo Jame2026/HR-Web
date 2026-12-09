@@ -1,23 +1,26 @@
 import { AssetExportMenu } from "../assets/AssetExportMenu";
+import { AssetBusinessUnitSelect } from '../shared/AssetBusinessUnitSelect';
 import { exportAssetRows } from "../../exportUtils";
 import { AssetBulkActionMenu } from "../assets/AssetBulkActionMenu";
 import { Checkbox } from "@/shared/components/ui/checkbox";
+import { Skeleton } from '@/shared/components/ui/skeleton';
 import { useAssetRowSelection } from "../../hooks/useAssetRowSelection";
 import { useAssetDetail } from "../../hooks/useAssetDetail";
 import { AssetRequestStatus, AssetRequestAction } from '../../assetRequestEnums';
 import { AssetRequestDetails } from './AssetRequestDetails';
 import { AssetSelect } from '@/features/it-assets-tools/it/components/shared/AssetSelect';
 import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { api } from '@/shared/lib/apiClient';
 import { useUiText } from '@/hooks/useUiText';
 import type { Branch, ITAsset, ITAssetAccessScope } from '../../types';
-import { AssetWorkflowForm } from './AssetWorkflowForm';
 import { AssetRequestDecision } from './AssetRequestDecision';
 import { actionLabel, statusLabel, type AssetWorkflowRequest } from './workflowTypes';
 export function AssetRequests({
     branchId,
     kind,
     management = false,
+    allBranches = false,
     onChanged,
     assets = [],
     branches = [],
@@ -28,6 +31,8 @@ export function AssetRequests({
     branchId?: string | null;
     kind?: "purchase" | "repair";
     management?: boolean;
+    /** Super admins' All Business Units view: list every BU's requests. */
+    allBranches?: boolean;
     onChanged?: () => Promise<void>;
     assets?: ITAsset[];
     branches?: Branch[];
@@ -41,18 +46,33 @@ export function AssetRequests({
         [error, setError] = useState('');
     const [revision, setRevision] = useState(0),
         [filter, setFilter] = useState('all');
-    const [purchaseOpen, setPurchaseOpen] = useState(false);
+    // The purchase form lives in the URL (form=purchase) so refresh, Back and shared links keep it open.
+    const [params, setParams] = useSearchParams();
+    const setPurchaseOpen = (open: boolean) =>
+        setParams(
+            (current) => {
+                const next = new URLSearchParams(current);
+                if (open) {
+                    next.set('form', 'purchase');
+                    next.delete('detail');
+                } else next.delete('form');
+                return next;
+            },
+            { replace: !open },
+        );
     const [decision, setDecision] = useState<{ row: AssetWorkflowRequest; action: AssetRequestAction } | null>(null);
     const { id: detailId, open: openDetail, close: closeDetail } = useAssetDetail("request");
     const url = management
-        ? `/it/assets/requests?scope=management&branchId=${encodeURIComponent(branchId || '')}`
+        ? allBranches
+            ? '/it/assets/requests?scope=management&all=true'
+            : `/it/assets/requests?scope=management&branchId=${encodeURIComponent(branchId || '')}`
         : '/it/assets/requests?scope=approvals';
     useEffect(() => {
         let cancelled = false;
         setRows([]);
         setError('');
         setLoading(true);
-        if (management && !branchId) {
+        if (management && !branchId && !allBranches) {
             setLoading(false);
             return;
         }
@@ -69,7 +89,7 @@ export function AssetRequests({
         return () => {
             cancelled = true;
         };
-    }, [url, management, branchId, revision]);
+    }, [url, management, branchId, allBranches, revision]);
     const refresh = async () => {
         setRevision((value) => value + 1);
         await onChanged?.();
@@ -116,14 +136,14 @@ export function AssetRequests({
                                         <button
                                             type="button"
                                             onClick={() => setPurchaseOpen(true)}
-                                            className="rounded bg-primary px-3 py-2 text-sm text-white"
+                                            className="rounded-lg bg-primary px-3 py-2 text-sm text-white"
                                         >
                                             {$ui('Request Purchase')}
                                         </button>
                                         <button
                                             type="button"
                                             onClick={onRequestRepair}
-                                            className="rounded border border-input px-3 py-2 text-sm"
+                                            className="rounded-lg border border-input px-3 py-2 text-sm"
                                         >
                                             {$ui('Request Repair')}
                                         </button>
@@ -146,7 +166,7 @@ export function AssetRequests({
                                     aria-label={$ui('Request status filter')}
                                     value={filter}
                                     onChange={(event) => setFilter(event.target.value)}
-                                    className="rounded border border-input bg-white px-3 py-2"
+                                    className="rounded-lg border border-input bg-white px-3 py-2"
                                 >
                                     <option value="all">{$ui('All statuses')}</option>
                                     {Object.values(AssetRequestStatus).map((status) => (
@@ -157,6 +177,7 @@ export function AssetRequests({
                                 </AssetSelect>
                             </div>
                             <div className="flex flex-wrap items-center gap-2">
+                                {management && <AssetBusinessUnitSelect />}
                                 {!!visible.length && <AssetBulkActionMenu selectedAssetIds={selection.ids}
                                     onSelectAll={selection.selectAll} onClearSelection={selection.clear} />}
                                 <AssetExportMenu disabled={loading || !visible.length} onExport={(format) => exportAssetRows(
@@ -180,15 +201,12 @@ export function AssetRequests({
                                 {error}
                             </p>
                         )}
-                        {loading ? (
-                            <p role="status">{$ui('Loading...')}</p>
-                        ) : (
-                            <div className="asset-requests-table overflow-x-auto">
+                            <div className="asset-requests-table min-h-32 overflow-x-auto" aria-busy={loading}>
                                 <table className="w-full min-w-[760px] text-left text-sm">
                                     <thead>
                                         <tr>
                                             <th scope="col" className="w-10 p-3">
-                                            <Checkbox checked={selection.checked} disabled={!visible.length}
+                                            <Checkbox checked={selection.checked} disabled={loading || !visible.length}
                                                 onCheckedChange={selection.toggleAll} aria-label={$ui('Select all')} />
                                         </th>
                                         {['Request', 'Requested By', 'Quantity', 'Budget', 'Status', 'Actions'].map(
@@ -201,7 +219,17 @@ export function AssetRequests({
                                         </tr>
                                     </thead>
                                     <tbody>
-                                        {visible.map((row) => (
+                                        {loading && [0, 1, 2].map((row) => (
+                                            <tr key={`loading-${row}`} aria-hidden="true" className="border-t border-border">
+                                                <td className="p-3"><Skeleton className="size-5 rounded-md motion-reduce:animate-none" /></td>
+                                                {['w-40', 'w-48', 'w-8', 'w-20', 'w-32', 'w-28'].map((width, column) => (
+                                                    <td key={column} className="px-3 py-6">
+                                                        <Skeleton className={`h-5 max-w-full ${width} motion-reduce:animate-none`} />
+                                                    </td>
+                                                ))}
+                                            </tr>
+                                        ))}
+                                        {!loading && visible.map((row) => (
                                             <tr
                                                 id={`asset-request-${row.id}`}
                                                 key={row.id}
@@ -249,7 +277,7 @@ export function AssetRequests({
                                                         <button
                                                             type="button"
                                                             onClick={() => openDetail(row.id)}
-                                                            className="inline-flex items-center gap-1.5 whitespace-nowrap rounded border border-input px-3 py-2 text-primary hover:bg-primary/5"
+                                                            className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-input px-3 py-2 text-primary hover:bg-primary/5"
                                                         >
                                                             <i className="ri-eye-line" aria-hidden="true" />
                                                             {$ui('View Details')}
@@ -259,7 +287,7 @@ export function AssetRequests({
                                                                 key={action}
                                                                 type="button"
                                                                 onClick={() => setDecision({ row, action })}
-                                                                className={`rounded border px-3 py-2 ${action === AssetRequestAction.Reject ? 'border-destructive/30 text-destructive' : 'border-input text-primary'}`}
+                                                                className={`rounded-lg border px-3 py-2 ${action === AssetRequestAction.Reject ? 'border-destructive/30 text-destructive' : 'border-input text-primary'}`}
                                                             >
                                                                 {$ui(actionLabel(action))}
                                                             </button>
@@ -268,7 +296,7 @@ export function AssetRequests({
                                                 </td>
                                             </tr>
                                         ))}
-                                        {!visible.length && (
+                                        {!loading && !error && !visible.length && (
                                             <tr>
                                                 <td colSpan={7} className="p-6 text-center text-muted-foreground">
                                                     {$ui('No asset requests')}
@@ -278,22 +306,9 @@ export function AssetRequests({
                                     </tbody>
                                 </table>
                             </div>
-                        )}
                     </section>
                 </>}
             </div>
-            {management && branchId && purchaseOpen && (
-                <AssetWorkflowForm
-                    key={branchId}
-                    branchId={branchId}
-                    assets={assets}
-                    branches={branches}
-                    accessScope={accessScope}
-                    kind="purchase"
-                    onClose={() => setPurchaseOpen(false)}
-                    onSaved={refresh}
-                />
-            )}
             {decision && (
                 <AssetRequestDecision
                     row={decision.row}

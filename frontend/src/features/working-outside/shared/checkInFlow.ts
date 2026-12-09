@@ -13,7 +13,13 @@ export interface CapturedLocation {
   address: string | null;
 }
 
-export const CHECK_IN_STEPS: CheckInStep[] = [1, 2, 3];
+/** What the guided flow collects; step 3 is complete once the file is valid. */
+export interface CheckInState {
+  location: CapturedLocation | null;
+  reason: string;
+  attachment: { name: string; type?: string | null; size: number } | null;
+}
+
 
 /** PDF, DOCX, XLSX, PNG and JPG only — validated by both MIME type and extension. */
 export const SUPPORTING_FILE_TYPES = [
@@ -32,7 +38,10 @@ export const ACCEPTED_FILE_ATTRIBUTE =
 /** Matches the existing document-upload limit used across HRSystem. */
 export const MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024;
 
-export const REASON_SUGGESTIONS = ["Client meeting", "Site inspection", "Technical support"] as const;
+export const REASON_SUGGESTIONS = ["Client meeting", "Site inspection", "Technical support", "Training"] as const;
+
+/** Longest activity tag kept when a suggestion chip is reused as the reason prefix. */
+export const MAX_TAG_LENGTH = 40;
 
 export const MAX_REASON_LENGTH = 2000;
 
@@ -62,6 +71,18 @@ export function normalizeReason(value: string): string {
   return value.replace(/\s+/g, " ").trim();
 }
 
+/**
+ * Combines the selected activity chip with the free-text detail, matching the
+ * check-in sheet: `Client meeting – spoke to the site manager`. A chip on its
+ * own is enough; the detail alone is enough when no chip is selected.
+ */
+export function composeReason(tag: string, detail: string): string {
+  const cleanTag = normalizeReason(tag).slice(0, MAX_TAG_LENGTH);
+  const cleanDetail = normalizeReason(detail);
+  if (cleanTag && cleanDetail) return `${cleanTag} – ${cleanDetail}`;
+  return cleanTag || cleanDetail;
+}
+
 export function validateReason(value: string): string | null {
   const reason = normalizeReason(value);
   if (!reason) return "Enter a reason for working outside.";
@@ -78,28 +99,13 @@ export function hasValidLocation(location: CapturedLocation | null | undefined):
   return !(lat === 0 && lng === 0);
 }
 
-/**
- * Whether the given step may be completed. Step 1 needs GPS, step 2 a reason,
- * step 3 an attachment plus the explicit confirmation checkbox.
- */
-export function canCompleteStep(
-  step: CheckInStep,
-  state: { location: CapturedLocation | null; reason: string; attachment: { name: string; type?: string | null; size: number } | null; confirmed: boolean },
-): boolean {
+/** Whether the given step may be completed: GPS, then a reason, then the file. */
+export function canCompleteStep(step: CheckInStep, state: CheckInState): boolean {
   if (step === 1) return hasValidLocation(state.location);
   if (step === 2) return validateReason(state.reason) === null;
-  return validateAttachment(state.attachment) === null && state.confirmed;
+  return validateAttachment(state.attachment) === null;
 }
 
-/** Blocks a second check-in while the first request is still in flight. */
-export function canSubmitCheckIn(
-  state: { location: CapturedLocation | null; reason: string; attachment: { name: string; type?: string | null; size: number } | null; confirmed: boolean },
-  submitting: boolean,
-  alreadyCheckedIn: boolean,
-): boolean {
-  if (submitting || alreadyCheckedIn) return false;
-  return canCompleteStep(1, state) && canCompleteStep(2, state) && canCompleteStep(3, state);
-}
 
 export function formatDuration(from: string | Date | null | undefined, to: string | Date | null | undefined): string {
   if (!from || !to) return "—";

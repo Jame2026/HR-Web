@@ -1,10 +1,13 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React, { ReactNode } from 'react';
+import { Link } from 'react-router-dom';
 
 interface PageHeaderProps {
   title: string;
   subtitle?: string;
   actions?: ReactNode;
+  actionsClassName?: string;
+  mobileActionsLabel?: string;
   breadcrumbs?: Array<{ label: string; href?: string }>;
 }
 
@@ -12,6 +15,8 @@ export const PageHeader: React.FC<PageHeaderProps> = ({
   title,
   subtitle,
   actions,
+  actionsClassName,
+  mobileActionsLabel,
   breadcrumbs,
 }) => {
   const $ui = useAppUiText();
@@ -19,16 +24,16 @@ export const PageHeader: React.FC<PageHeaderProps> = ({
     <div data-motion="panel" className="mb-6 flex flex-col gap-4 border-b border-border/70 pb-5 sm:flex-row sm:items-center sm:justify-between">
       <div>
         {breadcrumbs && breadcrumbs.length > 0 && (
-          <nav className="mb-1.5 flex items-center gap-1.5 text-xs text-muted-foreground">
+          <nav aria-label={$ui("Breadcrumb")} className="mb-1.5 flex items-center gap-1.5 text-xs text-muted-foreground">
             {breadcrumbs.map((crumb, idx) => (
               <React.Fragment key={idx}>
-                {idx > 0 && <span>/</span>}
+                {idx > 0 && <span aria-hidden="true">/</span>}
                 {crumb.href ? (
-                  <a href={crumb.href} className="hover:text-primary transition-colors">
+                  <Link to={crumb.href} className="rounded-sm hover:text-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                     {$ui(crumb.label)}
-                  </a>
+                  </Link>
                 ) : (
-                  <span className="font-medium text-foreground">{$ui(crumb.label)}</span>
+                  <span aria-current="page" className="font-medium text-foreground">{$ui(crumb.label)}</span>
                 )}
               </React.Fragment>
             ))}
@@ -42,7 +47,12 @@ export const PageHeader: React.FC<PageHeaderProps> = ({
         )}
       </div>
 
-      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+      {actions && (
+        <div className={`flex flex-wrap items-center gap-2 ${mobileActionsLabel ? "w-full justify-between sm:w-auto sm:justify-start" : ""} ${actionsClassName ?? ""}`}>
+          {mobileActionsLabel && <h2 className="text-sm font-semibold text-foreground sm:hidden">{mobileActionsLabel}</h2>}
+          {actions}
+        </div>
+      )}
     </div>
   );
 };

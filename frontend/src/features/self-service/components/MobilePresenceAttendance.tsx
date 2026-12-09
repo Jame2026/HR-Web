@@ -3,8 +3,8 @@ import { memo } from "react";
 import type { Employee } from "../types";
 import { useCheckInData, type CheckInDataReturn } from "../hooks/useCheckInData";
 import { MobileAttendanceHeader } from "./MobileAttendanceHeader";
-import { MobileWeeklyStatusCard } from "./MobileWeeklyStatusCard";
 import { MobileQuickActions } from "./MobileQuickActions";
+import { MobileRecentActivity } from "./MobileRecentActivity";
 import { formatKhmerFullName } from "@/shared/lib/employeeName";
 import { AttendanceReasonForm } from "./checkin/AttendanceReasonForm";
 
@@ -35,7 +35,6 @@ function MobilePresenceAttendanceWithHook(props: MobilePresenceAttendanceProps) 
 }
 
 function MobilePresenceAttendanceContent({
-  setActiveTab,
   d,
 }: MobilePresenceAttendanceProps & { d: CheckInDataReturn }) {
   const $ui = useAppUiText();
@@ -63,6 +62,7 @@ function MobilePresenceAttendanceContent({
           key={d.reasonAction}
           action={d.reasonAction}
           processing={d.processing || d.checkInStep === "locating"}
+          prompt={d.reasonPrompt}
           onSubmit={d.submitAttendanceReason}
           onCancel={d.cancelAttendanceReason}
         />
@@ -124,14 +124,8 @@ function MobilePresenceAttendanceContent({
         </div>
       )}
 
-      <MobileWeeklyStatusCard
-        timeZone={d.scheduleSettings.timezone}
-        records={d.records}
-        isCheckedIn={d.isCheckedIn}
-        onViewCalendar={() => setActiveTab("attendance")}
-      />
-
       <MobileQuickActions />
+      <MobileRecentActivity records={d.records} timeZone={d.scheduleSettings.timezone} />
     </div>
   );
 }

@@ -25,6 +25,9 @@ export interface ScopedAssetLike {
     employees?: ScopedEmployeeLike | null;
 }
 
+/**
+ * Creates an unrestricted organization scope while retaining the current employee identity.
+ */
 export const UNRESTRICTED_ORG_SCOPE = (employeeId: string | null = null): AssetOrgScope => ({
     restricted: false,
     employeeId,
@@ -34,28 +37,43 @@ export const UNRESTRICTED_ORG_SCOPE = (employeeId: string | null = null): AssetO
     divisionNames: [],
 });
 
+/**
+ * Normalizes organization names for case-insensitive scope comparisons.
+ */
 export function normalizeOrgName(value: unknown): string {
     return typeof value === 'string' ? value.trim().toLowerCase() : '';
 }
 
+/**
+ * Trims an organization value and returns null when it is missing or blank.
+ */
 export function trimNullableOrg(value: unknown): string | null {
     if (typeof value !== 'string') return null;
     const trimmed = value.trim();
     return trimmed ? trimmed : null;
 }
 
+/**
+ * Identifies chairperson access using the configured category before legacy role-name fallback.
+ */
 export function isChairpersonRole(category: string, roleName: string): boolean {
     if (category === 'chairperson') return true;
     if (['super_admin', 'admin', 'line_manager', 'employee'].includes(category)) return false;
     return /chair/i.test(roleName);
 }
 
+/**
+ * Identifies organization-scoped managers using configured categories and legacy role names.
+ */
 export function isLineManagerOrHeadRole(category: string, roleName: string): boolean {
     if (category === 'line_manager') return true;
     if (['super_admin', 'chairperson', 'employee'].includes(category)) return false;
     return /\b(supervisor|line\s*manager|hod)\b|\bhead\s+of\b/i.test(roleName);
 }
 
+/**
+ * Keeps the first display spelling for each normalized organization name.
+ */
 function addUniqueOrg(target: Map<string, string>, value: unknown) {
     const clean = trimNullableOrg(value);
     if (!clean) return;
@@ -63,11 +81,13 @@ function addUniqueOrg(target: Map<string, string>, value: unknown) {
     if (!target.has(key)) target.set(key, clean);
 }
 
-/** Resolves department/division visibility for supervisors, heads of division, and heads of department. */
+/**
+ * Resolves department/division visibility for supervisors, heads of division, and heads of department.
+ */
 export async function resolveEmployeeOrgScope(
     client: PrismaClient,
     employeeId: string | null | undefined,
-    roleName: string,
+    roleName: string
 ): Promise<AssetOrgScope> {
     if (!employeeId) {
         return { ...UNRESTRICTED_ORG_SCOPE(null), restricted: true };
@@ -90,13 +110,17 @@ export async function resolveEmployeeOrgScope(
     ]);
 
     const headedDeptIds = new Set(
-        allDepts.filter((dept) => dept.head_of_department_id === employeeId).map((dept) => dept.id),
+        allDepts.filter((dept) => dept.head_of_department_id === employeeId).map((dept) => dept.id)
     );
     let expanded = true;
     while (expanded) {
         expanded = false;
         for (const dept of allDepts) {
-            if (dept.parent_department_id && headedDeptIds.has(dept.parent_department_id) && !headedDeptIds.has(dept.id)) {
+            if (
+                dept.parent_department_id &&
+                headedDeptIds.has(dept.parent_department_id) &&
+                !headedDeptIds.has(dept.id)
+            ) {
                 headedDeptIds.add(dept.id);
                 expanded = true;
             }
@@ -129,7 +153,13 @@ export async function resolveEmployeeOrgScope(
     };
 }
 
-export function canAccessEmployeeInOrg(scope: AssetOrgScope, employee: ScopedEmployeeLike | null | undefined): boolean {
+/**
+ * Checks whether an employee is visible through the caller’s organization or reporting scope.
+ */
+export function canAccessEmployeeInOrg(
+    scope: AssetOrgScope,
+    employee: ScopedEmployeeLike | null | undefined
+): boolean {
     if (!scope.restricted) return true;
     if (!employee) return false;
     if (scope.employeeId && employee.id && employee.id === scope.employeeId) return true;
@@ -140,10 +170,13 @@ export function canAccessEmployeeInOrg(scope: AssetOrgScope, employee: ScopedEmp
     return Boolean((dept && scope.departments.has(dept)) || (div && scope.divisions.has(div)));
 }
 
+/**
+ * Checks asset visibility using its holder or saved organization fields.
+ */
 export function canAccessAssetInOrg(
     scope: AssetOrgScope,
     asset: ScopedAssetLike,
-    assignedEmployee?: ScopedEmployeeLike | null,
+    assignedEmployee?: ScopedEmployeeLike | null
 ): boolean {
     if (!scope.restricted) return true;
     const emp = assignedEmployee ?? asset.employees ?? null;

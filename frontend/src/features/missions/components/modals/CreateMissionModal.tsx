@@ -1,6 +1,7 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useEffect, useMemo, memo } from "react";
+import { createPortal } from "react-dom";
 import { api } from "@/shared/lib/apiClient";
 import { toast } from "@/components/Toast";
 import { useAuth } from "@/features/auth";
@@ -191,7 +192,7 @@ export const CreateMissionModal = memo(function CreateMissionModal({
   const siteName = selectedEmployee?.site || selectedEmployee?.work_locations?.name || selectedEmployee?.branches?.name || "—";
   const joinDateDisplay = selectedEmployee?.join_date ? formatDMY(selectedEmployee.join_date) : "—";
 
-  if (!target) return null;
+  if (!target || typeof document === "undefined") return null;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -230,7 +231,7 @@ export const CreateMissionModal = memo(function CreateMissionModal({
     }
   };
 
-  return (
+  return createPortal(
     <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
       <div className="bg-white rounded-xl shadow-2xl border border-border max-w-4xl w-full my-auto overflow-hidden animate-in zoom-in-95 duration-100 flex flex-col max-h-[92vh]">
         <div className="px-6 py-4 border-b border-border flex items-center justify-between shrink-0">
@@ -387,6 +388,7 @@ export const CreateMissionModal = memo(function CreateMissionModal({
           </div>
         </form>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 });

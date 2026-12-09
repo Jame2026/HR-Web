@@ -77,8 +77,8 @@ export const AttendanceControlBar = memo(function AttendanceControlBar({
   };
 
   return (
-    <section aria-label={$ui("Attendance Records")} className="mb-4 rounded-xl border border-border bg-card shadow-sm">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-4 sm:px-5">
+    <section aria-label={$ui("Attendance Records")} className="mb-4 rounded-xl border border-border bg-card shadow-sm max-sm:hidden">
+      <div className="hidden flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-4 sm:flex sm:px-5">
         <h2 className="text-sm font-semibold text-foreground">{$ui("Attendance Records")}</h2>
         <span className="text-xs font-medium text-muted-foreground tabular-nums">
           {$ui(filteredRecordsCount === 1 ? "{{value0}} record" : "{{value0}} records", { value0: filteredRecordsCount.toLocaleString() })}
@@ -91,7 +91,7 @@ export const AttendanceControlBar = memo(function AttendanceControlBar({
         onSearchChange={setSearchQuery}
         searchPlaceholder={$ui("Search name, notes")}
         searchAriaLabel={$ui("Search name, notes")}
-        actions={<>
+        actions={<div className="hidden flex-wrap items-center gap-2 sm:flex">
           <Button
             type="button"
             variant="outline"
@@ -111,8 +111,8 @@ export const AttendanceControlBar = memo(function AttendanceControlBar({
             isFourPunchMode={isFourPunchMode}
             shifts={shifts}
           />
-        </>}
-        quickFilters={<>
+        </div>}
+        quickFilters={<div className="hidden flex-wrap items-center gap-2 text-xs sm:flex">
           <select
             aria-label={$ui("Status")}
             value={filterStatus}
@@ -142,7 +142,7 @@ export const AttendanceControlBar = memo(function AttendanceControlBar({
               {$ui("Clear Filters")}
             </Button>
           )}
-        </>}
+        </div>}
         advancedOpen={showFilters}
         advancedId="attendance-records-filters"
         advancedFilters={

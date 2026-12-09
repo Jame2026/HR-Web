@@ -24,12 +24,38 @@ function shiftMonths(value: string, months: number): string | null {
     return target.toISOString().slice(0, 10);
 }
 
+function shiftDays(value: string, days: number): string | null {
+    const date = dateValue(value);
+    if (!date) return null;
+    date.setUTCDate(date.getUTCDate() + days);
+    return date.toISOString().slice(0, 10);
+}
+
+/** HR policy: the end date is inclusive, so N months from 03/12/2026 ends on 02/12/2028 (one day before). */
+function warrantyEnd(from: string, months: number): string | null {
+    if (months === 0) return dateValue(from) ? from : null;
+    const end = shiftMonths(from, months);
+    if (!end) return null;
+    // When the target month is shorter (31 Jan + 1 month -> 28 Feb), the clamped day is already the last covered day.
+    return Number(end.slice(8)) < Number(from.slice(8)) ? end : shiftDays(end, -1);
+}
+
+function warrantyStart(to: string, months: number): string | null {
+    if (months === 0) return dateValue(to) ? to : null;
+    const dayAfter = shiftDays(to, 1);
+    return dayAfter && shiftMonths(dayAfter, -months);
+}
+
+/** Whole months covered by an inclusive from–to range. */
 function wholeMonths(from: string, to: string): number | null {
     const start = dateValue(from),
         end = dateValue(to);
     if (!start || !end || end < start) return null;
-    const months = (end.getUTCFullYear() - start.getUTCFullYear()) * 12 + end.getUTCMonth() - start.getUTCMonth();
-    return shiftMonths(from, months)! > to ? months - 1 : months;
+    const last = dateValue(shiftDays(to, 1)!)!;
+    let months = (last.getUTCFullYear() - start.getUTCFullYear()) * 12 + last.getUTCMonth() - start.getUTCMonth();
+    while (months > 0 && warrantyEnd(from, months)! > to) months--;
+    while (warrantyEnd(from, months + 1) && warrantyEnd(from, months + 1)! <= to) months++;
+    return months;
 }
 
 /** Existing exact dates preserve sub-year warranties; older year-only records remain compatible. */
@@ -51,6 +77,18 @@ export function warrantyPayload(form: WarrantyFields) {
     };
 }
 
+/** Today's date (YYYY-MM-DD) in Cambodia, used as the default Warranty From. */
+export function warrantyToday(now = new Date()): string {
+    const parts = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Asia/Phnom_Penh',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+    }).formatToParts(now);
+    const part = (type: string) => parts.find((item) => item.type === type)!.value;
+    return `${part('year')}-${part('month')}-${part('day')}`;
+}
+
 /** Update from the edited field, preserving manually chosen exact end dates. */
 export function updateWarrantyDates<T extends WarrantyFields>(
     previous: T,
@@ -62,24 +100,17 @@ export function updateWarrantyDates<T extends WarrantyFields>(
     const months = next.warranty_months === '' ? null : Number(next.warranty_months);
     const validMonths = months !== null && Number.isInteger(months) && months >= 0 && months <= 1200;
     if (field === 'warranty_months' && validMonths && !next.warranty_from && !next.warranty_to) {
-        const parts = new Intl.DateTimeFormat('en-CA', {
-            timeZone: 'Asia/Phnom_Penh',
-            year: 'numeric',
-            month: '2-digit',
-            day: '2-digit',
-        }).formatToParts(now);
-        const part = (type: string) => parts.find((item) => item.type === type)!.value;
-        next.warranty_from = `${part('year')}-${part('month')}-${part('day')}`;
+        next.warranty_from = warrantyToday(now);
     }
     if (field === 'warranty_to') {
         const duration = wholeMonths(next.warranty_from, value);
         if (duration !== null) next.warranty_months = duration;
         else if (!next.warranty_from && validMonths && value)
-            next.warranty_from = shiftMonths(value, -months!) ?? next.warranty_from;
+            next.warranty_from = warrantyStart(value, months!) ?? next.warranty_from;
     } else if (validMonths && next.warranty_from) {
-        next.warranty_to = shiftMonths(next.warranty_from, months!) ?? next.warranty_to;
+        next.warranty_to = warrantyEnd(next.warranty_from, months!) ?? next.warranty_to;
     } else if (field === 'warranty_months' && validMonths && next.warranty_to) {
-        next.warranty_from = shiftMonths(next.warranty_to, -months!) ?? next.warranty_from;
+        next.warranty_from = warrantyStart(next.warranty_to, months!) ?? next.warranty_from;
     } else if (field === 'warranty_from' && value) {
         const duration = wholeMonths(value, next.warranty_to);
         if (duration !== null) next.warranty_months = duration;

@@ -2,13 +2,10 @@
 import type { ReactNode } from "react";
 import { isBootstrapAdminEmail, useAuth, usePermissions } from "@/features/auth";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
+import PageLoadingSkeleton from "@/components/PageLoadingSkeleton";
 
 function LoadingScreen() {
-  return (
-    <div className="min-h-screen flex items-center justify-center bg-white">
-      <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" />
-    </div>
-  );
+  return <PageLoadingSkeleton />;
 }
 
 function AccessDenied({ message }: Readonly<{ message: string }>) {
@@ -46,10 +43,10 @@ export function RequireRecycleBin({ children }: Readonly<{ children: ReactNode }
   return <ErrorBoundary fallbackTitle="Recycle Bin Error">{children}</ErrorBoundary>;
 }
 
-export function RequireModule({ module, children }: Readonly<{ module: string | string[]; children: ReactNode }>) {
+export function RequireModule({ module, children, loadingFallback }: Readonly<{ module: string | string[]; children: ReactNode; loadingFallback?: ReactNode }>) {
   const { can, loading, role, isSuperAdmin } = usePermissions();
 
-  if (loading) return <LoadingScreen />;
+  if (loading) return <>{loadingFallback ?? <LoadingScreen />}</>;
   if (isSuperAdmin) {
     return <ErrorBoundary fallbackTitle="Module Error">{children}</ErrorBoundary>;
   }

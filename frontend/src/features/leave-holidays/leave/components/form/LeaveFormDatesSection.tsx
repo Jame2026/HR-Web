@@ -6,7 +6,7 @@ import {
   getLeaveTypeSlug,
   getStoredLeaveTypes,
 } from "../../services/leaveSettingsService";
-import { getLeaveTypeDisplay } from "../../utils/leaveDisplayUtils";
+import { getLeaveTypeDisplay, stripKhmerParenthetical } from "../../utils/leaveDisplayUtils";
 import { LeaveLabourLawSelectors } from "./LeaveLabourLawSelectors";
 import { LeaveDateRangeFields } from "./LeaveDateRangeFields";
 import { LeaveDeductionPeriodSection } from "./LeaveDeductionPeriodSection";
@@ -122,7 +122,7 @@ export function LeaveFormDatesSection({
               {activeLeaveTypes.map((type) => {
                 const slug = getLeaveTypeSlug(type);
                 const display = getLeaveTypeDisplay(slug);
-                const label = type.name?.includes("(") ? type.name : display.fullName;
+                const label = stripKhmerParenthetical(type.name || "") || display.fullName;
                 return (
                   <option key={type.id || type.code} value={slug}>
                     {$ui(label)}
@@ -152,6 +152,7 @@ export function LeaveFormDatesSection({
         <LeaveDateRangeFields
           formData={formData}
           setFormData={setFormData}
+          requestedDays={requestedDays}
         />
         {formData.leave_type === "annual" && annualPreview?.loading && <p className="text-xs text-muted-foreground">{$ui("Calculating scheduled leave…")}</p>}
         {formData.leave_type === "annual" && annualPreview?.error && <p className="text-xs text-rose-600">{annualPreview.error}</p>}

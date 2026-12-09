@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { Prisma, type PrismaClient } from '@prisma/client';
 import { evaluateApprovalStages, type ApprovalPolicyStep } from '../policies/leave-approval-policy.js';
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../../../utils/http-error.js';
+import { assertLeaveYearOpen } from './annual-leave-year-lock.js';
 
 const snapshotSchema = z.object({
   steps: z.array(z.object({
@@ -49,11 +50,12 @@ export async function recordLeaveDecision(client: PrismaClient, input: LeaveDeci
   if (!valid.success) throw new ValidationError('Invalid leave decision');
 
   return client.$transaction(async (tx) => {
-    const rows = await tx.$queryRaw<Array<{ id: string; employee_id: string; status: string; reason: string | null; days: number }>>`
-      SELECT id, employee_id, status, reason, days FROM public.leave_requests
+    const rows = await tx.$queryRaw<Array<{ id: string; employee_id: string; status: string; reason: string | null; days: number; start_date: Date; end_date: Date }>>`
+      SELECT id, employee_id, status, reason, days, start_date, end_date FROM public.leave_requests
       WHERE id = ${input.leaveId}::uuid AND deleted_at IS NULL FOR UPDATE`;
     const leave = rows[0];
     if (!leave) throw new NotFoundError('Leave request not found');
+    const dates = { start: leave.start_date, end: leave.end_date };
     if (leave.employee_id === input.actorEmployeeId) throw new ForbiddenError('Self-approval is not allowed');
     const actor = await tx.employees.findFirst({
       where: { id: input.actorEmployeeId, deleted_at: null, status: 'active' }, select: { id: true },
@@ -72,6 +74,8 @@ export async function recordLeaveDecision(client: PrismaClient, input: LeaveDeci
       return { replayed: true, action: event.action, status: leave.status };
     }
     if (leave.status.toLowerCase() !== 'pending') throw new ConflictError('Leave request is no longer pending');
+    // A decision changes what the year consumed, so a rolled-over year must be re-run first.
+    await assertLeaveYearOpen(tx, leave.employee_id, [dates.start, dates.end]);
 
     const stored = await tx.$queryRaw<Array<{ policy_snapshot: unknown }>>`
       SELECT policy_snapshot FROM public.leave_decision_policies WHERE leave_request_id = ${input.leaveId}::uuid`;

@@ -18,7 +18,7 @@ export function useProfileMutations({
   setDisplayName,
   phone,
 }: UseProfileMutationsProps) {
-  const avatarMutations = useProfileAvatarMutations({ employee });
+  const avatarMutations = useProfileAvatarMutations({ employee, setEmployee });
   const accountMutations = useProfileAccountMutations({
     employee,
     setEmployee,

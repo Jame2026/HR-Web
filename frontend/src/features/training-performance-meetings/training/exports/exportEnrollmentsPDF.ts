@@ -1,4 +1,5 @@
 import type { Enrollment } from "../types";
+import { openPrintWindow, escapeHtml } from "@/lib/printWindow";
 
 export function exportEnrollmentsPDF(enrollments: Enrollment[], title = "Staff Training Enrollments Report"): boolean {
   const total = enrollments.length;
@@ -9,9 +10,9 @@ export function exportEnrollmentsPDF(enrollments: Enrollment[], title = "Staff T
   const rows = enrollments.length > 0
     ? enrollments
         .map((e) => {
-          const empName = `${e.employees?.last_name || ""} ${e.employees?.first_name || ""}`.trim() || "Staff Member";
-          const dept = e.employees?.department || "—";
-          const courseTitle = e.training_courses?.title || "Training Module";
+          const empName = escapeHtml(`${e.employees?.last_name || ""} ${e.employees?.first_name || ""}`.trim() || "Staff Member");
+          const dept = escapeHtml(e.employees?.department || "—");
+          const courseTitle = escapeHtml(e.training_courses?.title || "Training Module");
           const status = (e.status || "enrolled").replace(/_/g, " ").toUpperCase();
           const statusColor =
             e.status === "completed"
@@ -29,7 +30,7 @@ export function exportEnrollmentsPDF(enrollments: Enrollment[], title = "Staff T
               </span>
             </td>
             <td style="text-align:center;font-weight:700">${e.progress || 0}%</td>
-            <td>${e.due_date || "—"}</td>
+            <td>${escapeHtml(e.due_date || "—")}</td>
             <td style="text-align:center">${e.certificate_issued ? `<span style="color:#059669;font-weight:700">ISSUED</span>` : "—"}</td>
           </tr>`;
         })
@@ -97,11 +98,5 @@ export function exportEnrollmentsPDF(enrollments: Enrollment[], title = "Staff T
   </body>
   </html>`;
 
-  const w = window.open("", "_blank");
-  if (w) {
-    w.document.write(html);
-    w.document.close();
-    setTimeout(() => w.print(), 400);
-  }
-  return true;
+  return openPrintWindow(html);
 }

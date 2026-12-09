@@ -1,11 +1,13 @@
+import { AssetActionLabel } from "../shared/AssetActionLabel";
 import { AssetSelect } from '@/features/it-assets-tools/it/components/shared/AssetSelect';
+import { DatePickerDMY } from '@/components/common/DatePickerDMY';
+import { warrantyToday } from '../../warrantyDates';
 import { SearchableSelect } from '@/components/SearchableSelect';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { api } from '@/shared/lib/apiClient';
 import { useUiText } from '@/hooks/useUiText';
 import { uploadFileToS3 } from '@/lib/s3-storage';
 import type { AssetFormState, Branch, ITAsset, ITAssetAccessScope } from '../../types';
-import { Dialog, DialogContent, DialogTitle } from '@/shared/components/ui/dialog';
 import { AssetModalFormFields } from '../modals/AssetModalFormFields';
 import { AssetModalAdditionalFields } from '../modals/AssetModalAdditionalFields';
 import { useAssetFormOptions } from '../../hooks/useAssetFormOptions';
@@ -74,9 +76,9 @@ export function AssetWorkflowForm({
 
     const [loadedBranchId, setLoadedBranchId] = useState<string | null>(null);
     const [reason, setReason] = useState(''),
-        [date, setDate] = useState('');
+        // Required (completion) date starts on today (Cambodia time); users can change or clear it.
+        [date, setDate] = useState(() => warrantyToday());
     const [requestedFor, setRequestedFor] = useState(defaultScopedTarget),
-        [repairWork, setRepairWork] = useState(''),
         [repairAccessories, setRepairAccessories] = useState('');
     const [departments, setDepartments] = useState<Array<{ id: string; name: string; status: string }>>([]);
     const [approvalMode, setApprovalMode] = useState<'AND' | 'OR'>('AND');
@@ -119,7 +121,7 @@ export function AssetWorkflowForm({
                 approval_mode?: 'AND' | 'OR';
                 business_unit?: string;
                 requester?: string;
-            }>(`/it/assets/request-options?branchId=${encodeURIComponent(selectedBranchId)}`),
+            }>(`/it/assets/requests/options?branchId=${encodeURIComponent(selectedBranchId)}`),
             kind === 'purchase' && !isScoped
                 ? api.get<Array<{ id: string; name: string; status: string }>>('/reference/departments')
                 : Promise.resolve([]),
@@ -161,7 +163,8 @@ export function AssetWorkflowForm({
         setUploadProgress(0);
         setError('');
         try {
-            const saved = await uploadFileToS3(file, 'assets/requests', (progress) => {
+            // Stored as private/it-assets-docs/purchase-requests/ or .../repair-requests/.
+            const saved = await uploadFileToS3(file, repair ? 'assets/repair-requests' : 'assets/purchase-requests', (progress) => {
                 if (mounted.current) setUploadProgress(progress);
             });
             if (mounted.current)
@@ -208,7 +211,6 @@ export function AssetWorkflowForm({
                       }
                     : {
                           asset_id: selectedAsset,
-                          repair_work: repairWork.trim() || null,
                           repair_accessories: repairAccessories.trim() || null,
                       }),
                 quantity,
@@ -242,8 +244,8 @@ export function AssetWorkflowForm({
     const title = $ui(repair ? 'Request Repair' : 'Request Purchase');
     const heading = useRef<HTMLHeadingElement>(null);
     useEffect(() => {
-        if (repair) heading.current?.focus();
-    }, [repair]);
+        heading.current?.focus();
+    }, []);
 
     const removePhoto = () => setForm((previous) => ({
         ...previous,
@@ -252,7 +254,7 @@ export function AssetWorkflowForm({
     }));
 
     const requestFields = (
-        <div className={repair ? 'max-w-[620px] space-y-3' : 'asset-dialog-body'}>
+        <div className="max-w-[620px] space-y-3">
             <p id="asset-request-description" className="mb-3 text-sm text-muted-foreground">
                 {$ui('Submitting a request does not create or change inventory.')}
             </p>
@@ -269,7 +271,7 @@ export function AssetWorkflowForm({
                     {$ui('Configure BU and Finance approvers for this business unit before submitting.')}
                 </p>
             )}
-            {context.requester && (
+            {kind !== 'repair' && context.requester && (
                 <p className="mb-3 text-sm">
                     {$ui('Requested By')}: {context.requester}
                 </p>
@@ -322,6 +324,7 @@ export function AssetWorkflowForm({
                     branchLocked={kind === 'repair'}
                     mode={kind}
                     conditions={options.conditions}
+                    statuses={options.statuses}
                     purposes={options.purposes}
                     workSites={options.workSites}
                     existingCondition={repairAsset?.condition}
@@ -343,87 +346,59 @@ export function AssetWorkflowForm({
                         handleRemovePhoto={removePhoto}
                     />
                 )}
-                <section className="mt-4 space-y-3 border-t border-border pt-4">
-                    <h3 className="text-sm font-medium">{$ui('Request Details')}</h3>
-                    <div className="grid gap-3 sm:grid-cols-2">
-                        {kind === 'purchase' && (
-                            <div className="min-w-0 space-y-1 text-sm">
-                                <label htmlFor="request-department">{$ui('Department')}</label>
-                                <SearchableSelect
-                                    id="request-department"
-                                    value={requestedFor}
-                                    onChange={setRequestedFor}
-                                    showClear={!isScoped || departmentOptions.length > 1}
-                                    disabled={loading || saving || uploading}
-                                    placeholder={$ui('Select department...')}
-                                    searchPlaceholder={$ui('Search departments...')}
-                                    buttonClassName="min-h-10 !text-sm"
-                                    options={departmentOptions.map((name) => ({
-                                        value: name,
-                                        label: name,
-                                    }))}
-                                />
-                                {!loading && !departmentOptions.length && (
-                                    <span className="block text-xs text-muted-foreground">
-                                        {$ui('No departments found.')}
-                                    </span>
-                                )}
+                <div className="asset-inventory-sections">
+                    <section aria-labelledby="asset-request-details-heading">
+                        <h3 id="asset-request-details-heading">{$ui('Request Details')}</h3>
+                        <div className="asset-inventory-grid asset-inventory-thirds">
+                            {kind === 'purchase' && (
+                                <div className="asset-inventory-field">
+                                    <label htmlFor="request-department">{$ui('Department')}</label>
+                                    <div className="min-w-0">
+                                        <SearchableSelect
+                                            id="request-department"
+                                            value={requestedFor}
+                                            onChange={setRequestedFor}
+                                            showClear={!isScoped || departmentOptions.length > 1}
+                                            disabled={loading || saving || uploading}
+                                            placeholder={$ui('Select department...')}
+                                            searchPlaceholder={$ui('Search departments...')}
+                                            buttonClassName="!min-h-[34px] !text-xs"
+                                            options={departmentOptions.map((name) => ({ value: name, label: name }))}
+                                        />
+                                        {!loading && !departmentOptions.length && (
+                                            <span className="mt-1 block text-xs text-muted-foreground">{$ui('No departments found.')}</span>
+                                        )}
+                                    </div>
+                                </div>
+                            )}
+                            <div className="asset-inventory-field">
+                                <label htmlFor="request-required-date">{$ui(kind === 'repair' ? 'Required Completion Date' : 'Required Date')}</label>
+                                <DatePickerDMY id="request-required-date" value={date} onChange={setDate}
+                                    placeholder="DD/MM/YYYY" prefillTodayOnFocus={false} className={`${field} pr-9`} />
                             </div>
-                        )}
-                        <label className="block space-y-1 text-sm">
-                            <span>
-                                {$ui(kind === 'repair' ? 'Required Completion Date' : 'Required Date')}
-                            </span>
-                            <input
-                                type="date"
-                                value={date}
-                                onChange={(event) => setDate(event.target.value)}
-                                className={field}
-                            />
-                        </label>
-                    </div>
-                    <label className="block space-y-1 text-sm">
-                        {required(kind === 'repair' ? 'Problem / Repair Reason' : 'Purchase Reason')}
-                        <textarea
-                            aria-label={$ui('Request reason')}
-                            required
-                            maxLength={2000}
-                            rows={3}
-                            value={reason}
-                            onChange={(event) => setReason(event.target.value)}
-                            className={field}
-                        />
-                    </label>
-                    {kind === 'repair' && (
-                        <>
-                            <label className="block space-y-1 text-sm">
-                                <span>{$ui('Repair Work / Parts Needed')}</span>
-                                <textarea
-                                    aria-label={$ui('Repair Work / Parts Needed')}
-                                    maxLength={2000}
-                                    rows={2}
-                                    value={repairWork}
-                                    onChange={(event) => setRepairWork(event.target.value)}
-                                    className={field}
-                                />
-                            </label>
-                            <label className="block space-y-1 text-sm">
-                                <span>{$ui('Accessories Sent for Repair')}</span>
-                                <input
-                                    aria-label={$ui('Accessories Sent for Repair')}
-                                    maxLength={1000}
-                                    value={repairAccessories}
-                                    onChange={(event) => setRepairAccessories(event.target.value)}
-                                    className={field}
-                                />
-                            </label>
-                        </>
-                    )}
-
-                    <p className="text-sm font-medium">
-                        {$ui('Estimated Total Cost')}: {form.price_currency}{' '}
-                        {(Math.round(Number(form.price || 0) * quantity * 100) / 100).toFixed(2)}
-                    </p>
+                            <div className="asset-inventory-field">
+                                <label htmlFor="request-reason">{required(kind === 'repair' ? 'Problem / Repair Reason' : 'Purchase Reason')}</label>
+                                <textarea id="request-reason" aria-label={$ui('Request reason')}
+                                    placeholder={$ui(kind === 'repair' ? 'e.g. Laptop will not turn on. Please inspect and repair.' : 'e.g. New laptop needed for daily office work.')}
+                                    required maxLength={2000} rows={3} value={reason}
+                                    onChange={(event) => setReason(event.target.value)} className={field} />
+                            </div>
+                            {kind === 'repair' && (
+                                <div className="asset-inventory-field">
+                                    <label htmlFor="repair-accessories">{$ui('Accessories Sent for Repair')}</label>
+                                    <input id="repair-accessories" aria-label={$ui('Accessories Sent for Repair')}
+                                        placeholder={$ui('e.g. Charger, mouse, and laptop bag')} maxLength={1000}
+                                        value={repairAccessories} onChange={(event) => setRepairAccessories(event.target.value)} className={field} />
+                                </div>
+                            )}
+                            <div className="asset-inventory-field">
+                                <label htmlFor="request-estimated-total">{$ui('Estimated Total Cost')}</label>
+                                <output id="request-estimated-total" className="block py-2 text-xs font-medium">
+                                    {form.price_currency} {(Math.round(Number(form.price || 0) * quantity * 100) / 100).toFixed(2)}
+                                </output>
+                            </div>
+                        </div>
+                    </section>
                     <RequestAttachments
                         attachments={form.attachments || []}
                         disabled={loading || saving || uploading}
@@ -440,7 +415,7 @@ export function AssetWorkflowForm({
                             }))
                         }
                     />
-                </section>
+                </div>
             </fieldset>
             {(error || options.error) && (
                 <p role="alert" className="mt-3 text-sm text-destructive">
@@ -451,10 +426,16 @@ export function AssetWorkflowForm({
     );
     const requestActions = (
         <div
-            className={repair
-                ? 'mt-5 flex max-w-[620px] flex-wrap justify-end gap-2 border-t border-border pt-4'
-                : 'asset-dialog-footer'}
+            className="mt-5 flex flex-wrap items-center justify-end gap-3 border-t border-border pt-4 pr-20 sm:pr-24"
         >
+            <button
+                type="button"
+                disabled={saving || uploading}
+                onClick={onClose}
+                className="inline-flex min-h-12 min-w-32 items-center justify-center rounded-lg border border-input px-6 py-3 text-base font-medium"
+            >
+                {$ui('Cancel')}
+            </button>
             <button
                 type="submit"
                 disabled={
@@ -467,22 +448,14 @@ export function AssetWorkflowForm({
                     !!options.error ||
                     (kind === 'purchase' && !categories.length)
                 }
-                className="rounded bg-primary px-4 py-2 text-white disabled:opacity-50"
+                className="inline-flex min-h-12 min-w-32 items-center justify-center gap-2 rounded-lg bg-primary px-6 py-3 text-base font-medium text-white disabled:opacity-50"
             >
-                {$ui(saving ? 'Submitting...' : 'Submit Request')}
-            </button>
-            <button
-                type="button"
-                disabled={saving || uploading}
-                onClick={onClose}
-                className="rounded border border-input px-4 py-2"
-            >
-                {$ui('Cancel')}
+                <AssetActionLabel loading={saving}>{$ui('Submit Request')}</AssetActionLabel>
             </button>
         </div>
     );
-    if (repair) {
-        return (
+    // Purchase and repair share the full-page editor layout (no dialog).
+    return (
             <section data-asset-ui="" data-asset-editor="" className="asset-inventory-page min-w-0 bg-background">
                 <header className="asset-editor-header flex items-center justify-between gap-3 border-b border-border bg-card px-4 py-3.5 sm:px-8">
                     <h1 ref={heading} tabIndex={-1} className="text-base font-normal tracking-tight text-foreground focus:outline-none sm:text-lg">
@@ -492,7 +465,7 @@ export function AssetWorkflowForm({
                         type="button"
                         onClick={onClose}
                         disabled={saving || uploading}
-                        className="inline-flex items-center gap-1.5 rounded border border-input bg-muted px-3 py-1.5 text-xs font-medium hover:bg-accent disabled:opacity-50"
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-input bg-muted px-3 py-1.5 text-xs font-medium hover:bg-accent disabled:opacity-50"
                     >
                         <i className="ri-arrow-left-line" aria-hidden="true" />
                         {$ui('Back')}
@@ -505,7 +478,7 @@ export function AssetWorkflowForm({
                                 photoUrl={form.photo_url}
                                 fallbackPhotoUrl={repairAsset?.photo_url}
                                 uploading={uploading}
-                                disabled={loading || saving || !repairAsset}
+                                disabled={loading || saving || (repair && !repairAsset)}
                                 uploadDisabled={(form.attachments?.length || 0) >= 10}
                                 onUpload={(file) => void upload(file, true)}
                                 onRemove={removePhoto}
@@ -518,31 +491,5 @@ export function AssetWorkflowForm({
                     </div>
                 </form>
             </section>
-        );
-    }
-
-    return (
-        <Dialog
-            open
-            onOpenChange={(open) => {
-                if (!open && !saving && !uploading) onClose();
-            }}
-        >
-            <DialogContent
-                data-asset-dialog=""
-                className="asset-inventory-dialog"
-                aria-describedby="asset-request-description"
-            >
-                <div className="asset-dialog-header">
-                    <DialogTitle className="asset-dialog-title">
-                        {title}
-                    </DialogTitle>
-                </div>
-                <form className="asset-dialog-form" onSubmit={submit}>
-                    {requestFields}
-                    {requestActions}
-                </form>
-            </DialogContent>
-        </Dialog>
     );
 }

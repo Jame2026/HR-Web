@@ -70,12 +70,6 @@ let inflightPromise: Promise<CurrentUserEmployee | null> | null = null;
 
 const listeners = new Set<() => void>();
 
-export function subscribeCurrentUserEmployee(fn: () => void) {
-  listeners.add(fn);
-  return () => {
-    listeners.delete(fn);
-  };
-}
 
 export function invalidateCurrentUserEmployeeCache() {
   cachedEmployee = null;

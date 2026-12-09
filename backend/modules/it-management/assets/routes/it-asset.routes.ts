@@ -1,29 +1,43 @@
 import { Router } from 'express';
+import { employeeController } from '../../../employees/controllers/employee.controller.js';
 import { authenticate } from '../../../../shared/middleware/auth.middleware.js';
 import { validateBody } from '../../../../middleware/validation.middleware.js';
 import { itAssetController } from '../controllers/it-asset.controller.js';
 import { itAssetSchema } from '../../validators/it-asset.validator.js';
 import { assetTagging } from '../controllers/it-asset-tagging.controller.js';
-import { assetBrands, assetBranchModels, assetPurposes } from '../controllers/it-asset-purposes.controller.js';
+import {
+    assetBrands,
+    assetBranchModels,
+    assetPurposes,
+    assetStatusTypes,
+} from '../controllers/it-asset-purposes.controller.js';
 
 import { assetCategories } from '../controllers/it-asset-categories.controller.js';
 import { assetConditions } from '../controllers/it-asset-conditions.controller.js';
 import { assetCategoryTypes } from '../controllers/it-asset-category-types.controller.js';
-import { changeAssetRecord } from '../controllers/it-asset-record.controller.js';
-import { assetRequestOptions, assetRequests, decideAssetRequest } from '../controllers/it-asset-requests.controller.js';
+import {
+    assetRequestOptions,
+    assetRequests,
+    decideAssetRequest,
+} from '../controllers/it-asset-requests.controller.js';
 import { assetApprovalSettings } from '../controllers/it-asset-approval-settings.controller.js';
+import { assetMovementPlan } from '../controllers/it-asset-movement.controller.js';
+import { assetStatuses } from '../controllers/it-asset-statuses.controller.js';
 
 const router = Router();
 router.use(authenticate);
+router.get('/catalog', employeeController.assetCatalog);
+router.get('/employees/:id', employeeController.assets);
+router.get('/statuses', assetStatuses);
+router.post('/statuses', assetStatuses);
+router.put('/statuses/:id', assetStatuses);
+router.delete('/statuses/:id', assetStatuses);
 router.get('/approval-settings', assetApprovalSettings);
 router.put('/approval-settings', assetApprovalSettings);
-router.get('/request-options', assetRequestOptions);
+router.get('/requests/options', assetRequestOptions);
 router.get('/requests', assetRequests);
 router.post('/requests', assetRequests);
-router.post('/requests/:requestId/decision', decideAssetRequest);
-router.get('/mine/returns', (req, res, next) => itAssetController.myReturns(req, res, next));
-router.get('/mine', (req, res, next) => itAssetController.mine(req, res, next));
-router.get('/:id/details', (req, res, next) => itAssetController.details(req, res, next));
+router.post('/requests/:id/decisions', decideAssetRequest);
 router.get('/categories', assetCategories);
 router.get('/tagging', assetTagging);
 router.put('/tagging', assetTagging);
@@ -35,18 +49,16 @@ router.get('/branch-models', assetBranchModels);
 router.put('/branch-models', assetBranchModels);
 router.get('/brands', assetBrands);
 router.put('/brands', assetBrands);
+router.get('/status-types', assetStatusTypes);
+router.put('/status-types', assetStatusTypes);
 router.put('/conditions', assetConditions);
 router.get('/category-types', assetCategoryTypes);
 router.put('/category-types', assetCategoryTypes);
-router.post('/assign', (req, res, next) => itAssetController.assignAsset(req, res, next));
-router.post('/assign-batch', (req, res, next) => itAssetController.batch(req, res, next));
-router.post('/return-batch', (req, res, next) => itAssetController.batch(req, res, next, true));
-router.post('/import', (req, res, next) => itAssetController.importAssets(req, res, next));
-router.put('/records/:recordId', changeAssetRecord);
-router.delete('/records/:recordId', changeAssetRecord);
-router.post('/', validateBody(itAssetSchema), (req, res, next) => itAssetController.create(req, res, next));
-router.post('/assign-by-tags', (req, res, next) => itAssetController.assignByTags(req, res, next));
-router.post('/:id/return', (req, res, next) => itAssetController.returnAsset(req, res, next));
-router.put('/:id', validateBody(itAssetSchema.partial()), (req, res, next) => itAssetController.update(req, res, next));
-router.delete('/:id', (req, res, next) => itAssetController.remove(req, res, next));
+router.post('/import', itAssetController.importAssetInventory);
+router.post('/', validateBody(itAssetSchema), itAssetController.createAssetInventory);
+router.put('/:id/movement-plan', assetMovementPlan);
+router.delete('/:id/movement-plan', assetMovementPlan);
+router.get('/:id', itAssetController.getAssetDetails);
+router.patch('/:id', validateBody(itAssetSchema.partial()), itAssetController.updateAssetInventory);
+router.delete('/:id', itAssetController.deleteAssetInventory);
 export const itAssetRoutes = router;

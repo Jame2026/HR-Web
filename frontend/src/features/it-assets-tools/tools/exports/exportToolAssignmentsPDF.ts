@@ -1,10 +1,13 @@
 import type { ToolAssignment, Tool } from "../types";
+import { openPrintWindow, escapeDeep, escapeHtml } from "@/lib/printWindow";
 
 export function exportToolAssignmentsPDF(
   assignments: ToolAssignment[],
   tools: Tool[],
   title = "Tool Access & Permissions Assignment Matrix"
 ): boolean {
+  assignments = escapeDeep(assignments);
+  title = escapeHtml(title);
   const total = assignments.length;
   const activeCount = assignments.filter((a) => !a.revoked_at).length;
   const revokedCount = assignments.filter((a) => a.revoked_at).length;
@@ -102,11 +105,5 @@ export function exportToolAssignmentsPDF(
   </body>
   </html>`;
 
-  const w = window.open("", "_blank");
-  if (w) {
-    w.document.write(html);
-    w.document.close();
-    setTimeout(() => w.print(), 400);
-  }
-  return true;
+  return openPrintWindow(html);
 }

@@ -1,3 +1,4 @@
+import { assetRequestExamples } from './openapi-asset-examples.js';
 // Examples contain synthetic data. IDs, tokens, codes, and credentials must be
 // replaced with values from the running test environment.
 type Example = { summary: string; value: Record<string, unknown> };
@@ -7,6 +8,7 @@ const id = '11111111-1111-4111-8111-111111111111';
 const password = 'ExamplePassword123!';
 
 export const runtimeRequestExamples: Record<string, Examples> = {
+  ...assetRequestExamples,
   'post /auth/login': {
     email: example('Sign in with a test email', { email: 'tester@example.com', password }),
     phone: example('Sign in with a test phone number', { email: '+85512345678', password }),
@@ -19,8 +21,8 @@ export const runtimeRequestExamples: Record<string, Examples> = {
   'post /auth/otp/send': { email: example('Send an OTP to a configured test account', { identifier: 'tester@example.com' }) },
   'post /auth/otp/verify': { verify: example('Replace the sample OTP with the delivered code', { identifier: 'tester@example.com', otp: '123456' }) },
   'put /auth/me': { profile: example('Update the signed-in account metadata', { metadata: { display_name: 'API Tester' } }) },
-  'post /auth/change-password': { change: example('Use the test account current password', { currentPassword: 'REPLACE_WITH_CURRENT_PASSWORD', newPassword: password }) },
-  'post /auth/update-password': { update: example('Use the test account current password', { currentPassword: 'REPLACE_WITH_CURRENT_PASSWORD', newPassword: password }) },
+  'post /auth/change-password': { change: example('Use the test account current password', { currentPassword: '', newPassword: password }) },
+  'post /auth/update-password': { update: example('Use the test account current password', { currentPassword: '', newPassword: password }) },
   'post /auth/webauthn/register': {
     options: example('Generate a registration challenge', { step: 'options', rpID: 'localhost', origin: 'http://localhost:3002', deviceLabel: 'Test passkey' }),
   },

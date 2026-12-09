@@ -1,6 +1,9 @@
 import type { PayrollRun } from "../types";
+import { openPrintWindow, escapeDeep, escapeHtml } from "@/lib/printWindow";
 
 export function exportPayrollRunsPDF(runs: PayrollRun[], tabName = "All Batches", title = "Payroll Runs & Batch Authorization Report"): boolean {
+  runs = escapeDeep(runs);
+  title = escapeHtml(title);
   const total = runs.length;
   const totalNet = runs.reduce((acc, r) => acc + Number(r.total_net || 0), 0);
   const totalStaff = runs.reduce((acc, r) => acc + Number(r.employee_count || 0), 0);
@@ -100,11 +103,5 @@ export function exportPayrollRunsPDF(runs: PayrollRun[], tabName = "All Batches"
   </body>
   </html>`;
 
-  const w = window.open("", "_blank");
-  if (w) {
-    w.document.write(html);
-    w.document.close();
-    setTimeout(() => w.print(), 400);
-  }
-  return true;
+  return openPrintWindow(html);
 }

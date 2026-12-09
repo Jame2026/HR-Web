@@ -43,22 +43,22 @@ export const ScheduleMatrixMonthlyTotalsCell = memo(function ScheduleMatrixMonth
   return (
     <>
       {/* 1. Work Schedule (Hour) */}
-      <td className="w-[82px] min-w-[82px] max-w-[82px] p-0.5 border-b border-r border-border font-mono select-none">
-        <div className="w-full h-[56px] bg-primary text-primary-foreground font-extrabold text-xs flex items-center justify-center rounded-[3px] shadow-2xs">
+      <td className="w-[82px] min-w-[82px] max-w-[82px] select-none border-b border-border p-0.5 font-mono">
+        <div className="flex h-[56px] w-full items-center justify-center rounded-[3px] bg-primary/10 text-xs font-bold text-slate-800">
           {totals.workSched}
         </div>
       </td>
 
       {/* 2. On Duty Hour (3 Tiers: S, C, L) */}
-      <td className="w-[84px] min-w-[84px] max-w-[84px] p-0.5 border-b border-r border-border font-mono select-none">
-        <div className="w-full rounded-[3px] overflow-hidden bg-primary text-primary-foreground shadow-2xs">
-          <div className="h-[18px] flex items-center justify-center text-[10.5px] font-bold">
+      <td className="w-[84px] min-w-[84px] max-w-[84px] select-none border-b border-border p-0.5 font-mono">
+        <div className="w-full overflow-hidden rounded-[3px] bg-primary/10 text-slate-800">
+          <div className="flex h-[18px] items-center justify-center text-[10.5px] font-bold">
             {totals.onDutySched}
           </div>
-          <div className="h-[18px] flex items-center justify-center text-[10.5px] font-semibold border-t border-b border-white/20 bg-white/10">
+          <div className="flex h-[18px] items-center justify-center border-t border-b border-slate-900/5 bg-slate-900/[0.03] text-[10.5px] font-semibold">
             {totals.clocked}
           </div>
-          <div className="h-[18px] flex items-center justify-center text-[10.5px] font-bold">
+          <div className="flex h-[18px] items-center justify-center text-[10.5px] font-bold text-emerald-700">
             {totals.lost}
           </div>
         </div>

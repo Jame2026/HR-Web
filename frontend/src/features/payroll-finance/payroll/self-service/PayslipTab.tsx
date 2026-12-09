@@ -1,6 +1,7 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { useState, useEffect } from "react";
 import { recordTable } from "@/shared/api/recordTable";
+import { openPrintWindow, escapeHtml } from "@/lib/printWindow";
 
 interface Payslip {
   id: string;
@@ -45,7 +46,7 @@ export default function PayslipTab({ employeeId, employeeName }: Props) {
 
   const downloadPayslip = (p: Payslip) => {
     const gross = Number(p.base_salary) + Number(p.bonus);
-    const html = `<!DOCTYPE html><html><head><title>Payslip ${p.month}</title><style>
+    const html = `<!DOCTYPE html><html><head><title>Payslip ${escapeHtml(p.month)}</title><style>
       body{font-family:Arial,sans-serif;padding:40px;max-width:600px;margin:0 auto;color:#111}
       h2{font-size:22px;margin-bottom:2px}p.sub{color:#666;font-size:13px;margin-bottom:30px}
       .row{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid #f0f0f0;font-size:14px}
@@ -53,7 +54,7 @@ export default function PayslipTab({ employeeId, employeeName }: Props) {
       .badge{background:#d1fae5;color:#065f46;padding:3px 10px;border-radius:100px;font-size:11px;font-weight:600}
     </style></head><body>
       <h2>HRM_OPS — Payslip</h2>
-      <p class="sub">Employee: ${employeeName} &nbsp;|&nbsp; Period: ${p.month} &nbsp;|&nbsp; Status: <span class="badge">${p.status}</span></p>
+      <p class="sub">Employee: ${escapeHtml(employeeName)} &nbsp;|&nbsp; Period: ${escapeHtml(p.month)} &nbsp;|&nbsp; Status: <span class="badge">${escapeHtml(p.status)}</span></p>
       <div class="row"><span>Base Salary</span><span>$${Number(p.base_salary).toLocaleString()}</span></div>
       <div class="row"><span>Bonus</span><span>$${Number(p.bonus).toLocaleString()}</span></div>
       <div class="row"><span>Gross Pay</span><span>$${gross.toLocaleString()}</span></div>
@@ -62,7 +63,7 @@ export default function PayslipTab({ employeeId, employeeName }: Props) {
       <p style="font-size:11px;color:#999;margin-top:30px">Generated: ${new Date().toLocaleString()} &nbsp;·&nbsp; HRM_OPS HRMS &nbsp;·&nbsp; Confidential</p>
     </body></html>`;
     const win = window.open("", "_blank");
-    if (win) { win.document.write(html); win.document.close(); win.onload = () => { win.print(); win.close(); }; }
+    if (win) { openPrintWindow(html, true); }
   };
 
   if (loading) return <div className="flex items-center justify-center h-40"><div className="w-7 h-7 border-2 border-primary dark:border-blue-400 border-t-transparent dark:border-t-transparent rounded-full animate-spin" /></div>;

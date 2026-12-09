@@ -1,14 +1,60 @@
-// Static server for the Hrsystem-Frontend container (no dependencies).
-// Serves the Vite build; client routes fall back to index.html.
-// Backend paths (/api, /iclock, /health, /api-docs) are routed by the external nginx.
+
 import { createReadStream } from 'node:fs';
 import { stat } from 'node:fs/promises';
-import { createServer } from 'node:http';
+import { createServer, request as httpRequest } from 'node:http';
+import { request as httpsRequest } from 'node:https';
 import { extname, join, normalize, sep } from 'node:path';
 
 const PORT = Number(process.env.PORT) || 3000;
 const ROOT = join(import.meta.dirname, 'out');
 const INDEX = join(ROOT, 'index.html');
+
+const UPSTREAM = new URL(process.env.API_UPSTREAM || 'http://api:4000');
+const PROXY_PREFIXES = ['/api', '/api-docs', '/health', '/iclock'];
+const HOP_BY_HOP = new Set([
+  'connection', 'keep-alive', 'proxy-authenticate', 'proxy-authorization',
+  'te', 'trailer', 'transfer-encoding', 'upgrade',
+]);
+
+function isProxied(path) {
+  return PROXY_PREFIXES.some((prefix) => path === prefix || path.startsWith(`${prefix}/`));
+}
+
+function proxy(req, res) {
+  const headers = { ...req.headers };
+  for (const name of Object.keys(headers)) {
+    if (HOP_BY_HOP.has(name)) delete headers[name];
+  }
+  headers.host = UPSTREAM.host;
+  headers['x-forwarded-for'] = req.socket.remoteAddress ?? '';
+  headers['x-forwarded-proto'] = req.socket.encrypted ? 'https' : 'http';
+
+  const send = UPSTREAM.protocol === 'https:' ? httpsRequest : httpRequest;
+  const upstream = send({
+    protocol: UPSTREAM.protocol,
+    hostname: UPSTREAM.hostname,
+    port: UPSTREAM.port || (UPSTREAM.protocol === 'https:' ? 443 : 80),
+    method: req.method,
+    path: req.url,
+    headers,
+  }, (upstreamRes) => {
+    const responseHeaders = { ...upstreamRes.headers };
+    for (const name of Object.keys(responseHeaders)) {
+      if (HOP_BY_HOP.has(name)) delete responseHeaders[name];
+    }
+    res.writeHead(upstreamRes.statusCode ?? 502, responseHeaders);
+    upstreamRes.pipe(res);
+  });
+
+  upstream.on('error', (err) => {
+    if (!res.headersSent) {
+      res.writeHead(502, { 'Content-Type': 'text/plain; charset=utf-8' });
+    }
+    res.end(`Bad gateway: ${err.code || err.message}\n`);
+  });
+
+  req.pipe(upstream);
+}
 
 const TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -39,11 +85,6 @@ async function findFile(urlPath) {
 }
 
 createServer(async (req, res) => {
-  if (req.method !== 'GET' && req.method !== 'HEAD') {
-    res.writeHead(405, { Allow: 'GET, HEAD' }).end();
-    return;
-  }
-
   let path;
   try {
     path = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
@@ -57,7 +98,17 @@ createServer(async (req, res) => {
     return;
   }
 
-  // A missing file (/assets/old.js) stays a 404; anything else is a client route.
+  if (isProxied(path)) {
+    proxy(req, res);
+    return;
+  }
+
+  if (req.method !== 'GET' && req.method !== 'HEAD') {
+    res.writeHead(405, { Allow: 'GET, HEAD' }).end();
+    return;
+  }
+
+ 
   let found = await findFile(path);
   if (!found && !extname(path)) found = await findFile('index.html');
   if (!found) {

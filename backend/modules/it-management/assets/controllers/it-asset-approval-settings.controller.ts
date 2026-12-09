@@ -12,6 +12,9 @@ import {
     syncPendingAssetApprovalRules,
 } from '../services/asset-approval-settings.js';
 
+/**
+ * Reads or saves business-unit approvers with administrator and revision checks.
+ */
 export async function assetApprovalSettings(req: Request, res: Response, next: NextFunction) {
     try {
         const write = req.method === 'PUT';
@@ -30,56 +33,63 @@ export async function assetApprovalSettings(req: Request, res: Response, next: N
         const branchId = 'branch_id' in input ? input.branch_id : input.branchId;
         const access = await requireAssetManagement(req);
         if (!canAccessRecord(access, { branchId }, { allowOwn: false })) throw new ForbiddenError();
-        if (write && !access.isAdmin) throw new ForbiddenError('An administrator must configure asset approvers');
+        if (write && !access.isAdmin)
+            throw new ForbiddenError('An administrator must configure asset approvers');
+        /**
+         * Saves approvers and synchronizes pending approval rules in one version-checked transaction.
+         */
+        const saveApprovalSettings = async (tx: Prisma.TransactionClient) => {
+            const existing = await tx.it_asset_approval_settings.findUnique({
+                where: { branch_id: branchId },
+            });
+            if (!('bu_user_id' in input)) return existing;
+            if (input.bu_user_id === input.finance_user_id)
+                throw new ValidationError('BU and Finance must be different approvers');
+            if ((existing?.revision ?? null) !== input.expected_revision)
+                throw new ConflictError('Approver settings changed. Reload before saving');
+            const branch = await tx.branches.findFirst({
+                where: { id: branchId, deleted_at: null, status: 'active' },
+            });
+            if (!branch) throw new ValidationError('Business unit must be active');
+            await activeAssetApprover(tx, input.bu_user_id);
+            await activeAssetApprover(tx, input.finance_user_id);
+            const data = {
+                branch_id: branchId,
+                bu_user_id: input.bu_user_id,
+                finance_user_id: input.finance_user_id,
+                approval_mode: input.approval_mode ?? existing?.approval_mode ?? 'AND',
+                revision: randomUUID(),
+                updated_by: req.user!.id,
+                updated_at: new Date(),
+            };
+            if (!existing) await tx.it_asset_approval_settings.create({ data });
+            else {
+                const saved = await tx.it_asset_approval_settings.updateMany({
+                    where: { branch_id: branchId, revision: existing.revision },
+                    data,
+                });
+                if (saved.count !== 1)
+                    throw new ConflictError('Approver settings changed. Reload before saving');
+            }
+            if (input.approval_mode)
+                await syncPendingAssetApprovalRules(tx, branchId, input.approval_mode, {
+                    id: req.user!.id,
+                    name: req.user?.email || req.user!.id,
+                });
+            return data;
+        };
+
         const settings = !write
             ? await prisma.it_asset_approval_settings.findUnique({ where: { branch_id: branchId } })
-            : await prisma.$transaction(
-                  async (tx) => {
-                      const existing = await tx.it_asset_approval_settings.findUnique({
-                          where: { branch_id: branchId },
-                      });
-                      if (!('bu_user_id' in input)) return existing;
-                      if (input.bu_user_id === input.finance_user_id)
-                          throw new ValidationError('BU and Finance must be different approvers');
-                      if ((existing?.revision ?? null) !== input.expected_revision)
-                          throw new ConflictError('Approver settings changed. Reload before saving');
-                      const branch = await tx.branches.findFirst({
-                          where: { id: branchId, deleted_at: null, status: 'active' },
-                      });
-                      if (!branch) throw new ValidationError('Business unit must be active');
-                      await activeAssetApprover(tx, input.bu_user_id);
-                      await activeAssetApprover(tx, input.finance_user_id);
-                      const data = {
-                          branch_id: branchId,
-                          bu_user_id: input.bu_user_id,
-                          finance_user_id: input.finance_user_id,
-                          approval_mode: input.approval_mode ?? existing?.approval_mode ?? 'AND',
-                          revision: randomUUID(),
-                          updated_by: req.user!.id,
-                          updated_at: new Date(),
-                      };
-                      if (!existing) await tx.it_asset_approval_settings.create({ data });
-                      else {
-                          const saved = await tx.it_asset_approval_settings.updateMany({
-                              where: { branch_id: branchId, revision: existing.revision },
-                              data,
-                          });
-                          if (saved.count !== 1)
-                              throw new ConflictError('Approver settings changed. Reload before saving');
-                      }
-                      if (input.approval_mode)
-                          await syncPendingAssetApprovalRules(tx, branchId, input.approval_mode, {
-                              id: req.user!.id,
-                              name: req.user?.email || req.user!.id,
-                          });
-                      return data;
-                  },
-                  { isolationLevel: Prisma.TransactionIsolationLevel.Serializable, timeout: 30000 },
-              );
+            : await prisma.$transaction(saveApprovalSettings, {
+                  isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
+                  timeout: 30000,
+              });
         const candidates = access.isAdmin ? await assetApproverCandidates(prisma) : [];
         res.json({ success: true, data: { settings, candidates, canConfigure: access.isAdmin } });
     } catch (error) {
-        if (error instanceof z.ZodError) return next(new ValidationError('Invalid approver settings', error.flatten()));
+        if (error instanceof z.ZodError)
+            return next(new ValidationError('Invalid approver settings', error.flatten()));
         if (error instanceof Prisma.PrismaClientKnownRequestError && ['P2002', 'P2034'].includes(error.code))
             return next(new ConflictError('Approver settings changed. Reload before saving'));
         next(error);

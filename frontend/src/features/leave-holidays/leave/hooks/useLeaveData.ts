@@ -83,9 +83,16 @@ export function useLeaveData() {
   };
 
   const lastActionTimeRef = useRef(0);
+  // A refresh requested while another is running (e.g. right after creating a
+  // leave) is queued instead of dropped, so the new row always appears.
+  const queuedReloadRef = useRef<{ silent: boolean } | null>(null);
 
   const loadData = useCallback(async (isSilent = false) => {
-    if (inFlightRef.current) return;
+    if (inFlightRef.current) {
+      const prev = queuedReloadRef.current;
+      queuedReloadRef.current = { silent: isSilent && (prev?.silent ?? true) };
+      return;
+    }
     if (!user?.email || flagsRef.current.isPartnerBranchBlocked) {
       setEmployees([]);
       setRequests([]);
@@ -121,9 +128,12 @@ export function useLeaveData() {
       // 3. Optimized Branch / Full Team View
       if (shouldLoadFull) {
         const branchQuery = curBranch ? `?branchId=${encodeURIComponent(curBranch)}` : "";
+        // Global leave administrators see every request, including ones they
+        // created on behalf of employees outside the topbar-selected branch.
+        const leavesQuery = canAll ? "" : branchQuery;
         const [teamRes, lrRes, currentEmployee, directory] = await Promise.all([
           api.get<{ employees: Employee[]; manager: Employee | null }>(`/leaves/team${branchQuery}`),
-          api.get<any[]>(`/leaves${branchQuery}`),
+          api.get<any[]>(`/leaves${leavesQuery}`),
           getCurrentUserEmployee(user.email),
           // Global leave access reads the same employee directory as the Employees and
           // Change Status pages, so the picker lists every employee, not just the branch
@@ -170,8 +180,10 @@ export function useLeaveData() {
 
         // Normalize requests
         let lrData = (Array.isArray(lrRes) ? lrRes : (lrRes as any)?.data) || [];
-        const idsSet = new Set(scopedTeam.map((e) => e.id));
-        lrData = lrData.filter((r) => idsSet.has(r.employee_id));
+        if (!canAll) {
+          const idsSet = new Set(scopedTeam.map((e) => e.id));
+          lrData = lrData.filter((r) => idsSet.has(r.employee_id));
+        }
 
         const empMap = new Map(allTeam.map((e) => [e.id, e]));
         const allReqs = lrData.map((x: any) => {
@@ -241,6 +253,9 @@ export function useLeaveData() {
       if (!isSilent) {
         setLoading(false);
       }
+      const queued = queuedReloadRef.current;
+      queuedReloadRef.current = null;
+      if (queued) void loadData(queued.silent);
     }
   }, [user?.email, isAdmin, isLineManager, isLineManagerRole]);
 

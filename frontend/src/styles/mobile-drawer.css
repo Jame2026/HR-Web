@@ -1,0 +1,628 @@
+/*
+ * Mobile workspace drawer — phone-only (<768px).
+ *
+ * Slides in from the right edge, vertically centred. The panel is anchored by
+ * `top: 50%`, and every transform keeps the `-50%` Y term so it stays centred
+ * while it slides. Desktop keeps using `.workspace-sidebar`.
+ *
+ * Motion is driven by transitions on `[data-open]` rather than keyframes: the
+ * panel is also dragged horizontally on touch, and keyframe animations would
+ * outrank the inline transform that the drag needs.
+ */
+
+/* ── Shell, panel and edge toggle ────────────────────────────────────────── */
+
+/*
+ * The shell is the only animated element: one transform carries the panel and
+ * its toggle together, so they can never drift apart. Closed, the shell is
+ * pushed off-screen by exactly its own width, which leaves the toggle (pinned
+ * to the shell's left edge) sitting flush against the right screen edge.
+ */
+.mobile-drawer-shell {
+  --drawer-width: min(280px, 85vw);
+
+  position: fixed;
+  top: 50%;
+  right: 0;
+  z-index: 71;
+  width: var(--drawer-width);
+  transform: translate(100%, -50%);
+  transition: transform 300ms ease;
+  will-change: transform;
+  touch-action: pan-y;
+}
+
+.mobile-drawer-shell[data-open="true"] {
+  transform: translate(0, -50%);
+}
+
+/* While a finger is dragging, follow it directly instead of easing. */
+.mobile-drawer-shell[data-dragging="true"] {
+  transition: none;
+}
+
+/*
+ * Attached to the drawer's left edge, so it slides with the drawer. It is a
+ * sibling of the panel rather than a child: closed, the panel is inert and
+ * aria-hidden, and the toggle must stay reachable to reopen it.
+ */
+.mobile-drawer-toggle {
+  position: absolute;
+  top: 50%;
+  right: 100%;
+  z-index: 1;
+  display: flex;
+  width: 24px;
+  height: 68px;
+  align-items: center;
+  justify-content: center;
+  transform: translateY(-50%);
+  border: 1px solid hsl(var(--border) / 0.7);
+  border-right: 0;
+  border-radius: 12px 0 0 12px;
+  background: hsl(var(--card) / 0.92);
+  color: hsl(var(--muted-foreground));
+  box-shadow: -6px 0 18px rgb(15 20 30 / 0.1);
+  backdrop-filter: blur(8px);
+  transition: color 160ms ease, background-color 160ms ease;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.mobile-drawer-toggle:hover {
+  color: hsl(var(--primary));
+  background: hsl(var(--card));
+}
+
+.mobile-drawer-toggle[data-open="true"] {
+  color: hsl(var(--primary));
+}
+
+/*
+ * The toggle sits flush against the viewport's right edge when closed, so an
+ * outward ring is clipped and reads as a broken outline. Draw it inside, like
+ * every other edge-anchored control in the app.
+ */
+.mobile-drawer-toggle:focus-visible {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: -2px;
+}
+
+/* ── Backdrop ────────────────────────────────────────────────────────────── */
+
+.mobile-drawer-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  background: rgb(15 20 30 / 0.38);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 200ms ease-out;
+}
+
+.mobile-drawer-overlay[data-open="true"] {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* ── Panel ───────────────────────────────────────────────────────────────── */
+
+/* The shell positions and animates the panel; the panel only draws itself. */
+.mobile-drawer-panel {
+  /* Native <dialog> ships centred with a border and padding; the shell owns layout. */
+  position: relative;
+  inset: auto;
+  z-index: 0;
+  display: flex;
+  width: 100%;
+  height: auto;
+  margin: 0;
+  padding: 0;
+  max-width: none;
+  max-height: 78vh;
+  max-height: 78dvh;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid hsl(var(--border) / 0.5);
+  border-right: 0;
+  border-radius: 22px 0 0 22px;
+  background: hsl(var(--card));
+  color: hsl(var(--card-foreground));
+  font-family: "Poppins", "Hanuman", "Noto Sans Khmer", sans-serif;
+  box-shadow: -18px 0 48px rgb(15 20 30 / 0.18);
+  outline: none;
+}
+
+/* Header and footer stay put; only the nav list scrolls. */
+.mobile-drawer-header {
+  flex-shrink: 0;
+  border-bottom: 1px solid hsl(var(--border) / 0.7);
+  padding: 18px 18px 16px;
+}
+
+.mobile-drawer-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.mobile-drawer-brand img {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border-radius: 12px;
+  object-fit: contain;
+}
+
+.mobile-drawer-brand-text {
+  min-width: 0;
+}
+
+.mobile-drawer-title {
+  display: block;
+  overflow: hidden;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: hsl(var(--foreground));
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mobile-drawer-branch-caption {
+  display: block;
+  overflow: hidden;
+  margin-top: 2px;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.35;
+  color: hsl(var(--muted-foreground));
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ── Nav list ────────────────────────────────────────────────────────────── */
+
+.mobile-drawer-nav {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 10px 12px;
+}
+
+.mobile-drawer-group + .mobile-drawer-group {
+  margin-top: 2px;
+}
+
+.mobile-drawer-item {
+  display: flex;
+  width: 100%;
+  min-height: 46px;
+  align-items: center;
+  gap: 13px;
+  border-radius: 12px;
+  padding: 10px 12px;
+  color: hsl(var(--foreground) / 0.86);
+  font-size: 15px;
+  font-weight: 400;
+  line-height: 1.35;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 160ms ease, color 160ms ease;
+}
+
+.mobile-drawer-item:hover {
+  background: hsl(var(--muted));
+}
+
+.mobile-drawer-item[aria-current="page"] {
+  color: hsl(var(--primary));
+  font-weight: 600;
+}
+
+.mobile-drawer-item-icon {
+  display: inline-flex;
+  width: 21px;
+  height: 21px;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  font-size: 21px;
+  color: hsl(var(--muted-foreground));
+  transition: color 160ms ease;
+}
+
+.mobile-drawer-item-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mobile-drawer-item-chevron {
+  flex-shrink: 0;
+  font-size: 17px;
+  color: hsl(var(--muted-foreground));
+  transition: transform 220ms ease, color 160ms ease;
+}
+
+/* Open group: light grey surface, bold label, blue icon, chevron flipped up. */
+.mobile-drawer-group[data-open="true"] > .mobile-drawer-group-toggle {
+  background: hsl(var(--muted));
+  color: hsl(var(--foreground));
+  font-weight: 600;
+}
+
+.mobile-drawer-group[data-open="true"] > .mobile-drawer-group-toggle .mobile-drawer-item-icon,
+.mobile-drawer-group[data-open="true"] > .mobile-drawer-group-toggle .mobile-drawer-item-chevron {
+  color: hsl(var(--primary));
+}
+
+.mobile-drawer-group[data-open="true"] > .mobile-drawer-group-toggle .mobile-drawer-item-chevron {
+  transform: rotate(180deg);
+}
+
+/* A closed group that owns the current route still gets the blue icon. */
+.mobile-drawer-group[data-active="true"] > .mobile-drawer-group-toggle .mobile-drawer-item-icon {
+  color: hsl(var(--primary));
+}
+
+/* ── Sub-items ───────────────────────────────────────────────────────────── */
+
+.mobile-drawer-subnav {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition: grid-template-rows 240ms ease, opacity 160ms ease;
+}
+
+.mobile-drawer-subnav[data-open="true"] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.mobile-drawer-subnav-inner {
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* The 2px guide line lives on the list; active items draw a blue bar over it. */
+.mobile-drawer-sublinks {
+  display: grid;
+  gap: 2px;
+  margin: 4px 0 8px 20px;
+  padding: 2px 0 2px 13px;
+  border-left: 2px solid hsl(var(--border));
+}
+
+.mobile-drawer-child {
+  position: relative;
+  display: flex;
+  min-height: 40px;
+  align-items: center;
+  border-radius: 10px;
+  padding: 8px 12px;
+  font-size: 14px;
+  line-height: 1.4;
+  color: hsl(var(--foreground) / 0.82);
+  transition: background-color 160ms ease, color 160ms ease;
+}
+
+.mobile-drawer-child:hover {
+  background: hsl(var(--muted));
+}
+
+.mobile-drawer-child[aria-current="page"] {
+  background: hsl(var(--primary) / 0.1);
+  color: hsl(var(--primary));
+  font-weight: 600;
+}
+
+.mobile-drawer-child[aria-current="page"]::before {
+  content: "";
+  position: absolute;
+  top: 6px;
+  bottom: 6px;
+  left: -15px;
+  width: 2px;
+  border-radius: 2px;
+  background: hsl(var(--primary));
+}
+
+/* ── Footer ──────────────────────────────────────────────────────────────── */
+
+.mobile-drawer-footer {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-top: 1px solid hsl(var(--border) / 0.7);
+  padding: 12px 14px calc(12px + env(safe-area-inset-bottom, 0px));
+}
+
+.mobile-drawer-profile {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  align-items: center;
+  gap: 11px;
+  border-radius: 12px;
+  padding: 6px 8px;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 160ms ease;
+}
+
+.mobile-drawer-profile:hover {
+  background: hsl(var(--muted));
+}
+
+.mobile-drawer-avatar {
+  display: flex;
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: 50%;
+  background: hsl(var(--primary) / 0.12);
+  color: hsl(var(--primary));
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.mobile-drawer-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.mobile-drawer-identity {
+  min-width: 0;
+}
+
+.mobile-drawer-identity-name {
+  display: block;
+  overflow: hidden;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: hsl(var(--foreground));
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mobile-drawer-identity-contact {
+  display: block;
+  overflow: hidden;
+  margin-top: 1px;
+  font-size: 12px;
+  line-height: 1.35;
+  color: hsl(var(--muted-foreground));
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mobile-drawer-signout {
+  display: flex;
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  color: hsl(var(--destructive));
+  cursor: pointer;
+  transition: background-color 160ms ease;
+}
+
+.mobile-drawer-signout:hover {
+  background: hsl(var(--destructive) / 0.09);
+}
+
+.mobile-drawer-signout:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}
+
+/* Destructive confirmation replaces the footer row. */
+.mobile-drawer-confirm {
+  flex-shrink: 0;
+  display: grid;
+  gap: 8px;
+  border-top: 1px solid hsl(var(--border) / 0.7);
+  padding: 12px 14px calc(12px + env(safe-area-inset-bottom, 0px));
+}
+
+.mobile-drawer-confirm-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: hsl(var(--foreground));
+}
+
+.mobile-drawer-confirm-actions {
+  display: flex;
+  gap: 8px;
+}
+
+/* ── Switch-branch sheet ─────────────────────────────────────────────────── */
+
+.mobile-drawer-sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  background: rgb(15 20 30 / 0.42);
+  opacity: 0;
+  transition: opacity 180ms ease-out;
+}
+
+.mobile-drawer-sheet-backdrop[data-open="true"] {
+  opacity: 1;
+}
+
+.mobile-drawer-sheet {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 81;
+  display: flex;
+  width: auto;
+  max-height: 70dvh;
+  flex-direction: column;
+  margin: 0;
+  border: none;
+  padding: 0;
+  transform: translateY(100%);
+  border-radius: 22px 22px 0 0;
+  background: hsl(var(--card));
+  color: hsl(var(--card-foreground));
+  box-shadow: 0 -16px 44px rgb(15 20 30 / 0.2);
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.mobile-drawer-sheet::backdrop {
+  background: transparent;
+  pointer-events: none;
+}
+
+.mobile-drawer-sheet[data-open="true"] {
+  transform: translateY(0);
+}
+
+.mobile-drawer-sheet-handle {
+  width: 40px;
+  height: 4px;
+  margin: 10px auto 4px;
+  border-radius: 999px;
+  background: hsl(var(--border));
+}
+
+.mobile-drawer-sheet-header {
+  flex-shrink: 0;
+  padding: 8px 20px 12px;
+}
+
+.mobile-drawer-sheet-title {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: hsl(var(--foreground));
+}
+
+.mobile-drawer-sheet-caption {
+  margin-top: 2px;
+  font-size: 12px;
+  color: hsl(var(--muted-foreground));
+}
+
+.mobile-drawer-sheet-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 12px 8px;
+}
+
+.mobile-drawer-sheet-option {
+  display: flex;
+  width: 100%;
+  min-height: 48px;
+  align-items: center;
+  gap: 11px;
+  border-radius: 12px;
+  padding: 10px 12px;
+  font-size: 15px;
+  line-height: 1.35;
+  color: hsl(var(--foreground) / 0.86);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 160ms ease;
+}
+
+.mobile-drawer-sheet-option:hover {
+  background: hsl(var(--muted));
+}
+
+.mobile-drawer-sheet-option[aria-checked="true"] {
+  background: hsl(var(--primary) / 0.1);
+  color: hsl(var(--primary));
+  font-weight: 600;
+}
+
+.mobile-drawer-sheet-option-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mobile-drawer-sheet-option-check {
+  flex-shrink: 0;
+  font-size: 17px;
+  color: hsl(var(--primary));
+}
+
+.mobile-drawer-sheet-empty {
+  padding: 18px 20px 24px;
+  font-size: 14px;
+  color: hsl(var(--muted-foreground));
+}
+
+.mobile-drawer-sheet-footer {
+  flex-shrink: 0;
+  padding: 8px 16px calc(16px + env(safe-area-inset-bottom, 0px));
+}
+
+/* ── Focus ───────────────────────────────────────────────────────────────── */
+
+/*
+ * Focus rings use :focus-visible only. A plain `:focus` rule would also draw
+ * the ring on touch and mouse presses, which is what produced the thick blue
+ * outline around the close control.
+ */
+.mobile-drawer-panel :is(button, a):focus,
+.mobile-drawer-sheet :is(button, a):focus {
+  outline: none;
+}
+
+.mobile-drawer-panel :is(button, a):focus-visible,
+.mobile-drawer-sheet :is(button, a):focus-visible {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: -2px;
+}
+
+/* ── Responsive + motion ──────────────────────────────────────────────────── */
+
+/* Desktop never shows the phone drawer, its handle, or its sheet. */
+@media (min-width: 768px) {
+  .mobile-drawer-shell,
+  .mobile-drawer-toggle,
+  .mobile-drawer-overlay,
+  .mobile-drawer-panel,
+  .mobile-drawer-sheet-backdrop,
+  .mobile-drawer-sheet {
+    display: none !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mobile-drawer-shell,
+  .mobile-drawer-toggle,
+  .mobile-drawer-overlay,
+  .mobile-drawer-panel,
+  .mobile-drawer-sheet-backdrop,
+  .mobile-drawer-sheet,
+  .mobile-drawer-subnav,
+  .mobile-drawer-item,
+  .mobile-drawer-item-icon,
+  .mobile-drawer-item-chevron,
+  .mobile-drawer-child {
+    transition: none;
+  }
+}

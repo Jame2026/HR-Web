@@ -1,60 +1,25 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 
-interface LeaveTableHeaderProps {
-  allSelected: boolean;
-  onSelectAll: (checked: boolean) => void;
-}
+const headerCell =
+  "whitespace-nowrap px-3.5 py-3 text-left text-[11px] font-semibold uppercase tracking-wide text-[#64748B] select-none";
 
-export const LeaveTableHeader = memo(function LeaveTableHeader({
-  allSelected,
-  onSelectAll,
-}: LeaveTableHeaderProps) {
+/** Desktop table headers; bulk selection is intentionally not a column here. */
+export const LeaveTableHeader = memo(function LeaveTableHeader() {
   const $ui = useAppUiText();
   return (
     <thead>
-      <tr className="border-b border-border bg-white text-[12px] font-semibold text-foreground select-none">
-        <th className="w-10 px-4 py-3 text-center">
-          <input
-            type="checkbox"
-            checked={allSelected}
-            onChange={(e) => onSelectAll(e.target.checked)}
-            className="w-4 h-4 rounded border-input text-primary focus:ring-0 cursor-pointer"
-          />
+      <tr className="border-b border-[#E2E8F0] bg-white">
+        <th className={`${headerCell} w-14`}>{$ui("No.")}</th>
+        <th className={`${headerCell} min-w-[200px]`}>{$ui("Employee")}</th>
+        <th className={`${headerCell} min-w-[170px]`}>{$ui("Leave Type")}</th>
+        <th className={`${headerCell} min-w-[160px]`}>{$ui("Date")}</th>
+        <th className={`${headerCell} min-w-[200px]`}>{$ui("Reason")}</th>
+        <th className={`${headerCell} min-w-[160px]`}>{$ui("Remark")}</th>
+        <th className={`${headerCell} w-32 text-center`}>{$ui("Status")}</th>
+        <th className="w-16 px-2 py-3">
+          <span className="sr-only">{$ui("Actions")}</span>
         </th>
-        <th className="w-12 px-3 py-3 font-semibold text-foreground">{$ui("No.")}</th>
-        <th className="px-4 py-3 font-semibold text-foreground">
-          <div className="flex items-center gap-1.5 cursor-pointer hover:text-foreground">
-            <span>{$ui("Leave Type")}</span>
-            <i className="ri-arrow-up-down-line text-[11px] text-muted-foreground" />
-          </div>
-        </th>
-        <th className="px-4 py-3 font-semibold text-foreground">
-          <div className="flex items-center gap-1.5 cursor-pointer hover:text-foreground">
-            <span>{$ui("Employee")}</span>
-            <i className="ri-arrow-up-down-line text-[11px] text-muted-foreground" />
-          </div>
-        </th>
-        <th className="px-4 py-3 font-semibold text-foreground">
-          <div className="flex items-center gap-1.5 cursor-pointer hover:text-foreground">
-            <span>{$ui("Leave Date")}</span>
-            <i className="ri-arrow-up-down-line text-[11px] text-muted-foreground" />
-          </div>
-        </th>
-        <th className="px-4 py-3 font-semibold text-foreground">
-          <div className="flex items-center gap-1.5 cursor-pointer hover:text-foreground">
-            <span>{$ui("Reason")}</span>
-            <i className="ri-arrow-up-down-line text-[11px] text-muted-foreground" />
-          </div>
-        </th>
-        <th className="px-4 py-3 font-semibold text-foreground">
-          <div className="flex items-center gap-1.5 cursor-pointer hover:text-foreground">
-            <span>{$ui("Remark")}</span>
-            <i className="ri-arrow-up-down-line text-[11px] text-muted-foreground" />
-          </div>
-        </th>
-        <th className="px-4 py-3 font-semibold text-foreground text-center">{$ui("Status")}</th>
-        <th className="w-16 px-4 py-3 text-right"></th>
       </tr>
     </thead>
   );

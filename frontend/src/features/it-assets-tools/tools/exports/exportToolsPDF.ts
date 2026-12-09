@@ -1,4 +1,5 @@
 import type { Tool, ToolAssignment, ToolUsage } from "../types";
+import { openPrintWindow, escapeDeep, escapeHtml } from "@/lib/printWindow";
 
 export function exportToolsPDF(
   tools: Tool[],
@@ -6,6 +7,8 @@ export function exportToolsPDF(
   usages: ToolUsage[],
   title = "Internal Workforce Tools Catalog & Inventory"
 ): boolean {
+  tools = escapeDeep(tools);
+  title = escapeHtml(title);
   const total = tools.length;
   const activeCount = tools.filter((t) => t.status === "active").length;
   const totalAssignments = assignments.filter((a) => !a.revoked_at).length;
@@ -99,11 +102,5 @@ export function exportToolsPDF(
   </body>
   </html>`;
 
-  const w = window.open("", "_blank");
-  if (w) {
-    w.document.write(html);
-    w.document.close();
-    setTimeout(() => w.print(), 400);
-  }
-  return true;
+  return openPrintWindow(html);
 }

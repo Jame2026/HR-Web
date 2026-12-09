@@ -1,5 +1,6 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
-import { useState, useRef, useEffect, memo } from "react";
+import { useState, useRef, useEffect, useLayoutEffect, memo } from "react";
+import { createPortal } from "react-dom";
 
 export interface ContextMenuTarget {
   empId: string;
@@ -57,27 +58,65 @@ export const ScheduleMatrixContextMenu = memo(function ScheduleMatrixContextMenu
   };
 
   useEffect(() => {
+    setActiveSubmenu(null);
+  }, [position, target]);
+
+  useLayoutEffect(() => {
+    const el = menuRef.current;
+    if (!el || !position || !target || typeof el.showPopover !== "function") return;
+    try {
+      if (!el.matches(":popover-open")) el.showPopover();
+    } catch {
+      /* Fallback to portal fixed positioning */
+    }
+    return () => {
+      try {
+        if (el.matches(":popover-open")) el.hidePopover();
+      } catch {
+        /* ignore */
+      }
+    };
+  }, [position, target]);
+
+  useEffect(() => {
+    if (!position || !target) return;
     const handleOutsideClick = (e: MouseEvent) => {
       if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
         onClose();
       }
     };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    const handleScroll = (e: Event) => {
+      if (menuRef.current && menuRef.current.contains(e.target as Node)) return;
+      onClose();
+    };
     window.addEventListener("mousedown", handleOutsideClick);
-    return () => window.removeEventListener("mousedown", handleOutsideClick);
-  }, [onClose]);
+    window.addEventListener("keydown", handleKeyDown);
+    window.addEventListener("scroll", handleScroll, true);
+    return () => {
+      window.removeEventListener("mousedown", handleOutsideClick);
+      window.removeEventListener("keydown", handleKeyDown);
+      window.removeEventListener("scroll", handleScroll, true);
+    };
+  }, [position, target, onClose]);
 
-  if (!position || !target) return null;
+  if (!position || !target || typeof document === "undefined") return null;
 
-  // Ensure menu doesn't overflow screen
-  const menuX = Math.min(position.x, window.innerWidth - 240);
-  const menuY = Math.min(position.y, window.innerHeight - 280);
+  // Ensure menu stays inside the viewport
+  const menuX = Math.max(8, Math.min(position.x, window.innerWidth - 236));
+  const menuY = Math.max(8, Math.min(position.y, window.innerHeight - 180));
   const opensLeft = menuX + 224 + 215 > window.innerWidth;
 
-  return (
+  return createPortal(
     <div
       ref={menuRef}
+      role="menu"
+      data-motion="none"
+      {...({ popover: "manual" } as Record<string, string>)}
       style={{ left: `${menuX}px`, top: `${menuY}px` }}
-      className="fixed z-50 bg-white border border-border rounded-xl shadow-xl py-1 w-56 text-xs text-foreground animate-in fade-in-50 zoom-in-95 duration-75 select-none"
+      className="fixed inset-auto m-0 z-[60] bg-white border border-border rounded-xl shadow-xl py-1 w-56 text-xs text-foreground origin-top-left animate-in fade-in-50 zoom-in-95 duration-75 select-none"
     >
       {/* 1. View Attendance Log */}
       <button
@@ -217,6 +256,7 @@ export const ScheduleMatrixContextMenu = memo(function ScheduleMatrixContextMenu
           </div>
         )}
       </div>
-    </div>
+    </div>,
+    document.body
   );
 });

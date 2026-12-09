@@ -9,6 +9,11 @@ interface MatrixToolbarProps {
   categoryGroups: CategoryGroup[];
   onExpandAll: () => void;
   onCollapseAll: () => void;
+  searchPermission: string;
+  setSearchPermission: (val: string) => void;
+  totalSystemModules: number;
+  /** Modules still matching the search; equals totalSystemModules when idle. */
+  visibleModuleCount: number;
 }
 
 export const MatrixToolbar = memo(function MatrixToolbar({
@@ -17,11 +22,15 @@ export const MatrixToolbar = memo(function MatrixToolbar({
   categoryGroups,
   onExpandAll,
   onCollapseAll,
+  searchPermission,
+  setSearchPermission,
+  totalSystemModules,
+  visibleModuleCount,
 }: MatrixToolbarProps) {
   const $ui = useAppUiText();
   return (
     <div className="px-4 sm:px-5 py-2.5 border-b border-border bg-muted flex flex-wrap items-center justify-between gap-3">
-      <div className="flex items-center gap-2.5">
+      <div className="flex items-center gap-2.5 flex-1 min-w-[260px]">
         <div className="flex items-center gap-1.5 text-xs text-muted-foreground font-medium">
           <i className="ri-filter-3-line text-sm text-primary dark:text-sky-400" />
           <span>{$ui("Category View:")}</span>
@@ -54,9 +63,41 @@ export const MatrixToolbar = memo(function MatrixToolbar({
             className="text-xs text-primary dark:text-sky-400 hover:underline cursor-pointer font-medium ml-1"
           >{$ui("Reset to all")}</button>
         )}
+
+        {/* Search box + total */}
+        <div className="relative ml-auto w-full sm:w-64">
+          <i className="ri-search-line absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-xs" />
+          <input
+            type="text"
+            value={searchPermission}
+            onChange={(e) => setSearchPermission(e.target.value)}
+            placeholder={$ui("Start type permission name...")}
+            className="w-full pl-8 pr-7 py-1.5 bg-white border border-border rounded-xl text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary/40 font-normal"
+          />
+          {searchPermission && (
+            <button
+              type="button"
+              onClick={() => setSearchPermission("")}
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground text-xs cursor-pointer"
+            >
+              <i className="ri-close-circle-fill" />
+            </button>
+          )}
+        </div>
       </div>
 
-      <div className="flex items-center gap-2 text-xs text-muted-foreground">
+      <div className="flex items-center gap-3 text-xs text-muted-foreground">
+        <div className="flex items-center gap-1.5 font-semibold">
+          <i className="ri-checkbox-circle-line text-primary dark:text-sky-400" />
+          <span>
+            {visibleModuleCount === totalSystemModules
+              ? `${totalSystemModules} ${$ui("TOTAL")}`
+              : $ui("{{value0}} of {{value1}}", {
+                  value0: visibleModuleCount,
+                  value1: totalSystemModules,
+                })}
+          </span>
+        </div>
         <button
           type="button"
           onClick={onExpandAll}

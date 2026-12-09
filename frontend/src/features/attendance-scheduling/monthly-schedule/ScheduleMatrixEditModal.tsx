@@ -1,6 +1,7 @@
 import { uiText as appUiText } from "@/i18n/ui-text";
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { useState, useMemo, memo } from "react";
+import { createPortal } from "react-dom";
 import type { AvailableShiftItem } from "./types";
 import { getShiftPillStyle } from "./shiftCodeStyles";
 
@@ -38,9 +39,9 @@ export const ScheduleMatrixEditModal = memo(function ScheduleMatrixEditModal({
     );
   }, [availableShifts, search]);
 
-  if (!editingCell) return null;
+  if (!editingCell || typeof document === "undefined") return null;
 
-  return (
+  return createPortal(
     <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4">
       <div className="bg-white rounded-2xl p-5 shadow-2xl border border-border max-w-sm w-full space-y-4 animate-in zoom-in-95 duration-100">
         <div className="flex items-center justify-between pb-2 border-b border-border">
@@ -123,6 +124,7 @@ export const ScheduleMatrixEditModal = memo(function ScheduleMatrixEditModal({
           >{$ui("Cancel")}</button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 });

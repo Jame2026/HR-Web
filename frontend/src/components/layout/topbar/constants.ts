@@ -112,14 +112,12 @@ const WORKFORCE_ITEMS: DrawerItem[] = [
 
 const OPERATIONS_ITEMS: DrawerItem[] = [
   {
-    path: "/payroll-module",
+    path: "/finance",
     label: "Operations",
-    sublabel: "Payroll, assets & services",
+    sublabel: "Finance, assets & services",
     icon: "ri-stack-line",
-    module: "payroll",
+    module: "finance",
     children: [
-      { path: "/payroll-module", label: "Payroll", icon: "ri-money-dollar-circle-line", module: "payroll" },
-      { path: "/payroll-approval", label: "Pay Approval", icon: "ri-file-check-line", module: "payroll-approval" },
       { path: "/finance", label: "Finance", icon: "ri-bank-line", module: "finance" },
       { path: "/assets", label: "Assets", icon: "ri-computer-line", module: "assets" },
       { path: "/benefits", label: "Benefits", icon: "ri-heart-pulse-line", module: "benefits" },
@@ -152,7 +150,7 @@ const SYSTEM_ITEMS: DrawerItem[] = [
     path: "/settings",
     label: "Administration",
     sublabel: "Admin, units & settings",
-    icon: "ri-settings-3-line",
+    icon: "ri-admin-line",
     module: "settings",
     children: [
       { path: "/admin?tab=users", label: "Admin Portal", icon: "ri-user-settings-line", module: "admin" },
@@ -215,6 +213,10 @@ export const PATH_MODULE_OVERRIDES: Record<string, string> = {
   "/missions": "missions",
   "/missions/settings": "missions",
   "/working-outside": "working-outside",
+  "/change-statuses": "employees",
+  "/change-status": "employees",
+  "/movements": "employees",
+  "/warnings": "disciplinary",
 };
 
 export function pathToModule(path: string): string {

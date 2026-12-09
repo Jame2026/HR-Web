@@ -1,7 +1,7 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { uiText as appUiText } from "@/i18n/ui-text";
 import React, { useState, useEffect, useMemo, useRef, memo } from "react";
-import type { ITAsset, AssetFormState, Branch } from "../../types";
+import type { ITAsset, AssetFormState, Branch, Employee } from "../../types";
 import { useAssetFormOptions } from "../../hooks/useAssetFormOptions";
 import { useAssetTagPreview } from "../../hooks/useAssetTagPreview";
 import { uploadFileToS3 } from "@/lib/s3-storage";
@@ -11,6 +11,8 @@ import { AssetDocumentSubsection } from "../modals/AssetModalAttachmentSection";
 import { STANDARD_ASSET_CATEGORIES, type AssetCategoryCardConfig } from "../../constants";
 import { api } from "@/shared/lib/apiClient";
 import { AssetPhotoCard } from "./AssetPhotoCard";
+import { categoryPolicy } from "../../categoryPolicy";
+import { updateWarrantyDates } from "../../warrantyDates";
 import { assetCategoryId } from "../categories/tab/assetCategoryMembership";
 
 interface AssetFormPageProps {
@@ -21,6 +23,7 @@ interface AssetFormPageProps {
     setAssetForm: React.Dispatch<React.SetStateAction<AssetFormState>>;
     saving: boolean;
     branches: Branch[];
+    employees: Employee[];
     activeBranchId?: string | null;
     activeBranchName?: string | null;
     onSubmit: (e: React.FormEvent) => void | Promise<void>;
@@ -28,7 +31,7 @@ interface AssetFormPageProps {
 
 /** Dedicated create/edit page for IT inventory assets. */
 export const AssetFormPage = memo(function AssetFormPage({
-    categories, onClose, editingAsset, assetForm, setAssetForm, saving, branches, activeBranchId, activeBranchName, onSubmit,
+    categories, onClose, editingAsset, assetForm, setAssetForm, saving, branches, employees, activeBranchId, activeBranchName, onSubmit,
 }: AssetFormPageProps) {
     const $ui = useAppUiText();
     const headingRef = useRef<HTMLHeadingElement>(null);
@@ -40,7 +43,7 @@ export const AssetFormPage = memo(function AssetFormPage({
     const selectedBranchId =
         assetForm.branch_id || activeBranchId ||
         (activeBranchName ? branches.find((branch) => branch.name === activeBranchName)?.id : branches[0]?.id) || "";
-    const { conditions, purposes, brands, workSites, loading: loadingOptions, error: optionsError, refresh } =
+    const { conditions, purposes, brands, statuses, workSites, loading: loadingOptions, error: optionsError, refresh } =
         useAssetFormOptions(true, selectedBranchId, true);
     const foreignBranch = selectedBranchId !== activeBranchId;
     const tagPreview = useAssetTagPreview(!editingAsset && !!assetForm.category, selectedBranchId, assetForm.category, !!editingAsset);
@@ -51,7 +54,7 @@ export const AssetFormPage = memo(function AssetFormPage({
     useEffect(() => {
         let cancelled = false;
         setCategoryError(false);
-        if (!foreignBranch || !selectedBranchId) return;
+        if (!selectedBranchId) return;
         setBranchCategories(null);
         api.get<{ categories: AssetCategoryCardConfig[] | null }>(`/it/assets/categories?branchId=${encodeURIComponent(selectedBranchId)}`)
             .then((config) => {
@@ -59,13 +62,19 @@ export const AssetFormPage = memo(function AssetFormPage({
             })
             .catch(() => { if (!cancelled) setCategoryError(true); });
         return () => { cancelled = true; };
-    }, [foreignBranch, selectedBranchId, categoryReload]);
+    }, [selectedBranchId, categoryReload, categories]);
+
+    useEffect(() => {
+        const refreshCategories = () => setCategoryReload(value => value + 1);
+        window.addEventListener('focus', refreshCategories);
+        return () => window.removeEventListener('focus', refreshCategories);
+    }, []);
 
     const currentCategories = useMemo(
-        () => (foreignBranch ? (branchCategories?.branchId === selectedBranchId ? branchCategories.categories : []) : categories),
+        () => branchCategories?.branchId === selectedBranchId ? branchCategories.categories : foreignBranch ? [] : categories,
         [foreignBranch, branchCategories, selectedBranchId, categories],
     );
-    const loadingCategories = foreignBranch && branchCategories?.branchId !== selectedBranchId;
+    const loadingCategories = !!selectedBranchId && branchCategories?.branchId !== selectedBranchId;
 
     useEffect(() => {
         if (loadingCategories || !assetForm.category) return;
@@ -79,6 +88,36 @@ export const AssetFormPage = memo(function AssetFormPage({
         if (!assetForm.branch_id && selectedBranchId) setAssetForm((previous) => ({ ...previous, branch_id: selectedBranchId }));
     }, [assetForm.branch_id, selectedBranchId, setAssetForm]);
 
+    // Apply the default once per category/rule change; never replace edited or saved warranty values.
+    type WarrantyValues = Pick<AssetFormState, 'warranty_months' | 'warranty_years' | 'warranty_from' | 'warranty_to'>;
+    const warrantyDefaults = useRef<{ key: string; values: WarrantyValues | null } | null>(null);
+    useEffect(() => {
+        if (editingAsset || loadingCategories) return;
+        const policy = categoryPolicy(currentCategories, assetForm.category, assetForm.type);
+        const enabled = !assetForm.category.trim() || (policy.configured && policy.warranty);
+        const key = `${selectedBranchId}:${assetCategoryId({ category: assetForm.category, type: assetForm.type }, currentCategories) || ''}:${enabled}`;
+        if (warrantyDefaults.current?.key === key) return;
+        const previousDefault = warrantyDefaults.current?.values;
+        const nextDefault = { key, values: null as WarrantyValues | null };
+        warrantyDefaults.current = nextDefault;
+        const now = new Date();
+        setAssetForm(previous => {
+            const untouchedDefault = previousDefault &&
+                (Object.keys(previousDefault) as Array<keyof WarrantyValues>).every(field => previous[field] === previousDefault[field]);
+            const next = untouchedDefault
+                ? { ...previous, warranty_months: '', warranty_years: '', warranty_from: '', warranty_to: '' }
+                : previous;
+            if (!enabled || next.warranty_months !== '' || next.warranty_years !== '' || next.warranty_from || next.warranty_to)
+                return next;
+            const defaulted = updateWarrantyDates(next, 'warranty_months', '12', now);
+            nextDefault.values = {
+                warranty_months: defaulted.warranty_months, warranty_years: defaulted.warranty_years,
+                warranty_from: defaulted.warranty_from, warranty_to: defaulted.warranty_to,
+            };
+            return defaulted;
+        });
+    }, [editingAsset, loadingCategories, currentCategories, selectedBranchId, assetForm.category, assetForm.type, setAssetForm]);
+
     const uploadPhoto = async (file: File) => {
         setUploadingPhoto(true);
         try {
@@ -88,10 +127,10 @@ export const AssetFormPage = memo(function AssetFormPage({
                 photo_url: s3Item.url,
                 attachments: [...(prev.attachments || []).filter((attachment) => attachment.url !== prev.photo_url), s3Item],
             }));
-            toast(appUiText("Photo Uploaded"), appUiText("Asset photo saved to AWS S3."), "success");
+            toast(appUiText("Photo Uploaded"), appUiText("Asset photo saved."), "success");
         } catch (err) {
             console.error("Asset photo upload failed:", err);
-            toast(appUiText("Upload Failed"), err instanceof Error ? err.message : appUiText("Failed to upload photo to AWS S3"), "error");
+            toast(appUiText("Upload Failed"), err instanceof Error ? err.message : appUiText("Failed to upload photo."), "error");
         } finally {
             setUploadingPhoto(false);
         }
@@ -143,7 +182,7 @@ export const AssetFormPage = memo(function AssetFormPage({
                     type="button"
                     disabled={saving || uploadingPhoto || uploadingDocument}
                     onClick={onClose}
-                    className="inline-flex items-center gap-1.5 rounded border border-input bg-muted px-3 py-1.5 text-xs font-medium hover:bg-accent disabled:opacity-50"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-input bg-muted px-3 py-1.5 text-xs font-medium hover:bg-accent disabled:opacity-50"
                 >
                     <i className="ri-arrow-left-line" aria-hidden="true" />
                     {$ui("Back")}
@@ -187,6 +226,8 @@ export const AssetFormPage = memo(function AssetFormPage({
                             conditions={conditions}
                             purposes={purposes}
                             brands={brands}
+                            statuses={statuses}
+                            employees={employees}
                             existingPurpose={scopedMatch ? (editingAsset?.use_for ?? undefined) : undefined}
                             existingCondition={scopedMatch ? editingAsset?.condition : undefined}
                             existingSite={scopedMatch ? (editingAsset?.site ?? undefined) : undefined}
@@ -206,19 +247,19 @@ export const AssetFormPage = memo(function AssetFormPage({
                                 onRemove={handleRemoveDocument}
                             />
                         </div>
-                        <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border pt-4">
+                        <div className="flex flex-wrap items-center justify-end gap-3 border-t border-border pt-4 pr-20 sm:pr-24">
                             <button
                                 type="button"
                                 onClick={onClose}
                                 disabled={saving || uploadingPhoto || uploadingDocument}
-                                className="inline-flex h-10 items-center gap-1.5 rounded-[5px] border border-input bg-white px-4 text-sm font-medium text-foreground hover:bg-accent disabled:opacity-50"
+                                className="inline-flex min-h-12 min-w-32 items-center justify-center gap-2 rounded-lg border border-input bg-white px-6 py-3 text-base font-medium text-foreground hover:bg-accent disabled:opacity-50"
                             >
                                 {$ui("Cancel")}
                             </button>
                             <button
                                 type="submit"
                                 disabled={submitDisabled}
-                                className="inline-flex h-10 items-center gap-1.5 rounded-[5px] bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
+                                className="inline-flex min-h-12 min-w-32 items-center justify-center gap-2 rounded-lg bg-primary px-6 py-3 text-base font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
                             >
                                 {saving && <i className="ri-loader-4-line animate-spin" aria-hidden="true" />}
                                 <span>{$ui("Save")}</span>

@@ -1,5 +1,6 @@
 import type { Booking, MeetingRoom } from "../types";
 import { getRoomFloor } from "../roomUtils";
+import { openPrintWindow, escapeHtml } from "@/lib/printWindow";
 
 function printHtmlDocument(html: string): boolean {
   try {
@@ -40,18 +41,7 @@ function printHtmlDocument(html: string): boolean {
     // Fallback if iframe fails
   }
 
-  const printWindow = window.open("", "_blank");
-  if (printWindow) {
-    printWindow.document.write(html);
-    printWindow.document.close();
-    printWindow.focus();
-    setTimeout(() => {
-      printWindow.print();
-      printWindow.close();
-    }, 400);
-    return true;
-  }
-  return false;
+  return openPrintWindow(html, true);
 }
 
 export function exportMeetingRoomsPDF(
@@ -72,10 +62,10 @@ export function exportMeetingRoomsPDF(
     .map((b) => {
       const room = roomMap.get(b.room_id);
       const floor = room ? `Floor ${getRoomFloor(room)}` : "—";
-      const roomName = room?.name || "Room";
-      const booker = `${b.employees?.last_name || ""} ${b.employees?.first_name || ""}`.trim() || b.booked_by || "Unknown";
-      const dept = b.employees?.department || "—";
-      const reqs = b.special_requirements || b.approved_requirements || "None";
+      const roomName = escapeHtml(room?.name || "Room");
+      const booker = escapeHtml(`${b.employees?.last_name || ""} ${b.employees?.first_name || ""}`.trim() || b.booked_by || "Unknown");
+      const dept = escapeHtml(b.employees?.department || "—");
+      const reqs = escapeHtml(b.special_requirements || b.approved_requirements || "None");
       const statusColor =
         b.status === "approved"
           ? "background:#d1fae5;color:#065f46"
@@ -87,7 +77,7 @@ export function exportMeetingRoomsPDF(
         <td style="font-weight:700;color:#111">${b.date}</td>
         <td><span style="font-weight:600">${b.start_time} - ${b.end_time}</span></td>
         <td style="font-weight:700;color:#253C7D">${roomName} <small style="color:#64748b">(${floor})</small></td>
-        <td style="font-weight:600">${b.title || "Meeting"}</td>
+        <td style="font-weight:600">${escapeHtml(b.title || "Meeting")}</td>
         <td>${booker} <br/><span style="font-size:10px;color:#64748b">${dept}</span></td>
         <td style="text-align:center;font-weight:700">${b.attendees_count || 0}</td>
         <td>

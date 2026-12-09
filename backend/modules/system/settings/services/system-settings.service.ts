@@ -1,4 +1,5 @@
 import { prisma } from '../../../../config/database.js';
+import { cacheService } from '../../../../services/cache.service.js';
 import type { SystemSettingsUpdate } from '../validators/system-settings.validator.js';
 
 const SECRET = /(pass(word)?|secret|token|api[_-]?key|private[_-]?key|redis_url)/i;
@@ -33,6 +34,7 @@ export class SystemSettingsService {
         actor_role: actorRole, description: `Updated settings: ${input.entries.map((entry) => entry.key).slice(0, 30).join(', ')}`,
       } });
     } catch { /* Audit is best effort and must not roll back saved settings. */ }
+    cacheService.invalidatePrefix('shell:settings');
     return { written };
   }
 }

@@ -285,5 +285,4 @@ export async function extractCv(file: File): Promise<ExtractedCvData> {
 }
 
 // Backward-compatibility alias
-export const extractCvWithAi = extractCv;
 

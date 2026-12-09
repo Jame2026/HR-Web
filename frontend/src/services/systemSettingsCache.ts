@@ -26,14 +26,4 @@ export async function getCachedSystemScheduleSettings(): Promise<WorkScheduleSet
   return pendingSettingsPromise;
 }
 
-export async function getCachedSystemSettingsRows(): Promise<Array<{ key: string; value: string }>> {
-  if (cachedRawRows) return cachedRawRows;
-  await getCachedSystemScheduleSettings();
-  return cachedRawRows || [];
-}
 
-export function invalidateSystemSettingsCache() {
-  cachedSettings = null;
-  cachedRawRows = null;
-  pendingSettingsPromise = null;
-}

@@ -12,6 +12,8 @@ interface UseSelfServiceLeaveBalancesProps {
   allEmployees: Employee[];
   currentEmployee: Employee | null;
   leaveTypePolicies: LeaveTypePolicy[];
+  /** Persisted carried_in for the current year, supplied by useSelfServiceLeave(). */
+  getCarriedForward?: (employeeId: string) => number;
 }
 
 export function useSelfServiceLeaveBalances({
@@ -19,6 +21,7 @@ export function useSelfServiceLeaveBalances({
   allEmployees,
   currentEmployee,
   leaveTypePolicies,
+  getCarriedForward,
 }: UseSelfServiceLeaveBalancesProps) {
   const currentYear = useMemo(() => new Date().getFullYear(), []);
 
@@ -76,9 +79,17 @@ export function useSelfServiceLeaveBalances({
     [requests, currentYear, matchesType]
   );
 
+  // Carried days are only carried by annual leave.
+  const carriedFor = useCallback(
+    (empId: string, type: string): number =>
+      getLeaveTypeSlug(type) === "annual" ? getCarriedForward?.(empId) ?? 0 : 0,
+    [getCarriedForward]
+  );
+
   const getLeaveTypeStats = useCallback(
     (empId: string, type: string): LeaveTypeBalanceStats => {
-      const ent = getEntitlement(empId, type) ?? 0;
+      const carriedForward = carriedFor(empId, type);
+      const ent = (getEntitlement(empId, type) ?? 0) + carriedForward;
       const used = getUsedDays(empId, type);
       const pending = getPendingDays(empId, type);
       const available = Math.max(0, ent - used - pending);
@@ -87,9 +98,10 @@ export function useSelfServiceLeaveBalances({
         used,
         available,
         pending,
+        carriedForward,
       };
     },
-    [getEntitlement, getUsedDays, getPendingDays]
+    [getEntitlement, getUsedDays, getPendingDays, carriedFor]
   );
 
   const totalApproved = useMemo(
@@ -103,7 +115,8 @@ export function useSelfServiceLeaveBalances({
   );
 
   const annualEntitlement = currentEmployee
-    ? getEntitlement(currentEmployee.id, "annual") ?? 0
+    ? (getEntitlement(currentEmployee.id, "annual") ?? 0) +
+      carriedFor(currentEmployee.id, "annual")
     : 0;
 
   const vacationCommittedDays = useMemo(
