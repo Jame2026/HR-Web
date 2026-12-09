@@ -445,7 +445,7 @@ export default function ITManagement() {
                                 section={section}
                                 categories={it.categories}
                                 onSaveCategories={it.saveCategories}
-                                assets={it.assets}
+                                assets={it.viewAssets}
                                 canManage={it.canManageSettings}
                                 onSelectCategory={(categoryName) => {
                                     it.setAssetSearch(categoryName);
