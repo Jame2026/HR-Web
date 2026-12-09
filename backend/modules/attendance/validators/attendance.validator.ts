@@ -31,9 +31,9 @@ export const CheckInSchema = z.object({
 });
 
 export const CheckOutSchema = CheckInSchema.extend({
-  accuracy: z.number().finite().nonnegative().optional(),
+  accuracy: z.number().nonnegative().optional(),
   closeOutsideSession: z.boolean().optional(),
-  timestamp: z.number().finite().optional(),
+  timestamp: z.number().optional(),
 });
 
 export const OutsideCheckoutAttachmentSchema = z.object({
@@ -47,7 +47,7 @@ export const OutsideCheckOutSchema = z.object({
   address: z.string().trim().max(500).nullable().optional(),
   latitude: z.number().min(-90).max(90),
   longitude: z.number().min(-180).max(180),
-  accuracy: z.number().finite().nonnegative(),
+  accuracy: z.number().nonnegative(),
   reason: z.string().trim().min(1).max(2000),
   earlyReason: z.string().trim().max(1000).optional(),
 }).strict().refine(value => value.latitude !== 0 || value.longitude !== 0, { message: 'A valid GPS fix is required' });

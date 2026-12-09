@@ -63,6 +63,7 @@ export class EmployeeService {
     });
     const imported = await prisma.$transaction(async (tx) => {
       const inserted = [];
+      // Sequential by necessity: each row's duplicate check must see rows this same import already inserted.
       for (const row of prepared) {
         const conditions = [
           ...(row.employee_code ? [{ employee_code: { equals: row.employee_code, mode: 'insensitive' as const } }] : []),
@@ -177,11 +178,11 @@ export class EmployeeService {
   }
 
   async createEmployee(dto: CreateEmployeeDTO) {
-    const employeeCode = typeof (dto.employee_code ?? dto.employeeCode) === 'string'
-      ? String(dto.employee_code ?? dto.employeeCode).trim() || null
-      : null;
-    const firstName = String(dto.first_name ?? dto.firstName);
-    const lastName = String(dto.last_name ?? dto.lastName);
+    const employeeCodeSnake = typeof dto.employee_code === 'string' ? dto.employee_code : null;
+    const employeeCodeCamel = typeof dto.employeeCode === 'string' ? dto.employeeCode : null;
+    const employeeCode = (employeeCodeSnake ?? employeeCodeCamel)?.trim() || null;
+    const firstName = typeof dto.first_name === 'string' ? dto.first_name : dto.firstName;
+    const lastName = typeof dto.last_name === 'string' ? dto.last_name : dto.lastName;
     const email = typeof dto.email === 'string' && dto.email.trim() ? dto.email.trim().toLowerCase() : null;
     const phone = typeof dto.phone === 'string' && dto.phone.trim() ? dto.phone.trim() : null;
 

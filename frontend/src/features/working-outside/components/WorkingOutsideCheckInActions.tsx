@@ -41,8 +41,8 @@ export function WorkingOutsideCheckInActions({ activeRecord, record, employeeNam
       {separateMobileButtons && (
         /* The primary action follows the session state: check in first, then check out. */
         <div className="grid w-full grid-cols-2 gap-2 sm:hidden">
-          <Button type="button" variant={canCheckOut ? "outline" : "default"} onClick={() => setCheckInOpen(true)} disabled={loading || !!checkOutRecord || dayComplete || !employeeCode}
-            title={checkOutRecord ? $ui("Check out of your current session before checking in again") : !employeeCode ? $ui("Link your employee profile to check in") : undefined}>
+          <Button type="button" variant={canCheckOut ? "outline" : "default"} onClick={() => setCheckInOpen(true)} disabled={loading || canCheckOut || dayComplete || !employeeCode}
+            title={canCheckOut ? $ui("Check out of your current session before checking in again") : !employeeCode ? $ui("Link your employee profile to check in") : undefined}>
             <AppIcon aria-hidden="true" className="ri-login-box-line size-4" />{$ui("Check In")}
           </Button>
           <Button type="button" variant={canCheckOut ? "default" : "outline"} onClick={() => setCheckOutOpen(true)} disabled={loading || !canCheckOut}

@@ -51,8 +51,13 @@ export function leaveTypeSlug(value: string): string {
   return lower;
 }
 
+const KHMER_CHAR = /[\u1780-\u17FF\u19E0-\u19FF]/;
+
 export function bareTypeName(value: string): string {
-  return (value || '').replace(/\s*\([^)]*[\u1780-\u17FF\u19E0-\u19FF][^)]*\)/g, '').trim().toLowerCase();
+  return (value || '')
+    .replace(/\s*\([^)]*\)/g, (group) => (KHMER_CHAR.test(group) ? '' : group))
+    .trim()
+    .toLowerCase();
 }
 
 function buildIndex(rows: LeaveTypeInfo[]): Map<string, LeaveTypeInfo> {

@@ -1,14 +1,64 @@
 import { Router } from 'express';
 import { z } from 'zod';
-import { Prisma } from '@prisma/client';
 import { prisma } from '../../../config/database.js';
 import { ValidationError } from '../../../utils/http-error.js';
 import { getModuleAccess } from '../../../middleware/guards/module-access.middleware.js';
+import type { ModuleAccess } from '../../../services/module-access-policy.js';
 import { attendanceOperationsService } from '../services/attendance-operations.service.js';
 import { readReasonColumns } from '../services/attendance-record-reasons.js';
 import { attachLeaveToRecords } from '../services/attendance-leave-calendar.js';
 
 const router = Router();
+
+const EXIT_STATUSES = new Set(['inactive', 'exited', 'terminated', 'resigned', 'suspended', 'deactivate', 'deactivated']);
+const EXIT_STATUS_KEYWORDS = ['exit', 'black', 'terminat', 'resign', 'suspend', 'inact'];
+
+function employeeScopeFilter(access: ModuleAccess, branchId?: string): Record<string, unknown> | null {
+  if (access.global) return branchId ? { branch_id: branchId } : {};
+  if (access.branchId) return { branch_id: access.branchId };
+  if (access.employeeId) return { id: access.employeeId };
+  return null;
+}
+
+function exitedEmployeeIds(exitRows: Array<{ employee_id?: string | null; status?: string | null }>): Set<string> {
+  const ids = exitRows
+    .filter((row) => (row.status || '').toLowerCase().trim() !== 'cancelled')
+    .map((row) => row.employee_id)
+    .filter((id): id is string => Boolean(id));
+  return new Set(ids);
+}
+
+function isActiveEmployee(employee: { status?: string | null; id: string }, exitedIds: Set<string>): boolean {
+  const status = (employee.status || '').toLowerCase().trim();
+  if (EXIT_STATUSES.has(status)) return false;
+  if (EXIT_STATUS_KEYWORDS.some((keyword) => status.includes(keyword))) return false;
+  return !exitedIds.has(employee.id);
+}
+
+function recordWhere(employeeIds: string[], startDate?: string, endDate?: string): Record<string, unknown> {
+  if (!startDate && !endDate) return { deleted_at: null, employee_id: { in: employeeIds } };
+  return {
+    deleted_at: null,
+    employee_id: { in: employeeIds },
+    date: {
+      ...(startDate ? { gte: new Date(`${startDate}T00:00:00.000Z`) } : {}),
+      ...(endDate ? { lte: new Date(`${endDate}T23:59:59.000Z`) } : {}),
+    },
+  };
+}
+
+async function attachReasonColumns(records: Array<{ id: string } & Record<string, unknown>>): Promise<void> {
+  if (!records.length) return;
+  const reasons = await readReasonColumns(prisma, records.map((row) => row.id));
+  for (const row of records) {
+    const extra = reasons.get(row.id);
+    if (!extra) continue;
+    row.late_reason = extra.late_reason;
+    row.is_late = extra.is_late;
+    row.is_early_checkout = extra.is_early_checkout;
+    row.early_minutes = extra.early_minutes;
+  }
+}
 
 router.get('/employees-with-records', async (req, res, next) => {
   try {
@@ -21,18 +71,9 @@ router.get('/employees-with-records', async (req, res, next) => {
     if (!query.success) throw new ValidationError('Invalid query parameters');
 
     const access = await getModuleAccess(req, 'attendance');
-
-    // Build employee filter
-    const empWhere: any = { deleted_at: null };
-    if (access.global) {
-      if (query.data.branchId) empWhere.branch_id = query.data.branchId;
-    } else if (access.branchId) {
-      empWhere.branch_id = access.branchId;
-    } else if (access.employeeId) {
-      empWhere.id = access.employeeId;
-    } else {
-      return res.json({ success: true, data: { employees: [], records: [] } });
-    }
+    const scope = employeeScopeFilter(access, query.data.branchId);
+    if (!scope) return res.json({ success: true, data: { employees: [], records: [] } });
+    const empWhere: any = { deleted_at: null, ...scope };
 
     const empSelect = {
       id: true, first_name: true, last_name: true, display_name: true, full_name: true,
@@ -47,32 +88,16 @@ router.get('/employees-with-records', async (req, res, next) => {
       work_locations: { select: { id: true, name: true } },
     } as const;
 
-    // Fetch employees and exited employee IDs in parallel
     const [employees, exitRows] = await Promise.all([
       attendanceOperationsService.findMany('employees', { where: empWhere, select: empSelect, orderBy: { first_name: 'asc' } }),
       attendanceOperationsService.findMany('employee_exits', { select: { employee_id: true, status: true } }),
     ]);
 
-    const exitedIds = new Set(
-      exitRows.filter((e: any) => (e.status || '').toLowerCase().trim() !== 'cancelled').map((e: any) => e.employee_id).filter(Boolean)
-    );
-
-    const EXIT_STATUSES = new Set(['inactive', 'exited', 'terminated', 'resigned', 'suspended', 'deactivate', 'deactivated']);
-    const activeEmployees = employees.filter((e: any) => {
-      const st = (e.status || '').toLowerCase().trim();
-      if (EXIT_STATUSES.has(st) || ['exit', 'black', 'terminat', 'resign', 'suspend', 'inact'].some((k) => st.includes(k))) return false;
-      return !exitedIds.has(e.id);
-    });
+    const exitedIds = exitedEmployeeIds(exitRows as any[]);
+    const activeEmployees = employees.filter((e: any) => isActiveEmployee(e, exitedIds));
     const recordEmployeeIds = employees.map((e: any) => e.id);
 
-    // Build record date filter
-    const recWhere: any = { deleted_at: null, employee_id: { in: recordEmployeeIds } };
-    if (query.data.startDate || query.data.endDate) {
-      recWhere.date = {
-        ...(query.data.startDate ? { gte: new Date(`${query.data.startDate}T00:00:00.000Z`) } : {}),
-        ...(query.data.endDate ? { lte: new Date(`${query.data.endDate}T23:59:59.000Z`) } : {}),
-      };
-    }
+    const recWhere = recordWhere(recordEmployeeIds, query.data.startDate, query.data.endDate);
 
     const records = recordEmployeeIds.length > 0 ? await attendanceOperationsService.findMany('attendance_records', {
       where: recWhere,
@@ -91,17 +116,7 @@ router.get('/employees-with-records', async (req, res, next) => {
       orderBy: { date: 'desc' },
       take: query.data.limit ?? 5000,
     }) : [];
-    if (records.length > 0) {
-      const reasons = await readReasonColumns(prisma, records.map((row: any) => row.id));
-      for (const row of records as any[]) {
-        const extra = reasons.get(row.id);
-        if (!extra) continue;
-        row.late_reason = extra.late_reason;
-        row.is_late = extra.is_late;
-        row.is_early_checkout = extra.is_early_checkout;
-        row.early_minutes = extra.early_minutes;
-      }
-    }
+    await attachReasonColumns(records as any[]);
 
     const fmt = (d: Date | null) => d?.toISOString() ?? null;
     const fmtDate2 = (d: Date | null) => d?.toISOString().slice(0, 10) ?? null;

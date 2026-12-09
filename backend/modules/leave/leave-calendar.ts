@@ -85,6 +85,31 @@ export function workingHalves(weekday: number, templateValue?: string | null): {
   return { morning: true, afternoon: true };
 }
 
+function leaveDayEntry(
+  date: string,
+  request: LeaveRequestLike,
+  portion: LeavePortion,
+  halves: { morning: boolean; afternoon: boolean },
+  isHoliday: (ymd: string) => boolean,
+): LeaveDay | null {
+  if (!halves.morning && !halves.afternoon) return null;
+  if (isHoliday(date)) return null;
+
+  if (portion === 'FULL') {
+    return { date, portion: 'FULL', worksMorning: halves.morning, worksAfternoon: halves.afternoon };
+  }
+  if (date !== request.start_date.slice(0, 10)) return null;
+  const coversMorning = portion === 'AM' ? halves.morning : false;
+  const coversAfternoon = portion === 'PM' ? halves.afternoon : false;
+  if (!coversMorning && !coversAfternoon) return null;
+  return {
+    date,
+    portion,
+    worksMorning: coversMorning ? false : halves.morning,
+    worksAfternoon: coversAfternoon ? false : halves.afternoon,
+  };
+}
+
 export function expandLeaveDays(
   request: LeaveRequestLike,
   templateForDate: (ymd: string) => string | null = () => null,
@@ -96,24 +121,8 @@ export function expandLeaveDays(
 
   for (const date of dateRange(request.start_date, request.end_date)) {
     const halves = workingHalves(weekdayOf(date), templateForDate(date));
-
-    if (!halves.morning && !halves.afternoon) continue;
-    if (holidayDates(date)) continue;
-
-    if (portion === 'FULL') {
-      days.push({ date, portion: 'FULL', worksMorning: halves.morning, worksAfternoon: halves.afternoon });
-      continue;
-    }
-    if (date !== request.start_date.slice(0, 10)) continue;
-    const coversMorning = portion === 'AM' ? halves.morning : false;
-    const coversAfternoon = portion === 'PM' ? halves.afternoon : false;
-    if (!coversMorning && !coversAfternoon) continue;
-    days.push({
-      date,
-      portion,
-      worksMorning: coversMorning ? false : halves.morning,
-      worksAfternoon: coversAfternoon ? false : halves.afternoon,
-    });
+    const day = leaveDayEntry(date, request, portion, halves, holidayDates);
+    if (day) days.push(day);
   }
 
   return days;

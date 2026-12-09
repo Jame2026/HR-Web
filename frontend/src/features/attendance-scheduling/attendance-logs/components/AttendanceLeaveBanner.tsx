@@ -12,8 +12,6 @@ interface AttendanceLeaveBannerProps {
 }
 
 /**
- * "On leave today" strip above the attendance table.
- *
  * Shows the caller's own leave first (so they know why their row is highlighted),
  * then a compact count of everyone else. Pending leave is labelled as such rather
  * than presented as final.
@@ -96,7 +94,7 @@ export const AttendanceLeaveBanner = memo(function AttendanceLeaveBanner({
 
       {pendingCount > 0 && (
         <span className="ml-auto rounded-md border border-dashed border-warning/60 px-2 py-0.5 text-[11px] font-medium text-warning">
-          {$ui(pendingCount === 1 ? "{{value0}} pending approval" : "{{value0}} pending approval", { value0: pendingCount })}
+          {$ui(pendingCount === 1 ? "{{value0}} pending approval" : "{{value0}} pending approvals", { value0: pendingCount })}
         </span>
       )}
     </section>

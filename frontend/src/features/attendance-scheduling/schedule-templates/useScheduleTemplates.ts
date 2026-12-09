@@ -17,6 +17,60 @@ import { isUuid, withActiveTotals } from "./assignmentOwnership";
 
 const STORAGE_KEY = "hrm_ops_schedule_templates_v1";
 
+function mapLegacyRowToTemplate(row: any): ScheduleTemplate {
+  const assignedEmployeeIds = (row.schedule_template_assignments || []).map((a: any) => a.employee_id);
+  return {
+    id: row.id,
+    title: row.title,
+    site_id: row.site_id,
+    site_name: row.site_name || "All",
+    days: row.days || {
+      mon: row.monday || "OFF", tue: row.tuesday || "OFF", wed: row.wednesday || "OFF",
+      thu: row.thursday || "OFF", fri: row.friday || "OFF", sat: row.saturday || "OFF", sun: row.sunday || "OFF",
+    },
+    total_employee: assignedEmployeeIds.length,
+    assigned_employee_ids: assignedEmployeeIds,
+    remark: row.remark || "",
+    status: (row.status === "Disabled" ? "Disabled" : "Active") as "Active" | "Disabled",
+    created_at: row.created_at,
+  };
+}
+
+async function loadTemplatesFromAttendanceSetting(): Promise<ScheduleTemplate[]> {
+  try {
+    const stored = await getAttendanceSetting<ScheduleTemplate>("schedule_templates");
+    return stored && stored.length > 0 ? stored : [];
+  } catch (e) {
+    console.warn("Failed to load schedule templates from DB:", e);
+    return [];
+  }
+}
+
+async function loadTemplatesFromLocalStorageCache(
+  persistTemplatesToDb: (templates: ScheduleTemplate[]) => Promise<void>,
+): Promise<ScheduleTemplate[]> {
+  try {
+    const local = localStorage.getItem(STORAGE_KEY);
+    if (!local) return [];
+    const parsed = JSON.parse(local);
+    if (!Array.isArray(parsed) || parsed.length === 0) return [];
+    await persistTemplatesToDb(parsed);
+    return parsed;
+  } catch {
+    return [];
+  }
+}
+
+async function loadTemplatesFromLegacyDb(): Promise<ScheduleTemplate[]> {
+  try {
+    const dbRows = await listLegacyScheduleTemplates();
+    if (!dbRows || dbRows.length === 0) return [];
+    return dbRows.map((row: any) => mapLegacyRowToTemplate(row));
+  } catch {
+    return [];
+  }
+}
+
 export function useScheduleTemplates(enabled: boolean = true) {
   const [templates, setTemplates] = useState<ScheduleTemplate[]>([]);
   const [loading, setLoading] = useState(enabled);
@@ -39,58 +93,9 @@ export function useScheduleTemplates(enabled: boolean = true) {
   const fetchTemplatesFromDb = useCallback(async () => {
     try {
       setLoading(true);
-      let loaded: ScheduleTemplate[] = [];
-
-      try {
-        const stored = await getAttendanceSetting<ScheduleTemplate>("schedule_templates");
-        if (stored && stored.length > 0) loaded = stored;
-      } catch (e) {
-        console.warn("Failed to load schedule templates from DB:", e);
-      }
-
-      if (loaded.length === 0) {
-        try {
-          const local = localStorage.getItem(STORAGE_KEY);
-          if (local) {
-            const parsed = JSON.parse(local);
-            if (Array.isArray(parsed) && parsed.length > 0) {
-              loaded = parsed;
-              await persistTemplatesToDb(loaded);
-            }
-          }
-        } catch {
-          // ignore localStorage errors
-        }
-      }
-
-      if (loaded.length === 0) {
-        try {
-          const dbRows = await listLegacyScheduleTemplates();
-
-          if (dbRows && dbRows.length > 0) {
-            dbRows.forEach((row: any) => {
-              const assignedIds = (row.schedule_template_assignments || []).map((a: any) => a.employee_id);
-              loaded.push({
-                id: row.id,
-                title: row.title,
-                site_id: row.site_id,
-                site_name: row.site_name || "All",
-                days: row.days || {
-                  mon: row.monday || "OFF", tue: row.tuesday || "OFF", wed: row.wednesday || "OFF",
-                  thu: row.thursday || "OFF", fri: row.friday || "OFF", sat: row.saturday || "OFF", sun: row.sunday || "OFF",
-                },
-                total_employee: assignedIds.length,
-                assigned_employee_ids: assignedIds,
-                remark: row.remark || "",
-                status: (row.status === "Disabled" ? "Disabled" : "Active") as "Active" | "Disabled",
-                created_at: row.created_at,
-              });
-            });
-          }
-        } catch {
-          // ignore db fetch errors
-        }
-      }
+      let loaded = await loadTemplatesFromAttendanceSetting();
+      if (loaded.length === 0) loaded = await loadTemplatesFromLocalStorageCache(persistTemplatesToDb);
+      if (loaded.length === 0) loaded = await loadTemplatesFromLegacyDb();
 
       const normalized = withActiveTotals(loaded);
       setTemplates(normalized);
@@ -105,7 +110,7 @@ export function useScheduleTemplates(enabled: boolean = true) {
 
   useEffect(() => {
     if (enabled) {
-      fetchTemplatesFromDb();
+      void fetchTemplatesFromDb();
     }
   }, [enabled, fetchTemplatesFromDb]);
 

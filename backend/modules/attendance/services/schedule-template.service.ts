@@ -123,9 +123,7 @@ export class ScheduleTemplateService {
 
       await assertNoSnapshotConflicts(tx, merged);
       const settingOnly = merged.filter((template) => !isUuid(template.id) && isActiveTemplate(template));
-      for (const template of settingOnly) {
-        await assertNoRosterConflicts(tx, uniqueIds(template.assigned_employee_ids));
-      }
+      await assertNoRosterConflicts(tx, uniqueIds(settingOnly.flatMap((template) => template.assigned_employee_ids)));
 
       const next = merged.map((template) => ({
         ...template,

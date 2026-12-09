@@ -1,20 +1,26 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import type { LeaveRequest } from "../../types";
-import { formatLeaveDateRange } from "../../dateUtils";
 import {
-  getLeaveEmployeeName,
-  getLeaveEmployeeInitials,
   extractReasonAndRemark,
+  formatDateTime,
+  formatDMY,
+  formatLeaveDays,
+  getLeaveEmployeeName,
+  leaveStatusStyle,
 } from "../../utils/leaveDisplayUtils";
 import { canUserActOnRequest } from "../../utils/leaveApprovalChain";
 import { canUserCancelLeaveRequest } from "../../utils/leaveCancellationEligibility";
 import { resolveLeaveType, type LeaveTypeOption } from "../../utils/leaveTypeResolver";
 import { safeLeaveColor } from "../../utils/leaveTypeStyle";
+import { EmployeeAvatar } from "./EmployeeAvatar";
+import { LeaveRowActionsDropdown } from "./LeaveRowActionsDropdown";
 
 interface LeaveCardViewProps {
   requests: LeaveRequest[];
   leaveTypes: LeaveTypeOption[];
+  /** Position of the first card in the filtered list, for continuous numbering. */
+  rowOffset: number;
   canApproveLeave: boolean;
   myEmployeeId: string;
   myDepartment?: string;
@@ -31,10 +37,12 @@ interface LeaveCardViewProps {
   onDeleteRequest?: (req: LeaveRequest) => void;
 }
 
+/** Mobile renderer: the table becomes one card per request below 768px. */
 export const LeaveCardView = memo(function LeaveCardView({
   requests,
   leaveTypes,
-  canApproveLeave: _canApproveLeave,
+  rowOffset,
+  canApproveLeave,
   myEmployeeId,
   myDepartment,
   actorRole,
@@ -50,132 +58,120 @@ export const LeaveCardView = memo(function LeaveCardView({
   onDeleteRequest,
 }: LeaveCardViewProps) {
   const $ui = useAppUiText();
+
   return (
-    <div className="lg:hidden space-y-3">
+    <div className="space-y-2.5 pb-24 md:hidden">
       {requests.map((r, idx) => {
-        const typeInfo = resolveLeaveType(r.leave_type, leaveTypes);
-        const typeColor = safeLeaveColor(typeInfo.color);
-        const approver = r.approvers?.[0] ?? null;
-        const reqCode = `REQ-${idx + 100}`;
+        const type = resolveLeaveType(r.leave_type, leaveTypes);
+        const typeColor = safeLeaveColor(type.color);
+        const status = leaveStatusStyle(r.status);
+        const { cleanReason, cleanRemark } = extractReasonAndRemark(r.reason, r.remark);
+        const empName = getLeaveEmployeeName(r.employees);
+        const bioId = r.employees?.biometric_user_id || r.employees?.employee_code || "";
+        const approverName = r.approvers?.[0]?.name || r.approved_by || "";
         const isOwn = r.employee_id === myEmployeeId;
         const canCancel = canUserCancelLeaveRequest({
           request: r,
           myEmployeeId,
           isSuperAdmin,
           isBranchAdmin,
-          canApproveLeave: _canApproveLeave,
+          canApproveLeave,
           hasRoleApprovalAccess,
         });
         const canDelete = r.status === "approved"
           ? Boolean(isSuperAdmin)
           : Boolean(isSuperAdmin || isBranchAdmin || isOwn);
-        
-        const empName = getLeaveEmployeeName(r.employees);
-        const deptName = r.employees?.department || "General";
-        const initials = getLeaveEmployeeInitials(r.employees);
-
         const { canAct, actionLabel } = canUserActOnRequest({
-          request: r, myEmployeeId, myDepartment, actorRole,
-          isSuperAdmin, isBranchAdmin, hasRoleApprovalAccess,
-          hasManagerEndorseAccess, hasBuAdminEndorseAccess,
+          request: r,
+          myEmployeeId,
+          myDepartment,
+          actorRole,
+          isSuperAdmin,
+          isBranchAdmin,
+          hasRoleApprovalAccess,
+          hasManagerEndorseAccess,
+          hasBuAdminEndorseAccess,
           isHrReviewer,
         });
 
-        const statusStyle = r.status === "pending"
-          ? { bg: "bg-amber-50 text-amber-700 border-amber-200/90", dot: "bg-amber-500", label: "Pending" }
-          : r.status === "approved"
-          ? { bg: "bg-emerald-50 text-emerald-700 border-emerald-200/90", dot: "bg-emerald-500", label: "Approved" }
-          : r.status === "rejected"
-          ? { bg: "bg-rose-50 text-rose-700 border-rose-200/90", dot: "bg-rose-500", label: "Rejected" }
-          : { bg: "bg-muted text-foreground border-border", dot: "bg-slate-400", label: "Cancelled" };
-
-        const { cleanReason, cleanRemark } = extractReasonAndRemark(r.reason, r.remark);
-
         return (
-          <div
+          <article
             key={r.id}
-            id={`leave-request-card-${r.id}`}
-            className="bg-white rounded-xl border border-border shadow-2xs p-3 sm:p-3.5 space-y-2 hover:shadow-xs transition-all cursor-pointer"
-            onClick={() => onInspectRequest(r)}
+            id={`leave-request-mobile-${r.id}`}
+            className="rounded-xl border border-[#E2E8F0] bg-white p-3.5"
           >
             <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2.5 min-w-0">
-                {r.employees?.avatar_url ? (
-                  <img src={r.employees.avatar_url} alt={empName} className="w-8 h-8 rounded-full object-cover border border-border shrink-0" />
-                ) : (
-                  <div className="w-8 h-8 rounded-full bg-muted border border-border text-foreground font-bold text-[10px] flex items-center justify-center shrink-0">
-                    {initials}
-                  </div>
-                )}
+              <p className="min-w-0 truncate text-[11px] tabular-nums text-[#64748B]">
+                {$ui("No.")} {rowOffset + idx + 1} · {formatDMY(r.start_date)} · {formatLeaveDays(r.days)}
+              </p>
+              <span className="inline-flex shrink-0 items-center gap-1.5">
+                <span aria-hidden="true" className={`h-2 w-2 rounded-full ${status.dot}`} />
+                <span className={`text-[11px] font-medium ${status.text}`}>{$ui(status.label)}</span>
+              </span>
+            </div>
+
+            <div className="mt-2.5 flex items-center justify-between gap-2">
+              <div className="flex min-w-0 items-center gap-2.5">
+                <EmployeeAvatar employee={r.employees} size={36} />
                 <div className="min-w-0">
-                  <h3 className="font-bold text-foreground text-xs sm:text-[13px] leading-tight truncate">{empName}</h3>
-                  <p className="text-[9px] sm:text-[10px] font-bold tracking-wider text-muted-foreground uppercase mt-0.2 truncate">{deptName}</p>
+                  <p className="truncate text-[13px] font-semibold text-[#0F172A]">{empName}</p>
+                  {bioId && <p className="text-[11px] tabular-nums text-[#64748B]">{$ui("ID")} {bioId}</p>}
                 </div>
               </div>
 
-              <div className="shrink-0">
-                <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-semibold border shadow-2xs ${statusStyle.bg}`}>
-                  <span className={`w-1.5 h-1.5 rounded-full ${statusStyle.dot}`} />
-                  <span>{$ui(statusStyle.label)}</span>
-                </span>
-              </div>
+              <LeaveRowActionsDropdown
+                request={r}
+                canAct={canAct}
+                actionLabel={actionLabel}
+                canCancel={canCancel}
+                canDelete={canDelete}
+                buttonClassName="h-11 w-11"
+                onInspect={onInspectRequest}
+                onApprove={(req) => onOpenApprovalModal(req, "approved")}
+                onReject={(req) => onOpenApprovalModal(req, "rejected")}
+                onCancel={onOpenCancelModal}
+                onDelete={onDeleteRequest}
+              />
             </div>
 
-            <div
-              className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 px-2.5 py-1.5 rounded-lg border"
-              style={{ backgroundColor: `${typeColor}14`, borderColor: `${typeColor}55` }}
-            >
-              <span className="min-w-0 font-bold text-[11px] sm:text-xs flex items-center gap-1.5" style={{ color: typeColor }}>
-                <i className="ri-sun-line text-xs shrink-0" />
-                <span className="break-words">{typeInfo.name} ({typeInfo.code})</span>
-              </span>
-              <span className="font-bold text-[11px] sm:text-xs text-foreground">
-                {r.days} {r.days === 1 ? $ui("day") : $ui("days")} ({formatLeaveDateRange(r.start_date, r.end_date)})
-              </span>
+            <div className="mt-2.5 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[12px]">
+              <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-[2px]" style={{ backgroundColor: typeColor }} />
+              <span className="font-medium text-[#0F172A]">{type.name}</span>
+              {type.khmerName && (
+                <span className="text-[#64748B]" lang="km">· {type.khmerName}</span>
+              )}
             </div>
 
-            {cleanReason && cleanReason !== "—" && (
-              <p className="text-[11px] sm:text-xs text-foreground italic leading-relaxed pt-0.2 line-clamp-2">{$ui("&ldquo;")}{cleanReason}{$ui("&rdquo;")}</p>
-            )}
-
-            {approver && (
-              <p className="text-[10.5px] text-muted-foreground">
-                {$ui("Approver")}{": "}
-                <span className="font-medium text-foreground">{approver.name}</span>
-              </p>
-            )}
-
-            {cleanRemark && cleanRemark !== "—" && (
-              <div className="text-[10.5px] text-muted-foreground bg-muted border border-border rounded-md px-2 py-1">
-                <span className="font-semibold text-foreground">{$ui("Remark:")}</span> {cleanRemark}
-              </div>
-            )}
-
-            <div className="border-t border-border pt-2 flex items-center justify-between gap-2" onClick={(e) => e.stopPropagation()}>
-              <span className="text-[10px] font-mono font-medium text-muted-foreground tracking-wider">{reqCode}</span>
-
-              <div className="flex items-center gap-1.5">
-                {canAct && (
-                  <>
-                    <button type="button" onClick={() => onOpenApprovalModal(r, "approved")} className="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold rounded-lg transition-colors cursor-pointer shadow-2xs">
-                      {actionLabel}
-                    </button>
-                    <button type="button" onClick={() => onOpenApprovalModal(r, "rejected")} className="px-2.5 py-1 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[11px] font-semibold rounded-lg transition-colors cursor-pointer">{$ui("Reject")}</button>
-                  </>
-                )}
-
-                {canCancel && (
-                  <button type="button" onClick={() => onOpenCancelModal(r)} className="px-3 py-1 bg-muted hover:bg-slate-200 text-foreground text-[11px] font-semibold rounded-lg transition-colors cursor-pointer shadow-2xs">{$ui("Cancel")}</button>
-                )}
-
-                {canDelete && onDeleteRequest && (
-                  <button type="button" onClick={() => onDeleteRequest(r)} className="p-1 text-muted-foreground hover:text-rose-600 transition-colors cursor-pointer" title={$ui("Delete Request")}>
-                    <i className="ri-delete-bin-line text-xs" />
-                  </button>
-                )}
-              </div>
+            <div className="mt-2.5 space-y-1 border-t border-[#EEF2F6] pt-2.5">
+              <p className="truncate text-[12px] text-[#0F172A]" title={cleanReason}>{cleanReason}</p>
+              <p className="text-[11px] tabular-nums text-[#64748B]">{$ui("Requested")} {formatDateTime(r.created_at)}</p>
+              {(cleanRemark !== "—" || approverName) && (
+                <p className="truncate text-[11px] text-[#64748B]">
+                  {$ui("Remark")}: {cleanRemark}
+                  {approverName ? ` · ${$ui("Approver")} ${approverName}` : ""}
+                </p>
+              )}
             </div>
-          </div>
+
+            {canAct && (
+              <div className="mt-3 grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => onOpenApprovalModal(r, "approved")}
+                  className="h-11 rounded-lg bg-primary px-3 text-[13px] font-semibold text-primary-foreground transition-colors hover:bg-primary/90 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+                >
+                  {actionLabel || $ui("Approve")}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onOpenApprovalModal(r, "rejected")}
+                  className="h-11 rounded-lg border border-[#E2E8F0] bg-white px-3 text-[13px] font-semibold text-[#0F172A] transition-colors hover:bg-[#F8FAFC] focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+                >
+                  {$ui("Reject")}
+                </button>
+              </div>
+            )}
+          </article>
         );
       })}
     </div>

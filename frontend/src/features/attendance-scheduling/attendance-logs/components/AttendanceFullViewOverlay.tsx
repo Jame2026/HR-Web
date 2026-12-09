@@ -98,7 +98,6 @@ export const AttendanceFullViewOverlay = memo(function AttendanceFullViewOverlay
       <CreateScheduleTemplateForm
         initialData={typeof scheduleTemplates.activeFormTemplate === "object" ? scheduleTemplates.activeFormTemplate : null}
         employees={employees}
-        workLocations={workLocations}
         shifts={shiftsManager.shifts}
         templates={scheduleTemplates.templates}
         onBack={() => scheduleTemplates.setActiveFormTemplate(null)}

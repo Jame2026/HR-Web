@@ -3,8 +3,6 @@ import { safeLeaveColor, withAlpha } from "@/features/leave-holidays/leave/utils
 import type { AttendanceLeave } from "../services/attendanceLeaveIndex";
 
 /**
- * Row tint for a `<tr>` that falls on a leave day.
- *
  * Approved leave gets the type's colour at 10% with a solid inset accent; pending
  * leave is much lighter with a faded accent, so it reads as provisional. Kept out of
  * `LeaveRowBadge.tsx` because that file must only export components (fast refresh).

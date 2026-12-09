@@ -14,6 +14,8 @@ interface LeaveRowActionsDropdownProps {
   actionLabel: string;
   canCancel: boolean;
   canDelete?: boolean;
+  /** 40px in the table, 44px on touch cards. */
+  buttonClassName?: string;
   onInspect: (req: LeaveRequest) => void;
   onApprove: (req: LeaveRequest) => void;
   onReject: (req: LeaveRequest) => void;
@@ -27,6 +29,7 @@ export const LeaveRowActionsDropdown = memo(function LeaveRowActionsDropdown({
   actionLabel,
   canCancel,
   canDelete = false,
+  buttonClassName = "h-10 w-10",
   onInspect,
   onApprove,
   onReject,
@@ -41,11 +44,11 @@ export const LeaveRowActionsDropdown = memo(function LeaveRowActionsDropdown({
         <DropdownMenuTrigger asChild>
           <button
             type="button"
-            className="group inline-flex items-center gap-1 px-2 py-1 border border-sky-300 bg-white hover:bg-sky-50 text-sky-600 rounded text-xs font-medium shadow-2xs transition-colors cursor-pointer"
+            className={`inline-flex items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary data-[state=open]:bg-accent cursor-pointer ${buttonClassName}`}
             title={$ui("Actions")}
+            aria-label={$ui("Actions")}
           >
-            <i className="ri-settings-3-line text-sm" />
-            <i className="ri-arrow-down-s-fill text-[10px] transition-transform group-data-[state=open]:rotate-180" />
+            <i className="ri-more-2-fill text-lg" />
           </button>
         </DropdownMenuTrigger>
 

@@ -4,6 +4,7 @@ export const AL_TIME_ZONE = 'Asia/Phnom_Penh';
 export const AL_EXCLUDED_CONTRACT_TYPES = ['intern', 'trainee'] as const;
 
 export type DateLike = string | Date | null | undefined;
+type OptionalDateLike = string | Date | null;
 
 interface CalendarDate {
   year: number;
@@ -78,7 +79,7 @@ export function proratedMonthDays(daysWorked: number): number {
 }
 
 export function isContractEligibleForAnnualLeave(contractType?: string | null): boolean {
-  if (!contractType || !contractType.trim()) return false;
+  if (!contractType?.trim()) return false;
   const normalized = contractType.trim().toLowerCase();
   return !AL_EXCLUDED_CONTRACT_TYPES.some((excluded) => normalized.includes(excluded));
 }
@@ -99,10 +100,51 @@ export interface AnnualLeaveAccrual {
 export interface AnnualLeaveAccrualInput {
   year: number;
   joinDate: DateLike;
-  exitDate?: DateLike;
+  exitDate?: OptionalDateLike;
   contractType?: string | null;
-  confirmedAt?: DateLike;
-  asOf?: DateLike;
+  confirmedAt?: OptionalDateLike;
+  asOf?: OptionalDateLike;
+}
+
+interface AccrualContext {
+  join: CalendarDate;
+  joinDate: string;
+  exitDate: string | null;
+  exitCalendar: CalendarDate | null;
+  cutoff: string;
+}
+
+function monthlyAccrualEntry(year: number, month: number, context: AccrualContext): AccrualMonth | null {
+  const { join, joinDate, exitDate, exitCalendar, cutoff } = context;
+  const monthStart = `${year}-${String(month).padStart(2, '0')}-01`;
+  const monthEnd = `${year}-${String(month).padStart(2, '0')}-${String(daysInMonth(year, month)).padStart(2, '0')}`;
+
+  const isJoinMonth = join.year === year && join.month === month;
+  const isExitMonth = exitCalendar?.year === year && exitCalendar.month === month;
+  const effectiveStart = isJoinMonth ? joinDate : monthStart;
+  const effectiveEnd = isExitMonth && exitDate! < monthEnd ? exitDate! : monthEnd;
+
+  const monthStillOpen = effectiveEnd > cutoff;
+  if (monthStillOpen) return null;
+  if (effectiveEnd < effectiveStart) return null;
+
+  const daysWorked = daysBetween(effectiveStart, effectiveEnd) + 1;
+  const isProratedMonth = isJoinMonth || isExitMonth;
+  return {
+    month,
+    days: isProratedMonth ? proratedMonthDays(daysWorked) : AL_MONTHLY_DAYS,
+    isProratedMonth,
+  };
+}
+
+function accrualMonthsInRange(year: number, startMonth: number, endMonth: number, context: AccrualContext): AccrualMonth[] {
+  const months: AccrualMonth[] = [];
+  for (let month = startMonth; month <= endMonth; month += 1) {
+    const entry = monthlyAccrualEntry(year, month, context);
+    if (!entry) break;
+    months.push(entry);
+  }
+  return months;
 }
 
 export function calculateAnnualLeaveAccrual(input: AnnualLeaveAccrualInput): AnnualLeaveAccrual {
@@ -128,30 +170,9 @@ export function calculateAnnualLeaveAccrual(input: AnnualLeaveAccrualInput): Ann
 
   const startMonth = join.year === input.year ? join.month : 1;
   const exitCalendar = exitDate ? parseDateOnly(exitDate) : null;
-  const endMonth = exitCalendar && exitCalendar.year === input.year ? exitCalendar.month : 12;
+  const endMonth = exitCalendar?.year === input.year ? exitCalendar.month : 12;
 
-  const months: AccrualMonth[] = [];
-  for (let month = startMonth; month <= endMonth; month += 1) {
-    const monthStart = `${input.year}-${String(month).padStart(2, '0')}-01`;
-    const monthEnd = `${input.year}-${String(month).padStart(2, '0')}-${String(daysInMonth(input.year, month)).padStart(2, '0')}`;
-
-    const isJoinMonth = join.year === input.year && join.month === month;
-    const isExitMonth = exitCalendar?.year === input.year && exitCalendar.month === month;
-    const effectiveStart = isJoinMonth ? joinDate : monthStart;
-    const effectiveEnd = isExitMonth && exitDate! < monthEnd ? exitDate! : monthEnd;
-
-    const monthStillOpen = effectiveEnd > cutoff;
-    if (monthStillOpen) break;
-    if (effectiveEnd < effectiveStart) break;
-
-    const daysWorked = daysBetween(effectiveStart, effectiveEnd) + 1;
-    const isProratedMonth = isJoinMonth || isExitMonth;
-    months.push({
-      month,
-      days: isProratedMonth ? proratedMonthDays(daysWorked) : AL_MONTHLY_DAYS,
-      isProratedMonth,
-    });
-  }
+  const months = accrualMonthsInRange(input.year, startMonth, endMonth, { join, joinDate, exitDate, exitCalendar, cutoff });
 
   return {
     eligible: true,

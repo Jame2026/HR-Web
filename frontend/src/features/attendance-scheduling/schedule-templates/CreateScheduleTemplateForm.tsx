@@ -1,15 +1,15 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useMemo, useEffect, memo } from "react";
+import type { SubmitEvent } from "react";
 import type { ScheduleTemplate, ScheduleTemplateDayAssignment } from "./types";
 import type { ManagedShift } from "@/features/attendance-scheduling/attendance-logs/components/shifts-manager/types";
 import { useShiftsManager } from "@/features/attendance-scheduling/attendance-logs/components/shifts-manager/useShiftsManager";
 import { useBranchScope } from "@/context/BranchContext";
-import type { Employee, WorkLocation } from "../attendance-logs/types";
+import type { Employee } from "../attendance-logs/types";
 import { TemplateInfoCard } from "./TemplateInfoCard";
 import { TemplateEmployeeTable } from "./TemplateEmployeeTable";
 import { TemplateAddEmployeeModal } from "./TemplateAddEmployeeModal";
-import { buildTemplateOwnership, isTemplateActive } from "./assignmentOwnership";
 import {
   calculateScheduleTemplateTotals,
   resolveScheduleTemplateTotals,
@@ -18,7 +18,6 @@ import {
 interface Props {
   initialData?: ScheduleTemplate | null;
   employees: Employee[];
-  workLocations?: WorkLocation[];
   shifts?: ManagedShift[];
   onBack: () => void;
   /** May be async: the roster is saved first and a conflicting one is rejected. */
@@ -103,7 +102,7 @@ export const CreateScheduleTemplateForm = memo(function CreateScheduleTemplateFo
     setWorkingDays(calculatedTotals.workingDays);
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (saving) return;
     if (!title.trim()) {
@@ -134,18 +133,6 @@ export const CreateScheduleTemplateForm = memo(function CreateScheduleTemplateFo
       setSaving(false);
     }
   };
-
-  const ownership = useMemo(
-    () => buildTemplateOwnership(templates, initialData?.id),
-    [templates, initialData?.id],
-  );
-  const heldElsewhere = useMemo(() => {
-    if (!initialData || !isTemplateActive(initialData)) return 0;
-    return assignedIds.filter((id) => {
-      const owner = ownership.get(id);
-      return Boolean(owner && !owner.isCurrent);
-    }).length;
-  }, [assignedIds, ownership, initialData]);
 
   return (
     <div className="attendance-hub min-h-screen bg-[#F8F9FB] dark:bg-slate-950 p-4 sm:p-6 lg:p-8 font-sans space-y-6">

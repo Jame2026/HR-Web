@@ -21,7 +21,7 @@ const scheduleTemplateSchema = z.object({
   title: z.string().max(200).optional(),
   status: z.enum(['Active', 'Disabled']).optional(),
   assigned_employee_ids: z.array(z.string().min(1)).max(MAX_ASSIGNED_EMPLOYEES).optional(),
-}).passthrough();
+}).loose();
 
 const scheduleTemplatesSchema = z.array(scheduleTemplateSchema).max(MAX_ASSIGNED_EMPLOYEES);
 

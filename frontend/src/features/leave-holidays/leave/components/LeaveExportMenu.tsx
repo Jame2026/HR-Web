@@ -76,22 +76,23 @@ export const LeaveExportMenu = memo(function LeaveExportMenu({
           size="sm"
           aria-haspopup="menu"
           disabled={disabled || targets.length === 0}
-          className="group gap-1.5 rounded-[8px]"
+          className="group h-11 w-11 justify-center gap-1.5 rounded-lg px-0 sm:h-10 sm:w-auto sm:px-3"
           title={$ui("Export {{value0}} leave records", { value0: (targets.length) })}
+          aria-label={$ui("Export")}
         >
           {exporting ? (
             <span className="size-3 animate-spin rounded-full border-2 border-primary border-t-transparent" />
           ) : (
             <i className="ri-download-line text-xs text-primary dark:text-blue-400" />
           )}
-          <span>
+          <span className="hidden sm:inline">
             {exporting
               ? $ui("Exporting...")
               : isSelectedMode
               ? $ui("Export ({{value0}})", { value0: (selectedRequests?.length) })
               : $ui("Export")}
           </span>
-          <i className="ri-arrow-down-s-line text-xs text-muted-foreground transition-transform duration-150 group-data-[state=open]:rotate-180" />
+          <i className="ri-arrow-down-s-line hidden text-xs text-muted-foreground transition-transform duration-150 group-data-[state=open]:rotate-180 sm:inline" />
         </Button>
       </DropdownMenuTrigger>
 

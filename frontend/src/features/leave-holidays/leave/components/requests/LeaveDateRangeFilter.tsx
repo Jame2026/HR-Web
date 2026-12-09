@@ -104,7 +104,7 @@ export const LeaveDateRangeFilter = memo(function LeaveDateRangeFilter({
   return (
     <Popover open={isOpen} onOpenChange={handleOpenChange}>
       <div className="relative inline-flex items-center">
-        <div className={`flex h-9 items-center overflow-hidden rounded-[8px] border shadow-sm transition-colors ${groupClassName}`}>
+        <div className={`flex h-9 items-center overflow-hidden rounded-lg border shadow-sm transition-colors md:h-10 ${groupClassName}`}>
           <button
             type="button"
             onClick={() => handleShift("prev")}

@@ -1,11 +1,7 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
-import type { LeaveRequest } from "../../types";
 import { STATUS_CONFIG } from "../../constants";
-import { LeaveExportMenu } from "../LeaveExportMenu";
 import { LeaveDateRangeFilter } from "./LeaveDateRangeFilter";
-import { Button } from "@/shared/components/ui/button";
-import { FilterToolbar } from "@/shared/components/ui/filter-toolbar";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -14,13 +10,14 @@ import {
   DropdownMenuTrigger,
 } from "@/shared/components/ui/dropdown-menu";
 
-const filterSelectClassName = "flex h-9 w-[176px] min-w-[176px] shrink-0 cursor-pointer items-center justify-between gap-2 overflow-hidden rounded-[8px] border border-input bg-card px-3 text-left text-xs text-foreground shadow-sm focus:outline-none focus:ring-2 focus:ring-ring";
-
 interface FilterOption {
   value: string;
   label: string;
   color?: string;
 }
+
+const triggerClass =
+  "flex h-9 shrink-0 cursor-pointer items-center justify-between gap-2 rounded-full border border-[#E2E8F0] bg-white px-3 text-xs font-medium text-[#0F172A] transition-colors hover:border-[#CBD5E1] focus:outline-none focus-visible:ring-2 focus-visible:ring-primary md:h-10 md:min-w-[140px] md:rounded-lg md:text-[13px]";
 
 function FilterDropdown({
   label,
@@ -38,14 +35,14 @@ function FilterDropdown({
   return (
     <DropdownMenu modal={false}>
       <DropdownMenuTrigger asChild>
-        <button type="button" aria-label={label} title={selectedLabel} className={filterSelectClassName}>
-          <span className="truncate">{selectedLabel}</span>
-          <i className="ri-arrow-down-s-line shrink-0 text-muted-foreground" aria-hidden="true" />
+        <button type="button" aria-label={label} title={selectedLabel} className={triggerClass}>
+          <span className="max-w-[160px] truncate">{selectedLabel}</span>
+          <i className="ri-arrow-down-s-line shrink-0 text-[#64748B]" aria-hidden="true" />
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent
         align="start"
-        className="max-h-80 w-[var(--radix-dropdown-menu-trigger-width)] overflow-y-auto rounded-[8px] border-border bg-white p-1 shadow-lg"
+        className="max-h-80 w-[var(--radix-dropdown-menu-trigger-width)] min-w-[180px] overflow-y-auto rounded-lg border-border bg-white p-1 shadow-lg"
       >
         <DropdownMenuRadioGroup value={value} onValueChange={onChange}>
           {options.map((option) => (
@@ -53,7 +50,7 @@ function FilterDropdown({
               {option.color && (
                 <span
                   aria-hidden="true"
-                  className="mr-1.5 inline-block h-2 w-2 shrink-0 rounded-full align-middle"
+                  className="mr-1.5 inline-block h-2 w-2 shrink-0 rounded-[2px] align-middle"
                   style={{ backgroundColor: option.color }}
                 />
               )}
@@ -78,26 +75,11 @@ interface LeaveFilterBarProps {
   dateFrom: string;
   dateTo: string;
   setDateRange: (from: string, to: string) => void;
-  buFilter: string;
-  setBuFilter: (value: string) => void;
-  siteFilter: string;
-  setSiteFilter: (value: string) => void;
-  divisionFilter: string;
-  setDivisionFilter: (value: string) => void;
-  positionFilter: string;
-  setPositionFilter: (value: string) => void;
-  buOptions: string[];
-  siteOptions: string[];
-  divisions: string[];
-  positions: string[];
   setPage: (page: number) => void;
-  filteredRequests?: LeaveRequest[];
-  selectedRequests?: LeaveRequest[];
   /** Leave types present in the data, resolved against the live type table. */
   leaveTypeOptions?: FilterOption[];
   /** Employees who actually have a request in scope. */
   employeeOptions?: FilterOption[];
-  onToast?: (toast: { type: "success" | "info" | "error"; message: string }) => void;
 }
 
 export const LeaveFilterBar = memo(function LeaveFilterBar({
@@ -112,33 +94,18 @@ export const LeaveFilterBar = memo(function LeaveFilterBar({
   dateFrom,
   dateTo,
   setDateRange,
-  buFilter,
-  setBuFilter,
-  siteFilter,
-  setSiteFilter,
-  divisionFilter,
-  setDivisionFilter,
-  positionFilter,
-  setPositionFilter,
   setPage,
-  filteredRequests,
-  selectedRequests,
   leaveTypeOptions: typeOptions,
   employeeOptions,
-  onToast,
 }: LeaveFilterBarProps) {
   const $ui = useAppUiText();
 
-  const filterCount = [
-    statusFilter !== "all" && statusFilter,
-    leaveTypeFilter !== "all" && leaveTypeFilter,
-    employeeFilter !== "all" && employeeFilter,
-    (dateFrom || dateTo) && `${dateFrom}:${dateTo}`,
-    buFilter,
-    siteFilter !== "all" && siteFilter,
-    divisionFilter,
-    positionFilter,
-  ].filter(Boolean).length;
+  const hasActiveFilters = Boolean(
+    searchQuery || dateFrom || dateTo
+    || statusFilter !== "all"
+    || leaveTypeFilter !== "all"
+    || employeeFilter !== "all"
+  );
 
   const clearFilters = () => {
     setSearchQuery("");
@@ -146,105 +113,91 @@ export const LeaveFilterBar = memo(function LeaveFilterBar({
     setLeaveTypeFilter("all");
     setEmployeeFilter("all");
     setDateRange("", "");
-    setBuFilter("");
-    setSiteFilter("all");
-    setDivisionFilter("");
-    setPositionFilter("");
     setPage(1);
   };
 
-  const resultCount = filteredRequests?.length;
-  const hasActiveFilters = filterCount > 0 || Boolean(searchQuery);
   const statusOptions = [
-    { value: "all", label: $ui("All Statuses") },
+    { value: "all", label: $ui("All statuses") },
     ...Object.keys(STATUS_CONFIG).map((status) => ({
       value: status,
       label: $ui(STATUS_CONFIG[status].label),
     })),
   ];
-  const leaveTypeOptions = [
-    { value: "all", label: $ui("All Leave Types") },
+  const leaveTypes = [
+    { value: "all", label: $ui("All leave types") },
     ...(typeOptions ?? []),
   ];
-  const employeeFilterOptions = [
-    { value: "all", label: $ui("All Employees") },
+  const employees = [
+    { value: "all", label: $ui("All employees") },
     ...(employeeOptions ?? []),
   ];
 
   return (
-    <section aria-label={$ui("Leave Requests")} className="hidden md:block rounded-xl border border-border bg-card shadow-sm">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-4 sm:px-5">
-        <h2 className="text-sm font-semibold text-foreground">{$ui("Leave Requests")}</h2>
-        <div className="flex items-center gap-3">
-          {hasActiveFilters && (
-            <Button type="button" variant="ghost" size="sm" onClick={clearFilters} className="h-7 px-2 text-muted-foreground">
-              {$ui("Clear Filters")}
-            </Button>
-          )}
-          {resultCount !== undefined && (
-            <span className="text-xs font-medium text-muted-foreground tabular-nums">
-              {$ui(resultCount === 1 ? "{{value0}} request" : "{{value0}} requests", { value0: resultCount.toLocaleString() })}
-            </span>
-          )}
-        </div>
+    <div className="flex flex-col gap-2.5 md:flex-row md:flex-wrap md:items-center md:gap-2">
+      <div className="relative w-full md:max-w-sm md:flex-1">
+        <i
+          aria-hidden="true"
+          className="ri-search-line pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-base text-[#64748B]"
+        />
+        <input
+          type="search"
+          value={searchQuery}
+          onChange={(event) => {
+            setSearchQuery(event.target.value);
+            setPage(1);
+          }}
+          aria-label={$ui("Search employee or reason...")}
+          placeholder={$ui("Search employee or reason...")}
+          className="h-11 w-full rounded-lg border border-[#E2E8F0] bg-white pl-9 pr-3 text-sm text-[#0F172A] placeholder:text-[#94A3B8] focus:outline-none focus-visible:ring-2 focus-visible:ring-primary md:h-10"
+        />
       </div>
-      <FilterToolbar
-        className="border-b-0"
-        actionsClassName="ml-auto justify-end"
-        searchValue={searchQuery}
-        onSearchChange={(value) => {
-          setSearchQuery(value);
-          setPage(1);
-        }}
-        searchPlaceholder={$ui("Search employee or reason...")}
-        searchAriaLabel={$ui("Search employee or reason...")}
-        actions={
-          <>
-            <FilterDropdown
-              label={$ui("Status")}
-              value={statusFilter}
-              options={statusOptions}
-              onChange={(value) => {
-                setStatusFilter(value);
-                setPage(1);
-              }}
-            />
-            <LeaveDateRangeFilter
-              dateFrom={dateFrom}
-              dateTo={dateTo}
-              onChange={(from, to) => {
-                setDateRange(from, to);
-                setPage(1);
-              }}
-            />
-            <FilterDropdown
-              label={$ui("Leave Type")}
-              value={leaveTypeFilter}
-              options={leaveTypeOptions}
-              onChange={(value) => {
-                setLeaveTypeFilter(value);
-                setPage(1);
-              }}
-            />
-            <FilterDropdown
-              label={$ui("Employee")}
-              value={employeeFilter}
-              options={employeeFilterOptions}
-              onChange={(value) => {
-                setEmployeeFilter(value);
-                setPage(1);
-              }}
-            />
-            {filteredRequests && (
-              <LeaveExportMenu
-                filteredRequests={filteredRequests}
-                selectedRequests={selectedRequests}
-                onToast={onToast}
-              />
-            )}
-          </>
-        }
-      />
-    </section>
+
+      <div className="-mx-1 flex items-center gap-2 overflow-x-auto px-1 pb-1 md:mx-0 md:flex-1 md:flex-wrap md:overflow-visible md:px-0 md:pb-0">
+        <FilterDropdown
+          label={$ui("Status")}
+          value={statusFilter}
+          options={statusOptions}
+          onChange={(value) => {
+            setStatusFilter(value);
+            setPage(1);
+          }}
+        />
+        <LeaveDateRangeFilter
+          dateFrom={dateFrom}
+          dateTo={dateTo}
+          onChange={(from, to) => {
+            setDateRange(from, to);
+            setPage(1);
+          }}
+        />
+        <FilterDropdown
+          label={$ui("Leave Type")}
+          value={leaveTypeFilter}
+          options={leaveTypes}
+          onChange={(value) => {
+            setLeaveTypeFilter(value);
+            setPage(1);
+          }}
+        />
+        <FilterDropdown
+          label={$ui("Employee")}
+          value={employeeFilter}
+          options={employees}
+          onChange={(value) => {
+            setEmployeeFilter(value);
+            setPage(1);
+          }}
+        />
+        {hasActiveFilters && (
+          <button
+            type="button"
+            onClick={clearFilters}
+            className="h-9 shrink-0 rounded-full border border-transparent px-3 text-xs font-medium text-[#64748B] transition-colors hover:bg-[#F1F5F9] hover:text-[#0F172A] focus:outline-none focus-visible:ring-2 focus-visible:ring-primary md:h-10 md:rounded-lg"
+          >
+            {$ui("Clear filters")}
+          </button>
+        )}
+      </div>
+    </div>
   );
 });

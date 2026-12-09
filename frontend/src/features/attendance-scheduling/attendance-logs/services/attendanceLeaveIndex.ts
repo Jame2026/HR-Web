@@ -22,17 +22,15 @@ export interface LeaveDayEntry extends AttendanceLeave {
   date: string;
 }
 
-/** Index key: one employee, one date. */
 export const leaveKey = (employeeId: string, date: string) => `${employeeId}_${(date || "").slice(0, 10)}`;
 
-/** Builds the lookup the attendance table reads per row. */
 export function buildLeaveIndex(days: LeaveDayEntry[] = []): Map<string, AttendanceLeave> {
   const index = new Map<string, AttendanceLeave>();
   for (const day of days) {
     const key = leaveKey(day.employeeId, day.date);
     const existing = index.get(key);
-    // Approved outranks pending when both somehow cover the same day.
-    if (existing?.status === "approved") continue;
+    const existingIsApproved = existing?.status === "approved";
+    if (existingIsApproved) continue;
     index.set(key, {
       id: day.id, typeCode: day.typeCode, typeName: day.typeName,
       color: day.color, status: day.status, portion: day.portion,
@@ -80,7 +78,6 @@ export function clockedInDuringLeave(leave: AttendanceLeave | null, hasPunch: bo
   return leave.status === "approved" && leave.portion === "FULL";
 }
 
-/** Human label for the badge, e.g. "On leave – Sick Leave (AM)". */
 export function onLeaveLabel(leave: AttendanceLeave): string {
   const suffix = leave.portion === "FULL" ? "" : ` (${leave.portion})`;
   const prefix = leave.status === "approved" ? "On leave" : "Leave pending";

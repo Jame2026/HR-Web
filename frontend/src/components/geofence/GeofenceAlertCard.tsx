@@ -12,6 +12,11 @@ interface Props {
 export const GeofenceAlertCard = memo(function GeofenceAlertCard({ alertState, onDismiss, onAction }: Props) {
   const $ui = useAppUiText();
   const isCheckin = alertState.mode === "checkin";
+  // Perimeter presence notices (left / returned) sit at the top like the check-in
+  // alert, so they never cover the mobile bottom navigation.
+  const anchoredTop = isCheckin
+    || alertState.mode === "outside_warning"
+    || alertState.mode === "returned_notice";
   const link = isCheckin
     ? "/self-service?tab=checkin&quickCheckIn=1"
     : "/self-service?tab=checkin&quickCheckOut=1";
@@ -32,7 +37,7 @@ export const GeofenceAlertCard = memo(function GeofenceAlertCard({ alertState, o
   };
 
   return (
-    <div className={`fixed right-3 left-3 sm:left-auto z-[70] sm:w-full sm:max-w-xl animate-in fade-in duration-200 pointer-events-auto ${isCheckin ? "top-3 sm:top-4 slide-in-from-top-3" : "bottom-24 lg:bottom-5 slide-in-from-bottom-3"}`}>
+    <div className={`fixed right-3 left-3 sm:left-auto z-[70] sm:w-full sm:max-w-xl animate-in fade-in duration-200 pointer-events-auto ${anchoredTop ? "top-3 sm:top-4 slide-in-from-top-3" : "bottom-24 lg:bottom-5 slide-in-from-bottom-3"}`}>
       <div className={`flex items-center gap-2.5 rounded-[26px] border-2 p-3 text-foreground shadow-xl backdrop-blur-md sm:gap-3 sm:p-4 ${isCheckin ? "border-primary/40 bg-primary/10 shadow-primary/15" : "border-border bg-card"}`}>
         <div className={`flex size-10 shrink-0 items-center justify-center rounded-full ring-1 sm:size-12 ${isCheckin ? "bg-primary/15 text-primary ring-primary/25" : "bg-muted ring-border"}`}>
           <i className={`${getIcon()} text-xl sm:text-2xl`} />

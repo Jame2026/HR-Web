@@ -30,52 +30,75 @@ export interface AttendanceRowBadge {
   status: string;
 }
 
+// Calendar rows for rest days carry status "holiday" too; the caller's isHoliday flag is the real one.
+function isRestDayWithNoWork(
+  status: string,
+  isSunday: boolean,
+  isOffScheduled: boolean,
+  noPunches: boolean,
+  zeroShift: boolean
+): boolean {
+  return (status === "holiday" || isSunday || isOffScheduled) && noPunches && zeroShift;
+}
+
+function resolveMissingPunchBadge(date: string, todayYMD: string): AttendanceRowBadge {
+  if (date > todayYMD) return { label: "Scheduled", status: "DRAFT" };
+  return { label: "No Clock in / No Clock Out", status: "ABSENT" };
+}
+
+function resolveLateBadge(lateMinutes: number): AttendanceRowBadge {
+  const minutesSuffix = lateMinutes ? `${lateMinutes}m` : "";
+  return { label: `Late ${minutesSuffix}`, status: "LATE" };
+}
+
+function resolveEarlyLeaveMinutes(
+  clockOutMin: number | null,
+  scheduledEndMin: number | null,
+  storedEarlyMinutes: number
+): number {
+  if (clockOutMin != null && scheduledEndMin != null && scheduledEndMin > clockOutMin) {
+    return scheduledEndMin - clockOutMin;
+  }
+  return storedEarlyMinutes;
+}
+
+function resolveEarlyBadge(
+  clockOutMin: number | null,
+  scheduledEndMin: number | null,
+  storedEarlyMinutes: number
+): AttendanceRowBadge {
+  const measured = resolveEarlyLeaveMinutes(clockOutMin, scheduledEndMin, storedEarlyMinutes);
+  const label = measured > 0 ? `Early ${measured}m` : "Early Check Out";
+  return { label, status: "LATE" };
+}
+
+function resolveLateAndEarlyBadges(input: AttendanceRowBadgeInput): AttendanceRowBadge[] {
+  const badges: AttendanceRowBadge[] = [];
+  if (input.isLate) badges.push(resolveLateBadge(input.lateMinutes));
+  if (input.isEarlyLeave) {
+    badges.push(resolveEarlyBadge(input.clockOutMin, input.scheduledEndMin, input.storedEarlyMinutes));
+  }
+  return badges;
+}
+
 export function attendanceRowBadges(input: AttendanceRowBadgeInput): AttendanceRowBadge[] {
   const {
     status, date, todayYMD, hasClockIn, hasClockOut, isHoliday, isSunday, isSaturday,
-    isOffScheduled, totalShiftHours, isLate, lateMinutes, isEarlyLeave,
-    clockOutMin, scheduledEndMin, storedEarlyMinutes,
+    isOffScheduled, totalShiftHours,
   } = input;
 
-  const badges: AttendanceRowBadge[] = [];
   const noPunches = !hasClockIn && !hasClockOut;
   const zeroShift = totalShiftHours === 0;
+  const isRestDay = isRestDayWithNoWork(status, isSunday, isOffScheduled, noPunches, zeroShift);
 
-  if (isHoliday) {
-    badges.push({ label: "Holiday", status: "IN_PROGRESS" });
-  } else if ((status === "holiday" || isSunday || isOffScheduled) && noPunches && zeroShift) {
-    // Calendar rows for rest days carry status "holiday"; only a real holiday is labelled Holiday.
-    // A scheduled Sunday still needs punches, so it falls through to the rules below.
-    badges.push({ label: "Day Off", status: "INACTIVE" });
-  } else if (isSaturday && noPunches && zeroShift) {
-    badges.push({ label: "Day Off", status: "INACTIVE" });
-  } else if (noPunches) {
-    badges.push(
-      date > todayYMD
-        ? { label: "Scheduled", status: "DRAFT" }
-        // A scheduled working day with neither punch means both were missed.
-        : { label: "No Clock in / No Clock Out", status: "ABSENT" },
-    );
-  } else if (!hasClockIn) {
-    badges.push({ label: "No Clock in", status: "ABSENT" });
-  } else if (!hasClockOut && date < todayYMD) {
-    badges.push({ label: "No Clock Out", status: "ABSENT" });
-  } else if (!hasClockOut && date === todayYMD) {
-    badges.push({ label: "Working Now", status: "IN_PROGRESS" });
-  } else if (status === "absent") {
-    badges.push({ label: "Absent", status: "ABSENT" });
-  } else {
-    if (isLate) {
-      badges.push({ label: `Late ${lateMinutes ? `${lateMinutes}m` : ""}`, status: "LATE" });
-    }
-    if (isEarlyLeave) {
-      const measured = clockOutMin != null && scheduledEndMin != null && scheduledEndMin > clockOutMin
-        ? scheduledEndMin - clockOutMin
-        : storedEarlyMinutes;
-      badges.push({ label: measured > 0 ? `Early ${measured}m` : "Early Check Out", status: "LATE" });
-    }
-    // A clean, complete attendance record needs no extra status badge.
-  }
+  if (isHoliday) return [{ label: "Holiday", status: "IN_PROGRESS" }];
+  if (isRestDay) return [{ label: "Day Off", status: "INACTIVE" }];
+  if (isSaturday && noPunches && zeroShift) return [{ label: "Day Off", status: "INACTIVE" }];
+  if (noPunches) return [resolveMissingPunchBadge(date, todayYMD)];
+  if (!hasClockIn) return [{ label: "No Clock in", status: "ABSENT" }];
+  if (!hasClockOut && date < todayYMD) return [{ label: "No Clock Out", status: "ABSENT" }];
+  if (!hasClockOut && date === todayYMD) return [{ label: "Working Now", status: "IN_PROGRESS" }];
+  if (status === "absent") return [{ label: "Absent", status: "ABSENT" }];
 
-  return badges;
+  return resolveLateAndEarlyBadges(input);
 }

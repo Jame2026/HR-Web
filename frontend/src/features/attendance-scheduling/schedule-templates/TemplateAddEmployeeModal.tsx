@@ -2,10 +2,16 @@ import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { useState, useMemo, useCallback, memo, useEffect } from "react";
 import type { Employee } from "../attendance-logs/types";
 import { useBranchScope } from "@/context/BranchContext";
-import { formatKhmerFullName } from "@/shared/lib/employeeName";
-import { formatEmployeePosition } from "@/shared/lib/employeeName";
+import { formatKhmerFullName, formatEmployeePosition } from "@/shared/lib/employeeName";
 import type { ScheduleTemplate } from "./types";
 import { assignedIds, buildTemplateOwnership } from "./assignmentOwnership";
+
+function employeeOptionRowClassName(isBlocked: boolean, isInCurrent: boolean, isSelected: boolean): string {
+  if (isBlocked) return "opacity-60 cursor-not-allowed bg-muted";
+  if (isInCurrent) return "opacity-70 cursor-default bg-muted";
+  if (isSelected) return "bg-indigo-50 dark:bg-indigo-950/60 text-primary font-bold cursor-pointer";
+  return "hover:bg-accent text-foreground cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+}
 
 interface Props {
   isOpen: boolean;
@@ -130,7 +136,6 @@ export const TemplateAddEmployeeModal = memo(function TemplateAddEmployeeModal({
             aria-label={$ui("Search employees to assign")}
             value={modalSearch}
             onChange={(e) => setModalSearch(e.target.value)}
-            autoFocus
             className="flex-1 px-3 py-2 text-xs bg-muted border border-border rounded-xl focus:bg-white focus:outline-none focus:border-primary text-foreground"
           />
           <select
@@ -156,7 +161,7 @@ export const TemplateAddEmployeeModal = memo(function TemplateAddEmployeeModal({
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto p-2 divide-y divide-gray-50 dark:divide-slate-800">
+        <div role="listbox" aria-multiselectable="true" className="flex-1 overflow-y-auto p-2 divide-y divide-gray-50 dark:divide-slate-800">
           {filtered.length === 0 && (
             <p className="p-6 text-center text-xs text-muted-foreground">{$ui("No employees match this search.")}</p>
           )}
@@ -184,12 +189,7 @@ export const TemplateAddEmployeeModal = memo(function TemplateAddEmployeeModal({
                     toggle(emp.id);
                   }
                 }}
-                className={`p-2.5 rounded-xl flex items-center justify-between text-xs transition-colors ${
-                  isBlocked ? "opacity-60 cursor-not-allowed bg-muted"
-                  : isInCurrent ? "opacity-70 cursor-default bg-muted"
-                  : isSelected ? "bg-indigo-50 dark:bg-indigo-950/60 text-primary font-bold cursor-pointer"
-                  : "hover:bg-accent text-foreground cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                }`}
+                className={`p-2.5 rounded-xl flex items-center justify-between text-xs transition-colors ${employeeOptionRowClassName(isBlocked, isInCurrent, isSelected)}`}
               >
                 <div className="flex items-center gap-2.5">
                   <input

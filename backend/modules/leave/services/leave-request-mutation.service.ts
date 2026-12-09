@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import type { Request } from 'express';
 import { prisma } from '../../../config/database.js';
 import { ConflictError, NotFoundError } from '../../../utils/http-error.js';
@@ -51,8 +52,26 @@ export class LeaveRequestMutationService {
   bulkDelete(ids: string[], deletedBy: string) {
     return prisma.leave_requests.updateMany({ where: { id: { in: ids }, deleted_at: null }, data: { deleted_at: new Date(), deleted_by: deletedBy } });
   }
-  bulkApprove(ids: string[]) {
-    return prisma.leave_requests.updateMany({ where: { id: { in: ids }, status: { in: ['pending', 'Pending'] }, deleted_at: null }, data: { status: 'approved' } });
+  /**
+   * Records the acting employee in `leave_decision_events` so the list can show
+   * "Approver …". The trail is best-effort: a missing event table must not block
+   * the approval itself.
+   */
+  async recordApprovalEvent(leaveId: string, actorEmployeeId: string, stepId: string, note: string) {
+    try {
+      await prisma.$executeRaw`
+        INSERT INTO public.leave_decision_events (leave_request_id, actor_employee_id, idempotency_key, action, step_id, note)
+        VALUES (${leaveId}::uuid, ${actorEmployeeId}::uuid, ${randomUUID()}::uuid, 'approve', ${stepId}, ${note})`;
+    } catch {
+      /* Approver metadata is non-critical. */
+    }
+  }
+  async bulkApprove(ids: string[], actorEmployeeId?: string | null) {
+    const result = await prisma.leave_requests.updateMany({ where: { id: { in: ids }, status: { in: ['pending', 'Pending'] }, deleted_at: null }, data: { status: 'approved' } });
+    if (actorEmployeeId) {
+      for (const id of ids) await this.recordApprovalEvent(id, actorEmployeeId, 'bulk-approve', 'Bulk approved');
+    }
+    return result;
   }
   cancel(id: string, currentStatus: string, reason: string | null) {
     return prisma.leave_requests.updateMany({ where: { id, status: currentStatus, deleted_at: null }, data: { status: 'cancelled', reason } });

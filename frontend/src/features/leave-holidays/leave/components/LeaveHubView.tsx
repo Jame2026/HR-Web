@@ -1,5 +1,6 @@
 import { memo } from "react";
 import { LeaveHeader } from "./LeaveHeader";
+import { LeaveExportMenu } from "./LeaveExportMenu";
 import { LeaveRequestsTabContent } from "./requests/LeaveRequestsTabContent";
 import { LeaveModalsContainer } from "./modals/LeaveModalsContainer";
 import { HolidaysModal } from "@/features/attendance-scheduling";
@@ -39,10 +40,15 @@ export const LeaveHubView = memo(function LeaveHubView({
   return (
     <div className="space-y-4 md:space-y-6">
       <LeaveHeader
-        onLeaveTodayCount={l.stats.onLeaveToday}
+        requestCount={l.filteredRequests.length}
+        exportSlot={
+          <LeaveExportMenu
+            filteredRequests={l.filteredRequests}
+            onToast={l.setToast}
+          />
+        }
         canManage={l.canManage}
         onOpenHolidaysModal={() => setShowHolidaysModal(true)}
-        holidayCount={l.holidays?.length || 0}
         canManageSettings={canModifyLeaveSettings}
         onOpenLeaveSettings={onOpenLeaveSettings}
         onCreateNewLeave={isSuperAdmin ? onDirectCreate : undefined}

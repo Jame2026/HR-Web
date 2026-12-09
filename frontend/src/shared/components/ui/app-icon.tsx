@@ -43,7 +43,6 @@ import icon30 from '@fluentui/svg-icons/icons/hat_graduation_20_regular.svg?url'
 import icon31 from '@fluentui/svg-icons/icons/heart_pulse_20_regular.svg?url';
 import icon32 from '@fluentui/svg-icons/icons/home_20_filled.svg?url';
 import icon33 from '@fluentui/svg-icons/icons/home_20_regular.svg?url';
-import icon34 from '@fluentui/svg-icons/icons/sign_out_20_regular.svg?url';
 import icon35 from '@fluentui/svg-icons/icons/location_20_regular.svg?url';
 import icon36 from '@fluentui/svg-icons/icons/location_live_20_regular.svg?url';
 import icon37 from '@fluentui/svg-icons/icons/megaphone_20_regular.svg?url';
@@ -125,7 +124,7 @@ const artwork: Record<string, string> = {
   'ri-heart-pulse-line': icon31,
   'ri-home-5-fill': icon32,
   'ri-home-5-line': icon33,
-  'ri-logout-box-r-line': icon34,
+  'ri-logout-box-r-line': extraSignOut,
   'ri-map-pin-2-line': icon35,
   'ri-map-pin-user-line': icon36,
   'ri-map-pin-time-line': icon35,
@@ -160,8 +159,8 @@ const artwork: Record<string, string> = {
 };
 
 /** Compatibility adapter for navigation metadata; renders Fluent SVGs instead of font glyphs. */
-export function AppIcon({ className = '', ...props }: HTMLAttributes<HTMLSpanElement>) {
-  const key = className.match(/\bri-[a-z0-9-]+\b/)?.[0] ?? '';
+export function AppIcon({ className = '', ...props }: Readonly<HTMLAttributes<HTMLSpanElement>>) {
+  const key = /\bri-[a-z0-9-]+\b/.exec(className)?.[0] ?? '';
   const url = artwork[key] ?? artwork['ri-apps-2-line'];
   const mask = `url("${url}") center / contain no-repeat`;
   return <span {...props} aria-hidden="true"

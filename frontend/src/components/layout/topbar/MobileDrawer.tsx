@@ -93,7 +93,15 @@ function getVisibleGroups(can: MobileDrawerProps["can"], canOpenRecycleBin: bool
 }
 
 /** A single navigable row. */
-function DrawerLeaf({ item, active, onNavigate }: { item: DrawerItem; active: boolean; onNavigate: () => void }) {
+function DrawerLeaf({
+  item,
+  active,
+  onNavigate,
+}: {
+  readonly item: DrawerItem;
+  readonly active: boolean;
+  readonly onNavigate: () => void;
+}) {
   const tx = useUiText();
   return (
     <Link to={item.path} onClick={onNavigate} aria-current={active ? "page" : undefined} className="mobile-drawer-item">
@@ -115,12 +123,12 @@ function DrawerGroupRow({
   onToggle,
   onNavigate,
 }: {
-  group: DrawerItem;
-  location: Location;
-  isParentActive: boolean;
-  isOpen: boolean;
-  onToggle: () => void;
-  onNavigate: () => void;
+  readonly group: DrawerItem;
+  readonly location: Location;
+  readonly isParentActive: boolean;
+  readonly isOpen: boolean;
+  readonly onToggle: () => void;
+  readonly onNavigate: () => void;
 }) {
   const tx = useUiText();
   const panelId = useId();
@@ -162,7 +170,7 @@ function DrawerGroupRow({
 }
 
 /** Bottom sheet that switches the active branch using the shared branch state. */
-function BranchSheet({ onClose }: { onClose: () => void }) {
+function BranchSheet({ onClose }: { readonly onClose: () => void }) {
   const tx = useUiText();
   const { visibleBranches, selectedBranchId, setSelectedBranchId } = useBranchScope();
   const headingId = useId();

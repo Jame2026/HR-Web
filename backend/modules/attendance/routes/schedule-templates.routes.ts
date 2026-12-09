@@ -12,7 +12,7 @@ const scheduleTemplateList = z.object({
     title: z.string().max(200).optional(),
     status: z.enum(['Active', 'Disabled']).optional(),
     assigned_employee_ids: z.array(z.string().min(1)).max(5000).optional(),
-  }).passthrough()).max(5000),
+  }).loose()).max(5000),
 }).strict();
 
 router.get('/settings/:key', scheduleTemplateController.getSetting);

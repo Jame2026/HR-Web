@@ -2,11 +2,11 @@ import { OutsideCheckOutSchema, type OutsideCheckOutInput } from '../validators/
 import { prisma } from '../../../config/database.js';
 import { ConflictError, ReasonRequiredError, ValidationError } from '../../../utils/http-error.js';
 import {
-  dayTimes, hhmm, hoursWorked, toMin, zonedParts,
+  dayTimes, hhmm, hoursWorked, toMin,
 } from './web-attendance-rules.js';
 import {
   earlyCheckOut, earlyReasonMessage, lateCheckIn, lateReasonMessage, shiftWindowFor,
-  type EarlyCheckOut, type LateCheckIn, type ShiftWindow,
+  type EarlyCheckOut, type LateCheckIn,
 } from './shift-window.js';
 import { saveReasonColumns } from './attendance-record-reasons.js';
 import { day0, loadDay, openOutsideWork } from './self-attendance-context.js';
@@ -117,6 +117,16 @@ export async function checkOut(employeeId: string, input: ClockInput, now = new 
   return finishCheckout(employeeId, input, now);
 }
 
+function outsideCheckoutBlockedReason(state: {
+  hasClockIn: boolean; hasClockOut: boolean; hasActiveOutsideSession: boolean; taskBlocked: boolean;
+}): string | null {
+  if (!state.hasClockIn) return 'Check in for today before checking out outside.';
+  if (state.hasClockOut) return 'You have already checked out today.';
+  if (state.hasActiveOutsideSession) return 'End your active outside session before finishing the workday.';
+  if (state.taskBlocked) return 'You have an outside work assignment. Complete checkout through Task Management.';
+  return null;
+}
+
 export async function outsideCheckoutContext(employeeId: string) {
   const { ctx, clock } = await loadDay(employeeId);
   const window = shiftWindowFor(ctx);
@@ -124,11 +134,17 @@ export async function outsideCheckoutContext(employeeId: string) {
   const record = await prisma.attendance_records.findFirst({ where: { employee_id: employeeId, date: day0(ctx.date), deleted_at: null }, select: { clock_in: true, clock_out: true } });
   const active = await prisma.working_outside.findFirst({ where: { employee_id: employeeId, deleted_at: null, work_status: 'checked_in' }, select: { id: true } });
   const taskBlocked = await openOutsideWork(employeeId, ctx.date);
+  const blockedReason = outsideCheckoutBlockedReason({
+    hasClockIn: !!record?.clock_in,
+    hasClockOut: !!record?.clock_out,
+    hasActiveOutsideSession: !!active,
+    taskBlocked: !!taskBlocked,
+  });
   return {
     date: ctx.date, clockIn: hhmm(record?.clock_in), clockOut: hhmm(record?.clock_out),
     shiftEnd: window.endTime || null,
     canCheckOut: !!record?.clock_in && !record.clock_out && !active && !taskBlocked,
-    blockedReason: !record?.clock_in ? 'Check in for today before checking out outside.' : record.clock_out ? 'You have already checked out today.' : active ? 'End your active outside session before finishing the workday.' : taskBlocked ? 'You have an outside work assignment. Complete checkout through Task Management.' : null,
+    blockedReason,
     earlyReasonRequired: early.required,
     earlyMinutes: early.earlyMinutes,
     earlyMessage: early.required ? earlyReasonMessage(early) : null,
@@ -164,10 +180,11 @@ async function finishCheckout(employeeId: string, input: ClockInput, now: Date, 
     const inSeconds = today.clock_in instanceof Date ? secondsOf(today.clock_in.toISOString().slice(11, 19)) : toMin(inTime) * 60;
     const times = dayTimes(ctx);
     const hours = hoursWorked(inSeconds, secondsOf(clock.time), times.breakStart, times.breakEnd);
+    const outsideCoordinates = outside ? `${outside.latitude}, ${outside.longitude}` : '';
     const notes = [today.notes,
       ...(activeOutside ? ['[Work location] Office + Outside', '[Checkout location] Office', `Outside session ${activeOutside.id} ended at office ${clock.time}`] : []),
       ...(outside ? ['[Checkout location] Outside', `Outside checkout reason: ${outside.reason.replace(/\s+/g, ' ')}`,
-        `Outside checkout location: ${(outside.address || `${outside.latitude}, ${outside.longitude}`).replace(/\s+/g, ' ')}`,
+        `Outside checkout location: ${(outside.address || outsideCoordinates).replace(/\s+/g, ' ')}`,
         `Outside checkout evidence: ${outside.attachment.url}`, `Outside checkout attachment: ${outside.attachment.name.replace(/\s+/g, ' ')}`] : []),
       ...(early.earlyMinutes > 0 && reason ? [`Early checkout reason: ${reason}`] : []),
     ].filter(Boolean).join('\n') || null;
@@ -191,4 +208,4 @@ async function finishCheckout(employeeId: string, input: ClockInput, now: Date, 
   };
 }
 
-export type { ShiftWindow };
+export type { ShiftWindow } from './shift-window.js';

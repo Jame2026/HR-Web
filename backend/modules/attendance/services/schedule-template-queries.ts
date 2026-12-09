@@ -3,7 +3,6 @@ import { employeeScopeWhere, type ModuleAccess } from '../../../middleware/guard
 import { activeRosters } from './schedule-template-assignments.service.js';
 import {
   isActiveTemplate,
-  isUuid,
   uniqueEmployeeIds,
   type ScheduleTemplateLike,
   type Tx,

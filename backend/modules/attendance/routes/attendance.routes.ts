@@ -38,7 +38,7 @@ function clockedIn() {
 }
 const PositionSchema = z.object({
   latitude: z.number().min(-90).max(90), longitude: z.number().min(-180).max(180),
-  accuracy: z.number().nonnegative(), timestamp: z.number().finite(),
+  accuracy: z.number().nonnegative(), timestamp: z.number(),
 }).strict();
 router.post('/geofence/ping', validateBody(PositionSchema), async (req, res, next) => {
   try {

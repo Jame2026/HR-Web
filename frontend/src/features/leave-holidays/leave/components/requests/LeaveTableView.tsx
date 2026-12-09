@@ -1,5 +1,4 @@
-import { useUiText as useAppUiText } from "@/hooks/useUiText";
-import { memo, useState, useCallback } from "react";
+import { memo } from "react";
 import type { LeaveRequest } from "../../types";
 import type { LeaveTypeOption } from "../../utils/leaveTypeResolver";
 import { canUserActOnRequest } from "../../utils/leaveApprovalChain";
@@ -10,6 +9,8 @@ import { LeaveTableRow } from "./LeaveTableRow";
 interface LeaveTableViewProps {
   requests: LeaveRequest[];
   leaveTypes: LeaveTypeOption[];
+  /** Position of the first row in the filtered list, for continuous numbering. */
+  rowOffset: number;
   canApproveLeave: boolean;
   myEmployeeId: string;
   myDepartment?: string;
@@ -20,9 +21,6 @@ interface LeaveTableViewProps {
   hasManagerEndorseAccess?: boolean;
   hasBuAdminEndorseAccess?: boolean;
   isHrReviewer?: boolean;
-  selectedIds: Set<string>;
-  onToggleSelect: (id: string) => void;
-  onSelectAll: (checked: boolean) => void;
   onOpenApprovalModal: (req: LeaveRequest, action: "approved" | "rejected") => void;
   onOpenCancelModal: (req: LeaveRequest) => void;
   onInspectRequest: (req: LeaveRequest) => void;
@@ -32,6 +30,7 @@ interface LeaveTableViewProps {
 export const LeaveTableView = memo(function LeaveTableView({
   requests,
   leaveTypes,
+  rowOffset,
   canApproveLeave,
   myEmployeeId,
   myDepartment,
@@ -42,26 +41,16 @@ export const LeaveTableView = memo(function LeaveTableView({
   hasManagerEndorseAccess,
   hasBuAdminEndorseAccess,
   isHrReviewer,
-  selectedIds,
-  onToggleSelect,
-  onSelectAll,
   onOpenApprovalModal,
   onOpenCancelModal,
   onInspectRequest,
   onDeleteRequest,
 }: LeaveTableViewProps) {
-  const $ui = useAppUiText();
-
-  const allSelected = requests.length > 0 && selectedIds.size === requests.length;
-
   return (
-    <div className="hidden lg:block overflow-x-auto min-h-[220px]">
-      <table className="w-full text-left text-xs border-collapse">
-        <LeaveTableHeader
-          allSelected={allSelected}
-          onSelectAll={onSelectAll}
-        />
-        <tbody className="divide-y divide-border bg-white">
+    <div className="hidden min-h-[220px] overflow-x-auto md:block">
+      <table className="w-full min-w-[1040px] border-collapse text-left">
+        <LeaveTableHeader />
+        <tbody className="bg-white">
           {requests.map((r, idx) => {
             const isOwn = r.employee_id === myEmployeeId;
             const canCancel = canUserCancelLeaveRequest({
@@ -93,9 +82,7 @@ export const LeaveTableView = memo(function LeaveTableView({
                 key={r.id}
                 request={r}
                 leaveTypes={leaveTypes}
-                index={idx}
-                isSelected={selectedIds.has(r.id)}
-                onToggleSelect={onToggleSelect}
+                rowNumber={rowOffset + idx + 1}
                 canAct={canAct}
                 actionLabel={actionLabel}
                 canCancel={canCancel}

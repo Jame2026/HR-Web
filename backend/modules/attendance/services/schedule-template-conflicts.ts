@@ -54,6 +54,12 @@ export function uniqueEmployeeIds(value: unknown): string[] {
   return [...new Set(value.filter((id): id is string => typeof id === 'string' && id.length > 0))];
 }
 
+function targetColumnLabel(meta: { target?: unknown } | undefined): string {
+  if (Array.isArray(meta?.target)) return meta.target.join(', ');
+  if (typeof meta?.target === 'string') return meta.target;
+  return '';
+}
+
 /** Postgres 23505 surfaces as meta.code for raw statements and as P2002 for typed ones. */
 export function isUniqueViolation(error: unknown): boolean {
   if (!error || typeof error !== 'object') return false;
@@ -61,7 +67,7 @@ export function isUniqueViolation(error: unknown): boolean {
   const meta = (error as { meta?: { code?: unknown; target?: unknown } }).meta;
   if (code === '23505' || meta?.code === '23505') return true;
   if (code !== 'P2002') return false;
-  const target = Array.isArray(meta?.target) ? meta.target.join(',') : String(meta?.target ?? '');
+  const target = targetColumnLabel(meta);
   return target.length === 0 || /uniq_active_template_per_employee/.test(target);
 }
 

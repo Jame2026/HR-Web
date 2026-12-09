@@ -3,8 +3,6 @@ import { fetchLeaveSettings, type LeaveTypeSetting } from "../services/leaveSett
 import { invalidateLeaveTypeOptions, seedLeaveTypes, type LeaveTypeOption } from "../utils/leaveTypeResolver";
 
 /**
- * The live `leave_types` table as badge-ready options.
- *
  * Sourced from the leave settings endpoint the Leave page already calls, so saving a
  * type in the admin form immediately updates every badge — a new type needs no code
  * change to appear with its own colour in Leave Records and Attendance Logs.

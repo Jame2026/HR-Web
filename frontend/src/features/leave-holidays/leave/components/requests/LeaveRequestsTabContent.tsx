@@ -1,11 +1,9 @@
 import { memo, useMemo } from "react";
 import type { LeaveRequest } from "../../types";
-import { useLeaveSelection } from "../../hooks/useLeaveSelection";
 import { LeaveFilterBar } from "./LeaveFilterBar";
 import { LeaveTableView } from "./LeaveTableView";
 import { LeaveCardView } from "./LeaveCardView";
 import { LeavePagination } from "./LeavePagination";
-import { LeaveSelectionActionBar } from "./LeaveSelectionActionBar";
 import { LeaveEmptyState } from "./LeaveEmptyState";
 import { useLeaveTypeOptions } from "../../hooks/useLeaveTypeOptions";
 import { leaveTypeFilterOptions } from "../../utils/leaveTypeResolver";
@@ -71,46 +69,30 @@ export const LeaveRequestsTabContent = memo(function LeaveRequestsTabContent(pro
     searchQuery, setSearchQuery, statusFilter, setStatusFilter, leaveTypeFilter, setLeaveTypeFilter,
     employeeFilter, setEmployeeFilter, employeeOptions,
     dateFrom, dateTo, setDateRange,
-    buFilter, setBuFilter, siteFilter, setSiteFilter, divisionFilter, setDivisionFilter,
-    positionFilter, setPositionFilter, buOptions, siteOptions, divisions, positions,
-    pageSize, setPageSize, page: _p, setPage,
+    pageSize, setPageSize, setPage,
     pagedRows, totalRows, pageStart, pageEnd, safePage, totalPages, canApproveLeave,
     myEmployeeId, myDepartment, actorRole, isSuperAdmin, isBranchAdmin,
     hasRoleApprovalAccess, hasManagerEndorseAccess, hasBuAdminEndorseAccess,
     isHrReviewer,
     onRequestLeave, onOpenApprovalModal, onOpenCancelModal, onInspectRequest,
-    onDeleteRequest, onBulkDelete, onBulkApprove,
-    filteredRequests, onToast,
+    onDeleteRequest, filteredRequests,
   } = props;
 
-  const canAdminBulkDelete = Boolean(isSuperAdmin || isBranchAdmin);
-
-  // Live leave types drive both the badges and the type filter, so a type HR creates
-  // later shows up with its own colour and label without a code change.
+  // Live leave types drive both the type markers and the type filter, so a type
+  // HR creates later shows up with its own colour and Khmer label.
   const leaveTypes = useLeaveTypeOptions();
   const typeFilterOptions = useMemo(
-    () => leaveTypeFilterOptions(props.filteredRequests ?? props.pagedRows, leaveTypes),
-    [props.filteredRequests, props.pagedRows, leaveTypes],
+    () => leaveTypeFilterOptions(filteredRequests ?? pagedRows, leaveTypes),
+    [filteredRequests, pagedRows, leaveTypes],
   );
 
-  const {
-    selectedIds, handleToggleSelect, handleSelectAll,
-    handleTriggerBulkDelete, handleTriggerBulkApprove, handleClearSelection,
-  } = useLeaveSelection({
-    pagedRows,
-    isSuperAdmin,
-    onBulkDelete: canAdminBulkDelete ? onBulkDelete : undefined,
-    onBulkApprove,
-  });
+  // Page 2 keeps counting where page 1 stopped (21, 22, …).
+  const rowOffset = (safePage - 1) * pageSize;
 
-  const selectedRequests = useMemo(
-    () => pagedRows.filter((r) => selectedIds.has(r.id)),
-    [pagedRows, selectedIds]
-  );
-
-  const commonViewProps = {
+  const viewProps = {
     requests: pagedRows,
     leaveTypes,
+    rowOffset,
     canApproveLeave,
     myEmployeeId,
     myDepartment,
@@ -128,74 +110,45 @@ export const LeaveRequestsTabContent = memo(function LeaveRequestsTabContent(pro
   };
 
   return (
-    <div className="space-y-4">
-      <LeaveFilterBar
-        searchQuery={searchQuery}
-        setSearchQuery={setSearchQuery}
-        statusFilter={statusFilter}
-        setStatusFilter={setStatusFilter}
-        leaveTypeFilter={leaveTypeFilter}
-        setLeaveTypeFilter={setLeaveTypeFilter}
-        employeeFilter={employeeFilter}
-        setEmployeeFilter={setEmployeeFilter}
-        dateFrom={dateFrom}
-        dateTo={dateTo}
-        setDateRange={setDateRange}
-        buFilter={buFilter}
-        setBuFilter={setBuFilter}
-        siteFilter={siteFilter}
-        setSiteFilter={setSiteFilter}
-        divisionFilter={divisionFilter}
-        setDivisionFilter={setDivisionFilter}
-        positionFilter={positionFilter}
-        setPositionFilter={setPositionFilter}
-        buOptions={buOptions}
-        siteOptions={siteOptions}
-        divisions={divisions}
-        positions={positions}
-        setPage={setPage}
-        filteredRequests={filteredRequests}
-        selectedRequests={selectedRequests}
-        leaveTypeOptions={typeFilterOptions}
-        employeeOptions={employeeOptions}
-        onToast={onToast}
-      />
-
-      <LeaveSelectionActionBar
-        selectedCount={selectedIds.size}
-        canApproveLeave={canApproveLeave}
-        onBulkApprove={onBulkApprove ? handleTriggerBulkApprove : undefined}
-        onBulkDelete={canAdminBulkDelete && onBulkDelete ? handleTriggerBulkDelete : undefined}
-        onClear={handleClearSelection}
-      />
-
-      <div className="bg-transparent lg:overflow-hidden lg:rounded-xl lg:border lg:border-border lg:bg-card lg:shadow-sm">
-        {totalRows === 0 ? (
-          <LeaveEmptyState onRequestLeave={onRequestLeave} />
-        ) : (
-          <>
-            <LeaveTableView
-              {...commonViewProps}
-              selectedIds={selectedIds}
-              onToggleSelect={handleToggleSelect}
-              onSelectAll={handleSelectAll}
-            />
-
-            <LeaveCardView {...commonViewProps} />
-
-            <LeavePagination
-              pageStart={pageStart}
-              pageEnd={pageEnd}
-              totalRows={totalRows}
-              safePage={safePage}
-              totalPages={totalPages}
-              setPage={setPage}
-              pageSize={pageSize}
-              setPageSize={setPageSize}
-            />
-          </>
-        )}
+    <div className="rounded-xl border border-[#E2E8F0] bg-white max-md:rounded-none max-md:border-0 max-md:bg-transparent">
+      <div className="border-b border-[#EEF2F6] p-4 max-md:border-0 max-md:p-0">
+        <LeaveFilterBar
+          searchQuery={searchQuery}
+          setSearchQuery={setSearchQuery}
+          statusFilter={statusFilter}
+          setStatusFilter={setStatusFilter}
+          leaveTypeFilter={leaveTypeFilter}
+          setLeaveTypeFilter={setLeaveTypeFilter}
+          employeeFilter={employeeFilter}
+          setEmployeeFilter={setEmployeeFilter}
+          dateFrom={dateFrom}
+          dateTo={dateTo}
+          setDateRange={setDateRange}
+          setPage={setPage}
+          leaveTypeOptions={typeFilterOptions}
+          employeeOptions={employeeOptions}
+        />
       </div>
+
+      {totalRows === 0 ? (
+        <LeaveEmptyState onRequestLeave={onRequestLeave} />
+      ) : (
+        <>
+          <LeaveTableView {...viewProps} />
+          <LeaveCardView {...viewProps} />
+
+          <LeavePagination
+            pageStart={pageStart}
+            pageEnd={pageEnd}
+            totalRows={totalRows}
+            safePage={safePage}
+            totalPages={totalPages}
+            setPage={setPage}
+            pageSize={pageSize}
+            setPageSize={setPageSize}
+          />
+        </>
+      )}
     </div>
   );
 });

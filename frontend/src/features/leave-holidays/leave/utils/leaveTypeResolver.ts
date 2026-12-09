@@ -8,6 +8,7 @@
  */
 import { api } from "@/shared/lib/apiClient";
 import { DEFAULT_LEAVE_COLOR, safeLeaveColor } from "./leaveTypeStyle";
+import { extractKhmerName, stripKhmerParenthetical } from "./leaveDisplayUtils";
 import { getLeaveTypeSlug } from "../services/leaveSettingsService";
 
 export interface LeaveTypeOption {
@@ -18,12 +19,30 @@ export interface LeaveTypeOption {
   isUnpaid?: boolean;
 }
 
-/** What a badge or row needs for one request. */
 export interface ResolvedLeaveType {
   code: string;
   name: string;
+  /** Khmer label shown under the English name; empty when the type has none. */
+  khmerName: string;
   color: string;
   known: boolean;
+}
+
+/** Fallback Khmer labels for the seeded types when the stored name has none. */
+const KHMER_BY_SLUG: Record<string, string> = {
+  annual: "ការឈប់សម្រាកប្រចាំឆ្នាំ",
+  sick: "ការឈប់សម្រាកដោយជំងឺ",
+  unpaid: "ការឈប់សម្រាកគ្មានប្រាក់ឈ្នួល",
+  compensatory: "ផ្ទេរថ្ងៃបុណ្យ/ឈប់សម្រាក",
+  maternity: "ការឈប់សម្រាកលំហែមាតុភាព",
+  special: "ការឈប់សម្រាកពិសេសច្បាប់ការងារ",
+};
+
+function resolveKhmerName(name: string, code: string): string {
+  return extractKhmerName(name)
+    || KHMER_BY_SLUG[getLeaveTypeSlug(code)]
+    || KHMER_BY_SLUG[getLeaveTypeSlug(name)]
+    || "";
 }
 
 let cache: LeaveTypeOption[] | null = null;
@@ -41,20 +60,17 @@ const SEED: Record<string, LeaveTypeOption> = {
   SP: { id: "seed-sp", code: "SP", name: "Special Leave", color: "#F59E0B" },
 };
 
-/** The seed list, used before the API answers. */
 export function seedLeaveTypes(): LeaveTypeOption[] {
   return Object.values(SEED);
 }
 
 /**
- * Every leave type with its colour.
- *
  * Cached for two minutes; `force` is used after the type admin saves, so a new
  * colour appears in records and attendance immediately.
  */
 export async function fetchLeaveTypeOptions(force = false): Promise<LeaveTypeOption[]> {
   if (!force && cache && Date.now() - cachedAt < TTL_MS) return cache;
-  if (inflight) return inflight;
+  if (inflight !== null) return inflight;
 
   inflight = (async () => {
     try {
@@ -75,7 +91,6 @@ export async function fetchLeaveTypeOptions(force = false): Promise<LeaveTypeOpt
   return inflight;
 }
 
-/** Drops the cache so the next read reflects a saved type. */
 export function invalidateLeaveTypeOptions() {
   cache = null;
   cachedAt = 0;
@@ -98,8 +113,6 @@ function indexOf(types: LeaveTypeOption[]): Map<string, LeaveTypeOption> {
 }
 
 /**
- * Resolves one stored `leave_type` value.
- *
  * An unknown value still renders: it gets a label from the string itself and the
  * default colour, so a legacy slug never blanks out a row.
  */
@@ -108,25 +121,32 @@ export function resolveLeaveType(
   types: LeaveTypeOption[] = cache ?? seedLeaveTypes(),
 ): ResolvedLeaveType {
   const raw = (value ?? "").trim();
-  if (!raw) return { code: "LV", name: "Leave", color: DEFAULT_LEAVE_COLOR, known: false };
+  if (!raw) return { code: "LV", name: "Leave", khmerName: "", color: DEFAULT_LEAVE_COLOR, known: false };
 
   const index = indexOf(types);
   const match = index.get(raw.toLowerCase())
     ?? index.get(getLeaveTypeSlug(raw))
-    ?? index.get(raw.replace(/\s*\([^)]*[\u1780-\u17FF][^)]*\)/g, "").trim().toLowerCase());
+    ?? index.get(stripKhmerParenthetical(raw).trim().toLowerCase());
 
   if (match) {
-    return { code: match.code, name: match.name, color: safeLeaveColor(match.color), known: true };
+    const name = stripKhmerParenthetical(match.name);
+    return {
+      code: match.code,
+      name,
+      khmerName: resolveKhmerName(match.name, match.code),
+      color: safeLeaveColor(match.color),
+      known: true,
+    };
   }
   return {
     code: raw.replace(/[^A-Za-z]/g, "").slice(0, 2).toUpperCase() || "LV",
-    name: raw,
+    name: stripKhmerParenthetical(raw),
+    khmerName: resolveKhmerName(raw, raw),
     color: DEFAULT_LEAVE_COLOR,
     known: false,
   };
 }
 
-/** Options for the leave-type filter, derived from the live table. */
 export function leaveTypeFilterOptions(requests: Array<{ leave_type: string }>, types: LeaveTypeOption[]) {
   const seen = new Set<string>();
   const options: Array<{ value: string; label: string; color: string }> = [];
