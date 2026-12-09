@@ -52,7 +52,7 @@ export const AssetModal = memo(function AssetModal({
     }
   }, [isOpen, assetForm.branch_id, selectedBranchId, setAssetForm]);
 
-  // Handle Photo Upload directly to AWS S3
+  // Upload the photo directly to object storage (MinIO / S3)
   const handlePhotoSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -74,10 +74,10 @@ export const AssetModal = memo(function AssetModal({
           },
         ],
       }));
-      toast(appUiText("Photo Uploaded"), appUiText("Asset photo saved to AWS S3."), "success");
+      toast(appUiText("Photo Uploaded"), appUiText("Asset photo saved."), "success");
     } catch (err) {
       console.error("Asset photo upload failed:", err);
-      toast(appUiText("Upload Failed"), err instanceof Error ? err.message : appUiText("Failed to upload photo to AWS S3"), "error");
+      toast(appUiText("Upload Failed"), err instanceof Error ? err.message : appUiText("Failed to upload photo."), "error");
     } finally {
       setUploadingPhoto(false);
       e.target.value = "";
