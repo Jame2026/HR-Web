@@ -1,3 +1,4 @@
+import { AssetActionLabel } from "../shared/AssetActionLabel";
 import { useEffect, useRef, useState } from 'react';
 import { Dialog, DialogContent, DialogTitle } from '@/shared/components/ui/dialog';
 import { useUiText } from '@/hooks/useUiText';
@@ -179,19 +180,19 @@ export function ImportAssetsDialog({ branchId, branchName, assets, categories, o
                 <div className="asset-dialog-footer">
                     <button
                         type="button"
-                        disabled={reading || saving || done || !rows.length || !!errors.length}
-                        onClick={() => void save()}
-                        className="rounded-lg bg-primary px-4 py-2 text-sm text-primary-foreground disabled:opacity-50"
-                    >
-                        {$ui(saving ? 'Importing...' : 'Import Assets')}
-                    </button>
-                    <button
-                        type="button"
                         disabled={saving}
                         onClick={onClose}
                         className="rounded-lg border border-input px-4 py-2 text-sm"
                     >
                         {$ui('Cancel')}
+                    </button>
+                    <button
+                        type="button"
+                        disabled={reading || saving || done || !rows.length || !!errors.length}
+                        onClick={() => void save()}
+                        className="rounded-lg bg-primary px-4 py-2 text-sm text-primary-foreground disabled:opacity-50"
+                    >
+                        <AssetActionLabel loading={saving}>{$ui('Import Assets')}</AssetActionLabel>
                     </button>
                 </div>
             </DialogContent>

@@ -11,4 +11,5 @@ export interface AssetInventorySettingsProps {
     onBack: () => void;
     canManage?: boolean;
     branchId?: string | null;
+    onStatusChanged?: () => void | Promise<void>;
 }

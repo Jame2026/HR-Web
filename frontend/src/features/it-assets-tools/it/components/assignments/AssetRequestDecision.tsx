@@ -1,3 +1,5 @@
+import { DatePickerDMY } from '@/components/common/DatePickerDMY';
+import { AssetActionLabel } from "../shared/AssetActionLabel";
 import { AssetRequestAction } from '../../assetRequestEnums';
 import { AssetSelect } from '@/features/it-assets-tools/it/components/shared/AssetSelect';
 import { useEffect, useRef, useState } from 'react';
@@ -90,7 +92,7 @@ export function AssetRequestDecision({
         setSaving(true);
         setError('');
         try {
-            await api.post(`/it/assets/requests/${encodeURIComponent(row.id)}/decision`, {
+            await api.post(`/it/assets/requests/${encodeURIComponent(row.id)}/decisions`, {
                 expected_revision: row.revision,
                 action,
                 remark: remark.trim(),
@@ -222,7 +224,7 @@ export function AssetRequestDecision({
                                 disabled={saving || !remark.trim()}
                                 className="!bg-destructive px-4 py-2 !text-destructive-foreground disabled:opacity-50"
                             >
-                                {$ui(saving ? 'Saving...' : 'Yes, Cancel Request')}
+                                <AssetActionLabel loading={saving}>{$ui('Yes, Cancel Request')}</AssetActionLabel>
                             </button>
                         </div>
                     </form>
@@ -313,12 +315,11 @@ export function AssetRequestDecision({
                                     </label>
                                     <label className="block text-sm">
                                         {$ui('Purchase Date')}
-                                        <input
+                                        <DatePickerDMY prefillTodayOnFocus={false}
                                             aria-label={$ui('Received purchase date')}
-                                            type="date"
                                             value={purchaseDate}
-                                            onChange={(event) => setPurchaseDate(event.target.value)}
-                                            className={field}
+                                            onChange={(dateValue) => setPurchaseDate(dateValue)}
+                                            className={`${field} pr-9`}
                                         />
                                     </label>
                                     <label className="block text-sm">
@@ -369,26 +370,24 @@ export function AssetRequestDecision({
                                             </label>
                                             <label className="block text-sm">
                                                 {$ui('Warranty From')}
-                                                <input
+                                                <DatePickerDMY prefillTodayOnFocus={false}
                                                     aria-label={$ui('Received warranty from')}
                                                     required
-                                                    type="date"
                                                     value={from}
                                                     max={to || undefined}
-                                                    onChange={(event) => setFrom(event.target.value)}
-                                                    className={field}
+                                                    onChange={(dateValue) => setFrom(dateValue)}
+                                                    className={`${field} pr-9`}
                                                 />
                                             </label>
                                             <label className="block text-sm">
                                                 {$ui('Warranty To')}
-                                                <input
+                                                <DatePickerDMY prefillTodayOnFocus={false}
                                                     aria-label={$ui('Received warranty to')}
                                                     required
-                                                    type="date"
                                                     value={to}
                                                     min={from || undefined}
-                                                    onChange={(event) => setTo(event.target.value)}
-                                                    className={field}
+                                                    onChange={(dateValue) => setTo(dateValue)}
+                                                    className={`${field} pr-9`}
                                                 />
                                             </label>
                                         </div>
@@ -451,19 +450,19 @@ export function AssetRequestDecision({
                     </div>
                     <div className="asset-dialog-footer">
                         <button
-                            type="submit"
-                            disabled={saving || !!loading || !!options.error}
-                            className="rounded-lg bg-primary px-4 py-2 text-white disabled:opacity-50"
-                        >
-                            {$ui(saving ? 'Saving...' : actionLabel(action))}
-                        </button>
-                        <button
                             type="button"
                             disabled={saving}
                             onClick={onClose}
                             className="rounded-lg border border-input px-4 py-2"
                         >
                             {$ui('Cancel')}
+                        </button>
+                        <button
+                            type="submit"
+                            disabled={saving || !!loading || !!options.error}
+                            className="rounded-lg bg-primary px-4 py-2 text-white disabled:opacity-50"
+                        >
+                            <AssetActionLabel loading={saving}>{$ui(actionLabel(action))}</AssetActionLabel>
                         </button>
                     </div>
                 </form>

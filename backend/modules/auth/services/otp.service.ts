@@ -4,6 +4,7 @@ import { env } from '../../../config/env.js';
 import { AppError } from '../../../utils/http-error.js';
 import { checkRateLimit } from '../../../utils/rate-limit-db.js';
 import { deliverPhoneOtp, deliverEmailOtp, OTP_EXPIRY_MINUTES, type TelegramSettings } from './otp-delivery.js';
+import { phoneLoginVariants } from './auth-identifiers.js';
 
 const PHONE_EMAIL_DOMAIN = '@phone.hrmsystem.local';
 const OTP_MAX_ATTEMPTS = 5;
@@ -56,8 +57,12 @@ async function assertOtpSendLimits(clientIp: string, email: string): Promise<voi
 async function findOtpAccount(email: string, phone: string | undefined) {
   const account = await prisma.users.findFirst({ where: { email: { equals: email, mode: 'insensitive' }, deleted_at: null } });
   if (account || !phone) return account;
-  const variants = [`${phone}${PHONE_EMAIL_DOMAIN}`.toLowerCase(), `0${phone.replace(/^0+/, '')}${PHONE_EMAIL_DOMAIN}`.toLowerCase()];
-  return prisma.users.findFirst({ where: { email: { in: variants }, deleted_at: null } });
+  const variants = phoneLoginVariants(phone);
+  if (!variants) return null;
+  return prisma.users.findFirst({ where: { deleted_at: null, OR: [
+    { email: { in: variants.emails } },
+    { phone: { in: variants.phones } },
+  ] } });
 }
 
 async function loadTelegramSettings(): Promise<TelegramSettings> {

@@ -1,3 +1,4 @@
+import { assignmentStore } from './support/asset-assignment-store.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { Prisma, audit_logs } from '@prisma/client';
@@ -5,14 +6,18 @@ import { ItAssetService } from '../../modules/it-management/assets/services/it-a
 import { resolveAssetRecord, isRevertedRecord } from '../../modules/it-management/assets/services/asset-record-state.js';
 
 function setup() {
-    const source = { id: 'assignment', action: 'Assigned', entity_id: 'asset', branch_id: 'bu',
+    const source = { id: 'assignment', action: 'Assigned', entity_id: 'asset', branch_id: 'bu', created_at: new Date('2026-12-01T00:00:00Z'),
         metadata: { employee_id: 'employee', assignment_id: 'cycle', asset_name: 'Laptop' } } as unknown as audit_logs;
     const asset = { id: 'asset', employee_id: 'employee', status: 'active', branch_id: 'bu', deleted_at: null };
     const changes: any[] = [];
     let writes = 0;
     let concurrencyConflict = false;
     let currentSource = source;
+    const store = assignmentStore(() => [currentSource]);
+    store.rows.push({ id: 'cycle', asset_id: 'asset', employee_id: 'employee', assignment_event_id: source.id,
+        assignment_deleted: false, returned_at: null, assigned_at: new Date('2026-12-01T00:00:00Z'), return_event_id: null });
     const tx = {
+        it_asset_assignments: store,
         it_assets: {
             findFirst: async () => asset,
             updateMany: async ({ where, data }: any) => {
@@ -37,7 +42,7 @@ function setup() {
     } as unknown as Prisma.TransactionClient;
     return { tx, source, asset, changes, writes: () => writes,
         conflict: () => { concurrencyConflict = true; },
-        newer: () => { currentSource = { ...source, id: 'newer-assignment' }; } };
+        newer: () => { currentSource = { ...source, id: 'newer-assignment' }; store.rows[0].assignment_event_id = currentSource.id; } };
 }
 
 test('force deleting a current assignment restores stock and preserves a reverted audit record', async () => {

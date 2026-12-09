@@ -4,6 +4,7 @@ import { useSearchParams } from "react-router-dom";
 import { useUiText as useAppUiText } from '@/hooks/useUiText';
 import React, { memo, useEffect } from 'react';
 import { AssetApprovalSettings } from './AssetApprovalSettings';
+import { AssetStatusSettings } from './AssetStatusSettings';
 import type { AssetInventorySettingsProps, CategorySettingsSection, SettingsTabType } from './types';
 import { useInventorySettings } from './useInventorySettings';
 import { InventorySettingsTable } from './InventorySettingsTable';
@@ -24,6 +25,7 @@ const SETTINGS_TABS = [
     ['business-units', 'Business Unit (BU)'],
     ['locations', 'Locations'],
     ['conditions', 'Condition'],
+    ['asset-statuses', 'Asset Status'],
     ['purposes', 'Use For'],
     ['brands', 'Brand'],
     ['status-types', 'Change Status Type'],
@@ -42,9 +44,10 @@ export const AssetInventorySettings: React.FC<AssetInventorySettingsProps> = mem
     initialSection,
     businessUnitSettings,
     renderCategorySettings,
+    onStatusChanged,
 }) {
     const [params, setParams] = useSearchParams();
-    type Section = CategorySettingsSection | SettingsTabType | "approvers" | "business-units";
+    type Section = CategorySettingsSection | SettingsTabType | "approvers" | "business-units" | "asset-statuses";
     const visibleTabs = SETTINGS_TABS.filter(([key]) =>
         key === "business-units" ? Boolean(businessUnitSettings) : !BRANCH_SCOPED_TABS.has(key) || Boolean(branchId),
     );
@@ -93,7 +96,7 @@ export const AssetInventorySettings: React.FC<AssetInventorySettingsProps> = mem
                 </button>
             </div>
 
-            <nav aria-label={$ui('Setting')} className="flex flex-wrap items-center gap-x-6 gap-y-2 border-b border-border text-xs font-medium">
+            <nav aria-label={$ui('Setting')} className="asset-settings-tabs flex flex-wrap items-center gap-x-6 gap-y-2 border-b border-border text-xs font-medium">
                 {visibleTabs.map(([key, label]) => (
                     <button
                         key={key}
@@ -111,7 +114,7 @@ export const AssetInventorySettings: React.FC<AssetInventorySettingsProps> = mem
                 ))}
             </nav>
 
-            {section === 'business-units' ? businessUnitSettings : section === 'category' || section === 'types' || section === 'tagging' ? (
+            {section === 'asset-statuses' ? <AssetStatusSettings canManage={canManage} onChanged={onStatusChanged} /> : section === 'business-units' ? businessUnitSettings : section === 'category' || section === 'types' || section === 'tagging' ? (
                 renderCategorySettings(section)
             ) : section === 'approvers' ? (
                 branchId ? (

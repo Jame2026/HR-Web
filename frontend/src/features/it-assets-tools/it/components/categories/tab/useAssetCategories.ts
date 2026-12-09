@@ -51,6 +51,7 @@ export function useAssetCategories({ assets, categoriesList, onSaveCategories, c
                     ? {
                           ...c,
                           name: data.name,
+                          color: data.color,
                           subType: data.type,
                           tag: data.tag,
                           manageQuantity: data.manageQuantity,
@@ -72,6 +73,7 @@ export function useAssetCategories({ assets, categoriesList, onSaveCategories, c
             const newCat: AssetCategoryCardConfig = {
                 id: `cat_${Date.now()}`,
                 name: data.name,
+                color: data.color,
                 subType: data.type,
                 tag: data.tag,
                 manageQuantity: data.manageQuantity,

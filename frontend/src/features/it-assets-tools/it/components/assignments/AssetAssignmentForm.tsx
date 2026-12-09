@@ -1,14 +1,18 @@
+import { AssetActionLabel } from "../shared/AssetActionLabel";
 import { useMemo, useRef, useState } from 'react';
 import { useUiText } from '@/hooks/useUiText';
+import { DatePickerDMY } from '@/components/common/DatePickerDMY';
 import { SearchableSelect } from '@/components/SearchableSelect';
 import type {
     AssetBatchAssignment,
     AssetBatchReturn,
     AssetHistoryEvent,
+    AssetRecordAttachment,
     AssetRecordInfo,
     Employee,
     ITAsset,
 } from '../../types';
+import { AssignmentAttachmentsField } from './AssignmentAttachmentsField';
 import { canReceiveAssets, employeeDisplayName, employeePickerOption, buildAssignmentRecords, formatRecordDate } from './assignmentRecords';
 import { AssetSelectionDialog } from './AssetSelectionDialog';
 import { useAssetPickerInventory } from '../../hooks/useAssetPickerInventory';
@@ -59,8 +63,11 @@ export function AssetAssignmentForm({
     const [assignFor, setAssignFor] = useState<NonNullable<AssetRecordInfo['assign_for']>>('Full Day');
     const [remarkInput, setRemarkInput] = useState('');
     const [remarkEdited, setRemarkEdited] = useState(false);
+    const [verificationNotes, setVerificationNotes] = useState('');
+    const [attachments, setAttachments] = useState<AssetRecordAttachment[]>([]);
+    const [uploadingAttachments, setUploadingAttachments] = useState(false);
     const [picker, setPicker] = useState(false);
-    const inventory = useAssetPickerInventory(picker && !returning, scopedAssets);
+    const inventory = useAssetPickerInventory(!returning && (picker || initialAssetIds.length > 0), scopedAssets);
     const assets = returning ? scopedAssets : inventory.assets;
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState('');
@@ -101,13 +108,17 @@ export function AssetAssignmentForm({
         setEmployeeId(id);
         setCheckedIds([]);
         setError('');
-        setSelectedIds(returning ? assets.filter((asset) => asset.employee_id === id).map((asset) => asset.id) : []);
+        setSelectedIds((current) => returning
+            ? assets.filter((asset) => asset.employee_id === id).map((asset) => asset.id)
+            : current.filter((assetId) => available.some((asset) => asset.id === assetId)));
         setRemarkEdited(false);
         setRemarkInput('');
+        setVerificationNotes('');
+        if (returning || employeeId) setAttachments([]);
     };
     const submit = async (event: React.FormEvent) => {
         event.preventDefault();
-        if (pending.current) return;
+        if (pending.current || uploadingAttachments) return;
         if (!employee || !selectedRows.length) {
             setError($ui('Select an employee and at least one asset.'));
             return;
@@ -132,25 +143,29 @@ export function AssetAssignmentForm({
         try {
             const saved = returning
                 ? await onSave('return', {
-                    employee_id: employeeId,
-                    date,
-                    remark: remark.trim(),
-                    assets: selectedRows.map((asset) => ({
-                        asset_id: asset.id,
-                        expected_assignment_id: assignment(asset.id)?.assignmentId ?? null,
-                    })),
-                })
+                      employee_id: employeeId,
+                      date,
+                      remark: remark.trim(),
+                      attachments,
+                      assets: selectedRows.map((asset) => ({
+                          asset_id: asset.id,
+                          expected_assignment_id: assignment(asset.id)?.assignmentId ?? null,
+                          return_note: verificationNotes.trim(),
+                      })),
+                  })
                 : await onSave('assign', {
-                    employee_id: employeeId,
-                    assignments: selectedRows.map((asset) => ({
-                        asset_id: asset.id,
-                        date,
-                        remark: remark.trim(),
-                        assign_for: assignFor,
-                        to_date_never: never,
-                        to_date: never ? null : toDate,
-                    })),
-                });
+                      employee_id: employeeId,
+                      assignments: selectedRows.map((asset) => ({
+                          asset_id: asset.id,
+                          date,
+                          remark: remark.trim(),
+                          assign_note: verificationNotes.trim(),
+                          attachments,
+                          assign_for: assignFor,
+                          to_date_never: never,
+                          to_date: never ? null : toDate,
+                      })),
+                  });
             if (saved) onClose();
             else setError($ui('Could not save. Review the error and try again.'));
         } catch (failure) {
@@ -191,10 +206,10 @@ export function AssetAssignmentForm({
             <AssignmentFormHeader
                 title={returning ? 'Create Asset Return' : 'Create Asset Assignment'}
                 onBack={onClose}
-                disabled={saving}
+                disabled={saving || uploadingAttachments}
             />
-            <form onSubmit={submit} aria-busy={saving} className="min-w-0 space-y-5">
-                <fieldset disabled={saving} className="min-w-0 space-y-5">
+            <form onSubmit={submit} aria-busy={saving || uploadingAttachments} className="min-w-0 space-y-5">
+                <fieldset disabled={saving || uploadingAttachments} className="min-w-0 space-y-5">
                     <AssignmentFormSection title="EMPLOYEE INFO" id="assignment-employee-info">
                         <AssignmentFieldRow label="Employee Name" htmlFor="assignment-employee" required>
                             <SearchableSelect
@@ -230,14 +245,15 @@ export function AssetAssignmentForm({
                                 </AssignmentFieldRow>
                             )}
                             <AssignmentFieldRow label={returning ? 'Return Date' : 'From Date'} htmlFor="assignment-date" required>
-                                <input
-                                    id="assignment-date"
-                                    type="date"
-                                    required
-                                    value={date}
-                                    onChange={(event) => setDate(event.target.value)}
-                                    className={`${formField} max-w-md`}
-                                />
+                                <div className="w-full max-w-md">
+                                    <DatePickerDMY
+                                        id="assignment-date"
+                                        required
+                                        value={date}
+                                        onChange={setDate}
+                                        className={`${formField} pr-9`}
+                                    />
+                                </div>
                             </AssignmentFieldRow>
                             {!returning && (
                                 <AssignmentFieldRow label="To Date" required alignTop>
@@ -262,16 +278,17 @@ export function AssetAssignmentForm({
                                             <label className="sr-only" htmlFor="assignment-to-date">
                                                 {$ui('To Date')}
                                             </label>
-                                            <input
-                                                id="assignment-to-date"
-                                                type="date"
-                                                required={!never}
-                                                disabled={never || saving}
-                                                min={date}
-                                                value={toDate}
-                                                onChange={(event) => setToDate(event.target.value)}
-                                                className={formField}
-                                            />
+                                            <div className="min-w-0 flex-1">
+                                                <DatePickerDMY
+                                                    id="assignment-to-date"
+                                                    required={!never}
+                                                    disabled={never || saving}
+                                                    min={date}
+                                                    value={toDate}
+                                                    onChange={setToDate}
+                                                    className={`${formField} pr-9`}
+                                                />
+                                            </div>
                                         </div>
                                     </div>
                                 </AssignmentFieldRow>
@@ -291,6 +308,23 @@ export function AssetAssignmentForm({
                                     className={`${formTextarea} max-w-md`}
                                 />
                             </AssignmentFieldRow>
+                            <AssignmentFieldRow label={returning ? 'Return Condition' : 'Assign Condition'} htmlFor={returning ? 'return-verification-notes' : 'assignment-verification-notes'} alignTop>
+                                <textarea
+                                    id={returning ? 'return-verification-notes' : 'assignment-verification-notes'}
+                                    rows={3}
+                                    maxLength={2000}
+                                    value={verificationNotes}
+                                    onChange={event => setVerificationNotes(event.target.value)}
+                                    placeholder={$ui(returning ? 'e.g. Good condition. Charger and bag returned. Minor scratch on cover.' : 'e.g. Good condition. Charger and bag included. Verified at handover.')}
+                                    className={`${formTextarea} max-w-md`}
+                                />
+                            </AssignmentFieldRow>
+                            <AssignmentAttachmentsField
+                                attachments={attachments}
+                                onChange={setAttachments}
+                                disabled={saving}
+                                onUploadingChange={setUploadingAttachments}
+                            />
                         </div>
                     </AssignmentFormSection>
                     <AssignmentFormSection title="ASSET INFO" id="assignment-assets" headerExtra={buttons}>
@@ -412,22 +446,21 @@ export function AssetAssignmentForm({
                         {error}
                     </p>
                 )}
-                <div className="flex items-center gap-2 rounded-lg border border-slate-200/80 bg-white p-4 shadow-xs dark:border-border dark:bg-card sm:px-6">
-                    <button
-                        type="submit"
-                        disabled={saving || !employeeId || !selectedRows.length}
-                        className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm text-primary-foreground disabled:opacity-50"
-                    >
-                        <i className={saving ? 'ri-loader-4-line animate-spin' : 'ri-save-line'} aria-hidden="true" />
-                        {$ui(saving ? 'Saving...' : 'Save')}
-                    </button>
+                <div className="flex flex-wrap items-center justify-end gap-3 rounded-lg border border-slate-200/80 bg-white p-4 pr-20 shadow-xs dark:border-border dark:bg-card sm:pl-6 sm:pr-24">
                     <button
                         type="button"
-                        disabled={saving}
+                        disabled={saving || uploadingAttachments}
                         onClick={onClose}
-                        className="rounded-lg border border-input bg-muted px-4 py-2 text-sm disabled:opacity-50"
+                        className="inline-flex min-h-12 min-w-32 items-center justify-center rounded-lg border border-input bg-muted px-6 py-3 text-base font-medium disabled:opacity-50"
                     >
                         {$ui('Discard')}
+                    </button>
+                    <button
+                        type="submit"
+                        disabled={saving || uploadingAttachments || !employeeId || !selectedRows.length}
+                        className="inline-flex min-h-12 min-w-32 items-center justify-center gap-2 rounded-lg bg-primary px-6 py-3 text-base font-medium text-primary-foreground disabled:opacity-50"
+                    >
+                        <AssetActionLabel loading={saving}>{$ui('Save')}</AssetActionLabel>
                     </button>
                 </div>
             </form>

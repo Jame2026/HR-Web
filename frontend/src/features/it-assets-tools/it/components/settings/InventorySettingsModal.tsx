@@ -3,6 +3,7 @@ import React, { memo } from "react";
 import { Dialog, DialogContent, DialogTitle } from "@/shared/components/ui/dialog";
 import type { SettingsTabType } from "./types";
 import { AssetSelect } from "../shared/AssetSelect";
+import { AssetActionLabel } from "../shared/AssetActionLabel";
 
 interface InventorySettingsModalProps {
     isOpen: boolean;
@@ -129,15 +130,6 @@ export const InventorySettingsModal = memo(function InventorySettingsModal({
                     </div>
                     <div className="asset-dialog-footer">
                         <button
-                            type="submit"
-                            disabled={saving}
-                            className="px-4 py-1.5 rounded-lg bg-primary hover:bg-primary/90 text-white text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer transition-colors shadow-none"
-                        >
-                            <i className="ri-checkbox-circle-fill text-xs" />
-                            <span>{$ui("Done")}</span>
-                        </button>
-
-                        <button
                             type="button"
                             disabled={saving}
                             onClick={onClose}
@@ -145,6 +137,14 @@ export const InventorySettingsModal = memo(function InventorySettingsModal({
                         >
                             <i className="ri-close-fill text-xs text-foreground" />
                             <span>{$ui("Cancel")}</span>
+                        </button>
+                        <button
+                            type="submit"
+                            disabled={saving}
+                            aria-busy={saving}
+                            className="px-4 py-1.5 rounded-lg bg-primary hover:bg-primary/90 text-white text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer transition-colors shadow-none"
+                        >
+                            <AssetActionLabel loading={saving}>{$ui("Create")}</AssetActionLabel>
                         </button>
                     </div>
                 </form>

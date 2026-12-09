@@ -1,3 +1,4 @@
+import { DatePickerDMY } from '@/components/common/DatePickerDMY';
 import { useRef, useState } from 'react';
 import { useUiText } from '@/hooks/useUiText';
 import { api } from '@/shared/lib/apiClient';
@@ -5,6 +6,8 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { AssetSelect } from '../shared/AssetSelect';
 import { canReceiveAssets, employeeDisplayName } from '../assignments/assignmentRecords';
 import { warrantyToday } from '../../warrantyDates';
+import { uploadFileToS3 } from '@/lib/s3-storage';
+import { AssetDocumentSubsection } from '../modals/AssetModalAttachmentSection';
 import type { AssetMovement } from './assetMovement';
 import type { MovementAction } from './AssetMovementCard';
 import type { AssetMovementPageProps } from './AssetMovementPage';
@@ -80,9 +83,9 @@ export function AssetMovementDialog({ mode, movement, employees, onSaveBatch, on
                                 </AssetSelect>
                             </div>}
                         <div className="space-y-2"><label htmlFor="movement-date" className="text-sm font-medium">{$ui(mode === 'plan' ? 'Planned assignment' : returning ? 'Return Date' : 'Assigned Date')} *</label>
-                            <input id="movement-date" type="date" required className={input} value={date}
+                            <DatePickerDMY prefillTodayOnFocus={false} id="movement-date" required className={`${input} pr-9`} value={date}
                                 min={mode === 'plan' ? warrantyToday() : returning ? current?.date : undefined}
-                                onChange={(event) => setDate(event.target.value)} /></div>
+                                onChange={(dateValue) => setDate(dateValue)} /></div>
                         <div className="space-y-2"><label htmlFor="movement-remark" className="text-sm font-medium">{$ui('Remarks')}{mode !== 'plan' && ' *'}</label>
                             <textarea id="movement-remark" required={mode !== 'plan'} maxLength={2000} rows={3} className={input}
                                 value={remark} onChange={(event) => setRemark(event.target.value)} /></div>

@@ -8,7 +8,7 @@ import { DashboardLoadingSkeleton } from "@/features/dashboard-analytics-reports
 import { EmployeesLoadingSkeleton } from "@/features/employees-hr/employees/components/EmployeesLoadingSkeleton";
 import { AttendanceLoadingSkeleton } from "@/features/attendance-scheduling/attendance-logs/components/AttendanceLoadingSkeleton";
 import { SelfServiceLoadingSkeleton } from "@/features/self-service/components/SelfServiceLoadingSkeleton";
-import { AssetsLoadingSkeleton } from "@/features/it-assets-tools/it/components/AssetsLoadingSkeleton";
+import { AssetRouteLoadingSkeleton } from "@/features/it-assets-tools/it/components/AssetRouteLoadingSkeleton";
 import ProtectedRoute from "@/app/router/guards/ProtectedRoute";
 import { RequireAdmin, RequireModule, RequireRecycleBin } from "@/app/router/guards/RequirePermission";
 
@@ -129,8 +129,8 @@ const routes: RouteObject[] = [
       { path: "leave", element: mod("leave", <Leave />, <LeaveLoadingSkeleton />) },
       { path: "payroll-module", element: mod("payroll", <PayrollComingSoon />) },
       { path: "finance", element: mod("finance", <Finance />) },
-      { path: "it-management", element: mod(["it-management", "assets"], <ITManagement />, <AssetsLoadingSkeleton />) },
-      { path: "assets", element: <Suspense fallback={<AssetsLoadingSkeleton />}><AssetInventoryRoute /></Suspense> },
+      { path: "it-management", element: mod(["it-management", "assets"], <ITManagement />, <AssetRouteLoadingSkeleton />) },
+      { path: "assets", element: <Suspense fallback={<AssetRouteLoadingSkeleton />}><AssetInventoryRoute /></Suspense> },
       { path: "hire", element: mod("hire", <Hire />) },
       { path: "hire/candidate/:id", element: mod("hire", <CandidateDetail />) },
       { path: "hire/candidates/:id", element: mod("hire", <CandidateDetail />) },

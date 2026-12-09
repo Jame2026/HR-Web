@@ -1,3 +1,4 @@
+import { DatePickerDMY } from '@/components/common/DatePickerDMY';
 import { AssetExportMenu } from "../assets/AssetExportMenu";
 import { AssetBusinessUnitSelect } from '../shared/AssetBusinessUnitSelect';
 import { useAssetDetail } from "../../hooks/useAssetDetail";
@@ -39,7 +40,7 @@ interface AssetAssignmentsTabContentProps {
     loading?: boolean;
     scopeKey?: string;
     listTab?: AssignmentTab;
-    onChangeRecord: (id: string, revision: string, values?: AssetRecordEdit, force?: boolean) => Promise<boolean>;
+    onChangeRecord: (id: string, revision: string, values?: AssetRecordEdit, force?: boolean, part?: "assignment" | "return") => Promise<boolean>;
     /** Assets moved out of this BU by Change Status; used only to show their records (BU, cost, status). */
     movedOutAssets?: ITAsset[];
     /**
@@ -79,17 +80,22 @@ export function AssetAssignmentsTabContent({
         [recordAssets, listHistory, listEmployees],
     );
     const assetById = useMemo(() => new Map(recordAssets.map((asset) => [asset.id, asset])), [recordAssets]);
+    const employeeById = useMemo(() => new Map(listEmployees.map(employee => [employee.id, employee])), [listEmployees]);
     const photoUrls = useMemo(() => recordAssets.flatMap((asset) => (asset.photo_url ? [asset.photo_url] : [])), [recordAssets]);
     const imageUrls = useStorageImages(photoUrls);
     const assetInfo = (record: AssignmentRecord) => {
         const asset = assetById.get(record.assetId);
+        const model = asset?.branch_model?.trim() || record.assetSnapshot?.branch_model?.trim() || record.assetName;
+        const brand = asset?.brand?.trim() || record.assetSnapshot?.brand?.trim();
         return {
-            model: asset?.branch_model?.trim() || record.assetName,
+            model: brand ? `${model} (${brand})` : model,
+            specs: asset?.specs || record.assetSnapshot?.specs || '',
             photo: asset?.photo_url ? imageUrls.get(asset.photo_url) : undefined,
             businessUnit: asset?.branches?.name || '',
             useFor: asset?.use_for || '',
             serialNumber: asset?.serial_number || '',
             cost: asset?.price == null ? '' : `${asset.price_currency || 'USD'} ${Number(asset.price).toFixed(2)}`,
+            purchaseDate: asset?.purchase_date?.slice(0, 10) || '',
             location: record.site || asset?.site || '',
             condition: record.condition || asset?.condition || '',
         };
@@ -153,12 +159,14 @@ export function AssetAssignmentsTabContent({
         .filter(
             (record) =>
                 record.kind === tab &&
-                (status === 'all' || record.status === status) &&
+                // Returned assignments live on the Return page; the Assign page lists only current custody.
+                !(tab === 'Assigned' && record.status === 'Returned') &&
+                (tab === 'Returned' || status === 'all' || record.status === status) &&
                 (employeeFilter === 'all' || record.employeeId === employeeFilter) &&
                 (!from || (!!record.date && record.date >= from)) &&
                 (!to || (!!record.date && record.date <= to)) &&
                 (!query ||
-                    [record.employeeName, record.employeeCode, record.assetName, record.assetTag, record.remark, assetInfo(record).serialNumber, assetInfo(record).model].some(
+                    [record.employeeName, record.employeeCode, record.assetName, record.assetTag, record.remark, assetInfo(record).serialNumber, assetInfo(record).model, assetInfo(record).specs].some(
                         (value) => value.toLowerCase().includes(query),
                     )),
         )
@@ -166,18 +174,18 @@ export function AssetAssignmentsTabContent({
     const selectedRecords = filtered.filter((record) => selected.includes(record.id));
     const allSelected = filtered.length > 0 && filtered.every((record) => selected.includes(record.id));
     const canDelete = (record: AssignmentRecord) =>
-        !!record.sourceId &&
+        !!record.assignmentId && !!record.sourceId &&
         record.status !== 'Assigned' &&
-        (record.kind === 'Returned' || record.status === 'Full Return');
+        (record.kind === 'Returned' || record.status === 'Returned');
     const canForceDelete = (record: AssignmentRecord) =>
-        !!record.sourceId && record.kind === 'Assigned' && record.status === 'Assigned' && !!record.currentAsset;
+        !!record.assignmentId && !!record.sourceId && record.kind === 'Assigned' && record.status === 'Assigned' && !!record.currentAsset;
     const sortable = (key: SortKey) => setSort((current) => ({ key, asc: current.key === key ? !current.asc : true }));
     const change = async (record: AssignmentRecord, values?: AssetRecordEdit, force = false) => {
-        if (!canManage || !record.sourceId || pending.current) return false;
+        if (!canManage || !record.assignmentId || !record.sourceId || pending.current) return false;
         pending.current = true;
         setBusy(true);
         try {
-            return await onChangeRecord(record.sourceId, record.revision, values, force);
+            return await onChangeRecord(record.assignmentId!, record.revision, values, force, record.kind === "Returned" ? "return" : "assignment");
         } finally {
             pending.current = false;
             setBusy(false);
@@ -222,7 +230,7 @@ export function AssetAssignmentsTabContent({
         let failed = 0;
         try {
             for (const record of choices) {
-                const saved = await onChangeRecord(record.sourceId!, record.revision, undefined, mode === 'force');
+                const saved = await onChangeRecord(record.assignmentId!, record.revision, undefined, mode === 'force', record.kind === 'Returned' ? 'return' : 'assignment');
                 if (!saved) failed++;
             }
             setSelected([]);
@@ -252,10 +260,14 @@ export function AssetAssignmentsTabContent({
                 use_for: info.useFor,
                 serial_number: info.serialNumber,
                 asset_cost: info.cost,
+                purchase_date: info.purchaseDate || null,
                 location: info.location,
                 condition: info.condition,
                 remark: record.remark,
-                status: record.status,
+                ...(record.kind === 'Returned'
+                    ? { return_note: record.verificationNotes || '' }
+                    : { assign_note: record.verificationNotes || '' }),
+                assignment_status: record.status,
                 };
             }),
             tab === 'Assigned' ? 'asset_assignments' : 'asset_returns',
@@ -293,7 +305,7 @@ export function AssetAssignmentsTabContent({
         );
     if (detail) return (
         <div key={detail.id} className="asset-page-enter">
-            <AssignmentRecordDetail record={detail} onBack={closeDetail} />
+            <AssignmentRecordDetail record={detail} employee={listEmployees.find(employee => employee.id === detail.employeeId)} onBack={closeDetail} />
         </div>
     );
     const control =
@@ -399,9 +411,6 @@ export function AssetAssignmentsTabContent({
                 aria-labelledby={listTab ? undefined : `asset-${tab}-tab`}
                 className="asset-directory"
             >
-                <h3 className="asset-directory-title">
-                    {$ui(tab === 'Assigned' ? 'Assignment Records' : 'Return Records')}
-                </h3>
                 <div className="asset-directory-toolbar flex flex-wrap items-center justify-between gap-3">
                     <div className="relative w-full sm:max-w-sm">
                         <label htmlFor="asset-assignment-search" className="sr-only">
@@ -493,32 +502,30 @@ export function AssetAssignmentsTabContent({
                                     <label htmlFor="record-date-from" className="mb-1 block text-xs">
                                         {$ui('From')}
                                     </label>
-                                    <input
+                                    <DatePickerDMY prefillTodayOnFocus={false}
                                         id="record-date-from"
-                                        type="date"
                                         value={from}
                                         max={to || undefined}
-                                        onChange={(event) => {
-                                            setFrom(event.target.value);
+                                        onChange={(dateValue) => {
+                                            setFrom(dateValue);
                                             setSelected([]);
                                         }}
-                                        className={field}
+                                        className={`${field} pr-9`}
                                     />
                                 </div>
                                 <div>
                                     <label htmlFor="record-date-to" className="mb-1 block text-xs">
                                         {$ui('To')}
                                     </label>
-                                    <input
+                                    <DatePickerDMY prefillTodayOnFocus={false}
                                         id="record-date-to"
-                                        type="date"
                                         value={to}
                                         min={from || undefined}
-                                        onChange={(event) => {
-                                            setTo(event.target.value);
+                                        onChange={(dateValue) => {
+                                            setTo(dateValue);
                                             setSelected([]);
                                         }}
-                                        className={field}
+                                        className={`${field} pr-9`}
                                     />
                                 </div>
                                 <button
@@ -542,9 +549,9 @@ export function AssetAssignmentsTabContent({
                                 </button>
                             </PopoverTrigger>
                             <PopoverContent data-asset-popup="" align="end" className="max-w-[calc(100vw-32px)] space-y-3">
-                                <div>
+                                {tab === 'Assigned' && <div>
                                     <label htmlFor="record-status-filter" className="mb-1 block text-xs">
-                                        {$ui('Status')}
+                                        {$ui('Assignment Status')}
                                     </label>
                                     <AssetSelect
                                         id="record-status-filter"
@@ -556,16 +563,13 @@ export function AssetAssignmentsTabContent({
                                         className={field}
                                     >
                                         <option value="all">{$ui('All Statuses')}</option>
-                                        {(tab === 'Assigned'
-                                            ? ['Assigned', 'Full Return', 'Unknown']
-                                            : ['Returned']
-                                        ).map((value) => (
+                                        {['Assigned', 'Unknown'].map((value) => (
                                             <option key={value} value={value}>
                                                 {$ui(value)}
                                             </option>
                                         ))}
                                     </AssetSelect>
-                                </div>
+                                </div>}
                                 <div>
                                     <label htmlFor="record-employee-filter" className="mb-1 block text-xs">
                                         {$ui('Employee Name')}
@@ -635,8 +639,8 @@ export function AssetAssignmentsTabContent({
                                     </th>
                                 ))}
                                 {/* Related fields share a column (shown underneath) so the table fits without horizontal scrolling. */}
-                                {['Asset Model', 'Business Unit (BU)', 'Asset Cost', 'Condition'].map((label) => (
-                                    <th key={label} className="whitespace-nowrap px-3 py-3 font-medium">{$ui(label)}</th>
+                                {['Brand & Model', 'Business Unit (BU)', 'PURCHASE & COST', 'Condition'].map((label) => (
+                                    <th key={label} className={`whitespace-nowrap px-3 py-3 font-medium${label === 'Brand & Model' ? ' w-[360px] max-w-[360px]' : ''}`}>{$ui(label)}</th>
                                 ))}
                                 <th
                                     aria-sort={sort.key === 'remark' ? (sort.asc ? 'ascending' : 'descending') : 'none'}
@@ -646,7 +650,7 @@ export function AssetAssignmentsTabContent({
                                         {$ui('Remark')}
                                     </button>
                                 </th>
-                                <th className="px-3 py-3 font-medium">{$ui('Status')}</th>
+                                <th className="px-3 py-3 font-medium">{$ui('Assignment Status')}</th>
                                 <th className="relative w-14 px-3 py-3">
                                     <span className="sr-only">{$ui('Actions')}</span>
                                 </th>
@@ -655,6 +659,13 @@ export function AssetAssignmentsTabContent({
                         <tbody aria-busy={loading}>
                             {filtered.map((record, index) => {
                                 const info = assetInfo(record);
+                                const employee = employeeById.get(record.employeeId);
+                                const linkedEmployee = assetById.get(record.assetId)?.employees;
+                                const sameEmployee = linkedEmployee?.id === record.employeeId ? linkedEmployee : undefined;
+                                const organization = [...new Set([
+                                    employee?.department?.trim() || sameEmployee?.department?.trim() || record.department?.trim(),
+                                    employee?.division?.trim() || sameEmployee?.division?.trim(),
+                                ].filter(Boolean))].join(' · ');
                                 return (
                                 <tr
                                     key={record.id}
@@ -686,13 +697,13 @@ export function AssetAssignmentsTabContent({
                                         >
                                             {record.employeeName}
                                         </button>
-                                        {record.employeeCode && (
-                                            <p className="mt-1 text-xs text-muted-foreground">{record.employeeCode}</p>
+                                        {organization && (
+                                            <p className="mt-1 text-xs text-muted-foreground">{organization}</p>
                                         )}
                                     </td>
                                     <td className="whitespace-nowrap px-3 py-3">{formatRecordDate(record.date)}</td>
-                                    <td className="px-3 py-3">
-                                        <div className="flex min-w-0 items-start gap-2">
+                                    <td className="w-[360px] max-w-[360px] px-3 py-3">
+                                        <div className="flex min-w-0 max-w-full items-start gap-2">
                                             {info.photo ? (
                                                 <img src={info.photo} alt="" className="size-6 shrink-0 rounded-xs border border-border object-cover" />
                                             ) : (
@@ -700,10 +711,10 @@ export function AssetAssignmentsTabContent({
                                                     <i className="ri-computer-line text-xs" />
                                                 </span>
                                             )}
-                                            <div className="min-w-0">
+                                            <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">
                                                 <p className="break-words font-medium">{info.model}</p>
-                                                <p className="mt-1 break-words text-xs text-muted-foreground">
-                                                    {[info.serialNumber, info.useFor].filter(Boolean).join(' · ') || '—'}
+                                                <p title={info.specs || undefined} className="mt-1 truncate text-xs text-muted-foreground">
+                                                    {info.specs || '—'}
                                                 </p>
                                             </div>
                                         </div>
@@ -714,7 +725,10 @@ export function AssetAssignmentsTabContent({
                                             <p className="mt-1 break-words text-xs text-muted-foreground">{info.location}</p>
                                         )}
                                     </td>
-                                    <td className="whitespace-nowrap px-3 py-3 tabular-nums">{info.cost || '—'}</td>
+                                    <td className="whitespace-nowrap px-3 py-3 tabular-nums">
+                                        <p className="text-[13px] font-medium">{info.cost || '—'}</p>
+                                        <p className="mt-[3px] text-[13px] font-normal text-[#8b949e]">{formatRecordDate(info.purchaseDate)}</p>
+                                    </td>
                                     <td className="whitespace-nowrap px-3 py-3">
                                         <span className="inline-flex items-center rounded-full border border-border bg-muted px-2 py-0.5 text-[11px] font-medium text-foreground">
                                             {info.condition ? $ui(info.condition) : '—'}
@@ -725,9 +739,6 @@ export function AssetAssignmentsTabContent({
                                     </td>
                                     <td className="px-3 py-3">
                                         <div className="flex flex-col items-start gap-1">
-                                            <span className="rounded border border-border bg-muted px-2 py-0.5 text-[11px]">
-                                                {$ui(record.sourceId ? 'Record' : 'Current')}
-                                            </span>
                                             <StatusBadge
                                                 status={record.status === 'Assigned' ? 'ASSIGNED' : 'COMPLETED'}
                                                 label={$ui(record.status)}
@@ -766,7 +777,7 @@ export function AssetAssignmentsTabContent({
                                                             </DropdownMenuItem>
                                                         )}
                                                         <DropdownMenuItem
-                                                            disabled={!record.sourceId}
+                                                            disabled={!record.sourceId || !record.assignmentId}
                                                             onSelect={() => setEditing(record)}
                                                         >
                                                             {$ui('Edit')}

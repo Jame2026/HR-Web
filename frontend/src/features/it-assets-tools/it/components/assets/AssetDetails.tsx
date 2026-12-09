@@ -3,7 +3,7 @@ import { useStorageImage } from "@/hooks/useStorageImage";
 import { AssetDetailPage } from "../shared/AssetDetailPage";
 import { useUiText } from '@/hooks/useUiText';
 import type { ITAsset } from '../../types';
-import { ASSET_STATUS_CONFIG } from '../../constants';
+import { assetStatusConfig } from '../../assetStatuses';
 import { formatAssetDate } from '../../assetDates';
 import { personName } from '../../itUtils';
 import { useRef, useState } from 'react';
@@ -21,15 +21,22 @@ export type AssetDetailsRecord = Pick<ITAsset, 'id' | 'name' | 'status'> &
             returned_at?: string | null;
             returned_by?: string | null;
             assigned_at?: string | null;
+            assigned_branch_name?: string | null;
+            assigned_site?: string | null;
             remark?: string | null;
+            return_note?: string | null;
+            assign_note?: string | null;
         } | null;
         assignment?: {
             assigned_by?: string | null;
             assigned_at?: string | null;
+            assigned_branch_name?: string | null;
+            assigned_site?: string | null;
             assign_for?: string | null;
             to_date?: string | null;
             to_date_never?: boolean;
             remark?: string | null;
+            assign_note?: string | null;
         } | null;
     };
 
@@ -96,7 +103,7 @@ export function AssetDetails({ asset, onClose, personal = false, employee, onAtt
     ];
     // Sections and field order mirror the Register Asset form.
     const identityFields = [
-        ['Business Unit (BU)', asset.branches?.name],
+        [employee || asset.assignment ? 'Current BU' : 'Business Unit (BU)', asset.branches?.name],
         ['Brand', asset.brand],
         ['Asset Model', model],
         ['Serial Number', asset.serial_number],
@@ -105,9 +112,10 @@ export function AssetDetails({ asset, onClose, personal = false, employee, onAtt
         ['Category', asset.category],
         ['Type', asset.type],
         ['Asset Tag ID', asset.asset_tag],
-        ['Physical Location / Branch', asset.site],
+        [employee || asset.assignment ? 'Current Site' : 'Physical Location / Branch', asset.site],
         ['Condition', asset.condition ? $ui(asset.condition) : null],
-        ['Status', $ui(asset.return_record ? 'Returned' : ASSET_STATUS_CONFIG[asset.status]?.label || asset.status)],
+        ['Condition Notes', asset.condition_notes],
+        ['Status', $ui(asset.return_record ? 'Returned' : assetStatusConfig(asset).label)],
         [
             'Assigned To',
             asset.employees ? personName(asset.employees) : $ui(personal ? 'You' : 'Unassigned'),
@@ -164,17 +172,24 @@ export function AssetDetails({ asset, onClose, personal = false, employee, onAtt
     );
     const assignment = asset.assignment;
     const assignmentFields = [
+        ['Assigned BU', assignment?.assigned_branch_name],
+        ['Assigned Site', assignment?.assigned_site],
         ['Assigned On', formatAssetDate(assignment?.assigned_at)],
         ['Assigned By', assignment?.assigned_by],
         ['Assigned For', assignment?.assign_for ? $ui(assignment.assign_for) : null],
         ['Return Due', assignment?.to_date_never ? $ui('No end date') : formatAssetDate(assignment?.to_date)],
         ['Assignment Remark', assignment?.remark],
+        ['Assign Condition', assignment?.assign_note],
     ];
     const returnFields = [
+        ['Assigned BU', asset.return_record?.assigned_branch_name],
+        ['Assigned Site', asset.return_record?.assigned_site],
         ['Assigned On', formatAssetDate(asset.return_record?.assigned_at)],
         ['Return Date', formatAssetDate(asset.return_record?.returned_at)],
         ['Returned By', asset.return_record?.returned_by],
         ['Remark', asset.return_record?.remark],
+        ['Assign Condition', asset.return_record?.assign_note],
+        ['Return Condition', asset.return_record?.return_note],
     ];
     const summary = (
         <aside aria-label={$ui('Asset Summary')} className="w-full max-w-xs flex-none rounded-lg border border-border bg-card p-6 lg:w-64 xl:w-80">
@@ -307,6 +322,11 @@ export function AssetDetails({ asset, onClose, personal = false, employee, onAtt
                                             const ext = item.name.includes('.') ? item.name.split('.').pop()?.toUpperCase() : null;
                                             return (
                                                 <li key={`${item.url}-${index}`} className="flex items-center gap-3 py-1">
+                                                    <AssetAttachmentLink
+                                                        href={item.url}
+                                                        title={item.name}
+                                                        className="group flex min-w-0 flex-1 items-center gap-3 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                                    >
                                                     <span
                                                         aria-hidden="true"
                                                         className="flex h-7 w-6 shrink-0 items-center justify-center rounded-[2px] border border-slate-700 dark:border-input"
@@ -316,18 +336,17 @@ export function AssetDetails({ asset, onClose, personal = false, employee, onAtt
                                                         </span>
                                                     </span>
                                                     <span className="min-w-0 flex-1">
-                                                        <AssetAttachmentLink
-                                                            href={item.url}
-                                                            title={item.name}
-                                                            className="mb-1 block truncate text-[13px] font-medium text-foreground hover:text-primary"
+                                                        <span
+                                                            className="mb-1 block truncate text-[13px] font-medium text-foreground group-hover:text-primary"
                                                         >
                                                             {item.name}
-                                                        </AssetAttachmentLink>
+                                                        </span>
                                                         <span className="block h-[3px] w-full rounded-full bg-[#5bb381]" />
                                                     </span>
                                                     <span className="ml-2 shrink-0 text-[13px] font-medium text-foreground">
                                                         {formatFileSize(item.size) || $ui('Attachment')}
                                                     </span>
+                                                    </AssetAttachmentLink>
                                                     {onAttachmentsChange && (
                                                         <button
                                                             type="button"

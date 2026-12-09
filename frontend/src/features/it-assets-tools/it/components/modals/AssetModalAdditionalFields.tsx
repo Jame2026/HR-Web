@@ -1,3 +1,4 @@
+import { DatePickerDMY } from '@/components/common/DatePickerDMY';
 import { AssetSelect } from '@/features/it-assets-tools/it/components/shared/AssetSelect';
 import type { Dispatch, SetStateAction } from 'react';
 import { useUiText } from '@/hooks/useUiText';
@@ -43,13 +44,12 @@ export function AssetModalAdditionalFields({
             <div className="asset-inventory-extra-fields">
                 <div className="asset-form-row">
                     <label htmlFor="asset-purchase-date">{$ui('Purchase Date')}</label>
-                    <input
+                    <DatePickerDMY prefillTodayOnFocus={false}
                         id="asset-purchase-date"
-                        type="date"
                         value={assetForm.purchase_date}
                         disabled={mode === 'repair'}
-                        onChange={(event) =>
-                            setAssetForm((previous) => ({ ...previous, purchase_date: event.target.value }))
+                        onChange={(dateValue) =>
+                            setAssetForm((previous) => ({ ...previous, purchase_date: dateValue }))
                         }
                     />
                 </div>

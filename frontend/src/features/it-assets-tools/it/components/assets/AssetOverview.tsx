@@ -1,77 +1,42 @@
-import { AssetRequestStatus } from '../../assetRequestEnums';
 import { memo } from 'react';
 import { useUiText } from '@/hooks/useUiText';
+import { Skeleton } from '@/shared/components/ui/skeleton';
 import type { ITAsset } from '../../types';
-import type { AssetWorkflowRequest } from '../assignments/workflowTypes';
+import { formatMoney } from '../report/assetReport';
+import '../../asset-ui.css';
+import '../report/assetCore.css';
 
-const ICON_COLORS: Record<string, string> = {
-    'Total Assets': '!text-violet-600 dark:!text-violet-400',
-    Assigned: '!text-blue-600 dark:!text-blue-400',
-    Available: '!text-emerald-600 dark:!text-emerald-400',
-    'Under Repair': '!text-amber-600 dark:!text-amber-400',
-    'Repair Requests': '!text-orange-600 dark:!text-orange-400',
-    'Purchase Requests': '!text-cyan-600 dark:!text-cyan-400',
-};
-
-export const AssetOverview = memo(function AssetOverview({
-    assets,
-    requests,
-    requestsLoading = false,
-    requestsError = '',
-}: {
+/** Shared summary for Register Asset and the Asset Report. */
+export const AssetOverview = memo(function AssetOverview({ assets, loading = false }: {
     assets: ITAsset[];
-    requests?: AssetWorkflowRequest[];
-    requestsLoading?: boolean;
-    requestsError?: string;
+    loading?: boolean;
 }) {
-    const $ui = useUiText();
-    const openStatuses: readonly AssetRequestStatus[] = [
-        AssetRequestStatus.PendingEither,
-        AssetRequestStatus.PendingBU,
-        AssetRequestStatus.PendingFinance,
-        AssetRequestStatus.Approved,
-        AssetRequestStatus.Purchased,
-        AssetRequestStatus.InRepair,
+    const t = useUiText();
+    const assigned = assets.filter(asset => asset.status === 'active').length;
+    const available = assets.filter(asset => asset.status === 'inventory' && !asset.employee_id).length;
+    const repair = assets.filter(asset => asset.status === 'maintenance').length;
+    const retired = assets.filter(asset => asset.status === 'retired').length;
+    const totals = assets.reduce<Record<string, number>>((values, asset) => {
+        const currency = asset.price_currency || 'USD';
+        values[currency] = (values[currency] || 0) + Number(asset.price || 0);
+        return values;
+    }, {});
+    const amount = (value: number, currency: string) => {
+        try { return new Intl.NumberFormat('en-US', { style: 'currency', currency }).format(value); }
+        catch { return formatMoney({ [currency]: value }); }
+    };
+    const totalValue = Object.entries(totals).map(([currency, value]) => amount(value, currency)).join(' · ') || amount(0, 'USD');
+    const cards = [
+        { title: 'TOTAL ASSETS', value: assets.length, unit: 'items', caption: `${t('Total Value')}: ${totalValue}`, icon: 'ri-stack-line', tone: 'purple' },
+        { title: 'ASSIGNED', value: assigned, unit: `${assets.length ? Math.round(assigned / assets.length * 100) : 0}%`, caption: t('Active with staff'), icon: 'ri-user-follow-line', tone: 'green' },
+        { title: 'AVAILABLE', value: available, unit: 'ready', caption: t('Unassigned in IT stock'), icon: 'ri-archive-line', tone: 'blue' },
+        { title: 'REPAIR', value: repair, unit: 'items', caption: t('Under repair'), icon: 'ri-tools-line', tone: 'amber' },
+        { title: 'RETIRED', value: retired, unit: 'items', caption: t('No longer in service'), icon: 'ri-archive-2-line', tone: 'red' },
     ];
-    const openRequests = requests?.filter((request) => openStatuses.includes(request.status)) || [];
-    const requestCount = (kind: 'repair' | 'purchase') =>
-        requestsLoading || requestsError ? null : openRequests.filter((request) => request.kind === kind).length;
-    const metrics = [
-        { label: 'Total Assets', value: assets.length, icon: 'ri-stack-line' },
-        { label: 'Assigned', value: assets.filter((asset) => asset.employee_id).length, icon: 'ri-user-line' },
-        {
-            label: 'Available',
-            value: assets.filter((asset) => !asset.employee_id && asset.status === 'inventory').length,
-            icon: 'ri-archive-line',
-        },
-        {
-            label: 'Under Repair',
-            value: assets.filter((asset) => asset.status === 'maintenance').length,
-            icon: 'ri-tools-line',
-        },
-        ...(requests
-            ? [
-                  { label: 'Repair Requests', value: requestCount('repair'), icon: 'ri-file-settings-line' },
-                  { label: 'Purchase Requests', value: requestCount('purchase'), icon: 'ri-shopping-cart-line' },
-              ]
-            : []),
-    ];
-    return (
-        <dl className={`asset-overview${requests ? ' asset-overview-with-requests' : ''}`}>
-            {metrics.map(({ label, value, icon }) => (
-                <div key={label} className="asset-overview-item">
-                    <dt>
-                        <span>{$ui(label)}</span>
-                        <i className={`${icon} ${ICON_COLORS[label]}`} aria-hidden="true" />
-                    </dt>
-                    <dd aria-label={value === null ? $ui(requestsLoading ? 'Loading...' : 'Unavailable') : undefined}>
-                        {value === null ? '—' : value.toLocaleString()}
-                        {(label === 'Repair Requests' || label === 'Purchase Requests') && (
-                            <span className="asset-overview-caption">{$ui('Open requests')}</span>
-                        )}
-                    </dd>
-                </div>
-            ))}
-        </dl>
-    );
+    return <div className="asset-summary-cards core-summary" aria-label={t('Asset Summary')} aria-busy={loading}>
+        {cards.map(card => <div key={card.title} className={`core-card core-${card.tone}`}>
+            <div><h2>{t(card.title)}</h2>{loading ? <Skeleton className="my-3 h-9 w-24" /> : <p className="core-number">{card.value}<span>{t(card.unit)}</span></p>}<p className="core-caption">{card.caption}</p></div>
+            <span className="core-card-icon"><i className={card.icon} aria-hidden="true" /></span>
+        </div>)}
+    </div>;
 });

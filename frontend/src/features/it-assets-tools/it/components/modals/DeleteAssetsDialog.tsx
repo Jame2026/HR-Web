@@ -121,7 +121,7 @@ export function DeleteAssetsDialog({ assets, onDelete, onDeleted, onClose }: Pro
                         onClick={() => void confirmDelete()}
                     >
                         {deleting && <i className="ri-loader-4-line animate-spin" aria-hidden="true" />}
-                        {$ui(deleting ? "Deleting..." : "Delete")}
+                        {$ui("Delete")}
                     </Button>
                 </div>
             </DialogContent>

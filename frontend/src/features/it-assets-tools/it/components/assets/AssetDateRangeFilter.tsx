@@ -1,3 +1,4 @@
+import { DatePickerDMY } from '@/components/common/DatePickerDMY';
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo, useId, useState } from "react";
 import { ALL_ASSET_DATES, assetDateRangeBounds, assetDateRanges } from "../../inventoryFilters";
@@ -80,15 +81,15 @@ export const AssetDateRangeFilter = memo(function AssetDateRangeFilter({
                             <div className="space-y-3">
                                 <div className="space-y-1.5">
                                     <label htmlFor={`${id}-from`} className="block text-xs font-medium text-muted-foreground">{$ui('From Date')}</label>
-                                    <input id={`${id}-from`} type="date" value={from} max={to || undefined}
-                                        onChange={(event) => setFrom(event.target.value)}
-                                        className="h-10 w-full min-w-0 rounded-lg border border-input bg-background px-3 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/10" />
+                                    <DatePickerDMY prefillTodayOnFocus={false} id={`${id}-from`} value={from} max={to || undefined}
+                                        onChange={(dateValue) => setFrom(dateValue)}
+                                        className="h-10 w-full min-w-0 rounded-lg border border-input bg-background px-3 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/10 pr-9" />
                                 </div>
                                 <div className="space-y-1.5">
                                     <label htmlFor={`${id}-to`} className="block text-xs font-medium text-muted-foreground">{$ui('To Date')}</label>
-                                    <input id={`${id}-to`} type="date" value={to} min={from || undefined}
-                                        onChange={(event) => setTo(event.target.value)}
-                                        className="h-10 w-full min-w-0 rounded-lg border border-input bg-background px-3 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/10" />
+                                    <DatePickerDMY prefillTodayOnFocus={false} id={`${id}-to`} value={to} min={from || undefined}
+                                        onChange={(dateValue) => setTo(dateValue)}
+                                        className="h-10 w-full min-w-0 rounded-lg border border-input bg-background px-3 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/10 pr-9" />
                                 </div>
                             </div>
                             <div className="flex items-center justify-between gap-2 border-t border-border pt-3">

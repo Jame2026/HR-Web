@@ -2,6 +2,7 @@
 import { Navigate, useLocation } from "react-router-dom";
 import { useAuth, usePermissions } from "@/features/auth";
 import { LeaveLoadingSkeleton } from "@/features/leave-holidays/leave/components/LeaveLoadingSkeleton";
+import { AssetRouteLoadingSkeleton } from "@/features/it-assets-tools/it/components/AssetRouteLoadingSkeleton";
 import PageLoadingSkeleton from "@/components/PageLoadingSkeleton";
 import type { ReactNode } from "react";
 
@@ -19,6 +20,9 @@ export default function ProtectedRoute({ children }: Readonly<{ children: ReactN
     // Leave route shows its own skeleton instead of the generic spinner.
     if (pathname.startsWith("/leave")) {
       return <LeaveLoadingSkeleton />;
+    }
+    if (pathname === '/assets' || pathname === '/assets/' || pathname === '/it-management') {
+      return <AssetRouteLoadingSkeleton />;
     }
     return <PageLoadingSkeleton />;
   }

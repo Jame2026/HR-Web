@@ -1,3 +1,4 @@
+import { AssetActionLabel } from "../../shared/AssetActionLabel";
 import { AssetSelect } from '@/features/it-assets-tools/it/components/shared/AssetSelect';
 import { useState } from 'react';
 import { useUiText } from '@/hooks/useUiText';
@@ -97,19 +98,19 @@ export function CategoryTypeModal({ item, saving, onSave, onClose }: CategoryTyp
                     </div>
                     <div className="asset-dialog-footer">
                         <button
-                            type="submit"
-                            disabled={saving || !name.trim()}
-                            className="rounded-lg bg-primary px-4 py-2 text-xs font-medium text-primary-foreground disabled:opacity-50"
-                        >
-                            {$ui(saving ? 'Saving...' : 'Save')}
-                        </button>
-                        <button
                             type="button"
                             disabled={saving}
                             onClick={onClose}
                             className="rounded-lg border border-input px-4 py-2 text-xs font-medium"
                         >
                             {$ui('Cancel')}
+                        </button>
+                        <button
+                            type="submit"
+                            disabled={saving || !name.trim()}
+                            className="rounded-lg bg-primary px-4 py-2 text-xs font-medium text-primary-foreground disabled:opacity-50"
+                        >
+                            <AssetActionLabel loading={saving}>{$ui(item ? 'Save' : 'Create')}</AssetActionLabel>
                         </button>
                     </div>
                 </form>

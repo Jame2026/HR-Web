@@ -1,12 +1,14 @@
 import { AssetSearchClear } from '@/features/it-assets-tools/it/components/shared/AssetSearchClear';
 import { useUiText as useAppUiText } from '@/hooks/useUiText';
-import { memo, useState, useEffect } from 'react';
+import { memo, useState, useEffect, useMemo } from 'react';
 import type { AssetsFilterBarProps } from './assetsFilterBarTypes';
 import { AssetBulkActionMenu } from './AssetBulkActionMenu';
 import { AssetExportMenu } from './AssetExportMenu';
 import { AssetDateRangeFilter } from './AssetDateRangeFilter';
 import { AssetFilterDropdown } from './AssetFilterDropdown';
 import { AssetSelect } from '../shared/AssetSelect';
+import { assetStatusOptions } from '../../assetStatuses';
+import { useAssetFilterCatalogs } from '../../hooks/useAssetFilterCatalogs';
 
 export type { AssetsFilterBarProps };
 
@@ -29,6 +31,8 @@ export const AssetsFilterBar = memo(function AssetsFilterBar({
     assetViewMode,
     setAssetViewMode,
     assets = [],
+    categoryNames = [],
+    statusDefinitions,
     selectedAssetIds = [],
     onSelectAll,
     onClearSelection,
@@ -37,6 +41,12 @@ export const AssetsFilterBar = memo(function AssetsFilterBar({
     onImport,
 }: AssetsFilterBarProps) {
     const $ui = useAppUiText();
+    const { conditions: conditionNames } = useAssetFilterCatalogs();
+    const statusOptions = useMemo(() => assetStatusOptions(assets, statusDefinitions), [assets, statusDefinitions]);
+    useEffect(() => {
+        if (statusDefinitions?.length && assetStatusFilter !== 'all' && !statusOptions.some(option => option.value === assetStatusFilter))
+            setAssetStatusFilter('all');
+    }, [assetStatusFilter, setAssetStatusFilter, statusDefinitions, statusOptions]);
     const [searchInput, setSearchInput] = useState(assetSearch);
 
     // Synchronize local search input with prop
@@ -131,6 +141,7 @@ export const AssetsFilterBar = memo(function AssetsFilterBar({
                     <AssetDateRangeFilter dateRangeLabel={dateRangeLabel} setDateRangeLabel={setDateRangeLabel} />
 
                     <AssetFilterDropdown
+                        statusOptions={statusOptions}
                         assetTypeFilter={assetTypeFilter}
                         setAssetTypeFilter={setAssetTypeFilter}
                         assetStatusFilter={assetStatusFilter}
@@ -138,10 +149,10 @@ export const AssetsFilterBar = memo(function AssetsFilterBar({
                         assetConditionFilter={assetConditionFilter}
                         setAssetConditionFilter={setAssetConditionFilter}
                         conditions={[
-                            ...new Set(assets.flatMap((asset) => (asset.condition ? [asset.condition] : []))),
+                            ...new Set([...conditionNames, ...assets.flatMap((asset) => (asset.condition ? [asset.condition] : []))]),
                         ].sort()}
                         categories={[
-                            ...new Set(assets.map((asset) => asset.category || asset.type).filter(Boolean)),
+                            ...new Set([...categoryNames, ...assets.map((asset) => asset.category || asset.type)].filter(Boolean)),
                         ].sort()}
                     />
                     <div className="inline-flex rounded-lg border border-border bg-muted/40 p-0.5">

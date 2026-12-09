@@ -1,3 +1,5 @@
+import { DatePickerDMY } from '@/components/common/DatePickerDMY';
+import { useAssetFilterCatalogs } from '../../hooks/useAssetFilterCatalogs';
 import { AssetSearchInput } from '../shared/AssetSearchInput';
 import { AssetBusinessUnitSelect } from '../shared/AssetBusinessUnitSelect';
 import { AssetBulkActionMenu } from "../assets/AssetBulkActionMenu";
@@ -23,6 +25,7 @@ interface Props {
     onFilters: (patch: Partial<HistoryFilters>) => void;
     onClearFilters: () => void;
     rows: AssetHistoryRow[];
+    categoryNames: string[];
     canExport: boolean;
     selectedIds: string[];
     onSelectAll: () => void;
@@ -46,6 +49,7 @@ export function AssetHistoryToolbar({
     onFilters,
     onClearFilters,
     rows,
+    categoryNames,
     canExport,
     selectedIds,
     onSelectAll,
@@ -53,6 +57,8 @@ export function AssetHistoryToolbar({
     onExport,
 }: Props) {
     const $ui = useUiText();
+    const catalogs = useAssetFilterCatalogs(false, true);
+    const savedOptions = { action: [], category: categoryNames, condition: catalogs.conditions, site: catalogs.sites };
     const fieldClass =
         'w-full rounded-lg border border-input bg-white px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
     const buttonClass =
@@ -104,26 +110,24 @@ export function AssetHistoryToolbar({
                             <label htmlFor="history-date-from" className="mb-1 block text-xs">
                                 {$ui('From')}
                             </label>
-                            <input
+                            <DatePickerDMY prefillTodayOnFocus={false}
                                 id="history-date-from"
-                                type="date"
                                 max={filters.to || undefined}
                                 value={filters.from}
-                                onChange={(event) => onFilters({ from: event.target.value })}
-                                className={fieldClass}
+                                onChange={(dateValue) => onFilters({ from: dateValue })}
+                                className={`${fieldClass} pr-9`}
                             />
                         </div>
                         <div>
                             <label htmlFor="history-date-to" className="mb-1 block text-xs">
                                 {$ui('To')}
                             </label>
-                            <input
+                            <DatePickerDMY prefillTodayOnFocus={false}
                                 id="history-date-to"
-                                type="date"
                                 min={filters.from || undefined}
                                 value={filters.to}
-                                onChange={(event) => onFilters({ to: event.target.value })}
-                                className={fieldClass}
+                                onChange={(dateValue) => onFilters({ to: dateValue })}
+                                className={`${fieldClass} pr-9`}
                             />
                         </div>
                         <button
@@ -163,7 +167,7 @@ export function AssetHistoryToolbar({
                                     className={fieldClass}
                                 >
                                     <option value="all">{$ui('All')}</option>
-                                    {[...new Set(rows.map((row) => row[key]).filter(Boolean))].sort().map((value) => (
+                                    {[...new Set([...savedOptions[key], ...rows.map((row) => row[key])].filter(Boolean))].sort().map((value) => (
                                         <option key={value} value={value}>
                                             {key === 'action' ? $ui(historyActionLabel(value)) : value}
                                         </option>

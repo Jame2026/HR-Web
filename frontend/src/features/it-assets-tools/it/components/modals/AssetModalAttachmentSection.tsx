@@ -108,6 +108,7 @@ interface AssetDocumentSubsectionProps {
     uploading: boolean;
     onSelect: (files: File[]) => void;
     onRemove: (url: string) => void;
+    accept?: string;
 }
 
 export const AssetDocumentSubsection: React.FC<AssetDocumentSubsectionProps> = ({
@@ -115,15 +116,17 @@ export const AssetDocumentSubsection: React.FC<AssetDocumentSubsectionProps> = (
     uploading,
     onSelect,
     onRemove,
+    accept = ".pdf,.doc,.docx,.xls,.xlsx,.csv",
 }) => {
     const $ui = useAppUiText();
     const fileInputRef = useRef<HTMLInputElement>(null);
     const id = useId();
     const [isDragOver, setIsDragOver] = useState(false);
-    const accept = ".pdf,.doc,.docx,.xls,.xlsx,.csv";
     const pick = (list: FileList | null) => {
         const files = Array.from(list ?? []).filter((file) =>
-            accept.split(",").some((ext) => file.name.toLowerCase().endsWith(ext)),
+            accept.split(",").some((ext) => ext.endsWith('/*')
+                ? file.type.startsWith(ext.slice(0, -1))
+                : file.name.toLowerCase().endsWith(ext)),
         );
         if (files.length) onSelect(files);
     };

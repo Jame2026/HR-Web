@@ -5,7 +5,8 @@ import { categoryPolicy } from '../../categoryPolicy';
 import { assetCategoryId } from '../categories/tab/assetCategoryMembership';
 import { useUiText } from '@/hooks/useUiText';
 import type { Dispatch, ReactNode, SetStateAction } from 'react';
-import type { AssetConditionItem, AssetFormState, Branch } from '../../types';
+import type { AssetConditionItem, AssetFormState, Branch, AssetStatusDefinition, Employee } from '../../types';
+import { canReceiveAssets, personName } from '../assignments/assignmentRecords';
 import type { AssetCategoryCardConfig } from '../../constants';
 
 interface Props {
@@ -14,6 +15,8 @@ interface Props {
     setAssetForm: Dispatch<SetStateAction<AssetFormState>>;
     branches: Branch[];
     conditions: AssetConditionItem[];
+    statuses?: AssetStatusDefinition[];
+    employees?: Employee[];
     existingCondition?: string;
     existingPurpose?: string;
     purposes?: AssetConditionItem[];
@@ -29,12 +32,22 @@ interface Props {
     mode?: 'inventory' | 'purchase' | 'repair';
 }
 
+const TEXT_PLACEHOLDERS: Partial<Record<keyof AssetFormState, string>> = {
+    branch_model: 'e.g. Dell Latitude 5440',
+    name: 'e.g. Dell Latitude 5440',
+    phone_number: 'e.g. 012 345 678',
+    serial_number: 'e.g. DL-5440-893201',
+    vendor_supplier: 'e.g. PTC Computer',
+};
+
 export function AssetModalFormFields({
     categories,
     assetForm: form,
     setAssetForm,
     branches,
     conditions,
+    statuses = [],
+    employees = [],
     existingCondition,
     existingPurpose,
     purposes = [],
@@ -52,8 +65,8 @@ export function AssetModalFormFields({
     const repair = mode === 'repair';
     const inventory = mode === 'inventory';
     const policy = categoryPolicy(categories, form.category, form.type);
-    // Warranty fields always show (create and edit alike); the category only decides if they are required.
-    const warrantyRequired = inventory && policy.configured && policy.warranty;
+    // Warranty starts required before category selection; afterward the selected category controls it.
+    const warrantyRequired = inventory && (!form.category.trim() || (policy.configured && policy.warranty));
     const set = (field: keyof AssetFormState, value: string) =>
         setAssetForm((previous) =>
             field === 'warranty_months' || field === 'warranty_from' || field === 'warranty_to'
@@ -82,6 +95,7 @@ export function AssetModalFormFields({
                 disabled={repair && key !== 'vendor_supplier'}
                 id={id}
                 value={String(form[key] ?? '')}
+                placeholder={$ui(TEXT_PLACEHOLDERS[key] || 'Enter value')}
                 onChange={(event) => set(key, event.target.value)}
                 maxLength={maxLength}
                 required={required}
@@ -102,6 +116,7 @@ export function AssetModalFormFields({
                     max={max}
                     step="1"
                     value={form[key]}
+                    placeholder={$ui('e.g. 4')}
                     onChange={(event) => set(key, event.target.value)}
                 />
                 <span>{$ui('years')}</span>
@@ -137,7 +152,6 @@ export function AssetModalFormFields({
                                     site: '',
                                     condition: '',
                                     employee_id: '',
-                                    status: previous.employee_id ? 'inventory' : previous.status,
                                 }))
                             }
                         >
@@ -170,6 +184,7 @@ export function AssetModalFormFields({
                         </AssetSelect>,
                     )}
                     {inventory && text('asset-model', 'Asset Model', 'branch_model', 255, true)}
+                    {inventory && text('asset-phone', 'Phone Number', 'phone_number', 40)}
                     {policy.serial &&
                         text(
                             'asset-serial-number',
@@ -198,19 +213,6 @@ export function AssetModalFormFields({
                             ))}
                         </AssetSelect>,
                     )}
-                    {inventory &&
-                        field(
-                            'asset-specs',
-                            'Specs',
-                            <textarea
-                                id="asset-specs"
-                                maxLength={2000}
-                                rows={3}
-                                value={form.specs}
-                                onChange={(event) => set('specs', event.target.value)}
-                            />,
-                            'full',
-                        )}
                     {field(
                         'asset-category',
                         'Category',
@@ -249,7 +251,7 @@ export function AssetModalFormFields({
                         false,
                         true,
                     )}
-                    {field('asset-type', 'Type', <input id="asset-type" readOnly value={categoryType} />)}
+                    {field('asset-type', 'Type', <input id="asset-type" readOnly value={categoryType} placeholder={$ui('Auto-filled from category')} />)}
                     {!inventory && text('asset-name', 'Asset Model', 'name', 255, true)}
                     {policy.tagging &&
                         field(
@@ -346,21 +348,75 @@ export function AssetModalFormFields({
                         false,
                         inventory,
                     )}
+                    {inventory && field(
+                        'asset-condition-notes',
+                        'Condition Notes',
+                        <textarea id="asset-condition-notes" value={form.condition_notes || ''}
+                            onChange={(event) => set('condition_notes', event.target.value)} maxLength={2000}
+                            placeholder={$ui('Describe scratches, damage, or other condition details.')}
+                            rows={3} />,
+                        true,
+                    )}
                     {field(
                         'asset-status',
                         'Status',
                         <AssetSelect
                             id="asset-status"
-                            value={form.status}
-                            disabled={!inventory || !!form.employee_id}
-                            onChange={(event) => set('status', event.target.value)}
+                            value={form.asset_status_id || statuses.find(item => item.is_system && item.system_state === form.status)?.id || ''}
+                            disabled={!inventory || !!branchLocked}
+                            onChange={event => {
+                                const selected = statuses.find(item => item.id === event.target.value);
+                                if (selected) setAssetForm(previous => ({
+                                    ...previous,
+                                    status: selected.system_state,
+                                    asset_status_id: selected.id,
+                                    employee_id: selected.system_state === 'active' ? previous.employee_id : '',
+                                }));
+                            }}
                         >
-                            {!!form.employee_id && <option value="active">{$ui('Assigned')}</option>}
-                            <option value="inventory">{$ui('In Stock')}</option>
-                            <option value="maintenance">{$ui('Under Repair')}</option>
-                            <option value="retired">{$ui('Retired / Decommissioned')}</option>
+                            {!statuses.length && <option value="">{$ui('Loading...')}</option>}
+                            {statuses.filter(item => item.is_active || item.id === form.asset_status_id).map(item =>
+                                <option key={item.id} value={item.id} disabled={!item.is_active}>
+                                    {item.name}{!item.is_active ? ` (${$ui('Inactive')})` : ''}
+                                </option>)}
                         </AssetSelect>,
                     )}
+                    {inventory && form.status === 'active' && field(
+                        'asset-employee',
+                        'Assigned To',
+                        <AssetSelect
+                            id="asset-employee"
+                            required
+                            disabled={!!branchLocked}
+                            value={form.employee_id}
+                            onChange={event => set('employee_id', event.target.value)}
+                        >
+                            <option value="">{$ui('Select employee')}</option>
+                            {form.employee_id && !employees.some(employee => employee.id === form.employee_id) &&
+                                <option value={form.employee_id}>{$ui('Current assignee')}</option>}
+                            {employees.filter(employee => canReceiveAssets(employee) || employee.id === form.employee_id).map(employee => (
+                                <option key={employee.id} value={employee.id} disabled={!canReceiveAssets(employee)}>
+                                    {personName(employee)}{employee.employee_code ? ` (${employee.employee_code})` : ''}
+                                </option>
+                            ))}
+                        </AssetSelect>,
+                        false,
+                        true,
+                    )}
+                    {inventory &&
+                        field(
+                            'asset-specs',
+                            'Specs',
+                            <textarea
+                                id="asset-specs"
+                                placeholder={$ui('e.g. Intel Core i5, 16GB RAM, 512GB SSD')}
+                                maxLength={2000}
+                                rows={3}
+                                value={form.specs}
+                                onChange={(event) => set('specs', event.target.value)}
+                            />,
+                            'full',
+                        )}
                     {(!editing || !inventory) &&
                         policy.quantity &&
                         field(
@@ -369,6 +425,7 @@ export function AssetModalFormFields({
                             <div>
                                 <input
                                     id="asset-quantity"
+                                    placeholder={$ui('e.g. 1')}
                                     type="number"
                                     min="1"
                                     max={inventory && policy.serial ? 1 : 100}
@@ -420,6 +477,16 @@ export function AssetModalFormFields({
                 <div className="asset-inventory-grid asset-inventory-thirds">
                     {years('asset-lifecycle-years', 'Lifecycle Period', 'lifecycle_years', 200)}
                     {text('asset-vendor-supplier', 'Vendor / Supplier', 'vendor_supplier')}
+                    {inventory && field(
+                        'asset-purchase-date',
+                        'Purchase Date',
+                        <DatePickerDMY
+                            id="asset-purchase-date"
+                            placeholder="DD/MM/YYYY"
+                            value={form.purchase_date}
+                            onChange={(value) => set('purchase_date', value)}
+                        />,
+                    )}
                     {field(
                         'asset-price',
                         repair ? 'Estimated Repair Cost' : mode === 'purchase' ? 'Estimated Unit Cost' : 'Asset Cost',
@@ -437,6 +504,7 @@ export function AssetModalFormFields({
                             </AssetSelect>
                             <input
                                 id="asset-price"
+                                placeholder={$ui('e.g. 450.00')}
                                 type="number"
                                 min="0"
                                 max="9999999999.99"
@@ -455,6 +523,7 @@ export function AssetModalFormFields({
                             <div className="asset-inventory-unit">
                                 <input
                                     id="asset-warranty-months"
+                                    placeholder={$ui('e.g. 12')}
                                     disabled={repair}
                                     type="number"
                                     min="0"
@@ -474,6 +543,7 @@ export function AssetModalFormFields({
                             'Warranty From',
                             <DatePickerDMY
                                 id="asset-warranty-from"
+                                placeholder="DD/MM/YYYY"
                                 disabled={repair}
                                 required={warrantyRequired || form.warranty_months !== ''}
                                 value={form.warranty_from}
@@ -487,6 +557,7 @@ export function AssetModalFormFields({
                             'Warranty To',
                             <DatePickerDMY
                                 id="asset-warranty-to"
+                                placeholder="DD/MM/YYYY"
                                 disabled={repair}
                                 required={warrantyRequired || form.warranty_months !== ''}
                                 value={form.warranty_to}
@@ -498,7 +569,7 @@ export function AssetModalFormFields({
                         )}
                 </div>
                 <p className="asset-inventory-hint">
-                    {$ui('12 months = 1 year. The dates define the exact warranty period.')}
+                    {$ui(warrantyRequired ? '12 months = 1 year. The dates define the exact warranty period.' : 'Warranty is optional. Leave the period and dates blank if no warranty applies.')}
                 </p>
             </section>
         </div>

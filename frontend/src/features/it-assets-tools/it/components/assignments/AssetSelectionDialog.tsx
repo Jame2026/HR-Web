@@ -2,6 +2,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/shared/components/ui/
 import { AssetSearchInput } from '@/features/it-assets-tools/it/components/shared/AssetSearchInput';
 import { AssetSelect } from '@/features/it-assets-tools/it/components/shared/AssetSelect';
 import { useState } from 'react';
+import { useAssetFilterCatalogs } from '../../hooks/useAssetFilterCatalogs';
 import { useUiText } from '@/hooks/useUiText';
 import { Dialog, DialogContent, DialogTitle } from '@/shared/components/ui/dialog';
 import type { Branch, ITAsset } from '../../types';
@@ -27,6 +28,7 @@ export function AssetSelectionDialog({
     onClose: () => void;
 }) {
     const $ui = useUiText();
+    const catalogs = useAssetFilterCatalogs(true);
     const [search, setSearch] = useState('');
     const [category, setCategory] = useState('');
     const [businessUnit, setBusinessUnit] = useState('');
@@ -115,7 +117,7 @@ export function AssetSelectionDialog({
                                             className={field}
                                         >
                                             <option value="">{$ui('All Categories')}</option>
-                                            {[...new Set(assets.map((asset) => asset.category).filter(Boolean))]
+                                            {[...new Set([...catalogs.categories, ...assets.map((asset) => asset.category)].filter(Boolean))]
                                                 .sort()
                                                 .map((value) => (
                                                     <option key={value} value={value}>
@@ -137,7 +139,7 @@ export function AssetSelectionDialog({
                                             onChange={(event) => setCondition(event.target.value)}
                                         >
                                             <option value="">{$ui('All')}</option>
-                                            {[...new Set(assets.map((asset) => asset.condition).filter(Boolean))]
+                                            {[...new Set([...catalogs.conditions, ...assets.map((asset) => asset.condition)].filter(Boolean))]
                                                 .sort()
                                                 .map((value) => (
                                                     <option key={value} value={value}>
@@ -169,6 +171,7 @@ export function AssetSelectionDialog({
                                 <th className="p-3">
                                     <input
                                         type="checkbox"
+                                        className="cursor-pointer disabled:cursor-not-allowed"
                                         aria-label={$ui('Select all visible assets')}
                                         disabled={loading || !!error || !visible.length}
                                         checked={all}
@@ -204,6 +207,7 @@ export function AssetSelectionDialog({
                                     <td className="p-3">
                                         <input
                                             type="checkbox"
+                                            className="cursor-pointer disabled:cursor-not-allowed"
                                             aria-label={`${$ui('Select asset')}: ${asset.name} · ${asset.asset_tag || asset.id}`}
                                             checked={selection.includes(asset.id)}
                                             onChange={() => toggle(asset.id)}
@@ -266,6 +270,13 @@ export function AssetSelectionDialog({
                     <div className="flex gap-2">
                         <button
                             type="button"
+                            onClick={onClose}
+                            className="rounded-lg border border-input px-4 py-2 text-sm"
+                        >
+                            {$ui('Discard')}
+                        </button>
+                        <button
+                            type="button"
                             disabled={loading || !!error || validSelection.length === 0}
                             onClick={() => {
                                 if (!validSelection.length) return;
@@ -275,13 +286,6 @@ export function AssetSelectionDialog({
                             className="rounded-lg bg-primary px-4 py-2 text-sm text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50"
                         >
                             {$ui('Select')}
-                        </button>
-                        <button
-                            type="button"
-                            onClick={onClose}
-                            className="rounded-lg border border-input px-4 py-2 text-sm"
-                        >
-                            {$ui('Discard')}
                         </button>
                     </div>
                 </div>

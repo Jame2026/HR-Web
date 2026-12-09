@@ -5,8 +5,11 @@
 }
 /* Search/filter controls and action buttons use rounded-lg. */
 :is([data-asset-ui], [data-asset-editor], [data-asset-detail], [data-asset-dialog], [data-asset-popup])
-    :is(button:not([role="checkbox"]):not([role="switch"]), input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), select, textarea):not(.rounded-full) {
+    :is(button:not([role="checkbox"]):not([role="switch"]), input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), select, textarea):not(.rounded-full):not(:where(.asset-settings-tabs > button)) {
     border-radius: var(--radius) !important;
+}
+.asset-settings-tabs > button {
+    border-radius: 0 !important;
 }
 /* Data-entry fields inside forms use Tailwind's plain rounded corners (4px). */
 :is([data-asset-ui], [data-asset-editor], [data-asset-detail], [data-asset-dialog], [data-asset-popup])
@@ -316,6 +319,11 @@
     font-size: 14px;
     box-shadow: 0 16px 48px rgb(15 23 42 / 0.12);
 }
+[data-asset-dialog].asset-status-dialog {
+    gap: 20px;
+    padding: 24px;
+    overflow-y: auto;
+}
 [data-asset-dialog] .asset-dialog-header {
     flex-shrink: 0;
     padding: 16px 48px 14px 20px;
@@ -438,6 +446,9 @@
     [data-asset-dialog] {
         width: calc(100vw - 24px);
         max-height: 92dvh;
+    }
+    [data-asset-dialog].asset-status-dialog {
+        padding: 16px;
     }
     [data-asset-dialog] .asset-dialog-header {
         padding-left: 16px;

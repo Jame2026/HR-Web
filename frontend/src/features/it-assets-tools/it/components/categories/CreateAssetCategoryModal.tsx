@@ -1,3 +1,4 @@
+import { AssetActionLabel } from "../shared/AssetActionLabel";
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { useState, memo, useEffect } from "react";
 import { Dialog, DialogContent, DialogTitle } from "@/shared/components/ui/dialog";
@@ -21,6 +22,7 @@ interface CreateAssetCategoryModalProps {
 
 const DEFAULT_FORM_DATA: AssetCategoryFormData = {
     name: "",
+    color: "#2563eb",
     type: "",
     manageQuantity: false,
     allowRequest: false,
@@ -50,6 +52,7 @@ export const CreateAssetCategoryModal = memo(function CreateAssetCategoryModal({
         if (initialData) {
             setFormData({
                 name: initialData.name || "",
+                color: initialData.color || "#2563eb",
                 type: initialData.subType || "",
                 manageQuantity: initialData.manageQuantity ?? !!initialData.trackingBadges?.includes("Manage Quantity"),
                 allowRequest: initialData.allowRequest ?? !!initialData.trackingBadges?.includes("Allow Request"),
@@ -114,21 +117,21 @@ export const CreateAssetCategoryModal = memo(function CreateAssetCategoryModal({
                 {/* Footer buttons */}
                 <div className="asset-dialog-footer">
                     <button
-                        type="submit"
-                        form="asset-category-form"
-                        disabled={saving || !formData.name.trim() || !formData.type || loadingTypes || typesError}
-                        className="px-4 py-1.5 rounded-lg bg-primary hover:bg-primary/90 disabled:opacity-50 text-white text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer shadow-none"
-                    >
-                        <i className="ri-checkbox-circle-fill text-xs" />
-                        <span>{$ui("Done")}</span>
-                    </button>
-                    <button
                         type="button"
+                        disabled={saving}
                         onClick={onClose}
                         className="px-4 py-1.5 rounded-lg border border-input bg-white hover:bg-accent text-foreground text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer shadow-none"
                     >
                         <i className="ri-close-fill text-xs text-foreground" />
                         <span>{$ui("Cancel")}</span>
+                    </button>
+                    <button
+                        type="submit"
+                        form="asset-category-form"
+                        disabled={saving || !formData.name.trim() || !formData.type || loadingTypes || typesError}
+                        className="px-4 py-1.5 rounded-lg bg-primary hover:bg-primary/90 disabled:opacity-50 text-white text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer shadow-none"
+                    >
+                        <AssetActionLabel loading={saving}>{$ui(initialData ? "Save" : "Create")}</AssetActionLabel>
                     </button>
                 </div>
             </DialogContent>

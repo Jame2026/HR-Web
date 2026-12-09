@@ -17,7 +17,7 @@ export function useAssetPickerInventory(open: boolean, scopedAssets: ITAsset[]) 
         let cancelled = false;
         setLoading(true);
         setError('');
-        api.get<{ assets: ITAsset[]; branches: Branch[] }>('/it/management-data?all=true')
+        api.get<{ assets: ITAsset[]; branches: Branch[] }>('/it/assets/overview?all=true')
             .then((result) => {
                 if (!cancelled) setData({ assets: result.assets, branches: result.branches });
             })

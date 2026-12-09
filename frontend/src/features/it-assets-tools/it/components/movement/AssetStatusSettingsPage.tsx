@@ -56,14 +56,14 @@ export function AssetStatusSettingsPage({ canManage, businessUnitSettings, onBac
                 </button>
             </div>
 
-            <nav aria-label={$ui('Change Status Setting')} className="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs font-medium">
+            <nav aria-label={$ui('Change Status Setting')} className="asset-settings-tabs flex flex-wrap items-center gap-x-6 gap-y-2 border-b border-border text-xs font-medium">
                 {tabs.map(([key, label]) => (
                     <button
                         key={key}
                         type="button"
                         onClick={() => openSection(key)}
                         aria-current={section === key ? 'page' : undefined}
-                        className={`cursor-pointer rounded-md px-1 py-1 transition-colors ${section === key ? 'font-semibold text-primary' : 'text-muted-foreground hover:text-foreground'}`}
+                        className={`-mb-px cursor-pointer border-b-2 pb-2 transition-colors ${section === key ? 'border-primary text-primary' : 'border-transparent text-muted-foreground hover:text-foreground'}`}
                     >
                         {$ui(label)}
                     </button>

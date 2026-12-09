@@ -1,4 +1,6 @@
-import type { AssetHistoryEvent, Employee, ITAsset } from "../../types";
+import { normalizeAssetNoteFields } from '../../assetRecordNotes';
+import type { AssetHistoryEvent, AssetRecordAttachment, Employee, ITAsset } from "../../types";
+import { parseRecordAttachments } from './assignmentAttachments';
 
 export type AssignmentTab = "Assigned" | "Returned";
 export interface AssignmentRecord {
@@ -29,8 +31,12 @@ export interface AssignmentRecord {
     toDate?: string;
     date: string;
     remark: string;
+    verificationNotes?: string;
+    assignCondition?: string;
+    attachments?: AssetRecordAttachment[];
+    assignAttachments?: AssetRecordAttachment[];
     condition: string;
-    status: "Assigned" | "Full Return" | "Returned" | "Unknown";
+    status: "Assigned" | "Returned" | "Unknown";
     currentAsset?: ITAsset;
     deleted: boolean;
 }
@@ -48,7 +54,7 @@ export function buildAssignmentRecords(
             .map((event) => event.metadata.record_id as string),
     );
     const records: AssignmentRecord[] = sources.map((source) => {
-        let metadata = { ...source.metadata };
+        let metadata = normalizeAssetNoteFields(source.metadata);
         let revision = source.id;
         let deleted = false;
         const seen = new Set<string>();
@@ -63,7 +69,16 @@ export function buildAssignmentRecords(
             if (!change) break;
             revision = change.id;
             deleted = change.action === "Record Deleted";
-            metadata = { ...metadata, ...change.metadata };
+            metadata = { ...metadata, ...normalizeAssetNoteFields(change.metadata) };
+        }
+        if (source.assignment_record) {
+            const cycle = source.assignment_record;
+            if (cycle.assignment_id) metadata.assignment_id = cycle.assignment_id;
+            if (cycle.assigned_at !== undefined) metadata.assigned_at = cycle.assigned_at;
+            if (cycle.effective_date) metadata.effective_date = cycle.effective_date;
+            const noteKey = source.action === 'Returned' ? 'return_note' : 'assign_note';
+            metadata[noteKey] = cycle[noteKey];
+            if (source.action === 'Returned' && Object.hasOwn(cycle, 'assign_note')) metadata.assign_note = cycle.assign_note;
         }
         const employee = employees.find((item) => item.id === metadata.employee_id);
         const asset = assets.find((item) => item.id === source.entity_id);
@@ -74,7 +89,7 @@ export function buildAssignmentRecords(
                 (event) =>
                     event.action === "Returned" &&
                     !revertedIds.has(event.id) &&
-                    event.metadata?.assignment_id === metadata.assignment_id,
+                    (event.assignment_record?.assignment_id || event.metadata?.assignment_id) === metadata.assignment_id,
             );
         const currentAsset =
             source.action === "Assigned" && !returned && asset?.employee_id === metadata.employee_id
@@ -118,12 +133,15 @@ export function buildAssignmentRecords(
                 (source.action === "Assigned" ? metadata.assigned_at?.slice(0, 10) : "") ||
                 source.created_at.slice(0, 10),
             remark: metadata.remark || "",
+            verificationNotes: (source.action === 'Returned' ? metadata.return_note : metadata.assign_note) || '',
+            assignCondition: metadata.assign_note ?? undefined,
+            attachments: parseRecordAttachments(metadata.attachments),
             condition: metadata.condition || "",
             status:
                 source.action === "Returned"
                     ? "Returned"
                     : returned
-                      ? "Full Return"
+                      ? "Returned"
                       : currentAsset
                         ? "Assigned"
                         : "Unknown",
@@ -132,6 +150,13 @@ export function buildAssignmentRecords(
         } satisfies AssignmentRecord;
     });
     for (const record of records) {
+        if (record.kind === 'Returned' && record.assignmentId) {
+            const linked = records.find(item => item.kind === 'Assigned' &&
+                item.assignmentId === record.assignmentId && item.assetId === record.assetId &&
+                item.employeeId === record.employeeId);
+            if (record.assignCondition === undefined) record.assignCondition = linked?.verificationNotes;
+            if (linked?.attachments?.length) record.assignAttachments = linked.attachments;
+        }
         if (record.kind === "Assigned") record.assignedDate = record.date;
         else if (record.assignmentId)
             record.assignedDate =

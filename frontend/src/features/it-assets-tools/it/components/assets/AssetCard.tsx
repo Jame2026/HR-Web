@@ -1,10 +1,11 @@
+import { assetStatusConfig } from '../../assetStatuses';
 import type { AssetWorkflowRequest } from '../assignments/workflowTypes';
 import { InventoryRequestStatus } from './InventoryRequestStatus';
 import { useUiText as useAppUiText } from '@/hooks/useUiText';
 import { memo } from 'react';
 import { Link } from 'react-router-dom';
 import type { ITAsset } from '../../types';
-import { ASSET_TYPE_CONFIG, ASSET_STATUS_CONFIG } from '../../constants';
+import { ASSET_TYPE_CONFIG } from '../../constants';
 import { initials, personName } from '../../itUtils';
 
 interface AssetCardProps {
@@ -30,7 +31,7 @@ export const AssetCard = memo(function AssetCard({
 }: AssetCardProps) {
     const $ui = useAppUiText();
     const typeCfg = ASSET_TYPE_CONFIG[asset.type] || ASSET_TYPE_CONFIG.Other;
-    const statusCfg = ASSET_STATUS_CONFIG[asset.status] || ASSET_STATUS_CONFIG.active;
+    const statusCfg = assetStatusConfig(asset);
 
     return (
         <div className="asset-card bg-white border border-border flex flex-col justify-between group">
@@ -51,9 +52,9 @@ export const AssetCard = memo(function AssetCard({
                     </div>
 
                     <span
-                        className={`text-[10px] font-medium px-2 py-0.5 rounded border shrink-0 flex items-center gap-1 ${statusCfg.bg} ${statusCfg.text} ${statusCfg.border}`}
+                        style={statusCfg.style} className={`text-[10px] font-medium px-2 py-0.5 rounded border shrink-0 flex items-center gap-1 ${statusCfg.bg} ${statusCfg.text} ${statusCfg.border}`}
                     >
-                        <span className={`w-1.5 h-1.5 rounded-full ${statusCfg.dot}`} />
+                        <span style={statusCfg.dotStyle} className={`w-1.5 h-1.5 rounded-full ${statusCfg.dot}`} />
                         {$ui(statusCfg.label)}
                     </span>
                 </div>

@@ -104,6 +104,7 @@ export function AssetHistoryTabContent({ history, assets, categories, employees 
             <h1 className="text-xl font-medium">{$ui("Asset History")}</h1>
             <div className="relative min-w-0 w-full overflow-hidden rounded-lg border border-border bg-white p-4 space-y-4">
                 <AssetHistoryToolbar
+                    categoryNames={categories.map(category => category.name)}
                     searchField={searchField}
                     onSearchField={setSearchField}
                     searchInput={searchInput}

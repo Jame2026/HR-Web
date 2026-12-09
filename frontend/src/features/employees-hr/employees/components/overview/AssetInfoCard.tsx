@@ -46,7 +46,7 @@ export const AssetInfoCard: React.FC<AssetInfoCardProps> = ({ employee, onCountL
     const fetchAssets = async () => {
       setLoading(true);
       try {
-        const data = await api.get<EmployeeAssetRecord[]>(`/employees/${encodeURIComponent(employee.id)}/assets`);
+        const data = await api.get<EmployeeAssetRecord[]>(`/it/assets/employees/${encodeURIComponent(employee.id)}`);
 
         if (isCancelled) return;
         setDbAssets(data);
@@ -70,7 +70,7 @@ export const AssetInfoCard: React.FC<AssetInfoCardProps> = ({ employee, onCountL
   // Reload without clearing the list, so an open detail page stays open.
   const refreshAssets = useCallback(async () => {
     try {
-      setDbAssets(await api.get<EmployeeAssetRecord[]>(`/employees/${encodeURIComponent(employee.id)}/assets`));
+      setDbAssets(await api.get<EmployeeAssetRecord[]>(`/it/assets/employees/${encodeURIComponent(employee.id)}`));
     } catch (err) {
       console.warn("Could not refresh employee assets:", err);
     }
@@ -82,7 +82,7 @@ export const AssetInfoCard: React.FC<AssetInfoCardProps> = ({ employee, onCountL
     ? async (attachments: NonNullable<AssetDetailsRecord["attachments"]>) => {
         const assetId = selectedAsset.asset_id || selectedAsset.id;
         try {
-          await api.put(`/it/assets/${encodeURIComponent(assetId)}`, { attachments });
+          await api.patch(`/it/assets/${encodeURIComponent(assetId)}`, { attachments });
           await refreshAssets();
           return true;
         } catch (error) {
@@ -121,7 +121,6 @@ export const AssetInfoCard: React.FC<AssetInfoCardProps> = ({ employee, onCountL
             "Asset Tag": asset.asset_tag,
             Assigned: formatAssetDate(asset.assignment?.assigned_at ?? asset.return_record?.assigned_at),
             Return: formatAssetDate(asset.return_record?.returned_at),
-            Repair: formatAssetDate(asset.repair_started_at),
             "Business Unit": asset.branches?.name,
             "Use For": asset.use_for,
             "Serial Number": asset.serial_number,
@@ -137,21 +136,21 @@ export const AssetInfoCard: React.FC<AssetInfoCardProps> = ({ employee, onCountL
         <table className="w-full min-w-[980px] text-left text-[13px] border-collapse">
           <thead>
             <tr className="bg-muted border-b border-border text-foreground font-semibold">
-              <th className="py-2.5 px-3 border-r border-border w-16">{$ui("No.")}</th>
-              <th scope="col" className="py-2.5 px-3">{$ui("Model")}</th>
-              {["Assigned", "Return", "Repair"].map((label) => (
+              <th className="w-8 min-w-8 max-w-8 whitespace-nowrap py-2.5 px-1 border-r border-border">{$ui("No.")}</th>
+              <th scope="col" className="min-w-[220px] py-2.5 px-3">{$ui("Model")}</th>
+              {["Assigned", "Return"].map((label) => (
                 <th key={label} scope="col" className="whitespace-nowrap py-2.5 px-3">{$ui(label)}</th>
               ))}
               {["Business Unit (BU)", "Use For", "Serial Number", "Asset Cost", "Location", "Condition"].map((label) => (
                 <th key={label} scope="col" className="whitespace-nowrap py-2.5 px-3">{$ui(label)}</th>
               ))}
-              <th className="py-2.5 px-3 w-32">{$ui("Actions")}</th>
+              <th className="py-2.5 px-3 w-32 text-right">{$ui("Actions")}</th>
             </tr>
           </thead>
           <tbody>
             {loading ? (
               <tr>
-                <td colSpan={12} className="py-6 text-center text-muted-foreground">
+                <td colSpan={11} className="py-6 text-center text-muted-foreground">
                   <div className="inline-flex items-center gap-2">
                     <span className="w-4 h-4 border-2 border-sky-500 border-t-transparent rounded-full animate-spin" />
                     <span>{$ui("Loading assets...")}</span>
@@ -161,7 +160,7 @@ export const AssetInfoCard: React.FC<AssetInfoCardProps> = ({ employee, onCountL
             ) : loadError || dbAssets.length === 0 ? (
               <tr>
                 <td
-                  colSpan={12}
+                  colSpan={11}
                   className="py-5 text-center font-bold text-foreground text-[13px] tracking-tight"
                 >{$ui(loadError ? "Failed to load assets" : "No records found")}</td>
               </tr>
@@ -171,7 +170,7 @@ export const AssetInfoCard: React.FC<AssetInfoCardProps> = ({ employee, onCountL
                   key={item.id}
                   className="border-b last:border-b-0 border-border hover:bg-accent text-foreground"
                 >
-                  <td className="py-2 px-3 border-r border-border">
+                  <td className="w-8 min-w-8 max-w-8 py-2 px-1 border-r border-border">
                     {idx + 1}
                   </td>
                   <td className="py-2 px-3 border-r border-border text-foreground font-medium">
@@ -184,9 +183,6 @@ export const AssetInfoCard: React.FC<AssetInfoCardProps> = ({ employee, onCountL
                   <td className="whitespace-nowrap py-2 px-3 border-r border-border">
                     {formatAssetDate(item.return_record?.returned_at)}
                   </td>
-                  <td className="whitespace-nowrap py-2 px-3 border-r border-border">
-                    {formatAssetDate(item.repair_started_at)}
-                  </td>
                   <td className="px-3 py-2">{item.branches?.name || "—"}</td>
                   <td className="px-3 py-2">{item.use_for || "—"}</td>
                   <td className="whitespace-nowrap px-3 py-2">{item.serial_number || "—"}</td>
@@ -197,13 +193,13 @@ export const AssetInfoCard: React.FC<AssetInfoCardProps> = ({ employee, onCountL
                   </td>
                   <td className="px-3 py-2">{item.site || "—"}</td>
                   <td className="px-3 py-2">{item.condition || "—"}</td>
-                  <td className="py-2 px-3">
+                  <td className="py-2 px-3 text-right">
                     <button
                       type="button"
                       onClick={() => openDetail(item.id)}
                       className="whitespace-nowrap rounded-md border border-input px-3 py-1.5 text-xs font-medium hover:bg-muted"
                     >
-                      {$ui("View Details")}
+                      {$ui("View")}
                     </button>
                   </td>
                 </tr>

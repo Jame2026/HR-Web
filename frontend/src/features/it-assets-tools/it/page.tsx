@@ -30,7 +30,7 @@ import { AssetCategoriesTabContent } from "./components/categories/AssetCategori
 import { ITModalsContainer } from "./components/modals/ITModalsContainer";
 import { PartnerBranchPrivacyShield } from "@/components/PartnerBranchPrivacyShield";
 import { useITManagement } from "./hooks/useITManagement";
-import PageLoadingSkeleton from "@/components/PageLoadingSkeleton";
+import { AssetRouteLoadingSkeleton } from "./components/AssetRouteLoadingSkeleton";
 import { exportAssetsToExcel, exportToJSON } from "./exportUtils";
 import { toast } from "@/components/Toast";
 import type { ITAsset, ITTabType } from "./types";
@@ -233,8 +233,12 @@ export default function ITManagement() {
         }
     };
 
-    if (it.loading) {
-        return <PageLoadingSkeleton />;
+    const inventoryForm = params.get('form');
+    const openingEditor = (inventoryForm === 'create' || inventoryForm === 'edit') && it.canManage &&
+        !it.loadError && (it.refreshing || (inventoryForm === 'edit' && !it.editingAsset &&
+            it.viewAssets.some(asset => asset.id === params.get('assetId'))));
+    if (it.loading || openingEditor) {
+        return <AssetRouteLoadingSkeleton />;
     }
 
     if (it.isPartnerBranchBlocked) {
@@ -305,6 +309,7 @@ export default function ITManagement() {
             <div data-asset-ui="" data-asset-editor="" className="min-h-full w-full bg-background">
                 <AssetFormPage
                     key={it.editingAsset?.id ?? "create-asset"}
+                    employees={it.viewEmployees}
                     categories={it.categories}
                     onClose={() => it.setAssetModal(false)}
                     editingAsset={it.editingAsset}
@@ -373,7 +378,7 @@ export default function ITManagement() {
         <AssetBuScopeContext.Provider value={buScopeValue}>
         <div
             data-asset-ui={isAssetModuleTab ? "" : undefined}
-            className={`p-4 sm:p-5 lg:p-6 space-y-4 ${isAssetModuleTab ? "w-full" : "max-w-[1440px] mx-auto"}${isInventoryView ? " asset-page-enter" : ""}`}
+            className={`px-4 pb-4 sm:px-5 sm:pb-5 lg:px-6 lg:pb-6 space-y-4 ${it.tab === "report" ? "pt-2 md:space-y-0" : "pt-4 sm:pt-5 lg:pt-6"} ${isAssetModuleTab ? "w-full" : "max-w-[1440px] mx-auto"}${isInventoryView ? " asset-page-enter" : ""}`}
         >
             {isAssetModuleTab && assetNavigation}
             {!isAssetModuleTab && (
@@ -413,9 +418,7 @@ export default function ITManagement() {
             {registerList && (
                 <AssetOverview
                     assets={it.viewAssets}
-                    requests={it.canManage ? inventoryRequests.rows : undefined}
-                    requestsLoading={inventoryRequests.loading}
-                    requestsError={inventoryRequests.error}
+                    loading={it.refreshing}
                 />
             )}
 
@@ -426,6 +429,7 @@ export default function ITManagement() {
             >
                 {it.canManageSettings && (it.tab === "settings" || it.tab === "categories") && (
                     <AssetInventorySettings
+                        onStatusChanged={it.loadData}
                         key={it.targetBranch}
                         branchId={it.targetBranch}
                         onBack={() => handleSelectTab("assets")}
@@ -454,14 +458,13 @@ export default function ITManagement() {
                 )}
 
                 {registerList && (
-                    <section className="asset-directory" aria-labelledby="asset-inventory-list">
-                        <h2 id="asset-inventory-list" className="asset-directory-title">
-                            {appUiText("Registered Assets")}
-                        </h2>
+                    <section className="asset-directory" aria-label={appUiText("Registered Assets")}>
                         <div className="asset-directory-toolbar">
                             <AssetsFilterBar
+                                categoryNames={it.categories.map(category => category.name)}
                                 canManage={it.canManage}
-                                assets={it.assets}
+                                assets={it.viewAssets}
+                                statusDefinitions={it.assetStatuses}
                                 assetSearch={it.assetSearch}
                                 setAssetSearch={it.setAssetSearch}
                                 assetTypeFilter={it.assetTypeFilter}
@@ -576,6 +579,7 @@ export default function ITManagement() {
 
                 {it.tab === "movement" && (
                     <AssetMovementPage assets={it.viewAssets} history={it.viewHistory}
+                        statusDefinitions={it.assetStatuses}
                         employees={it.viewEmployees} branches={it.branches} canManage={it.canManage}
                         onSaveBatch={it.handleAssetBatch} onChanged={it.loadData}
                         onDeleteAsset={it.handleDeleteAsset}
@@ -594,6 +598,19 @@ export default function ITManagement() {
 
                 {it.tab === "report" && (
                     <AssetReportTabContent
+                        statusDefinitions={it.assetStatuses}
+                        canManage={it.canManage}
+                        loading={it.refreshing}
+                        onAdd={() => it.openCreateAsset()}
+                        onEdit={(asset) => handleAssetAction('edit', [asset])}
+                        onDelete={(asset) => handleAssetAction('delete', [asset])}
+                        onViewDetails={(asset) => setParams((current) => {
+                            const next = new URLSearchParams(current);
+                            next.set('tab', 'movement');
+                            next.set('detail', `movement:${asset.id}`);
+                            for (const key of ['action', 'form', 'assetIds', 'assetId', 'record', 'section']) next.delete(key);
+                            return next;
+                        })}
                         assets={it.viewAssets}
                         history={it.viewHistory}
                         employees={it.viewEmployees}
@@ -601,6 +618,7 @@ export default function ITManagement() {
                         requestsLoading={inventoryRequests.loading}
                         showRequests={it.canManage}
                         categoryNames={it.categories.map((category) => category.name)}
+                        categoryDefinitions={it.categories}
                     />
                 )}
 

@@ -1,10 +1,9 @@
 import { usePermissions } from "@/features/auth";
-import { AssetsLoadingSkeleton } from "./components/AssetsLoadingSkeleton";
 import EmployeeAssetsPage from "./EmployeeAssetsPage";
 import ITManagement from "./page";
 
 export default function AssetsPage() {
-    const { isEmployee, loading } = usePermissions();
-    if (loading) return <AssetsLoadingSkeleton />;
+    // AssetInventoryRoute owns the permission-loading boundary.
+    const { isEmployee } = usePermissions();
     return isEmployee ? <EmployeeAssetsPage /> : <ITManagement />;
 }
