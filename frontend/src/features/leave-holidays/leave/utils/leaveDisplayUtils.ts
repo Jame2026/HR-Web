@@ -37,18 +37,40 @@ function parseDateInput(value?: string | null): Date | null {
  */
 const KHMER_CHAR = /[ក-៿᧠-᧿]/;
 
-export function stripKhmerParenthetical(name: string): string {
-  return (name || "")
-    .replace(/\s*\([^)]*\)/g, (group) => (KHMER_CHAR.test(group) ? "" : group))
-    .trim();
+/**
+ * Positions of every "(…)" group, found by scanning instead of matching: the
+ * optional-space + group regexes backtrack super-linearly on long labels.
+ */
+function parentheticalGroups(value: string): Array<{ start: number; end: number; content: string }> {
+  const groups: Array<{ start: number; end: number; content: string }> = [];
+  let index = 0;
+  while (index < value.length) {
+    const start = value.indexOf("(", index);
+    if (start === -1) break;
+    const close = value.indexOf(")", start + 1);
+    if (close === -1) break;
+    groups.push({ start, end: close + 1, content: value.slice(start + 1, close) });
+    index = close + 1;
+  }
+  return groups;
 }
 
-/** The Khmer name stored inside the type label, e.g. "... (ការឈប់សម្រាកប្រចាំឆ្នាំ)". */
-export function extractKhmerName(name?: string | null): string {
-  for (const match of (name || "").matchAll(/\(([^)]*)\)/g)) {
-    if (KHMER_CHAR.test(match[1])) return match[1].trim();
+export function stripKhmerParenthetical(name: string): string {
+  const value = name || "";
+  let result = "";
+  let cursor = 0;
+  for (const group of parentheticalGroups(value)) {
+    if (!KHMER_CHAR.test(group.content)) continue;
+    result += value.slice(cursor, group.start).trimEnd();
+    cursor = group.end;
   }
-  return "";
+  return (result + value.slice(cursor)).trim();
+}
+
+/** The Khmer name stored inside the type label, e.g. "... (ការឈប់សម្រសម្រាកប្រចាំឆ្នាំ)". */
+export function extractKhmerName(name?: string | null): string {
+  const khmer = parentheticalGroups(name || "").find((group) => KHMER_CHAR.test(group.content));
+  return khmer ? khmer.content.trim() : "";
 }
 
 export function getLeaveTypeDisplay(leaveType: string): {
@@ -119,7 +141,7 @@ export function formatLeaveDays(days?: number | string | null): string {
 }
 
 export interface LeavePeriodLike {
-  period?: "daily" | "half" | "hourly" | string | null;
+  period?: string | null;
   start_minute?: number | null;
   end_minute?: number | null;
 }
@@ -167,7 +189,9 @@ export function getLeaveEmployeeInitials(emp?: {
   if (!emp) return "E";
   const name = getLeaveEmployeeName(emp);
   const parts = name.split(/\s+/).filter(Boolean);
-  if (parts.length >= 2) return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+  const first = parts[0] || "";
+  const last = parts.at(-1) || "";
+  if (parts.length >= 2) return `${first[0]}${last[0]}`.toUpperCase();
   return (name[0] || "E").toUpperCase();
 }
 
@@ -202,6 +226,10 @@ export function decodeHtmlEntities(value?: string | null): string {
   });
 }
 
+const REMARK_TAG_PREFIX = "[Remark:";
+/** Single greedy character class keeps this linear; `\s*` before `[^\]]+` backtracked quadratically. */
+const REMARK_TAG = /\[Remark:[^\]]*\]/i;
+
 /**
  * Extracts clean reason text and remark text separately.
  * Strips [Remark: ...], [Attachment: ...], [Stage: ...], and [Endorsed ...] tags
@@ -217,9 +245,9 @@ export function extractReasonAndRemark(
   const raw = reasonStr || "";
 
   let extractedRemark = remarkField?.trim() || "";
-  const remarkMatch = raw.match(/\[Remark:\s*([^\]]+)\]/i);
+  const remarkMatch = REMARK_TAG.exec(raw);
   if (remarkMatch && !extractedRemark) {
-    extractedRemark = remarkMatch[1].trim();
+    extractedRemark = remarkMatch[0].slice(REMARK_TAG_PREFIX.length, -1).trim();
   }
 
   const cleanReason = decodeHtmlEntities(

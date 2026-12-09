@@ -1,6 +1,8 @@
 import { api } from "@/shared/lib/apiClient";
 import type { Employee, AttendanceRecord, WorkLocation } from "../types";
 import { compareBiometricIds } from "@/lib/biometricUtils";
+import { todayYMD as todayYMDLib } from "@/lib/date";
+import type { LeaveDayEntry } from "../services/attendanceLeaveService";
 
 export interface FetchAttendanceParams {
   targetBranch: string | null;
@@ -17,12 +19,25 @@ export interface FetchAttendanceResult {
   records: AttendanceRecord[];
   employees: Employee[];
   recordEmployees: Employee[];
+  /** Leave days for the same scope, already attached per employee-day by the API. */
+  leaveDays: LeaveDayEntry[];
 }
 
 interface ApiResponse {
   employees: Employee[];
   recordEmployees?: Employee[];
   records: AttendanceRecord[];
+  leaveDays?: LeaveDayEntry[];
+}
+
+/**
+ * The span the attendance table can render, sent to the API so leave is loaded
+ * for days that have no punch. Derived from punches, a day of leave with no
+ * punch falls outside the window and the row would read as absent.
+ */
+function leaveWindow(): { startDate: string; endDate: string } {
+  const today = todayYMDLib();
+  return { startDate: `${today.slice(0, 4)}-01-01`, endDate: `${today.slice(0, 4)}-12-31` };
 }
 
 function filterLineManagerEmployees(employees: Employee[], manager: Employee, userEmail?: string): Employee[] {
@@ -55,7 +70,7 @@ export async function fetchAttendanceFromDb(params: FetchAttendanceParams): Prom
   } = params;
 
   if (!canViewAllBranches && (isPartnerBranchBlocked || !targetBranch)) {
-    return { records: [], employees: [], recordEmployees: [] };
+    return { records: [], employees: [], recordEmployees: [], leaveDays: [] };
   }
 
   if (isLeader) {
@@ -63,6 +78,9 @@ export async function fetchAttendanceFromDb(params: FetchAttendanceParams): Prom
     // Users with all-branch attendance access must receive the global dataset;
     // branch selection is applied by the page filters after records are loaded.
     if (!canViewAllBranches && targetBranch) query.set("branchId", targetBranch);
+    const window = leaveWindow();
+    query.set("startDate", window.startDate);
+    query.set("endDate", window.endDate);
 
     const qs = query.toString();
     const result = await api.get<ApiResponse>(`/attendance/employees-with-records${qs ? `?${qs}` : ""}`);
@@ -103,13 +121,16 @@ export async function fetchAttendanceFromDb(params: FetchAttendanceParams): Prom
       return nameA.localeCompare(nameB);
     });
 
-    return { records: mapped, employees: empList, recordEmployees: recordEmpList };
+    return { records: mapped, employees: empList, recordEmployees: recordEmpList, leaveDays: result.leaveDays ?? [] };
   }
 
   // Regular employee view — fetch only own records
   if (empRecord) {
     const query = new URLSearchParams();
     query.set("branchId", empRecord.branch_id || "");
+    const window = leaveWindow();
+    query.set("startDate", window.startDate);
+    query.set("endDate", window.endDate);
     const result = await api.get<ApiResponse>(`/attendance/employees-with-records?${query.toString()}`);
 
     const myRecords = (result.records as AttendanceRecord[]).filter((r) => r.employee_id === empRecord.id);
@@ -125,8 +146,8 @@ export async function fetchAttendanceFromDb(params: FetchAttendanceParams): Prom
       return rec;
     });
 
-    return { records: mapped, employees: [empRecord], recordEmployees: [empRecord] };
+    return { records: mapped, employees: [empRecord], recordEmployees: [empRecord], leaveDays: result.leaveDays ?? [] };
   }
 
-  return { records: [], employees: [], recordEmployees: [] };
+  return { records: [], employees: [], recordEmployees: [], leaveDays: [] };
 }

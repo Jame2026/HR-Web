@@ -1,4 +1,7 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
+import { Navigate } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
+import PageLoadingSkeleton from "@/components/PageLoadingSkeleton";
 import { useLogin } from "../hooks/useLogin";
 import { AuthButton } from "../components/AuthButton";
 import { AuthPageLayout } from "../components/AuthPageLayout";
@@ -7,6 +10,7 @@ import { OtpVerificationForm } from "../components/OtpVerificationForm";
 
 export default function LoginPage() {
   const $ui = useAppUiText();
+  const { user, loading: authLoading } = useAuth();
   const {
     step,
     email,
@@ -35,6 +39,17 @@ export default function LoginPage() {
     handleResend,
     handleBackToLogin,
   } = useLogin();
+
+  // While the stored session is being resolved we cannot tell a signed-in visitor
+  // from a new one, so show the same skeleton the guard does rather than a form
+  // that is about to be replaced.
+  if (authLoading) {
+    return <PageLoadingSkeleton />;
+  }
+
+  if (user) {
+    return <Navigate to="/self-service" replace />;
+  }
 
   return (
     <AuthPageLayout

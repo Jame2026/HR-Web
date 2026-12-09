@@ -13,7 +13,7 @@ import { AttendanceRowPunchCell } from "./AttendanceRowPunchCell";
 import { AttendanceRowActions } from "./AttendanceRowActions";
 import { AttendanceRowEmployeeCell } from "./AttendanceRowEmployeeCell";
 import { LeaveRowBadge } from "./LeaveRowBadge";
-import { leaveRowStyle } from "../utils/leaveRowStyle";
+import { leaveRowAccent, leaveRowClassName } from "../utils/leaveRowStyle";
 import { clockedInDuringLeave as isClockedInDuringLeave } from "../services/attendanceLeaveIndex";
 import { attendanceRowBadges, type AttendanceRowBadge } from "../utils/attendanceRowBadges";
 
@@ -241,7 +241,7 @@ export const AttendanceTableRow = memo(function AttendanceTableRow({
   // A punch on a full day of approved leave is kept but flagged for HR review.
   const clockedInDuringLeave = isClockedInDuringLeave(leave, hasClockIn || hasClockOut);
 
-  // Leave is not a badge here: it renders as the type-coloured LeaveRowBadge.
+  // Leave is not a badge here: it renders as the light-blue LeaveRowBadge.
   const badges = isOnLeave ? [] : attendanceRowBadges({
     status: r.status,
     date: r.date,
@@ -265,10 +265,12 @@ export const AttendanceTableRow = memo(function AttendanceTableRow({
 
   return (
     <tr
-      className={`hover:bg-accent transition-colors border-b border-border text-xs ${
-        !isOnLeave && isSunday ? "bg-purple-50/20 dark:bg-purple-950/10" : ""
+      className={`transition-colors border-b border-border text-xs ${
+        leave
+          ? leaveRowClassName(leave)
+          : `hover:bg-accent${isSunday ? " bg-blue-50/50 dark:bg-blue-950/15" : ""}`
       }`}
-      style={leave ? leaveRowStyle(leave) : undefined}
+      style={leave ? leaveRowAccent(leave) : undefined}
       data-leave={leave ? `${leave.typeCode}:${leave.status}:${leave.portion}` : undefined}
     >
       <td className="hidden py-2.5 px-3 text-center sm:table-cell">
@@ -287,7 +289,7 @@ export const AttendanceTableRow = memo(function AttendanceTableRow({
       <td className="py-4 px-2 whitespace-nowrap sm:py-2.5 sm:px-3">
         <p className="font-bold text-foreground text-xs">{dmy}</p>
         <span className={`inline-block px-1.5 py-0.2 text-[10.5px] font-semibold rounded border ${
-          isSunday ? "bg-purple-100 dark:bg-purple-950/50 text-purple-700 dark:text-purple-300 border-purple-200 dark:border-purple-800" : "bg-muted text-foreground border-border"
+          isSunday ? "bg-blue-50 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-800" : "bg-muted text-foreground border-border"
         }`}>
           {day}
         </span>

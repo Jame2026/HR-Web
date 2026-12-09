@@ -3,22 +3,15 @@ import { z } from 'zod';
 import { prisma } from '../../../config/database.js';
 import { ValidationError } from '../../../utils/http-error.js';
 import { getModuleAccess } from '../../../middleware/guards/module-access.middleware.js';
-import type { ModuleAccess } from '../../../services/module-access-policy.js';
 import { attendanceOperationsService } from '../services/attendance-operations.service.js';
 import { readReasonColumns } from '../services/attendance-record-reasons.js';
 import { attachLeaveToRecords } from '../services/attendance-leave-calendar.js';
+import { employeeScopeFilter } from '../services/attendance-employee-scope.js';
 
 const router = Router();
 
 const EXIT_STATUSES = new Set(['inactive', 'exited', 'terminated', 'resigned', 'suspended', 'deactivate', 'deactivated']);
 const EXIT_STATUS_KEYWORDS = ['exit', 'black', 'terminat', 'resign', 'suspend', 'inact'];
-
-function employeeScopeFilter(access: ModuleAccess, branchId?: string): Record<string, unknown> | null {
-  if (access.global) return branchId ? { branch_id: branchId } : {};
-  if (access.branchId) return { branch_id: access.branchId };
-  if (access.employeeId) return { id: access.employeeId };
-  return null;
-}
 
 function exitedEmployeeIds(exitRows: Array<{ employee_id?: string | null; status?: string | null }>): Set<string> {
   const ids = exitRows

@@ -1,5 +1,4 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
-import { safeLeaveColor, readableTextOn, withAlpha } from "@/features/leave-holidays/leave/utils/leaveTypeStyle";
 import type { AttendanceLeave } from "../services/attendanceLeaveService";
 
 interface LeaveRowBadgeProps {
@@ -9,13 +8,13 @@ interface LeaveRowBadgeProps {
 }
 
 /**
- * Approved leave is solid in the type's own colour; pending leave is a dashed
- * outline so it reads as provisional and still counts as attendance until approved.
+ * Approved leave is a solid light-blue pill; pending leave is a dashed outline so it
+ * reads as provisional and still counts as attendance until approved. The colour is
+ * fixed rather than the leave type's own so the badge always reads as "on leave".
  * A punch during full-day leave is called out separately for HR review.
  */
 export function LeaveRowBadge({ leave, hasPunchDuringLeave, size = "sm" }: LeaveRowBadgeProps) {
   const $ui = useAppUiText();
-  const color = safeLeaveColor(leave.color);
   const portion = leave.portion === "FULL" ? "" : ` (${leave.portion})`;
   const label = leave.status === "approved"
     ? $ui("On leave – {{value0}}", { value0: `${leave.typeName}${portion}` })
@@ -27,23 +26,17 @@ export function LeaveRowBadge({ leave, hasPunchDuringLeave, size = "sm" }: Leave
   return (
     <>
       <span
-        className={`inline-flex items-center gap-1.5 rounded-sm border ${padding}`}
-        style={
+        className={`inline-flex items-center gap-1.5 rounded-sm border ${padding} ${
           approved
-            ? { backgroundColor: color, color: readableTextOn(color), borderColor: color }
-            : {
-              backgroundColor: withAlpha(color, 0.08),
-              color,
-              borderColor: color,
-              borderStyle: "dashed",
-            }
-        }
+            ? "border-sky-300 bg-sky-100 text-sky-800 dark:border-sky-700 dark:bg-sky-900/50 dark:text-sky-200"
+            : "border-dashed border-sky-300 bg-sky-50 text-sky-700 dark:border-sky-700 dark:bg-sky-950/40 dark:text-sky-300"
+        }`}
         title={leave.status === "approved"
           ? $ui("Approved {{value0}}", { value0: leave.typeName })
           : $ui("{{value0}} is waiting for approval", { value0: leave.typeName })}
       >
         <i className={approved ? "ri-calendar-check-line" : "ri-time-line"} aria-hidden="true" />
-        <span>{label}</span>
+        <span className="leading-normal">{label}</span>
       </span>
 
       {hasPunchDuringLeave && leave.portion === "FULL" && (

@@ -53,9 +53,31 @@ export function leaveTypeSlug(value: string): string {
 
 const KHMER_CHAR = /[\u1780-\u17FF\u19E0-\u19FF]/;
 
+/**
+ * Drops "(…)" groups that only carry the Khmer name, e.g. `Annual Leave (ការឈប់សម្រាកប្រចាំឆ្នាំ)`.
+ * Walked by hand instead of with a regex: the optional leading whitespace plus the
+ * group quantifiers backtrack super-linearly on long labels, and this is one pass.
+ */
+function stripKhmerParentheticals(value: string): string {
+  let result = '';
+  let index = 0;
+  while (index < value.length) {
+    const open = value.indexOf('(', index);
+    const close = open === -1 ? -1 : value.indexOf(')', open + 1);
+    if (open === -1 || close === -1) {
+      result += value.slice(index);
+      break;
+    }
+    const before = value.slice(index, open);
+    const group = value.slice(open, close + 1);
+    result += KHMER_CHAR.test(group) ? before.trimEnd() : before + group;
+    index = close + 1;
+  }
+  return result;
+}
+
 export function bareTypeName(value: string): string {
-  return (value || '')
-    .replace(/\s*\([^)]*\)/g, (group) => (KHMER_CHAR.test(group) ? '' : group))
+  return stripKhmerParentheticals(value || '')
     .trim()
     .toLowerCase();
 }

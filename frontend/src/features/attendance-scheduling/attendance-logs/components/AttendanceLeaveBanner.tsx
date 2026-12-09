@@ -1,6 +1,5 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo, useMemo } from "react";
-import { safeLeaveColor, withAlpha, readableTextOn } from "@/features/leave-holidays/leave/utils/leaveTypeStyle";
 import type { LeaveDayEntry } from "../services/attendanceLeaveService";
 import type { Employee } from "../types";
 
@@ -14,7 +13,8 @@ interface AttendanceLeaveBannerProps {
 /**
  * Shows the caller's own leave first (so they know why their row is highlighted),
  * then a compact count of everyone else. Pending leave is labelled as such rather
- * than presented as final.
+ * than presented as final. Colour is fixed (light blue) rather than the leave
+ * type's own colour so the banner always reads as a neutral notice.
  */
 export const AttendanceLeaveBanner = memo(function AttendanceLeaveBanner({
   onLeave,
@@ -49,30 +49,15 @@ export const AttendanceLeaveBanner = memo(function AttendanceLeaveBanner({
   return (
     <section
       aria-label={$ui("On leave today")}
-      className={`mb-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-2xl border px-4 py-2.5 text-xs shadow-2xs ${className}`}
-      style={
-        mine
-          ? { backgroundColor: withAlpha(safeLeaveColor(mine.color), 0.1), borderColor: safeLeaveColor(mine.color) }
-          : { backgroundColor: "rgb(var(--muted))", borderColor: "rgb(var(--border))" }
-      }
+      className={`mb-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-2xl border border-sky-200 bg-sky-50 px-4 py-2.5 text-xs text-slate-500 shadow-2xs dark:border-sky-800/60 dark:bg-sky-950/40 dark:text-slate-400 ${className}`}
     >
-      <span
-        className="inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-[11px] font-semibold"
-        style={
-          mine
-            ? {
-              backgroundColor: safeLeaveColor(mine.color),
-              color: readableTextOn(safeLeaveColor(mine.color)),
-            }
-            : undefined
-        }
-      >
+      <span className="inline-flex items-center gap-1.5 font-semibold text-sky-700 dark:text-sky-300">
         <i className="ri-calendar-event-line" aria-hidden="true" />
         <span>{$ui("On leave today")}</span>
       </span>
 
       {mine && (
-        <span className="font-medium text-foreground">
+        <span className="font-medium text-slate-700 dark:text-slate-300">
           {mine.status === "approved"
             ? $ui("You are on {{value0}} today.", { value0: mine.typeName })
             : $ui("Your {{value0}} is pending today.", { value0: mine.typeName })}
@@ -80,12 +65,12 @@ export const AttendanceLeaveBanner = memo(function AttendanceLeaveBanner({
       )}
 
       {others.length > 0 && (
-        <span className="text-muted-foreground">
-          <span className="font-semibold text-foreground tabular-nums">{others.length}</span>
+        <span className="text-slate-500 dark:text-slate-400">
+          <span className="font-semibold text-sky-700 tabular-nums dark:text-sky-300">{others.length}</span>
           {" "}
           {$ui(others.length === 1 ? "other person on leave" : "others on leave")}
           {": "}
-          <span className="font-medium text-foreground">
+          <span className="font-medium text-slate-800 dark:text-slate-200">
             {others.slice(0, 4).map((day) => day.name).join(", ")}
             {others.length > 4 ? $ui(" and {{value0}} more", { value0: others.length - 4 }) : ""}
           </span>

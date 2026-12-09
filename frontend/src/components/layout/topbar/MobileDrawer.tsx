@@ -175,6 +175,11 @@ function BranchSheet({ onClose }: { readonly onClose: () => void }) {
   const { visibleBranches, selectedBranchId, setSelectedBranchId } = useBranchScope();
   const headingId = useId();
   const { mounted, active } = useSlideTransition(true, 240);
+  const dialogRef = useRef<HTMLDialogElement>(null);
+
+  useEffect(() => {
+    dialogRef.current?.showModal();
+  }, []);
 
   if (!mounted) return null;
 
@@ -189,12 +194,15 @@ function BranchSheet({ onClose }: { readonly onClose: () => void }) {
         onClick={onClose}
         aria-label={tx("Close menu")}
       />
-      <div
+      <dialog
+        ref={dialogRef}
         className="mobile-drawer-sheet"
         data-open={active}
-        role="dialog"
-        aria-modal="true"
         aria-labelledby={headingId}
+        onCancel={(e) => {
+          e.preventDefault();
+          onClose();
+        }}
       >
         <span className="mobile-drawer-sheet-handle" aria-hidden="true" />
         <div className="mobile-drawer-sheet-header">
@@ -238,7 +246,7 @@ function BranchSheet({ onClose }: { readonly onClose: () => void }) {
             {tx("Cancel")}
           </Button>
         </div>
-      </div>
+      </dialog>
     </>
   );
 }
@@ -271,7 +279,7 @@ const MobileDrawer = memo(function MobileDrawer({
   const [dragX, setDragX] = useState(0);
 
   const titleId = useId();
-  const panelRef = useRef<HTMLDivElement>(null);
+  const panelRef = useRef<HTMLDialogElement>(null);
   const toggleRef = useRef<HTMLButtonElement>(null);
   const touchStartX = useRef(0);
   const touchCurrentX = useRef(0);
@@ -370,16 +378,13 @@ const MobileDrawer = memo(function MobileDrawer({
   useEffect(() => {
     if (!open) return;
     const onKeyDown = (event: KeyboardEvent) => {
+      if (branchSheetOpen) return;
       if (event.key === "Escape") {
-        if (branchSheetOpen) {
-          setBranchSheetOpen(false);
-        } else {
-          event.preventDefault();
-          closeDrawer();
-        }
+        event.preventDefault();
+        closeDrawer();
         return;
       }
-      if (event.key !== "Tab" || branchSheetOpen) return;
+      if (event.key !== "Tab") return;
 
       const panel = panelRef.current;
       if (!panel) return;
@@ -471,10 +476,15 @@ const MobileDrawer = memo(function MobileDrawer({
           />
         </button>
 
-        <div
+        {/*
+          A native <dialog> keeps the real dialog role and focus behaviour. It stays
+          non-modal (`open` without showModal) because the shell animates it, so the
+          existing aria-modal/inert/focus-trap handling below still applies.
+        */}
+        <dialog
           ref={panelRef}
           id="mobile-drawer-panel"
-          role="dialog"
+          open={open}
           aria-modal="true"
           aria-labelledby={titleId}
           aria-hidden={!open}
@@ -571,7 +581,7 @@ const MobileDrawer = memo(function MobileDrawer({
               </button>
             </div>
           )}
-        </div>
+        </dialog>
       </div>
 
       {open && branchSheetOpen && <BranchSheet onClose={() => setBranchSheetOpen(false)} />}

@@ -11,6 +11,9 @@ export default function ProtectedRoute({ children }: Readonly<{ children: ReactN
   const { user, loading: authLoading, logout } = useAuth();
   const { role, loading: permLoading } = usePermissions();
 
+  // Two separate waits: the session itself, then the role that the module guards
+  // need. A null `user` before the session resolves means "not known yet", not
+  // "signed out", so redirecting on it would bounce valid sessions to /login.
   if (authLoading || (user && permLoading)) {
     // Keep the loading surface consistent with the page being opened: the
     // Leave route shows its own skeleton instead of the generic spinner.

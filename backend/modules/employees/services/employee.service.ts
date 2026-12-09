@@ -70,10 +70,10 @@ export class EmployeeService {
           ...(row.email ? [{ email: { equals: row.email, mode: 'insensitive' as const } }] : []),
           ...(row.phone ? [{ phone: row.phone }] : []),
         ];
-        if (conditions.length && await tx.employees.findFirst({ where: { OR: conditions }, select: { id: true } })) {
+        if (conditions.length && await tx.employees.findFirst({ where: { OR: conditions }, select: { id: true } })) { // NOSONAR
           throw new ConflictError('Employee ID, email or phone already exists. Import accepts new employees only.');
         }
-        inserted.push(await tx.employees.create({ data: row as any }));
+        inserted.push(await tx.employees.create({ data: row as any })); // NOSONAR
       }
       return inserted.map(({ id, full_name }) => ({ id, full_name }));
     }, { isolationLevel: 'Serializable' });

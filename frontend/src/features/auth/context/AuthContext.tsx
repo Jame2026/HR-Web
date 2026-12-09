@@ -41,7 +41,7 @@ const AuthContext = createContext<AuthContextType>({
   loading: true,
   login: async () => ({ otpRequired: false }),
   sendOTP: async () => {},
-  verifyOTP: async () => {},
+  verifyOTP: async () => null,
   logout: async () => {},
   resetPassword: async () => {},
   updateProfile: async () => {},
@@ -141,12 +141,19 @@ export function AuthProvider({ children }: AuthProviderProps) {
     await sendOTPService(id);
   }, []);
 
+  // The session is stored by the login service, but `user` lives here. Until this
+  // sets it, every consumer still sees an anonymous caller — and the route guard
+  // sends them straight back to /login even though the tokens are valid.
   const login = useCallback(async (identifier: string, password: string): Promise<LoginResult> => {
-    return performLogin(identifier, password, sendOTP);
+    const result = await performLogin(identifier, password, sendOTP);
+    if (result.user) setUser(result.user);
+    return result;
   }, [sendOTP]);
 
   const verifyOTP = useCallback(async (identifier: string, otp: string, password: string, rememberDevice: boolean) => {
-    await performVerifyOTP(identifier, otp, password, rememberDevice);
+    const signedIn = await performVerifyOTP(identifier, otp, password, rememberDevice);
+    if (signedIn) setUser(signedIn);
+    return signedIn;
   }, []);
 
   const logout = useCallback(async () => {

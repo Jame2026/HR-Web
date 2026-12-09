@@ -50,6 +50,8 @@ export async function loadLeaveIndex(options: LoadLeaveIndexOptions): Promise<Le
     where: {
       deleted_at: null,
       employee_id: { in: employeeIds },
+      // Overlap, not containment: a request that starts before the window and ends
+      // inside it still covers days the caller is looking at.
       start_date: { lte: new Date(`${to}T00:00:00.000Z`) },
       end_date: { gte: new Date(`${from}T00:00:00.000Z`) },
       status: { in: ['pending', 'approved', 'PENDING', 'APPROVED'] },

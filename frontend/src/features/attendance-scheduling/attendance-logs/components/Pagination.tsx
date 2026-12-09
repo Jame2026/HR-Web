@@ -38,7 +38,13 @@ export const Pagination = memo(function Pagination({
   return (
     <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-5 py-3 mt-4 bg-white border border-border rounded-2xl">
       <div className="hidden sm:flex items-center gap-3 flex-wrap">
-        <p className="text-[11px] text-muted-foreground">{$ui("Showing")}<span className="font-semibold text-foreground">{pageStart}</span>–<span className="font-semibold text-foreground">{pageEnd}</span>{" "}{$ui("of")}{" "}<span className="font-semibold text-foreground">{totalCount}</span>{$ui("attendance records")}</p>
+        <p className="text-[11px] text-muted-foreground">
+          {$ui("Showing")}{" "}
+          <span className="font-semibold text-foreground">{pageStart}</span>–<span className="font-semibold text-foreground">{pageEnd}</span>{" "}
+          {$ui("of")}{" "}
+          <span className="font-semibold text-foreground">{totalCount}</span>{" "}
+          {$ui("attendance records")}
+        </p>
         <div className="flex items-center gap-1.5">
           <span className="text-[11px] text-muted-foreground">{$ui("Per page")}</span>
           <select

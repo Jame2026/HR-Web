@@ -35,6 +35,8 @@ export interface UserProfileUpdates {
 
 export interface LoginResult {
   otpRequired: boolean;
+  /** The signed-in identity, present once tokens have been stored. */
+  user?: AuthUser | null;
 }
 
 export interface AuthProviderProps {
@@ -46,7 +48,7 @@ export interface AuthContextType {
   loading: boolean;
   login: (email: string, password: string) => Promise<LoginResult>;
   sendOTP: (email: string) => Promise<void>;
-  verifyOTP: (email: string, otp: string, password: string, rememberDevice: boolean) => Promise<void>;
+  verifyOTP: (email: string, otp: string, password: string, rememberDevice: boolean) => Promise<AuthUser | null>;
   logout: () => Promise<void>;
   resetPassword: (email: string) => Promise<void>;
   updateProfile: (updates: UserProfileUpdates) => Promise<void>;
