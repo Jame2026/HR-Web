@@ -9772,5 +9772,12 @@ export default {
   "ui.Could not load attendance analytics. Check your connection and try again.": "មិនអាចផ្ទុកការវិភាគវត្តមានបានទេ។ សូមពិនិត្យការតភ្ជាប់ ហើយព្យាយាមម្តងទៀត។",
   "ui.Attendance Trend": "និន្នាការវត្តមាន",
   "ui.Overall Attendance Rate": "អត្រាវត្តមានសរុប",
-  "ui.Close quick actions": "បិទសកម្មភាពរហ័ស"
+  "ui.Close quick actions": "បិទសកម្មភាពរហ័ស",
+  "ui.An employee can belong to one active schedule template at a time.": "បុគ្គលិកម្នាក់អាចស្ថិតក្នុងតំរូវកាលវិភាគសកម្មតែមួយប៉ុណ្ណោះក្នុងពេលតែមួយ។",
+  "ui.In this template": "នៅក្នុងតំរូវនេះ",
+  "ui.(disabled)": "(បានបិទ)",
+  "ui.Search employees to assign": "ស្វែងរកបុគ្គលិកដើម្បីចាត់តាំង",
+  "ui.Filter by Business Unit or Site": "ចម្រាញ់តាមអង្គភាព ឬទីតាំង",
+  "ui.No employees match this search.": "គ្មានបុគ្គលិកត្រូវនឹងការស្វែងរកនេះទេ។",
+  "ui.{{value0}} selected employee(s) already belong to another template and were not added.": "បុគ្គលិកដែលបានជ្រើសរើស {{value0}} នាក់ស្ថិតក្នុងតំរូវផ្សេងហើយ ហើយមិនត្រូវបានបន្ថែមទេ។"
 };

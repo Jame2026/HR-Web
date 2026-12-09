@@ -1,4 +1,4 @@
-import { api } from "@/shared/lib/apiClient";
+import { api, ApiClientError } from "@/shared/lib/apiClient";
 
 export type AttendanceSettingKey = "schedule_templates" | "overtime_types";
 
@@ -22,7 +22,50 @@ export const listLegacyScheduleTemplates = () => api.get<any[]>("/attendance/sch
 export const replaceScheduleTemplateAssignments = (templateId: string, employeeIds: string[]) =>
   api.put(`/attendance/schedule-templates/${templateId}/assignments`, { employeeIds });
 
+export const setScheduleTemplateStatus = (templateId: string, status: "Active" | "Disabled") =>
+  api.put(`/attendance/schedule-templates/${templateId}/status`, { status });
+
 export const deleteLegacyScheduleTemplate = (templateId: string) => api.delete(`/attendance/schedule-templates/${templateId}`);
+
+/** One employee that could not be saved because they already hold another template. */
+export interface ScheduleTemplateConflict {
+  employeeId: string;
+  employee: string;
+  templateId: string;
+  template: string;
+}
+
+export function readScheduleTemplateConflicts(error: unknown): ScheduleTemplateConflict[] | null {
+  if (!(error instanceof ApiClientError) || error.statusCode !== 409) return null;
+  const conflicts = (error.details as { conflicts?: unknown } | undefined)?.conflicts;
+  if (!Array.isArray(conflicts)) return null;
+  const parsed = conflicts.flatMap((item) => {
+    if (!item || typeof item !== "object") return [];
+    const entry = item as Record<string, unknown>;
+    if (typeof entry.employee !== "string" || typeof entry.template !== "string") return [];
+    return [{
+      employeeId: typeof entry.employeeId === "string" ? entry.employeeId : "",
+      employee: entry.employee,
+      templateId: typeof entry.templateId === "string" ? entry.templateId : "",
+      template: entry.template,
+    }];
+  });
+  return parsed.length > 0 ? parsed : null;
+}
+
+/** "Employee Chem Khoeur (EMP-001) is already assigned to template Day Shift" */
+export function describeScheduleTemplateConflict(conflict: ScheduleTemplateConflict): string {
+  return `Employee ${conflict.employee} is already assigned to template ${conflict.template}`;
+}
+
+/** The user-facing message for any failed assignment save. */
+export function scheduleTemplateErrorMessage(error: unknown): string {
+  const conflicts = readScheduleTemplateConflicts(error);
+  if (conflicts) return conflicts.map(describeScheduleTemplateConflict).join("; ");
+  if (error instanceof ApiClientError) return error.message;
+  if (error instanceof Error && error.message) return error.message;
+  return "The schedule template could not be saved.";
+}
 
 export interface ScheduleMatrixData {
   employees: any[];

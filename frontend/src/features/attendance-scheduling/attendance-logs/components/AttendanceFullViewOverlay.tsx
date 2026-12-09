@@ -100,6 +100,7 @@ export const AttendanceFullViewOverlay = memo(function AttendanceFullViewOverlay
         employees={employees}
         workLocations={workLocations}
         shifts={shiftsManager.shifts}
+        templates={scheduleTemplates.templates}
         onBack={() => scheduleTemplates.setActiveFormTemplate(null)}
         onSave={scheduleTemplates.handleSaveTemplate}
       />

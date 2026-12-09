@@ -1,9 +1,11 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
-import { useState, useMemo, useCallback, memo } from "react";
+import { useState, useMemo, useCallback, memo, useEffect } from "react";
 import type { Employee } from "../attendance-logs/types";
 import { useBranchScope } from "@/context/BranchContext";
 import { formatKhmerFullName } from "@/shared/lib/employeeName";
 import { formatEmployeePosition } from "@/shared/lib/employeeName";
+import type { ScheduleTemplate } from "./types";
+import { assignedIds, buildTemplateOwnership } from "./assignmentOwnership";
 
 interface Props {
   isOpen: boolean;
@@ -12,15 +14,19 @@ interface Props {
   assignedIds: string[];
   onConfirm: (selectedIds: string[]) => void;
   siteName: string;
+  templates?: ScheduleTemplate[];
+  currentTemplateId?: string;
 }
 
 export const TemplateAddEmployeeModal = memo(function TemplateAddEmployeeModal({
   isOpen,
   onClose,
   employees,
-  assignedIds,
+  assignedIds: assignedEmployeeIds,
   onConfirm,
   siteName,
+  templates = [],
+  currentTemplateId,
 }: Props) {
   const $ui = useAppUiText();
   const { visibleBranches } = useBranchScope();
@@ -41,6 +47,16 @@ export const TemplateAddEmployeeModal = memo(function TemplateAddEmployeeModal({
     return siteName && siteName !== "All" ? siteName : "";
   }, [visibleBranches, siteName]);
 
+  const ownership = useMemo(
+    () => buildTemplateOwnership(templates, currentTemplateId),
+    [templates, currentTemplateId],
+  );
+
+  const currentTemplateIds = useMemo(() => {
+    const template = templates.find((item) => item.id === currentTemplateId);
+    return new Set(template ? assignedIds(template) : assignedEmployeeIds);
+  }, [templates, currentTemplateId, assignedEmployeeIds]);
+
   const filtered = useMemo(() => {
     const q = modalSearch.toLowerCase();
     return employees.filter((emp) => {
@@ -53,14 +69,40 @@ export const TemplateAddEmployeeModal = memo(function TemplateAddEmployeeModal({
       return matchSearch && matchBranch;
     });
   }, [employees, modalSearch, branchFilter, getBUName]);
+  useEffect(() => {
+    if (!isOpen) return;
+    setSelectedIds([]);
+    setModalSearch("");
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
   const handleConfirm = () => {
+    if (selectedIds.length === 0) return;
     onConfirm(selectedIds);
     setSelectedIds([]);
     setModalSearch("");
     onClose();
+  };
+
+  const toggle = (employeeId: string) => {
+    if (currentTemplateIds.has(employeeId) || ownership.has(employeeId)) return;
+    setSelectedIds((previous) => (
+      previous.includes(employeeId)
+        ? previous.filter((id) => id !== employeeId)
+        : [...previous, employeeId]
+    ));
+  };
+
+  const addable = filtered.filter((emp) => !currentTemplateIds.has(emp.id) && !ownership.has(emp.id));
+  const allAddableSelected = addable.length > 0 && addable.every((emp) => selectedIds.includes(emp.id));
+
+  const toggleSelectAll = () => {
+    if (allAddableSelected) {
+      setSelectedIds([]);
+      return;
+    }
+    setSelectedIds(addable.map((emp) => emp.id));
   };
 
   return (
@@ -69,14 +111,15 @@ export const TemplateAddEmployeeModal = memo(function TemplateAddEmployeeModal({
         <div className="p-4 border-b border-border flex items-center justify-between">
           <div>
             <h3 className="font-bold text-foreground text-sm">{$ui("Add Employees to Schedule")}</h3>
-            <p className="text-xs text-muted-foreground">{$ui("Select staff members from the active Business Unit to assign.")}</p>
+            <p className="text-xs text-muted-foreground">{$ui("An employee can belong to one active schedule template at a time.")}</p>
           </div>
           <button
             type="button"
             onClick={onClose}
             className="w-8 h-8 rounded-lg hover:bg-accent flex items-center justify-center text-muted-foreground cursor-pointer"
+            aria-label={$ui("Close")}
           >
-            <i className="ri-close-line text-lg" />
+            <i className="ri-close-line text-lg" aria-hidden="true" />
           </button>
         </div>
 
@@ -84,6 +127,7 @@ export const TemplateAddEmployeeModal = memo(function TemplateAddEmployeeModal({
           <input
             type="text"
             placeholder={$ui("Search by name, department, or code...")}
+            aria-label={$ui("Search employees to assign")}
             value={modalSearch}
             onChange={(e) => setModalSearch(e.target.value)}
             autoFocus
@@ -92,6 +136,7 @@ export const TemplateAddEmployeeModal = memo(function TemplateAddEmployeeModal({
           <select
             value={branchFilter}
             onChange={(e) => setBranchFilter(e.target.value)}
+            aria-label={$ui("Filter by Business Unit or Site")}
             className="px-2.5 py-2 text-xs bg-muted border border-border rounded-xl text-foreground focus:outline-none"
           >
             <option value="all">{$ui("All BUs & Sites")}</option>
@@ -101,33 +146,59 @@ export const TemplateAddEmployeeModal = memo(function TemplateAddEmployeeModal({
               </option>
             ))}
           </select>
+          <button
+            type="button"
+            onClick={toggleSelectAll}
+            disabled={addable.length === 0}
+            className="px-2.5 py-2 text-[11px] font-bold text-foreground bg-muted border border-border rounded-xl cursor-pointer disabled:opacity-50 whitespace-nowrap"
+          >
+            {allAddableSelected ? $ui("Clear") : $ui("Select all")}
+          </button>
         </div>
 
         <div className="flex-1 overflow-y-auto p-2 divide-y divide-gray-50 dark:divide-slate-800">
+          {filtered.length === 0 && (
+            <p className="p-6 text-center text-xs text-muted-foreground">{$ui("No employees match this search.")}</p>
+          )}
           {filtered.map((emp) => {
-            const isAssigned = assignedIds.includes(emp.id);
+            const owner = ownership.get(emp.id);
+            const holderTitle = owner && !owner.isCurrent
+              ? templates.find((template) => template.id === owner.templateId)?.title || owner.templateTitle
+              : null;
+            const isInCurrent = currentTemplateIds.has(emp.id);
+            const isBlocked = Boolean(holderTitle);
             const isSelected = selectedIds.includes(emp.id);
             const empBU = getBUName(emp);
 
             return (
               <div
                 key={emp.id}
-                onClick={() => {
-                  if (isAssigned) return;
-                  setSelectedIds((p) => p.includes(emp.id) ? p.filter((id) => id !== emp.id) : [...p, emp.id]);
+                role="option"
+                aria-selected={isInCurrent || isSelected}
+                aria-disabled={isInCurrent || isBlocked}
+                tabIndex={isInCurrent || isBlocked ? -1 : 0}
+                onClick={() => toggle(emp.id)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" || event.key === " ") {
+                    event.preventDefault();
+                    toggle(emp.id);
+                  }
                 }}
-                className={`p-2.5 rounded-xl flex items-center justify-between cursor-pointer text-xs transition-colors ${
-                  isAssigned ? "opacity-50 cursor-not-allowed bg-muted"
-                  : isSelected ? "bg-indigo-50 dark:bg-indigo-950/60 text-primary font-bold"
-                  : "hover:bg-accent text-foreground"
+                className={`p-2.5 rounded-xl flex items-center justify-between text-xs transition-colors ${
+                  isBlocked ? "opacity-60 cursor-not-allowed bg-muted"
+                  : isInCurrent ? "opacity-70 cursor-default bg-muted"
+                  : isSelected ? "bg-indigo-50 dark:bg-indigo-950/60 text-primary font-bold cursor-pointer"
+                  : "hover:bg-accent text-foreground cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 }`}
               >
                 <div className="flex items-center gap-2.5">
                   <input
                     type="checkbox"
-                    checked={isAssigned || isSelected}
-                    disabled={isAssigned}
+                    checked={isInCurrent || isSelected}
+                    disabled={isInCurrent || isBlocked}
                     onChange={() => {}}
+                    tabIndex={-1}
+                    aria-hidden="true"
                     className="rounded border-input text-primary cursor-pointer"
                   />
                   <div className="w-7 h-7 rounded-full bg-primary text-primary-foreground flex items-center justify-center font-bold text-xs shrink-0 overflow-hidden">
@@ -154,7 +225,12 @@ export const TemplateAddEmployeeModal = memo(function TemplateAddEmployeeModal({
                       {empBU}
                     </span>
                   )}
-                  {isAssigned && <span className="text-[10px] text-muted-foreground font-bold">{$ui("Already Added")}</span>}
+                  {isInCurrent && <span className="text-[10px] text-muted-foreground font-bold">{$ui("In this template")}</span>}
+                  {holderTitle && (
+                    <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60">
+                      {$ui("Assigned to {{value0}}", { value0: holderTitle })}
+                    </span>
+                  )}
                 </div>
               </div>
             );

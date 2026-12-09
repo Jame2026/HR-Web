@@ -9747,5 +9747,12 @@ export default {
   "ui.Could not load attendance analytics. Check your connection and try again.": "Could not load attendance analytics. Check your connection and try again.",
   "ui.Attendance Trend": "Attendance Trend",
   "ui.Overall Attendance Rate": "Overall Attendance Rate",
-  "ui.Close quick actions": "Close quick actions"
+  "ui.Close quick actions": "Close quick actions",
+  "ui.An employee can belong to one active schedule template at a time.": "An employee can belong to one active schedule template at a time.",
+  "ui.In this template": "In this template",
+  "ui.(disabled)": "(disabled)",
+  "ui.Search employees to assign": "Search employees to assign",
+  "ui.Filter by Business Unit or Site": "Filter by Business Unit or Site",
+  "ui.No employees match this search.": "No employees match this search.",
+  "ui.{{value0}} selected employee(s) already belong to another template and were not added.": "{{value0}} selected employee(s) already belong to another template and were not added."
 };

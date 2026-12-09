@@ -1,6 +1,9 @@
 import extraArrowLeft from '@fluentui/svg-icons/icons/arrow_left_20_regular.svg?url';
 import extraSignOut from '@fluentui/svg-icons/icons/sign_out_20_regular.svg?url';
 import extra5 from '@fluentui/svg-icons/icons/add_20_regular.svg?url';
+import extraLogin from '@fluentui/svg-icons/icons/door_arrow_right_20_regular.svg?url';
+import extraCheckbox from '@fluentui/svg-icons/icons/checkbox_1_20_regular.svg?url';
+import extraCheckboxFill from '@fluentui/svg-icons/icons/checkbox_1_20_filled.svg?url';
 import extra4 from '@fluentui/svg-icons/icons/arrow_upload_20_regular.svg?url';
 import extra3 from '@fluentui/svg-icons/icons/more_horizontal_20_regular.svg?url';
 import extra2 from '@fluentui/svg-icons/icons/arrow_sort_20_regular.svg?url';
@@ -76,6 +79,9 @@ import { cn } from '@/lib/utils';
 
 const artwork: Record<string, string> = {
   'ri-add-line': extra5,
+  'ri-login-box-line': extraLogin,
+  'ri-checkbox-circle-line': extraCheckbox,
+  'ri-checkbox-circle-fill': extraCheckboxFill,
   'ri-upload-line': extra4,
   'ri-more-line': extra3,
   'ri-sort-line': extra2,

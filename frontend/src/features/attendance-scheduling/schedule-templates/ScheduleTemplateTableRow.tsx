@@ -2,6 +2,7 @@ import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import type { ScheduleTemplate } from "./types";
 import { resolveScheduleTemplateTotals } from "./scheduleTemplateTotals";
+import { countActiveEmployees, isTemplateActive } from "./assignmentOwnership";
 
 interface Props {
   item: ScheduleTemplate;
@@ -38,6 +39,8 @@ export const ScheduleTemplateTableRow = memo(function ScheduleTemplateTableRow({
   const isMenuOpen = actionMenuId === item.id;
 
   const { dayOffWeekend, workingDays } = resolveScheduleTemplateTotals(item);
+  // Active assignments only: a disabled template holds nobody.
+  const activeEmployees = countActiveEmployees(item);
 
   return (
     <tr className="hover:bg-accent transition-colors">
@@ -83,7 +86,12 @@ export const ScheduleTemplateTableRow = memo(function ScheduleTemplateTableRow({
       <td className="py-4 px-4 text-center font-bold text-foreground">{dayOffWeekend}</td>
       {/* Working Days */}
       <td className="py-4 px-4 text-center font-bold text-foreground">{workingDays}</td>
-      <td className="py-4 px-4 text-center font-bold text-foreground">{item.total_employee}</td>
+      <td className="py-4 px-4 text-center font-bold text-foreground">
+        {activeEmployees}
+        {!isTemplateActive(item) && activeEmployees === 0 && (
+          <span className="ml-1 text-[10px] font-semibold text-muted-foreground">{$ui("(disabled)")}</span>
+        )}
+      </td>
       <td className="py-4 px-4 text-foreground text-xs">{item.remark || "—"}</td>
       <td className="py-4 px-4 text-center">
         <span className={`inline-block px-2.5 py-0.5 rounded text-[11px] font-bold ${item.status === "Active" ? "bg-emerald-500 text-white" : "bg-amber-400 text-white"}`}>

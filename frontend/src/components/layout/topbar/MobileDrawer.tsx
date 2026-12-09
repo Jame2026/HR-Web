@@ -2,7 +2,6 @@ import { useUiText } from "@/hooks/useUiText";
 import { AppIcon } from "@/shared/components/ui/app-icon";
 import { memo, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { Link, useLocation, type Location } from "react-router-dom";
-import * as Dialog from "@radix-ui/react-dialog";
 import { Button } from "@/shared/components/ui/button";
 import { useBranchScope } from "@/context/BranchContext";
 import { isPhoneSyntheticEmail, syntheticEmailToPhone, formatDisplayPhone } from "@/lib/phoneUtils";
@@ -11,6 +10,7 @@ import { DRAWER_GROUPS, type DrawerGroup, type DrawerItem } from "./constants";
 
 interface MobileDrawerProps {
   open: boolean;
+  onToggle: () => void;
   onClose: () => void;
   displayName: string;
   avatarUrl?: string;
@@ -21,14 +21,14 @@ interface MobileDrawerProps {
   canOpenRecycleBin: boolean;
 }
 
-/** Matches the panel's `transition: transform 280ms` in mobile-drawer.css. */
-const PANEL_EXIT_MS = 280;
-
 /**
  * Keeps a CSS-transitioned element mounted long enough to animate both ways.
  *
- * The element must mount closed and flip open on the next frame; mounting it
- * already open would paint it in place and skip the slide-in.
+ * The element must mount closed, have that closed frame painted, and only then
+ * flip open; mounting it already open would paint it in place and skip the
+ * slide-in. Two frames are required: the first effect run commits the closed
+ * state without necessarily painting it, so a single rAF can fire before the
+ * browser has laid the panel out off-screen, leaving no transition to run.
  */
 function useSlideTransition(open: boolean, exitMs: number) {
   const [mounted, setMounted] = useState(open);
@@ -37,8 +37,14 @@ function useSlideTransition(open: boolean, exitMs: number) {
   useEffect(() => {
     if (open) {
       setMounted(true);
-      const frame = requestAnimationFrame(() => setActive(true));
-      return () => cancelAnimationFrame(frame);
+      let inner = 0;
+      const outer = requestAnimationFrame(() => {
+        inner = requestAnimationFrame(() => setActive(true));
+      });
+      return () => {
+        cancelAnimationFrame(outer);
+        cancelAnimationFrame(inner);
+      };
     }
     setActive(false);
     const timer = window.setTimeout(() => setMounted(false), exitMs);
@@ -224,6 +230,7 @@ function BranchSheet({ onClose }: { onClose: () => void }) {
 
 const MobileDrawer = memo(function MobileDrawer({
   open,
+  onToggle,
   onClose,
   displayName,
   avatarUrl,
@@ -248,11 +255,12 @@ const MobileDrawer = memo(function MobileDrawer({
   const [openGroup, setOpenGroup] = useState<string | null>(null);
   const [dragX, setDragX] = useState(0);
 
+  const titleId = useId();
+  const panelRef = useRef<HTMLDivElement>(null);
+  const toggleRef = useRef<HTMLButtonElement>(null);
   const touchStartX = useRef(0);
   const touchCurrentX = useRef(0);
   const isDragging = useRef(false);
-
-  const { mounted, active } = useSlideTransition(open, PANEL_EXIT_MS);
 
   const groups = useMemo(() => getVisibleGroups(can, canOpenRecycleBin), [can, canOpenRecycleBin]);
   const canSwitchBranch = isSuperAdmin || isHrDivision || (Boolean(isBranchAdmin) && visibleBranches.length > 1);
@@ -290,7 +298,11 @@ const MobileDrawer = memo(function MobileDrawer({
     setConfirmLogout(false);
     setBranchSheetOpen(false);
     setDragX(0);
+    isDragging.current = false;
     onClose();
+    // Focus goes back to the control that opened the drawer, once it is the
+    // user's turn to tab again (the panel becomes inert on the same commit).
+    requestAnimationFrame(() => toggleRef.current?.focus({ preventScroll: true }));
   }, [onClose]);
 
   // Reset transient UI whenever the drawer opens.
@@ -300,6 +312,7 @@ const MobileDrawer = memo(function MobileDrawer({
     setBranchSheetOpen(false);
     setDragX(0);
     setOpenGroup(activeGroupPath);
+    panelRef.current?.focus({ preventScroll: true });
   }, [open, activeGroupPath]);
 
   // Close if the viewport grows into desktop territory mid-session.
@@ -314,9 +327,18 @@ const MobileDrawer = memo(function MobileDrawer({
     return () => desktop.removeEventListener("change", closeOnDesktop);
   }, [open, onClose]);
 
-  // Lock body scroll while the drawer is mounted.
+  // A route change always closes the drawer, including navigation that did not
+  // go through one of the drawer's own links (search, notifications, browser back).
+  const previousPath = useRef(location.pathname);
   useEffect(() => {
-    if (!mounted) return;
+    if (previousPath.current === location.pathname) return;
+    previousPath.current = location.pathname;
+    if (open) closeDrawer();
+  }, [location.pathname, open, closeDrawer]);
+
+  // Lock body scroll while the drawer is open.
+  useEffect(() => {
+    if (!open) return;
     const { body } = document;
     const previousOverflow = body.style.overflow;
     const previousPaddingRight = body.style.paddingRight;
@@ -327,15 +349,40 @@ const MobileDrawer = memo(function MobileDrawer({
       body.style.overflow = previousOverflow;
       body.style.paddingRight = previousPaddingRight;
     };
-  }, [mounted]);
+  }, [open]);
 
-  // Esc closes the drawer (and the branch sheet first, if it is open).
+  // Esc closes the drawer (branch sheet first), Tab stays inside the panel.
   useEffect(() => {
     if (!open) return;
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
-      if (branchSheetOpen) setBranchSheetOpen(false);
-      else closeDrawer();
+      if (event.key === "Escape") {
+        if (branchSheetOpen) {
+          setBranchSheetOpen(false);
+        } else {
+          event.preventDefault();
+          closeDrawer();
+        }
+        return;
+      }
+      if (event.key !== "Tab" || branchSheetOpen) return;
+
+      const panel = panelRef.current;
+      if (!panel) return;
+      const focusables = panel.querySelectorAll<HTMLElement>("a[href], button:not([disabled])");
+      if (focusables.length === 0) return;
+
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      const current = document.activeElement;
+      const insidePanel = current instanceof Node && panel.contains(current);
+
+      if (event.shiftKey && (current === first || !insidePanel)) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && (current === last || !insidePanel)) {
+        event.preventDefault();
+        first.focus();
+      }
     };
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
@@ -368,138 +415,149 @@ const MobileDrawer = memo(function MobileDrawer({
   };
 
   // Inline transform wins over the class rule while dragging, and data-dragging
-  // disables the transition so the panel tracks the finger 1:1.
-  const panelStyle = dragX > 0 ? { transform: `translate(${dragX}px, -50%)` } : undefined;
+  // disables the transition so the drawer and its toggle track the finger 1:1.
+  const shellStyle = dragX > 0 ? { transform: `translate(${dragX}px, -50%)` } : undefined;
 
   return (
     <>
-      {/*
-        The edge handle is a sibling of the dialog rather than a child, so it
-        stays visible while the panel is open and travels with its edge.
-      */}
-      <button
-        type="button"
-        id="mobile-menu-trigger"
-        onClick={() => (open ? closeDrawer() : window.dispatchEvent(new CustomEvent("toggle-mobile-drawer")))}
-        className="mobile-drawer-handle"
+      <div
+        className="mobile-drawer-overlay"
         data-open={open}
-        aria-label={open ? tx("Close menu") : tx("Open menu")}
-        aria-expanded={open}
-        aria-controls="mobile-drawer-panel"
+        aria-hidden="true"
+        onClick={closeDrawer}
+      />
+
+      {/*
+        One transformed shell holds both the panel and its edge toggle, so the
+        toggle is attached to the drawer's left edge and travels with it. The
+        toggle is a sibling of the panel, not a child, so it stays outside the
+        panel's inert/aria-hidden region while the drawer is closed.
+      */}
+      <div
+        className="mobile-drawer-shell"
+        data-open={open}
+        data-dragging={dragX > 0}
+        style={shellStyle}
       >
-        <AppIcon aria-hidden="true" className={open ? "ri-arrow-right-s-line text-sm" : "ri-arrow-left-s-line text-sm"} />
-      </button>
+        <button
+          ref={toggleRef}
+          type="button"
+          id="mobile-menu-trigger"
+          onClick={() => (open ? closeDrawer() : onToggle())}
+          className="mobile-drawer-toggle"
+          data-open={open}
+          aria-label={open ? tx("Close menu") : tx("Open menu")}
+          aria-expanded={open}
+          aria-controls="mobile-drawer-panel"
+        >
+          <AppIcon
+            aria-hidden="true"
+            className={`${open ? "ri-arrow-right-s-line" : "ri-arrow-left-s-line"} text-sm`}
+          />
+        </button>
 
-      {mounted && (
-        <Dialog.Root open onOpenChange={(next) => { if (!next) closeDrawer(); }}>
-          <Dialog.Portal>
-            <Dialog.Overlay data-motion="none" data-open={active} className="mobile-drawer-overlay" />
-            <Dialog.Content
-              id="mobile-drawer-panel"
-              aria-describedby={undefined}
-              data-motion="none"
-              data-open={active}
-              data-dragging={dragX > 0}
-              className="mobile-drawer-panel"
-              style={panelStyle}
-              onCloseAutoFocus={(event) => {
-                event.preventDefault();
-                document.getElementById("mobile-menu-trigger")?.focus();
-              }}
-              onTouchStart={handleTouchStart}
-              onTouchMove={handleTouchMove}
-              onTouchEnd={handleTouchEnd}
-              onTouchCancel={() => {
-                isDragging.current = false;
-                setDragX(0);
-              }}
-            >
-              <div className="mobile-drawer-header">
-                <div className="mobile-drawer-brand">
-                  <img src="/logo-mark.png" alt="" />
-                  <div className="mobile-drawer-brand-text">
-                    <Dialog.Title className="mobile-drawer-title">{tx("Workspace")}</Dialog.Title>
-                    <span className="mobile-drawer-branch-caption">{branchLabel}</span>
-                  </div>
-                </div>
+        <div
+          ref={panelRef}
+          id="mobile-drawer-panel"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby={titleId}
+          aria-hidden={!open}
+          inert={!open}
+          tabIndex={-1}
+          className="mobile-drawer-panel"
+          onTouchStart={handleTouchStart}
+          onTouchMove={handleTouchMove}
+          onTouchEnd={handleTouchEnd}
+          onTouchCancel={() => {
+            isDragging.current = false;
+            setDragX(0);
+          }}
+        >
+          <div className="mobile-drawer-header">
+            <div className="mobile-drawer-brand">
+              <img src="/logo-mark.png" alt="" />
+              <div className="mobile-drawer-brand-text">
+                <h2 id={titleId} className="mobile-drawer-title">{tx("Workspace")}</h2>
+                <span className="mobile-drawer-branch-caption">{branchLabel}</span>
               </div>
+            </div>
+          </div>
 
-              <nav className="mobile-drawer-nav" aria-label={tx("More Apps & Modules")}>
-                {groups.map((group) => (
-                  <div key={group.label} className="mobile-drawer-nav-section">
-                    {group.items.map((item) =>
-                      item.children && item.children.length > 1 ? (
-                        <DrawerGroupRow
-                          key={item.path}
-                          group={item}
-                          location={location}
-                          isParentActive={item.children.some((child) => isNavRouteActive(child.path, location, true))}
-                          isOpen={openGroup === item.path}
-                          onToggle={() => setOpenGroup((current) => (current === item.path ? null : item.path))}
-                          onNavigate={closeDrawer}
-                        />
-                      ) : (
-                        <DrawerLeaf
-                          key={item.path}
-                          item={
-                            item.children?.length === 1
-                              ? { ...item.children[0], module: item.children[0].module || item.module }
-                              : item
-                          }
-                          active={isNavRouteActive(item.children?.length === 1 ? item.children[0].path : item.path, location)}
-                          onNavigate={closeDrawer}
-                        />
-                      )
-                    )}
-                  </div>
-                ))}
-              </nav>
+          <nav className="mobile-drawer-nav" aria-label={tx("More Apps & Modules")}>
+            {groups.map((group) => (
+              <div key={group.label} className="mobile-drawer-nav-section">
+                {group.items.map((item) =>
+                  item.children && item.children.length > 1 ? (
+                    <DrawerGroupRow
+                      key={item.path}
+                      group={item}
+                      location={location}
+                      isParentActive={item.children.some((child) => isNavRouteActive(child.path, location, true))}
+                      isOpen={openGroup === item.path}
+                      onToggle={() => setOpenGroup((current) => (current === item.path ? null : item.path))}
+                      onNavigate={closeDrawer}
+                    />
+                  ) : (
+                    <DrawerLeaf
+                      key={item.path}
+                      item={
+                        item.children?.length === 1
+                          ? { ...item.children[0], module: item.children[0].module || item.module }
+                          : item
+                      }
+                      active={isNavRouteActive(item.children?.length === 1 ? item.children[0].path : item.path, location)}
+                      onNavigate={closeDrawer}
+                    />
+                  )
+                )}
+              </div>
+            ))}
+          </nav>
 
-              {confirmLogout ? (
-                <div className="mobile-drawer-confirm">
-                  <p className="mobile-drawer-confirm-title">{tx("Sign Out?")}</p>
-                  <div className="mobile-drawer-confirm-actions">
-                    <Button className="flex-1" variant="outline" onClick={() => setConfirmLogout(false)}>
-                      {tx("Cancel")}
-                    </Button>
-                    <Button className="flex-1" variant="destructive" onClick={handleSignOut}>
-                      {tx("Log Out")}
-                    </Button>
-                  </div>
-                </div>
-              ) : (
-                <div className="mobile-drawer-footer">
-                  <button
-                    type="button"
-                    onClick={() => (canSwitchBranch ? setBranchSheetOpen(true) : closeDrawer())}
-                    className="mobile-drawer-profile"
-                    aria-haspopup={canSwitchBranch ? "dialog" : undefined}
-                    aria-label={canSwitchBranch ? tx("Switch branch") : tx("My Profile")}
-                  >
-                    <span className="mobile-drawer-avatar">
-                      {avatarUrl ? <img src={avatarUrl} alt="" /> : initials}
-                    </span>
-                    <span className="mobile-drawer-identity">
-                      <span className="mobile-drawer-identity-name">{displayName}</span>
-                      {contact && <span className="mobile-drawer-identity-contact">{contact}</span>}
-                    </span>
-                  </button>
+          {confirmLogout ? (
+            <div className="mobile-drawer-confirm">
+              <p className="mobile-drawer-confirm-title">{tx("Sign Out?")}</p>
+              <div className="mobile-drawer-confirm-actions">
+                <Button className="flex-1" variant="outline" onClick={() => setConfirmLogout(false)}>
+                  {tx("Cancel")}
+                </Button>
+                <Button className="flex-1" variant="destructive" onClick={handleSignOut}>
+                  {tx("Log Out")}
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <div className="mobile-drawer-footer">
+              <button
+                type="button"
+                onClick={() => (canSwitchBranch ? setBranchSheetOpen(true) : closeDrawer())}
+                className="mobile-drawer-profile"
+                aria-haspopup={canSwitchBranch ? "dialog" : undefined}
+                aria-label={canSwitchBranch ? tx("Switch branch") : tx("My Profile")}
+              >
+                <span className="mobile-drawer-avatar">
+                  {avatarUrl ? <img src={avatarUrl} alt="" /> : initials}
+                </span>
+                <span className="mobile-drawer-identity">
+                  <span className="mobile-drawer-identity-name">{displayName}</span>
+                  {contact && <span className="mobile-drawer-identity-contact">{contact}</span>}
+                </span>
+              </button>
 
-                  <button
-                    type="button"
-                    onClick={() => setConfirmLogout(true)}
-                    className="mobile-drawer-signout"
-                    aria-label={tx("Sign out")}
-                    title={tx("Sign out")}
-                  >
-                    <AppIcon aria-hidden="true" className="ri-logout-box-r-line text-lg" />
-                  </button>
-                </div>
-              )}
-            </Dialog.Content>
-          </Dialog.Portal>
-        </Dialog.Root>
-      )}
+              <button
+                type="button"
+                onClick={() => setConfirmLogout(true)}
+                className="mobile-drawer-signout"
+                aria-label={tx("Sign out")}
+                title={tx("Sign out")}
+              >
+                <AppIcon aria-hidden="true" className="ri-logout-box-r-line text-lg" />
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
 
       {open && branchSheetOpen && <BranchSheet onClose={() => setBranchSheetOpen(false)} />}
     </>

@@ -1,4 +1,3 @@
-import { useEffect } from "react";
 import { Link } from "react-router-dom";
 import { useUiText } from "@/hooks/useUiText";
 import { useTopBar } from "./topbar/useTopBar";
@@ -34,18 +33,12 @@ export default function TopBar() {
     clearSearch,
   } = useTopBar();
 
-  useEffect(() => {
-    const handleToggle = () => setMenuOpen((prev) => !prev);
-    window.addEventListener("toggle-mobile-drawer", handleToggle);
-    return () => window.removeEventListener("toggle-mobile-drawer", handleToggle);
-  }, [setMenuOpen]);
-
-
   return (
     <>
       {/* Mobile drawer — rendered outside <header> for correct z-layer stacking */}
       <MobileDrawer
         open={menuOpen}
+        onToggle={() => setMenuOpen((prev) => !prev)}
         onClose={() => setMenuOpen(false)}
         displayName={displayName}
         avatarUrl={avatarUrl}

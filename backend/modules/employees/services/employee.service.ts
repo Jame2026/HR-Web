@@ -8,6 +8,7 @@ import { PageRequest } from '../../../types/pagination.types.js';
 import { cacheService } from '../../../services/cache.service.js';
 import { prisma } from '../../../config/database.js';
 import { assertRecordAccess, type ModuleAccess } from '../../../middleware/guards/module-access.middleware.js';
+import { applyEmployeeTemplate } from '../../attendance/services/schedule-template-assignments.service.js';
 
 export class EmployeeService {
   getProfileRelations = getProfileRelations;
@@ -201,9 +202,11 @@ export class EmployeeService {
     const scheduleTemplateId = dto.schedule_template_id || null;
 
     const created = await prisma.$transaction(async (tx) => {
-      const configuredTemplates = scheduleTemplateId ? await validateScheduleTemplate(tx, scheduleTemplateId) : null;
       const employee = await tx.employees.create({ data: employeeData as any });
-      if (scheduleTemplateId) await assignEmployeeSchedule(tx, scheduleTemplateId, employee.id, configuredTemplates);
+      if (scheduleTemplateId) {
+        await assertTemplateAssignable(tx, scheduleTemplateId);
+        await applyEmployeeTemplate(tx, employee.id, scheduleTemplateId);
+      }
       return employee;
     });
 
@@ -260,33 +263,22 @@ function mapEmployeeFormFields(dto: CreateEmployeeDTO) {
   return fields;
 }
 
-async function validateScheduleTemplate(tx: Prisma.TransactionClient, scheduleTemplateId: string) {
-  let configuredTemplates: any[] | null = null;
+async function assertTemplateAssignable(tx: Prisma.TransactionClient, scheduleTemplateId: string) {
+  const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(scheduleTemplateId);
   const setting = await tx.system_settings.findUnique({ where: { key: 'schedule_templates' }, select: { value: true } });
+  let configured: any[] = [];
   try {
     const parsed = setting?.value ? JSON.parse(setting.value) : [];
-    if (Array.isArray(parsed)) configuredTemplates = parsed;
-  } catch { /* Fall back to legacy database templates below. */ }
-  const selected = configuredTemplates?.find((template) => template?.id === scheduleTemplateId && template?.status !== 'Disabled');
-  if (selected) return configuredTemplates;
-  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(scheduleTemplateId)) {
-    throw new NotFoundError('Working schedule not found');
-  }
-  const template = await tx.schedule_templates.findFirst({ where: { id: scheduleTemplateId, deleted_at: null, status: { not: 'Disabled' } }, select: { id: true } });
-  if (!template) throw new NotFoundError('Working schedule not found');
-  return configuredTemplates;
-}
-
-async function assignEmployeeSchedule(tx: Prisma.TransactionClient, scheduleTemplateId: string, employeeId: string, configuredTemplates: any[] | null) {
-  const selected = configuredTemplates?.find((template) => template?.id === scheduleTemplateId);
-  if (selected && configuredTemplates) {
-    const employeeIds: string[] = Array.isArray(selected.assigned_employee_ids) ? selected.assigned_employee_ids : [];
-    selected.assigned_employee_ids = [...new Set([...employeeIds, employeeId])];
-    selected.total_employee = selected.assigned_employee_ids.length;
-    await tx.system_settings.update({ where: { key: 'schedule_templates' }, data: { value: JSON.stringify(configuredTemplates), updated_at: new Date() } });
+    if (Array.isArray(parsed)) configured = parsed;
+  } catch { /* Fall back to the relational templates below. */ }
+  const selected = configured.find((template) => template?.id === scheduleTemplateId);
+  if (selected) {
+    if (selected.status === 'Disabled') throw new NotFoundError('Working schedule not found');
     return;
   }
-  await tx.schedule_template_assignments.create({ data: { template_id: scheduleTemplateId, employee_id: employeeId } });
+  if (!isUuid) throw new NotFoundError('Working schedule not found');
+  const template = await tx.schedule_templates.findFirst({ where: { id: scheduleTemplateId, deleted_at: null, status: { not: 'Disabled' } }, select: { id: true } });
+  if (!template) throw new NotFoundError('Working schedule not found');
 }
 
 export const employeeService = new EmployeeService();

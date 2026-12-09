@@ -1,159 +1,245 @@
 import { prisma } from '../../../config/database.js';
-import { employeeScopeWhere, type ModuleAccess } from '../../../middleware/guards/module-access.middleware.js';
-import { NotFoundError } from '../../../utils/http-error.js';
-import type { Prisma } from '@prisma/client';
+import { NotFoundError, ValidationError } from '../../../utils/http-error.js';
+import {
+  assertNoRosterConflicts,
+  assertNoSnapshotConflicts,
+  isActiveTemplate,
+  isUuid,
+  type ScheduleTemplateLike,
+  type Tx,
+} from './schedule-template-conflicts.js';
+import {
+  activeRosters,
+  releaseEmployee,
+  releaseTemplate,
+  replaceRosters,
+  syncSettingRosters,
+} from './schedule-template-assignments.service.js';
+import {
+  configuredTemplates,
+  countForeignAssignments,
+  findEmployees,
+  findMyRecords,
+  findMyShifts,
+  findScheduleEmployee,
+  findTemplate,
+  getEmployeeTemplateId,
+  getScheduleMatrix,
+  listAssignments,
+  listTemplateNames,
+  listTemplates,
+  loadSnapshot,
+} from './schedule-template-queries.js';
 
-const day0 = (value: string) => new Date(`${value}T00:00:00.000Z`);
-const time = (value: Date | null) => (value ? value.toISOString().slice(11, 19) : null);
-const day = (value: Date) => value.toISOString().slice(0, 10);
+const SETTING_KEY = 'schedule_templates';
 
-function configuredTemplates(value: string | null | undefined): any[] {
-  try {
-    const parsed = value ? JSON.parse(value) : [];
-    return Array.isArray(parsed) ? parsed : [];
-  } catch { /* Use legacy relational assignments if the setting is malformed. */
-    return [];
-  }
+function uniqueIds(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return [...new Set(value.filter((id): id is string => typeof id === 'string' && id.length > 0))];
 }
 
-async function legacyTemplate(tx: Prisma.TransactionClient, templateId: string | null, selected: unknown): Promise<string | null> {
-  if (!templateId || selected) return null;
-  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(templateId)) throw new NotFoundError('Working schedule not found');
-  const legacy = await tx.schedule_templates.findFirst({ where: { id: templateId, deleted_at: null, status: { not: 'Disabled' } }, select: { id: true } });
-  if (!legacy) throw new NotFoundError('Working schedule not found');
-  return legacy.id;
-}
-
-function assignConfiguredTemplate(templates: any[], selected: unknown, employeeId: string): boolean {
-  let changed = false;
+function assertUniqueTemplateIds(templates: ScheduleTemplateLike[]): void {
+  const seen = new Set<string>();
+  const duplicates = new Set<string>();
   for (const template of templates) {
-    const ids: string[] = Array.isArray(template?.assigned_employee_ids) ? template.assigned_employee_ids : [];
-    const nextIds = ids.filter((id) => id !== employeeId);
-    if (template === selected) nextIds.push(employeeId);
-    if (nextIds.length !== ids.length || nextIds.some((id, index) => id !== ids[index])) {
-      template.assigned_employee_ids = nextIds;
-      template.total_employee = nextIds.length;
-      changed = true;
-    }
+    if (typeof template.id !== 'string' || !template.id) throw new ValidationError('Every schedule template needs an id');
+    if (seen.has(template.id)) duplicates.add(template.id);
+    seen.add(template.id);
   }
-  return changed;
+  if (duplicates.size > 0) {
+    throw new ValidationError(`Duplicate schedule template id(s): ${[...duplicates].join(', ')}`);
+  }
 }
 
+/**
+ * Owns every write to schedule templates, and is the only place that can
+ * change who belongs to which template.
+ *
+ * Reads live in `schedule-template-queries.ts`; conflict detection lives in
+ * `schedule-template-conflicts.ts`; the row writers live in
+ * `schedule-template-assignments.service.ts`.
+ */
 export class ScheduleTemplateService {
+  constructor(
+    private readonly db = prisma,
+    private readonly rows = {
+      activeRosters,
+      releaseEmployee,
+      releaseTemplate,
+      replaceRosters,
+      syncSettingRosters,
+    },
+  ) {}
+
+  // Re-exported so the controller keeps a single service dependency.
+  readonly listTemplates = listTemplates;
+  readonly listTemplateNames = listTemplateNames;
+  readonly listAssignments = listAssignments;
+  readonly findScheduleEmployee = findScheduleEmployee;
+  readonly getEmployeeTemplateId = getEmployeeTemplateId;
+  readonly findTemplate = findTemplate;
+  readonly findEmployees = findEmployees;
+  readonly countForeignAssignments = countForeignAssignments;
+  readonly getScheduleMatrix = getScheduleMatrix;
+  readonly findMyRecords = findMyRecords;
+  readonly findMyShifts = findMyShifts;
+
   getSetting(key: string) {
-    return prisma.system_settings.findUnique({ where: { key }, select: { value: true, updated_at: true } });
+    return this.db.system_settings.findUnique({ where: { key }, select: { value: true, updated_at: true } });
   }
-  saveSetting(key: string, value: string) {
-    return prisma.system_settings.upsert({ where: { key }, create: { key, value, type: 'json' }, update: { value, updated_at: new Date() } });
-  }
-  listTemplates() {
-    return prisma.schedule_templates.findMany({ where: { deleted_at: null }, include: { schedule_template_assignments: { select: { employee_id: true } } } });
-  }
-  async listTemplateNames() {
-    const [setting, rows] = await Promise.all([
-      prisma.system_settings.findUnique({ where: { key: 'schedule_templates' }, select: { value: true } }),
-      prisma.schedule_templates.findMany({ where: { deleted_at: null }, select: { id: true, title: true, status: true }, orderBy: { title: 'asc' } }),
-    ]);
-    let configured: Array<{ id: string; title: string; status?: string }> = [];
-    try {
-      const value = setting?.value ? JSON.parse(setting.value) : [];
-      if (Array.isArray(value)) configured = value.filter((item) =>
-        item && typeof item.id === 'string' && typeof item.title === 'string' && item.status !== 'Disabled',
-      );
-    } catch { /* Ignore malformed setting data and use database templates. */ }
-    const configuredIds = new Set(configured.map((item) => item.id));
-    const legacy = rows.filter((row) => row.status !== 'Disabled' && !configuredIds.has(row.id)).map(({ id, title }) => ({ id, title }));
-    return [...configured.map(({ id, title }) => ({ id, title })), ...legacy].sort((a, b) => a.title.localeCompare(b.title));
-  }
-  listAssignments() {
-    return prisma.schedule_template_assignments.findMany({ select: { id: true, template_id: true, employee_id: true, created_at: true } });
-  }
-  findScheduleEmployee(employeeId: string) {
-    return prisma.employees.findFirst({ where: { id: employeeId, deleted_at: null }, select: { id: true, branch_id: true } });
-  }
-  async getEmployeeTemplateId(employeeId: string) {
-    const setting = await prisma.system_settings.findUnique({ where: { key: 'schedule_templates' }, select: { value: true } });
-    try {
-      const templates = setting?.value ? JSON.parse(setting.value) : [];
-      if (Array.isArray(templates)) {
-        const assigned = templates.find((template) => Array.isArray(template?.assigned_employee_ids) && template.assigned_employee_ids.includes(employeeId));
-        if (assigned?.id) return String(assigned.id);
+
+  /**
+   * Saves the whole template list.
+   *
+   * Roster ownership has a single writer: PUT /schedule-templates/:id/assignments.
+   * A second writer here is what let an employee land in two templates, so this
+   * endpoint now rejects a payload that would create a conflict and leaves the
+   * rows of existing templates untouched — only display fields (title, days,
+   * status, remark, …) are stored. Browser-minted `st-…` templates have no rows,
+   * so their roster lives in this setting and is checked here.
+   */
+  async saveSetting(key: string, value: string) {
+    if (key !== SETTING_KEY) {
+      return this.db.system_settings.upsert({ where: { key }, create: { key, value, type: 'json' }, update: { value, updated_at: new Date() } });
+    }
+    const incoming = configuredTemplates(value);
+    assertUniqueTemplateIds(incoming);
+    const templates: ScheduleTemplateLike[] = incoming.map((template) => ({
+      ...template,
+      assigned_employee_ids: uniqueIds(template.assigned_employee_ids),
+    }));
+
+    return this.db.$transaction(async (tx) => {
+      const snapshot = await loadSnapshot(tx);
+      const storedById = new Map(snapshot.configured.map((template) => [template.id, template]));
+      // Relational templates keep whatever roster they already have; a
+      // browser-minted id has no row, so the payload is authoritative.
+      const merged = templates.map((template) => {
+        const existing = storedById.get(template.id);
+        const keepStored = isUuid(template.id) && (!existing || Array.isArray(template.assigned_employee_ids));
+        if (!keepStored) return template;
+        return { ...template, assigned_employee_ids: uniqueIds(existing?.assigned_employee_ids) };
+      });
+
+      await assertNoSnapshotConflicts(tx, merged);
+      const settingOnly = merged.filter((template) => !isUuid(template.id) && isActiveTemplate(template));
+      for (const template of settingOnly) {
+        await assertNoRosterConflicts(tx, uniqueIds(template.assigned_employee_ids));
       }
-    } catch { /* Fall back to legacy relational assignments. */ }
-    const assignment = await prisma.schedule_template_assignments.findFirst({ where: { employee_id: employeeId }, select: { template_id: true } });
-    return assignment?.template_id ?? null;
+
+      const next = merged.map((template) => ({
+        ...template,
+        total_employee: isActiveTemplate(template) ? uniqueIds(template.assigned_employee_ids).length : 0,
+      }));
+      return tx.system_settings.upsert({
+        where: { key },
+        create: { key, value: JSON.stringify(next), type: 'json' },
+        update: { value: JSON.stringify(next), updated_at: new Date() },
+      });
+    });
   }
+
+  /**
+   * Assigns one employee to (at most) one template.
+   *
+   * Releasing first keeps this idempotent. The previous version also rewrote
+   * every other template inside the JSON setting, so a stale browser copy could
+   * drop other employees from their templates.
+   */
   setEmployeeTemplate(employeeId: string, templateId: string | null) {
-    return prisma.$transaction(async (tx) => {
+    return this.db.$transaction(async (tx) => {
       const employee = await tx.employees.findFirst({ where: { id: employeeId, deleted_at: null }, select: { id: true } });
       if (!employee) throw new NotFoundError('Employee not found');
-      const setting = await tx.system_settings.findUnique({ where: { key: 'schedule_templates' }, select: { value: true } });
-      const templates = configuredTemplates(setting?.value);
-      const selected = templateId ? templates.find((template) => template?.id === templateId && template?.status !== 'Disabled') : null;
-      const legacyTemplateId = await legacyTemplate(tx, templateId, selected);
-      const settingChanged = assignConfiguredTemplate(templates, selected, employeeId);
-      if (settingChanged && setting) {
-        await tx.system_settings.update({ where: { key: 'schedule_templates' }, data: { value: JSON.stringify(templates), updated_at: new Date() } });
+
+      const snapshot = await loadSnapshot(tx);
+      const selected = templateId
+        ? [...snapshot.configured, ...snapshot.legacy].find((template) => template.id === templateId)
+        : null;
+      if (templateId && !selected) throw new NotFoundError('Working schedule not found');
+      if (selected && !isActiveTemplate(selected)) throw new ValidationError('Working schedule is disabled');
+
+      await this.rows.releaseEmployee(tx, employeeId);
+      if (selected && isUuid(selected.id)) {
+        await this.rows.replaceRosters(tx, [{ templateId: selected.id, employeeIds: [employeeId], isActive: true }]);
       }
-      await tx.schedule_template_assignments.deleteMany({ where: { employee_id: employeeId } });
-      if (legacyTemplateId) await tx.schedule_template_assignments.create({ data: { template_id: legacyTemplateId, employee_id: employeeId } });
-      return { employee_id: employeeId, schedule_template_id: templateId };
+      const synced = await this.writeSettingFromRosters(tx, snapshot.configured);
+      const applied = selected && synced.some((template) => template.id === selected.id && uniqueIds(template.assigned_employee_ids).includes(employeeId));
+      return { employee_id: employeeId, schedule_template_id: applied ? selected?.id ?? null : null };
     });
-  }
-  findTemplate(id: string) {
-    return prisma.schedule_templates.findFirst({ where: { id, deleted_at: null }, select: { id: true } });
-  }
-  findEmployees(ids: string[]) {
-    return prisma.employees.findMany({ where: { id: { in: ids }, deleted_at: null }, select: { branch_id: true } });
-  }
-  countForeignAssignments(templateId: string, branchId: string) {
-    return prisma.schedule_template_assignments.count({ where: { template_id: templateId, employees: { OR: [{ branch_id: { not: branchId } }, { branch_id: null }] } } });
-  }
-  replaceAssignments(templateId: string, employeeIds: string[]) {
-    return prisma.$transaction([
-      prisma.schedule_template_assignments.deleteMany({ where: { template_id: templateId } }),
-      prisma.schedule_template_assignments.createMany({ data: employeeIds.map((employee_id) => ({ template_id: templateId, employee_id })) }),
-    ]);
-  }
-  deleteTemplate(templateId: string) {
-    return prisma.$transaction([
-      prisma.schedule_templates.update({ where: { id: templateId }, data: { deleted_at: new Date() } }),
-      prisma.schedule_template_assignments.deleteMany({ where: { template_id: templateId } }),
-    ]);
   }
 
-  async getScheduleMatrix(access: ModuleAccess, year: number, month: number) {
-    const from = new Date(Date.UTC(year, month - 1, 1));
-    const to = new Date(Date.UTC(year, month, 0));
-    const employees = await prisma.employees.findMany({
-      where: { deleted_at: null, ...employeeScopeWhere(access) },
-      select: { id: true, first_name: true, last_name: true, employee_code: true, biometric_user_id: true, role: true, department: true, avatar_url: true, branch_id: true, status: true, employment_type: true, contract_type: true, default_work_location_id: true, branches: { select: { name: true } } },
-      orderBy: { first_name: 'asc' },
-    });
-    const employeeIds = employees.map((employee) => employee.id);
-    const branchFilter = access.global || !access.branchId ? {} : { OR: [{ branch_id: access.branchId }, { branch_id: null }] };
-    const [attendance, shifts, shiftAssignments, templateAssignments] = await Promise.all([
-      prisma.attendance_records.findMany({ where: { employee_id: { in: employeeIds }, date: { gte: from, lte: to }, deleted_at: null }, select: { id: true, employee_id: true, date: true, clock_in: true, clock_out: true, status: true, hours_worked: true } }),
-      prisma.shifts.findMany({ where: { deleted_at: null, ...branchFilter }, select: { id: true, name: true, code: true, start_time: true, end_time: true, color: true, department: true, branch_id: true, notes: true, is_overnight: true, shift_date: true }, orderBy: { name: 'asc' } }),
-      prisma.shift_assignments.findMany({ where: { employee_id: { in: employeeIds }, deleted_at: null }, select: { id: true, shift_id: true, employee_id: true, status: true } }),
-      prisma.schedule_template_assignments.findMany({ where: { employee_id: { in: employeeIds } }, select: { id: true, template_id: true, employee_id: true } }),
-    ]);
-    return {
-      employees,
-      attendance: attendance.map((row) => ({ ...row, date: day(row.date), clock_in: time(row.clock_in), clock_out: time(row.clock_out), hours_worked: row.hours_worked == null ? null : Number(row.hours_worked) })),
-      shifts: shifts.map((row) => ({ ...row, start_time: time(row.start_time), end_time: time(row.end_time), shift_date: day(row.shift_date) })),
-      shiftAssignments,
-      templateAssignments,
-    };
-  }
-  findMyRecords(employeeId: string, from?: string, to?: string) {
-    return prisma.attendance_records.findMany({
-      where: { employee_id: employeeId, deleted_at: null, ...(from || to ? { date: { ...(from ? { gte: day0(from) } : {}), ...(to ? { lte: day0(to) } : {}) } } : {}) },
-      orderBy: { date: 'desc' }, take: 1000,
+  /**
+   * Replaces one template's roster.
+   *
+   * The check and the write share a transaction; the partial unique index is the
+   * backstop when two requests race past the check.
+   */
+  replaceAssignments(templateId: string, employeeIds: string[]) {
+    return this.db.$transaction(async (tx) => {
+      const template = await tx.schedule_templates.findFirst({ where: { id: templateId, deleted_at: null }, select: { id: true, status: true } });
+      if (!template) throw new NotFoundError('Schedule template not found');
+      const ids = [...new Set(employeeIds)];
+      const active = template.status !== 'Disabled';
+      if (active) await assertNoRosterConflicts(tx, ids, { currentTemplateId: templateId });
+      await this.rows.replaceRosters(tx, [{ templateId, employeeIds: ids, isActive: active }]);
+      const snapshot = await loadSnapshot(tx);
+      await this.writeSettingFromRosters(tx, snapshot.configured);
+      return { count: active ? ids.length : 0 };
     });
   }
-  findMyShifts(employeeId: string) {
-    return prisma.shift_assignments.findMany({ where: { employee_id: employeeId, deleted_at: null }, select: { id: true, shifts: { select: { id: true, start_time: true, end_time: true, shift_date: true, name: true } } } });
+
+  /**
+   * Disables or re-enables a template in the setting.
+   *
+   * Disabling releases its employees, so a disabled template can never keep
+   * blocking them from being assigned elsewhere.
+   */
+  async setTemplateStatus(templateId: string, status: 'Active' | 'Disabled') {
+    const snapshot = await loadSnapshot(prisma);
+    const known = [...snapshot.configured, ...snapshot.legacy].some((template) => template.id === templateId);
+    if (!known) throw new NotFoundError('Schedule template not found');
+
+    return this.db.$transaction(async (tx) => {
+      await tx.schedule_templates.updateMany({ where: { id: templateId }, data: { status } });
+      if (status === 'Disabled') await this.rows.releaseTemplate(tx, templateId);
+
+      const current = await loadSnapshot(tx);
+      const present = current.configured.some((template) => template.id === templateId);
+      const next = present
+        ? current.configured.map((template) => (template.id === templateId ? { ...template, status } : template))
+        : [...current.configured, {
+          id: templateId,
+          title: current.legacy.find((template) => template.id === templateId)?.title,
+          status,
+          assigned_employee_ids: [],
+        }];
+      await this.writeSettingFromRosters(tx, next);
+      return { id: templateId, status };
+    });
+  }
+
+  deleteTemplate(templateId: string) {
+    return this.db.$transaction(async (tx) => {
+      await this.rows.releaseTemplate(tx, templateId);
+      const snapshot = await loadSnapshot(tx);
+      await this.writeSettingFromRosters(
+        tx,
+        snapshot.configured.filter((template) => template.id !== templateId),
+      );
+      await tx.schedule_templates.update({ where: { id: templateId }, data: { deleted_at: new Date() } });
+      return { id: templateId };
+    });
+  }
+
+  /** Writes the setting back with rosters read from the relational store. */
+  private async writeSettingFromRosters(tx: Tx, templates: ScheduleTemplateLike[]) {
+    const synced = await this.rows.syncSettingRosters(tx, templates);
+    await tx.system_settings.upsert({
+      where: { key: SETTING_KEY },
+      create: { key: SETTING_KEY, value: JSON.stringify(synced), type: 'json' },
+      update: { value: JSON.stringify(synced), updated_at: new Date() },
+    });
+    return synced;
   }
 }
 
