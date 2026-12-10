@@ -221,7 +221,7 @@ export default function ITManagement() {
         const selected = selectedVisibleAssets(listAssets, selectedAssetIds);
         const dataToExport = selected.length ? selected : listAssets;
         try {
-            if (format === "excel") await exportAssetsToExcel(dataToExport);
+            if (format === "excel") await exportAssetsToExcel(dataToExport, lifecycleDates ?? latestAssetLifecycleDates(it.viewHistory));
             else exportToJSON(dataToExport, "asset_inventory");
             toast(appUiText("Export Started"), appUiText("Downloading assets..."), "info");
         } catch (error) {
