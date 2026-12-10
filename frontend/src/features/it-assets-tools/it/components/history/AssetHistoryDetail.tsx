@@ -75,6 +75,8 @@ export function AssetHistoryDetail({ row, asset, onClose }: { row: AssetHistoryR
     const financialFields: Field[] = [
         ["Lifecycle Period", asset?.lifecycle_years == null ? null : `${asset.lifecycle_years} ${$ui("years")}`],
         ["Vendor / Supplier", asset?.vendor_supplier],
+        ["Vendor Phone", asset?.vendor_phone],
+        ["Vendor Telegram", asset?.vendor_telegram ? `@${asset.vendor_telegram}` : null],
         ["Asset Cost", asset?.price == null ? null : `${asset.price_currency || "USD"} ${Number(asset.price).toFixed(2)}`],
         ["Purchase Date", formatAssetDate(asset?.purchase_date)],
         ["Warranty Period", asset?.warranty_years == null ? null : `${asset.warranty_years} ${$ui("years")}`],

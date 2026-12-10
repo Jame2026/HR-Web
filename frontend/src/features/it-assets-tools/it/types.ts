@@ -91,6 +91,8 @@ export interface ITAsset {
     specs?: string | null;
     lifecycle_years?: number | null;
     vendor_supplier?: string | null;
+    vendor_phone?: string | null;
+    vendor_telegram?: string | null;
     warranty_years?: number | null;
     warranty_from?: string | null;
     warranty_to?: string | null;
@@ -150,6 +152,8 @@ export interface AssetFormState {
     specs: string;
     lifecycle_years: number | string;
     vendor_supplier: string;
+    vendor_phone: string;
+    vendor_telegram: string;
     warranty_years: number | string;
     warranty_months: number | string;
     warranty_from: string;

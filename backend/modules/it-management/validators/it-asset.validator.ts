@@ -9,6 +9,26 @@ export const itAssetSchema = z
         use_for: z.string().trim().max(255).nullable().optional(),
         lifecycle_years: z.number().int().min(0).max(200).nullable().optional(),
         vendor_supplier: z.string().trim().max(255).nullable().optional(),
+        vendor_phone: z
+            .string()
+            .trim()
+            .max(40)
+            .regex(/^[0-9+()\-\s]*$/, 'Vendor phone may contain only digits, spaces, +, - and brackets')
+            .transform((value) => value || null)
+            .nullable()
+            .optional(),
+        // Accepts "@name", "name" or a t.me link and stores the bare username.
+        vendor_telegram: z.preprocess(
+            (value) =>
+                typeof value === 'string'
+                    ? value.trim().replace(/^(https?:\/\/)?(t\.me|telegram\.me)\//i, '').replace(/^@/, '') || null
+                    : value,
+            z
+                .string()
+                .regex(/^[A-Za-z0-9_]{5,32}$/, 'Telegram username must be 5-32 letters, numbers or underscores')
+                .nullable()
+                .optional(),
+        ),
         warranty_years: z.number().int().min(0).max(100).nullable().optional(),
         warranty_from: z.iso.date().nullable().optional(),
         warranty_to: z.iso.date().nullable().optional(),

@@ -2026,6 +2026,8 @@ model it_assets {
   use_for        String?
   lifecycle_years Int?
   vendor_supplier String?
+  vendor_phone   String?    @db.VarChar(40)
+  vendor_telegram String?   @db.VarChar(32)
   warranty_years Int?
   warranty_from  DateTime?  @db.Date
   warranty_to    DateTime?  @db.Date

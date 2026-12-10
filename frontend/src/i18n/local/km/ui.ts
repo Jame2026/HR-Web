@@ -9757,5 +9757,10 @@ export default {
   "ui.en-CA": "en-CA",
   "ui.en-US": "en-US",
   "ui.ready": "រួចរាល់",
-  "ui.{{repair}} in repair, {{retired}} retired": "កំពុងជួសជុល {{repair}} ឈប់ប្រើ {{retired}}"
+  "ui.{{repair}} in repair, {{retired}} retired": "កំពុងជួសជុល {{repair}} ឈប់ប្រើ {{retired}}",
+  "ui.Vendor Phone": "លេខទូរស័ព្ទអ្នកផ្គត់ផ្គង់",
+  "ui.Vendor Telegram": "Telegram អ្នកផ្គត់ផ្គង់",
+  "ui.Vendor Contact": "ទំនាក់ទំនងអ្នកផ្គត់ផ្គង់",
+  "ui.Phone: e.g. 012 345 678": "ទូរស័ព្ទ៖ ឧ. 012 345 678",
+  "ui.Telegram: e.g. @ptc_computer": "Telegram៖ ឧ. @ptc_computer",
 };

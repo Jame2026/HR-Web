@@ -129,6 +129,8 @@ export function AssetDetails({ asset, onClose, personal = false, employee, onAtt
     const purchaseFields = [
         ['Lifecycle Period', asset.lifecycle_years == null ? null : `${asset.lifecycle_years} ${$ui('years')}`],
         ['Vendor / Supplier', asset.vendor_supplier],
+        ['Vendor Phone', asset.vendor_phone],
+        ['Vendor Telegram', asset.vendor_telegram ? `@${asset.vendor_telegram}` : null],
         [
             'Asset Cost',
             cost,

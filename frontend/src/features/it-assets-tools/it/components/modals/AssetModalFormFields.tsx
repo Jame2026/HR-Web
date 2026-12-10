@@ -478,6 +478,30 @@ export function AssetModalFormFields({
                     {years('asset-lifecycle-years', 'Lifecycle Period', 'lifecycle_years', 200)}
                     {text('asset-vendor-supplier', 'Vendor / Supplier', 'vendor_supplier')}
                     {inventory && field(
+                        'asset-vendor-phone',
+                        'Vendor Contact',
+                        // Phone and Telegram share one row, two columns.
+                        <div className="asset-inventory-pair">
+                            <input
+                                id="asset-vendor-phone"
+                                aria-label={$ui('Vendor Phone')}
+                                placeholder={$ui('Phone: e.g. 012 345 678')}
+                                value={form.vendor_phone}
+                                onChange={(event) => set('vendor_phone', event.target.value)}
+                                maxLength={40}
+                                inputMode="tel"
+                            />
+                            <input
+                                id="asset-vendor-telegram"
+                                aria-label={$ui('Vendor Telegram')}
+                                placeholder={$ui('Telegram: e.g. @ptc_computer')}
+                                value={form.vendor_telegram}
+                                onChange={(event) => set('vendor_telegram', event.target.value)}
+                                maxLength={64}
+                            />
+                        </div>,
+                    )}
+                    {inventory && field(
                         'asset-purchase-date',
                         'Purchase Date',
                         <DatePickerDMY

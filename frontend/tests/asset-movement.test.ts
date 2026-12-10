@@ -153,7 +153,7 @@ test('returned details retain the condition from the same assignment cycle', () 
     assert.equal(persisted.returned?.verificationNotes, 'Scratched');
 });
 
-test('movement includes edits, repair, retirement, corrections, and cancelled plans without duplicating transfers', () => {
+test('movement keeps the latest edit for the registered card and lists repair, retirement, corrections, and cancelled plans without duplicating transfers', () => {
     const transfer = event('transfer', 'Status Change', '2026-02-01', { status_type: 'Transfer BU', from_branch_name: 'Old BU', to_branch_name: 'New BU' });
     const repair = event('repair', 'Maintenance', '2026-02-02', { asset_status: 'maintenance' });
     const edit = event('edit-asset', 'Updated', '2026-02-03', { specs: 'Updated specs' });
@@ -163,7 +163,9 @@ test('movement includes edits, repair, retirement, corrections, and cancelled pl
     const correction = { ...event('correct-assignment', 'Record Updated', '2026-02-07', { record_id: assigned.id, previous_revision: assigned.id }), entity_id: assigned.id };
     const row = buildAssetMovements([asset], [registered, assigned, transfer, repair, edit, retired, planned, cancelled, correction], [])[0];
     assert.deepEqual(row.statusChanges.map(item => item.id), ['transfer']);
-    assert.deepEqual(row.activity.map(item => item.id), ['cancel-old', 'plan-old', 'retire', 'edit-asset', 'repair']);
+    // Asset edits are not movement records; the Registered card shows the latest edit instead.
+    assert.deepEqual(row.activity.map(item => item.id), ['cancel-old', 'plan-old', 'retire', 'repair']);
+    assert.equal(row.latestUpdate?.id, 'edit-asset');
     assert.equal(row.pending, undefined);
 });
 

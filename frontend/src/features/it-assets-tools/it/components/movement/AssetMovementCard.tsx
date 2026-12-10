@@ -27,7 +27,7 @@ export function AssetMovementCard({ movement, branchName, canManage, onCancelPla
     onEditStatusChange?: (event: AssetHistoryEvent) => void;
 }) {
     const $ui = useUiText();
-    const { asset, registration, cycles, pending, unmatchedReturns, statusChanges, activity, eventTimes } = movement;
+    const { asset, registration, latestUpdate, cycles, pending, unmatchedReturns, statusChanges, activity, eventTimes } = movement;
     // Keep previous values: a card dated before a Change Status shows the BU/site the asset had then,
     // taken from the 'from' side of the first change after it. Values saved on the record still win.
     const changesOldestFirst = [...statusChanges].sort((a, b) => a.created_at.localeCompare(b.created_at));
@@ -51,6 +51,16 @@ export function AssetMovementCard({ movement, branchName, canManage, onCancelPla
     const orderedReturns = [...unmatchedReturns].sort((a, b) => b.date.localeCompare(a.date));
     // Holders, unmatched returns, status changes, a pending plan and the registration.
     const recordCount = orderedCycles.length + orderedReturns.length + statusChanges.length + activity.length + (pending ? 1 : 0) + 1;
+    // Registered card: registration values overlaid with the latest asset edit (holder and status stay as registered).
+    const editedValues = { ...latestUpdate?.metadata };
+    for (const key of ['employee_id', 'employee_name', 'employee_code', 'department', 'position', 'avatar_url',
+        'employment_type', 'contract_type', 'join_date', 'employee_branch_name', 'asset_status', 'asset_status_id', 'effective_date'] as const)
+        delete (editedValues as Record<string, unknown>)[key];
+    const registeredValues = {
+        ...valuesAt(latestUpdate?.created_at ?? registration?.created_at),
+        ...registration?.metadata,
+        ...editedValues,
+    };
     const registrationStatus = registration?.metadata?.asset_status ??
         (registration ? (registration.metadata?.employee_id ? 'active' : 'inventory') : asset.status);
     const registrationStatusStyle = recordedAssetStatusConfig(
@@ -234,13 +244,13 @@ export function AssetMovementCard({ movement, branchName, canManage, onCancelPla
                         </div>
                     </div>
                     <MovementAssetInfo asset={asset} branchName={branchName}
-                        snapshot={{ ...valuesAt(registration?.created_at), ...registration?.metadata }}
+                        snapshot={registeredValues}
                         fallbackStatus={registrationStatus} showStatus={false} />
                     {/* Remarks section */}
-                    {registration?.metadata?.remark && (
+                    {registeredValues?.remark && (
                         <div className="mt-4 grid grid-cols-[120px_1fr] gap-4 text-sm group-data-[expanded=false]/movement:hidden">
                             <span className="font-semibold text-muted-foreground">{$ui('Remarks')}</span>
-                            <p className="whitespace-pre-wrap break-words">{registration.metadata.remark}</p>
+                            <p className="whitespace-pre-wrap break-words">{registeredValues.remark}</p>
                         </div>
                     )}
                     {/* Attachments section */}

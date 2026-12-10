@@ -894,6 +894,17 @@ div:has(> .app-content :is([data-asset-editor], [data-asset-detail])),
     align-items: center;
     min-width: 0;
 }
+.asset-inventory-pair {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    min-width: 0;
+}
+@media (max-width: 479px) {
+    .asset-inventory-pair {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
 .asset-inventory-unit input,
 .asset-inventory-location select {
     flex: 1;

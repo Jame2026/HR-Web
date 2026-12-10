@@ -16,6 +16,8 @@ export function buildAssetMovements(assets: ITAsset[], history: AssetHistoryEven
         const events = history.filter((event) => event.entity_id === asset.id)
             .sort((a, b) => a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id));
         const registration = events.find((event) => event.action === 'Created');
+        // Asset edits are not movements: the Registered card shows the latest edited values instead.
+        const latestUpdate = events.filter((event) => event.action === 'Updated').at(-1);
         const lifecycle = events.filter((event) => ['Transfer Planned', 'Transfer Cancelled', 'Assigned'].includes(event.action));
         const last = lifecycle.at(-1);
         const pending = last?.action === 'Transfer Planned' ? last : undefined;
@@ -39,7 +41,7 @@ export function buildAssetMovements(assets: ITAsset[], history: AssetHistoryEven
         const eventIds = new Set(events.map(event => event.id));
         const activity = history.filter(event =>
             (event.entity_id === asset.id && (
-                ['Updated', 'Maintenance', 'Deleted', 'Transfer Cancelled', 'Transfer Planned'].includes(event.action) && event.id !== pending?.id ||
+                ['Maintenance', 'Deleted', 'Transfer Cancelled', 'Transfer Planned'].includes(event.action) && event.id !== pending?.id ||
                 event.action === 'Status Change' && !event.metadata?.status_type
             )) ||
             (event.action === 'Record Deleted' &&
@@ -65,7 +67,7 @@ export function buildAssetMovements(assets: ITAsset[], history: AssetHistoryEven
         if (current && asset.employee_id) current.current = true;
         // When each event happened, so older cards can show the BU/site the asset had at that time.
         const eventTimes = new Map(events.map((event) => [event.id, event.created_at]));
-        return { asset, registration, pending, cycles, statusChanges, activity, eventTimes,
+        return { asset, registration, latestUpdate, pending, cycles, statusChanges, activity, eventTimes,
             unmatchedReturns: returns.filter((row) => !used.has(row.id)).sort((a, b) => a.date.localeCompare(b.date)) };
     });
 }

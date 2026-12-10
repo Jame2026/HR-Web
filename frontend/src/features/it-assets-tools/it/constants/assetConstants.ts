@@ -76,6 +76,8 @@ export const INITIAL_ASSET_FORM: AssetFormState = {
     specs: "",
     lifecycle_years: "",
     vendor_supplier: "",
+    vendor_phone: "",
+    vendor_telegram: "",
     warranty_years: "",
     warranty_months: "",
     warranty_from: "",

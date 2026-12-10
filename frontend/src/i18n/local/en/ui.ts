@@ -9732,5 +9732,10 @@ export default {
   "ui.en-CA": "en-CA",
   "ui.en-US": "en-US",
   "ui.ready": "ready",
-  "ui.{{repair}} in repair, {{retired}} retired": "{{repair}} in repair, {{retired}} retired"
+  "ui.{{repair}} in repair, {{retired}} retired": "{{repair}} in repair, {{retired}} retired",
+  "ui.Vendor Phone": "Vendor Phone",
+  "ui.Vendor Telegram": "Vendor Telegram",
+  "ui.Vendor Contact": "Vendor Contact",
+  "ui.Phone: e.g. 012 345 678": "Phone: e.g. 012 345 678",
+  "ui.Telegram: e.g. @ptc_computer": "Telegram: e.g. @ptc_computer",
 };
