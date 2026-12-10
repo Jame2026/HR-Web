@@ -8,9 +8,6 @@ interface MissionTypeBadgeProps {
 
 export const MissionTypeBadge: React.FC<MissionTypeBadgeProps> = ({ mission }) => {
   const $ui = useAppUiText();
-  const isDaily =
-    mission.mission_for === "daily" ||
-    (!mission.mission_for && (!mission.from_date || !mission.from_date.includes("T")));
   const isHourly = mission.mission_for === "hourly";
   const isHalfDay = mission.mission_for === "half_day";
 

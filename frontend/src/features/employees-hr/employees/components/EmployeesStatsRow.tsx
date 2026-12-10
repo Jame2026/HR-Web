@@ -1,4 +1,3 @@
-import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AppIcon } from '@/shared/components/ui/app-icon';
@@ -11,7 +10,6 @@ interface EmployeesStatsRowProps {
 }
 
 export const EmployeesStatsRow = memo(function EmployeesStatsRow({ stats, branchCount, loading }: EmployeesStatsRowProps) {
-  const $ui = useAppUiText();
   const { t } = useTranslation();
   const metrics = [
     { key: 'total', value: stats.total, icon: 'ri-team-line' },

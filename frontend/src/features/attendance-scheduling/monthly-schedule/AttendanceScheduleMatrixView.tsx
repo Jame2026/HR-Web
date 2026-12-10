@@ -18,7 +18,6 @@ interface AttendanceScheduleMatrixViewProps {
 
 export const AttendanceScheduleMatrixView = memo(function AttendanceScheduleMatrixView({
   onNavigateToTemplates,
-  onNavigateToShifts,
   onViewModeChange,
   onViewAttendanceLog,
 }: AttendanceScheduleMatrixViewProps) {

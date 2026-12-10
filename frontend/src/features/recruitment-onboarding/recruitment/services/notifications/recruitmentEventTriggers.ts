@@ -84,7 +84,7 @@ export async function notifyFullRequisitionApproval(
   req: HiringRequest,
   actorName: string,
   actorRole: string,
-  jobPostingId?: string | null,
+  _jobPostingId?: string | null,
   options?: {
     isCrossBu?: boolean;
     businessUnit?: string | null;

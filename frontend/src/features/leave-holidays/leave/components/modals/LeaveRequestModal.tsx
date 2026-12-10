@@ -20,7 +20,7 @@ interface LeaveRequestModalProps {
   canManage: boolean;
   submitting: boolean;
   getRemaining: (empId: string, type: string) => number | null;
-  onSubmit: (e: React.FormEvent) => Promise<void>;
+  onSubmit: (e: React.SubmitEvent<HTMLFormElement>) => Promise<void>;
 }
 
 export const LeaveRequestModal = memo(function LeaveRequestModal({

@@ -1,5 +1,5 @@
 import { useState, useCallback } from "react";
-import { INITIAL_LEAVE_FORM } from "@/features/leave-holidays";
+import { createInitialLeaveForm } from "@/features/leave-holidays";
 import type { Employee, LeaveFormData } from "@/features/leave-holidays";
 import { useSelfServiceLeaveData } from "./leave/useSelfServiceLeaveData";
 import { useSelfServiceLeaveBalances } from "./leave/useSelfServiceLeaveBalances";
@@ -24,10 +24,10 @@ export function useSelfServiceLeave({
     message: string;
   } | null>(null);
 
-  const [formData, setFormData] = useState<LeaveFormData>({
-    ...INITIAL_LEAVE_FORM,
+  const [formData, setFormData] = useState<LeaveFormData>(() => ({
+    ...createInitialLeaveForm(),
     employee_id: employeeId,
-  });
+  }));
 
   const showToast = useCallback((type: "success" | "error" | "info", message: string) => {
     setToast({ type, message });

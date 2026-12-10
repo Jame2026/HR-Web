@@ -193,5 +193,22 @@
     background-color: hsl(var(--card)) !important;
     color: #f8fafc !important;
   }
+
+  /* Leave records page: hardcoded light hexes not otherwise overridden */
+  html.dark [class*="text-[#64748B]"],
+  html.dark [class*="text-[#94A3B8]"] {
+    color: #94a3b8 !important;
+  }
+
+  html.dark [class*="border-[#E2E8F0]"],
+  html.dark [class*="border-[#EEF2F6]"],
+  html.dark [class*="border-[#CBD5E1]"] {
+    border-color: hsl(var(--border)) !important;
+  }
+
+  html.dark [class*="hover:bg-[#F1F5F9]"]:hover,
+  html.dark [class*="hover:bg-[#F8FAFC]"]:hover {
+    background-color: hsl(var(--accent)) !important;
+  }
 }
 

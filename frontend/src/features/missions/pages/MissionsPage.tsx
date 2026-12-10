@@ -1,4 +1,3 @@
-import React from "react";
 import { useNavigate } from "react-router-dom";
 import { usePermissions } from "@/features/auth";
 import { useMissionsData } from "../hooks/useMissionsData";

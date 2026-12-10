@@ -3,7 +3,6 @@ import { useState, useCallback } from "react";
 import { api } from "@/shared/lib/apiClient";
 import { toast } from "@/components/Toast";
 import type { Shift } from "../types";
-import { formatDate, calculateHours, getShiftEmployeeName } from "../utils";
 
 interface UseShiftScheduleActionsProps {
   currentDate: Date;
@@ -16,9 +15,7 @@ interface UseShiftScheduleActionsProps {
 }
 
 export function useShiftScheduleActions({
-  currentDate,
   weekShifts,
-  filteredShifts,
   assignments,
   loadData,
   navigateNext,

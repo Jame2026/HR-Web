@@ -6,7 +6,7 @@ import { MODULES, EMPLOYEE_SCOPED_MODULES } from "../constants";
 import type { ReportConfig, ReportRow } from "../types";
 
 export function useReportsData() {
-  const { isSuperAdmin, isBranchAdmin, effectiveBranchId, userBranchId, userBranchName, targetBranch, isPartnerBranchBlocked } = useBranchScope();
+  const { userBranchId, userBranchName, targetBranch, isPartnerBranchBlocked } = useBranchScope();
 
   const [searchParams, setSearchParams] = useSearchParams();
   const paramMod = searchParams.get("module");

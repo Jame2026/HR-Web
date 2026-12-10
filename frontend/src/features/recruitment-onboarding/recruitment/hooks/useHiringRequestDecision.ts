@@ -52,7 +52,7 @@ export function useHiringRequestDecision({
   );
 
   const handleDecision = useCallback(
-    async (e: React.FormEvent) => {
+    async (e: React.SubmitEvent<HTMLFormElement>) => {
       e.preventDefault();
       if (!targetRequest) return;
 

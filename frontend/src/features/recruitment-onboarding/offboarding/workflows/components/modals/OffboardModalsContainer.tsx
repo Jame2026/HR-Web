@@ -17,21 +17,21 @@ interface OffboardModalsContainerProps {
   setNewForm: React.Dispatch<React.SetStateAction<CreateOffboardingForm>>;
   employees: EmployeeOption[];
   submitting: boolean;
-  createOffboarding: (e: React.FormEvent) => Promise<void>;
+  createOffboarding: (e: React.SubmitEvent<HTMLFormElement>) => Promise<void>;
 
   taskModal: { open: boolean; offboardingId: string | null };
   setTaskModal: (val: { open: boolean; offboardingId: string | null }) => void;
   newTaskForm: AddTaskForm;
   setNewTaskForm: React.Dispatch<React.SetStateAction<AddTaskForm>>;
   submittingTask: boolean;
-  handleAddTask: (e: React.FormEvent) => Promise<void>;
+  handleAddTask: (e: React.SubmitEvent<HTMLFormElement>) => Promise<void>;
 
   editingOffboarding: Offboarding | null;
   setEditingOffboarding: (val: Offboarding | null) => void;
   editForm: EditOffboardingForm;
   setEditForm: React.Dispatch<React.SetStateAction<EditOffboardingForm>>;
   savingEdit: boolean;
-  handleSaveEdit: (e: React.FormEvent) => Promise<void>;
+  handleSaveEdit: (e: React.SubmitEvent<HTMLFormElement>) => Promise<void>;
 }
 
 export const OffboardModalsContainer = memo(function OffboardModalsContainer({

@@ -21,8 +21,6 @@ export const ScheduleTemplatesView = memo(function ScheduleTemplatesView({
   onDelete,
   onToggleStatus,
   onDuplicate,
-  onNavigateToShifts,
-  onNavigateToLateEarly,
 }: Props) {
   const $ui = useAppUiText();
   const [search, setSearch] = useState("");

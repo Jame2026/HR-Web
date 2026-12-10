@@ -21,7 +21,7 @@ export function RejectDocumentModal({
 
   if (!isOpen) return null;
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     const finalReason = customReason.trim() ? customReason.trim() : selectedReason;
     if (!finalReason) return;

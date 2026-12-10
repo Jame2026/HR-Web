@@ -3,8 +3,7 @@ import { useState, useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
 import { api } from "@/shared/lib/apiClient";
 import { formatKhmerFullName } from "@/shared/lib/employeeName";
-import { useAuth } from "@/features/auth";
-import { usePermissions } from "@/features/auth";
+import { useAuth, usePermissions } from "@/features/auth";
 import { useUnreadNotifications } from "@/features/notifications-announcements";
 
 interface MyEmployee {
@@ -28,50 +27,128 @@ interface LeaveToday {
   portion: "FULL" | "AM" | "PM";
 }
 
+interface HomeData {
+  me: MyEmployee | null;
+  leaveRequests: any[];
+  attendance: any;
+  announcements: any[];
+  leaveToday: LeaveToday | null;
+}
+
+let cachedHome: { email: string; data: HomeData } | null = null;
+
+function getGreeting(hour: number): string {
+  if (hour < 12) return "Good morning";
+  if (hour < 18) return "Good afternoon";
+  return "Good evening";
+}
+
+function leaveStatusBadgeClass(status: string): string {
+  if (status === "approved") return "bg-emerald-50 text-emerald-700";
+  if (status === "rejected") return "bg-rose-50 text-rose-700";
+  return "bg-amber-50 text-amber-700";
+}
+
 export default function SelfServiceHome() {
   const $ui = useAppUiText();
   const { user } = useAuth();
   const { can } = usePermissions();
   const { unreadCount } = useUnreadNotifications();
-  const [me, setMe] = useState<MyEmployee | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [myLeave, setMyLeave] = useState<any[]>([]);
-  const [todayAttendance, setTodayAttendance] = useState<any | null>(null);
-  const [announcements, setAnnouncements] = useState<any[]>([]);
-  const [leaveToday, setLeaveToday] = useState<LeaveToday | null>(null);
 
-  // Guard: only fetch once per mount regardless of how many times `can` re-renders
+  const initialCached = cachedHome?.email === (user?.email || null) ? cachedHome.data : null;
+
+  const [me, setMe] = useState<MyEmployee | null>(initialCached?.me ?? null);
+  const [loading, setLoading] = useState(!initialCached);
+  const [error, setError] = useState<string | null>(null);
+  const [myLeave, setMyLeave] = useState<any[]>(initialCached?.leaveRequests ?? []);
+  const [todayAttendance, setTodayAttendance] = useState<any>(initialCached?.attendance ?? null);
+  const [announcements, setAnnouncements] = useState<any[]>(initialCached?.announcements ?? []);
+  const [leaveToday, setLeaveToday] = useState<LeaveToday | null>(initialCached?.leaveToday ?? null);
+
   const hasFetched = useRef(false);
 
   useEffect(() => {
-    if (!user?.email || hasFetched.current) return;
+    if (!user?.email) return;
+
+    const isCached = cachedHome?.email === user.email;
+    // If we have cached data, show it immediately and refresh in the background.
+    if (isCached) {
+      setLoading(false);
+    } else {
+      setLoading(true);
+    }
+    setError(null);
+
+    if (hasFetched.current && isCached) {
+      // Already fetched this session; skip duplicate network call.
+      return;
+    }
     hasFetched.current = true;
 
-    (async () => {
+    let cancelled = false;
+    void (async () => {
       try {
         const data = await api.get<{ employee: MyEmployee | null; leaveRequests: any[]; attendance: any; announcements: any[]; leaveToday: LeaveToday | null }>("/dashboard/me");
-        setMe(data.employee);
-        setMyLeave(data.leaveRequests || []);
-        setTodayAttendance(data.attendance || null);
-        setAnnouncements(can("announcements") ? data.announcements || [] : []);
-        setLeaveToday(data.leaveToday ?? null);
+        if (cancelled) return;
+        const next: HomeData = {
+          me: data.employee ?? null,
+          leaveRequests: data.leaveRequests || [],
+          attendance: data.attendance || null,
+          announcements: can("announcements") ? data.announcements || [] : [],
+          leaveToday: data.leaveToday ?? null,
+        };
+        setMe(next.me);
+        setMyLeave(next.leaveRequests);
+        setTodayAttendance(next.attendance);
+        setAnnouncements(next.announcements);
+        setLeaveToday(next.leaveToday);
+        cachedHome = { email: user.email, data: next };
+        setError(null);
+      } catch (e: any) {
+        if (cancelled) return;
+        setError(e?.message || "Failed to load dashboard");
       } finally {
-        setLoading(false);
+        if (!cancelled) setLoading(false);
       }
     })();
+
+    return () => {
+      cancelled = true;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.email]);
 
   const displayName = me
     ? formatKhmerFullName(me)
     : (user?.user_metadata?.display_name as string) || user?.email?.split("@")[0] || "there";
-  const hour = new Date().getHours();
-  const greeting = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
+  const greeting = getGreeting(new Date().getHours());
 
-  if (loading) {
+  if (loading && !cachedHome) {
     return (
       <div className="flex items-center justify-center min-h-screen">
         <div className="w-10 h-10 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+      </div>
+    );
+  }
+
+  if (error && !me && myLeave.length === 0) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <div className="text-center space-y-2">
+          <p className="text-sm text-destructive">{error}</p>
+          <button
+            type="button"
+            onClick={() => {
+              hasFetched.current = false;
+              cachedHome = null;
+              setLoading(true);
+              setError(null);
+            }}
+            className="px-4 py-2 bg-primary text-primary-foreground text-xs font-bold rounded cursor-pointer"
+          >
+            {$ui("Retry")}
+          </button>
+        </div>
       </div>
     );
   }
@@ -87,14 +164,13 @@ export default function SelfServiceHome() {
             <p className="text-white/80 text-sm mt-3">{me.role}{" "}{$ui("&middot;")}{" "}{me.department}{" "}{$ui("&middot;")}{" "}{me.branches?.name || $ui("HQ")}</p>
           )}
           {leaveToday && (
-            <div
+            <output
               className="mt-4 inline-flex flex-wrap items-center gap-2 rounded-2xl border px-3.5 py-2 text-xs font-semibold shadow-2xs backdrop-blur"
               style={
                 leaveToday.status === "approved"
                   ? { backgroundColor: "rgba(255,255,255,0.95)", borderColor: leaveToday.color, color: leaveToday.color }
                   : { backgroundColor: "rgba(255,255,255,0.85)", borderColor: leaveToday.color, borderStyle: "dashed", color: leaveToday.color }
               }
-              role="status"
             >
               <i className={leaveToday.status === "approved" ? "ri-calendar-check-line" : "ri-time-line"} aria-hidden="true" />
               <span>
@@ -103,7 +179,7 @@ export default function SelfServiceHome() {
                   : $ui("Leave pending today – {{value0}}", { value0: leaveToday.typeName })}
                 {leaveToday.portion !== "FULL" ? ` (${leaveToday.portion})` : ""}
               </span>
-            </div>
+            </output>
           )}
         </div>
       </section>
@@ -144,11 +220,7 @@ export default function SelfServiceHome() {
                   <p className="text-sm font-semibold text-foreground capitalize">{l.leave_type}{" "}{$ui("Leave")}</p>
                   <p className="text-xs text-muted-foreground mt-0.5">{l.start_date}{" "}{$ui("to")}{" "}{l.end_date}</p>
                 </div>
-                <span className={`text-xs px-2.5 py-1 rounded-full font-semibold capitalize ${
-                  l.status === "approved" ? "bg-emerald-50 text-emerald-700" :
-                  l.status === "rejected" ? "bg-rose-50 text-rose-700" :
-                  "bg-amber-50 text-amber-700"
-                }`}>
+                <span className={`text-xs px-2.5 py-1 rounded-full font-semibold capitalize ${leaveStatusBadgeClass(l.status)}`}>
                   {l.status}
                 </span>
               </div>

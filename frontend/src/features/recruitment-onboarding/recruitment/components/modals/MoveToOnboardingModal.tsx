@@ -13,7 +13,7 @@ interface MoveToOnboardingModalProps {
   jobs: Job[];
   moving: boolean;
   onClose: () => void;
-  onSubmit: (e: React.FormEvent) => void;
+  onSubmit: (e: React.SubmitEvent<HTMLFormElement>) => void;
 }
 
 export const MoveToOnboardingModal = memo(function MoveToOnboardingModal({

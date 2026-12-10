@@ -4,7 +4,6 @@ import { createPortal } from "react-dom";
 import type { LeaveRequest } from "../../types";
 import { LEAVE_TYPE_CONFIG } from "../../constants";
 import { formatDateShort } from "../../dateUtils";
-import { getRequestTier } from "../../utils/leaveApprovalChain";
 import { getLeaveEmployeeName } from "../../utils/leaveDisplayUtils";
 
 interface LeaveApprovalModalProps {
@@ -32,7 +31,6 @@ export const LeaveApprovalModal = memo(function LeaveApprovalModal({
   if (!isOpen || !selectedRequest) return null;
 
   const isApprove = approvalAction === "approved";
-  const hasManagerEndorsed = (selectedRequest.reason || "").includes("[Stage: Manager Endorsed");
   const cfg = LEAVE_TYPE_CONFIG[selectedRequest.leave_type] || LEAVE_TYPE_CONFIG.annual;
 
   return createPortal(

@@ -1,6 +1,7 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import type { LeaveRequest } from "../../types";
+import { LeaveSectionCard } from "./LeaveSectionCard";
 
 interface LeaveDetailAttachmentSectionProps {
   request: LeaveRequest;
@@ -62,11 +63,7 @@ export const LeaveDetailAttachmentSection = memo(function LeaveDetailAttachmentS
   }
 
   return (
-    <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-6">
-      <h2 className="border-b border-slate-200 pb-3 text-xs font-bold uppercase tracking-wide text-[#4a91b8] dark:border-slate-800 dark:text-sky-400">
-        {$ui("Attachment Info")}
-      </h2>
-
+    <LeaveSectionCard title={$ui("Attachment Info")}>
       <div className="mt-4 grid grid-cols-1 gap-3 text-xs sm:grid-cols-[minmax(180px,25%)_minmax(0,1fr)] sm:items-start">
         <div className="font-medium text-slate-600 dark:text-slate-300">{$ui("Attachment")}</div>
         <div>
@@ -110,6 +107,6 @@ export const LeaveDetailAttachmentSection = memo(function LeaveDetailAttachmentS
           )}
         </div>
       </div>
-    </section>
+    </LeaveSectionCard>
   );
 });

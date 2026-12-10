@@ -4,7 +4,7 @@ import { getScheduleMatrix, listLegacyScheduleTemplates } from "@/features/atten
 import { compareBiometricIds } from "@/lib/biometricUtils";
 import { getJobStatusBadge } from "@/features/employees-hr";
 
-export function useMatrixDataLoader(targetBranch: string | null, currentDate: Date, isSuperAdmin: boolean = false) {
+export function useMatrixDataLoader(_targetBranch: string | null, currentDate: Date, _isSuperAdmin: boolean = false) {
   const [loading, setLoading] = useState(true);
   const [rawEmployees, setRawEmployees] = useState<any[]>([]);
   const [templateAssignments, setTemplateAssignments] = useState<Record<string, any>>({});

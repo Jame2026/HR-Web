@@ -19,7 +19,7 @@ export function useEmployeesData({
 }: UseEmployeesDataProps) {
   const [employees, setEmployees] = useState<Employee[]>([]);
   const [branches, setBranches] = useState<Branch[]>([]);
-  const [workSites, setWorkSites] = useState<{ id: string; name: string; branch_id: string; is_default?: boolean }[]>(initialWorkSites);
+  const [workSites] = useState<{ id: string; name: string; branch_id: string; is_default?: boolean }[]>(initialWorkSites);
   const [roles, setRoles] = useState<AppRole[]>([]);
   const [contractTypes, setContractTypes] = useState<string[]>([]);
   const [jobStatuses, setJobStatuses] = useState<string[]>([]);

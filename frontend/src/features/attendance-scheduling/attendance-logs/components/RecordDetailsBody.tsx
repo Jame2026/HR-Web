@@ -82,7 +82,6 @@ export const RecordDetailsBody = memo(function RecordDetailsBody({
           (selectedRecord.status === "absent" && selectedRecord.notes?.toLowerCase().includes("reject"))
         );
         const isLate = isTR && (selectedRecord.status === "late" || Boolean(selectedRecord.late_minutes && selectedRecord.late_minutes > 0));
-        const isLateOrRej = isLate || isRej;
 
         return (
           <div className={`grid grid-cols-2 gap-3.5 p-2 rounded-2xl transition-all ${

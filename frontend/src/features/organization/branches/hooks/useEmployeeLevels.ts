@@ -5,7 +5,7 @@ import { api } from "@/shared/lib/apiClient";
 import { toast } from "@/components/Toast";
 import type { EmployeeLevel, EmployeeLevelFormState } from "../types";
 
-export function useEmployeeLevels(branchId?: string) {
+export function useEmployeeLevels(_branchId?: string) {
   const [employeeLevels, setEmployeeLevels] = useState<EmployeeLevel[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);

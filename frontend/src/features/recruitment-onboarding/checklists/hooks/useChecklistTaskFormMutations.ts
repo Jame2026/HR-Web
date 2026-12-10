@@ -36,7 +36,7 @@ export function useChecklistTaskFormMutations({
   });
 
   const handleAddTask = useCallback(
-    async (e: React.FormEvent) => {
+    async (e: React.SubmitEvent<HTMLFormElement>) => {
       e.preventDefault();
       if (!selectedHire || !taskForm.task_name.trim()) return;
 
@@ -95,7 +95,7 @@ export function useChecklistTaskFormMutations({
   );
 
   const handleEditTask = useCallback(
-    async (e: React.FormEvent) => {
+    async (e: React.SubmitEvent<HTMLFormElement>) => {
       e.preventDefault();
       if (!selectedTask || !taskForm.task_name.trim()) return;
 

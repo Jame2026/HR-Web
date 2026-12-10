@@ -3,8 +3,6 @@ import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useCallback } from "react";
 import { api } from "@/shared/lib/apiClient";
 import { toast } from "@/components/Toast";
-import { logActivity } from "@/lib/audit";
-import { notify } from "@/lib/notify";
 import { startOnboardingForCandidate } from "@/lib/onboardingCandidate";
 import type { Candidate, Job, Interview } from "../types";
 import { executeSaveJob } from "../utils/jobSaveHelper";

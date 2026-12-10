@@ -73,6 +73,7 @@ const corsOptions: CorsOptions = {
             origin.hostname.endsWith('.ngrok-free.dev') ||
             origin.hostname.endsWith('.ngrok-free.app') ||
             origin.hostname.endsWith('.ngrok.io') ||
+            origin.hostname.endsWith('.shares.zrok.io') ||
             origin.hostname.endsWith('.trycloudflare.com') ||
             origin.hostname.endsWith('.exp.direct')
           );

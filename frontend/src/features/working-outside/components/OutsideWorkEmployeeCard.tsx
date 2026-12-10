@@ -1,5 +1,5 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
-import { memo } from "react";
+import { memo, useState } from "react";
 import type { MissionRecord } from "../types";
 import { formatEmployeePosition } from "@/shared/lib/employeeName";
 
@@ -54,7 +54,8 @@ export const OutsideWorkEmployeeCard = memo(function OutsideWorkEmployeeCard({
   const empCode = emp?.employee_code || "—";
   const department = emp?.department || "—";
   const site = emp?.site || emp?.branches?.name || "—";
-  const position = formatEmployeePosition((emp as any)?.position || emp?.role, (emp as any)?.employee_level) || "—";
+  const position =
+    formatEmployeePosition((emp as any)?.position || emp?.role, (emp as any)?.employee_level) || "—";
   const businessUnit = emp?.bu_full_name || emp?.branches?.name || "—";
   const joiningDate = formatDMY(emp?.join_date || emp?.start_date);
   const division = emp?.division || "—";
@@ -64,65 +65,83 @@ export const OutsideWorkEmployeeCard = memo(function OutsideWorkEmployeeCard({
 
   const rawStatus = (emp as { status?: string | null } | undefined)?.status;
   const statusLabel = !rawStatus || rawStatus.toLowerCase() === "active" ? "Employed" : rawStatus;
+  const statusClassName =
+    !rawStatus || rawStatus.toLowerCase() === "active"
+      ? "bg-emerald-400 text-white"
+      : "bg-slate-200 text-slate-700";
 
-  // Same three-column arrangement as View Mission Detail → Employee Info.
-  const columns: { label: string; value: string; upper?: boolean }[][] = [
+  const [failedAvatar, setFailedAvatar] = useState<string | null>(null);
+  const avatarUrl = emp?.avatar_url || null;
+  const showAvatar = Boolean(avatarUrl) && failedAvatar !== avatarUrl;
+
+  const columns = [
     [
       { label: $ui("Employee Code"), value: empCode },
       { label: $ui("Position"), value: position },
-      { label: $ui("Department"), value: department, upper: true },
+      { label: $ui("Division"), value: division },
     ],
     [
+      { label: $ui("Department"), value: department },
+      { label: $ui("Business Unit"), value: businessUnit },
       { label: $ui("Supervisor"), value: supervisor },
       { label: $ui("Head of Department"), value: headOfDepartment },
-      { label: $ui("Division"), value: division },
-      { label: $ui("Employee Type"), value: employeeType, upper: true },
     ],
     [
       { label: $ui("Site"), value: site },
-      { label: $ui("Business Unit"), value: businessUnit },
       { label: $ui("Joining Date"), value: joiningDate },
+      { label: $ui("Employee Type"), value: employeeType },
     ],
   ];
 
   return (
-    <div className="space-y-3">
-      <h2 className="text-xs font-bold text-[#0284c7] uppercase tracking-wider">{$ui("EMPLOYEE INFO")}</h2>
-      <div className="border border-border rounded-sm p-6 sm:p-7 bg-white shadow-2xs">
-        <div className="flex flex-col md:flex-row items-center md:items-start gap-8 sm:gap-12">
-          <div className="flex flex-col items-center shrink-0 w-36 sm:w-44">
-            <div className="w-32 h-32 sm:w-40 sm:h-40 rounded-full overflow-hidden border border-border bg-muted flex items-center justify-center">
-              {emp?.avatar_url ? (
-                <img src={emp.avatar_url} alt={empName} className="w-full h-full object-cover object-top" />
-              ) : (
-                <span className="text-2xl font-bold text-muted-foreground">{empInitials}</span>
-              )}
-            </div>
-            <div className="mt-3 px-3 py-0.5 bg-[#e6f9f0] dark:bg-emerald-950/40 text-[#10b981] dark:text-emerald-400 text-[11px] font-semibold rounded-xs shadow-2xs">
-              {$ui(statusLabel)}
-            </div>
-          </div>
+    <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3 dark:border-slate-800">
+        <h2 className="text-xs font-bold uppercase tracking-wide text-[#4a91b8] dark:text-sky-400">
+          {$ui("Employee Info")}
+        </h2>
+      </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 flex-1 min-w-0 w-full text-xs">
-            {columns.map((column, colIdx) => (
-              <div key={colIdx} className={colIdx === 0 ? "space-y-4 min-w-0" : "space-y-4 min-w-0 md:pt-7"}>
-                {colIdx === 0 && (
-                  <h3 className="text-base sm:text-lg font-bold text-foreground leading-tight break-words">{empName}</h3>
-                )}
-                {column.map((field) => (
-                  <div key={field.label} className="min-w-0">
-                    <p className={`font-semibold text-foreground text-xs break-words${field.upper ? " uppercase leading-relaxed" : ""}`}>
-                      {field.value}
-                    </p>
-                    <p className="text-[11px] text-muted-foreground mt-0.5 font-normal">{field.label}</p>
+      <div className="mt-3 flex items-center gap-3 rounded-xl bg-slate-50/70 p-3 dark:bg-slate-800/40 sm:p-5 md:mt-5 md:gap-6 md:p-5">
+        <div className="flex shrink-0 flex-col items-center justify-center gap-2 md:w-60 md:self-stretch md:gap-3 md:border-r md:border-slate-200 md:pr-7 dark:md:border-slate-800">
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full border border-slate-200 bg-white text-base font-bold text-slate-700 shadow-sm sm:h-40 sm:w-40 sm:text-4xl sm:ring-4 sm:ring-white dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:sm:ring-slate-900 lg:h-48 lg:w-48">
+            {showAvatar ? (
+              <img
+                src={avatarUrl as string}
+                alt={empName}
+                onError={() => setFailedAvatar(avatarUrl)}
+                className="h-full w-full object-cover"
+              />
+            ) : (
+              <span aria-hidden="true">{empInitials}</span>
+            )}
+          </div>
+          <span className={`hidden rounded-full px-3 py-1 text-[10px] font-semibold shadow-2xs sm:inline-flex ${statusClassName}`}>
+            {$ui(statusLabel)}
+          </span>
+        </div>
+
+        <div className="min-w-0 flex-1 md:pl-1">
+          <h3 className="break-words text-base font-bold tracking-tight text-slate-800 dark:text-slate-100 sm:text-lg md:mb-5">
+            {empName}
+          </h3>
+          <dl className="mt-1 hidden grid-cols-1 gap-x-8 gap-y-5 sm:mt-5 sm:grid sm:grid-cols-2 md:mt-0 lg:grid-cols-3">
+            {columns.map((column, columnIndex) => (
+              <div key={columnIndex} className="space-y-5">
+                {column.map((detail) => (
+                  <div key={detail.label} className="min-w-0">
+                    <dd className="break-words text-xs font-semibold text-slate-700 dark:text-slate-200">
+                      {detail.value}
+                    </dd>
+                    <dt className="mt-1 text-[11px] font-normal text-slate-400 dark:text-slate-500">
+                      {detail.label}
+                    </dt>
                   </div>
                 ))}
               </div>
             ))}
-          </div>
+          </dl>
         </div>
       </div>
-    </div>
+    </section>
   );
-});
-
+});

@@ -10,7 +10,7 @@ import {
 } from "./single-pdf/singleEmployeePdfSections";
 import { api } from "@/shared/lib/apiClient";
 import { formatKhmerFullName } from "@/shared/lib/employeeName";
-import { openPrintWindow, escapeDeep, escapeHtml } from "@/lib/printWindow";
+import { openPrintWindow, escapeDeep } from "@/lib/printWindow";
 
 export async function exportSingleEmployeePDF(employee: Employee): Promise<boolean> {
   employee = escapeDeep(employee);

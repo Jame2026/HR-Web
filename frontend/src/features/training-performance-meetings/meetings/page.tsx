@@ -1,4 +1,4 @@
-import { useState, useMemo, useCallback, useRef, useEffect } from "react";
+import { useState, useCallback, useRef, useEffect } from "react";
 import { MeetingRoomsHeader } from "./components/MeetingRoomsHeader";
 import { MeetingRoomsFilterBar } from "./components/MeetingRoomsFilterBar";
 import { TimelineViewContent } from "./components/timeline/TimelineViewContent";
@@ -16,6 +16,18 @@ const VIEW_ORDER: Record<string, number> = {
   month: 1,
   cards: 2,
 };
+
+function meetingToastContainerClass(type: string): string {
+  if (type === "success") return "bg-emerald-950/90 border-emerald-700/50 text-emerald-100";
+  if (type === "error") return "bg-rose-950/90 border-rose-700/50 text-rose-100";
+  return "bg-slate-900/90 border-slate-700/50 text-white";
+}
+
+function meetingToastIconClass(type: string): string {
+  if (type === "success") return "ri-checkbox-circle-fill text-emerald-400";
+  if (type === "error") return "ri-error-warning-fill text-rose-400";
+  return "ri-information-fill text-sky-400";
+}
 
 export default function MeetingRoomsPage() {
   const m = useMeetingRooms();
@@ -68,10 +80,8 @@ export default function MeetingRoomsPage() {
   return (
     <div className="w-full max-w-full overflow-x-hidden min-h-screen bg-muted p-4 sm:p-6 lg:p-8 space-y-4 sm:space-y-6">
       {m.toast && (
-        <div className={`fixed top-4 left-4 right-4 sm:top-6 sm:right-6 sm:left-auto sm:max-w-sm z-50 flex items-center gap-3 px-5 py-3.5 rounded-2xl shadow-2xl border backdrop-blur-md text-[13px] font-medium transition-all transform animate-in slide-in-from-top-4 duration-200 ${
-          m.toast.type === "success" ? "bg-emerald-950/90 border-emerald-700/50 text-emerald-100" : m.toast.type === "error" ? "bg-rose-950/90 border-rose-700/50 text-rose-100" : "bg-slate-900/90 border-slate-700/50 text-white"
-        }`}>
-          <i className={`${m.toast.type === "success" ? "ri-checkbox-circle-fill text-emerald-400" : m.toast.type === "error" ? "ri-error-warning-fill text-rose-400" : "ri-information-fill text-sky-400"} text-lg`} />
+        <div className={`fixed top-4 left-4 right-4 sm:top-6 sm:right-6 sm:left-auto sm:max-w-sm z-50 flex items-center gap-3 px-5 py-3.5 rounded-2xl shadow-2xl border backdrop-blur-md text-[13px] font-medium transition-all transform animate-in slide-in-from-top-4 duration-200 ${meetingToastContainerClass(m.toast.type)}`}>
+          <i className={`${meetingToastIconClass(m.toast.type)} text-lg`} />
           <span>{m.toast.message}</span>
         </div>
       )}

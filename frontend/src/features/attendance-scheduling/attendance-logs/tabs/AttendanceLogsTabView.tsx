@@ -1,8 +1,5 @@
 import { memo } from "react";
 import type { AttendanceRecord, Employee, WorkLocation } from "../types";
-import type { Holiday } from "@/features/leave-holidays";
-
-
 
 import { AttendanceControlBar } from "../components/AttendanceControlBar";
 import { AttendanceLeaveBanner } from "../components/AttendanceLeaveBanner";
@@ -10,10 +7,6 @@ import { RecordsTab } from "./RecordsTab";
 import type { LeaveDayEntry } from "../services/attendanceLeaveService";
 
 interface Props {
-  myEmployee: Employee | null;
-  myTodayRecord: AttendanceRecord | null;
-  todayHoliday?: Holiday | null;
-  metrics: any;
   filters: any;
   employees: Employee[];
   workLocations: WorkLocation[];
@@ -39,10 +32,6 @@ interface Props {
 }
 
 export const AttendanceLogsTabView = memo(function AttendanceLogsTabView({
-  myEmployee,
-  myTodayRecord,
-  todayHoliday,
-  metrics,
   filters,
   employees,
   workLocations,
@@ -117,10 +106,8 @@ export const AttendanceLogsTabView = memo(function AttendanceLogsTabView({
       <RecordsTab
         filteredRecords={filters.filteredRecords}
         pagedRecords={filters.pagedRecords}
-        viewMode={filters.viewMode}
         todayYMD={todayYMD}
         canManage={canManage}
-        isFourPunchMode={isFourPunchMode}
         holidays={holidays}
         shifts={shifts}
         scheduleTemplates={scheduleTemplates}

@@ -38,7 +38,7 @@ export function useOffboardTaskMutations({ loadData }: UseOffboardTaskMutationsP
   );
 
   const handleAddTask = useCallback(
-    async (e: React.FormEvent) => {
+    async (e: React.SubmitEvent<HTMLFormElement>) => {
       e.preventDefault();
       if (!taskModal.offboardingId || !newTaskForm.title.trim() || submittingTask) return;
       setSubmittingTask(true);

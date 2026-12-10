@@ -112,8 +112,8 @@ export const LeaveRequestsTabContent = memo(function LeaveRequestsTabContent(pro
   };
 
   return (
-    <div className="rounded-xl border border-[#E2E8F0] bg-white max-md:rounded-none max-md:border-0 max-md:bg-transparent">
-      <div className="border-b border-[#EEF2F6] p-4 max-md:border-0 max-md:p-0">
+    <div className="rounded-xl border border-border bg-card max-md:rounded-none max-md:border-0 max-md:bg-transparent">
+      <div className="border-b border-border p-4 max-md:border-0 max-md:p-0">
         <LeaveFilterBar
           searchQuery={searchQuery}
           setSearchQuery={setSearchQuery}

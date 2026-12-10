@@ -20,7 +20,7 @@ interface InterviewModalProps {
   candidates: Candidate[];
   schedulingInterview: boolean;
   onClose: () => void;
-  onSubmit: (e: React.FormEvent) => void;
+  onSubmit: (e: React.SubmitEvent<HTMLFormElement>) => void;
 }
 
 export const InterviewModal = memo(function InterviewModal({

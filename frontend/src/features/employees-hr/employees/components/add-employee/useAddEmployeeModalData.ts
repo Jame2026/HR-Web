@@ -46,7 +46,7 @@ export function useAddEmployeeModalData(
   const [dbDivisions, setDbDivisions] = useState<Array<{ id: string; name: string; branch_id?: string | null; status?: string | null }>>([]);
   const [dbDepartments, setDbDepartments] = useState<Array<{ id: string; name: string; branch_id?: string | null; status?: string | null; head_of_department_id?: string | null; head_of_department_name?: string | null }>>([]);
   const [dbPositions, setDbPositions] = useState<Array<{ id: string; name: string; branch_id?: string | null; status?: string | null }>>([]);
-  const [dbEmployeeTypes, setDbEmployeeTypes] = useState<Array<{ id: string; name: string; branch_id?: string | null }>>([]);
+  const [dbEmployeeTypes] = useState<Array<{ id: string; name: string; branch_id?: string | null }>>([]);
   const [dbEmployeeLevels, setDbEmployeeLevels] = useState<Array<{ id: string; name: string; branch_id?: string | null; status?: string | null }>>([]);
   const [dbContractTypes, setDbContractTypes] = useState<Array<{ id: string; name: string; term?: string; period_months?: number | null; branch_id?: string | null; status?: string | null }>>([]);
   const [scheduleTemplates, setScheduleTemplates] = useState<Array<{ id: string; title: string }>>([]);

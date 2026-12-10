@@ -26,8 +26,8 @@ export const QuickEditManagerModal = memo(function QuickEditManagerModal({
   onSuccess,
 }: QuickEditManagerModalProps) {
   const $ui = useAppUiText();
-  const { user } = useAuth();
-  const { role } = usePermissions();
+  useAuth();
+  usePermissions();
   const [selectedManagerId, setSelectedManagerId] = useState<string>(
     employee.reports_to || manager?.id || ""
   );

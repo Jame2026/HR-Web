@@ -82,7 +82,7 @@ export function useManageJdTemplates(
     setIsEditing(true);
   };
 
-  const handleSaveTemplate = async (e: React.FormEvent) => {
+  const handleSaveTemplate = async (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!editForm.title.trim()) {
       toast(appUiText("Validation"), appUiText("Please enter a Job Title for the template."), "error");

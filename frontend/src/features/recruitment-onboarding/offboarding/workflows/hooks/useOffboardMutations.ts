@@ -115,7 +115,7 @@ export function useOffboardMutations({
   }, []);
 
   const handleSaveEdit = useCallback(
-    async (e: React.FormEvent) => {
+    async (e: React.SubmitEvent<HTMLFormElement>) => {
       e.preventDefault();
       if (!editingOffboarding || savingEdit) return;
       setSavingEdit(true);

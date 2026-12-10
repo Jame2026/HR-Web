@@ -1,5 +1,4 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
-import React from "react";
 
 interface StationeryStatsRowProps {
   totalItemsCount: number;

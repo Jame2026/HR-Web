@@ -1,7 +1,7 @@
 import { uiText as appUiText } from "@/i18n/ui-text";
 import { getUiLocale } from "@/i18n/locale";
 import { notify } from "@/lib/notify";
-import type { Task, TaskActivity, Employee } from "@/features/missions";
+import type { Task, Employee } from "@/features/missions";
 
 export const today = () => {
   const d = new Date();

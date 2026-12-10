@@ -1,5 +1,5 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
-import React, { useState, useMemo } from "react";
+import { useState, useMemo } from "react";
 import type { MissionRecord } from "@/features/missions";
 import { OutsideWorkTableRow } from "./OutsideWorkTableRow";
 

@@ -13,10 +13,6 @@ export async function exportAttendanceSummaryXLSX(summaries: EmployeeSummaryItem
         const bName = Array.isArray(s.branches) ? s.branches[0]?.name : (s.branches?.name || s.site || "");
         const bioId = formatBiometricId(rawBio, bName) || "—";
 
-        const rawSalary = s.basic_salary ?? s.contract_rate ?? null;
-        const currency = s.contract_rate_currency || "$";
-        const numSalary = rawSalary !== null && rawSalary !== undefined && rawSalary !== "" ? Number(rawSalary) : null;
-        const salary = numSalary !== null && !Number.isNaN(numSalary) ? `${currency} ${numSalary.toFixed(2)}` : `${currency} —`;
 
         return {
           "No.": idx + 1,

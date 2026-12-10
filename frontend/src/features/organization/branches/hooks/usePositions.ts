@@ -9,7 +9,7 @@ export const DEFAULT_TAX_POSITIONS = [
   "Resident Employee", "Non-Resident Employee", "Senior Executive", "Director", "Managerial", "Specialist", "Staff", "Consultant / Contractor"
 ];
 
-export function usePositions(branchId?: string) {
+export function usePositions(_branchId?: string) {
   const [positions, setPositions] = useState<Position[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);

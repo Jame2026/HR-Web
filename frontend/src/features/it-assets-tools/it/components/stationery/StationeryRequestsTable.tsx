@@ -1,6 +1,5 @@
 import { getUiLocale } from "@/i18n/locale";
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
-import React from "react";
 import type { StationeryRequest } from "../../types";
 import { STATIONERY_REQUEST_STATUS_CONFIG } from "../../constants";
 

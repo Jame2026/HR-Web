@@ -5,7 +5,7 @@ import { FieldRow } from "@/features/employees-hr/employees/components/change-st
 import type { LeaveFormData } from "../../types";
 
 const readonlyClassName =
-  "h-[36px] w-full cursor-default rounded-[6px] border border-slate-200 bg-slate-100 px-3.5 text-sm text-slate-600 dark:border-border dark:bg-muted dark:text-muted-foreground";
+  "h-[36px] w-full cursor-default rounded-[6px] border border-slate-200 bg-slate-100 px-3.5 text-sm text-foreground dark:border-border dark:bg-muted dark:text-muted-foreground";
 
 interface AnnualLeaveScheduleProps {
   formData: LeaveFormData;
@@ -13,7 +13,7 @@ interface AnnualLeaveScheduleProps {
 }
 
 /** Period Type + Leave For (Full Day / Half Day), shown above the date fields for annual leave. */
-export function AnnualLeaveScheduleHeader({ formData, setFormData }: AnnualLeaveScheduleProps) {
+export function AnnualLeaveScheduleHeader({ formData, setFormData }: Readonly<AnnualLeaveScheduleProps>) {
   const $ui = useAppUiText();
   if (formData.leave_type !== "annual") return null;
   const isHalf = formData.annual_period === "half";
@@ -76,7 +76,7 @@ export function AnnualLeaveScheduleDetails({
   formData,
   setFormData,
   requestedDays,
-}: AnnualLeaveScheduleDetailsProps) {
+}: Readonly<AnnualLeaveScheduleDetailsProps>) {
   const $ui = useAppUiText();
   if (formData.leave_type !== "annual") return null;
 

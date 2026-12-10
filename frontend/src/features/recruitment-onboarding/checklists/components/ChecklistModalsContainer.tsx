@@ -28,8 +28,8 @@ interface ChecklistModalsContainerProps {
   hireAuditLogs: any[];
   loadingAuditLogs: boolean;
   displayTasks: ChecklistTask[];
-  handleAddTask: (e: React.FormEvent) => Promise<void>;
-  handleEditTask: (e: React.FormEvent) => Promise<void>;
+  handleAddTask: (e: React.SubmitEvent<HTMLFormElement>) => Promise<void>;
+  handleEditTask: (e: React.SubmitEvent<HTMLFormElement>) => Promise<void>;
   openEditModal: (task: ChecklistTask) => void;
 }
 

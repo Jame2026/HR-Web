@@ -1,5 +1,4 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
-import React from "react";
 import { useCreateWorkingOutsideForm } from "./hooks/useCreateWorkingOutsideForm";
 import { WorkingOutsideEmployeeCard } from "./components/working-outside/WorkingOutsideEmployeeCard";
 import { WorkingOutsideFormFields } from "./components/working-outside/WorkingOutsideFormFields";
@@ -40,8 +39,6 @@ export default function CreateWorkingOutsidePage() {
     showSubtask,
     setShowSubtask,
     saving,
-    showSalary,
-    setShowSalary,
     selectedEmployee,
     selectedName,
     avatarStyle,

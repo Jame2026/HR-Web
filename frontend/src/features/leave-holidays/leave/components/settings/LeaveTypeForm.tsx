@@ -48,7 +48,7 @@ export const LeaveTypeForm: React.FC<LeaveTypeFormProps> = ({
     initialData?.require_attachment ?? false
   );
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!code.trim() || !name.trim()) return;
     await onSave({

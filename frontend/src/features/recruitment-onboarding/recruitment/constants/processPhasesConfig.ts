@@ -1,5 +1,3 @@
-import type { StageConfigItem } from "../types";
-import { STAGE_CONFIG, STAGE_TIMELINE_ORDER } from "../constants";
 
 export interface RecruitmentPhase {
   id: string;

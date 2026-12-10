@@ -14,9 +14,6 @@ interface LeaveHeaderProps {
   onOpenLeaveSettings?: () => void;
   onOpenHolidaysModal?: () => void;
   canManageSettings?: boolean;
-  /** Kept for callers that still pass the old header stats. */
-  onLeaveTodayCount?: number;
-  holidayCount?: number;
 }
 
 export const LeaveHeader = memo(function LeaveHeader({
@@ -35,8 +32,8 @@ export const LeaveHeader = memo(function LeaveHeader({
   return (
     <header className="flex items-start justify-between gap-3">
       <div className="min-w-0">
-        <h1 className="truncate text-xl font-semibold tracking-tight text-[#0F172A] sm:text-2xl">{$ui("Leave records")}</h1>
-        <p className="mt-1 text-xs tabular-nums text-[#64748B]">{countLabel}</p>
+        <h1 className="truncate text-xl font-semibold tracking-tight text-foreground sm:text-2xl">{$ui("Leave records")}</h1>
+        <p className="mt-1 text-xs tabular-nums text-muted-foreground">{countLabel}</p>
       </div>
 
       <div className="flex shrink-0 items-center gap-2">

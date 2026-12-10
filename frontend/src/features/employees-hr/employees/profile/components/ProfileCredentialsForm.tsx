@@ -1,5 +1,4 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
-import React from "react";
 import { NOTICE_PERIOD_OPTIONS } from "@/features/recruitment-onboarding";
 
 interface ProfileCredentialsFormProps {

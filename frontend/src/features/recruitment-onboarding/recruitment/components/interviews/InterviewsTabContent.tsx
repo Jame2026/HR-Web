@@ -1,4 +1,3 @@
-import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import { useTranslation } from "react-i18next";
 import type { Interview } from "../../types";
@@ -27,7 +26,6 @@ export const InterviewsTabContent = memo(function InterviewsTabContent({
   actorName,
   isAdminOrRecruiter,
 }: InterviewsTabContentProps) {
-  const $ui = useAppUiText();
   const { t } = useTranslation();
   if (interviews.length === 0) {
     return (

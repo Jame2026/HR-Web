@@ -57,7 +57,7 @@ export function useOnboardingJourneyMutations({
   }, [loadData]);
 
   const handleStartOnboarding = useCallback(
-    async (e: React.FormEvent) => {
+    async (e: React.SubmitEvent<HTMLFormElement>) => {
       e.preventDefault();
       if (!startEmployeeId) return;
 

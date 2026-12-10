@@ -1,9 +1,8 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { uiText as appUiText } from "@/i18n/ui-text";
-import { memo, useState, useEffect, useMemo } from "react";
+import { memo, useState, useEffect } from "react";
 import type { NewHiringRequestFormState } from "../../types";
 import { JobDescriptionFormHeader } from "./JobDescriptionFormHeader";
-import { ModernSearchSelect } from "./ModernSearchSelect";
 import { toast } from "@/components/Toast";
 
 interface Props {
@@ -254,13 +253,6 @@ export const JobDescriptionFormFields = memo(function JobDescriptionFormFields({
     setCustomExpList((prev) => prev.filter((item) => item.id !== id));
   };
 
-  const handleAddHeaderRequirement = () => {
-    if (rightTab === "skills") {
-      handleAddCustomRequirement();
-    } else {
-      handleAddCustomExp();
-    }
-  };
 
   const handleHelpWriting = () => {
     const title = form.title || form.position || "this position";

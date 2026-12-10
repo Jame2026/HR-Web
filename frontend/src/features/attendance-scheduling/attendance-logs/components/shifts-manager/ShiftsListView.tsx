@@ -18,8 +18,6 @@ export const ShiftsListView = memo(function ShiftsListView({
   onEdit,
   onDelete,
   onDuplicate,
-  onNavigateToScheduleTemplates,
-  onNavigateToLateEarly,
 }: ShiftsListViewProps) {
   const $ui = useAppUiText();
   const [search, setSearch] = useState("");

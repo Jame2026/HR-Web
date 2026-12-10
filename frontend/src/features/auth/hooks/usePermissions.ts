@@ -3,7 +3,6 @@ import { useAuth } from "../context/AuthContext";
 import type { UserRole, UsePermissionsReturn, RoleCategoryKey } from "./permissions/types";
 import { isBootstrapAdminEmail, bootstrapAdminRole } from "./permissions/bootstrapUtils";
 import { toUserRole } from "./permissions/roleUtils";
-import { applyUserEmployeeFilter } from "@/lib/phoneUtils";
 import { getCurrentUserEmployee, invalidateCurrentUserEmployeeCache } from "@/services/currentUserEmployee";
 import { api } from "@/shared/lib/apiClient";
 

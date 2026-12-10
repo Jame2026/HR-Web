@@ -4,7 +4,7 @@ import { useState, useEffect, useRef, memo } from "react";
 import type { HiringRequest } from "../../types";
 import { exportHiringRequestPdf, type RequisitionPdfOptions, type ExportPdfMode } from "../../exports/exportHiringRequestPdf";
 import { toast } from "@/components/Toast";
-import { resolveDocumentBranding, isExportAtHrDivision, isHrDivisionScope, getOfficialFormLogo, getOpsBuLogo } from "@/services/formLogoService";
+import { isHrDivisionScope, getOfficialFormLogo, getOpsBuLogo } from "@/services/formLogoService";
 
 interface ExportHiringRequestModalProps {
   isOpen: boolean;

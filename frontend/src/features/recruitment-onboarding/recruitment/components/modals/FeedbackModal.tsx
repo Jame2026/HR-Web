@@ -11,7 +11,7 @@ interface FeedbackModalProps {
   setNotes: (notes: string) => void;
   saving: boolean;
   onClose: () => void;
-  onSubmit: (e: React.FormEvent) => void;
+  onSubmit: (e: React.SubmitEvent<HTMLFormElement>) => void;
 }
 
 export const FeedbackModal = memo(function FeedbackModal({

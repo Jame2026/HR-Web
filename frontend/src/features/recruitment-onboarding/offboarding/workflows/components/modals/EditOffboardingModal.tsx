@@ -11,7 +11,7 @@ interface EditOffboardingModalProps {
   editForm: EditOffboardingForm;
   setEditForm: React.Dispatch<React.SetStateAction<EditOffboardingForm>>;
   savingEdit: boolean;
-  onSubmit: (e: React.FormEvent) => Promise<void>;
+  onSubmit: (e: React.SubmitEvent<HTMLFormElement>) => Promise<void>;
 }
 
 export const EditOffboardingModal = memo(function EditOffboardingModal({

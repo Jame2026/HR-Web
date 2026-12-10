@@ -1,4 +1,3 @@
-import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { useState, memo, useMemo } from "react";
 import type { AttendanceRecord } from "../types";
 import type { Holiday } from "@/features/leave-holidays";
@@ -11,7 +10,6 @@ interface AttendanceTableViewProps {
   records: AttendanceRecord[];
   todayYMD: string;
   canManage: boolean;
-  isFourPunchMode?: boolean;
   holidays?: Holiday[];
   shifts?: ManagedShift[];
   scheduleTemplates?: ScheduleTemplate[];
@@ -29,7 +27,6 @@ export const AttendanceTableView = memo(function AttendanceTableView({
   records,
   todayYMD,
   canManage,
-  isFourPunchMode = false,
   holidays = [],
   shifts = [],
   scheduleTemplates = [],
@@ -42,7 +39,6 @@ export const AttendanceTableView = memo(function AttendanceTableView({
   sortOrder,
   onSort,
 }: AttendanceTableViewProps) {
-  const $ui = useAppUiText();
   const [selectedIds, setSelectedIds] = useState<Set<number | string>>(new Set());
 
   const holidayMap = useMemo(() => {
@@ -94,7 +90,6 @@ export const AttendanceTableView = memo(function AttendanceTableView({
                 onToggleSelect={handleToggleSelect}
                 todayYMD={todayYMD}
                 canManage={canManage}
-                isFourPunchMode={isFourPunchMode}
                 holidayMap={holidayMap}
                 shifts={shifts}
                 scheduleTemplates={scheduleTemplates}

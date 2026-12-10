@@ -31,7 +31,7 @@ export function useCreateOffboarding({
   });
 
   const createOffboarding = useCallback(
-    async (e: React.FormEvent) => {
+    async (e: React.SubmitEvent<HTMLFormElement>) => {
       e.preventDefault();
       if (!newForm.employee_id || !newForm.last_day || submitting) return;
       setSubmitting(true);

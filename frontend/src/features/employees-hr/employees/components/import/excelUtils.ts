@@ -5,7 +5,7 @@ import { toast } from "@/components/Toast";
 import { read as xlsxRead, utils as xlsxUtils, writeFile as xlsxWriteFile } from "xlsx";
 import type { Branch } from "../../types";
 import { TEMPLATE_HEADERS, type ParsedEmployeeRow, type ColumnMappingState } from "./types";
-import { extractVal, cleanHtmlString, normalizeGender, normalizeStatus, parseExcelDate, parseSalary, isRowCompletelyEmpty } from "./fieldNormalizer";
+import { extractVal, cleanHtmlString, normalizeGender, normalizeStatus, parseExcelDate, parseSalary } from "./fieldNormalizer";
 
 export async function downloadEmployeeTemplate(branches: Branch[]) {
   try {
