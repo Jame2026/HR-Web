@@ -353,7 +353,6 @@ export function AssetAssignmentsTabContent({
     };
     return (
         <div key="assignment-list" className="asset-page-enter min-w-0 w-full space-y-4">
-            <AssetOverview assets={summaryAssets ?? listAssets} loading={loading} />
             {!listTab && <div
                 role="tablist"
                 aria-label={$ui('Assignment and Return')}
@@ -432,6 +431,7 @@ export function AssetAssignmentsTabContent({
                     </DropdownMenu>
                 ))}
             </div>
+            <AssetOverview assets={summaryAssets ?? listAssets} loading={loading} />
             <section
                 id="asset-assignment-panel"
                 role={listTab ? undefined : "tabpanel"}

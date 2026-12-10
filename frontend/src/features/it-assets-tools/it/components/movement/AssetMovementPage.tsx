@@ -9,6 +9,7 @@ import type { AssetBatchAssignment, AssetBatchReturn, AssetHistoryEvent, Branch,
 import { assetStatusConfig, assetStatusOptions, matchesAssetStatus } from '../../assetStatuses';
 import { exportAssetRows } from '../../exportUtils';
 import { AssetExportMenu } from '../assets/AssetExportMenu';
+import { AssetOverview } from '../assets/AssetOverview';
 import { Popover, PopoverContent, PopoverTrigger } from '@/shared/components/ui/popover';
 import { movementInDateRange } from './movementFilters';
 import { buildAssetMovements, movementHolder } from './assetMovement';
@@ -42,11 +43,13 @@ export interface AssetMovementPageProps {
     /** Assets moved out of the selected BU by Change Status; listed with their current BU and site. */
     movedOutAssets?: ITAsset[];
     statusDefinitions?: AssetStatusDefinition[];
+    /** Data is (re)loading: the summary cards show their loading state. */
+    loading?: boolean;
 }
 
 export function AssetMovementPage({
     assets: viewAssets, history, employees, branches, canManage, onSaveBatch, onDeleteAsset, onDeleteFinished,
-    onChanged, businessUnitSettings, movedOutAssets = [], statusDefinitions,
+    onChanged, businessUnitSettings, movedOutAssets = [], statusDefinitions, loading = false,
 }: AssetMovementPageProps) {
     const $ui = useUiText();
     // `assets` is every BU's assets in the All Business Units view, else the selected BU's. The selected BU
@@ -145,6 +148,8 @@ export function AssetMovementPage({
                     </DropdownMenuContent>
                 </DropdownMenu>
             </div>}</header>
+        {/* Same summary cards as Asset Assignment, for the assets in the selected BU scope. */}
+        <AssetOverview assets={viewAssets} loading={loading} />
         <div className="min-w-0 overflow-hidden rounded-lg border border-border bg-card">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border p-4">
             <div className="relative w-full sm:max-w-sm">

@@ -599,7 +599,8 @@ export default function ITManagement() {
                         onDeleteAsset={it.handleDeleteAsset}
                         onDeleteFinished={it.finishAssetDeletes}
                         businessUnitSettings={businessUnitSettings}
-                        movedOutAssets={it.allBranches ? [] : it.movedOutAssets} />
+                        movedOutAssets={it.allBranches ? [] : it.movedOutAssets}
+                        loading={it.refreshing} />
                 )}
 
                 {it.tab === "history" && (
