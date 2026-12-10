@@ -19,24 +19,6 @@ export default function BottomNav() {
   // from the sliding highlight, icon colour and bold label only.
   const items = [
     {
-      id: "attendance",
-      path: "/self-service?tab=attendance",
-      label: "My Attendance",
-      shortLabel: "Attendance",
-      icon: "ri-fingerprint-line",
-      visible: true,
-      active: location.pathname === "/self-service" && currentTab === "attendance",
-    },
-    {
-      id: "working-outside",
-      path: "/working-outside",
-      label: "Working Outside",
-      shortLabel: "Outside",
-      icon: "ri-map-pin-time-line",
-      visible: can("working-outside"),
-      active: location.pathname.startsWith("/working-outside"),
-    },
-    {
       id: "home",
       path: can("self-service") ? "/self-service" : "/dashboard",
       label: "Home",
@@ -48,6 +30,24 @@ export default function BottomNav() {
         (location.pathname === "/self-service" && !currentTab),
     },
     {
+      id: "working-outside",
+      path: "/working-outside",
+      label: "Working Outside",
+      shortLabel: "Outside",
+      icon: "ri-map-pin-time-line",
+      visible: can("working-outside"),
+      active: location.pathname.startsWith("/working-outside"),
+    },
+    {
+      id: "attendance",
+      path: "/self-service?tab=attendance",
+      label: "My Attendance",
+      shortLabel: "Attendance",
+      icon: "ri-fingerprint-line",
+      visible: true,
+      active: location.pathname === "/self-service" && currentTab === "attendance",
+    },
+    {
       id: "leave",
       path: "/leave",
       label: "My Leave",
@@ -57,13 +57,13 @@ export default function BottomNav() {
       active: location.pathname.startsWith("/leave"),
     },
     {
-      id: "payroll",
-      path: "/payroll-module",
-      label: "Payroll",
-      shortLabel: "Payroll",
-      icon: "ri-money-dollar-circle-line",
-      visible: can("payroll"),
-      active: location.pathname.startsWith("/payroll-module"),
+      id: "profile",
+      path: "/profile",
+      label: "My Profile",
+      shortLabel: "Profile",
+      icon: "ri-user-line",
+      visible: true,
+      active: location.pathname.startsWith("/profile"),
     },
   ].filter((item) => item.visible);
 

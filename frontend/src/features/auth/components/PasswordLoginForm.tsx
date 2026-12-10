@@ -38,9 +38,9 @@ export const PasswordLoginForm = memo(function PasswordLoginForm({
   const isPhone = isPhoneIdentifier(email);
 
   return (
-    <form onSubmit={onSubmit} className="space-y-4">
+    <form onSubmit={onSubmit} className="space-y-3.5">
       <div>
-        <label htmlFor="login-email" className="mb-2 block text-[13px] font-semibold text-slate-800">{$ui("Email or Phone Number")}</label>
+        <label htmlFor="login-email" className="mb-1.5 block text-[13px] font-semibold text-slate-800">{$ui("Email or Phone Number")}</label>
         <div className="relative">
           <i
             aria-hidden="true"
@@ -54,7 +54,7 @@ export const PasswordLoginForm = memo(function PasswordLoginForm({
             required
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className="h-12 w-full rounded-md border border-[#cbd5e1] bg-[#fbfdff] pl-11 pr-4 text-sm text-slate-800 outline-none transition-all placeholder:text-slate-400 focus:border-[#2474e5] focus:bg-white focus:ring-2 focus:ring-blue-100 dark:focus:ring-primary/30"
+            className="h-11 w-full rounded-md border border-[#cbd5e1] bg-[#fbfdff] pl-11 pr-4 text-sm text-slate-800 outline-none transition-all placeholder:text-slate-400 focus:border-[#2474e5] focus:bg-white focus:ring-2 focus:ring-blue-100 dark:focus:ring-primary/30"
             placeholder={$ui("Enter your email or phone number")}
             autoComplete="username"
           />
@@ -62,7 +62,7 @@ export const PasswordLoginForm = memo(function PasswordLoginForm({
       </div>
 
       <div>
-        <div className="mb-2 flex items-center justify-between gap-4">
+        <div className="mb-1.5 flex items-center justify-between gap-4">
           <label htmlFor="login-password" className="block text-[13px] font-semibold text-slate-800">{$ui("Password")}</label>
           <Link to="/forgot-password" className="text-xs font-medium text-[#2161d1] hover:underline dark:text-primary">{$ui("Forgot password?")}</Link>
         </div>
@@ -74,7 +74,7 @@ export const PasswordLoginForm = memo(function PasswordLoginForm({
             required
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            className="h-12 w-full rounded-md border border-[#cbd5e1] bg-[#fbfdff] pl-11 pr-12 text-sm text-slate-800 outline-none transition-all placeholder:text-slate-400 focus:border-[#2474e5] focus:bg-white focus:ring-2 focus:ring-blue-100 dark:focus:ring-primary/30"
+            className="h-11 w-full rounded-md border border-[#cbd5e1] bg-[#fbfdff] pl-11 pr-12 text-sm text-slate-800 outline-none transition-all placeholder:text-slate-400 focus:border-[#2474e5] focus:bg-white focus:ring-2 focus:ring-blue-100 dark:focus:ring-primary/30"
             placeholder={$ui("Enter your password")}
             autoComplete="current-password"
           />
@@ -110,8 +110,8 @@ export const PasswordLoginForm = memo(function PasswordLoginForm({
         type="submit"
         disabled={loading || isLocked}
         className={isLocked
-          ? "border-slate-300 bg-slate-300 text-slate-500 shadow-none hover:bg-slate-300 dark:border-border dark:bg-muted dark:text-muted-foreground dark:hover:bg-muted"
-          : undefined}
+          ? "h-11 border-slate-300 bg-slate-300 text-slate-500 shadow-none hover:bg-slate-300 dark:border-border dark:bg-muted dark:text-muted-foreground dark:hover:bg-muted"
+          : "h-11"}
       >
         {isLocked ? (
           <>
