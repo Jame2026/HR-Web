@@ -178,8 +178,11 @@
   }
 }
 
-/* The frosted light blue reads as glare on a dark page, so the dock falls back
-   to the app's dark card surface while keeping the same raised pill. */
+/* Keep the outer dock from staying a white strip in dark mode. */
+.dark .mobile-glass-dock {
+  background: hsl(225 16% 12% / 0.7);
+}
+
 .dark .mobile-glass-nav {
   border-color: rgb(255 255 255 / 0.12);
   background: hsl(225 16% 12% / 0.94);
@@ -205,12 +208,12 @@
 }
 
 .dark .mobile-glass-item {
-  color: rgb(203 213 225 / 0.8);
+  color: #ffffff;
 }
 
 .dark .mobile-glass-item[aria-current="page"],
 .dark .mobile-glass-item[data-preview="true"] {
-  color: #f8fafc;
+  color: #ffffff;
 }
 
 .dark .mobile-glass-item:focus-visible {
@@ -219,7 +222,7 @@
 
 @media (hover: hover) {
   .dark .mobile-glass-item:hover {
-    color: #e2e8f0;
+    color: #ffffff;
   }
 }
 

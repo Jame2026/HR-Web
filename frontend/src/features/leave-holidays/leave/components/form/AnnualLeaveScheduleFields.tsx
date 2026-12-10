@@ -5,7 +5,7 @@ import { FieldRow } from "@/features/employees-hr/employees/components/change-st
 import type { LeaveFormData } from "../../types";
 
 const readonlyClassName =
-  "h-[36px] w-full cursor-default rounded-[6px] border border-slate-200 bg-slate-100 px-3.5 text-sm text-slate-600 dark:border-border dark:bg-muted dark:text-muted-foreground";
+  "h-[36px] w-full cursor-default rounded-[6px] border border-slate-200 bg-slate-100 px-3.5 text-sm text-foreground dark:border-border dark:bg-muted dark:text-muted-foreground";
 
 interface AnnualLeaveScheduleProps {
   formData: LeaveFormData;

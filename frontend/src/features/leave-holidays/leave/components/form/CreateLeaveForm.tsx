@@ -109,7 +109,6 @@ export const CreateLeaveForm = memo(function CreateLeaveForm(props: CreateLeaveF
       formMode={formMode}
       isEmbedded={isEmbedded}
       formScrollRef={formScrollRef}
-      mobileTitle="Create Leave"
       detailHeader
       pageClassName="create-leave-page"
       hideMobileDrawerTab

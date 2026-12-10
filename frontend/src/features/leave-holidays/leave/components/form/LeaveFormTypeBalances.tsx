@@ -66,9 +66,9 @@ export function LeaveFormTypeBalances({
           <i className="ri-calendar-2-line text-xl" />
         </span>
         <span className="h-8 w-px shrink-0 bg-slate-200 sm:h-9 dark:bg-white/15" />
-        <h3 className="min-w-0 text-sm font-bold leading-snug text-slate-800 sm:text-[15px] dark:text-slate-100">
+        <h3 className="min-w-0 text-sm font-bold leading-snug text-foreground sm:text-[15px] dark:text-slate-100">
           {typeHeading ? $ui(typeHeading) : $ui("Leave")}{" "}
-          <span className="font-bold text-slate-500 dark:text-slate-400">{$ui("Summary")}</span>
+          <span className="font-bold text-foreground dark:text-foreground">{$ui("Summary")}</span>
         </h3>
       </div>
 

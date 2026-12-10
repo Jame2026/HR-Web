@@ -17,7 +17,7 @@ interface FilterOption {
 }
 
 const triggerClass =
-  "flex h-9 shrink-0 cursor-pointer items-center justify-between gap-2 rounded-full border border-[#E2E8F0] bg-white px-3 text-xs font-medium text-[#0F172A] transition-colors hover:border-[#CBD5E1] focus:outline-none focus-visible:ring-2 focus-visible:ring-primary md:h-10 md:min-w-[140px] md:rounded-lg md:text-[13px]";
+  "flex h-9 shrink-0 cursor-pointer items-center justify-between gap-2 rounded-full border border-border bg-card px-3 text-xs font-medium text-foreground transition-colors hover:border-muted-foreground/40 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary md:h-10 md:min-w-[140px] md:rounded-lg md:text-[13px]";
 
 function FilterDropdown({
   label,
@@ -37,12 +37,12 @@ function FilterDropdown({
       <DropdownMenuTrigger asChild>
         <button type="button" aria-label={label} title={selectedLabel} className={triggerClass}>
           <span className="max-w-[160px] truncate">{selectedLabel}</span>
-          <i className="ri-arrow-down-s-line shrink-0 text-[#64748B]" aria-hidden="true" />
+          <i className="ri-arrow-down-s-line shrink-0 text-muted-foreground" aria-hidden="true" />
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent
         align="start"
-        className="max-h-80 w-[var(--radix-dropdown-menu-trigger-width)] min-w-[180px] overflow-y-auto rounded-lg border-border bg-white p-1 shadow-lg"
+        className="max-h-80 w-[var(--radix-dropdown-menu-trigger-width)] min-w-[180px] overflow-y-auto rounded-lg border-border bg-card p-1 shadow-lg"
       >
         <DropdownMenuRadioGroup value={value} onValueChange={onChange}>
           {options.map((option) => (
@@ -140,7 +140,7 @@ export const LeaveFilterBar = memo(function LeaveFilterBar({
       <div className="relative w-full md:w-auto md:max-w-sm md:flex-1">
         <i
           aria-hidden="true"
-          className="ri-search-line pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-base text-[#64748B]"
+          className="ri-search-line pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-base text-muted-foreground"
         />
         <input
           type="search"
@@ -151,7 +151,7 @@ export const LeaveFilterBar = memo(function LeaveFilterBar({
           }}
           aria-label={$ui("Search employee or reason...")}
           placeholder={$ui("Search employee or reason...")}
-          className="h-11 w-full rounded-lg border border-[#E2E8F0] bg-white pl-9 pr-3 text-sm text-[#0F172A] placeholder:text-[#94A3B8] focus:outline-none focus-visible:ring-2 focus-visible:ring-primary md:h-10"
+          className="h-11 w-full rounded-lg border border-border bg-card pl-9 pr-3 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-primary md:h-10"
         />
       </div>
 
@@ -196,7 +196,7 @@ export const LeaveFilterBar = memo(function LeaveFilterBar({
           <button
             type="button"
             onClick={clearFilters}
-            className="h-9 shrink-0 rounded-full border border-transparent px-3 text-xs font-medium text-[#64748B] transition-colors hover:bg-[#F1F5F9] hover:text-[#0F172A] focus:outline-none focus-visible:ring-2 focus-visible:ring-primary md:h-10 md:rounded-lg"
+            className="h-9 shrink-0 rounded-full border border-transparent px-3 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-primary md:h-10 md:rounded-lg"
           >
             {$ui("Clear filters")}
           </button>

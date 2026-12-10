@@ -41,7 +41,7 @@ export function LeaveEmployeeAutocomplete({
       {showMobileChip && selectedEmployee && (
         <div className="flex items-center justify-between gap-3 rounded-xl bg-slate-50/70 p-3 md:hidden dark:bg-slate-800/40">
           <div className="flex min-w-0 items-center gap-3">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full border border-slate-200 bg-white text-base font-bold text-slate-700 shadow-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full border border-slate-200 bg-white text-base font-bold text-foreground shadow-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">
               {selectedEmployee.avatar_url ? (
                 <img
                   src={selectedEmployee.avatar_url}
@@ -52,7 +52,7 @@ export function LeaveEmployeeAutocomplete({
                 <span aria-hidden="true">{getLeaveEmployeeInitials(selectedEmployee)}</span>
               )}
             </div>
-            <span className="truncate text-base font-bold tracking-tight text-slate-800 dark:text-slate-100">
+            <span className="truncate text-base font-bold tracking-tight text-foreground dark:text-slate-100">
               {empName}
             </span>
           </div>

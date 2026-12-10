@@ -20,7 +20,9 @@ function getInitialTheme(): ThemeMode {
   if (typeof window === "undefined") return "light";
   const saved = window.localStorage.getItem(STORAGE_KEY);
   if (saved === "light" || saved === "dark") return saved;
-  return window.matchMedia?.("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  // First-time visitors always start in light mode, regardless of the OS
+  // preference, so the system opens in a consistent default for everyone.
+  return "light";
 }
 
 export function ThemeProvider({ children }: Readonly<{ children: React.ReactNode }>) {

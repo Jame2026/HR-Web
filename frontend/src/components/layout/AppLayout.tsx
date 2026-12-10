@@ -84,7 +84,7 @@ function LayoutContent() {
             <Outlet />
           </div>
         </main>
-        <BottomNav key={location.pathname} />
+        <BottomNav />
       </div>
       <GeofenceCheckInAlert />
       <UrgentAnnouncementAlert />

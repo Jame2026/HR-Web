@@ -98,10 +98,10 @@ export const LeaveCardView = memo(function LeaveCardView({
           <article
             key={r.id}
             id={`leave-request-mobile-${r.id}`}
-            className="rounded-xl border border-[#E2E8F0] bg-white p-3.5"
+            className="rounded-xl border border-border bg-card p-3.5"
           >
             <div className="flex items-center justify-between gap-2">
-              <p className="min-w-0 truncate text-[11px] tabular-nums text-[#64748B]">
+              <p className="min-w-0 truncate text-[11px] tabular-nums text-muted-foreground">
                 {$ui("No.")} {rowOffset + idx + 1} · {formatDMY(r.start_date)} · {formatLeaveDays(r.days)}
               </p>
               <span className="inline-flex shrink-0 items-center gap-1.5">
@@ -114,8 +114,8 @@ export const LeaveCardView = memo(function LeaveCardView({
               <div className="flex min-w-0 items-center gap-2.5">
                 <EmployeeAvatar employee={r.employees} size={36} />
                 <div className="min-w-0">
-                  <p className="truncate text-[13px] font-semibold text-[#0F172A]">{empName}</p>
-                  {bioId && <p className="text-[11px] tabular-nums text-[#64748B]">{$ui("ID")} {bioId}</p>}
+                  <p className="truncate text-[13px] font-semibold text-foreground">{empName}</p>
+                  {bioId && <p className="text-[11px] tabular-nums text-muted-foreground">{$ui("ID")} {bioId}</p>}
                 </div>
               </div>
 
@@ -136,17 +136,17 @@ export const LeaveCardView = memo(function LeaveCardView({
 
             <div className="mt-2.5 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[12px]">
               <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-[2px]" style={{ backgroundColor: typeColor }} />
-              <span className="font-medium text-[#0F172A]">{type.name}</span>
+              <span className="font-medium text-foreground">{type.name}</span>
               {type.khmerName && (
-                <span className="text-[#64748B]" lang="km">· {type.khmerName}</span>
+                <span className="text-muted-foreground" lang="km">· {type.khmerName}</span>
               )}
             </div>
 
-            <div className="mt-2.5 space-y-1 border-t border-[#EEF2F6] pt-2.5">
-              <p className="truncate text-[12px] text-[#0F172A]" title={cleanReason}>{cleanReason}</p>
-              <p className="text-[11px] tabular-nums text-[#64748B]">{$ui("Requested")} {formatDateTime(r.created_at)}</p>
+            <div className="mt-2.5 space-y-1 border-t border-border pt-2.5">
+              <p className="truncate text-[12px] text-foreground" title={cleanReason}>{cleanReason}</p>
+              <p className="text-[11px] tabular-nums text-muted-foreground">{$ui("Requested")} {formatDateTime(r.created_at)}</p>
               {(cleanRemark !== "—" || approverName) && (
-                <p className="truncate text-[11px] text-[#64748B]">
+                <p className="truncate text-[11px] text-muted-foreground">
                   {$ui("Remark")}: {cleanRemark}
                   {approverName ? ` · ${$ui("Approver")} ${approverName}` : ""}
                 </p>
@@ -165,7 +165,7 @@ export const LeaveCardView = memo(function LeaveCardView({
                 <button
                   type="button"
                   onClick={() => onOpenApprovalModal(r, "rejected")}
-                  className="h-11 rounded-lg border border-[#E2E8F0] bg-white px-3 text-[13px] font-semibold text-[#0F172A] transition-colors hover:bg-[#F8FAFC] focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+                  className="h-11 rounded-lg border border-border bg-card px-3 text-[13px] font-semibold text-foreground transition-colors hover:bg-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
                 >
                   {$ui("Reject")}
                 </button>

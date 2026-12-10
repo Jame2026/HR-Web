@@ -50,11 +50,11 @@
 
 .dark {
   --background: 225 18% 9%;
-  --foreground: 220 20% 94%;
+  --foreground: 0 0% 100%;
   --card: 225 16% 12%;
-  --card-foreground: 220 20% 94%;
+  --card-foreground: 0 0% 100%;
   --popover: 225 15% 14%;
-  --popover-foreground: 220 20% 94%;
+  --popover-foreground: 0 0% 100%;
   --primary: 226 90% 76%;
   --primary-foreground: 226 45% 16%;
   --secondary: 225 14% 18%;
@@ -331,6 +331,21 @@ textarea {
     font-size: 12px;
     font-weight: 500;
     color: #475569;
+  }
+
+  /* Dark mode: the mobile refinements above hard-code light colours. */
+  .dark .create-leave-page .create-leave-header {
+    border-bottom-color: hsl(var(--border));
+    background: hsl(var(--background));
+  }
+  .dark .create-leave-page .create-leave-header-title {
+    color: #ffffff;
+  }
+  .dark .create-leave-page .create-leave-header-back {
+    border-color: hsl(var(--border));
+    background: hsl(var(--secondary));
+    box-shadow: none;
+    color: #ffffff;
   }
 
   /* The detail page uses 12px side padding; keep the form aligned with it. */
