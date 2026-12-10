@@ -1,5 +1,5 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
-import React, { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef } from "react";
 import { api } from "@/shared/lib/apiClient";
 import { FormRow } from "./FormRow";
 

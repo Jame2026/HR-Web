@@ -1,5 +1,4 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
-import React from "react";
 import { Button } from "@/shared/components/ui/button";
 
 interface LeaveFormActionsProps {

@@ -1,5 +1,5 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
-import React, { useState } from "react";
+import { useState } from "react";
 import { formatDMY } from "@/features/employees-hr/employees/dateUtils";
 
 interface ProfileApplicationHistoryProps {

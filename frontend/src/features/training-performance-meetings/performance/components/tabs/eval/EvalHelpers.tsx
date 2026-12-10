@@ -33,7 +33,6 @@ export function StarRating({ value, onChange, showLabel = false }: {
   onChange: (v: number) => void;
   showLabel?: boolean;
 }) {
-  const $ui = useAppUiText();
   const [hover, setHover] = useState(0);
   const display = hover || value;
   return (

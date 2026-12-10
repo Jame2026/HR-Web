@@ -23,7 +23,6 @@ export const EmployeesFilterBar = memo(function EmployeesFilterBar({
   divisions = [], depts, branches, workSites = [], visibleColumns, setVisibleColumns,
   employees = [], accountStatus = {}, onOpenImport, showSalary = false, setShowSalary,
 }: EmployeesFilterBarProps) {
-  const $ui = useAppUiText();
   const { t } = useTranslation();
   const filterCount = [filterStatus, filterDivision, filterDept, filterRole, filterEmployeeType, filterEmployeeLevel, filterBranch, filterAccount,
     filterWorkLocation !== 'all' && filterWorkLocation, filterDateOption !== 'all' && filterDateOption,

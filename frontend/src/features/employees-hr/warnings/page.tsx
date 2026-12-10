@@ -14,7 +14,6 @@ import { Pagination } from "./components/Pagination";
 import { PartnerBranchPrivacyShield } from "@/components/PartnerBranchPrivacyShield";
 
 export default function DisciplinaryPage() {
-  const $ui = useAppUiText();
   const location = useLocation();
   const navigate = useNavigate();
   const { can } = usePermissions();

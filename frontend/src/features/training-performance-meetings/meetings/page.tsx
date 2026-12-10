@@ -1,4 +1,4 @@
-import { useState, useMemo, useCallback, useRef, useEffect } from "react";
+import { useState, useCallback, useRef, useEffect } from "react";
 import { MeetingRoomsHeader } from "./components/MeetingRoomsHeader";
 import { MeetingRoomsFilterBar } from "./components/MeetingRoomsFilterBar";
 import { TimelineViewContent } from "./components/timeline/TimelineViewContent";

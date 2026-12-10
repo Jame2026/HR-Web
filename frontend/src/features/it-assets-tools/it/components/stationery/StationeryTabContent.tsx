@@ -1,4 +1,3 @@
-import React from "react";
 import { StationeryStatsRow } from "./StationeryStatsRow";
 import { StationeryFilterBar } from "./StationeryFilterBar";
 import { StationeryInventoryTable } from "./StationeryInventoryTable";

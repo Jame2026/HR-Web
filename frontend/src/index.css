@@ -17,7 +17,7 @@
 /* Shared shadcn/ui tokens for controls, navigation, and page surfaces. */
 :root {
   /* Shared height of the mobile bottom navigation dock (used for bottom padding/clearance). */
-  --mobile-bottom-nav-height: 5.75rem;
+  --mobile-bottom-nav-height: 6rem;
   --bottom-nav-height: var(--mobile-bottom-nav-height);
   --bottom-nav-offset: 0px;
   --background: 220 20% 98%;

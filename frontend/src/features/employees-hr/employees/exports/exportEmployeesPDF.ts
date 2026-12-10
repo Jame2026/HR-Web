@@ -3,7 +3,7 @@ import { formatKhmerFullName } from "@/shared/lib/employeeName";
 import { resolveReportEmploymentStatus } from "../constants";
 import { formatDMY } from "../dateUtils";
 import type { EmployeeDirectoryExportOptions } from "../employeeDirectoryDisplay";
-import { openPrintWindow, escapeDeep, escapeHtml } from "@/lib/printWindow";
+import { openPrintWindow, escapeDeep } from "@/lib/printWindow";
 
 export function exportEmployeesPDF(
   employees: Employee[],

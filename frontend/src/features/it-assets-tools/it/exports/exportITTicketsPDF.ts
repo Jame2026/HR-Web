@@ -6,7 +6,6 @@ export function exportITTicketsPDF(tickets: ITTicket[], title = "IT Helpdesk & I
   title = escapeHtml(title);
   const total = tickets.length;
   const openCount = tickets.filter((t) => t.status === "open").length;
-  const inProgressCount = tickets.filter((t) => t.status === "in_progress").length;
   const resolvedCount = tickets.filter((t) => t.status === "resolved" || t.status === "closed").length;
   const criticalCount = tickets.filter((t) => t.priority === "critical" || t.priority === "high").length;
 

@@ -1,7 +1,6 @@
 import { useState, useCallback, useEffect } from "react";
 import { api } from "@/shared/lib/apiClient";
 import type { BranchInfo } from "./branchTypes";
-import { applyUserEmployeeFilter, isPhoneSyntheticEmail } from "@/lib/phoneUtils";
 import { getCurrentUserEmployee } from "@/services/currentUserEmployee";
 
 let branchesCache: { data: BranchInfo[]; timestamp: number } | null = null;

@@ -11,7 +11,6 @@ interface EmployeesStatsRowProps {
 }
 
 export const EmployeesStatsRow = memo(function EmployeesStatsRow({ stats, branchCount, loading }: EmployeesStatsRowProps) {
-  const $ui = useAppUiText();
   const { t } = useTranslation();
   const metrics = [
     { key: 'total', value: stats.total, icon: 'ri-team-line' },

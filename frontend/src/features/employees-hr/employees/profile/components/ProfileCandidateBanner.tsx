@@ -1,6 +1,6 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { uiText as appUiText } from "@/i18n/ui-text";
-import React, { useState } from "react";
+import { useState } from "react";
 import type { MyEmployee } from "../types";
 import { toast } from "@/components/Toast";
 

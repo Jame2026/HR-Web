@@ -20,7 +20,6 @@ function getMetricIcon(key: string): string {
 export const ReportSummaryBar = memo(function ReportSummaryBar({
   summary,
 }: ReportSummaryBarProps) {
-  const $ui = useAppUiText();
   const entries = Object.entries(summary);
   if (entries.length === 0) return null;
 

@@ -9,7 +9,6 @@ interface PaginationProps {
   totalPages: number; pageStart: number; pageEnd: number;
 }
 export const Pagination = memo(function Pagination({totalCount, pageSize, setPageSize, page, setPage, totalPages, pageStart, pageEnd}: PaginationProps) {
-  const $ui = useAppUiText();
   const { t } = useTranslation();
   const id = useId();
   if (totalCount === 0) return null;

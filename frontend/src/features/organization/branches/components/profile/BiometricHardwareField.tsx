@@ -1,5 +1,4 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
-import { useState } from "react";
 import { FormRow } from "./FormRow";
 import { useBiometricDevices } from "../../hooks/useBiometricDevices";
 import { useWorkSites } from "../../hooks/useWorkSites";

@@ -49,7 +49,6 @@ export const ChangeStatusCompFields: React.FC<Props> = ({
   setRemark,
 }) => {
   const $ui = useAppUiText();
-  const fieldId = useId();
   return (
     <>
       <FieldRow label={$ui("Supervisor Name")}>
