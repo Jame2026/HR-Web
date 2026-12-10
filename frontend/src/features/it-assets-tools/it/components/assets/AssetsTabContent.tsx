@@ -2,7 +2,8 @@ import type { latestAssetLifecycleDates } from "../assignments/assignmentRecords
 import { inventoryRequestForAsset } from '../../inventoryRequests';
 import type { AssetWorkflowRequest } from '../assignments/workflowTypes';
 import { useUiText as useAppUiText } from '@/hooks/useUiText';
-import { memo } from 'react';
+import { memo, useEffect, useState } from 'react';
+import type { AssetSort } from '../../inventoryFilters';
 import type { ITAsset } from '../../types';
 import { AssetCard } from './AssetCard';
 import { AssetsTableView } from './AssetsTableView';
@@ -21,8 +22,15 @@ interface AssetsTabContentProps {
     onDeleteAsset: (asset: ITAsset) => void;
     selectedAssetIds?: string[];
     onToggleSelect?: (id: string) => void;
-    onToggleSelectAll?: () => void;
+    /** Toggles the given ids (the current page). */
+    onToggleSelectAll?: (ids: string[]) => void;
+    sort?: AssetSort;
+    onSortChange?: (sort: AssetSort) => void;
+    /** Changes when filters change, sending the list back to page 1. */
+    pageResetKey?: string;
 }
+
+const PAGE_SIZES = [25, 50, 100];
 
 export const AssetsTabContent = memo(function AssetsTabContent({
     assets,
@@ -39,13 +47,27 @@ export const AssetsTabContent = memo(function AssetsTabContent({
     selectedAssetIds = [],
     onToggleSelect,
     onToggleSelectAll,
+    sort,
+    onSortChange,
+    pageResetKey,
 }: AssetsTabContentProps) {
     const $ui = useAppUiText();
+    const [page, setPage] = useState(1);
+    const [pageSize, setPageSize] = useState(PAGE_SIZES[0]);
+    useEffect(() => setPage(1), [pageResetKey, sort, pageSize]);
+    const pageCount = Math.max(1, Math.ceil(assets.length / pageSize));
+    // Clamp after deletes or reloads instead of jumping back to page 1.
+    const currentPage = Math.min(page, pageCount);
+    const offset = (currentPage - 1) * pageSize;
+    const pageAssets = assets.slice(offset, offset + pageSize);
     return (
         <div>
             {viewMode === 'table' ? (
                 <AssetsTableView
-                    assets={assets}
+                    assets={pageAssets}
+                    rowOffset={offset}
+                    sort={sort}
+                    onSortChange={onSortChange}
                     lifecycleDates={lifecycleDates}
                     canManage={canManage}
                     onView={onViewAsset}
@@ -54,7 +76,7 @@ export const AssetsTabContent = memo(function AssetsTabContent({
                     onDelete={onDeleteAsset}
                     selectedAssetIds={selectedAssetIds}
                     onToggleSelect={onToggleSelect}
-                    onToggleSelectAll={onToggleSelectAll}
+                    onToggleSelectAll={onToggleSelectAll ? () => onToggleSelectAll(pageAssets.map((asset) => asset.id)) : undefined}
                 />
             ) : assets.length === 0 ? (
                 <div className="text-center p-8">
@@ -76,7 +98,7 @@ export const AssetsTabContent = memo(function AssetsTabContent({
                 </div>
             ) : (
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 p-5">
-                    {assets.map((a) => (
+                    {pageAssets.map((a) => (
                         <AssetCard
                             key={a.id}
                             asset={a}
@@ -90,6 +112,54 @@ export const AssetsTabContent = memo(function AssetsTabContent({
                         />
                     ))}
                 </div>
+            )}
+            {assets.length > PAGE_SIZES[0] && (
+                <nav
+                    aria-label={$ui('Asset register pagination')}
+                    className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-5 py-3 text-sm"
+                >
+                    <p className="text-muted-foreground tabular-nums">
+                        {offset + 1}–{Math.min(offset + pageSize, assets.length)} / {assets.length}
+                    </p>
+                    <div className="flex flex-wrap items-center gap-3">
+                        <label htmlFor="asset-register-page-size" className="text-muted-foreground">
+                            {$ui('Rows per page')}
+                        </label>
+                        <select
+                            id="asset-register-page-size"
+                            value={pageSize}
+                            onChange={(event) => setPageSize(Number(event.target.value))}
+                            className="h-9 w-20 rounded-lg border border-input bg-white px-2 text-sm"
+                        >
+                            {PAGE_SIZES.map((size) => (
+                                <option key={size} value={size}>
+                                    {size}
+                                </option>
+                            ))}
+                        </select>
+                        <button
+                            type="button"
+                            aria-label={$ui('Previous')}
+                            disabled={currentPage === 1}
+                            onClick={() => setPage(currentPage - 1)}
+                            className="h-9 w-9 rounded-lg border border-input disabled:opacity-40"
+                        >
+                            <i className="ri-arrow-left-s-line" aria-hidden="true" />
+                        </button>
+                        <span className="tabular-nums">
+                            {currentPage} / {pageCount}
+                        </span>
+                        <button
+                            type="button"
+                            aria-label={$ui('Next')}
+                            disabled={currentPage === pageCount}
+                            onClick={() => setPage(currentPage + 1)}
+                            className="h-9 w-9 rounded-lg border border-input disabled:opacity-40"
+                        >
+                            <i className="ri-arrow-right-s-line" aria-hidden="true" />
+                        </button>
+                    </div>
+                </nav>
             )}
         </div>
     );

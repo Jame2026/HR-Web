@@ -38,7 +38,7 @@ import { DeleteAssetsDialog } from "./components/modals/DeleteAssetsDialog";
 import "./asset-ui.css";
 import { AssetNavigation } from "./components/navigation/AssetNavigation";
 import { AssetOverview } from "./components/assets/AssetOverview";
-import { selectedVisibleAssets } from "./inventoryFilters";
+import { selectedVisibleAssets, sortInventory, type AssetSort } from "./inventoryFilters";
 import { AssetBuScopeContext } from "./components/shared/assetBuScope";
 import { ImportAssetsDialog } from "./components/modals/ImportAssetsDialog";
 
@@ -125,7 +125,11 @@ export default function ITManagement() {
         () => ({ allBranches: it.allBranches, setAllBranches: it.setAllBranches, canViewAll: canViewAllBranches }),
         [it.allBranches, it.setAllBranches, canViewAllBranches],
     );
-    const listAssets = it.filteredAssets;
+    const [assetSort, setAssetSort] = useState<AssetSort>(null);
+    // One order for the table, cards and export.
+    const listAssets = useMemo(() => sortInventory(it.filteredAssets, assetSort), [it.filteredAssets, assetSort]);
+    const pageResetKey = [it.assetSearch, it.assetTypeFilter, it.assetStatusFilter, it.assetConditionFilter,
+        it.dateRangeLabel, it.allBranches ? "all" : it.targetBranch ?? ""].join("|");
     // View, edit and delete work on any BU's asset. A repair request is raised in the asset's BU,
     // so it switches to that BU first and opens once its data has loaded.
     type PendingAssetAction = { branchId: string; kind: "view" | "edit" | "repair" | "delete"; assets: ITAsset[] };
@@ -195,12 +199,13 @@ export default function ITManagement() {
         setSelectedAssetIds((prev) => (prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]));
     };
 
-    const handleToggleSelectAllAssets = () => {
-        if (listAssets.length > 0 && listAssets.every((asset) => selectedAssetIds.includes(asset.id))) {
-            setSelectedAssetIds([]);
-        } else {
-            setSelectedAssetIds(listAssets.map((a) => a.id));
-        }
+    /** Header checkbox: toggles the rows on the current page. */
+    const handleToggleSelectAllAssets = (ids: string[]) => {
+        setSelectedAssetIds((prev) =>
+            ids.length > 0 && ids.every((id) => prev.includes(id))
+                ? prev.filter((id) => !ids.includes(id))
+                : [...new Set([...prev, ...ids])],
+        );
     };
 
     const handleSelectAllAssets = () => {
@@ -541,6 +546,9 @@ export default function ITManagement() {
                             )}
                             onToggleSelect={handleToggleSelectAsset}
                             onToggleSelectAll={handleToggleSelectAllAssets}
+                            sort={assetSort}
+                            onSortChange={setAssetSort}
+                            pageResetKey={pageResetKey}
                         />
                     </section>
                 )}
