@@ -15,6 +15,8 @@ export default function BottomNav() {
   // One source of truth: every tab's active flag is derived from the current
   // route only. The centre tab is always "Home" (never "Check In"); punch
   // actions live on the Home dashboard, not in the dock.
+  // Each tab has a single outline icon used in every state; active styling comes
+  // from the sliding highlight, icon colour and bold label only.
   const items = [
     {
       id: "attendance",
@@ -22,7 +24,6 @@ export default function BottomNav() {
       label: "My Attendance",
       shortLabel: "Attendance",
       icon: "ri-fingerprint-line",
-      activeIcon: "ri-fingerprint-fill",
       visible: true,
       active: location.pathname === "/self-service" && currentTab === "attendance",
     },
@@ -32,7 +33,6 @@ export default function BottomNav() {
       label: "Working Outside",
       shortLabel: "Outside",
       icon: "ri-map-pin-time-line",
-      activeIcon: "ri-map-pin-time-line",
       visible: can("working-outside"),
       active: location.pathname.startsWith("/working-outside"),
     },
@@ -42,7 +42,6 @@ export default function BottomNav() {
       label: "Home",
       shortLabel: "Home",
       icon: "ri-home-5-line",
-      activeIcon: "ri-home-5-fill",
       visible: true,
       active:
         location.pathname.startsWith("/dashboard") ||
@@ -54,7 +53,6 @@ export default function BottomNav() {
       label: "My Leave",
       shortLabel: "Leave",
       icon: "ri-calendar-line",
-      activeIcon: "ri-calendar-fill",
       visible: can("leave"),
       active: location.pathname.startsWith("/leave"),
     },
@@ -64,7 +62,6 @@ export default function BottomNav() {
       label: "Payroll",
       shortLabel: "Payroll",
       icon: "ri-money-dollar-circle-line",
-      activeIcon: "ri-money-dollar-circle-line",
       visible: can("payroll"),
       active: location.pathname.startsWith("/payroll-module"),
     },
@@ -105,11 +102,7 @@ export default function BottomNav() {
             data-preview={preview?.index === index}
             className="mobile-glass-item"
           >
-            <AppIcon
-              key={item.active ? item.activeIcon : item.icon}
-              aria-hidden="true"
-              className={`${item.active ? item.activeIcon : item.icon} mobile-glass-icon`}
-            />
+            <AppIcon aria-hidden="true" className={`${item.icon} mobile-glass-icon`} />
             <span className="mobile-glass-label">{tx(item.shortLabel)}</span>
           </Link>
         ))}
