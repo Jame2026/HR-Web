@@ -128,16 +128,6 @@ export const LeaveApprovalFlowTabContent: React.FC<LeaveApprovalFlowTabContentPr
 
   const [selectedUnitId, setSelectedUnitIdState] = useState<string>(defaultUnitId);
 
-  const handleSelectUnit = (unitId: string) => {
-    setSelectedUnitIdState(unitId);
-    try {
-      const url = new URL(window.location.href);
-      url.searchParams.set("unit", unitId);
-      window.history.replaceState({}, "", url.toString());
-    } catch {
-      // ignore
-    }
-  };
 
   useEffect(() => {
     if (!selectedUnitId && defaultUnitId) {

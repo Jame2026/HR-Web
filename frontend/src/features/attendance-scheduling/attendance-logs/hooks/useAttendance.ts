@@ -38,11 +38,6 @@ export function useAttendance() {
     return emp ? [emp] : data.employees;
   }, [perms.isLeader, data.employees, data.myEmployee, currentEmp]);
 
-  const visibleRecordEmployees = useMemo(() => {
-    if (perms.isLeader) return data.recordEmployees;
-    const emp = data.myEmployee || (currentEmp as unknown as Employee);
-    return emp ? [emp] : data.recordEmployees;
-  }, [perms.isLeader, data.recordEmployees, data.myEmployee, currentEmp]);
 
   const safeBranches = useMemo(() => {
     if (data.branches?.length) return data.branches.filter((b: any) => !b.is_site);

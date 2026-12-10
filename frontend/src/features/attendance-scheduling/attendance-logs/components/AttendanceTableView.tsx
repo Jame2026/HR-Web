@@ -1,4 +1,3 @@
-import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { useState, memo, useMemo } from "react";
 import type { AttendanceRecord } from "../types";
 import type { Holiday } from "@/features/leave-holidays";
@@ -42,7 +41,6 @@ export const AttendanceTableView = memo(function AttendanceTableView({
   sortOrder,
   onSort,
 }: AttendanceTableViewProps) {
-  const $ui = useAppUiText();
   const [selectedIds, setSelectedIds] = useState<Set<number | string>>(new Set());
 
   const holidayMap = useMemo(() => {

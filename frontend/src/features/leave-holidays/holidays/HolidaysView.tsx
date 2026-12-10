@@ -36,7 +36,7 @@ export function HolidaysView({ onBackToLeave }: HolidaysViewProps) {
   const [rowMenuCoords, setRowMenuCoords] = useState<{ top?: number; bottom?: number; right: number } | null>(null);
   const [selectedHolidayItem, setSelectedHolidayItem] = useState<Holiday | null>(null);
   const [form, setForm] = useState<HolidayForm>(() => formFor(year));
-  const { holidays, loading, syncing, syncYear, loadHolidays, addHoliday, updateHoliday, removeHoliday } = useHolidays(null, year);
+  const { holidays, loading, syncYear, loadHolidays, addHoliday, updateHoliday, removeHoliday } = useHolidays(null, year);
   const { can, isSuperAdmin } = usePermissions();
   const canManage = isSuperAdmin || can("leave-calendar");
 

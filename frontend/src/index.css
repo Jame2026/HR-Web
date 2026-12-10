@@ -16,6 +16,8 @@
 
 /* Shared shadcn/ui tokens for controls, navigation, and page surfaces. */
 :root {
+  /* Shared height of the mobile bottom navigation dock (used for bottom padding/clearance). */
+  --mobile-bottom-nav-height: 5.75rem;
   --background: 220 20% 98%;
   --foreground: 224 24% 16%;
   --card: 0 0% 100%;
@@ -76,14 +78,6 @@
 @tailwind components;
 @tailwind utilities;
 
-/*
- * Global form controls.
- * Shared baseline for every form in the app, taken from the Change Status form:
- * 14px text, 6px radius, 14px horizontal padding, 36px minimum control height.
- * These rules sit after the Tailwind layers and keep element-level specificity,
- * so field-level utilities still win and compact controls (h-8 filter bars,
- * popover search boxes, table inputs) keep their own sizing.
- */
 input:where(:not([type="checkbox"], [type="radio"], [type="file"], [type="hidden"], [type="range"], [type="color"], [type="image"], [type="submit"], [type="reset"], [type="button"])),
 select,
 textarea,
@@ -144,7 +138,18 @@ textarea {
 
 /* Clears the labelled mobile dock (nav padding + 64px tab + dock padding). */
 .app-main-body {
-  padding-bottom: calc(7rem + env(safe-area-inset-bottom, 0px));
+  padding-bottom: calc(var(--mobile-bottom-nav-height) + env(safe-area-inset-bottom, 0px));
+}
+
+/* Leave detail panel: 100dvh with 100vh fallback on mobile; auto height on desktop (stretches between top/bottom offsets). */
+.leave-detail-panel {
+  height: 100vh;
+  height: 100dvh;
+}
+@media (min-width: 768px) {
+  .leave-detail-panel {
+    height: auto;
+  }
 }
 
 @media (min-width: 768px) {
@@ -213,13 +218,6 @@ textarea {
   to { opacity: 1; transform: translate(0, -50%); }
 }
 
-/*
- * Mobile type scale — applies to every screen at <=767px (phone widths).
- * Tokens live in styles/mobile-type-scale.css.
- *
- * This block is unlayered and sits after the @tailwind directives, so it
- * outranks the layered text utilities regardless of selector specificity.
- */
 @media (max-width: 767px) {
   /* Nothing below 11px. These are the only arbitrary sizes used under the floor. */
   .text-\[7px\],
@@ -239,11 +237,6 @@ textarea {
     line-height: var(--lh-body);
   }
 
-  /*
-   * Sizes already inside the scale's ranges are left alone: text-[11px] and
-   * text-[11.5px] are badge (11-12px), text-xs / text-[12px] / text-[12.5px] /
-   * text-[13px] are caption (12-13px), text-sm / text-[14px] are small (14px).
-   */
   .text-base {
     font-size: var(--fs-body);
   }
@@ -275,13 +268,6 @@ textarea {
     font-size: var(--fs-badge);
     font-weight: var(--fs-badge-weight);
   }
-
-  /*
-   * Headings take the ramp only when they carry no size utility of their own.
-   * Roughly half the h3/h4 elements in this app are intentional small labels
-   * (section eyebrows, card captions); resizing those would be a regression,
-   * so any explicit text-size class — named or arbitrary — opts the heading out.
-   */
   :where(h1):not([class*="text-["]):not(.text-xs):not(.text-sm):not(.text-base):not(.text-lg):not(.text-xl):not(.text-2xl):not(.text-3xl):not(.text-4xl):not(.text-5xl) {
     font-size: var(--fs-h1);
     font-weight: var(--fs-h1-weight);
@@ -310,5 +296,101 @@ textarea {
   select:is(:not([multiple])),
   textarea {
     font-size: var(--fs-input);
+  }
+}
+
+/* Create Leave mobile-only refinements: matches View Leave Detail. */
+@media (max-width: 767.98px) {
+  .create-leave-page {
+    top: calc(3.5rem + env(safe-area-inset-top, 0px));
+    padding: 0;
+  }
+
+  /* Detail-style header: medium title + outlined Back button. */
+  .create-leave-page .create-leave-header {
+    gap: 8px;
+    padding: 10px 16px;
+    border-bottom-color: #e2e8f0;
+    background: #fff;
+  }
+  .create-leave-page .create-leave-header-title {
+    font-size: 16px;
+    font-weight: 500;
+    line-height: 1.4;
+    color: #475569;
+  }
+  .create-leave-page .create-leave-header-back {
+    gap: 6px;
+    padding: 6px 12px;
+    border: 1px solid #e2e8f0;
+    border-radius: 4px;
+    background: #f1f5f9;
+    box-shadow: 0 1px 2px rgb(15 23 42 / 0.04);
+    font-size: 12px;
+    font-weight: 500;
+    color: #475569;
+  }
+
+  /* The detail page uses 12px side padding; keep the form aligned with it. */
+  .create-leave-page form {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+
+  /* Match the detail page's 20px rhythm between blocks. */
+  .create-leave-page .create-leave-page-content.space-y-4 > * + *,
+  .create-leave-page .create-leave-sections.space-y-4 > * + * {
+    margin-top: 20px;
+  }
+
+  .create-leave-page .leave-form-section {
+    padding: 16px;
+    border-radius: 16px;
+  }
+  .create-leave-page .leave-form-section-head {
+    margin-bottom: 14px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid #e2e8f0;
+  }
+
+  .create-leave-page input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+  .create-leave-page select,
+  .create-leave-page textarea {
+    height: auto;
+    min-height: 44px;
+    padding: 11px 12px;
+    border-color: #e2e8f0;
+    border-radius: 10px;
+    font-size: 16px;
+    line-height: 1.4;
+  }
+  .create-leave-page select {
+    padding-right: 36px;
+  }
+  /* The employee search wraps its input in a 36px shell; grow it for touch. */
+  .create-leave-page .h-\[36px\] {
+    height: auto;
+    min-height: 44px;
+  }
+  .create-leave-page textarea {
+    min-height: 92px;
+  }
+  .create-leave-page label {
+    font-size: 13.5px;
+  }
+
+  .create-leave-page .leave-form-attachment-box {
+    padding: 16px;
+    border: 1px dashed #cbd5e1;
+    border-radius: 10px;
+    background: #f8fafc;
+  }
+  .create-leave-page .leave-form-attachment-box .ri-upload-cloud-line {
+    font-size: 22px;
+  }
+
+  /* Hide the right-edge drawer tab while the form is open. */
+  .create-leave-page-open .mobile-drawer-toggle {
+    display: none !important;
   }
 }

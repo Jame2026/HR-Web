@@ -34,7 +34,7 @@ export function useAttendanceScheduleMatrix() {
   });
   const [divisionList, setDivisionList] = useState<string[]>(() => attendanceCache.getCachedTableValues("divisions") || []);
   const [positionList, setPositionList] = useState<string[]>(() => attendanceCache.getCachedTableValues("positions") || []);
-  const [employeeTypeList, setEmployeeTypeList] = useState<string[]>(["FULL-TIME", "HOD", "INTERNSHIP", "PART-TIME"]);
+  const [employeeTypeList] = useState<string[]>(["FULL-TIME", "HOD", "INTERNSHIP", "PART-TIME"]);
   const [employeeLevelList, setEmployeeLevelList] = useState<string[]>(() => attendanceCache.getCachedTableValues("employee_levels") || ["Intern", "Junior", "Mid-level", "Senior", "Lead", "Manager", "Director", "Executive"]);
 
   useEffect(() => {

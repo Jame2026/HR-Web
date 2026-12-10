@@ -1,4 +1,4 @@
-import React, { memo, useRef, useState } from "react";
+import React, { memo, useRef } from "react";
 import type { Employee, LeaveFormData, LeaveTypeBalanceStats } from "../../types";
 import { useCreateLeaveFormState } from "./useCreateLeaveFormState";
 import { LeaveFormEmployeeSection } from "./LeaveFormEmployeeSection";
@@ -9,6 +9,7 @@ import { LeaveFormActions } from "./LeaveFormActions";
 import { DirectCreateLeaveForm } from "./DirectCreateLeaveForm";
 import { LeaveFormMobileActions } from "./LeaveFormMobileActions";
 import { LeaveFormShell } from "./LeaveFormShell";
+import { LeaveFormBalanceSummary } from "./LeaveFormBalanceSummary";
 import { getLeaveTypeDisplay } from "../../utils/leaveDisplayUtils";
 
 export interface CreateLeaveFormProps {
@@ -31,6 +32,14 @@ export interface CreateLeaveFormProps {
   leaveTypes?: import("../../services/leaveSettingsService").LeaveTypeSetting[];
 }
 
+function toDayCount(value: number | string | undefined | null): number {
+  if (value === "No limit" || value === "Unlimited" || value === undefined || value === null) {
+    return 0;
+  }
+  const num = Number(value);
+  return Number.isFinite(num) ? num : 0;
+}
+
 export const CreateLeaveForm = memo(function CreateLeaveForm(props: CreateLeaveFormProps) {
   const {
     onBack,
@@ -41,8 +50,6 @@ export const CreateLeaveForm = memo(function CreateLeaveForm(props: CreateLeaveF
     submitting,
     canManage,
     isSuperAdmin,
-    isBranchAdmin = false,
-    isDirectHrApproval,
     myApproverName,
     hrApprovers = [],
     getLeaveTypeStats,
@@ -52,7 +59,6 @@ export const CreateLeaveForm = memo(function CreateLeaveForm(props: CreateLeaveF
     leaveTypes,
   } = props;
 
-  const [mobileStep, setMobileStep] = useState<1 | 2>(1);
   const formScrollRef = useRef<HTMLFormElement>(null);
 
   const state = useCreateLeaveFormState({
@@ -68,13 +74,6 @@ export const CreateLeaveForm = memo(function CreateLeaveForm(props: CreateLeaveF
   });
 
   const isEmployeeSelectorEditable = canManage || isSuperAdmin || formMode !== "self" || employees.length > 1;
-  const scrollToTop = () => {
-    if (isEmbedded) {
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    } else {
-      formScrollRef.current?.scrollTo({ top: 0, behavior: "smooth" });
-    }
-  };
 
   if (formMode === "direct_create") {
     return (
@@ -88,92 +87,110 @@ export const CreateLeaveForm = memo(function CreateLeaveForm(props: CreateLeaveF
     );
   }
 
+  const heroType = formData.leave_type || "annual";
+  const heroStats: LeaveTypeBalanceStats = state.selectedEmployee
+    ? formData.leave_type
+      ? state.currentStats
+      : getLeaveTypeStats(state.selectedEmployee.id, "annual")
+    : { balance: 0, used: 0, available: 0, pending: 0 };
+  const heroTypeLabel = formData.leave_type
+    ? state.activeTypeCfg?.label || getLeaveTypeDisplay(formData.leave_type).fullName
+    : getLeaveTypeDisplay("annual").fullName;
+  const heroYear = new Date(formData.start_date || Date.now()).getFullYear();
+  const contractType = (state.selectedEmployee?.contract_type || "").toLowerCase();
+  const isProbation = ["probationary", "probation", "intern", "internship"].includes(contractType);
+  const notEligible = isProbation && heroType === "annual";
+
   return (
     <LeaveFormShell
-      onBack={mobileStep === 2 ? () => { setMobileStep(1); scrollToTop(); } : onBack}
+      onBack={onBack}
       onSubmit={onSubmit}
       isSuperAdmin={isSuperAdmin}
       formMode={formMode}
       isEmbedded={isEmbedded}
       formScrollRef={formScrollRef}
+      mobileTitle="Create Leave"
+      detailHeader
+      pageClassName="create-leave-page"
+      hideMobileDrawerTab
     >
-      <div className={`space-y-4 ${mobileStep === 1 ? "block" : "hidden md:block"}`}>
-        <LeaveFormEmployeeSection
-          selectedEmployee={state.selectedEmployee}
-          isEmployeeSelectorEditable={isEmployeeSelectorEditable}
-          isEmpDropdownOpen={state.isEmpDropdownOpen}
-          setIsEmpDropdownOpen={state.setIsEmpDropdownOpen}
-          empDropdownRef={state.empDropdownRef}
-          employeeSearch={state.employeeSearch}
-          setEmployeeSearch={state.setEmployeeSearch}
-          filteredEmployees={state.filteredEmployees}
-          activeEmpId={state.activeEmpId}
-          onSelectEmployee={(empId) => setFormData((prev) => ({ ...prev, employee_id: empId }))}
-          supervisorName={state.supervisorName}
-          headOfDepartmentName={state.headOfDepartmentName}
-          currentStats={state.currentStats}
-          leaveTypeLabel={
-            state.activeTypeCfg?.label ||
-            (formData.leave_type ? getLeaveTypeDisplay(formData.leave_type).fullName : "")
-          }
+      <div className="create-leave-page-content space-y-4">
+        <LeaveFormBalanceSummary
+          hasEmployee={Boolean(state.selectedEmployee)}
+          typeLabel={heroTypeLabel}
+          year={heroYear}
+          entitlement={toDayCount(heroStats.balance)}
+          used={toDayCount(heroStats.used)}
+          available={toDayCount(heroStats.available)}
+          notEligible={notEligible}
         />
 
-        <LeaveFormMobileActions
-          step={1}
-          onBack={onBack}
-          onNext={() => { setMobileStep(2); scrollToTop(); }}
-        />
-      </div>
+        <div className="create-leave-sections space-y-4">
+          <LeaveFormEmployeeSection
+            selectedEmployee={state.selectedEmployee}
+            isEmployeeSelectorEditable={isEmployeeSelectorEditable}
+            isEmpDropdownOpen={state.isEmpDropdownOpen}
+            setIsEmpDropdownOpen={state.setIsEmpDropdownOpen}
+            empDropdownRef={state.empDropdownRef}
+            employeeSearch={state.employeeSearch}
+            setEmployeeSearch={state.setEmployeeSearch}
+            filteredEmployees={state.filteredEmployees}
+            activeEmpId={state.activeEmpId}
+            onSelectEmployee={(empId) => setFormData((prev) => ({ ...prev, employee_id: empId }))}
+            supervisorName={state.supervisorName}
+            headOfDepartmentName={state.headOfDepartmentName}
+            currentStats={state.currentStats}
+            leaveTypeLabel={
+              state.activeTypeCfg?.label ||
+              (formData.leave_type ? getLeaveTypeDisplay(formData.leave_type).fullName : "")
+            }
+            isProbation={state.selectedEmployee?.contract_type === "probationary"}
+          />
 
-      <div className={`space-y-4 ${mobileStep === 2 ? "block" : "hidden md:block"}`}>
-        <LeaveFormDatesSection
-          formData={formData}
-          setFormData={setFormData}
-          requestedDays={state.requestedDays}
-          annualPreview={state.annualPreview}
-          showDeductionPeriod={state.showDeductionPeriod}
-          setShowDeductionPeriod={state.setShowDeductionPeriod}
-          remainingAfterLeave={state.remainingAfterLeave}
-          isOverBalance={state.isOverBalance}
-          leaveTypes={state.activeLeaveTypes}
-          activeTypeCfg={state.activeTypeCfg}
-          selectedEmployee={state.selectedEmployee}
-          handleSelectSpecialCategory={state.handleSelectSpecialCategory}
-          handleSelectMaternityCategory={state.handleSelectMaternityCategory}
-          handleApply90DaysMaternity={state.handleApply90DaysMaternity}
-        />
+          <LeaveFormDatesSection
+            formData={formData}
+            setFormData={setFormData}
+            requestedDays={state.requestedDays}
+            annualPreview={state.annualPreview}
+            showDeductionPeriod={state.showDeductionPeriod}
+            setShowDeductionPeriod={state.setShowDeductionPeriod}
+            remainingAfterLeave={state.remainingAfterLeave}
+            isOverBalance={state.isOverBalance}
+            leaveTypes={state.activeLeaveTypes}
+            activeTypeCfg={state.activeTypeCfg}
+            selectedEmployee={state.selectedEmployee}
+            handleSelectSpecialCategory={state.handleSelectSpecialCategory}
+            handleSelectMaternityCategory={state.handleSelectMaternityCategory}
+            handleApply90DaysMaternity={state.handleApply90DaysMaternity}
+          />
 
-        <LeaveFormAttachmentSection
-          formData={formData}
-          activeTypeCfg={state.activeTypeCfg}
-          fileInputRef={state.fileInputRef}
-          isDragOver={state.isDragOver}
-          setIsDragOver={state.setIsDragOver}
-          handleFileChange={state.handleFileChange}
-          handleFileDrop={state.handleFileDrop}
-          handleRemoveAttachment={state.handleRemoveAttachment}
-        />
+          <LeaveFormAttachmentSection
+            formData={formData}
+            activeTypeCfg={state.activeTypeCfg}
+            fileInputRef={state.fileInputRef}
+            isDragOver={state.isDragOver}
+            setIsDragOver={state.setIsDragOver}
+            handleFileChange={state.handleFileChange}
+            handleFileDrop={state.handleFileDrop}
+            handleRemoveAttachment={state.handleRemoveAttachment}
+          />
 
-        <LeaveFormApproversSection
-          lineManager={state.lineManager}
-          myApproverName={myApproverName}
-          supervisorName={state.supervisorName}
-          headOfDepartmentName={state.headOfDepartmentName}
-          hrApprovers={hrApprovers}
-          selectedEmployee={state.selectedEmployee}
-          employees={employees}
-          approvalCondition={formData.approval_condition || "OR"}
-          onApprovalConditionChange={(cond) =>
-            setFormData((prev) => ({ ...prev, approval_condition: cond }))
-          }
-        />
+          <LeaveFormApproversSection
+            lineManager={state.lineManager}
+            myApproverName={myApproverName}
+            supervisorName={state.supervisorName}
+            headOfDepartmentName={state.headOfDepartmentName}
+            hrApprovers={hrApprovers}
+            selectedEmployee={state.selectedEmployee}
+            employees={employees}
+            approvalCondition={formData.approval_condition || "OR"}
+            onApprovalConditionChange={(cond) =>
+              setFormData((prev) => ({ ...prev, approval_condition: cond }))
+            }
+          />
 
-        <LeaveFormMobileActions
-          step={2}
-          submitting={submitting}
-          formMode={formMode}
-          onBack={() => { setMobileStep(1); scrollToTop(); }}
-        />
+          <LeaveFormMobileActions submitting={submitting} onBack={onBack} />
+        </div>
       </div>
 
       <div className="hidden md:block">

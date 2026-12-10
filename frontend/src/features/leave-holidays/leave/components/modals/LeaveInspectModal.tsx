@@ -1,7 +1,8 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
-import { memo, useEffect, useLayoutEffect, useState } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { SIDEBAR_BREAKPOINT, SIDEBAR_WIDTH, useSidebar } from "@/components/layout/SidebarContext";
+import { useScrollLock } from "@/hooks/useScrollLock";
 import type { LeaveRequest, LeaveTypeBalanceStats } from "../../types";
 import { canUserActOnRequest } from "../../utils/leaveApprovalChain";
 import { LeaveDetailStatCards } from "../detail/LeaveDetailStatCards";
@@ -51,21 +52,55 @@ export const LeaveInspectModal = memo(function LeaveInspectModal({
     return () => window.removeEventListener("resize", handleResize);
   }, []);
 
-  useLayoutEffect(() => {
+  // Lock background scroll while the detail is open (iOS-safe, nested-lock aware).
+  useScrollLock(!!inspectRequest);
+
+  const containerRef = useRef<HTMLDivElement>(null);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
+
+  // Accessibility: inert/aria-hidden background, focus move, restore focus on close.
+  useEffect(() => {
     if (!inspectRequest) return;
 
-    const body = document.body;
-    const previousOverflow = body.style.overflow;
-    const previousPaddingRight = body.style.paddingRight;
-    const scrollbarWidth = window.innerWidth - document.documentElement.clientWidth;
-    body.style.overflow = "hidden";
-    if (scrollbarWidth > 0) body.style.paddingRight = `${scrollbarWidth}px`;
+    previousFocusRef.current = document.activeElement as HTMLElement | null;
+    const root = document.getElementById("root");
+    if (root) {
+      root.setAttribute("inert", "");
+      root.setAttribute("aria-hidden", "true");
+    }
+
+    const raf = requestAnimationFrame(() => {
+      containerRef.current?.focus({ preventScroll: true });
+    });
 
     return () => {
-      body.style.overflow = previousOverflow;
-      body.style.paddingRight = previousPaddingRight;
+      cancelAnimationFrame(raf);
+      if (root) {
+        root.removeAttribute("inert");
+        root.removeAttribute("aria-hidden");
+      }
+      if (previousFocusRef.current) {
+        try {
+          previousFocusRef.current.focus({ preventScroll: true });
+        } catch {
+          // ignore focus restoration failures
+        }
+      }
     };
   }, [inspectRequest]);
+
+  // Close on Escape.
+  useEffect(() => {
+    if (!inspectRequest) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        onClose();
+      }
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [inspectRequest, onClose]);
 
   if (!inspectRequest) return null;
 
@@ -84,18 +119,25 @@ export const LeaveInspectModal = memo(function LeaveInspectModal({
     isHrReviewer,
   });
 
+  const title = $ui("View Leave Detail");
+
   return createPortal(
     <div
-      className="fixed bottom-0 right-0 top-[calc(3.5rem+env(safe-area-inset-top,0px))] z-30 overflow-y-auto overscroll-contain bg-[#f3f5f7] px-3 pb-[calc(7rem+env(safe-area-inset-bottom,0px))] font-sans transition-[left] duration-300 ease-in-out motion-reduce:transition-none dark:bg-slate-950 sm:px-6 sm:pb-8 md:top-[calc(5rem+env(safe-area-inset-top,0px))] lg:px-8"
+      ref={containerRef}
+      tabIndex={-1}
+      role="dialog"
+      aria-modal="true"
+      aria-label={title}
+      className="leave-detail-panel fixed top-[calc(3.5rem+env(safe-area-inset-top,0px))] bottom-0 left-0 right-0 z-30 overflow-y-auto overscroll-contain bg-[#f3f5f7] px-3 pt-4 pb-[calc(var(--mobile-bottom-nav-height)+env(safe-area-inset-bottom,0px))] font-sans transition-[left] duration-300 ease-in-out motion-reduce:transition-none dark:bg-slate-950 sm:px-6 md:top-[calc(5rem+env(safe-area-inset-top,0px))] md:pt-6 md:pb-8 lg:px-8"
       style={{
         left: leftOffset,
-        paddingTop: "24px",
+        WebkitOverflowScrolling: "touch",
       }}
     >
       <div className="mx-auto max-w-[1600px] space-y-5">
         <div className="flex items-center justify-between gap-4">
           <h1 className="truncate text-base font-medium text-slate-600 dark:text-slate-200 sm:text-lg">
-            {$ui("View Leave Detail")}
+            {title}
           </h1>
           <div className="flex shrink-0 items-center gap-2">
             <button
@@ -150,4 +192,4 @@ export const LeaveInspectModal = memo(function LeaveInspectModal({
     </div>,
     document.body
   );
-});
+});

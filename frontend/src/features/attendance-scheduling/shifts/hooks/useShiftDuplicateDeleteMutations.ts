@@ -13,7 +13,6 @@ interface UseShiftDuplicateDeleteMutationsProps {
 }
 
 export function useShiftDuplicateDeleteMutations({
-  actorName,
   loadData,
   setSubmitting,
 }: UseShiftDuplicateDeleteMutationsProps) {

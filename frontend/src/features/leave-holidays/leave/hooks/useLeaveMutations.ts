@@ -3,7 +3,7 @@ import { annualLeaveInput, calculateAnnualLeave, createLeaveRequest } from "../s
 import { notifyNewLeaveRequest } from "../services/leaveNotificationService";
 import { uploadMediaToS3 } from "@/lib/s3-storage";
 import type { LeaveRequest, Employee, LeaveFormData } from "../types";
-import { INITIAL_LEAVE_FORM } from "../constants";
+import { createInitialLeaveForm } from "../constants";
 import { calculateDays, rangesOverlap } from "../dateUtils";
 import { getLeaveTypeSlug } from "../services/leaveSettingsService";
 import { useLeaveApprovalDecision } from "./useLeaveApprovalDecision";
@@ -46,7 +46,7 @@ export function useLeaveMutations({
   setToast,
 }: UseLeaveMutationsProps) {
   const [showForm, setShowForm] = useState(false);
-  const [formData, setFormData] = useState<LeaveFormData>(INITIAL_LEAVE_FORM);
+  const [formData, setFormData] = useState<LeaveFormData>(() => createInitialLeaveForm());
   const [submitting, setSubmitting] = useState(false);
   const [inspectRequest, setInspectRequest] = useState<LeaveRequest | null>(null);
 
@@ -203,7 +203,7 @@ export function useLeaveMutations({
             : "Leave request submitted successfully for approval",
         });
         setShowForm(false);
-        setFormData(INITIAL_LEAVE_FORM);
+        setFormData(createInitialLeaveForm());
 
         const requester = employees.find((x) => x.id === targetEmpId) || myEmployee;
 

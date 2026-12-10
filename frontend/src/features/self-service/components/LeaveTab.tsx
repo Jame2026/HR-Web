@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useBranchScope } from "@/context/BranchContext";
 import { CreateLeaveForm } from "@/features/leave-holidays";
-import { INITIAL_LEAVE_FORM } from "@/features/leave-holidays";
+import { createInitialLeaveForm } from "@/features/leave-holidays";
 import { useSelfServiceLeave } from "../hooks/useSelfServiceLeave";
 import { LeaveStatsCards } from "./leave/LeaveStatsCards";
 import { LeaveRequestsList } from "./leave/LeaveRequestsList";
@@ -77,7 +77,7 @@ export default function LeaveTab({ employeeId, employee }: Props) {
         <CreateLeaveForm
           onBack={() => {
             setShowForm(false);
-            setFormData({ ...INITIAL_LEAVE_FORM, employee_id: employeeId });
+            setFormData({ ...createInitialLeaveForm(), employee_id: employeeId });
           }}
           employees={allEmployees}
           myEmployee={currentEmployee}
@@ -130,7 +130,7 @@ export default function LeaveTab({ employeeId, employee }: Props) {
         totalApproved={stats.totalApproved}
         totalPending={stats.totalPending}
         onNewRequest={() => {
-          setFormData({ ...INITIAL_LEAVE_FORM, employee_id: employeeId });
+          setFormData({ ...createInitialLeaveForm(), employee_id: employeeId });
           setShowForm(true);
         }}
       />

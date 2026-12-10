@@ -39,10 +39,6 @@ interface Props {
 }
 
 export const AttendanceLogsTabView = memo(function AttendanceLogsTabView({
-  myEmployee,
-  myTodayRecord,
-  todayHoliday,
-  metrics,
   filters,
   employees,
   workLocations,

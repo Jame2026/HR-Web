@@ -1,5 +1,5 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
-import React, { useEffect } from "react";
+import { useEffect } from "react";
 import type { TimeRequest } from "../../types";
 import { formatDMY } from "../../exports";
 import { calcNetHours } from "../../constants";

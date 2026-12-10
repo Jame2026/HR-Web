@@ -10,7 +10,7 @@ import { LeaveSettingsView } from "./components/settings/LeaveSettingsView";
 import { LeaveTypeForm } from "./components/settings/LeaveTypeForm";
 import { useLeaveSettings } from "./hooks/useLeaveSettings";
 import { useLeave } from "./hooks/useLeave";
-import { INITIAL_LEAVE_FORM } from "./constants";
+import { createInitialLeaveForm } from "./constants";
 import { HolidaysView } from "../holidays/HolidaysView";
 
 export default function Leave() {
@@ -35,16 +35,6 @@ export default function Leave() {
     l.setShowCancelModal(true);
   }, [l]);
 
-  const handleOpenRequestModalForEmp = useCallback((empId: string, leaveType?: string) => {
-    const isSelf = empId === l.myEmployee?.id;
-    setFormMode(isSelf ? "self" : "for_employee");
-    l.setFormData({
-      ...INITIAL_LEAVE_FORM,
-      employee_id: empId,
-      ...(leaveType ? { leave_type: leaveType } : {}),
-    });
-    l.setShowForm(true);
-  }, [l]);
 
   if (l.loading) {
     return <LeaveLoadingSkeleton />;
@@ -84,7 +74,7 @@ export default function Leave() {
       <CreateLeaveForm
         onBack={() => {
           l.setShowForm(false);
-          l.setFormData(INITIAL_LEAVE_FORM);
+          l.setFormData(createInitialLeaveForm());
         }}
         employees={l.employees}
         myEmployee={l.myEmployee}
@@ -186,17 +176,17 @@ export default function Leave() {
         onOpenLeaveSettings={() => setViewMode("settings")}
         onRequestLeaveSelf={() => {
           setFormMode("self");
-          l.setFormData({ ...INITIAL_LEAVE_FORM, employee_id: l.myEmployee?.id || "" });
+          l.setFormData({ ...createInitialLeaveForm(), employee_id: l.myEmployee?.id || "" });
           l.setShowForm(true);
         }}
         onRequestLeaveFor={() => {
           setFormMode("for_employee");
-          l.setFormData({ ...INITIAL_LEAVE_FORM, employee_id: "" });
+          l.setFormData({ ...createInitialLeaveForm(), employee_id: "" });
           l.setShowForm(true);
         }}
         onDirectCreate={() => {
           setFormMode("direct_create");
-          l.setFormData({ ...INITIAL_LEAVE_FORM, employee_id: "" });
+          l.setFormData({ ...createInitialLeaveForm(), employee_id: "" });
           l.setShowForm(true);
         }}
         onOpenApprovalModal={handleOpenApprovalModal}

@@ -5,7 +5,6 @@ import { getCachedHolidays, saveCachedHolidays } from "./holidayCache";
 import { fetchCambodiaHolidaysFromApi } from "./holidayApi";
 
 const holidayMemoryCache = new Map<string, { data: Holiday[]; timestamp: number }>();
-const inflightHolidays = new Map<string, Promise<Holiday[]>>();
 
 /**
  * Clear cached holidays (e.g. after sync or mutation)

@@ -1,5 +1,4 @@
 import { useMemo } from "react";
-import type { Employee } from "../types";
 
 interface AttendancePermissionsParams {
   role: any;

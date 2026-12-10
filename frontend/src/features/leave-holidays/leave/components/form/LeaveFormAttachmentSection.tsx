@@ -47,7 +47,7 @@ export function LeaveFormAttachmentSection({
             multiple
             className="hidden"
             onChange={handleFileChange}
-            accept="image/*,.pdf,.doc,.docx"
+            accept="image/*,.pdf"
           />
 
           {totalCount > 0 ? (
@@ -69,14 +69,15 @@ export function LeaveFormAttachmentSection({
                 onDragLeave={() => setIsDragOver(false)}
                 onDrop={handleFileDrop}
                 onClick={() => fileInputRef.current?.click()}
-                className={`flex cursor-pointer items-center justify-center gap-2 rounded-[6px] border border-dashed border-slate-300 px-3 py-2 text-center transition-all dark:border-border ${
+                className={`leave-form-attachment-box flex cursor-pointer items-center justify-center gap-2 rounded-[6px] border border-dashed border-slate-300 px-3 py-2 text-center transition-all dark:border-border ${
                   isDragOver
                     ? "border-[#0284c7] bg-blue-50/50 dark:bg-blue-950/30"
                     : "hover:border-[#0284c7] bg-slate-50 dark:bg-muted/40"
                 }`}
               >
                 <i className="ri-upload-cloud-line text-sm text-[#0284c7]" />
-                <span className="text-xs font-semibold text-foreground">{$ui("Add more files (drop or browse)")}</span>
+                <span className="text-xs font-semibold text-foreground md:hidden">{$ui("Tap to upload or take a photo")}</span>
+                <span className="hidden text-xs font-semibold text-foreground md:inline">{$ui("Add more files (drop or browse)")}</span>
               </div>
             </div>
           ) : (
@@ -88,7 +89,7 @@ export function LeaveFormAttachmentSection({
               onDragLeave={() => setIsDragOver(false)}
               onDrop={handleFileDrop}
               onClick={() => fileInputRef.current?.click()}
-              className={`flex cursor-pointer items-center justify-center gap-2 rounded-[6px] border border-dashed border-slate-300 px-4 py-3 text-center transition-all dark:border-border ${
+              className={`leave-form-attachment-box flex cursor-pointer items-center justify-center gap-2 rounded-[6px] border border-dashed border-slate-300 px-4 py-3 text-center transition-all dark:border-border ${
                 isDragOver
                   ? "border-[#0284c7] bg-blue-50/50 dark:bg-blue-950/30"
                   : activeTypeCfg?.requiresUpload
@@ -97,8 +98,11 @@ export function LeaveFormAttachmentSection({
               }`}
             >
               <i className="ri-upload-cloud-line text-muted-foreground text-base" />
-              <span className="text-xs font-medium text-foreground">{$ui("Drop file here or")}<span className="text-[#0284c7] font-semibold hover:underline">{$ui("Browse")}</span>
+              <span className="text-xs font-medium text-foreground md:hidden">
+                {$ui("Tap to upload or take a photo")}
+                <span className="block text-[10px] font-normal text-muted-foreground">{$ui("PDF, JPG or PNG · max 5 MB")}</span>
               </span>
+              <span className="hidden text-xs font-medium text-foreground md:inline">{$ui("Drop file here or")}<span className="text-[#0284c7] font-semibold hover:underline">{$ui("Browse")}</span></span>
             </div>
           )}
         </div>

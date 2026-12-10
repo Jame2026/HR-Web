@@ -32,10 +32,44 @@ export function LeaveEmployeeAutocomplete({
 }: Props) {
   const $ui = useAppUiText();
   const [isFocused, setIsFocused] = useState(false);
+  const [isChanging, setIsChanging] = useState(false);
   const empName = selectedEmployee ? getLeaveEmployeeName(selectedEmployee) : "Select Employee";
+  const showMobileChip = Boolean(selectedEmployee) && !isChanging;
 
   return (
-    <FieldRow label={$ui("Employee Name")} required>
+    <>
+      {showMobileChip && selectedEmployee && (
+        <div className="flex items-center justify-between gap-3 rounded-xl bg-slate-50/70 p-3 md:hidden dark:bg-slate-800/40">
+          <div className="flex min-w-0 items-center gap-3">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full border border-slate-200 bg-white text-base font-bold text-slate-700 shadow-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">
+              {selectedEmployee.avatar_url ? (
+                <img
+                  src={selectedEmployee.avatar_url}
+                  alt={empName}
+                  className="h-full w-full object-cover"
+                />
+              ) : (
+                <span aria-hidden="true">{getLeaveEmployeeInitials(selectedEmployee)}</span>
+              )}
+            </div>
+            <span className="truncate text-base font-bold tracking-tight text-slate-800 dark:text-slate-100">
+              {empName}
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              setIsChanging(true);
+              setIsEmpDropdownOpen(true);
+            }}
+            className="shrink-0 cursor-pointer text-xs font-semibold text-[#0284c7] dark:text-sky-400"
+          >
+            {$ui("Change")}
+          </button>
+        </div>
+      )}
+
+    <FieldRow label={$ui("Employee Name")} required className={showMobileChip ? "hidden md:flex" : ""}>
       <div className="relative" ref={empDropdownRef}>
         <div
           className={`flex h-[36px] w-full items-center rounded-[6px] border bg-white transition-all dark:bg-background ${
@@ -113,6 +147,7 @@ export function LeaveEmployeeAutocomplete({
                         e.preventDefault();
                         onSelectEmployee(emp.id);
                         setIsEmpDropdownOpen(false);
+                        setIsChanging(false);
                         setEmployeeSearch("");
                       }}
                       className={`p-2 rounded flex items-center justify-between cursor-pointer transition-colors text-xs ${
@@ -151,5 +186,6 @@ export function LeaveEmployeeAutocomplete({
         )}
       </div>
     </FieldRow>
+    </>
   );
 }

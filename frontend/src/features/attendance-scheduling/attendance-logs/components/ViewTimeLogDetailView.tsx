@@ -28,8 +28,6 @@ function formatDMY(dateStr?: string | null): string {
 export const ViewTimeLogDetailView = memo(function ViewTimeLogDetailView({
   record: r,
   onBack,
-  onEdit,
-  onDelete,
 }: ViewTimeLogDetailViewProps) {
   const $ui = useAppUiText();
   const [showSalary, setShowSalary] = useState(false);

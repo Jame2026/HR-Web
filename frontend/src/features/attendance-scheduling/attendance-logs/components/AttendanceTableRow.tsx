@@ -200,7 +200,6 @@ export const AttendanceTableRow = memo(function AttendanceTableRow({
   isSelected,
   onToggleSelect,
   canManage,
-  isFourPunchMode,
   holidayMap,
   shifts = [],
   scheduleTemplates = [],
