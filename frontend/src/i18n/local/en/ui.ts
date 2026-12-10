@@ -9745,7 +9745,16 @@ export default {
   "ui.Assignment file": "Assignment file",
   "ui.{{count}} assignments ready": "{{count}} assignments ready",
   "ui.{{count}} assets assigned.": "{{count}} assets assigned.",
-  "ui.Assign up to 100 available assets to employees from a CSV or XLSX file. Match employees by Employee Code and assets by Asset Tag ID. Dates use DD-MM-YYYY or YYYY-MM-DD.": "Assign up to 100 available assets to employees from a CSV or XLSX file. Match employees by Employee Code and assets by Asset Tag ID. Dates use DD-MM-YYYY or YYYY-MM-DD.",
+  "ui.Assign up to 100 available assets to employees from a CSV or XLSX file. Use the template or an Asset Assignment export: employees are matched by ID and assets by Asset Tag. Dates use DD-MM-YYYY or YYYY-MM-DD.": "Assign up to 100 available assets to employees from a CSV or XLSX file. Use the template or an Asset Assignment export: employees are matched by ID and assets by Asset Tag. Dates use DD-MM-YYYY or YYYY-MM-DD.",
   "ui.Return Due Date": "Return Due Date",
-  "ui.Return Selected": "Return Selected"
+  "ui.Return Selected": "Return Selected",
+  "ui.Import Asset Returns": "Import Asset Returns",
+  "ui.Import Returns": "Import Returns",
+  "ui.Return file": "Return file",
+  "ui.{{count}} returns ready": "{{count}} returns ready",
+  "ui.{{count}} assets returned.": "{{count}} assets returned.",
+  "ui.Return Note": "Return Note",
+  "ui.Download Excel template": "Download Excel template",
+  "ui.Reading file...": "Reading file...",
+  "ui.Return up to 100 assigned assets from a CSV or XLSX file. Use the template or a Return Asset export: employees are matched by ID and assets by Asset Tag. Dates use DD-MM-YYYY or YYYY-MM-DD.": "Return up to 100 assigned assets from a CSV or XLSX file. Use the template or a Return Asset export: employees are matched by ID and assets by Asset Tag. Dates use DD-MM-YYYY or YYYY-MM-DD."
 };

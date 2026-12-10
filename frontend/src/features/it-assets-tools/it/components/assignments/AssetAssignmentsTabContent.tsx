@@ -27,6 +27,7 @@ import { exportAssetRows, type AssetExportFormat } from '../../exportUtils';
 import { AssetAssignmentForm } from './AssetAssignmentForm';
 import { AssignmentRecordDetail } from './AssignmentRecordDetail';
 import { ImportAssignmentsDialog } from './ImportAssignmentsDialog';
+import { ASSIGNMENT_COLUMNS, RETURN_COLUMNS } from './importAssignments';
 import { AssignmentRecordEditForm } from './AssignmentRecordEditForm';
 import {
     buildAssignmentRecords,
@@ -59,7 +60,7 @@ interface AssetAssignmentsTabContentProps {
     onReload?: () => Promise<void>;
 }
 
-type SortKey = 'employeeName' | 'date' | 'remark' | 'status';
+type SortKey = 'employeeName' | 'assignedDate' | 'date' | 'remark' | 'status';
 export function AssetAssignmentsTabContent({
     assets,
     history,
@@ -258,34 +259,46 @@ export function AssetAssignmentsTabContent({
             setBusy(false);
         }
     };
-    const exportRows = (rows: AssignmentRecord[], format: AssetExportFormat) =>
-        exportAssetRows(
-            rows.map((record) => {
+    // One header row in the same column order as the import template, so an export can be imported again.
+    const exportRows = (rows: AssignmentRecord[], format: AssetExportFormat) => {
+        const employeeById = new Map(listEmployees.map((employee) => [employee.id, employee]));
+        const columns = tab === 'Assigned' ? ASSIGNMENT_COLUMNS : RETURN_COLUMNS;
+        return exportAssetRows(
+            rows.map((record, index) => {
                 const info = assetInfo(record);
-                return {
-                employee_name: record.employeeName,
-                employee_code: record.employeeCode,
-                date: formatExportDate(record.date),
-                item_count: 1,
-                asset_model: info.model,
-                asset_tag: record.assetTag,
-                business_unit: info.businessUnit,
-                use_for: info.useFor,
-                serial_number: info.serialNumber,
-                asset_cost: info.cost,
-                purchase_date: formatExportDate(info.purchaseDate),
-                location: info.location,
-                condition: info.condition,
-                remark: record.remark,
-                ...(record.kind === 'Returned'
-                    ? { return_note: record.verificationNotes || '' }
-                    : { assign_note: record.verificationNotes || '' }),
-                assignment_status: record.status,
+                const values: Record<string, string | number> = {
+                    'No.': index + 1,
+                    ID: record.employeeCode,
+                    'Employee Name': record.employeeName,
+                    Division: employeeById.get(record.employeeId)?.division || '',
+                    Department: record.department,
+                    'Business Unit': info.businessUnit,
+                    Location: info.location,
+                    'Date Assign': formatExportDate(tab === 'Assigned' ? record.date : record.assignedDate),
+                    'Date Return': formatExportDate(record.date),
+                    'Assign For': record.assignFor || 'Full Day',
+                    'Return Due Date': record.toDate && !record.toDateNever ? formatExportDate(record.toDate) : 'Never',
+                    'Item Count': 1,
+                    'Asset Model': info.model,
+                    Specs: info.specs,
+                    'Asset Tag': record.assetTag,
+                    'Use For': info.useFor,
+                    'Serial Number': info.serialNumber,
+                    'Asset Cost': info.cost,
+                    'Purchase Date': formatExportDate(info.purchaseDate),
+                    Condition: info.condition,
+                    Remark: record.remark,
+                    'Assign Note': record.verificationNotes || '',
+                    'Return Note': record.verificationNotes || '',
+                    'Assignment Status': record.status,
+                    'Return Status': record.status,
                 };
+                return Object.fromEntries(columns.map((column) => [column, values[column] ?? '']));
             }),
             tab === 'Assigned' ? 'asset_assignments' : 'asset_returns',
             format,
         );
+    };
     const detail = records.find((record) => record.id === detailId);
     const editing = editingId ? records.find((record) => record.id === editingId && !!record.sourceId) ?? null : null;
     if (canManage && action)
@@ -459,49 +472,67 @@ export function AssetAssignmentsTabContent({
                         <AssetBusinessUnitSelect onChange={() => setSelected([])} />
                         {canManage && (
                             <>
+                                {/* Same menu as Register Asset: select or clear rows, then act on the selection. */}
                                 <DropdownMenu>
                                     <DropdownMenuTrigger asChild>
-                                        <button
-                                            type="button"
-                                            disabled={!selectedRecords.length || busy}
-                                            className={control}
-                                        >
+                                        <button type="button" disabled={busy} className={control}>
                                             {$ui('Bulk Action')}
                                             <i className="ri-arrow-down-s-line" aria-hidden="true" />
                                         </button>
                                     </DropdownMenuTrigger>
                                     <DropdownMenuContent data-asset-popup="" align="end">
                                         <DropdownMenuItem
-                                            disabled={
-                                                !selectedRecords.length ||
-                                                selectedRecords.some((record) => !canDelete(record))
-                                            }
-                                            className="text-destructive focus:text-destructive"
-                                            onSelect={() => void bulk('delete')}
+                                            disabled={!filtered.length || allSelected}
+                                            onSelect={() => setSelected(filtered.map((record) => record.id))}
                                         >
-                                            {$ui('Delete Selected')}
+                                            <i className="ri-checkbox-multiple-line" aria-hidden="true" />
+                                            {$ui('Select All')}
                                         </DropdownMenuItem>
-                                        {tab === 'Assigned' && <DropdownMenuItem
-                                            disabled={busy || !selectedRecords.some((record) => record.currentAsset)}
-                                            onSelect={() => void bulk('return')}
-                                        >
-                                            {$ui('Return Selected')}
-                                        </DropdownMenuItem>}
-                                        {tab === 'Assigned' && <DropdownMenuItem
-                                            disabled={!selectedRecords.length || selectedRecords.some((record) => !canForceDelete(record))}
-                                            className="text-destructive focus:text-destructive"
-                                            onSelect={() => void bulk('force')}
-                                        >
-                                            {$ui('Force Delete Selected')}
-                                        </DropdownMenuItem>}
+                                        {!!selectedRecords.length && (
+                                            <DropdownMenuItem onSelect={() => setSelected([])}>
+                                                <i className="ri-checkbox-blank-line" aria-hidden="true" />
+                                                {$ui('Clear Selection (')}{selectedRecords.length})
+                                            </DropdownMenuItem>
+                                        )}
+                                        {!!selectedRecords.length && (
+                                            <>
+                                                {tab === 'Assigned' && (
+                                                    <DropdownMenuItem
+                                                        disabled={!selectedRecords.some((record) => record.currentAsset)}
+                                                        onSelect={() => void bulk('return')}
+                                                    >
+                                                        <i className="ri-arrow-go-back-line" aria-hidden="true" />
+                                                        {$ui('Return Selected')}
+                                                    </DropdownMenuItem>
+                                                )}
+                                                <DropdownMenuItem
+                                                    disabled={selectedRecords.some((record) => !canDelete(record))}
+                                                    className="text-destructive focus:text-destructive"
+                                                    onSelect={() => void bulk('delete')}
+                                                >
+                                                    <i className="ri-delete-bin-line" aria-hidden="true" />
+                                                    {$ui('Delete Selected ({{value0}})', { value0: selectedRecords.length })}
+                                                </DropdownMenuItem>
+                                                {tab === 'Assigned' && (
+                                                    <DropdownMenuItem
+                                                        disabled={selectedRecords.some((record) => !canForceDelete(record))}
+                                                        className="text-destructive focus:text-destructive"
+                                                        onSelect={() => void bulk('force')}
+                                                    >
+                                                        <i className="ri-delete-bin-2-line" aria-hidden="true" />
+                                                        {$ui('Force Delete Selected')}
+                                                    </DropdownMenuItem>
+                                                )}
+                                            </>
+                                        )}
                                     </DropdownMenuContent>
                                 </DropdownMenu>
-                                {tab === 'Assigned' && onReload && (
+                                {onReload && (
                                     <button
                                         type="button"
                                         disabled={busy}
                                         onClick={() => setImportOpen(true)}
-                                        title={$ui('Import Asset Assignments')}
+                                        title={$ui(tab === 'Assigned' ? 'Import Asset Assignments' : 'Import Asset Returns')}
                                         className={control}
                                     >
                                         <i className="ri-upload-2-line" aria-hidden="true" />
@@ -599,6 +630,8 @@ export function AssetAssignmentsTabContent({
                                 {(
                                     [
                                         ['employeeName', 'Employee Name'],
+                                        // Returns show their assign date left of the return date.
+                                        ...(tab === 'Assigned' ? [] : [['assignedDate', 'Assign Date']] as const),
                                         ['date', tab === 'Assigned' ? 'Assign Date' : 'Return Date'],
                                     ] as const
                                 ).map(([key, label]) => (
@@ -680,6 +713,9 @@ export function AssetAssignmentsTabContent({
                                             <p className="mt-1 text-xs text-muted-foreground">{organization}</p>
                                         )}
                                     </td>
+                                    {tab !== 'Assigned' && (
+                                        <td className="whitespace-nowrap px-3 py-3">{record.assignedDate ? formatRecordDate(record.assignedDate) : '—'}</td>
+                                    )}
                                     <td className="whitespace-nowrap px-3 py-3">{formatRecordDate(record.date)}</td>
                                     <td className="w-[360px] max-w-[360px] px-3 py-3">
                                         <div className="flex min-w-0 max-w-full items-start gap-2">
@@ -785,7 +821,7 @@ export function AssetAssignmentsTabContent({
                             {!filtered.length && (
                                 <tr>
                                     <td
-                                        colSpan={canManage ? 11 : 10}
+                                        colSpan={(canManage ? 11 : 10) + (tab === 'Assigned' ? 0 : 1)}
                                         className="px-3 py-8 text-center text-muted-foreground"
                                     >
                                         <span role={loading ? 'status' : undefined}>{$ui(loading ? 'Loading...' : 'No records found')}</span>
@@ -798,8 +834,13 @@ export function AssetAssignmentsTabContent({
             </section>
             {importOpen && onReload && (
                 <ImportAssignmentsDialog
+                    mode={tab === 'Assigned' ? 'assign' : 'return'}
                     employees={listEmployees}
                     assets={listAssets}
+                    currentAssignment={(assetId) => {
+                        const open = records.find((record) => record.kind === 'Assigned' && record.currentAsset?.id === assetId);
+                        return open ? { id: open.assignmentId, date: open.date } : undefined;
+                    }}
                     onClose={() => setImportOpen(false)}
                     onImported={onReload}
                 />

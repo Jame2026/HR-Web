@@ -1,8 +1,21 @@
 import { downloadXlsx, utils } from '@/lib/xlsx';
-import type { AssetBatchAssignment, Employee, ITAsset } from '../../types';
+import type { AssetBatchAssignment, AssetBatchReturn, Employee, ITAsset } from '../../types';
 
-/** Columns of the assignment import file (the template writes them in this order). */
-export const ASSIGNMENT_IMPORT_COLUMNS = ['Employee Code', 'Asset Tag ID', 'Assign Date', 'Assign For', 'Return Due Date', 'Remark'] as const;
+/**
+ * Columns of the Asset Assignment export, in order. The import template is the same file, so an
+ * exported sheet can be imported again. Import reads ID, Asset Tag, Date Assign, Assign For,
+ * Return Due Date, Remark and Assign Note; the other columns are for reading only.
+ */
+export const ASSIGNMENT_COLUMNS = ['No.', 'ID', 'Employee Name', 'Division', 'Department', 'Business Unit', 'Location',
+    'Date Assign', 'Assign For', 'Return Due Date', 'Item Count', 'Asset Model', 'Specs', 'Asset Tag', 'Use For',
+    'Serial Number', 'Asset Cost', 'Purchase Date', 'Condition', 'Remark', 'Assign Note', 'Assignment Status'] as const;
+/** Same layout for the Return Asset export: Date Assign (for reading) then Date Return, without the assignment-only columns. */
+export const RETURN_COLUMNS = ASSIGNMENT_COLUMNS
+    .filter((column) => column !== 'Assign For' && column !== 'Return Due Date')
+    .flatMap((column) =>
+        column === 'Date Assign' ? ['Date Assign', 'Date Return']
+            : column === 'Assign Note' ? ['Return Note']
+                : column === 'Assignment Status' ? ['Return Status'] : [column]);
 const ASSIGN_FOR = ['Full Day', 'Half Day', 'Hourly'] as const;
 const MAX_ROWS = 100;
 
@@ -14,13 +27,17 @@ export interface AssignmentImportRow {
     assignFor: (typeof ASSIGN_FOR)[number];
     toDate: string | null;
     remark: string;
+    assignNote: string;
 }
 
-const key = (value: unknown) => String(value ?? '').trim().toLowerCase().replace(/\s+/g, ' ');
+// Underscores count as spaces, so older exports (employee_code, asset_tag) import too.
+const key = (value: unknown) => String(value ?? '').trim().toLowerCase().replace(/[\s_]+/g, ' ');
 const ALIASES: Record<string, string> = {
-    'employee id': 'employee code', 'staff code': 'employee code', code: 'employee code',
+    id: 'employee code', 'employee id': 'employee code', 'staff code': 'employee code', code: 'employee code',
     'asset tag': 'asset tag id', 'tag #': 'asset tag id', tag: 'asset tag id',
-    'assign date': 'assign date', date: 'assign date', 'assigned date': 'assign date',
+    'date assign': 'assign date', date: 'assign date', 'assigned date': 'assign date', 'assign_date': 'assign date',
+    'assign_note': 'assign note', 'verification note': 'assign note',
+    'date return': 'return date', 'returned date': 'return date',
     'return due': 'return due date', 'due date': 'return due date', 'to date': 'return due date',
     note: 'remark', remarks: 'remark',
 };
@@ -51,10 +68,10 @@ export function parseAssignmentImport(data: unknown[][], employees: Employee[], 
     const errors: string[] = [];
     const rows: AssignmentImportRow[] = [];
     const headerIndex = data.findIndex((row) => (row || []).map(headerKey).includes('asset tag id'));
-    if (headerIndex < 0) return { rows, errors: ['The file needs the template columns: Employee Code, Asset Tag ID, Assign Date.'] };
+    if (headerIndex < 0) return { rows, errors: ['The file needs the template columns: ID, Asset Tag, Date Assign.'] };
     const headers = data[headerIndex].map(headerKey);
-    for (const column of ['employee code', 'asset tag id', 'assign date'])
-        if (!headers.includes(column)) errors.push(`Missing column: ${ASSIGNMENT_IMPORT_COLUMNS.find((name) => key(name) === column)}.`);
+    const required: Array<[string, string]> = [['employee code', 'ID'], ['asset tag id', 'Asset Tag'], ['assign date', 'Date Assign']];
+    for (const [column, label] of required) if (!headers.includes(column)) errors.push(`Missing column: ${label}.`);
     if (errors.length) return { rows, errors };
 
     const employeesByCode = new Map(employees.filter((employee) => employee.employee_code)
@@ -73,20 +90,21 @@ export function parseAssignmentImport(data: unknown[][], employees: Employee[], 
         const report = (message: string) => rowErrors.push(`Row ${line}: ${message}`);
 
         const employee = employeesByCode.get(key(text('employee code')));
-        if (!text('employee code')) report('Employee Code is required.');
-        else if (!employee) report(`No employee with code "${text('employee code')}" in this business unit.`);
+        if (!text('employee code')) report('ID (employee code) is required.');
+        else if (!employee) report(`No employee with ID "${text('employee code')}" in this business unit.`);
 
         const asset = assetsByTag.get(key(text('asset tag id')));
-        if (!text('asset tag id')) report('Asset Tag ID is required.');
+        if (!text('asset tag id')) report('Asset Tag is required.');
         else if (!asset) report(`No asset with tag "${text('asset tag id')}".`);
         else if (asset.employee_id || asset.status !== 'inventory') report(`Asset "${asset.asset_tag}" is not available to assign.`);
         else if (usedAssets.has(asset.id)) report(`Asset "${asset.asset_tag}" appears more than once.`);
 
         const date = parseDate(value('assign date'), date1904);
-        if (!date) report('Assign Date must be a valid date (DD-MM-YYYY or YYYY-MM-DD).');
-        const due = parseDate(value('return due date'), date1904);
-        if (due === null) report('Return Due Date must be a valid date, or left blank for Never.');
-        else if (due && date && due < date) report('Return Due Date must be on or after the Assign Date.');
+        if (!date) report('Date Assign must be a valid date (DD-MM-YYYY or YYYY-MM-DD).');
+        // "Never" (as exported) is the same as a blank Return Due Date.
+        const due = key(text('return due date')) === 'never' ? '' : parseDate(value('return due date'), date1904);
+        if (due === null) report('Return Due Date must be a valid date, Never, or left blank.');
+        else if (due && date && due < date) report('Return Due Date must be on or after Date Assign.');
 
         const assignForText = text('assign for');
         const assignFor = assignForText ? ASSIGN_FOR.find((option) => key(option) === key(assignForText)) : 'Full Day';
@@ -94,13 +112,15 @@ export function parseAssignmentImport(data: unknown[][], employees: Employee[], 
 
         const remark = text('remark') || 'Asset assigned';
         if (remark.length > 2000) report('Remark must be 2000 characters or fewer.');
+        const assignNote = text('assign note');
+        if (assignNote.length > 2000) report('Assign Note must be 2000 characters or fewer.');
 
         if (rowErrors.length || !employee || !asset || !date || due === null || !assignFor) {
             errors.push(...rowErrors);
             continue;
         }
         usedAssets.add(asset.id);
-        rows.push({ line, employee, asset, date, assignFor, toDate: due || null, remark });
+        rows.push({ line, employee, asset, date, assignFor, toDate: due || null, remark, assignNote });
     }
     return { rows, errors };
 }
@@ -117,6 +137,7 @@ export function assignmentBatches(rows: AssignmentImportRow[]): AssetBatchAssign
             assign_for: row.assignFor,
             to_date_never: !row.toDate,
             to_date: row.toDate,
+            ...(row.assignNote ? { assign_note: row.assignNote } : {}),
         });
         byEmployee.set(row.employee.id, batch);
     }
@@ -125,19 +146,136 @@ export function assignmentBatches(rows: AssignmentImportRow[]): AssetBatchAssign
 
 export function downloadAssignmentImportTemplate() {
     const book = utils.book_new();
-    const sheet = utils.aoa_to_sheet([[...ASSIGNMENT_IMPORT_COLUMNS]]);
-    sheet['!cols'] = ASSIGNMENT_IMPORT_COLUMNS.map((name) => ({ wch: Math.max(18, name.length + 4) }));
+    const sheet = utils.aoa_to_sheet([[...ASSIGNMENT_COLUMNS]]);
+    sheet['!cols'] = ASSIGNMENT_COLUMNS.map((name) => ({ wch: Math.max(12, name.length + 4) }));
     utils.book_append_sheet(book, sheet, 'Assignments');
     const help = utils.aoa_to_sheet([
         ['Column', 'Required', 'How to fill it'],
-        ['Employee Code', 'Yes', 'The employee code shown on the employee profile.'],
-        ['Asset Tag ID', 'Yes', 'Tag of an available (In Stock, unassigned) asset.'],
-        ['Assign Date', 'Yes', 'DD-MM-YYYY or YYYY-MM-DD.'],
-        ['Assign For', 'No', 'Full Day, Half Day or Hourly. Blank means Full Day.'],
-        ['Return Due Date', 'No', 'DD-MM-YYYY or YYYY-MM-DD. Blank means Never.'],
+        ['ID', 'Yes', 'The employee code (ID) shown on the employee profile.'],
+        ['Asset Tag', 'Yes', 'Tag of an available (In Stock, unassigned) asset.'],
+        ['Date Assign', 'Yes', 'DD-MM-YYYY or YYYY-MM-DD.'],
         ['Remark', 'No', 'Blank means "Asset assigned".'],
+        ['Assign Note', 'No', 'Condition or handover note.'],
+        ['Assign For', 'No', 'Full Day, Half Day or Hourly. Blank means Full Day.'],
+        ['Return Due Date', 'No', 'DD-MM-YYYY, YYYY-MM-DD or Never. Blank means Never.'],
+        ['Other columns', 'No', 'No., Employee Name, Division, Department, Business Unit, Location, Item Count, Asset Model, Specs, Use For, Serial Number, Asset Cost, Purchase Date, Condition and Assignment Status are for reading only; they are not imported.'],
     ]);
-    help['!cols'] = [{ wch: 18 }, { wch: 10 }, { wch: 56 }];
+    help['!cols'] = [{ wch: 18 }, { wch: 10 }, { wch: 90 }];
     utils.book_append_sheet(book, help, 'How to fill');
     downloadXlsx(book, 'asset_assignment_import_template.xlsx');
+}
+
+export interface ReturnImportRow {
+    line: number;
+    employee: Employee;
+    asset: ITAsset;
+    date: string;
+    remark: string;
+    returnNote: string;
+    /** The open assignment being closed, so the server can check nothing changed in between. */
+    assignmentId: string | null;
+}
+
+/**
+ * Reads return rows (employee code + asset tag + return date). Each asset must be assigned to that
+ * employee right now, appear once, and be returned on or after the day it was assigned.
+ */
+export function parseReturnImport(
+    data: unknown[][],
+    employees: Employee[],
+    assets: ITAsset[],
+    /** The current assignment of an asset: its id and assign date. */
+    currentAssignment: (assetId: string) => { id?: string; date?: string } | undefined,
+    date1904 = false,
+) {
+    const errors: string[] = [];
+    const rows: ReturnImportRow[] = [];
+    const headerIndex = data.findIndex((row) => (row || []).map(headerKey).includes('asset tag id'));
+    if (headerIndex < 0) return { rows, errors: ['The file needs the template columns: ID, Asset Tag, Date Return.'] };
+    const headers = data[headerIndex].map(headerKey);
+    // Older exports call the date column just "date".
+    const dateColumn = headers.includes('return date') ? 'return date' : 'assign date';
+    const required: Array<[string, string]> = [['employee code', 'ID'], ['asset tag id', 'Asset Tag'], [dateColumn, 'Date Return']];
+    for (const [column, label] of required) if (!headers.includes(column)) errors.push(`Missing column: ${label}.`);
+    if (errors.length) return { rows, errors };
+
+    const employeesByCode = new Map(employees.filter((employee) => employee.employee_code)
+        .map((employee) => [key(employee.employee_code), employee]));
+    const assetsByTag = new Map(assets.filter((asset) => asset.asset_tag).map((asset) => [key(asset.asset_tag), asset]));
+    const usedAssets = new Set<string>();
+    const body = data.slice(headerIndex + 1).map((cells, index) => ({ cells: cells || [], line: headerIndex + index + 2 }))
+        .filter(({ cells }) => cells.some((cell) => String(cell ?? '').trim() !== ''));
+    if (!body.length) return { rows, errors: ['The file has no return rows.'] };
+    if (body.length > MAX_ROWS) return { rows, errors: [`Import up to ${MAX_ROWS} rows at a time.`] };
+
+    for (const { cells, line } of body) {
+        const value = (column: string) => cells[headers.indexOf(column)];
+        const text = (column: string) => String(value(column) ?? '').trim();
+        const rowErrors: string[] = [];
+        const report = (message: string) => rowErrors.push(`Row ${line}: ${message}`);
+
+        const employee = employeesByCode.get(key(text('employee code')));
+        if (!text('employee code')) report('ID (employee code) is required.');
+        else if (!employee) report(`No employee with ID "${text('employee code')}" in this business unit.`);
+
+        const asset = assetsByTag.get(key(text('asset tag id')));
+        if (!text('asset tag id')) report('Asset Tag is required.');
+        else if (!asset) report(`No asset with tag "${text('asset tag id')}".`);
+        else if (!asset.employee_id) report(`Asset "${asset.asset_tag}" is not assigned, so it cannot be returned.`);
+        else if (employee && asset.employee_id !== employee.id) report(`Asset "${asset.asset_tag}" is not assigned to employee ${text('employee code')}.`);
+        else if (usedAssets.has(asset.id)) report(`Asset "${asset.asset_tag}" appears more than once.`);
+
+        const date = parseDate(value(dateColumn), date1904);
+        const assignment = asset ? currentAssignment(asset.id) : undefined;
+        if (!date) report('Date Return must be a valid date (DD-MM-YYYY or YYYY-MM-DD).');
+        else if (assignment?.date && date < assignment.date.slice(0, 10)) report('Date Return must be on or after the assign date.');
+
+        const remark = text('remark') || 'Asset returned';
+        if (remark.length > 2000) report('Remark must be 2000 characters or fewer.');
+        const returnNote = text('return note');
+        if (returnNote.length > 2000) report('Return Note must be 2000 characters or fewer.');
+
+        if (rowErrors.length || !employee || !asset || !date) {
+            errors.push(...rowErrors);
+            continue;
+        }
+        usedAssets.add(asset.id);
+        rows.push({ line, employee, asset, date, remark, returnNote, assignmentId: assignment?.id ?? null });
+    }
+    return { rows, errors };
+}
+
+/** One return request per employee, return date and remark (the API takes one of each per request). */
+export function returnBatches(rows: ReturnImportRow[]): AssetBatchReturn[] {
+    const batches = new Map<string, AssetBatchReturn>();
+    for (const row of rows) {
+        const id = JSON.stringify([row.employee.id, row.date, row.remark]);
+        const batch = batches.get(id) ?? { employee_id: row.employee.id, date: row.date, remark: row.remark, assets: [] };
+        batch.assets.push({
+            asset_id: row.asset.id,
+            expected_assignment_id: row.assignmentId,
+            ...(row.returnNote ? { return_note: row.returnNote } : {}),
+        });
+        batches.set(id, batch);
+    }
+    return [...batches.values()];
+}
+
+export function downloadReturnImportTemplate() {
+    const book = utils.book_new();
+    const sheet = utils.aoa_to_sheet([[...RETURN_COLUMNS]]);
+    sheet['!cols'] = RETURN_COLUMNS.map((name) => ({ wch: Math.max(12, name.length + 4) }));
+    utils.book_append_sheet(book, sheet, 'Returns');
+    const help = utils.aoa_to_sheet([
+        ['Column', 'Required', 'How to fill it'],
+        ['ID', 'Yes', 'The employee code (ID) of the employee returning the asset.'],
+        ['Asset Tag', 'Yes', 'Tag of an asset currently assigned to that employee.'],
+        ['Date Return', 'Yes', 'DD-MM-YYYY or YYYY-MM-DD; on or after the assign date.'],
+        ['Remark', 'No', 'Blank means "Asset returned".'],
+        ['Return Note', 'No', 'Condition of the asset when it came back.'],
+        ['Other columns', 'No', 'No., Employee Name, Division, Department, Business Unit, Location, Date Assign, Item Count, Asset Model, Specs, Use For, Serial Number, Asset Cost, Purchase Date, Condition and Return Status are for reading only; they are not imported.'],
+    ]);
+    help['!cols'] = [{ wch: 18 }, { wch: 10 }, { wch: 90 }];
+    utils.book_append_sheet(book, help, 'How to fill');
+    downloadXlsx(book, 'asset_return_import_template.xlsx');
 }

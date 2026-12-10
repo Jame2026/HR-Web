@@ -11,22 +11,54 @@ import { personName } from './assignmentRecords';
 import {
     assignmentBatches,
     downloadAssignmentImportTemplate,
+    downloadReturnImportTemplate,
     parseAssignmentImport,
+    parseReturnImport,
+    returnBatches,
     type AssignmentImportRow,
+    type ReturnImportRow,
 } from './importAssignments';
 
 interface Props {
+    /** assign: Asset Assignment import; return: Return Asset import. */
+    mode: 'assign' | 'return';
     employees: Employee[];
     assets: ITAsset[];
+    /** Return import: the open assignment of an asset (id and assign date). */
+    currentAssignment?: (assetId: string) => { id?: string; date?: string } | undefined;
     onClose: () => void;
     /** Reloads asset data after the import. */
     onImported: () => Promise<void>;
 }
 
-/** Imports asset assignments (employee code + asset tag) from a CSV or XLSX file. */
-export function ImportAssignmentsDialog({ employees, assets, onClose, onImported }: Props) {
+type ImportRow = AssignmentImportRow | ReturnImportRow;
+
+const TEXT = {
+    assign: {
+        title: 'Import Asset Assignments',
+        description: 'Assign up to 100 available assets to employees from a CSV or XLSX file. Use the template or an Asset Assignment export: employees are matched by ID and assets by Asset Tag. Dates use DD-MM-YYYY or YYYY-MM-DD.',
+        file: 'Assignment file',
+        ready: '{{count}} assignments ready',
+        done: '{{count}} assets assigned.',
+        action: 'Import Assignments',
+        columns: ['Employee', 'Asset', 'Assign Date', 'Assign For', 'Return Due Date'],
+    },
+    return: {
+        title: 'Import Asset Returns',
+        description: 'Return up to 100 assigned assets from a CSV or XLSX file. Use the template or a Return Asset export: employees are matched by ID and assets by Asset Tag. Dates use DD-MM-YYYY or YYYY-MM-DD.',
+        file: 'Return file',
+        ready: '{{count}} returns ready',
+        done: '{{count}} assets returned.',
+        action: 'Import Returns',
+        columns: ['Employee', 'Asset', 'Return Date', 'Remark', 'Return Note'],
+    },
+} as const;
+
+/** Imports asset assignments or returns (employee ID + asset tag) from a CSV or XLSX file. */
+export function ImportAssignmentsDialog({ mode, employees, assets, currentAssignment = () => undefined, onClose, onImported }: Props) {
     const $ui = useUiText();
-    const [rows, setRows] = useState<AssignmentImportRow[]>([]);
+    const text = TEXT[mode];
+    const [rows, setRows] = useState<ImportRow[]>([]);
     const [errors, setErrors] = useState<string[]>([]);
     const [saveErrors, setSaveErrors] = useState<string[]>([]);
     const [reading, setReading] = useState(false);
@@ -55,7 +87,9 @@ export function ImportAssignmentsDialog({ employees, assets, onClose, onImported
             if (file.size > 5 * 1024 * 1024) throw new Error('Choose a file smaller than 5 MB.');
             const workbook = await readAssetImportFile(await file.arrayBuffer());
             if (!mounted.current || revision !== request.current) return;
-            const parsed = parseAssignmentImport(workbook.data, employees, assets, workbook.date1904);
+            const parsed = mode === 'assign'
+                ? parseAssignmentImport(workbook.data, employees, assets, workbook.date1904)
+                : parseReturnImport(workbook.data, employees, assets, currentAssignment, workbook.date1904);
             setRows(parsed.rows);
             setErrors(parsed.errors);
         } catch (error) {
@@ -71,18 +105,25 @@ export function ImportAssignmentsDialog({ employees, assets, onClose, onImported
         pending.current = true;
         setSaving(true);
         setSaveErrors([]);
-        // One request per employee; a failure for one employee does not stop the others.
+        // One request per employee (and, for returns, per date and remark); one failure does not stop the others.
+        const batches = mode === 'assign'
+            ? assignmentBatches(rows as AssignmentImportRow[]).map((body) => ({
+                body, employeeId: body.employee_id, assetIds: body.assignments.map((item) => item.asset_id),
+            }))
+            : returnBatches(rows as ReturnImportRow[]).map((body) => ({
+                body, employeeId: body.employee_id, assetIds: body.assets.map((item) => item.asset_id),
+            }));
         const failed: string[] = [];
-        const failedEmployees = new Set<string>();
+        const failedAssets = new Set<string>();
         let saved = 0;
-        for (const batch of assignmentBatches(rows)) {
-            const name = personName(rows.find((row) => row.employee.id === batch.employee_id)?.employee) || batch.employee_id;
+        for (const { body, employeeId, assetIds } of batches) {
+            const name = personName(rows.find((row) => row.employee.id === employeeId)?.employee) || employeeId;
             try {
-                await api.post('/it/assets/assignments', batch);
-                saved += batch.assignments.length;
+                await api.post(mode === 'assign' ? '/it/assets/assignments' : '/it/assets/returns', body);
+                saved += assetIds.length;
             } catch (error) {
                 failed.push(`${name}: ${error instanceof Error ? error.message : 'Import failed.'}`);
-                failedEmployees.add(batch.employee_id);
+                assetIds.forEach((id) => failedAssets.add(id));
             }
         }
         try {
@@ -91,30 +132,37 @@ export function ImportAssignmentsDialog({ employees, assets, onClose, onImported
             pending.current = false;
             if (mounted.current) setSaving(false);
         }
-        if (saved) toast($ui('Import Complete'), $ui('{{count}} assets assigned.', { count: saved }), 'success');
+        if (saved) toast($ui('Import Complete'), $ui(text.done, { count: saved }), 'success');
         if (!failed.length) onClose();
         else if (mounted.current) {
             // Keep only the rows that did not save, so they can be fixed and retried.
-            setRows((current) => current.filter((row) => failedEmployees.has(row.employee.id)));
+            setRows((current) => current.filter((row) => failedAssets.has(row.asset.id)));
             setSaveErrors(failed);
         }
     };
+
+    const detailCells = (row: ImportRow) => 'assignFor' in row
+        ? [formatAssetDate(row.date), $ui(row.assignFor), row.toDate ? formatAssetDate(row.toDate) : $ui('Never')]
+        : [formatAssetDate(row.date), row.remark, row.returnNote || '—'];
 
     return (
         <Dialog open onOpenChange={(open) => { if (!open && !saving) onClose(); }}>
             <DialogContent data-asset-dialog="" aria-describedby="assignment-import-description">
                 <div className="asset-dialog-header">
-                    <DialogTitle>{$ui('Import Asset Assignments')}</DialogTitle>
+                    <DialogTitle>{$ui(text.title)}</DialogTitle>
                 </div>
                 <div className="asset-dialog-body space-y-4">
-                    <p id="assignment-import-description" className="text-sm text-muted-foreground">
-                        {$ui('Assign up to 100 available assets to employees from a CSV or XLSX file. Match employees by Employee Code and assets by Asset Tag ID. Dates use DD-MM-YYYY or YYYY-MM-DD.')}
-                    </p>
-                    <button type="button" onClick={downloadAssignmentImportTemplate} disabled={saving} className="text-sm text-primary underline">
+                    <p id="assignment-import-description" className="text-sm text-muted-foreground">{$ui(text.description)}</p>
+                    <button
+                        type="button"
+                        onClick={mode === 'assign' ? downloadAssignmentImportTemplate : downloadReturnImportTemplate}
+                        disabled={saving}
+                        className="text-sm text-primary underline"
+                    >
                         {$ui('Download Excel template')}
                     </button>
                     <label className="block space-y-2 text-sm">
-                        <span>{$ui('Assignment file')}</span>
+                        <span>{$ui(text.file)}</span>
                         <input
                             type="file"
                             accept=".csv,.xlsx"
@@ -133,16 +181,12 @@ export function ImportAssignmentsDialog({ employees, assets, onClose, onImported
                     )}
                     {!!rows.length && (
                         <>
-                            <p className="text-sm">
-                                {filename}: {$ui('{{count}} assignments ready', { count: rows.length })}
-                            </p>
+                            <p className="text-sm">{filename}: {$ui(text.ready, { count: rows.length })}</p>
                             <div className="max-h-64 overflow-auto rounded-lg border border-border">
                                 <table className="w-full text-left text-sm">
                                     <thead className="bg-muted">
                                         <tr>
-                                            {['Employee', 'Asset', 'Assign Date', 'Assign For', 'Return Due Date'].map((label) => (
-                                                <th key={label} className="whitespace-nowrap p-2">{$ui(label)}</th>
-                                            ))}
+                                            {text.columns.map((label) => <th key={label} className="whitespace-nowrap p-2">{$ui(label)}</th>)}
                                         </tr>
                                     </thead>
                                     <tbody>
@@ -150,9 +194,7 @@ export function ImportAssignmentsDialog({ employees, assets, onClose, onImported
                                             <tr key={row.line} className="border-t border-border">
                                                 <td className="p-2">{personName(row.employee) || '—'}<span className="block text-xs text-muted-foreground">{row.employee.employee_code}</span></td>
                                                 <td className="p-2">{row.asset.branch_model?.trim() || row.asset.name}<span className="block text-xs text-muted-foreground">{row.asset.asset_tag}</span></td>
-                                                <td className="whitespace-nowrap p-2">{formatAssetDate(row.date)}</td>
-                                                <td className="whitespace-nowrap p-2">{$ui(row.assignFor)}</td>
-                                                <td className="whitespace-nowrap p-2">{row.toDate ? formatAssetDate(row.toDate) : $ui('Never')}</td>
+                                                {detailCells(row).map((cell, index) => <td key={index} className="p-2">{cell}</td>)}
                                             </tr>
                                         ))}
                                     </tbody>
@@ -171,7 +213,7 @@ export function ImportAssignmentsDialog({ employees, assets, onClose, onImported
                         onClick={() => void save()}
                         className="rounded-lg bg-primary px-4 py-2 text-sm text-primary-foreground disabled:opacity-50"
                     >
-                        <AssetActionLabel loading={saving}>{$ui('Import Assignments')}</AssetActionLabel>
+                        <AssetActionLabel loading={saving}>{$ui(text.action)}</AssetActionLabel>
                     </button>
                 </div>
             </DialogContent>

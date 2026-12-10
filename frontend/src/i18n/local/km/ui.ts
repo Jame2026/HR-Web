@@ -9770,7 +9770,16 @@ export default {
   "ui.Assignment file": "ឯកសារការប្រគល់",
   "ui.{{count}} assignments ready": "ការប្រគល់ {{count}} រួចរាល់",
   "ui.{{count}} assets assigned.": "បានប្រគល់ទ្រព្យសម្បត្តិ {{count}}។",
-  "ui.Assign up to 100 available assets to employees from a CSV or XLSX file. Match employees by Employee Code and assets by Asset Tag ID. Dates use DD-MM-YYYY or YYYY-MM-DD.": "ប្រគល់ទ្រព្យសម្បត្តិដែលទំនេររហូតដល់ 100 ទៅបុគ្គលិកពីឯកសារ CSV ឬ XLSX។ ផ្គូផ្គងបុគ្គលិកតាមលេខកូដបុគ្គលិក និងទ្រព្យសម្បត្តិតាមលេខសម្គាល់ទ្រព្យសម្បត្តិ។ កាលបរិច្ឆេទប្រើ DD-MM-YYYY ឬ YYYY-MM-DD។",
+  "ui.Assign up to 100 available assets to employees from a CSV or XLSX file. Use the template or an Asset Assignment export: employees are matched by ID and assets by Asset Tag. Dates use DD-MM-YYYY or YYYY-MM-DD.": "ប្រគល់ទ្រព្យសម្បត្តិដែលទំនេររហូតដល់ 100 ទៅបុគ្គលិកពីឯកសារ CSV ឬ XLSX។ ប្រើគំរូ ឬឯកសារនាំចេញការប្រគល់ទ្រព្យសម្បត្តិ៖ បុគ្គលិកត្រូវបានផ្គូផ្គងតាម ID និងទ្រព្យសម្បត្តិតាមលេខសម្គាល់។ កាលបរិច្ឆេទប្រើ DD-MM-YYYY ឬ YYYY-MM-DD។",
   "ui.Return Due Date": "កាលកំណត់ប្រគល់ត្រឡប់",
-  "ui.Return Selected": "ប្រគល់ត្រឡប់ដែលបានជ្រើស"
+  "ui.Return Selected": "ប្រគល់ត្រឡប់ដែលបានជ្រើស",
+  "ui.Import Asset Returns": "នាំចូលការប្រគល់ត្រឡប់ទ្រព្យសកម្ម",
+  "ui.Import Returns": "នាំចូលការប្រគល់ត្រឡប់",
+  "ui.Return file": "ឯកសារប្រគល់ត្រឡប់",
+  "ui.{{count}} returns ready": "ការប្រគល់ត្រឡប់ {{count}} រួចរាល់",
+  "ui.{{count}} assets returned.": "បានប្រគល់ត្រឡប់ទ្រព្យសកម្ម {{count}}។",
+  "ui.Return Note": "កំណត់ចំណាំប្រគល់ត្រឡប់",
+  "ui.Download Excel template": "ទាញយកគំរូ Excel",
+  "ui.Reading file...": "កំពុងអានឯកសារ...",
+  "ui.Return up to 100 assigned assets from a CSV or XLSX file. Use the template or a Return Asset export: employees are matched by ID and assets by Asset Tag. Dates use DD-MM-YYYY or YYYY-MM-DD.": "ប្រគល់ត្រឡប់ទ្រព្យសកម្មដែលបានប្រគល់រហូតដល់ 100 ពីឯកសារ CSV ឬ XLSX។ ប្រើគំរូ ឬឯកសារនាំចេញ Return Asset៖ បុគ្គលិកត្រូវបានផ្គូផ្គងតាម ID និងទ្រព្យសកម្មតាម Asset Tag។ កាលបរិច្ឆេទប្រើ DD-MM-YYYY ឬ YYYY-MM-DD។"
 };
