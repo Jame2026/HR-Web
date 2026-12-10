@@ -63,3 +63,31 @@ test('importer rejects assigned assets and existing tags from a re-imported expo
     assert.ok(errors.some((error) => error.includes('Import unassigned assets only')));
     assert.ok(errors.some((error) => error.includes('Assigned assets cannot be imported')));
 });
+
+test('importer matches Brand / Use For to saved names and keeps custom statuses exact', () => {
+    const statuses = [
+        { id: 's-sys', name: 'Under Repair', system_state: 'maintenance', is_active: true, is_system: true },
+        { id: 's-dmg', name: 'Damaged', system_state: 'maintenance', is_active: true, is_system: false },
+        { id: 's-old', name: 'Lost', system_state: 'retired', is_active: false, is_system: false },
+    ] as const;
+    const { assets, errors } = parseAssetImport(
+        [
+            ['Asset Model', 'Brand', 'Use For', 'Status'],
+            ['A', 'dell', 'office work', 'Damaged'],
+            ['B', 'Acme', 'Gaming', 'Under Repair'],
+            ['C', '', '', 'Lost'],
+        ],
+        [], false, undefined, [...statuses], { brands: ['Dell'], purposes: ['Office Work'] },
+    );
+    assert.equal(assets[0].brand, 'Dell');
+    assert.equal(assets[0].use_for, 'Office Work');
+    assert.equal(assets[0].asset_status_id, 's-dmg');
+    assert.equal(assets[1].asset_status_id, undefined);
+    assert.deepEqual(errors, [
+        'Row 3: Brand "Acme" is not an active brand in Settings.',
+        'Row 3: Use For "Gaming" is not an active option in Settings.',
+        'Row 4: Status "Lost" is inactive in Settings.',
+    ]);
+    // Without catalogs (e.g. Use For never configured) the values pass through unchecked.
+    assert.deepEqual(parseAssetImport([['Asset Model', 'Use For'], ['A', 'Gaming']]).errors, []);
+});

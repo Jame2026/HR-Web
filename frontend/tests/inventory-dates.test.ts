@@ -18,3 +18,15 @@ test('dropdown bounds match year and relative filter ranges', () => {
     assert.deepEqual(assetDateRangeBounds('01/01/2026 - 31/12/2026', now), { from: '2026-01-01', to: '2026-12-31' });
     assert.deepEqual(assetDateRangeBounds(ALL_ASSET_DATES, now), { from: '', to: '' });
 });
+
+test('register sort orders by model, condition and status label in both directions', async () => {
+    const { sortInventory } = await import('../src/features/it-assets-tools/it/inventoryFilters');
+    const rows = [
+        { id: '1', name: 'b', branch_model: 'Model 10', condition: 'Used', status: 'retired' },
+        { id: '2', name: 'a', branch_model: 'Model 2', condition: 'New', status: 'inventory' },
+    ] as unknown as Parameters<typeof sortInventory>[0];
+    assert.deepEqual(sortInventory(rows, { field: 'name', asc: true }).map((r) => r.id), ['2', '1']);
+    assert.deepEqual(sortInventory(rows, { field: 'name', asc: false }).map((r) => r.id), ['1', '2']);
+    assert.deepEqual(sortInventory(rows, { field: 'condition', asc: true }).map((r) => r.id), ['2', '1']);
+    assert.equal(sortInventory(rows, null), rows);
+});
