@@ -158,7 +158,10 @@ export async function outsideCheckOut(employeeId: string, input: OutsideCheckOut
 
 async function finishCheckout(employeeId: string, input: ClockInput, now: Date, outside?: OutsideCheckOutInput) {
   const { ctx, clock } = await loadDay(employeeId, now);
-  if (await openOutsideWork(employeeId, ctx.date)) throw new ConflictError('You have Working Outside today. Please check out through Working Outside.');
+  // An active session is handled below: office checkout may close it (closeOutsideSession);
+  // otherwise closeOutsideSession() refuses. Only a not-yet-started record blocks here.
+  const openOutside = await openOutsideWork(employeeId, ctx.date);
+  if (openOutside && openOutside.work_status !== 'checked_in') throw new ConflictError('You have Working Outside today. Please check out through Working Outside.');
 
   const window = shiftWindowFor(ctx);
   const early = earlyCheckOut(window, clock.minutesOfDay);
