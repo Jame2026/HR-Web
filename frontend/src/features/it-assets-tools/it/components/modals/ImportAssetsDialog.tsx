@@ -4,10 +4,10 @@ import { Dialog, DialogContent, DialogTitle } from '@/shared/components/ui/dialo
 import { useUiText } from '@/hooks/useUiText';
 import { api } from '@/shared/lib/apiClient';
 import { readAssetImportFile } from '../../readAssetImportFile';
-import { parseAssetImport, ASSET_IMPORT_HEADERS, type AssetImportRow } from '../../importAssets';
+import { parseAssetImport, type AssetImportRow } from '../../importAssets';
 import type { AssetCategoryCardConfig } from '../../constants';
 import type { ITAsset } from '../../types';
-import { utils, writeFile } from '@/lib/xlsx';
+import { downloadAssetImportTemplate } from '../../exports/exportITAssetsXLSX';
 
 interface Props {
     branchId: string;
@@ -64,11 +64,8 @@ export function ImportAssetsDialog({ branchId, branchName, assets, categories, o
             if (mounted.current && revision === request.current) setReading(false);
         }
     };
-    const downloadTemplate = () => {
-        const workbook = utils.book_new();
-        utils.book_append_sheet(workbook, utils.aoa_to_sheet([ASSET_IMPORT_HEADERS]), 'Assets');
-        writeFile(workbook, 'asset_import_template.xlsx');
-    };
+    // Same layout as the Register Asset export, so an exported file's columns can be reused.
+    const downloadTemplate = () => downloadAssetImportTemplate();
     const save = async () => {
         if (pending.current || reading || !rows.length || errors.length || done) return;
         pending.current = true;

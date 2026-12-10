@@ -20,6 +20,13 @@ export interface AssetImportRow {
     price_currency: string;
     site: string | null;
     status: 'inventory' | 'maintenance' | 'retired';
+    use_for?: string | null;
+    phone_number?: string | null;
+    condition_notes?: string | null;
+    lifecycle_years?: number | null;
+    vendor_supplier?: string | null;
+    vendor_phone?: string | null;
+    vendor_telegram?: string | null;
 }
 
 const normalize = (value: unknown) => String(value ?? '').trim();
@@ -37,6 +44,33 @@ const aliases: Record<string, string> = {
     'branch model': 'model',
     'price currency': 'currency',
     location: 'site',
+    // Column names used by the Register Asset export / template.
+    'asset cost': 'price',
+    accessory: 'description',
+    'physical location / branch': 'site',
+    'physical location': 'site',
+    'warranty period (years)': 'warranty year',
+    'warranty period': 'warranty year',
+    'lifecycle period (years)': 'lifecycle',
+    'lifecycle period': 'lifecycle',
+    'assigned to': 'assigned employee',
+};
+/** Status as the export writes it (catalog names) or as system states. */
+const STATUS_NAMES: Record<string, AssetImportRow['status']> = {
+    inventory: 'inventory',
+    available: 'inventory',
+    'in stock': 'inventory',
+    maintenance: 'maintenance',
+    'under repair': 'maintenance',
+    'in repair': 'maintenance',
+    repair: 'maintenance',
+    retired: 'retired',
+    'retired / decommissioned': 'retired',
+};
+/** Accepts DD-MM-YYYY or DD/MM/YYYY (export format) and returns YYYY-MM-DD; other text is returned as is. */
+const isoDate = (value: string) => {
+    const match = /^(\d{1,2})[-/](\d{1,2})[-/](\d{4})$/.exec(value);
+    return match ? `${match[3]}-${match[2].padStart(2, '0')}-${match[1].padStart(2, '0')}` : value;
 };
 const headerKey = (value: unknown) => aliases[key(value)] || key(value);
 
@@ -47,14 +81,17 @@ export function parseAssetImport(
     categories?: AssetCategoryCardConfig[],
 ) {
     const errors: string[] = [];
-    const headers = (data[0] || []).map(headerKey);
+    // The export / template has a section title row above the column names; legacy files start with the names.
+    const hasModel = (row?: unknown[]) => (row || []).map(headerKey).some((header) => header === 'model' || header === 'name');
+    const headerRow = !hasModel(data[0]) && hasModel(data[1]) ? 1 : 0;
+    const headers = (data[headerRow] || []).map(headerKey);
     if (!headers.includes('model') && !headers.includes('name'))
         errors.push('The file needs an Asset Model column or a legacy Name column.');
     const nonempty = headers.filter(Boolean);
     if (new Set(nonempty).size !== nonempty.length) errors.push('Column names must be unique.');
     const rows = data
-        .slice(1)
-        .map((cells, index) => ({ cells, row: index + 2 }))
+        .slice(headerRow + 1)
+        .map((cells, index) => ({ cells, row: index + headerRow + 2 }))
         .filter(({ cells }) => cells.some((cell) => normalize(cell)));
     if (!rows.length) errors.push('The file contains no asset rows.');
     if (rows.length > 100) errors.push('Import up to 100 assets at a time.');
@@ -75,6 +112,12 @@ export function parseAssetImport(
             condition: 100,
             currency: 10,
             site: 255,
+            'use for': 255,
+            'phone number': 40,
+            'condition notes': 2000,
+            'vendor / supplier': 255,
+            'vendor phone': 40,
+            'vendor telegram': 64,
         };
         for (const [header, limit] of Object.entries(limits))
             if (text(header).length > limit) report(`${header} must be ${limit} characters or fewer.`);
@@ -84,7 +127,7 @@ export function parseAssetImport(
         const tag = text('asset tag');
         if (tag && seen.has(tag.toLowerCase())) report(`Asset tag "${tag}" is already used.`);
         if (tag) seen.add(tag.toLowerCase());
-        const priceText = text('price');
+        const priceText = text('price').replace(/,/g, '');
         const price = priceText ? Number(priceText) : 0;
         if (
             !Number.isFinite(price) ||
@@ -92,13 +135,14 @@ export function parseAssetImport(
             price > 9999999999.99 ||
             !/^\d+(\.\d{1,2})?$/.test(priceText || '0')
         )
-            report('Price must be a nonnegative number with at most two decimal places.');
-        const status = text('status').toLowerCase() || 'inventory';
-        if (!['inventory', 'maintenance', 'retired'].includes(status))
-            report('Status must be inventory, maintenance, or retired. Assign assets after importing.');
+            report('Asset Cost must be a nonnegative number with at most two decimal places.');
+        const statusText = text('status').toLowerCase();
+        const status = statusText ? STATUS_NAMES[statusText] : 'inventory';
+        if (!status)
+            report('Status must be Available, Under Repair or Retired. Assign assets after importing.');
         const dateValue = (header: string) => {
             const rawDate = values.get(header);
-            let date = text(header);
+            let date = isoDate(text(header));
             const serial = typeof rawDate === 'number' || /^\d{1,7}(\.\d+)?$/.test(date) ? Number(rawDate) : NaN;
             if (Number.isFinite(serial) && serial >= (date1904 ? 0 : 1) && serial <= 2958465) {
                 const offset = !date1904 && serial < 60 ? serial + 1 : serial;
@@ -115,7 +159,7 @@ export function parseAssetImport(
                     !Number.isFinite(Date.parse(date)) ||
                     new Date(date).toISOString().slice(0, 10) !== date)
             )
-                report(`${header} must be a valid date in YYYY-MM-DD format.`);
+                report(`${header} must be a valid date (DD-MM-YYYY or YYYY-MM-DD).`);
             return date;
         };
         const date = dateValue('purchase date');
@@ -136,9 +180,12 @@ export function parseAssetImport(
             warrantyTo = dateValue('warranty to');
         const warrantyYears = text('warranty year') ? Number(text('warranty year')) : null;
         if (policy?.warranty && (warrantyYears === null || !warrantyFrom || !warrantyTo))
-            report('Warranty Year, From and To are required for this category.');
+            report('Warranty Period, From and To are required for this category.');
         if (warrantyYears !== null && (!Number.isInteger(warrantyYears) || warrantyYears < 0 || warrantyYears > 100))
-            report('Warranty Year must be a whole number between 0 and 100.');
+            report('Warranty Period must be a whole number of years between 0 and 100.');
+        const lifecycleYears = text('lifecycle') ? Number(text('lifecycle')) : null;
+        if (lifecycleYears !== null && (!Number.isInteger(lifecycleYears) || lifecycleYears < 0 || lifecycleYears > 200))
+            report('Lifecycle Period must be a whole number of years between 0 and 200.');
         for (const date of [warrantyFrom, warrantyTo])
             if (
                 date &&
@@ -146,7 +193,7 @@ export function parseAssetImport(
                     !Number.isFinite(Date.parse(date)) ||
                     new Date(date).toISOString().slice(0, 10) !== date)
             )
-                report('Warranty dates must use valid YYYY-MM-DD dates.');
+                report('Warranty dates must be valid dates (DD-MM-YYYY or YYYY-MM-DD).');
         if (warrantyFrom && warrantyTo && warrantyTo < warrantyFrom)
             report('Warranty To cannot be before Warranty From.');
         const brand = text('brand');
@@ -170,31 +217,17 @@ export function parseAssetImport(
             price,
             price_currency: text('currency') || 'USD',
             site: text('site') || null,
-            status: status as AssetImportRow['status'],
+            status: status || 'inventory',
+            use_for: text('use for') || null,
+            phone_number: text('phone number') || null,
+            condition_notes: text('condition notes') || null,
+            lifecycle_years: lifecycleYears,
+            vendor_supplier: text('vendor / supplier') || null,
+            vendor_phone: text('vendor phone') || null,
+            vendor_telegram: text('vendor telegram') || null,
         };
     });
     if (assets.reduce((count, asset) => count + asset.quantity, 0) > 100)
         errors.push('Import up to 100 physical units at a time.');
     return { assets, errors };
 }
-
-export const ASSET_IMPORT_HEADERS = [
-    'Asset Model',
-    'Asset Tag',
-    'Category',
-    'Type',
-    'Serial Number',
-    'Purchase Date',
-    'Description',
-    'Condition',
-    'Price',
-    'Currency',
-    'Site',
-    'Status',
-    'Quantity',
-    'Warranty Year',
-    'Warranty From',
-    'Warranty To',
-    'Brand',
-    'Specs',
-];
