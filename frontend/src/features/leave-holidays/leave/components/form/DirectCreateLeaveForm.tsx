@@ -15,7 +15,7 @@ interface DirectCreateLeaveFormProps {
   isSuperAdmin: boolean;
   formMode: "self" | "for_employee" | "direct_create";
   isEmbedded?: boolean;
-  onSubmit: (e: React.FormEvent) => Promise<void>;
+  onSubmit: (e: React.SubmitEvent<HTMLFormElement>) => Promise<void>;
   selectedEmployee: Employee | null;
   isEmployeeSelectorEditable: boolean;
   isEmpDropdownOpen: boolean;
@@ -92,7 +92,7 @@ export function DirectCreateLeaveForm({
   handleRemoveAttachment,
   submitting,
   handleExportSlip,
-}: DirectCreateLeaveFormProps) {
+}: Readonly<DirectCreateLeaveFormProps>) {
   const heroType = formData.leave_type || "annual";
   const heroTypeLabel = formData.leave_type
     ? activeTypeCfg?.label || getLeaveTypeDisplay(formData.leave_type).fullName

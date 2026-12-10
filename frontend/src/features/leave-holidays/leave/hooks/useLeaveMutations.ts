@@ -27,6 +27,131 @@ interface UseLeaveMutationsProps {
   setToast: (toast: { type: "success" | "error" | "info"; message: string } | null) => void;
 }
 
+function validateLeaveForm(formData: LeaveFormData, targetEmpId: string | undefined): string | null {
+  if (!targetEmpId) return "Please select an employee";
+  if (!formData.leave_type) return "Please select a leave type";
+  if (!formData.start_date || !formData.end_date) return "Please select start and end dates";
+  if (new Date(formData.end_date) < new Date(formData.start_date)) return "End date cannot be before start date";
+  if (!(formData.reason || "").trim()) return "Please provide a reason for this leave request.";
+  return null;
+}
+
+function collectExistingUrls(formData: LeaveFormData): string[] {
+  const urls: string[] = [];
+  if (formData.attachment_url) urls.push(formData.attachment_url);
+  for (const url of formData.attachment_urls ?? []) {
+    if (url && !urls.includes(url)) urls.push(url);
+  }
+  return urls;
+}
+
+async function uploadLeaveAttachments(
+  formData: LeaveFormData
+): Promise<{ urls: string[]; failed: number }> {
+  const urls = collectExistingUrls(formData);
+  let files: File[] = [];
+  if (formData.attachment_files && formData.attachment_files.length > 0) {
+    files = formData.attachment_files;
+  } else if (formData.attachment_file) {
+    files = [formData.attachment_file];
+  }
+
+  if (files.length === 0) return { urls, failed: 0 };
+
+  let failed = 0;
+  try {
+    const results = await Promise.allSettled(
+      files.map((file) => uploadMediaToS3(file, "leave/attachments"))
+    );
+    for (const result of results) {
+      if (result.status === "fulfilled" && result.value?.url) {
+        urls.push(result.value.url);
+      } else {
+        failed++;
+        console.error(
+          "Leave attachment upload error:",
+          result.status === "rejected" ? result.reason : "No URL"
+        );
+      }
+    }
+  } catch (uploadBatchErr) {
+    console.error("Leave batch upload error:", uploadBatchErr);
+  }
+  return { urls, failed };
+}
+
+function buildFullReason(cleanReason: string, formData: LeaveFormData, uploadedUrls: string[]): string {
+  let fullReason = cleanReason;
+  if (formData.approval_condition) {
+    fullReason = `[Approval Condition: ${formData.approval_condition}]\n${fullReason}`;
+  }
+  if (formData.category_law) fullReason = `[Category: ${formData.category_law}]\n${fullReason}`;
+  if (formData.remark?.trim()) fullReason = `${fullReason}\n\n[Remark: ${formData.remark.trim()}]`;
+  if (uploadedUrls.length > 0) {
+    const attachmentLines = uploadedUrls.map((url) => `[Attachment: ${url}]`).join("\n");
+    fullReason = `${fullReason}\n\n${attachmentLines}`;
+  }
+  return fullReason;
+}
+
+function successMessage(isDirect: boolean, isSuperAdmin: boolean): string {
+  if (isDirect) return "Leave created and approved directly without approval condition";
+  if (isSuperAdmin) return "Leave recorded and automatically approved (Super Admin)";
+  return "Leave request submitted successfully for approval";
+}
+
+async function resolveLeaveDays(
+  targetEmpId: string,
+  formData: LeaveFormData,
+  slug: string,
+  isSuperAdmin: boolean,
+  isDirect: boolean,
+  getRemaining: (employeeId: string, type: string) => number | null
+): Promise<{ days?: number; error?: string }> {
+  let days = calculateDays(formData.start_date, formData.end_date);
+  if (slug !== "annual") return { days };
+
+  try {
+    days = (await calculateAnnualLeave(targetEmpId, formData)).days;
+  } catch (error) {
+    return { error: (error as Error).message || "Unable to calculate annual leave." };
+  }
+
+  if (isSuperAdmin || isDirect) return { days };
+
+  const remaining = getRemaining(targetEmpId, "annual");
+  if (remaining !== null && days > remaining) {
+    return {
+      error: `Requested ${days} days exceeds remaining Annual Leave allowance (${remaining} days available).`,
+    };
+  }
+  return { days };
+}
+
+function findOverlap(
+  requests: LeaveRequest[],
+  targetEmpId: string,
+  formData: LeaveFormData
+): LeaveRequest | undefined {
+  return requests.find(
+    (request) =>
+      request.employee_id === targetEmpId &&
+      ["pending", "approved"].includes(request.status) &&
+      rangesOverlap(formData.start_date, formData.end_date, request.start_date, request.end_date)
+  );
+}
+
+function isApplicantDirectHr(requester: Employee | null | undefined, isSuperAdmin: boolean): boolean {
+  const roleLower = requester?.role?.toLowerCase() || "";
+  return Boolean(
+    isSuperAdmin ||
+      roleLower.includes("super admin") ||
+      roleLower.includes("branch admin") ||
+      roleLower.includes("bu admin") ||
+      roleLower.includes("be admin")
+  );
+}
+
 export function useLeaveMutations({
   requests,
   employees,
@@ -74,48 +199,29 @@ export function useLeaveMutations({
   });
 
   const handleSubmitRequest = useCallback(
-    async (e: React.FormEvent, options?: { isDirectCreate?: boolean }) => {
+    async (e: React.SubmitEvent<HTMLFormElement>, options?: { isDirectCreate?: boolean }) => {
       e.preventDefault();
       const isDirect = Boolean(options?.isDirectCreate);
       const targetEmpId = formData.employee_id || myEmployee?.id;
+      const validationError = validateLeaveForm(formData, targetEmpId);
+      if (validationError) {
+        setToast({ type: "error", message: validationError });
+        return;
+      }
+      if (!targetEmpId) return;
+
       const leaveType = formData.leave_type;
       const startDate = formData.start_date;
       const endDate = formData.end_date;
-      if (!targetEmpId) return setToast({ type: "error", message: "Please select an employee" });
-      if (!leaveType) return setToast({ type: "error", message: "Please select a leave type" });
-      if (!startDate || !endDate) return setToast({ type: "error", message: "Please select start and end dates" });
-      if (new Date(endDate) < new Date(startDate)) return setToast({ type: "error", message: "End date cannot be before start date" });
-      const cleanReason = (formData.reason || "").trim();
-      if (!cleanReason) return setToast({ type: "error", message: "Please provide a reason for this leave request." });
-
       const slug = getLeaveTypeSlug(formData.leave_type);
-      let days = calculateDays(formData.start_date, formData.end_date);
-      if (slug === "annual") {
-        try {
-          days = (await calculateAnnualLeave(targetEmpId, formData)).days;
-        } catch (error) {
-          return setToast({ type: "error", message: (error as Error).message || "Unable to calculate annual leave." });
-        }
+      const dayResult = await resolveLeaveDays(targetEmpId, formData, slug, isSuperAdmin, isDirect, getRemaining);
+      if (dayResult.error || dayResult.days === undefined) {
+        setToast({ type: "error", message: dayResult.error || "Unable to calculate leave days." });
+        return;
       }
+      const days = dayResult.days;
 
-      // Strict quota check ONLY applies to Annual Leave when remaining allowance is exceeded (bypassed for isSuperAdmin or isDirect)
-      if (slug === "annual" && !isSuperAdmin && !isDirect) {
-        const remaining = getRemaining(targetEmpId, "annual");
-        if (remaining !== null && days > remaining) {
-          return setToast({
-            type: "error",
-            message: `Requested ${days} days exceeds remaining Annual Leave allowance (${remaining} days available).`,
-          });
-        }
-      }
-
-      const overlap = requests.find(
-        (r) =>
-          r.employee_id === targetEmpId &&
-          ["pending", "approved"].includes(r.status) &&
-          rangesOverlap(formData.start_date, formData.end_date, r.start_date, r.end_date)
-      );
-
+      const overlap = findOverlap(requests, targetEmpId, formData);
       if (overlap) {
         setToast({
           type: "error",
@@ -126,63 +232,16 @@ export function useLeaveMutations({
 
       setSubmitting(true);
       try {
-        const filesToUpload: File[] =
-          formData.attachment_files && formData.attachment_files.length > 0
-            ? formData.attachment_files
-            : formData.attachment_file
-            ? [formData.attachment_file]
-            : [];
-
-        const uploadedUrls: string[] = [];
-        if (formData.attachment_url) {
-          uploadedUrls.push(formData.attachment_url);
-        }
-        if (formData.attachment_urls && formData.attachment_urls.length > 0) {
-          for (const u of formData.attachment_urls) {
-            if (u && !uploadedUrls.includes(u)) uploadedUrls.push(u);
-          }
+        const { urls, failed } = await uploadLeaveAttachments(formData);
+        if (failed > 0) {
+          setToast({
+            type: "info",
+            message: `${failed} attachment(s) failed to upload; continuing submission...`,
+          });
         }
 
-        if (filesToUpload.length > 0) {
-          try {
-            const uploadResults = await Promise.allSettled(
-              filesToUpload.map((file) => uploadMediaToS3(file, "leave/attachments"))
-            );
-            let failCount = 0;
-            for (const res of uploadResults) {
-              if (res.status === "fulfilled" && res.value?.url) {
-                uploadedUrls.push(res.value.url);
-              } else {
-                failCount++;
-                console.error("Leave attachment upload error:", res.status === "rejected" ? res.reason : "No URL");
-              }
-            }
-            if (failCount > 0) {
-              setToast({
-                type: "info",
-                message: `${failCount} attachment(s) failed to upload; continuing submission...`,
-              });
-            }
-          } catch (uploadBatchErr) {
-            console.error("Leave batch upload error:", uploadBatchErr);
-          }
-        }
-
-        // Build composite reason with category, remark, approval condition, and attachment links
-        let fullReason = cleanReason;
-        if (formData.approval_condition) {
-          fullReason = `[Approval Condition: ${formData.approval_condition}]\n${fullReason}`;
-        }
-        if (formData.category_law) fullReason = `[Category: ${formData.category_law}]\n${fullReason}`;
-        if (formData.remark?.trim()) fullReason = `${fullReason}\n\n[Remark: ${formData.remark.trim()}]`;
-        if (uploadedUrls.length > 0) {
-          const attachmentLines = uploadedUrls.map((u) => `[Attachment: ${u}]`).join("\n");
-          fullReason = `${fullReason}\n\n${attachmentLines}`;
-        }
-
+        const fullReason = buildFullReason((formData.reason || "").trim(), formData, urls);
         const newStatus: "approved" | "pending" = isDirect || isSuperAdmin ? "approved" : "pending";
-
-        // The server checks who may create (or directly approve) this request and writes the audit entry.
         const data = await createLeaveRequest({
           employee_id: targetEmpId,
           leave_type: formData.leave_type,
@@ -194,24 +253,11 @@ export function useLeaveMutations({
           status: newStatus,
         });
 
-        setToast({
-          type: "success",
-          message: isDirect
-            ? "Leave created and approved directly without approval condition"
-            : isSuperAdmin
-            ? "Leave recorded and automatically approved (Super Admin)"
-            : "Leave request submitted successfully for approval",
-        });
+        setToast({ type: "success", message: successMessage(isDirect, isSuperAdmin) });
         setShowForm(false);
         setFormData(createInitialLeaveForm());
 
-        const requester = employees.find((x) => x.id === targetEmpId) || myEmployee;
-
-        const roleLower = requester?.role?.toLowerCase() || "";
-        const isApplicantDirectHr = Boolean(
-          isSuperAdmin || roleLower.includes("super admin") || roleLower.includes("branch admin") || roleLower.includes("bu admin") || roleLower.includes("be admin")
-        );
-
+        const requester = employees.find((employee) => employee.id === targetEmpId) || myEmployee;
         try {
           await notifyNewLeaveRequest({
             request: {
@@ -224,7 +270,7 @@ export function useLeaveMutations({
             },
             requester,
             actorName,
-            isDirectHr: isApplicantDirectHr,
+            isDirectHr: isApplicantDirectHr(requester, isSuperAdmin),
           });
         } catch (notifyErr) {
           console.warn("Notification error after leave creation:", notifyErr);

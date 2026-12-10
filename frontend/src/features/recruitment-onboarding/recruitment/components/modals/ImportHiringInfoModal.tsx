@@ -89,7 +89,7 @@ export const ImportHiringInfoModal = memo(function ImportHiringInfoModal({
   isOpen,
   onClose,
   onSuccess,
-}: ImportHiringInfoModalProps) {
+}: Readonly<ImportHiringInfoModalProps>) {
   const $ui = useAppUiText();
   const [file, setFile] = useState<File | null>(null);
   const [parsing, setParsing] = useState(false);
@@ -98,6 +98,12 @@ export const ImportHiringInfoModal = memo(function ImportHiringInfoModal({
   const [parsedRows, setParsedRows] = useState<ParsedHiringRow[]>([]);
   const [isDragging, setIsDragging] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  function dropZoneClass(isDragging: boolean, hasFile: boolean): string {
+    if (isDragging) return "border-primary bg-indigo-50/40 scale-[0.99]";
+    if (hasFile) return "border-emerald-300 bg-emerald-50/20";
+    return "border-border hover:border-input bg-muted hover:bg-accent";
+  }
 
   if (!isOpen) return null;
 
@@ -118,7 +124,7 @@ export const ImportHiringInfoModal = memo(function ImportHiringInfoModal({
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const selected = e.target.files?.[0];
-    if (selected) parseFile(selected);
+    if (selected) void parseFile(selected);
   };
 
   const parseFile = async (f: File) => {
@@ -166,7 +172,7 @@ export const ImportHiringInfoModal = memo(function ImportHiringInfoModal({
         const parseDate = (dStr: string): string | undefined => {
           if (!dStr) return undefined;
           const d = new Date(dStr);
-          if (!isNaN(d.getTime())) return d.toISOString().slice(0, 10);
+          if (!Number.isNaN(d.getTime())) return d.toISOString().slice(0, 10);
           return undefined;
         };
 
@@ -190,7 +196,7 @@ export const ImportHiringInfoModal = memo(function ImportHiringInfoModal({
           nationalId: getVal(["National ID", "ID Card", "national_id"]),
           dob: parseDate(getVal(["Date of Birth", "DOB", "birth_date"])),
           currentAddress: getVal(["Current Address", "Address", "address"]),
-          basicSalary: isNaN(Number(basicSalary)) ? null : basicSalary,
+          basicSalary: Number.isNaN(Number(basicSalary)) ? null : basicSalary,
           taxMethod: getVal(["Tax Method", "tax_method"]),
           allowance: getVal(["Allowance", "Allowances"]),
           lineManager: getVal(["Line Manager", "Manager", "Reporting To"]),
@@ -224,7 +230,7 @@ export const ImportHiringInfoModal = memo(function ImportHiringInfoModal({
     e.preventDefault();
     setIsDragging(false);
     const dropped = e.dataTransfer.files?.[0];
-    if (dropped) parseFile(dropped);
+    if (dropped) void parseFile(dropped);
   };
 
   const handleCommitImport = async () => {
@@ -245,7 +251,7 @@ export const ImportHiringInfoModal = memo(function ImportHiringInfoModal({
 
       // 2. Prepare candidate insert batch
       const inserts = validRows.map((r, i) => {
-        const generatedCode = r.id && r.id.startsWith("CAN-") ? r.id : `CAN-2026-${String(seq + i).padStart(6, "0")}`;
+        const generatedCode = r.id?.startsWith("CAN-") ? r.id : `CAN-2026-${String(seq + i).padStart(6, "0")}`;
         return {
           candidate_code: generatedCode,
           full_name: r.fullName,
@@ -418,21 +424,17 @@ export const ImportHiringInfoModal = memo(function ImportHiringInfoModal({
         {/* Modal Body */}
         <div className="p-6 overflow-y-auto flex-1 space-y-5">
           {/* Drag & Drop Upload Box */}
-          <div
+          <button
+            type="button"
             onDragOver={(e) => {
               e.preventDefault();
               setIsDragging(true);
             }}
             onDragLeave={() => setIsDragging(false)}
             onDrop={handleDrop}
+            aria-label={$ui("Upload hiring spreadsheet")}
             onClick={() => fileInputRef.current?.click()}
-            className={`border-2 border-dashed rounded-2xl p-6 text-center cursor-pointer transition-all ${
-              isDragging
-                ? "border-primary bg-indigo-50/40 scale-[0.99]"
-                : file
-                ? "border-emerald-300 bg-emerald-50/20"
-                : "border-border hover:border-input bg-muted hover:bg-accent"
-            }`}
+            className={`block w-full border-2 border-dashed rounded-2xl p-6 text-center cursor-pointer transition-all ${dropZoneClass(isDragging, Boolean(file))}`}
           >
             <input
               ref={fileInputRef}
@@ -457,7 +459,7 @@ export const ImportHiringInfoModal = memo(function ImportHiringInfoModal({
                 <p className="text-xs text-muted-foreground mt-1">{$ui("Supports .xlsx, .xls, and .csv files formatted with the 33 standard hiring columns")}</p>
               </div>
             )}
-          </div>
+          </button>
 
           {/* Validation & Preview Section */}
           {parsing && (
@@ -603,7 +605,7 @@ export const ImportHiringInfoModal = memo(function ImportHiringInfoModal({
           >{$ui("Cancel")}</button>
 
           <div className="flex flex-wrap items-center gap-3">
-            <label className="flex items-center gap-2 cursor-pointer text-xs font-bold text-foreground bg-white px-3 py-2 rounded-xl border border-border shadow-2xs hover:bg-accent transition-colors">
+            <label aria-label={$ui("Also register into Employees Directory")} className="flex items-center gap-2 cursor-pointer text-xs font-bold text-foreground bg-white px-3 py-2 rounded-xl border border-border shadow-2xs hover:bg-accent transition-colors">
               <input
                 type="checkbox"
                 checked={alsoAddToEmployees}

@@ -1,6 +1,6 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
-import type { AttendanceRecord, ViewMode } from "../types";
+import type { AttendanceRecord } from "../types";
 import { Pagination } from "../components/Pagination";
 import { AttendanceTableView } from "../components/AttendanceTableView";
 
@@ -9,10 +9,8 @@ import type { Holiday } from "@/features/leave-holidays";
 interface RecordsTabProps {
   filteredRecords: AttendanceRecord[];
   pagedRecords: AttendanceRecord[];
-  viewMode?: ViewMode;
   todayYMD: string;
   canManage: boolean;
-  isFourPunchMode?: boolean;
   holidays?: Holiday[];
   shifts?: import("@/features/attendance-scheduling/attendance-logs/components/shifts-manager/types").ManagedShift[];
   scheduleTemplates?: import("@/features/attendance-scheduling/schedule-templates/types").ScheduleTemplate[];
@@ -39,7 +37,6 @@ export const RecordsTab = memo(function RecordsTab({
   pagedRecords,
   todayYMD,
   canManage,
-  isFourPunchMode = false,
   holidays = [],
   shifts = [],
   scheduleTemplates = [],
@@ -104,7 +101,6 @@ export const RecordsTab = memo(function RecordsTab({
         records={pagedRecords}
         todayYMD={todayYMD}
         canManage={canManage}
-        isFourPunchMode={isFourPunchMode}
         holidays={holidays}
         shifts={shifts}
         scheduleTemplates={scheduleTemplates}

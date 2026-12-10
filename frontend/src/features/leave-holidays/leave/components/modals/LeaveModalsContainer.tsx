@@ -16,7 +16,7 @@ interface LeaveModalsContainerProps {
   canManage: boolean;
   submitting: boolean;
   getRemaining: (empId: string, type: string) => number | null;
-  handleSubmitRequest: (e: React.FormEvent) => Promise<void>;
+  handleSubmitRequest: (e: React.SubmitEvent<HTMLFormElement>) => Promise<void>;
 
   showApprovalModal: boolean;
   setShowApprovalModal: (val: boolean) => void;

@@ -13,7 +13,7 @@ interface JobModalProps {
   branches: Branch[];
   postingJob: boolean;
   onClose: () => void;
-  onSubmit: (e: React.FormEvent) => void;
+  onSubmit: (e: React.SubmitEvent<HTMLFormElement>) => void;
 }
 
 export const JobModal = memo(function JobModal({

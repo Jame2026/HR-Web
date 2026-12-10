@@ -122,7 +122,7 @@ export function useSalaryProposalState({
   const totalAllowances = allowances.reduce((acc, curr) => acc + (Number(curr.amount) || 0), 0);
   const totalPackage = (Number(baseSalary) || 0) + totalAllowances;
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!activeCandidate) return;
 

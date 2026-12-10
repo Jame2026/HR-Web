@@ -25,7 +25,7 @@ export function LeaveDateRangeFields({
   setFormData,
   requestedDays = 0,
   typeCode,
-}: LeaveDateRangeFieldsProps) {
+}: Readonly<LeaveDateRangeFieldsProps>) {
   const $ui = useAppUiText();
   const dayLabel = requestedDays === 1 ? $ui("Day") : $ui("Days");
   const handleStartDateChange = (newStart: string) => {

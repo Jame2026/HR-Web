@@ -13,7 +13,7 @@ interface LeaveCalendarModalsContainerProps {
   myEmployee: Employee | null;
   canManage: boolean;
   submitting: boolean;
-  handleQuickRequestSubmit: (e: React.FormEvent) => void;
+  handleQuickRequestSubmit: (e: React.SubmitEvent<HTMLFormElement>) => void;
 
   inspectLeave: LeaveRequest | null;
   setInspectLeave: (leave: LeaveRequest | null) => void;

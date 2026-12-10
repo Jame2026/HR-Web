@@ -100,7 +100,7 @@ export const LeaveEntitlementRuleModal: React.FC<LeaveEntitlementRuleModalProps>
     setSelectedCodes((prev) => (prev.includes(c) ? prev.filter((x) => x !== c) : [...prev, c]));
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!onSave) return;
     setSaving(true);

@@ -81,7 +81,7 @@ export const LeaveApprovalFlowStepModal: React.FC<LeaveApprovalFlowStepModalProp
 
   if (!isOpen) return null;
 
-  const handleDone = (e: React.FormEvent) => {
+  const handleDone = (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     const finalCondition = `${conditionPrefix}${conditionValue}`;
     const matchedEmp = dynamicEmployees.find(

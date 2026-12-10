@@ -26,7 +26,7 @@ export interface CreateLeaveFormProps {
   myApproverName: string;
   hrApprovers?: Employee[];
   getLeaveTypeStats: (empId: string, type: string) => LeaveTypeBalanceStats;
-  onSubmit: (e: React.FormEvent) => Promise<void>;
+  onSubmit: (e: React.SubmitEvent<HTMLFormElement>) => Promise<void>;
   formMode?: "self" | "for_employee" | "direct_create";
   isEmbedded?: boolean;
   leaveTypes?: import("../../services/leaveSettingsService").LeaveTypeSetting[];
@@ -88,11 +88,12 @@ export const CreateLeaveForm = memo(function CreateLeaveForm(props: CreateLeaveF
   }
 
   const heroType = formData.leave_type || "annual";
-  const heroStats: LeaveTypeBalanceStats = state.selectedEmployee
-    ? formData.leave_type
+  let heroStats: LeaveTypeBalanceStats = { balance: 0, used: 0, available: 0, pending: 0 };
+  if (state.selectedEmployee) {
+    heroStats = formData.leave_type
       ? state.currentStats
-      : getLeaveTypeStats(state.selectedEmployee.id, "annual")
-    : { balance: 0, used: 0, available: 0, pending: 0 };
+      : getLeaveTypeStats(state.selectedEmployee.id, "annual");
+  }
   const heroTypeLabel = formData.leave_type
     ? state.activeTypeCfg?.label || getLeaveTypeDisplay(formData.leave_type).fullName
     : getLeaveTypeDisplay("annual").fullName;

@@ -12,7 +12,7 @@ interface EditChecklistTaskModalProps {
   setTaskForm: React.Dispatch<React.SetStateAction<TaskForm>>;
   staff: StaffMember[];
   submitting: boolean;
-  onSubmit: (e: React.FormEvent) => Promise<void>;
+  onSubmit: (e: React.SubmitEvent<HTMLFormElement>) => Promise<void>;
 }
 
 export const EditChecklistTaskModal = memo(function EditChecklistTaskModal({

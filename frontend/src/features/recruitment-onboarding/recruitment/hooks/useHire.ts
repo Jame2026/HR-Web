@@ -119,12 +119,12 @@ export function useHire() {
     hiringRequests: data.hiringRequests, candidates: data.candidates,
   });
 
-  const handleSaveJob = useCallback(async (e: React.FormEvent) => {
+  const handleSaveJob = useCallback(async (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (await actions.handleSaveJob(modals.newJob, modals.editingJob)) modals.setJobModal(false);
   }, [actions, modals]);
 
-  const handleSaveCandidate = useCallback(async (e: React.FormEvent) => {
+  const handleSaveCandidate = useCallback(async (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (await candidateActions.handleSaveCandidate(modals.newCandidate, modals.editingCandidate, modals.candidateFiles)) modals.setCandidateModal(false);
   }, [candidateActions, modals]);
@@ -137,18 +137,18 @@ export function useHire() {
     return false;
   }, [candidateActions, modals]);
 
-  const handleSaveInterview = useCallback(async (e: React.FormEvent) => {
+  const handleSaveInterview = useCallback(async (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (await candidateActions.handleSaveInterview(modals.newInterview, modals.editingInterview)) modals.setInterviewModal(false);
   }, [candidateActions, modals]);
 
-  const handleMoveToOnboarding = useCallback(async (e: React.FormEvent) => {
+  const handleMoveToOnboarding = useCallback(async (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!modals.onboardingCandidate) return;
     if (await candidateActions.handleMoveToOnboarding(modals.onboardingCandidate, modals.onboardingBranchId, modals.onboardingJoinDate)) modals.setOnboardingModal(false);
   }, [candidateActions, modals]);
 
-  const handleSaveFeedback = useCallback(async (e: React.FormEvent) => {
+  const handleSaveFeedback = useCallback(async (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!modals.feedbackInterview) return;
     if (await candidateActions.handleSaveFeedback(modals.feedbackInterview, modals.feedbackScore, modals.feedbackNotes)) modals.setFeedbackModal(false);

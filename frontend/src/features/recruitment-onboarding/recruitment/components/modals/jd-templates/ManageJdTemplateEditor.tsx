@@ -8,7 +8,7 @@ interface ManageJdTemplateEditorProps {
   setEditForm: React.Dispatch<React.SetStateAction<JdTemplateFormData>>;
   saving: boolean;
   onCancel: () => void;
-  onSubmit: (e: React.FormEvent) => void;
+  onSubmit: (e: React.SubmitEvent<HTMLFormElement>) => void;
 }
 
 export const ManageJdTemplateEditor = memo(function ManageJdTemplateEditor({

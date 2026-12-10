@@ -3,8 +3,7 @@ import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { uiText as appUiText } from "@/i18n/ui-text";
 import React, { useState, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
-import { useAuth } from "@/features/auth";
-import { usePermissions } from "@/features/auth";
+import { useAuth, usePermissions } from "@/features/auth";
 import { useBranchScope } from "@/context/BranchContext";
 import { PartnerBranchPrivacyShield } from "@/components/PartnerBranchPrivacyShield";
 import { useExitData } from "./hooks/useExitData";
@@ -96,7 +95,7 @@ export default function ExitPage() {
   }, [loadData]);
 
   const handleSubmit = useCallback(
-    async (e: React.FormEvent) => {
+    async (e: React.SubmitEvent<HTMLFormElement>) => {
       e.preventDefault();
       const success = editingExit ? await updateExit(editingExit.id, form) : await createExit(form);
       if (success) {

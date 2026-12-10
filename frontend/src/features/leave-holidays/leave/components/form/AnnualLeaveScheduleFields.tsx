@@ -13,7 +13,7 @@ interface AnnualLeaveScheduleProps {
 }
 
 /** Period Type + Leave For (Full Day / Half Day), shown above the date fields for annual leave. */
-export function AnnualLeaveScheduleHeader({ formData, setFormData }: AnnualLeaveScheduleProps) {
+export function AnnualLeaveScheduleHeader({ formData, setFormData }: Readonly<AnnualLeaveScheduleProps>) {
   const $ui = useAppUiText();
   if (formData.leave_type !== "annual") return null;
   const isHalf = formData.annual_period === "half";
@@ -76,7 +76,7 @@ export function AnnualLeaveScheduleDetails({
   formData,
   setFormData,
   requestedDays,
-}: AnnualLeaveScheduleDetailsProps) {
+}: Readonly<AnnualLeaveScheduleDetailsProps>) {
   const $ui = useAppUiText();
   if (formData.leave_type !== "annual") return null;
 

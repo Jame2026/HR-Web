@@ -24,12 +24,12 @@ function FilterDropdown({
   value,
   options,
   onChange,
-}: {
+}: Readonly<{
   label: string;
   value: string;
   options: FilterOption[];
   onChange: (value: string) => void;
-}) {
+}>) {
   const selectedLabel = options.find((option) => option.value === value)?.label || options[0]?.label || "";
 
   return (
@@ -100,7 +100,7 @@ export const LeaveFilterBar = memo(function LeaveFilterBar({
   leaveTypeOptions: typeOptions,
   employeeOptions,
   actionSlot,
-}: LeaveFilterBarProps) {
+}: Readonly<LeaveFilterBarProps>) {
   const $ui = useAppUiText();
 
   const hasActiveFilters = Boolean(

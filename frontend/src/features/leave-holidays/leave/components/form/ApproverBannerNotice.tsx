@@ -12,7 +12,7 @@ export function ApproverBannerNotice({
   activeCondition,
   resolvedSupervisor,
   resolvedHod,
-}: Props) {
+}: Readonly<Props>) {
   const $ui = useAppUiText();
   if (hasBoth && activeCondition === "OR") {
     return (

@@ -17,7 +17,7 @@ interface CreateHiringRequestModalProps {
   departments: string[];
   employees?: SearchableEmployee[];
   submitting: boolean;
-  onSubmit: (e: React.FormEvent) => void;
+  onSubmit: (e: React.SyntheticEvent) => void;
   isSuperAdmin?: boolean;
   isBranchAdmin?: boolean;
   userBranchId?: string | null;
@@ -87,7 +87,9 @@ export const CreateHiringRequestModal = memo(function CreateHiringRequestModal({
     setActiveStep(3);
   };
 
-  const handleFormSubmit = (e: React.FormEvent) => {
+  // Bound to both <form onSubmit> and a type="button" onClick, so it must accept
+  // the event shape common to both; SubmitEvent alone would reject the click.
+  const handleFormSubmit = (e: React.SyntheticEvent) => {
     e.preventDefault();
     if (!form.title.trim() && !form.position?.trim()) {
       setActiveStep(1);

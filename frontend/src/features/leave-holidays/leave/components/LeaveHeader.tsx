@@ -14,9 +14,6 @@ interface LeaveHeaderProps {
   onOpenLeaveSettings?: () => void;
   onOpenHolidaysModal?: () => void;
   canManageSettings?: boolean;
-  /** Kept for callers that still pass the old header stats. */
-  onLeaveTodayCount?: number;
-  holidayCount?: number;
 }
 
 export const LeaveHeader = memo(function LeaveHeader({

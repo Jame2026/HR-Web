@@ -14,7 +14,7 @@ interface DecisionHiringRequestModalProps {
   setReason?: (reason: string) => void;
   setRejectionReason?: (reason: string) => void;
   processing: boolean;
-  onSubmit: (e: React.FormEvent) => void;
+  onSubmit: (e: React.SubmitEvent<HTMLFormElement>) => void;
 }
 
 export const DecisionHiringRequestModal = memo(function DecisionHiringRequestModal({

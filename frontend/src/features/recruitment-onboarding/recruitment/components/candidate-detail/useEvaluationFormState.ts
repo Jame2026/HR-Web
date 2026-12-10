@@ -200,7 +200,7 @@ export function useEvaluationFormState({
     }
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     await onSubmit({
       stageKey,

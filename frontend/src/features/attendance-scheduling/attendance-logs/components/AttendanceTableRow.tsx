@@ -26,7 +26,6 @@ interface AttendanceTableRowProps {
   isSelected?: boolean;
   onToggleSelect?: (id: number | string) => void;
   canManage: boolean;
-  isFourPunchMode: boolean;
   holidayMap?: Map<string, Holiday>;
   shifts?: ManagedShift[];
   scheduleTemplates?: ScheduleTemplate[];

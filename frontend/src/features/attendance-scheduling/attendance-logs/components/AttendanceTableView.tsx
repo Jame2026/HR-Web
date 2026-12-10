@@ -10,7 +10,6 @@ interface AttendanceTableViewProps {
   records: AttendanceRecord[];
   todayYMD: string;
   canManage: boolean;
-  isFourPunchMode?: boolean;
   holidays?: Holiday[];
   shifts?: ManagedShift[];
   scheduleTemplates?: ScheduleTemplate[];
@@ -28,7 +27,6 @@ export const AttendanceTableView = memo(function AttendanceTableView({
   records,
   todayYMD,
   canManage,
-  isFourPunchMode = false,
   holidays = [],
   shifts = [],
   scheduleTemplates = [],
@@ -92,7 +90,6 @@ export const AttendanceTableView = memo(function AttendanceTableView({
                 onToggleSelect={handleToggleSelect}
                 todayYMD={todayYMD}
                 canManage={canManage}
-                isFourPunchMode={isFourPunchMode}
                 holidayMap={holidayMap}
                 shifts={shifts}
                 scheduleTemplates={scheduleTemplates}

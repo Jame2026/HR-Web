@@ -9,6 +9,19 @@ import { CreateHiringRequestModal } from "./CreateHiringRequestModal";
 import { DecisionHiringRequestModal } from "./DecisionHiringRequestModal";
 import type { Branch, Job, Candidate, Interview, HiringRequest, NewJobFormState, NewCandidateFormState, NewInterviewFormState, NewHiringRequestFormState } from "../../types";
 
+function isHrBranchName(name: string | null | undefined): boolean {
+  if (!name) return false;
+  const normalized = name.toLowerCase();
+  const words = normalized.split(/[^a-z]+/);
+  return (
+    words.includes("hr") ||
+    normalized.includes("human resources") ||
+    normalized.includes("human resource") ||
+    normalized.includes("people") ||
+    normalized.includes("talent")
+  );
+}
+
 interface HireModalsContainerProps {
   isAdminOrRecruiter?: boolean;
   myEmployeeId?: string | null;
@@ -19,7 +32,7 @@ interface HireModalsContainerProps {
   setNewJob: React.Dispatch<React.SetStateAction<NewJobFormState>>;
   branches: Branch[];
   postingJob: boolean;
-  handleSaveJob: (e: React.FormEvent) => void;
+  handleSaveJob: (e: React.SubmitEvent<HTMLFormElement>) => void;
 
   candidateModal: boolean;
   setCandidateModal: (val: boolean) => void;
@@ -34,7 +47,7 @@ interface HireModalsContainerProps {
   jobs: Job[];
   candidates: Candidate[];
   allCandidates?: Candidate[];
-  handleSaveCandidate: (e: React.FormEvent) => void;
+  handleSaveCandidate: (e: React.SubmitEvent<HTMLFormElement>) => void;
   handleMergeCandidate?: (existingCandidateId: string) => Promise<boolean>;
 
   interviewModal: boolean;
@@ -43,7 +56,7 @@ interface HireModalsContainerProps {
   newInterview: NewInterviewFormState;
   setNewInterview: React.Dispatch<React.SetStateAction<NewInterviewFormState>>;
   schedulingInterview: boolean;
-  handleSaveInterview: (e: React.FormEvent) => void;
+  handleSaveInterview: (e: React.SubmitEvent<HTMLFormElement>) => void;
 
   onboardingModal: boolean;
   setOnboardingModal: (val: boolean) => void;
@@ -53,17 +66,12 @@ interface HireModalsContainerProps {
   onboardingJoinDate: string;
   setOnboardingJoinDate: (val: string) => void;
   movingToOnboarding: boolean;
-  handleMoveToOnboarding: (e: React.FormEvent) => void;
+  handleMoveToOnboarding: (e: React.SubmitEvent<HTMLFormElement>) => void;
 
   feedbackModal: boolean;
   setFeedbackModal: (val: boolean) => void;
   feedbackInterview: Interview | null;
-  feedbackScore: number;
-  setFeedbackScore: (val: number) => void;
-  feedbackNotes: string;
-  setFeedbackNotes: (val: string) => void;
   savingFeedback: boolean;
-  handleSaveFeedback: (e: React.FormEvent) => void;
   actorName?: string;
   interviews?: Interview[];
   handleSaveInterviewEvaluation?: (payload: any) => Promise<void>;
@@ -83,7 +91,7 @@ interface HireModalsContainerProps {
   targetBranch?: string | null;
   isHrDivisionBranch?: boolean;
   employees?: any[];
-  handleCreateRequest: (e: React.FormEvent) => void;
+  handleCreateRequest: (e: React.SubmitEvent<HTMLFormElement>) => void;
 
   decisionModal: boolean;
   setDecisionModal: (val: boolean) => void;
@@ -92,7 +100,7 @@ interface HireModalsContainerProps {
   rejectionReason: string;
   setRejectionReason: (val: string) => void;
   processingDecision: boolean;
-  handleDecision: (e: React.FormEvent) => void;
+  handleDecision: (e: React.SubmitEvent<HTMLFormElement>) => void;
 }
 
 export const HireModalsContainer = memo(function HireModalsContainer(props: HireModalsContainerProps) {
@@ -153,11 +161,9 @@ export const HireModalsContainer = memo(function HireModalsContainer(props: Hire
         branches={props.branches}
         isHrDivisionBranch={Boolean(
           props.isHrDivisionBranch ||
-          /(^|\b)(hr|human\s*resources?|people|talent)(\b|$)|hr\s*(&|and|\/|\+)\s*admin/i.test(props.userBranchName || "") ||
+          isHrBranchName(props.userBranchName) ||
           props.branches?.some(
-            (b) =>
-              b.id === props.userBranchId &&
-              /(^|\b)(hr|human\s*resources?|people|talent)(\b|$)|hr\s*(&|and|\/|\+)\s*admin/i.test(b.name)
+            (branch) => branch.id === props.userBranchId && isHrBranchName(branch.name)
           )
         )}
         onClose={() => props.setCandidateModal(false)}

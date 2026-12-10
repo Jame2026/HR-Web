@@ -55,7 +55,7 @@ export const LeaveInspectModal = memo(function LeaveInspectModal({
   // Lock background scroll while the detail is open (iOS-safe, nested-lock aware).
   useScrollLock(!!inspectRequest);
 
-  const containerRef = useRef<HTMLDivElement>(null);
+  const containerRef = useRef<HTMLDialogElement>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
 
   // Accessibility: inert/aria-hidden background, focus move, restore focus on close.
@@ -104,7 +104,8 @@ export const LeaveInspectModal = memo(function LeaveInspectModal({
 
   if (!inspectRequest) return null;
 
-  const leftOffset = isMobile ? 0 : collapsed ? SIDEBAR_WIDTH.collapsed : SIDEBAR_WIDTH.expanded;
+  let leftOffset = 0;
+  if (!isMobile) leftOffset = collapsed ? SIDEBAR_WIDTH.collapsed : SIDEBAR_WIDTH.expanded;
 
   const { canAct, actionLabel } = canUserActOnRequest({
     request: inspectRequest,
@@ -122,13 +123,13 @@ export const LeaveInspectModal = memo(function LeaveInspectModal({
   const title = $ui("View Leave Detail");
 
   return createPortal(
-    <div
+    <dialog
       ref={containerRef}
+      open
       tabIndex={-1}
-      role="dialog"
       aria-modal="true"
       aria-label={title}
-      className="leave-detail-panel fixed top-[calc(3.5rem+env(safe-area-inset-top,0px))] bottom-0 left-0 right-0 z-30 overflow-y-auto overscroll-contain bg-[#f3f5f7] px-3 pt-4 pb-[calc(var(--mobile-bottom-nav-height)+env(safe-area-inset-bottom,0px))] font-sans transition-[left] duration-300 ease-in-out motion-reduce:transition-none dark:bg-slate-950 sm:px-6 md:top-[calc(5rem+env(safe-area-inset-top,0px))] md:pt-6 md:pb-8 lg:px-8"
+      className="leave-detail-panel fixed top-[calc(3.5rem+env(safe-area-inset-top,0px))] bottom-0 left-0 right-0 z-30 m-0 h-auto w-auto max-w-none overflow-y-auto overscroll-contain border-0 bg-[#f3f5f7] px-3 pt-4 pb-[calc(var(--mobile-bottom-nav-height)+env(safe-area-inset-bottom,0px))] font-sans transition-[left] duration-300 ease-in-out motion-reduce:transition-none dark:bg-slate-950 sm:px-6 md:top-[calc(5rem+env(safe-area-inset-top,0px))] md:pt-6 md:pb-8 lg:px-8"
       style={{
         left: leftOffset,
         WebkitOverflowScrolling: "touch",
@@ -189,7 +190,7 @@ export const LeaveInspectModal = memo(function LeaveInspectModal({
         <LeaveDetailAttachmentSection request={inspectRequest} />
 
       </div>
-    </div>,
+    </dialog>,
     document.body
   );
 });

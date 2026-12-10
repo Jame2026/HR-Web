@@ -3,7 +3,7 @@ import type { Dispatch, SetStateAction } from "react";
 import { TimeSegmentInput } from "@/components/common/TimeSegmentInput";
 import type { LeaveFormData } from "../../types";
 
-export function AnnualLeavePeriodFields({ formData, setFormData }: { formData: LeaveFormData; setFormData: Dispatch<SetStateAction<LeaveFormData>> }) {
+export function AnnualLeavePeriodFields({ formData, setFormData }: Readonly<{ formData: LeaveFormData; setFormData: Dispatch<SetStateAction<LeaveFormData>> }>) {
   const $ui = useAppUiText();
   if (formData.leave_type !== "annual") return null;
   const period = formData.annual_period || "";

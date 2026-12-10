@@ -1,7 +1,7 @@
 import { confirmAction } from '@/shared/components/ui/confirmation';
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { uiText as appUiText } from "@/i18n/ui-text";
-import { FormEvent, useCallback, useEffect, useState } from "react";
+import { type SubmitEvent, useCallback, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { toast } from "@/components/Toast";
 import { api } from "@/shared/lib/apiClient";
@@ -16,7 +16,7 @@ const defaults: Array<Omit<HolidayTypeItem, "id" | "created_at">> = [
 type TypeForm = { code: string; name: string; remark: string };
 const blank: TypeForm = { code: "", name: "", remark: "" };
 
-export function HolidaySettingsView({ onBack }: { onBack: () => void }) {
+export function HolidaySettingsView({ onBack }: Readonly<{ onBack: () => void }>) {
   const $ui = useAppUiText();
   const [types, setTypes] = useState<HolidayTypeItem[]>([]);
   const [form, setForm] = useState<TypeForm>(blank);
@@ -62,7 +62,7 @@ export function HolidaySettingsView({ onBack }: { onBack: () => void }) {
     setForm(item ? { code: item.code, name: item.name, remark: item.remark ?? "" } : blank);
     setFormOpen(true);
   };
-  const save = async (event: FormEvent) => {
+  const save = async (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!form.code.trim() || !form.name.trim()) return toast(appUiText("Required"), appUiText("Code and name are required"), "warning");
     setSaving(true);
@@ -154,15 +154,14 @@ export function HolidaySettingsView({ onBack }: { onBack: () => void }) {
 
     {activeMenuId && selectedType && menuCoords && createPortal(
       <>
-        <div
-          className="fixed inset-0 z-[9998]"
-          onClick={(ev) => {
-            ev.stopPropagation();
-            setActiveMenuId(null);
-          }}
+        <button
+          type="button"
+          aria-label={$ui("Close menu")}
+          tabIndex={-1}
+          className="fixed inset-0 z-[9998] cursor-default"
+          onClick={() => setActiveMenuId(null)}
         />
         <div
-          onClick={(e) => e.stopPropagation()}
           style={{
             position: "fixed",
             top: menuCoords.top !== undefined ? `${menuCoords.top}px` : undefined,
@@ -198,6 +197,6 @@ export function HolidaySettingsView({ onBack }: { onBack: () => void }) {
       document.body
     )}
 
-    {formOpen && <div className="fixed inset-0 z-50 flex items-start justify-center bg-black/25 px-4 pt-6 sm:items-center"><form onSubmit={(event) => void save(event)} className="w-full max-w-3xl overflow-hidden rounded-sm bg-white shadow-2xl dark:bg-slate-900"><header className="border-b px-5 py-5"><h2 className="text-lg font-semibold text-[#3d98dd]">{$ui("HOLIDAY TYPE")}</h2></header><div className="space-y-5 px-5 py-6 sm:px-10">{([["code", "Holiday Type Code"], ["name", "Holiday Type Name"]] as const).map(([field, label]) => <label key={field} className="grid gap-2 text-sm sm:grid-cols-[190px_1fr] sm:items-center"><span className="text-right text-foreground">{$ui(label)} <b className="text-red-500">*</b></span><input required value={form[field]} placeholder={$ui(label)} onChange={(event) => setForm({ ...form, [field]: event.target.value })} className="w-full rounded border border-input px-4 py-2.5 text-base outline-none focus:border-[#3d98dd]" /></label>)}<label className="grid gap-2 text-sm sm:grid-cols-[190px_1fr] sm:items-start"><span className="pt-2 text-right text-foreground">{$ui("Remark")}</span><textarea rows={5} value={form.remark} placeholder={$ui("Remark")} onChange={(event) => setForm({ ...form, remark: event.target.value })} className="w-full resize-y rounded border border-input px-4 py-2.5 text-base outline-none focus:border-[#3d98dd]" /></label></div><footer className="flex justify-end gap-3 border-t px-5 py-5"><button disabled={saving} className="rounded bg-[#3d98dd] px-5 py-2 text-sm font-medium text-white">{saving ? $ui("Saving...") : $ui("Done")}</button><button type="button" onClick={closeForm} className="rounded border border-input px-5 py-2 text-sm text-foreground">{$ui("Cancel")}</button></footer></form></div>}
+    {formOpen && <div className="fixed inset-0 z-50 flex items-start justify-center bg-black/25 px-4 pt-6 sm:items-center"><form onSubmit={(event) => void save(event)} className="w-full max-w-3xl overflow-hidden rounded-sm bg-white shadow-2xl dark:bg-slate-900"><header className="border-b px-5 py-5"><h2 className="text-lg font-semibold text-[#3d98dd]">{$ui("HOLIDAY TYPE")}</h2></header><div className="space-y-5 px-5 py-6 sm:px-10">{([["code", "Holiday Type Code"], ["name", "Holiday Type Name"]] as const).map(([field, label]) => <label key={field} className="grid gap-2 text-sm sm:grid-cols-[190px_1fr] sm:items-center"><span className="text-right text-foreground">{$ui(label)} <b className="text-red-500">*</b></span><input required value={form[field]} placeholder={$ui(label)} onChange={(event) => setForm({ ...form, [field]: event.target.value })} className="w-full rounded border border-input px-4 py-2.5 text-base outline-none focus:border-[#3d98dd]" /></label>)}<label className="grid gap-2 text-sm sm:grid-cols-[190px_1fr] sm:items-start"><span className="pt-2 text-right text-foreground">{$ui("Remark")}</span><textarea rows={5} value={form.remark} placeholder={$ui("Remark")} onChange={(event) => setForm({ ...form, remark: event.target.value })} className="w-full resize-y rounded border border-input px-4 py-2.5 text-base outline-none focus:border-[#3d98dd]" /></label></div><footer className="flex justify-end gap-3 border-t px-5 py-5"><button type="submit" disabled={saving} className="rounded bg-[#3d98dd] px-5 py-2 text-sm font-medium text-white">{saving ? $ui("Saving...") : $ui("Done")}</button><button type="button" onClick={closeForm} className="rounded border border-input px-5 py-2 text-sm text-foreground">{$ui("Cancel")}</button></footer></form></div>}
   </main>;
 }

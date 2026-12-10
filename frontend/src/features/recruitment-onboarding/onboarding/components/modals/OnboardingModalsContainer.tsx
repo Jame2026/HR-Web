@@ -13,7 +13,7 @@ interface OnboardingModalsContainerProps {
   filteredEligibleEmployees: EmployeeOption[];
   eligibleEmployees: EmployeeOption[];
   starting: boolean;
-  handleStartOnboarding: (e: React.FormEvent) => Promise<void>;
+  handleStartOnboarding: (e: React.SubmitEvent<HTMLFormElement>) => Promise<void>;
   selectedDocNames?: string[];
   setSelectedDocNames?: React.Dispatch<React.SetStateAction<string[]>>;
 
@@ -29,7 +29,7 @@ interface OnboardingModalsContainerProps {
   isDragOver: boolean;
   setIsDragOver: (val: boolean) => void;
   fileInputRef: React.RefObject<HTMLInputElement>;
-  handleDocUpload: (e: React.FormEvent) => Promise<void>;
+  handleDocUpload: (e: React.SubmitEvent<HTMLFormElement>) => Promise<void>;
 }
 
 export const OnboardingModalsContainer = memo(function OnboardingModalsContainer({

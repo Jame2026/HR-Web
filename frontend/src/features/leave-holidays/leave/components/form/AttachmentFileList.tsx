@@ -47,7 +47,7 @@ export function AttachmentFileList({
   legacyUrl,
   hasSingleFile,
   onRemove,
-}: AttachmentFileListProps) {
+}: Readonly<AttachmentFileListProps>) {
   const $ui = useAppUiText();
   const viewLegacy = () => {
     if (legacyUrl) window.open(legacyUrl, "_blank", "noopener,noreferrer");

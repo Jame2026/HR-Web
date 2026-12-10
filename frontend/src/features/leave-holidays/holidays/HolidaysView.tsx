@@ -1,7 +1,7 @@
 import { confirmAction } from '@/shared/components/ui/confirmation';
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { uiText as appUiText } from "@/i18n/ui-text";
-import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
+import { type SubmitEvent, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { toast } from "@/components/Toast";
 import { api } from "@/shared/lib/apiClient";
@@ -95,7 +95,7 @@ export function HolidaysView({ onBackToLeave }: HolidaysViewProps) {
     setCreateOpen(true);
   };
 
-  const save = async (event: FormEvent) => {
+  const save = async (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!form.date || !form.name.trim()) return toast(appUiText("Required"), appUiText("Date and name are required"), "warning");
     const payload = {

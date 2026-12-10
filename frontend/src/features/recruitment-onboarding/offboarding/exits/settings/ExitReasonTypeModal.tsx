@@ -38,7 +38,7 @@ export const ExitReasonTypeModal = memo(function ExitReasonTypeModal({
 
   if (!isOpen) return null;
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!form.name.trim()) return;
     const ok = await onSave(editing ? editing.id : null, form);

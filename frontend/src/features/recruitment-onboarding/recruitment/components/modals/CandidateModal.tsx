@@ -27,7 +27,7 @@ interface CandidateModalProps {
   setResumeFile?: (file: File | null) => void;
   uploadingResume: boolean;
   onClose: () => void;
-  onSubmit: (e: React.FormEvent) => void;
+  onSubmit: (e: React.SubmitEvent<HTMLFormElement>) => void;
   onMergeCandidate?: (existingCandidateId: string) => Promise<boolean>;
 }
 
@@ -184,7 +184,7 @@ export const CandidateModal = memo(function CandidateModal({
     setDuplicateWarningOpen(false);
   };
 
-  const handleFormSubmit = async (e: React.FormEvent) => {
+  const handleFormSubmit = async (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!bypassDuplicateCheck && !editingCandidate) {
       const manualExtracted: ExtractedCvData = {

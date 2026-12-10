@@ -26,7 +26,7 @@ export const SubmitApplicationModal = memo(function SubmitApplicationModal({
 
   if (!isOpen) return null;
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!selectedJobId) return;
     setSubmitting(true);

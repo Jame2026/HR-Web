@@ -36,7 +36,7 @@ export function GenerateContractModal({
   const department = offer?.department || candidate.job_postings?.department || "General";
   const businessUnit = candidate.job_postings?.branches?.name || "Headquarters";
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     setSubmitting(true);
     try {

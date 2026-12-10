@@ -12,7 +12,7 @@ interface CreateOffboardingModalProps {
   setNewForm: React.Dispatch<React.SetStateAction<CreateOffboardingForm>>;
   employees: EmployeeOption[];
   submitting: boolean;
-  onSubmit: (e: React.FormEvent) => Promise<void>;
+  onSubmit: (e: React.SubmitEvent<HTMLFormElement>) => Promise<void>;
 }
 
 export const CreateOffboardingModal = memo(function CreateOffboardingModal({

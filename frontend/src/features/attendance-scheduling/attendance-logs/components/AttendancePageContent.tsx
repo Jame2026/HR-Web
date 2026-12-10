@@ -26,7 +26,7 @@ export function AttendancePageContent({
   attendance, navigation, requests, scheduleTemplates, shiftsManager,
   currentUserId, isSuperAdmin, isAdmin, canCreateTimeRequest, onOpenTimeLog, onViewAttendanceLog,
 }: AttendancePageContentProps) {
-  const { data, filters, metrics, mutations, myTodayRecord, holidaysState, todayYMD, userBranchId, canManage, isFourPunchMode, holidays, onLeaveToday, setSelectedRecord, setEditingRecord } = attendance;
+  const { data, filters, mutations, todayYMD, userBranchId, canManage, isFourPunchMode, holidays, onLeaveToday, setSelectedRecord, setEditingRecord } = attendance;
   const { activeMainTab, activeSubView, isTimeRequestForm, handleSelectSubView, handleTabChange, slideDirection, setIsTimeRequestDetailOpen } = navigation;
   const { timeRequests, timeRequestsLoading, loadTimeRequests, handleApproveTimeRequest, handleRejectTimeRequest, handleDeleteTimeRequest, setFilteredTimeRequests } = requests;
 
@@ -97,10 +97,6 @@ export function AttendancePageContent({
       userBranchId={userBranchId}
       canManage={canManage}
       logsProps={{
-        myEmployee: data.myEmployee,
-        myTodayRecord,
-        todayHoliday: holidaysState.todayHoliday,
-        metrics,
         filters,
         employees: data.employees,
         workLocations: data.workLocations,

@@ -23,7 +23,7 @@ export function useLeaveCalendarMutations({
   const [submitting, setSubmitting] = useState(false);
 
   const handleQuickRequestSubmit = useCallback(
-    async (e: React.FormEvent) => {
+    async (e: React.SubmitEvent<HTMLFormElement>) => {
       e.preventDefault();
       const empId = formData.employee_id || myEmployee?.id;
       if (!empId) {
