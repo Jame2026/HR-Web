@@ -64,21 +64,8 @@ export const CreateHiringRequestModal = memo(function CreateHiringRequestModal({
 
   if (!isOpen) return null;
 
-  const isStep1Complete = Boolean(
-    (form.title || form.position)?.trim() &&
-    form.department?.trim() &&
-    form.justification?.trim()
-  );
 
-  const isStep2Complete = Boolean(
-    (form.employee_type || form.employment_type) &&
-    form.employee_level &&
-    form.contract_type
-  );
 
-  const isStep3Complete = Boolean(
-    form.jd_summary?.trim() || form.job_description?.trim()
-  );
 
   const handleNextFromStep1 = () => {
     if (!form.title.trim() && !form.position?.trim()) {

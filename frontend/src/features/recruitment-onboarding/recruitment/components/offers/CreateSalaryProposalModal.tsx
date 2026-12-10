@@ -30,7 +30,7 @@ export interface CreateSalaryProposalModalProps {
 
 export function CreateSalaryProposalModal(props: CreateSalaryProposalModalProps) {
   const $ui = useAppUiText();
-  const { isOpen, onClose, candidate, candidates, hiringRequests } = props;
+  const { isOpen, onClose, candidate, hiringRequests } = props;
   const state = useSalaryProposalState(props);
 
   if (!isOpen) return null;

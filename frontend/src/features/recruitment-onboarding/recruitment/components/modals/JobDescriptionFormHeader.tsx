@@ -17,7 +17,6 @@ export const JobDescriptionFormHeader = memo(function JobDescriptionFormHeader({
   const {
     templates,
     loading,
-    saving,
     parsing,
     pasteModalOpen,
     setPasteModalOpen,
@@ -29,7 +28,6 @@ export const JobDescriptionFormHeader = memo(function JobDescriptionFormHeader({
     applyExtracted,
     handleFileUpload,
     handleApplyTemplate,
-    handleSaveAsTemplate,
     canManageTemplates,
   } = useJobDescriptionHeader(form, setForm);
 

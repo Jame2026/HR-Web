@@ -111,7 +111,7 @@ export function LeaveFormShell({
           ref={scrollRef}
           aria-labelledby={titleId}
           onSubmit={onSubmit}
-          className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-transparent px-6 py-4 pb-[calc(var(--mobile-bottom-nav-height)+5rem+env(safe-area-inset-bottom,0px))] sm:px-8 sm:py-5 md:pb-5"
+          className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-transparent px-6 py-4 pb-[calc(4rem+var(--bottom-nav-height)+var(--bottom-nav-offset)+env(safe-area-inset-bottom,0px)+16px)] sm:px-8 sm:py-5 md:pb-5"
         >
           <div className="mx-auto w-full max-w-[1600px] space-y-5">{children}</div>
         </form>

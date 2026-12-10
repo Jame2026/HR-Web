@@ -37,8 +37,20 @@ test("every leave form open path goes through the factory", () => {
   }
 
   const page = readFrontend("src/features/leave-holidays/leave/page.tsx");
-  // For-an-employee, back/reset, self, for-employee, and direct-create openers.
-  assert.equal((page.match(/createInitialLeaveForm\(\)/g) || []).length, 5);
+  // Each opener that resets the form must get today's range. Matched by name so
+  // removing an unrelated dead handler cannot break this assertion.
+  const openers = ["onBack", "onRequestLeaveSelf", "onRequestLeaveFor", "onDirectCreate"];
+  for (const opener of openers) {
+    assert.match(page, new RegExp(`${opener}=`), `page.tsx must still define ${opener}`);
+  }
+  for (const opener of ["onRequestLeaveSelf", "onRequestLeaveFor", "onDirectCreate"]) {
+    assert.match(
+      page,
+      new RegExp(`${opener}=[\\s\\S]{0,240}createInitialLeaveForm\\(\\)`),
+      `${opener} must seed dates from the factory`,
+    );
+  }
+  assert.match(page, /onBack=\{\(\) => \{[\s\S]{0,240}createInitialLeaveForm\(\)/);
 });
 
 test("nothing still imports the removed INITIAL_LEAVE_FORM constant", () => {

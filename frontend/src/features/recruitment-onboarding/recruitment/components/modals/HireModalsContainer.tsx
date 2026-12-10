@@ -3,7 +3,6 @@ import { JobModal } from "./JobModal";
 import { CandidateModal } from "./CandidateModal";
 import { InterviewModal } from "./InterviewModal";
 import { MoveToOnboardingModal } from "./MoveToOnboardingModal";
-import { FeedbackModal } from "./FeedbackModal";
 import { InterviewEvaluationModal } from "../candidate-detail/InterviewEvaluationModal";
 import { resolveInterviewStageKey, isUserInvitedToInterview } from "../../utils/interviewPanelHelper";
 import { CreateHiringRequestModal } from "./CreateHiringRequestModal";

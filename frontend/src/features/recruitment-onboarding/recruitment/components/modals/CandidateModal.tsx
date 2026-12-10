@@ -63,19 +63,6 @@ export const CandidateModal = memo(function CandidateModal({
   const [bypassDuplicateCheck, setBypassDuplicateCheck] = useState(false);
 
   // Determine if the current candidate workflow is strictly HR Division BU
-  const isTargetHrDivision = useMemo(() => {
-    // If candidate has a target vacancy with a branch assigned, check that branch
-    if (form.job_posting_id) {
-      const job = jobs.find((j) => j.id === form.job_posting_id);
-      if (job && job.branch_id) {
-        const jobBranch = branches.find((b) => b.id === job.branch_id);
-        if (jobBranch) {
-          return HR_ADMIN_DIVISION_REGEX.test(jobBranch.name);
-        }
-      }
-    }
-    return Boolean(isHrDivisionBranch);
-  }, [form.job_posting_id, jobs, branches, isHrDivisionBranch]);
 
   // Group vacancies by Business Unit / Organization position
   const groupedJobs = useMemo(() => {

@@ -1,4 +1,3 @@
-import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import PageLoadingSkeleton from "@/components/PageLoadingSkeleton";
 import { useState, useCallback, useEffect } from "react";
 import { HireHeader } from "./components/HireHeader";
@@ -22,7 +21,6 @@ const TAB_ORDER: HireTab[] = [
 ];
 
 export default function HirePage() {
-  const $ui = useAppUiText();
   const h = useHire();
   const offersManager = useOfferLetters(h.actorName, h.loadData);
   const [slideDirection, setSlideDirection] = useState<"right" | "left" | null>(null);

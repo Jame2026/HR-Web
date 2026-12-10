@@ -1,9 +1,8 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { uiText as appUiText } from "@/i18n/ui-text";
-import { memo, useState, useRef, useCallback } from "react";
+import { memo, useState, useRef } from "react";
 import { api } from "@/shared/lib/apiClient";
 import { toast } from "@/components/Toast";
-import type { Candidate } from "../../types";
 
 interface ImportHiringInfoModalProps {
   isOpen: boolean;
