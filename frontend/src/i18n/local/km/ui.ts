@@ -9781,5 +9781,6 @@ export default {
   "ui.Return Note": "កំណត់ចំណាំប្រគល់ត្រឡប់",
   "ui.Download Excel template": "ទាញយកគំរូ Excel",
   "ui.Reading file...": "កំពុងអានឯកសារ...",
-  "ui.Return up to 100 assigned assets from a CSV or XLSX file. Use the template or a Return Asset export: employees are matched by ID and assets by Asset Tag. Dates use DD-MM-YYYY or YYYY-MM-DD.": "ប្រគល់ត្រឡប់ទ្រព្យសកម្មដែលបានប្រគល់រហូតដល់ 100 ពីឯកសារ CSV ឬ XLSX។ ប្រើគំរូ ឬឯកសារនាំចេញ Return Asset៖ បុគ្គលិកត្រូវបានផ្គូផ្គងតាម ID និងទ្រព្យសកម្មតាម Asset Tag។ កាលបរិច្ឆេទប្រើ DD-MM-YYYY ឬ YYYY-MM-DD។"
+  "ui.Return up to 100 assigned assets from a CSV or XLSX file. Use the template or a Return Asset export: employees are matched by ID and assets by Asset Tag. Dates use DD-MM-YYYY or YYYY-MM-DD.": "ប្រគល់ត្រឡប់ទ្រព្យសកម្មដែលបានប្រគល់រហូតដល់ 100 ពីឯកសារ CSV ឬ XLSX។ ប្រើគំរូ ឬឯកសារនាំចេញ Return Asset៖ បុគ្គលិកត្រូវបានផ្គូផ្គងតាម ID និងទ្រព្យសកម្មតាម Asset Tag។ កាលបរិច្ឆេទប្រើ DD-MM-YYYY ឬ YYYY-MM-DD។",
+  "ui.Movement Date": "កាលបរិច្ឆេទចលនា"
 };

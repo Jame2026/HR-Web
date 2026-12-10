@@ -9756,5 +9756,6 @@ export default {
   "ui.Return Note": "Return Note",
   "ui.Download Excel template": "Download Excel template",
   "ui.Reading file...": "Reading file...",
-  "ui.Return up to 100 assigned assets from a CSV or XLSX file. Use the template or a Return Asset export: employees are matched by ID and assets by Asset Tag. Dates use DD-MM-YYYY or YYYY-MM-DD.": "Return up to 100 assigned assets from a CSV or XLSX file. Use the template or a Return Asset export: employees are matched by ID and assets by Asset Tag. Dates use DD-MM-YYYY or YYYY-MM-DD."
+  "ui.Return up to 100 assigned assets from a CSV or XLSX file. Use the template or a Return Asset export: employees are matched by ID and assets by Asset Tag. Dates use DD-MM-YYYY or YYYY-MM-DD.": "Return up to 100 assigned assets from a CSV or XLSX file. Use the template or a Return Asset export: employees are matched by ID and assets by Asset Tag. Dates use DD-MM-YYYY or YYYY-MM-DD.",
+  "ui.Movement Date": "Movement Date"
 };

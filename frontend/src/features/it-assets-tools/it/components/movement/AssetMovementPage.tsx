@@ -1,5 +1,6 @@
-import { formatAssetDateRange, formatExportDate } from "../../assetDates";
-import { DatePickerDMY } from '@/components/common/DatePickerDMY';
+import { formatExportDate } from "../../assetDates";
+import { ALL_ASSET_DATES, assetDateRangeBounds } from '../../inventoryFilters';
+import { AssetDateRangeFilter } from '../assets/AssetDateRangeFilter';
 import { useMemo, useState, type ReactNode } from 'react';
 import { api } from '@/shared/lib/apiClient';
 import { confirmAction } from '@/shared/components/ui/confirmation';
@@ -29,7 +30,6 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 
 const PAGE_SIZE = 10;
 const control = 'inline-flex h-9 items-center gap-2 rounded-lg border border-input bg-card px-3 text-xs font-medium hover:bg-muted disabled:opacity-50';
-const dateField = 'h-10 w-full rounded-lg border border-input bg-card px-3 text-sm';
 
 export interface AssetMovementPageProps {
     assets: ITAsset[]; history: AssetHistoryEvent[]; employees: Employee[]; branches: Branch[];
@@ -58,8 +58,9 @@ export function AssetMovementPage({
     const [search, setSearch] = useState('');
     const [filter, setFilter] = useState('all');
     const [employeeFilter, setEmployeeFilter] = useState('all');
-    const [from, setFrom] = useState('');
-    const [to, setTo] = useState('');
+    // Same date filter as Register Asset: a "DD/MM/YYYY - DD/MM/YYYY" label, or all dates.
+    const [dateRangeLabel, setDateRangeLabel] = useState(ALL_ASSET_DATES);
+    const { from, to } = assetDateRangeBounds(dateRangeLabel);
     const statusOptions = useMemo(() => assetStatusOptions(assets, statusDefinitions), [assets, statusDefinitions]);
     const selectedStatus = filter === 'all' || statusOptions.some(option => option.value === filter) ? filter : 'all';
     const [page, setPage] = useState(1);
@@ -97,7 +98,7 @@ export function AssetMovementPage({
     const deletable = filtered.filter(({ asset }) => !asset.employee_id).map(({ asset }) => asset);
     const selection = useAssetRowSelection(deletable);
     const clearFilters = () => {
-        setFilter('all'); setEmployeeFilter('all'); setFrom(''); setTo(''); setPage(1); selection.clear();
+        setFilter('all'); setEmployeeFilter('all'); setDateRangeLabel(ALL_ASSET_DATES); setPage(1); selection.clear();
     };
     const filterEmployees = [...new Map(assets.filter(asset => asset.employee_id).map(asset => [
         asset.employee_id!, personName(employees.find(employee => employee.id === asset.employee_id) || asset.employees) || $ui('Unknown'),
@@ -198,20 +199,8 @@ export function AssetMovementPage({
                     Condition: asset.condition || '',
                     Status: assetStatusConfig(asset).label,
                 }; }), 'asset_movements', format)} />
-            <Popover><PopoverTrigger asChild><button type="button" className={control}>
-                <i className="ri-calendar-line" aria-hidden="true" />{from || to ? formatAssetDateRange(from, to) : $ui('Date Range')}
-            </button></PopoverTrigger>
-                <PopoverContent data-asset-popup="" align="end" className="max-w-[calc(100vw-32px)] space-y-3">
-                    <p className="text-sm font-medium">{$ui('Movement Date')}</p>
-                    <div><label htmlFor="movement-date-from" className="mb-1 block text-xs">{$ui('From')}</label>
-                        <DatePickerDMY prefillTodayOnFocus={false} id="movement-date-from" value={from} max={to || undefined} className={`${dateField} pr-9`}
-                            onChange={dateValue => { setFrom(dateValue); setPage(1); selection.clear(); }} /></div>
-                    <div><label htmlFor="movement-date-to" className="mb-1 block text-xs">{$ui('To')}</label>
-                        <DatePickerDMY prefillTodayOnFocus={false} id="movement-date-to" value={to} min={from || undefined} className={`${dateField} pr-9`}
-                            onChange={dateValue => { setTo(dateValue); setPage(1); selection.clear(); }} /></div>
-                    <button type="button" className="text-xs text-primary" onClick={() => { setFrom(''); setTo(''); setPage(1); selection.clear(); }}>{$ui('Clear')}</button>
-                </PopoverContent>
-            </Popover>
+            <AssetDateRangeFilter dateRangeLabel={dateRangeLabel} fieldLabel="Movement Date"
+                setDateRangeLabel={label => { setDateRangeLabel(label); setPage(1); selection.clear(); }} />
             <Popover><PopoverTrigger asChild><button type="button" className={control}>
                 {$ui('Filter')}{(selectedStatus !== 'all' || employeeFilter !== 'all') && <span className="size-1.5 rounded-full bg-primary" />}<i className="ri-arrow-down-s-line" aria-hidden="true" />
             </button></PopoverTrigger>
