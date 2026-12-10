@@ -220,6 +220,10 @@ export default function ITManagement() {
     const handleExportAssets = async (format: "excel" | "json") => {
         const selected = selectedVisibleAssets(listAssets, selectedAssetIds);
         const dataToExport = selected.length ? selected : listAssets;
+        if (!dataToExport.length) {
+            toast(appUiText("Nothing to Export"), appUiText("No assets match the current filters."), "info");
+            return;
+        }
         try {
             if (format === "excel") await exportAssetsToExcel(dataToExport, lifecycleDates ?? latestAssetLifecycleDates(it.viewHistory));
             else exportToJSON(dataToExport, "asset_inventory");
@@ -583,6 +587,7 @@ export default function ITManagement() {
                         employees={it.viewEmployees} branches={it.branches} canManage={it.canManage}
                         onSaveBatch={it.handleAssetBatch} onChanged={it.loadData}
                         onDeleteAsset={it.handleDeleteAsset}
+                        onDeleteFinished={it.finishAssetDeletes}
                         businessUnitSettings={businessUnitSettings}
                         movedOutAssets={it.allBranches ? [] : it.movedOutAssets} />
                 )}
@@ -673,6 +678,7 @@ export default function ITManagement() {
                     branchName={activeBranchName || ""}
                     assets={it.assets}
                     categories={it.categories}
+                    statusDefinitions={it.assetStatuses}
                     onClose={() => setImportOpen(false)}
                     onImported={it.loadData}
                 />
@@ -682,6 +688,7 @@ export default function ITManagement() {
                     key={deleteTarget.branchId}
                     assets={deleteTarget.assets}
                     onDelete={it.handleDeleteAsset}
+                    onFinish={it.finishAssetDeletes}
                     onDeleted={(ids) => setSelectedAssetIds((current) => current.filter((id) => !ids.includes(id)))}
                     onClose={() => setDeleteTarget(null)}
                 />

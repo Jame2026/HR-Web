@@ -1,5 +1,5 @@
 import { assetStatusConfig } from '../../assetStatuses';
-import { formatAssetDate } from '../../assetDates';
+import { formatAssetDate, formatAssetDateTime } from '../../assetDates';
 import type { Branch, ITAsset } from '../../types';
 import { personName, type AssignmentRecord } from '../assignments/assignmentRecords';
 import { statusLabel, type AssetWorkflowRequest } from '../assignments/workflowTypes';
@@ -202,9 +202,7 @@ export function buildReportDocument({
     return {
         title: t('Asset Report'),
         organization,
-        generatedAt: new Intl.DateTimeFormat('en-GB', {
-            timeZone: 'Asia/Phnom_Penh', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit',
-        }).format(new Date()),
+        generatedAt: formatAssetDateTime(new Date()),
         period,
         labels: {
             filters: t('Report Filters'),

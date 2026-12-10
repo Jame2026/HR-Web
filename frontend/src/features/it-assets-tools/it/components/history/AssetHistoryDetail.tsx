@@ -5,7 +5,7 @@ import { useStorageImage } from "@/hooks/useStorageImage";
 import { formatRecordDate } from "../assignments/assignmentRecords";
 import { historyActionLabel, type AssetHistoryRow } from "./assetHistoryRows";
 import { assetStatusConfig } from "../../assetStatuses";
-import { formatAssetDate } from "../../assetDates";
+import { formatAssetDate, formatAssetDateTime } from "../../assetDates";
 import type { ITAsset } from "../../types";
 import { personName } from "../../itUtils";
 import "../../asset-ui.css";
@@ -49,7 +49,7 @@ export function AssetHistoryDetail({ row, asset, onClose }: { row: AssetHistoryR
         ["History Date", formatRecordDate(row.date)],
         ["Effective Date", row.effectiveDate ? formatRecordDate(row.effectiveDate) : null],
         ["Performed By", row.actor],
-        ["Recorded At", new Date(row.timestamp).toLocaleString('en-GB', { timeZone: 'Asia/Phnom_Penh' })],
+        ["Recorded At", formatAssetDateTime(row.timestamp)],
         ...(row.transferFrom || row.transferTo ? [['From BU / Site', row.transferFrom], ['To BU / Site', row.transferTo]] as Field[] : []),
         ...(row.assignCondition ? [['Assign Condition', row.assignCondition] as Field] : []),
         ...(row.returnCondition ? [['Return Condition', row.returnCondition] as Field] : []),

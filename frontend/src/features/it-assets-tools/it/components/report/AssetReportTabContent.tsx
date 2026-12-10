@@ -1,3 +1,4 @@
+import { formatAssetDate, formatAssetDateTime } from '../../assetDates';
 import { useMemo, useState } from 'react';
 import { useUiText } from '@/hooks/useUiText';
 import { toast } from '@/components/Toast';
@@ -104,9 +105,9 @@ export function AssetReportTabContent({ assets, employees, history, categoryName
             record.kind === 'Assigned' && record.currentAsset?.id === asset.id);
         try {
             await printAssetReport({
-                title: t('Asset Handover Receipt'), organization: asset.branches?.name || 'AssetCore', period: assignment?.date || '—',
+                title: t('Asset Handover Receipt'), organization: asset.branches?.name || 'AssetCore', period: formatAssetDate(assignment?.date),
                 labels: { filters: t('Details'), summary: t('Asset Handover Receipt'), period: t('Handover Date'), generated: t('Generated'), noRecords: t('No records found') },
-                generatedAt: new Date().toLocaleString('en-GB', { timeZone: 'Asia/Phnom_Penh' }),
+                generatedAt: formatAssetDateTime(new Date()),
                 filters: [], cards: [], overview: [],
                 details: [{ sheet: 'Handover Receipt', title: t('Asset Handover Receipt'), columns: [t('Field'), t('Details')], rows: [
                     [t('Asset Tag'), asset.asset_tag || '—'], [t('Category'), asset.category || '—'],

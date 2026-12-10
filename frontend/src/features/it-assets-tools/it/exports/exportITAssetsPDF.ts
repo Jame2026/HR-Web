@@ -1,3 +1,4 @@
+import { formatAssetDateTime } from "../assetDates";
 import type { ITAsset } from "../types";
 import { personName } from "../itUtils";
 import { openPrintWindow, escapeDeep, escapeHtml } from "@/lib/printWindow";
@@ -75,7 +76,7 @@ export function exportITAssetsPDF(assets: ITAsset[], title = "IT Hardware & Equi
         <div class="meta">IT Infrastructure &middot; Endpoint Equipment Register</div>
       </div>
       <div class="meta" style="text-align:right">
-        <div><strong>Generated:</strong> ${new Date().toLocaleString("en-US")}</div>
+        <div><strong>Generated:</strong> ${formatAssetDateTime(new Date())}</div>
         <div><strong>Total Assets:</strong> ${total} Items</div>
       </div>
     </div>

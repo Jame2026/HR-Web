@@ -61,5 +61,5 @@ test('importer rejects assigned assets and existing tags from a re-imported expo
     const { errors } = parseAssetImport(file.data, ['UNI-001'], file.date1904);
     assert.ok(errors.some((error) => error.includes('already used')));
     assert.ok(errors.some((error) => error.includes('Import unassigned assets only')));
-    assert.ok(errors.some((error) => error.includes('Status must be Available')));
+    assert.ok(errors.some((error) => error.includes('Assigned assets cannot be imported')));
 });

@@ -4,7 +4,8 @@ import type { latestAssetLifecycleDates } from "../assignments/assignmentRecords
 import { useStorageImages } from "@/hooks/useStorageImage";
 import { formatAssetDate } from '../../assetDates';
 import { useUiText as useAppUiText } from '@/hooks/useUiText';
-import { memo, useMemo, useState } from 'react';
+import { memo, useMemo } from 'react';
+import type { AssetSort, AssetSortField } from '../../inventoryFilters';
 import {
     DropdownMenu,
     DropdownMenuTrigger,
@@ -25,9 +26,11 @@ interface AssetsTableViewProps {
     selectedAssetIds?: string[];
     onToggleSelect?: (id: string) => void;
     onToggleSelectAll?: () => void;
+    sort?: AssetSort;
+    onSortChange?: (sort: AssetSort) => void;
+    /** Row number of the first asset on this page, minus one. */
+    rowOffset?: number;
 }
-
-type SortField = 'name' | 'condition' | 'status';
 
 export const AssetsTableView = memo(function AssetsTableView({
     assets,
@@ -40,45 +43,18 @@ export const AssetsTableView = memo(function AssetsTableView({
     selectedAssetIds = [],
     onToggleSelect,
     onToggleSelectAll,
+    sort = null,
+    onSortChange,
+    rowOffset = 0,
 }: AssetsTableViewProps) {
     const $ui = useAppUiText();
     const photoUrls = useMemo(() => assets.flatMap((asset) => asset.photo_url ? [asset.photo_url] : []), [assets]);
     const imageUrls = useStorageImages(photoUrls);
-    const [sortField, setSortField] = useState<SortField | null>(null);
-    const [sortAsc, setSortAsc] = useState(true);
-
-    const handleSort = (field: SortField) => {
-        if (sortField === field) {
-            setSortAsc(!sortAsc);
-        } else {
-            setSortField(field);
-            setSortAsc(true);
-        }
-    };
-
-    const sortedAssets = [...assets].sort((a, b) => {
-        if (!sortField) return 0;
-        let valA = '';
-        let valB = '';
-
-        switch (sortField) {
-            case 'name':
-                valA = a.branch_model?.trim() || a.name;
-                valB = b.branch_model?.trim() || b.name;
-                break;
-            case 'condition':
-                valA = a.condition || '';
-                valB = b.condition || '';
-                break;
-            case 'status':
-                valA = a.status || '';
-                valB = b.status || '';
-                break;
-        }
-
-        const cmp = valA.localeCompare(valB, undefined, { numeric: true, sensitivity: 'base' });
-        return sortAsc ? cmp : -cmp;
-    });
+    const handleSort = (field: AssetSortField) =>
+        onSortChange?.(sort?.field === field ? { field, asc: !sort.asc } : { field, asc: true });
+    const sortedAssets = assets;
+    const sortIcon = (field: AssetSortField) =>
+        sort?.field !== field ? 'ri-arrow-up-down-line' : sort.asc ? 'ri-arrow-up-line' : 'ri-arrow-down-line';
 
     const allSelected = assets.length > 0 && assets.every((asset) => selectedAssetIds.includes(asset.id));
     const isSomeSelected = !allSelected && assets.some((asset) => selectedAssetIds.includes(asset.id));
@@ -109,11 +85,12 @@ export const AssetsTableView = memo(function AssetsTableView({
                         {/* Name Column */}
                         <th
                             onClick={() => handleSort('name')}
+                            aria-sort={sort?.field === 'name' ? (sort.asc ? 'ascending' : 'descending') : 'none'}
                             className="w-[360px] max-w-[360px] px-4 py-3 cursor-pointer hover:bg-accent transition-colors font-medium"
                         >
                             <div className="flex items-center gap-1.5">
                                 <span className="text-foreground font-medium uppercase">{$ui('Brand & Model')}</span>
-                                <i className="ri-arrow-up-down-line text-muted-foreground text-[11px]" />
+                                <i className={`${sortIcon('name')} text-[11px] ${sort?.field === 'name' ? 'text-primary' : 'text-muted-foreground'}`} aria-hidden="true" />
                             </div>
                         </th>
 
@@ -126,22 +103,24 @@ export const AssetsTableView = memo(function AssetsTableView({
                         {/* Condition Column */}
                         <th
                             onClick={() => handleSort('condition')}
+                            aria-sort={sort?.field === 'condition' ? (sort.asc ? 'ascending' : 'descending') : 'none'}
                             className="px-4 py-3 cursor-pointer hover:bg-accent transition-colors font-medium"
                         >
                             <div className="flex items-center gap-1.5">
                                 <span className="text-foreground font-medium">{$ui('Condition')}</span>
-                                <i className="ri-arrow-up-down-line text-muted-foreground text-[11px]" />
+                                <i className={`${sortIcon('condition')} text-[11px] ${sort?.field === 'condition' ? 'text-primary' : 'text-muted-foreground'}`} aria-hidden="true" />
                             </div>
                         </th>
 
                         {/* Status Column */}
                         <th
                             onClick={() => handleSort('status')}
+                            aria-sort={sort?.field === 'status' ? (sort.asc ? 'ascending' : 'descending') : 'none'}
                             className="px-4 py-3 cursor-pointer hover:bg-accent transition-colors font-medium"
                         >
                             <div className="flex items-center gap-1.5">
                                 <span className="text-foreground font-medium">{$ui('Status')}</span>
-                                <i className="ri-arrow-up-down-line text-muted-foreground text-[11px]" />
+                                <i className={`${sortIcon('status')} text-[11px] ${sort?.field === 'status' ? 'text-primary' : 'text-muted-foreground'}`} aria-hidden="true" />
                             </div>
                         </th>
                         {canManage && (
@@ -194,7 +173,7 @@ export const AssetsTableView = memo(function AssetsTableView({
 
                                     {/* No. */}
                                     <td className="px-3 py-3 text-foreground font-medium text-xs">
-                                        {index + 1}
+                                        {rowOffset + index + 1}
                                     </td>
 
                                     {/* Name */}

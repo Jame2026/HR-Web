@@ -1,3 +1,4 @@
+import { formatAssetDateTime, formatExportDate } from "../../assetDates";
 import { Checkbox } from "@/shared/components/ui/checkbox";
 import { useAssetRowSelection } from "../../hooks/useAssetRowSelection";
 import { useAssetDetail } from "../../hooks/useAssetDetail";
@@ -80,9 +81,9 @@ export function AssetHistoryTabContent({ history, assets, categories, employees 
     const exportRows = (format: AssetExportFormat) =>
         exportAssetRows(
             selection.exportRows.map((row) => ({
-                history_date: row.date,
-                effective_date: row.effectiveDate || null,
-                recorded_at: row.timestamp,
+                history_date: formatExportDate(row.date),
+                effective_date: formatExportDate(row.effectiveDate),
+                recorded_at: formatAssetDateTime(row.timestamp),
                 activity: row.action,
                 category: row.category,
                 category_type: row.categoryType,

@@ -1,3 +1,4 @@
+import { formatAssetDateRange, formatExportDate } from "../../assetDates";
 import { DatePickerDMY } from '@/components/common/DatePickerDMY';
 import { useMemo, useState, type ReactNode } from 'react';
 import { api } from '@/shared/lib/apiClient';
@@ -32,7 +33,8 @@ const dateField = 'h-10 w-full rounded-lg border border-input bg-card px-3 text-
 export interface AssetMovementPageProps {
     assets: ITAsset[]; history: AssetHistoryEvent[]; employees: Employee[]; branches: Branch[];
     canManage: boolean;
-    onDeleteAsset: (asset: ITAsset) => Promise<boolean>;
+    onDeleteAsset: (asset: ITAsset, quiet?: boolean) => Promise<boolean>;
+    onDeleteFinished?: (removed: number, failed: number) => Promise<void>;
     onSaveBatch: (mode: 'assign' | 'return', body: AssetBatchAssignment | AssetBatchReturn) => Promise<boolean>;
     onChanged: () => Promise<void>;
     /** Business Unit settings (shown as a tab in Change Status Setting). */
@@ -43,7 +45,7 @@ export interface AssetMovementPageProps {
 }
 
 export function AssetMovementPage({
-    assets: viewAssets, history, employees, branches, canManage, onSaveBatch, onDeleteAsset,
+    assets: viewAssets, history, employees, branches, canManage, onSaveBatch, onDeleteAsset, onDeleteFinished,
     onChanged, businessUnitSettings, movedOutAssets = [], statusDefinitions,
 }: AssetMovementPageProps) {
     const $ui = useUiText();
@@ -187,12 +189,12 @@ export function AssetMovementPage({
                     'Current holder': holder.name,
                     Department: holder.department,
                     Division: holder.division,
-                    'Last Return Date': [...cycles.flatMap(cycle => cycle.returned ? [cycle.returned.date] : []), ...unmatchedReturns.map(record => record.date)].sort().at(-1) || '',
+                    'Last Return Date': formatExportDate([...cycles.flatMap(cycle => cycle.returned ? [cycle.returned.date] : []), ...unmatchedReturns.map(record => record.date)].sort().at(-1)),
                     Condition: asset.condition || '',
                     Status: assetStatusConfig(asset).label,
                 }; }), 'asset_movements', format)} />
             <Popover><PopoverTrigger asChild><button type="button" className={control}>
-                <i className="ri-calendar-line" aria-hidden="true" />{from || to ? `${from || '…'} – ${to || '…'}` : $ui('Date Range')}
+                <i className="ri-calendar-line" aria-hidden="true" />{from || to ? formatAssetDateRange(from, to) : $ui('Date Range')}
             </button></PopoverTrigger>
                 <PopoverContent data-asset-popup="" align="end" className="max-w-[calc(100vw-32px)] space-y-3">
                     <p className="text-sm font-medium">{$ui('Movement Date')}</p>
@@ -243,7 +245,7 @@ export function AssetMovementPage({
         </nav>}
         </div>
         {dialog}
-        {canManage && deleteTargets && <DeleteAssetsDialog assets={deleteTargets} onDelete={onDeleteAsset}
+        {canManage && deleteTargets && <DeleteAssetsDialog assets={deleteTargets} onDelete={onDeleteAsset} onFinish={onDeleteFinished}
             onClose={() => setDeleteTargets(null)}
             onDeleted={() => selection.clear()} />}
     </section>;

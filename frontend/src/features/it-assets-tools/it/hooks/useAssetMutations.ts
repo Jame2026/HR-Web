@@ -428,16 +428,19 @@ export function useAssetMutations({
         [editingAsset, canManage, savingAsset, assetForm, targetBranch, loadData, categories, closeAssetForm],
     );
 
+    /** `quiet` skips the toast and reload so a batch can report once via finishAssetDeletes. */
     const handleDeleteAsset = useCallback(
-        async (asset: ITAsset) => {
+        async (asset: ITAsset, quiet = false) => {
             if (!canManage || mutationPending.current) return false;
             mutationPending.current = true;
             try {
                 await api.delete(`/it/assets/${encodeURIComponent(asset.id)}`);
+                if (quiet) return true;
                 toast(appUiText("Asset Removed"), appUiText("Moved to Recycle Bin."), "success");
                 await loadData();
                 return true;
             } catch (error) {
+                if (quiet) return false;
                 toast(
                     appUiText("Error"),
                     error instanceof Error ? error.message : appUiText("Failed to delete asset"),
@@ -449,6 +452,26 @@ export function useAssetMutations({
             }
         },
         [canManage, loadData],
+    );
+
+    /** One summary toast and one reload after a batch of quiet deletes. */
+    const finishAssetDeletes = useCallback(
+        async (removed: number, failed: number) => {
+            if (removed)
+                toast(
+                    appUiText("Assets Removed"),
+                    `${removed} ${appUiText(removed === 1 ? "asset moved to Recycle Bin." : "assets moved to Recycle Bin.")}`,
+                    "success",
+                );
+            if (failed)
+                toast(
+                    appUiText("Error"),
+                    `${failed} ${appUiText(failed === 1 ? "asset could not be deleted." : "assets could not be deleted.")}`,
+                    "error",
+                );
+            if (removed) await loadData();
+        },
+        [loadData],
     );
 
     const handleChangeAssetRecord = useCallback(
@@ -523,5 +546,6 @@ export function useAssetMutations({
         openEditAsset,
         handleSaveAssetEdit,
         handleDeleteAsset,
+        finishAssetDeletes,
     };
 }

@@ -6,7 +6,8 @@ import { api } from '@/shared/lib/apiClient';
 import { readAssetImportFile } from '../../readAssetImportFile';
 import { parseAssetImport, type AssetImportRow } from '../../importAssets';
 import type { AssetCategoryCardConfig } from '../../constants';
-import type { ITAsset } from '../../types';
+import type { AssetStatusDefinition, ITAsset } from '../../types';
+import { toast } from '@/components/Toast';
 import { downloadAssetImportTemplate } from '../../exports/exportITAssetsXLSX';
 
 interface Props {
@@ -14,11 +15,12 @@ interface Props {
     branchName: string;
     assets: ITAsset[];
     categories: AssetCategoryCardConfig[];
+    statusDefinitions?: AssetStatusDefinition[];
     onClose: () => void;
     onImported: () => Promise<void>;
 }
 
-export function ImportAssetsDialog({ branchId, branchName, assets, categories, onClose, onImported }: Props) {
+export function ImportAssetsDialog({ branchId, branchName, assets, categories, statusDefinitions = [], onClose, onImported }: Props) {
     const $ui = useUiText();
     const [rows, setRows] = useState<AssetImportRow[]>([]);
     const [errors, setErrors] = useState<string[]>([]);
@@ -30,6 +32,29 @@ export function ImportAssetsDialog({ branchId, branchName, assets, categories, o
     const request = useRef(0);
     const pending = useRef(false);
     const mounted = useRef(true);
+    // Active Brand / Use For catalogs, so unknown names are reported per row before upload.
+    const [catalogs, setCatalogs] = useState<{ brands?: string[]; purposes?: string[] } | null>(null);
+    useEffect(() => {
+        let cancelled = false;
+        type Item = { name: string; status: string };
+        const active = (items?: Item[]) => (items || []).filter((item) => item.status === 'Active').map((item) => item.name);
+        void Promise.allSettled([
+            api.get<{ version: string | null; brands: Item[] }>('/it/assets/brands'),
+            api.get<{ version: string | null; purposes: Item[] }>('/it/assets/purposes'),
+        ]).then(([brands, purposes]) => {
+            if (cancelled) return;
+            setCatalogs({
+                brands: brands.status === 'fulfilled' ? active(brands.value.brands) : undefined,
+                // The server skips Use For checks until the list has been saved once.
+                purposes: purposes.status === 'fulfilled' && purposes.value.version !== null
+                    ? active(purposes.value.purposes)
+                    : undefined,
+            });
+        });
+        return () => {
+            cancelled = true;
+        };
+    }, []);
     useEffect(() => {
         mounted.current = true;
         return () => {
@@ -37,7 +62,7 @@ export function ImportAssetsDialog({ branchId, branchName, assets, categories, o
         };
     }, []);
     const chooseFile = async (file?: File) => {
-        if (!file || pending.current) return;
+        if (!file || pending.current || !catalogs) return;
         const revision = ++request.current;
         setRows([]);
         setErrors([]);
@@ -54,6 +79,8 @@ export function ImportAssetsDialog({ branchId, branchName, assets, categories, o
                 assets.filter((asset) => asset.branch_id === branchId).map((asset) => asset.asset_tag),
                 workbook.date1904,
                 categories,
+                statusDefinitions,
+                catalogs,
             );
             setRows(parsed.assets);
             setErrors(parsed.errors);
@@ -75,6 +102,8 @@ export function ImportAssetsDialog({ branchId, branchName, assets, categories, o
             await api.post('/it/assets/import', { branch_id: branchId, assets: rows });
             if (!mounted.current) return;
             setDone(true);
+            const units = rows.reduce((count, row) => count + (row.quantity || 1), 0);
+            toast($ui('Import Complete'), `${units} ${$ui('assets imported into')} ${branchName}.`, 'success');
             await onImported();
             onClose();
         } catch (error) {
@@ -98,7 +127,7 @@ export function ImportAssetsDialog({ branchId, branchName, assets, categories, o
                 <div className="asset-dialog-body space-y-4">
                     <p id="asset-import-description" className="text-sm text-muted-foreground">
                         {$ui('Import up to 100 unassigned assets into')} {branchName}.{' '}
-                        {$ui('Choose a CSV or XLSX file. Dates must use YYYY-MM-DD. The first worksheet is imported.')}
+                        {$ui('Choose a CSV or XLSX file. Dates must use DD-MM-YYYY or YYYY-MM-DD. The first worksheet is imported.')}
                     </p>
                     <button
                         type="button"
@@ -113,11 +142,16 @@ export function ImportAssetsDialog({ branchId, branchName, assets, categories, o
                         <input
                             type="file"
                             accept=".csv,.xlsx"
-                            disabled={saving || done}
+                            disabled={saving || done || !catalogs}
                             onChange={(event) => void chooseFile(event.target.files?.[0])}
                             className="block w-full rounded-lg border border-input p-3"
                         />
                     </label>
+                    {!catalogs && (
+                        <p role="status" className="text-sm text-muted-foreground">
+                            {$ui('Loading asset settings...')}
+                        </p>
+                    )}
                     {reading && (
                         <p role="status" className="text-sm">
                             {$ui('Reading file...')}
@@ -164,7 +198,11 @@ export function ImportAssetsDialog({ branchId, branchName, assets, categories, o
                                                 <td className="p-2">{row.asset_tag || $ui('Automatic')}</td>
                                                 <td className="p-2">{row.category || '—'}</td>
                                                 <td className="p-2">{row.quantity || 1}</td>
-                                                <td className="p-2">{$ui(row.status)}</td>
+                                                <td className="p-2">
+                                                    {statusDefinitions.find((item) => item.id === row.asset_status_id)?.name ||
+                                                        statusDefinitions.find((item) => item.is_system && item.system_state === row.status)?.name ||
+                                                        $ui(row.status)}
+                                                </td>
                                             </tr>
                                         ))}
                                     </tbody>

@@ -1,3 +1,4 @@
+import { formatAssetDateRange, formatExportDate } from "../../assetDates";
 import { DatePickerDMY } from '@/components/common/DatePickerDMY';
 import { AssetExportMenu } from "../assets/AssetExportMenu";
 import { AssetBusinessUnitSelect } from '../shared/AssetBusinessUnitSelect';
@@ -252,7 +253,7 @@ export function AssetAssignmentsTabContent({
                 return {
                 employee_name: record.employeeName,
                 employee_code: record.employeeCode,
-                date: record.date || null,
+                date: formatExportDate(record.date),
                 item_count: 1,
                 asset_model: info.model,
                 asset_tag: record.assetTag,
@@ -260,7 +261,7 @@ export function AssetAssignmentsTabContent({
                 use_for: info.useFor,
                 serial_number: info.serialNumber,
                 asset_cost: info.cost,
-                purchase_date: info.purchaseDate || null,
+                purchase_date: formatExportDate(info.purchaseDate),
                 location: info.location,
                 condition: info.condition,
                 remark: record.remark,
@@ -494,7 +495,7 @@ export function AssetAssignmentsTabContent({
                             <PopoverTrigger asChild>
                                 <button type="button" className={control}>
                                     <i className="ri-calendar-line" aria-hidden="true" />
-                                    {from || to ? `${from || '…'} – ${to || '…'}` : $ui('Date Range')}
+                                    {from || to ? formatAssetDateRange(from, to) : $ui('Date Range')}
                                 </button>
                             </PopoverTrigger>
                             <PopoverContent data-asset-popup="" align="end" className="max-w-[calc(100vw-32px)] space-y-3">

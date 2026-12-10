@@ -11,6 +11,7 @@ import {
     shiftDateBounds,
 } from "@/features/attendance-scheduling/attendance-logs/hooks/attendanceDateRangeUtils";
 import { ALL_ASSET_DATES, assetDateRangeBounds } from "../../inventoryFilters";
+import { formatAssetDate } from "../../assetDates";
 
 interface AssetDateRangeFilterProps {
     dateRangeLabel?: string;
@@ -48,8 +49,8 @@ export const AssetDateRangeFilter = memo(function AssetDateRangeFilter({
 
     const displayDateStr = isActive
         ? dateFrom === dateTo
-            ? formatYMDToDMY(dateFrom)
-            : toRangeLabel(dateFrom, dateTo)
+            ? formatAssetDate(dateFrom)
+            : `${formatAssetDate(dateFrom)} - ${formatAssetDate(dateTo)}`
         : $ui("All Dates");
 
     const applyRange = (from: string, to: string) => {

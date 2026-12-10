@@ -1,5 +1,6 @@
 import { categoryPolicy } from './categoryPolicy';
 import type { AssetCategoryCardConfig } from './constants';
+import type { AssetStatusDefinition } from './types';
 export interface AssetImportRow {
     quantity?: number;
     warranty_years?: number | null;
@@ -20,6 +21,8 @@ export interface AssetImportRow {
     price_currency: string;
     site: string | null;
     status: 'inventory' | 'maintenance' | 'retired';
+    /** Saved status chosen by name (e.g. a custom "Damaged"); omitted means the system default for `status`. */
+    asset_status_id?: string;
     use_for?: string | null;
     phone_number?: string | null;
     condition_notes?: string | null;
@@ -79,8 +82,20 @@ export function parseAssetImport(
     existingTags: Array<string | null> = [],
     date1904 = false,
     categories?: AssetCategoryCardConfig[],
+    statusDefinitions: Pick<AssetStatusDefinition, 'id' | 'name' | 'system_state' | 'is_active' | 'is_system'>[] = [],
+    /** Active saved Brand / Use For names; leave a list out to skip that check (e.g. purposes never configured). */
+    catalogs: { brands?: string[]; purposes?: string[] } = {},
 ) {
+    // Match saved names case-insensitively and send the saved spelling, which the server compares exactly.
+    const lookup = (names?: string[]) => names && new Map(names.map((name) => [name.trim().toLowerCase(), name]));
+    const brandNames = lookup(catalogs.brands);
+    const purposeNames = lookup(catalogs.purposes);
     const errors: string[] = [];
+    // Custom status names (as the export writes them) map to their lifecycle state.
+    const statusNames: Record<string, AssetImportRow['status'] | 'active'> = { ...STATUS_NAMES, assigned: 'active' };
+    const savedStatuses = new Map(statusDefinitions.map((definition) => [definition.name.trim().toLowerCase(), definition]));
+    for (const definition of statusDefinitions)
+        statusNames[definition.name.trim().toLowerCase()] = definition.system_state as AssetImportRow['status'] | 'active';
     // The export / template has a section title row above the column names; legacy files start with the names.
     const hasModel = (row?: unknown[]) => (row || []).map(headerKey).some((header) => header === 'model' || header === 'name');
     const headerRow = !hasModel(data[0]) && hasModel(data[1]) ? 1 : 0;
@@ -137,9 +152,14 @@ export function parseAssetImport(
         )
             report('Asset Cost must be a nonnegative number with at most two decimal places.');
         const statusText = text('status').toLowerCase();
-        const status = statusText ? STATUS_NAMES[statusText] : 'inventory';
-        if (!status)
-            report('Status must be Available, Under Repair or Retired. Assign assets after importing.');
+        const mapped = statusText ? statusNames[statusText] : 'inventory';
+        const status = mapped === 'inventory' || mapped === 'maintenance' || mapped === 'retired' ? mapped : undefined;
+        if (mapped === 'active')
+            report('Assigned assets cannot be imported. Import them as Available, then assign them in Asset Assignments.');
+        else if (!status)
+            report('Status must be Available, Under Repair, Retired or a saved status for those states.');
+        const savedStatus = status ? savedStatuses.get(statusText) : undefined;
+        if (savedStatus && !savedStatus.is_active) report(`Status "${savedStatus.name}" is inactive in Settings.`);
         const dateValue = (header: string) => {
             const rawDate = values.get(header);
             let date = isoDate(text(header));
@@ -196,7 +216,18 @@ export function parseAssetImport(
                 report('Warranty dates must be valid dates (DD-MM-YYYY or YYYY-MM-DD).');
         if (warrantyFrom && warrantyTo && warrantyTo < warrantyFrom)
             report('Warranty To cannot be before Warranty From.');
-        const brand = text('brand');
+        let brand = text('brand');
+        if (brand && brandNames) {
+            const saved = brandNames.get(brand.toLowerCase());
+            if (saved) brand = saved;
+            else report(`Brand "${brand}" is not an active brand in Settings.`);
+        }
+        let useFor = text('use for');
+        if (useFor && purposeNames) {
+            const saved = purposeNames.get(useFor.toLowerCase());
+            if (saved) useFor = saved;
+            else report(`Use For "${useFor}" is not an active option in Settings.`);
+        }
         const specs = text('specs');
         return {
             ...(brand ? { brand } : {}),
@@ -218,7 +249,9 @@ export function parseAssetImport(
             price_currency: text('currency') || 'USD',
             site: text('site') || null,
             status: status || 'inventory',
-            use_for: text('use for') || null,
+            // System statuses resolve on the server; custom ones keep their exact definition.
+            ...(savedStatus && !savedStatus.is_system ? { asset_status_id: savedStatus.id } : {}),
+            use_for: useFor || null,
             phone_number: text('phone number') || null,
             condition_notes: text('condition notes') || null,
             lifecycle_years: lifecycleYears,

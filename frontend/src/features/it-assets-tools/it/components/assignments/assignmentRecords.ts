@@ -1,3 +1,4 @@
+import { formatAssetDate } from '../../assetDates';
 import { normalizeAssetNoteFields } from '../../assetRecordNotes';
 import type { AssetHistoryEvent, AssetRecordAttachment, Employee, ITAsset } from "../../types";
 import { parseRecordAttachments } from './assignmentAttachments';
@@ -218,13 +219,7 @@ export function latestAssetLifecycleDates(history: AssetHistoryEvent[]) {
 }
 
 export function formatRecordDate(date: string) {
-    return date
-        ? new Date(`${date.slice(0, 10)}T00:00:00`).toLocaleDateString('en-GB', {
-              day: "2-digit",
-              month: "short",
-              year: "numeric",
-          })
-        : "—";
+    return formatAssetDate(date);
 }
 
 /** Only employed staff can receive new assets; onboarding staff are not eligible yet. */

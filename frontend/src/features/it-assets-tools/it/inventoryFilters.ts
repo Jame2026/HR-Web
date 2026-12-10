@@ -1,5 +1,22 @@
 import type { ITAsset } from './types';
-import { matchesAssetStatus } from './assetStatuses';
+import { assetStatusConfig, matchesAssetStatus } from './assetStatuses';
+
+export type AssetSortField = 'name' | 'condition' | 'status';
+export type AssetSort = { field: AssetSortField; asc: boolean } | null;
+
+const sortValue = (asset: ITAsset, field: AssetSortField) =>
+    field === 'name' ? asset.branch_model?.trim() || asset.name
+        : field === 'condition' ? asset.condition || ''
+        : assetStatusConfig(asset).label;
+
+/** Register order shared by the table, card view and export; null keeps the loaded order. */
+export function sortInventory(assets: ITAsset[], sort: AssetSort) {
+    if (!sort) return assets;
+    return [...assets].sort((a, b) => {
+        const cmp = sortValue(a, sort.field).localeCompare(sortValue(b, sort.field), undefined, { numeric: true, sensitivity: 'base' });
+        return sort.asc ? cmp : -cmp;
+    });
+}
 
 export const ALL_ASSET_DATES = 'All Recorded Dates';
 const isoDay = (date: Date) =>

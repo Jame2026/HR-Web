@@ -9,7 +9,7 @@ import { api } from "@/shared/lib/apiClient";
 import { AssetRouteLoadingSkeleton } from "./components/AssetRouteLoadingSkeleton";
 import { assetStatusConfig } from "./assetStatuses";
 import { AssetDetails, type AssetDetailsRecord } from "./components/assets/AssetDetails";
-import { formatAssetDate } from "./assetDates";
+import { formatAssetDate, formatExportDate } from "./assetDates";
 import "./asset-ui.css";
 
 export default function EmployeeAssetsPage() {
@@ -107,8 +107,8 @@ export default function EmployeeAssetsPage() {
                     Condition: asset.condition,
                     Status: assetStatusConfig(asset).label,
                     Location: asset.site,
-                    "Assigned On": asset.assignment?.assigned_at,
-                    "Return Due": asset.assignment?.to_date,
+                    "Assigned On": formatExportDate(asset.assignment?.assigned_at),
+                    "Return Due": asset.assignment?.to_date_never ? "No end date" : formatExportDate(asset.assignment?.to_date),
                 })), "assigned_assets", format,
             )} />
             <div className="asset-table-panel overflow-x-auto">

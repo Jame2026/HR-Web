@@ -6,12 +6,14 @@ import type { ITAsset } from "../../types";
 
 interface Props {
     assets: ITAsset[];
-    onDelete: (asset: ITAsset) => Promise<boolean>;
+    onDelete: (asset: ITAsset, quiet?: boolean) => Promise<boolean>;
     onDeleted: (ids: string[]) => void;
+    /** When given, deletes run quietly and this reports the batch once (one toast, one reload). */
+    onFinish?: (removed: number, failed: number) => Promise<void>;
     onClose: () => void;
 }
 
-export function DeleteAssetsDialog({ assets, onDelete, onDeleted, onClose }: Props) {
+export function DeleteAssetsDialog({ assets, onDelete, onDeleted, onFinish, onClose }: Props) {
     const $ui = useUiText();
     const [remaining, setRemaining] = useState(assets);
     const [deleting, setDeleting] = useState(false);
@@ -37,12 +39,13 @@ export function DeleteAssetsDialog({ assets, onDelete, onDeleted, onClose }: Pro
             for (const asset of remaining) {
                 if (!mounted.current) return;
                 try {
-                    if (await onDelete(asset)) removed.push(asset.id);
+                    if (await onDelete(asset, !!onFinish)) removed.push(asset.id);
                     else failures.push(asset);
                 } catch {
                     failures.push(asset);
                 }
             }
+            if (onFinish) await onFinish(removed.length, failures.length);
             if (!mounted.current) return;
             onDeleted(removed);
             if (!failures.length) onClose();

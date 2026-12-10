@@ -3,7 +3,7 @@ import { AssetDetailPage } from "../shared/AssetDetailPage";
 import { AssetRequestAction, AssetRequestStatus } from '../../assetRequestEnums';
 import { useUiText } from '@/hooks/useUiText';
 import { useStorageImage } from '@/hooks/useStorageImage';
-import { formatAssetDate } from '../../assetDates';
+import { formatAssetDate, formatAssetDateTime } from '../../assetDates';
 import { actionLabel, statusLabel, type AssetWorkflowRequest } from './workflowTypes';
 import '../../asset-ui.css';
 
@@ -199,7 +199,7 @@ export function AssetRequestDetails({
                                     <p className="font-medium">
                                         {$ui(event.action.replace(/_/g, ' '))} · {event.actor_name}
                                     </p>
-                                    <p className="text-xs text-muted-foreground">{new Date(event.at).toLocaleString()}</p>
+                                    <p className="text-xs text-muted-foreground">{formatAssetDateTime(event.at)}</p>
                                 </div>
                                 {event.remark && <p className="mt-0.5 whitespace-pre-wrap text-muted-foreground">{event.remark}</p>}
                             </li>
