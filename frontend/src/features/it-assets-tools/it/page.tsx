@@ -583,6 +583,7 @@ export default function ITManagement() {
                         listTab={assignmentList}
                         onChangeRecord={it.handleChangeAssetRecord}
                         movedOutAssets={it.allBranches ? undefined : it.movedOutAssets}
+                        summaryAssets={it.viewAssets}
                         listData={it.allBranches
                             ? { assets: it.viewAssets, history: it.viewHistory, employees: it.viewEmployees }
                             : undefined}

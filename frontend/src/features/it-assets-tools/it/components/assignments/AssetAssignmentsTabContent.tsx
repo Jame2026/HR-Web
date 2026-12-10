@@ -1,6 +1,7 @@
 import { formatAssetDateRange, formatExportDate } from "../../assetDates";
 import { DatePickerDMY } from '@/components/common/DatePickerDMY';
 import { AssetExportMenu } from "../assets/AssetExportMenu";
+import { AssetOverview } from "../assets/AssetOverview";
 import { AssetBusinessUnitSelect } from '../shared/AssetBusinessUnitSelect';
 import { useAssetDetail } from "../../hooks/useAssetDetail";
 import { AssetSearchClear } from '@/features/it-assets-tools/it/components/shared/AssetSearchClear';
@@ -49,6 +50,8 @@ interface AssetAssignmentsTabContentProps {
      * use it; the Assign form keeps this BU's assets and staff.
      */
     listData?: { assets: ITAsset[]; history: AssetHistoryEvent[]; employees: Employee[] };
+    /** Assets counted by the summary cards; same scope as Register Asset. */
+    summaryAssets?: ITAsset[];
 }
 
 type SortKey = 'employeeName' | 'date' | 'remark' | 'status';
@@ -65,6 +68,7 @@ export function AssetAssignmentsTabContent({
     onChangeRecord,
     movedOutAssets,
     listData,
+    summaryAssets,
 }: AssetAssignmentsTabContentProps) {
     const $ui = useUiText();
     // Records also resolve assets moved to another BU (e.g. changed status while assigned), so they keep
@@ -328,6 +332,7 @@ export function AssetAssignmentsTabContent({
     };
     return (
         <div key="assignment-list" className="asset-page-enter min-w-0 w-full space-y-4">
+            <AssetOverview assets={summaryAssets ?? listAssets} loading={loading} />
             {!listTab && <div
                 role="tablist"
                 aria-label={$ui('Assignment and Return')}
