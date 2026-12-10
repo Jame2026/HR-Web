@@ -22,7 +22,7 @@ export async function getModuleAccessForUser(user: AuthenticatedUser | undefined
         ...(user.email ? [{ email: { equals: user.email, mode: 'insensitive' as const } }] : []),
       ],
     },
-    select: { app_roles: { select: { branch_id: true, is_admin: true, allowed_modules: true } } },
+    select: { app_roles: { select: { branch_id: true, is_admin: true, allowed_modules: true, category: true, name: true } } },
     orderBy: { updated_at: 'desc' },
   });
   return resolveModuleAccess(assignment?.app_roles, module, { employeeId: user.employeeId, branchId: user.branchId });

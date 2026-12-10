@@ -3,11 +3,31 @@
  * - Global admins (no branch, is_admin or '*') see everything.
  * - Other roles need the module key; a branch-bound role is limited to its branch.
  * - Employees can always reach their own records, with or without the module.
+ * - Employee-category roles get own records only in self-service modules (working-outside, training).
  */
 export interface ModuleRole {
   branch_id: string | null;
   is_admin: boolean;
   allowed_modules: string[];
+  /** Role category (super_admin, admin, chairperson, line_manager, employee); older roles may lack it. */
+  category?: string | null;
+  name?: string | null;
+}
+
+/**
+ * Modules whose grant means self-service for an employee-category role: the
+ * employee works with their own records only, never the whole branch.
+ */
+const SELF_SERVICE_MODULES = new Set(['working-outside', 'training']);
+const ROLE_CATEGORIES = new Set(['super_admin', 'admin', 'chairperson', 'line_manager', 'employee']);
+
+/** Matches the employee-category check used by IT asset access, including its name fallback. */
+export function isEmployeeCategoryRole(role: Pick<ModuleRole, 'category' | 'name' | 'is_admin'> | null | undefined): boolean {
+  if (!role || role.is_admin) return false;
+  const category = (role.category || '').trim().toLowerCase().replace(/[\s-]+/g, '_');
+  if (ROLE_CATEGORIES.has(category)) return category === 'employee';
+  const name = role.name || '';
+  return /employee|staff/i.test(name) && !/admin|manager/i.test(name);
 }
 
 export interface ModuleAccess {
@@ -31,7 +51,7 @@ export function resolveModuleAccess(role: ModuleRole | null | undefined, module:
     grantsModule(module) ||
     (module === 'terminal' && allowed.some((m) => m === 'terminal' || m.startsWith('terminal-'))) ||
     (module.startsWith('terminal-') && grantsModule('terminal'))
-  ));
+  )) && !(!global && SELF_SERVICE_MODULES.has(module) && isEmployeeCategoryRole(role));
   return {
     global,
     hasModule,

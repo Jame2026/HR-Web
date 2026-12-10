@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { resolveModuleAccess } from '../../services/module-access-policy.js';
+import { canAccessRecord, resolveModuleAccess } from '../../services/module-access-policy.js';
+import { employeeScopeWhere } from '../../middleware/guards/module-access.middleware.js';
 
 const officeUser = { employeeId: 'emp-1', branchId: 'branch-a' };
 const role = (allowed_modules: string[]) => ({ branch_id: null, is_admin: false, allowed_modules });
@@ -45,4 +46,29 @@ test('the wildcard and is_admin still grant everything', () => {
 test('no role or no grant still denies', () => {
   assert.equal(resolveModuleAccess(null, 'payroll', officeUser).hasModule, false);
   assert.equal(resolveModuleAccess(role([]), 'payroll', officeUser).hasModule, false);
+});
+
+const employeeRole = (allowed_modules: string[], extra: Record<string, unknown> = {}) =>
+  ({ branch_id: null, is_admin: false, allowed_modules, category: 'employee', name: 'Employee', ...extra });
+
+test('an employee-category role is own-records-only in self-service modules', () => {
+  for (const module of ['working-outside', 'training']) {
+    const access = resolveModuleAccess(employeeRole([module]), module, officeUser);
+    assert.equal(access.hasModule, false, module);
+    assert.equal(canAccessRecord(access, { employeeId: 'emp-1', branchId: 'branch-a' }), true, `${module} own record`);
+    assert.equal(canAccessRecord(access, { employeeId: 'emp-2', branchId: 'branch-a' }), false, `${module} branch colleague`);
+    assert.deepEqual(employeeScopeWhere(access), { id: 'emp-1' });
+  }
+});
+
+test('the employee restriction leaves other modules and other categories alone', () => {
+  assert.equal(resolveModuleAccess(employeeRole(['meeting-rooms']), 'meeting-rooms', officeUser).hasModule, true);
+  assert.equal(resolveModuleAccess(employeeRole(['training'], { category: 'line_manager', name: 'Line Manager' }), 'training', officeUser).hasModule, true);
+  assert.equal(resolveModuleAccess(employeeRole(['training'], { is_admin: true }), 'training', officeUser).hasModule, true);
+});
+
+test('roles without a category fall back to the role name', () => {
+  assert.equal(resolveModuleAccess(employeeRole(['training'], { category: null, name: 'Staff' }), 'training', officeUser).hasModule, false);
+  assert.equal(resolveModuleAccess(employeeRole(['training'], { category: null, name: 'Staff Manager' }), 'training', officeUser).hasModule, true);
+  assert.equal(resolveModuleAccess(role(['training']), 'training', officeUser).hasModule, true);
 });

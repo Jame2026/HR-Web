@@ -95,11 +95,13 @@ router.get('/geofence-state', async (req, res, next) => {
     const start = new Date(`${day.data}T00:00:00.000Z`);
     const end = new Date(start); end.setUTCDate(end.getUTCDate() + 1);
     const [outsideTasks, shiftAssignments, todayRecord] = await Promise.all([
-      attendanceOperationsService.findMany('tasks', { where: { assigned_to: employeeId, is_outside_work: true, deleted_at: null }, select: { id: true, due_date: true, work_status: true, work_checked_in_at: true, created_at: true } }),
+      attendanceOperationsService.findMany('working_outside', { where: { employee_id: employeeId, deleted_at: null }, select: { id: true, work_date: true, work_status: true, work_checked_in_at: true, created_at: true }, orderBy: { created_at: 'desc' }, take: 50 }),
       attendanceOperationsService.findMany('shift_assignments', { where: { employee_id: employeeId, deleted_at: null }, include: { shifts: { select: { id: true, start_time: true, end_time: true, shift_date: true, deleted_at: true } } } }),
       attendanceOperationsService.findFirst('attendance_records', { where: { employee_id: employeeId, date: { gte: start, lt: end } }, select: { id: true, clock_in: true, clock_out: true, notes: true } }),
     ]);
-    res.json({ success: true, data: { outsideTasks, shiftAssignments: shiftAssignments.map((assignment: any) => { const { shifts, ...row } = assignment; return { ...row, shift: shifts }; }), todayRecord } });
+    // Keep the legacy `outsideTasks`/`due_date` shape the web geofence hook reads.
+    const outsideRows = outsideTasks.map(({ work_date, ...row }: any) => ({ ...row, due_date: work_date }));
+    res.json({ success: true, data: { outsideTasks: outsideRows, shiftAssignments: shiftAssignments.map((assignment: any) => { const { shifts, ...row } = assignment; return { ...row, shift: shifts }; }), todayRecord } });
   } catch (error) { next(error); }
 });
 router.post('/records', validateBody(AttendanceRecordCreateSchema), attendanceRecordAccess('body'), attendanceController.createRecord);

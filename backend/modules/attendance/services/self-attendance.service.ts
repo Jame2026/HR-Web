@@ -73,7 +73,7 @@ export async function checkIn(employeeId: string, input: ClockInput, now = new D
   const { ctx, clock, defaultWorkLocationId } = await loadDay(employeeId, now);
   const times = dayTimes(ctx);
   // Attendance may be recorded every day; calendars determine schedules, not scan eligibility.
-  if (await openOutsideWork(employeeId, ctx.date)) throw new ConflictError('You have an outside work task today. Please check in via Task Management.');
+  if (await openOutsideWork(employeeId, ctx.date)) throw new ConflictError('You have Working Outside today. Please check in through Working Outside.');
 
   const window = shiftWindowFor(ctx);
   const lateness = lateCheckIn(window, clock.minutesOfDay);
@@ -123,7 +123,7 @@ function outsideCheckoutBlockedReason(state: {
   if (!state.hasClockIn) return 'Check in for today before checking out outside.';
   if (state.hasClockOut) return 'You have already checked out today.';
   if (state.hasActiveOutsideSession) return 'End your active outside session before finishing the workday.';
-  if (state.taskBlocked) return 'You have an outside work assignment. Complete checkout through Task Management.';
+  if (state.taskBlocked) return 'You have Working Outside today. Check out of it before finishing the workday.';
   return null;
 }
 
@@ -158,7 +158,7 @@ export async function outsideCheckOut(employeeId: string, input: OutsideCheckOut
 
 async function finishCheckout(employeeId: string, input: ClockInput, now: Date, outside?: OutsideCheckOutInput) {
   const { ctx, clock } = await loadDay(employeeId, now);
-  if (await openOutsideWork(employeeId, ctx.date)) throw new ConflictError('You have an outside work assignment today. Please check out via Task Management.');
+  if (await openOutsideWork(employeeId, ctx.date)) throw new ConflictError('You have Working Outside today. Please check out through Working Outside.');
 
   const window = shiftWindowFor(ctx);
   const early = earlyCheckOut(window, clock.minutesOfDay);
