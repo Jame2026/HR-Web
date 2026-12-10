@@ -16,7 +16,7 @@ interface StartOnboardingModalProps {
   starting: boolean;
   selectedDocNames?: string[];
   setSelectedDocNames?: React.Dispatch<React.SetStateAction<string[]>>;
-  onSubmit: (e: React.FormEvent) => Promise<void>;
+  onSubmit: (e: React.SubmitEvent<HTMLFormElement>) => Promise<void>;
 }
 
 export const StartOnboardingModal = memo(function StartOnboardingModal({

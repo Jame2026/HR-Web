@@ -10,7 +10,7 @@ interface AddTaskModalProps {
   newTaskForm: AddTaskForm;
   setNewTaskForm: React.Dispatch<React.SetStateAction<AddTaskForm>>;
   submitting: boolean;
-  onSubmit: (e: React.FormEvent) => Promise<void>;
+  onSubmit: (e: React.SubmitEvent<HTMLFormElement>) => Promise<void>;
 }
 
 export const AddTaskModal = memo(function AddTaskModal({

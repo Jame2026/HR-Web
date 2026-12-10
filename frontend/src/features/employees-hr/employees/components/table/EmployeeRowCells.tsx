@@ -1,5 +1,4 @@
 import { useStorageImage } from "@/hooks/useStorageImage";
-import { useUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import { Link } from "react-router-dom";
 import type { Employee } from "../../types";
@@ -16,9 +15,7 @@ export const EmployeeInfoCell = memo(function EmployeeInfoCell({
   fullName,
   employeeCode,
 }: EmployeeInfoCellProps) {
-  const tx = useUiText();
   const avatarUrl = useStorageImage(e.avatar_url);
-  const initials = [e.first_name?.[0], e.last_name?.[0]].filter(Boolean).join("").toUpperCase() || "?";
 
   return (
     <td className="border-b border-border/70 py-4 px-3">
@@ -53,7 +50,6 @@ export const DepartmentLocationCell = memo(function DepartmentLocationCell({
   department,
   siteName,
 }: DepartmentLocationCellProps) {
-  const tx = useUiText();
   return (
     <td className="border-b border-border/70 py-4 px-3">
       <p className="font-medium text-foreground text-xs truncate">

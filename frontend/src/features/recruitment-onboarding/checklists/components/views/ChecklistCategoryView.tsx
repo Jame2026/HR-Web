@@ -1,4 +1,3 @@
-import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import type { ChecklistTask } from "../../types";
 import { CategoryStageGroup } from "./CategoryStageGroup";
@@ -32,7 +31,6 @@ export const ChecklistCategoryView = memo(function ChecklistCategoryView({
   onMarkAllComplete,
   onOpenAddModal,
 }: ChecklistCategoryViewProps) {
-  const $ui = useAppUiText();
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
       {categories.map((catKey) => {

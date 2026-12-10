@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { useBranchScope } from "@/context/BranchContext";
-import { CreateLeaveForm } from "@/features/leave-holidays";
-import { INITIAL_LEAVE_FORM } from "@/features/leave-holidays";
+import { CreateLeaveForm, createInitialLeaveForm } from "@/features/leave-holidays";
 import { useSelfServiceLeave } from "../hooks/useSelfServiceLeave";
 import { LeaveStatsCards } from "./leave/LeaveStatsCards";
 import { LeaveRequestsList } from "./leave/LeaveRequestsList";
@@ -12,7 +11,19 @@ interface Props {
   employee?: Employee | null;
 }
 
-export default function LeaveTab({ employeeId, employee }: Props) {
+function leaveToastContainerClass(type: string): string {
+  if (type === "success") return "bg-emerald-50 text-emerald-800 border-emerald-200";
+  if (type === "error") return "bg-rose-50 text-rose-800 border-rose-200";
+  return "bg-muted text-foreground border-border";
+}
+
+function leaveToastIconClass(type: string): string {
+  if (type === "success") return "ri-checkbox-circle-fill text-emerald-600";
+  if (type === "error") return "ri-error-warning-fill text-rose-600";
+  return "ri-information-fill text-foreground";
+}
+
+export default function LeaveTab({ employeeId, employee }: Readonly<Props>) {
   const [showForm, setShowForm] = useState(false);
   const { isSuperAdmin, isBranchAdmin } = useBranchScope();
 
@@ -53,22 +64,10 @@ export default function LeaveTab({ employeeId, employee }: Props) {
       <div className="space-y-6">
         {toast && (
           <div
-            className={`fixed bottom-5 right-5 z-50 px-4 py-3 rounded-2xl shadow-xl border text-xs font-extrabold flex items-center gap-2 animate-in slide-in-from-bottom-3 duration-150 ${
-              toast.type === "success"
-                ? "bg-emerald-50 text-emerald-800 border-emerald-200"
-                : toast.type === "error"
-                ? "bg-rose-50 text-rose-800 border-rose-200"
-                : "bg-muted text-foreground border-border"
-            }`}
+            className={`fixed bottom-5 right-5 z-50 px-4 py-3 rounded-2xl shadow-xl border text-xs font-extrabold flex items-center gap-2 animate-in slide-in-from-bottom-3 duration-150 ${leaveToastContainerClass(toast.type)}`}
           >
             <i
-              className={`text-sm ${
-                toast.type === "success"
-                  ? "ri-checkbox-circle-fill text-emerald-600"
-                  : toast.type === "error"
-                  ? "ri-error-warning-fill text-rose-600"
-                  : "ri-information-fill text-foreground"
-              }`}
+              className={`text-sm ${leaveToastIconClass(toast.type)}`}
             />
             <span>{toast.message}</span>
           </div>
@@ -77,7 +76,7 @@ export default function LeaveTab({ employeeId, employee }: Props) {
         <CreateLeaveForm
           onBack={() => {
             setShowForm(false);
-            setFormData({ ...INITIAL_LEAVE_FORM, employee_id: employeeId });
+            setFormData({ ...createInitialLeaveForm(), employee_id: employeeId });
           }}
           employees={allEmployees}
           myEmployee={currentEmployee}
@@ -130,7 +129,7 @@ export default function LeaveTab({ employeeId, employee }: Props) {
         totalApproved={stats.totalApproved}
         totalPending={stats.totalPending}
         onNewRequest={() => {
-          setFormData({ ...INITIAL_LEAVE_FORM, employee_id: employeeId });
+          setFormData({ ...createInitialLeaveForm(), employee_id: employeeId });
           setShowForm(true);
         }}
       />

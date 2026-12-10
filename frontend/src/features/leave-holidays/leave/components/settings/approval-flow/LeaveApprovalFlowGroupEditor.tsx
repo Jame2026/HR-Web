@@ -214,7 +214,7 @@ export const LeaveApprovalFlowGroupEditor: React.FC<LeaveApprovalFlowGroupEditor
     });
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     onSave({
       id: initialGroup?.id || `group-${Date.now()}`,

@@ -1,4 +1,3 @@
-import { getStoredSession, refreshSession } from "@/lib/session";
 
 export async function readFunctionJson(res: Response) {
   const text = await res.text();

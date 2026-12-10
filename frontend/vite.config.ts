@@ -10,7 +10,18 @@ const clientDir = import.meta.dirname || resolve(process.cwd(), "client");
 const base = process.env.BASE_PATH || "/";
 const port = Number(process.env.PORT) || 3000;
 const isPreview = process.env.IS_PREVIEW ? true : false;
-//const proxyPlugins = isPreview ? [readdyJsxRuntimeProxyPlugin()] : [];
+
+const tunnelUrl = process.env.VITE_TUNNEL_URL || "";
+const tunnelHost = (() => {
+  try {
+    return tunnelUrl ? new URL(tunnelUrl).hostname : "";
+  } catch {
+    return "";
+  }
+})();
+const tunnelHmr = tunnelHost
+  ? { hmr: { protocol: "wss", clientPort: 443 } }
+  : {};
 
 // Public browser configuration is supplied at build time, independently of Git.
 export default defineConfig(() => {
@@ -62,6 +73,7 @@ export default defineConfig(() => {
     server: {
       port,
       host: "0.0.0.0",
+      ...tunnelHmr,
       allowedHosts: [
         ".opssolution.tech",
         "hrsystem.opssolution.tech",
@@ -73,6 +85,9 @@ export default defineConfig(() => {
         ".ngrok-free.app",
         ".ngrok.io",
         "rice-opposing-affecting.ngrok-free.dev",
+        // Zrok share used for external testing.
+        ".shares.zrok.io",
+        ...(tunnelHost ? [tunnelHost] : []),
       ],
       proxy: {
         "/api-docs": {
@@ -109,6 +124,7 @@ export default defineConfig(() => {
         ".ngrok-free.app",
         ".ngrok.io",
         "rice-opposing-affecting.ngrok-free.dev",
+        ".shares.zrok.io",
       ],
     },
   };

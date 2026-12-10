@@ -2,7 +2,7 @@ import { getUiLocale } from "@/i18n/locale";
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import type { Shift, ShiftAssignment } from "../../types";
-import { calculateHours, getShiftEmployeeName, getShiftEmployeeInitials } from "../../utils";
+import { getShiftEmployeeName, getShiftEmployeeInitials } from "../../utils";
 
 interface ShiftDetailDrawerProps {
   selectedShift: Shift | null;

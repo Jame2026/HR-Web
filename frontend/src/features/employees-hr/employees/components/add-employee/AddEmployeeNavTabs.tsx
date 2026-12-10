@@ -1,4 +1,3 @@
-import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import { ADD_EMPLOYEE_STEPS, type AddEmployeeStepId } from "./types";
 
@@ -11,7 +10,6 @@ export const AddEmployeeNavTabs = memo(function AddEmployeeNavTabs({
   activeTab,
   onSelectTab,
 }: AddEmployeeNavTabsProps) {
-  const $ui = useAppUiText();
   return (
     <div className="flex items-center gap-6 sm:gap-8 border-b border-border overflow-x-auto pb-1">
       {ADD_EMPLOYEE_STEPS.map((step) => {

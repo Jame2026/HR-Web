@@ -1,4 +1,4 @@
-import { useState, useCallback } from "react";
+import { useState } from "react";
 import { useAuth } from "@/features/auth";
 import { usePermissions } from "@/features/auth";
 import type { Expense } from "../types";

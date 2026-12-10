@@ -24,7 +24,7 @@ interface ExitFormModalProps {
   form: ExitFormState;
   setForm: React.Dispatch<React.SetStateAction<ExitFormState>>;
   saving: boolean;
-  onSubmit: (e: React.FormEvent) => void;
+  onSubmit: (e: React.SubmitEvent<HTMLFormElement>) => void;
   onUploadDocument: (file: File) => Promise<{ url: string; name: string } | null>;
   branchId: string | null;
   branchName: string | null;

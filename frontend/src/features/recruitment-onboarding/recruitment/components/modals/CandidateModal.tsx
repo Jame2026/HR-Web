@@ -4,10 +4,10 @@ import type { Branch, Candidate, Job, NewCandidateFormState } from "../../types"
 import type { SearchableEmployee } from "@/features/employees-hr";
 import { CANDIDATE_SOURCES, NOTICE_PERIOD_OPTIONS } from "../../constants";
 import { extractCv, type ExtractedCvData } from "../../utils/cvExtractor";
-import { queryCandidateDuplicates, findDuplicateCandidate, type DuplicateMatchResult } from "../../utils/cvDuplicateMatcher";
+import { queryCandidateDuplicates, type DuplicateMatchResult } from "../../utils/cvDuplicateMatcher";
 import { DuplicateCandidateWarningModal } from "./DuplicateCandidateWarningModal";
 import { CandidateCvPreviewModal } from "./CandidateCvPreviewModal";
-import { isEmployeeHrRecruiter, HR_ADMIN_DIVISION_REGEX } from "../../hooks/useHrRecruiters";
+import { isEmployeeHrRecruiter } from "../../hooks/useHrRecruiters";
 import { formatKhmerFullName } from "@/shared/lib/employeeName";
 
 interface CandidateModalProps {
@@ -27,7 +27,7 @@ interface CandidateModalProps {
   setResumeFile?: (file: File | null) => void;
   uploadingResume: boolean;
   onClose: () => void;
-  onSubmit: (e: React.FormEvent) => void;
+  onSubmit: (e: React.SubmitEvent<HTMLFormElement>) => void;
   onMergeCandidate?: (existingCandidateId: string) => Promise<boolean>;
 }
 
@@ -63,19 +63,6 @@ export const CandidateModal = memo(function CandidateModal({
   const [bypassDuplicateCheck, setBypassDuplicateCheck] = useState(false);
 
   // Determine if the current candidate workflow is strictly HR Division BU
-  const isTargetHrDivision = useMemo(() => {
-    // If candidate has a target vacancy with a branch assigned, check that branch
-    if (form.job_posting_id) {
-      const job = jobs.find((j) => j.id === form.job_posting_id);
-      if (job && job.branch_id) {
-        const jobBranch = branches.find((b) => b.id === job.branch_id);
-        if (jobBranch) {
-          return HR_ADMIN_DIVISION_REGEX.test(jobBranch.name);
-        }
-      }
-    }
-    return Boolean(isHrDivisionBranch);
-  }, [form.job_posting_id, jobs, branches, isHrDivisionBranch]);
 
   // Group vacancies by Business Unit / Organization position
   const groupedJobs = useMemo(() => {
@@ -197,7 +184,7 @@ export const CandidateModal = memo(function CandidateModal({
     setDuplicateWarningOpen(false);
   };
 
-  const handleFormSubmit = async (e: React.FormEvent) => {
+  const handleFormSubmit = async (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!bypassDuplicateCheck && !editingCandidate) {
       const manualExtracted: ExtractedCvData = {

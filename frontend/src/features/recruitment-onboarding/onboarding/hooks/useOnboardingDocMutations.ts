@@ -54,7 +54,7 @@ export function useOnboardingDocMutations({
     setShowDocModal(true);
   }, []);
 
-  const handleDocUpload = useCallback(async (e: React.FormEvent) => {
+  const handleDocUpload = useCallback(async (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!selectedRequest || !selectedStage || !docForm.document_name.trim()) return;
 

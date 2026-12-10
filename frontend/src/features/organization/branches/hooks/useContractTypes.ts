@@ -5,7 +5,7 @@ import { api } from "@/shared/lib/apiClient";
 import { toast } from "@/components/Toast";
 import type { ContractType, ContractTypeFormState } from "../types";
 
-export function useContractTypes(branchId?: string) {
+export function useContractTypes(_branchId?: string) {
   const [contractTypes, setContractTypes] = useState<ContractType[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);

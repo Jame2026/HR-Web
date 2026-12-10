@@ -1,5 +1,4 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
-import React from "react";
 import type { StationeryItem } from "../../types";
 import { STATIONERY_CATEGORY_CONFIG, STATIONERY_STATUS_CONFIG } from "../../constants";
 

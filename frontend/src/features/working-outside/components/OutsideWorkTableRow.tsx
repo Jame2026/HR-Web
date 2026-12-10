@@ -1,5 +1,5 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
-import React, { useRef, useState, useEffect, useCallback } from "react";
+import { useRef, useState, useEffect, useCallback } from "react";
 import { createPortal } from "react-dom";
 import type { MissionRecord } from "../types";
 import { formatDateDDMMYYYY, formatTime, formatDuration, getWorkType } from "../utils";

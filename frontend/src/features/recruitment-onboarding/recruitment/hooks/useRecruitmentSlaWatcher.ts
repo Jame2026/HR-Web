@@ -62,7 +62,6 @@ export function useRecruitmentSlaWatcher({
           }
 
           markAlertedToday(alertKey);
-          const reqCode = req.requisition_id ? `[${req.requisition_id}] ` : "";
           const buName = req.branches?.name || req.business_unit || "OPS sulotion";
 
           // Canonical Notification Engine Dispatch (Event 16: SLA exceeded)

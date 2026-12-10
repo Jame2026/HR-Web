@@ -1,6 +1,6 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo, useRef } from "react";
-import { MAX_FILE_BYTES, ACCEPTED_MEDIA_TYPES } from "../../../geoUtils";
+import { ACCEPTED_MEDIA_TYPES } from "../../../geoUtils";
 
 export interface PendingFile {
   file: File;

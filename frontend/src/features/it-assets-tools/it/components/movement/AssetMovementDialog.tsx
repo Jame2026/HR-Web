@@ -6,8 +6,6 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { AssetSelect } from '../shared/AssetSelect';
 import { canReceiveAssets, employeeDisplayName } from '../assignments/assignmentRecords';
 import { warrantyToday } from '../../warrantyDates';
-import { uploadFileToS3 } from '@/lib/s3-storage';
-import { AssetDocumentSubsection } from '../modals/AssetModalAttachmentSection';
 import type { AssetMovement } from './assetMovement';
 import type { MovementAction } from './AssetMovementCard';
 import type { AssetMovementPageProps } from './AssetMovementPage';

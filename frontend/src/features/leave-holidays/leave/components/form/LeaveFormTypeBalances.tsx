@@ -1,5 +1,4 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
-import React from "react";
 import type { LeaveTypeBalanceStats } from "../../types";
 import { getLeaveTypeDisplay } from "../../utils/leaveDisplayUtils";
 
@@ -7,6 +6,8 @@ interface LeaveFormTypeBalancesProps {
   currentStats: LeaveTypeBalanceStats;
   /** Leave type name, used for the card heading (e.g. "Annual Leave Summary"). */
   leaveTypeLabel?: string;
+  /** Whether the selected employee is still on probation. */
+  isProbation?: boolean;
 }
 
 const BALANCE_CARDS = [
@@ -36,6 +37,7 @@ const BALANCE_CARDS = [
 export function LeaveFormTypeBalances({
   currentStats,
   leaveTypeLabel,
+  isProbation,
 }: LeaveFormTypeBalancesProps) {
   const $ui = useAppUiText();
   const stats = currentStats || { balance: 0, used: 0, available: 0 };
@@ -64,17 +66,17 @@ export function LeaveFormTypeBalances({
           <i className="ri-calendar-2-line text-xl" />
         </span>
         <span className="h-8 w-px shrink-0 bg-slate-200 sm:h-9 dark:bg-white/15" />
-        <h3 className="min-w-0 text-sm font-bold leading-snug text-slate-800 sm:text-[15px] dark:text-slate-100">
+        <h3 className="min-w-0 text-sm font-bold leading-snug text-foreground sm:text-[15px] dark:text-slate-100">
           {typeHeading ? $ui(typeHeading) : $ui("Leave")}{" "}
-          <span className="font-bold text-slate-500 dark:text-slate-400">{$ui("Summary")}</span>
+          <span className="font-bold text-foreground dark:text-foreground">{$ui("Summary")}</span>
         </h3>
       </div>
 
-      <div className="mt-3.5 grid grid-cols-1 gap-3 sm:mt-4 sm:grid-cols-3 sm:gap-4">
+      <div className="mt-3 grid grid-cols-3 gap-2 sm:mt-4 sm:gap-4">
         {BALANCE_CARDS.map((card) => (
           <div
             key={card.key}
-            className={`relative isolate flex min-h-[92px] flex-col justify-between overflow-hidden rounded-lg px-4 py-3 shadow-lg ring-1 ring-inset ring-white/20 sm:min-h-[96px] ${card.shadowClass}`}
+            className={`relative isolate flex min-h-[72px] flex-col justify-between overflow-hidden rounded-lg px-2.5 py-2 shadow-lg ring-1 ring-inset ring-white/20 sm:min-h-[96px] sm:px-4 sm:py-3 ${card.shadowClass}`}
           >
             <div
               aria-hidden="true"
@@ -93,15 +95,21 @@ export function LeaveFormTypeBalances({
               style={{ background: "rgba(255,255,255,0.14)" }}
             />
 
-            <p className="relative text-right text-[26px] font-semibold leading-none tracking-tight text-white/95 sm:text-[28px]">
+            <p className="relative text-right text-[22px] font-semibold leading-none tracking-tight text-white/95 sm:text-[28px]">
               {formatValue(stats[card.statKey])}
             </p>
-            <p className="relative mt-2 text-right text-[11px] font-normal leading-snug text-white/85">
+            <p className="relative mt-1.5 text-right text-[10px] font-normal leading-snug text-white/85 sm:mt-2 sm:text-[11px]">
               {$ui(card.label)}
             </p>
           </div>
         ))}
       </div>
+
+      {isProbation && (
+        <p className="mt-3 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/40 dark:text-amber-300">
+          On probation — annual leave becomes available after probation ends.
+        </p>
+      )}
     </section>
   );
 }

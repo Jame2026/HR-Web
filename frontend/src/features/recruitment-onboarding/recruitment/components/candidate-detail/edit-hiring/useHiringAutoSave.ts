@@ -148,7 +148,7 @@ export function useHiringAutoSave({
     }
   };
 
-  const handleSave = async (e: React.FormEvent) => {
+  const handleSave = async (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     await saveHiringInfo(true);
   };

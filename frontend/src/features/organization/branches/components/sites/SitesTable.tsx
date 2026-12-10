@@ -1,5 +1,5 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
-import React, { useState, useMemo } from "react";
+import { useState, useMemo } from "react";
 import { SiteStatusFilter, type SiteFilterStatus } from "./SiteStatusFilter";
 import { SiteActionMenu } from "./SiteActionMenu";
 import type { WorkSite } from "../../types";

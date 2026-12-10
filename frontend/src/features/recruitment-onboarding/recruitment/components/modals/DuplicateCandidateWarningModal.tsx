@@ -1,6 +1,5 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
-import type { Candidate } from "../../types";
 import type { DuplicateMatchResult } from "../../utils/cvDuplicateMatcher";
 import type { ExtractedCvData } from "../../utils/cvExtractor";
 

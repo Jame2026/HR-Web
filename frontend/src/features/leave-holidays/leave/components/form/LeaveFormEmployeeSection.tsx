@@ -1,4 +1,3 @@
-import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React from "react";
 import type { Employee, LeaveTypeBalanceStats } from "../../types";
 import { LeaveEmployeeAutocomplete } from "./LeaveEmployeeAutocomplete";
@@ -22,6 +21,7 @@ interface LeaveFormEmployeeSectionProps {
   /** Balances for the chosen leave type; the summary sits under the selected employee's details. */
   currentStats?: LeaveTypeBalanceStats;
   leaveTypeLabel?: string;
+  isProbation?: boolean;
 }
 
 export function LeaveFormEmployeeSection({
@@ -39,6 +39,7 @@ export function LeaveFormEmployeeSection({
   headOfDepartmentName,
   currentStats,
   leaveTypeLabel,
+  isProbation,
 }: LeaveFormEmployeeSectionProps) {
   return (
     <LeaveFormSection title="EMPLOYEE INFO">
@@ -56,7 +57,7 @@ export function LeaveFormEmployeeSection({
       />
 
       {selectedEmployee && (
-        <div className="mt-4 space-y-4">
+        <div className="mt-4 hidden space-y-4 md:block">
           <LeaveEmployeeDetailsCard
             selectedEmployee={selectedEmployee}
             supervisorName={supervisorName}
@@ -65,7 +66,7 @@ export function LeaveFormEmployeeSection({
 
           {/* Leave balances for the chosen type, at the bottom of the selected employee. */}
           {currentStats && leaveTypeLabel && (
-            <LeaveFormTypeBalances currentStats={currentStats} leaveTypeLabel={leaveTypeLabel} />
+            <LeaveFormTypeBalances currentStats={currentStats} leaveTypeLabel={leaveTypeLabel} isProbation={isProbation} />
           )}
         </div>
       )}

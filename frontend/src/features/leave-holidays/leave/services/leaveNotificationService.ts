@@ -22,7 +22,6 @@ export async function notifyNewLeaveRequest({ request, requester, actorName, isD
   const endDate = request.end_date?.split("T")[0] || request.end_date;
   const durationStr = `${request.days} day(s) (${startDate} → ${endDate})`;
   const tier = getApplicantTier(requester, isDirectHr);
-  const branchId = requester?.branch_id || null;
 
   const approvers = await resolveLeaveApproverRecipients(requester);
   const requesterUid = approvers.requesterUserId;

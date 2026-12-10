@@ -1,3 +1,4 @@
+import { todayYMD, toYMD } from "@/lib/date";
 import type { LeaveFormData } from "./types";
 
 export const LEAVE_TYPE_CONFIG: Record<
@@ -207,16 +208,22 @@ export const STATUS_CONFIG: Record<
   },
 };
 
-export const INITIAL_LEAVE_FORM: LeaveFormData = {
-  employee_id: "",
-  leave_type: "",
-  start_date: "",
-  end_date: "",
-  reason: "",
-  remark: "",
-  category_law: "",
-  attachment_url: null,
-  attachment_file: null,
-  attachment_files: [],
-  attachment_urls: [],
+// Pre-dated to today so a same-day request needs no date entry. A factory, not a
+// constant: a module-scope date freezes at page load and goes stale across midnight.
+// `todayYMD()` reads the company timezone, matching attendance and the leave APIs.
+export const createInitialLeaveForm = (today: string = todayYMD()): LeaveFormData => {
+  const seed = today || toYMD(new Date());
+  return {
+    employee_id: "",
+    leave_type: "",
+    start_date: seed,
+    end_date: seed,
+    reason: "",
+    remark: "",
+    category_law: "",
+    attachment_url: null,
+    attachment_file: null,
+    attachment_files: [],
+    attachment_urls: [],
+  };
 };

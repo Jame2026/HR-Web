@@ -1,5 +1,5 @@
 import { useState, useCallback } from "react";
-import { INITIAL_LEAVE_FORM } from "@/features/leave-holidays";
+import { createInitialLeaveForm } from "@/features/leave-holidays";
 import { calculateDays, rangesOverlap } from "@/features/leave-holidays";
 import { uploadMediaToS3 } from "@/lib/s3-storage";
 import { logActivity } from "@/lib/audit";
@@ -194,7 +194,7 @@ export function useSelfServiceLeaveMutations({
         }
 
         showToast("success", "Leave request submitted successfully!");
-        setFormData({ ...INITIAL_LEAVE_FORM, employee_id: employeeId });
+        setFormData({ ...createInitialLeaveForm(), employee_id: employeeId });
         onSuccess();
         fetchLeave();
       } catch (err: any) {

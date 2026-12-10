@@ -116,7 +116,7 @@ export function useHiringRequests({
   }, []);
 
   const handleCreateRequest = useCallback(
-    async (e: React.FormEvent) => {
+    async (e: React.SubmitEvent<HTMLFormElement>) => {
       e.preventDefault();
       if (!canRequest && !editingRequest) {
         toast(appUiText("Access Restricted"), appUiText("Only Business Unit Managers and Authorized Leadership can submit hiring requisitions."), "warning");

@@ -21,7 +21,6 @@ export async function executeApprovalStep(ctx: ProcessDecisionContext) {
   const isStage2HrReview = status === "pending_hr_review";
   const isStage3HrAdmin = status === "pending_hr_admin_review";
   const originatingBranch = targetRequest.branches?.name || userBranchName || "Headquarters";
-  const currentBranch = userBranchName || "HR Division";
   const decisionUrl = `/recruitment/hiring-requests/${encodeURIComponent(targetRequest.id)}/decision`;
 
   if (isStage1Branch) {

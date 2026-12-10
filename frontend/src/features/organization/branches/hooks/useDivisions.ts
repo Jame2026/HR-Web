@@ -13,7 +13,7 @@ export interface HeadOfDivisionOption {
 }
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-export function useDivisions(branchId?: string) {
+export function useDivisions(_branchId?: string) {
   const [divisions, setDivisions] = useState<Division[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);

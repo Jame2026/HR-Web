@@ -3,7 +3,6 @@ import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useCallback } from "react";
 import { api } from "@/shared/lib/apiClient";
 import { toast } from "@/components/Toast";
-import { logActivity } from "@/lib/audit";
 import type { DocumentFolder, FolderFormState } from "../types";
 import { INITIAL_FOLDER_FORM, FOLDER_COLOR_PRESETS } from "../constants";
 

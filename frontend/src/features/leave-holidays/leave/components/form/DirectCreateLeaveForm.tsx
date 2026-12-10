@@ -6,6 +6,8 @@ import { LeaveFormDatesSection } from "./LeaveFormDatesSection";
 import { LeaveFormAttachmentSection } from "./LeaveFormAttachmentSection";
 import { LeaveFormActions } from "./LeaveFormActions";
 import { LeaveFormShell } from "./LeaveFormShell";
+import { LeaveFormBalanceSummary } from "./LeaveFormBalanceSummary";
+import { LeaveFormMobileActions } from "./LeaveFormMobileActions";
 import { getLeaveTypeDisplay } from "../../utils/leaveDisplayUtils";
 
 interface DirectCreateLeaveFormProps {
@@ -13,7 +15,7 @@ interface DirectCreateLeaveFormProps {
   isSuperAdmin: boolean;
   formMode: "self" | "for_employee" | "direct_create";
   isEmbedded?: boolean;
-  onSubmit: (e: React.FormEvent) => Promise<void>;
+  onSubmit: (e: React.SubmitEvent<HTMLFormElement>) => Promise<void>;
   selectedEmployee: Employee | null;
   isEmployeeSelectorEditable: boolean;
   isEmpDropdownOpen: boolean;
@@ -90,7 +92,21 @@ export function DirectCreateLeaveForm({
   handleRemoveAttachment,
   submitting,
   handleExportSlip,
-}: DirectCreateLeaveFormProps) {
+}: Readonly<DirectCreateLeaveFormProps>) {
+  const heroType = formData.leave_type || "annual";
+  const heroTypeLabel = formData.leave_type
+    ? activeTypeCfg?.label || getLeaveTypeDisplay(formData.leave_type).fullName
+    : getLeaveTypeDisplay("annual").fullName;
+  const heroYear = new Date(formData.start_date || Date.now()).getFullYear();
+  const contractType = (selectedEmployee?.contract_type || "").toLowerCase();
+  const isProbation = ["probationary", "probation", "intern", "internship"].includes(contractType);
+  const notEligible = isProbation && heroType === "annual";
+  const toDayCount = (value: number | string | undefined | null) => {
+    if (value === "No limit" || value === "Unlimited" || value === undefined || value === null) return 0;
+    const num = Number(value);
+    return Number.isFinite(num) ? num : 0;
+  };
+
   return (
     <LeaveFormShell
       onBack={onBack}
@@ -98,7 +114,22 @@ export function DirectCreateLeaveForm({
       isSuperAdmin={isSuperAdmin}
       formMode={formMode}
       isEmbedded={isEmbedded}
+      detailHeader
+      pageClassName="create-leave-page"
+      hideMobileDrawerTab
     >
+      <div className="create-leave-page-content space-y-4">
+        <LeaveFormBalanceSummary
+          hasEmployee={Boolean(selectedEmployee)}
+          typeLabel={heroTypeLabel}
+          year={heroYear}
+          entitlement={toDayCount(currentStats.balance)}
+          used={toDayCount(currentStats.used)}
+          available={toDayCount(currentStats.available)}
+          notEligible={notEligible}
+        />
+
+        <div className="create-leave-sections space-y-4">
       <LeaveFormEmployeeSection
         selectedEmployee={selectedEmployee}
         isEmployeeSelectorEditable={isEmployeeSelectorEditable}
@@ -147,13 +178,19 @@ export function DirectCreateLeaveForm({
         handleRemoveAttachment={handleRemoveAttachment}
       />
 
-      <LeaveFormActions
-        submitting={submitting}
-        isSuperAdmin={isSuperAdmin}
-        formMode={formMode}
-        onExportSlip={handleExportSlip}
-        onBack={onBack}
-      />
+          <LeaveFormMobileActions submitting={submitting} onBack={onBack} />
+        </div>
+      </div>
+
+      <div className="hidden md:block">
+        <LeaveFormActions
+          submitting={submitting}
+          isSuperAdmin={isSuperAdmin}
+          formMode={formMode}
+          onExportSlip={handleExportSlip}
+          onBack={onBack}
+        />
+      </div>
     </LeaveFormShell>
   );
 }

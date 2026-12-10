@@ -1,5 +1,5 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
-import React, { useId, type RefObject } from "react";
+import React, { type RefObject } from "react";
 import { SALARY_TYPES } from "./types";
 import { SearchableSelect } from "@/components/SearchableSelect";
 import { formatKhmerFullName, formatEmployeeDesignation } from "@/shared/lib/employeeName";
@@ -49,7 +49,6 @@ export const ChangeStatusCompFields: React.FC<Props> = ({
   setRemark,
 }) => {
   const $ui = useAppUiText();
-  const fieldId = useId();
   return (
     <>
       <FieldRow label={$ui("Supervisor Name")}>

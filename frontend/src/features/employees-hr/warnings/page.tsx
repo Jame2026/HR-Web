@@ -1,4 +1,3 @@
-import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import PageLoadingSkeleton from "@/components/PageLoadingSkeleton";
 import { useEffect, useCallback } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -14,7 +13,6 @@ import { Pagination } from "./components/Pagination";
 import { PartnerBranchPrivacyShield } from "@/components/PartnerBranchPrivacyShield";
 
 export default function DisciplinaryPage() {
-  const $ui = useAppUiText();
   const location = useLocation();
   const navigate = useNavigate();
   const { can } = usePermissions();

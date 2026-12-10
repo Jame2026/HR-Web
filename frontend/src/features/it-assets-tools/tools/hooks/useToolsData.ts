@@ -11,7 +11,7 @@ interface ToolsDataResponse {
 }
 
 export function useToolsData() {
-  const { isSuperAdmin, effectiveBranchId, userBranchId, userBranchName, targetBranch, isPartnerBranchBlocked } = useBranchScope();
+  const { userBranchId, userBranchName, targetBranch, isPartnerBranchBlocked } = useBranchScope();
 
   const [tools, setTools] = useState<Tool[]>([]);
   const [assignments, setAssignments] = useState<ToolAssignment[]>([]);

@@ -8,6 +8,7 @@ import {
   type LeaveDecisionTrailParticipant,
   type LeaveDecisionTrailStep,
 } from "../../services/leaveRequestService";
+import { LeaveSectionCard } from "./LeaveSectionCard";
 
 interface LeaveDetailApproversInfoProps {
   request: LeaveRequest;
@@ -92,11 +93,7 @@ export const LeaveDetailApproversInfo = memo(function LeaveDetailApproversInfo({
       : $ui("This leave was created directly by an administrator and did not go through an approval step.");
 
   return (
-    <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-6">
-      <h2 className="border-b border-slate-200 pb-3 text-xs font-bold uppercase tracking-wide text-[#4a91b8] dark:border-slate-800 dark:text-sky-400">
-        {$ui("Approvers Info")}
-      </h2>
-
+    <LeaveSectionCard title={$ui("Approvers Info")}>
       <div className="mt-4 space-y-5">
         {loading ? (
           <div className="py-5 text-center text-xs text-slate-400">{$ui("Loading...")}</div>
@@ -167,6 +164,6 @@ export const LeaveDetailApproversInfo = memo(function LeaveDetailApproversInfo({
           ))
         )}
       </div>
-    </section>
+    </LeaveSectionCard>
   );
 });

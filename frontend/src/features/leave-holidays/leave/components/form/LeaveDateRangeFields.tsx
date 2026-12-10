@@ -4,12 +4,15 @@ import type { LeaveFormData } from "../../types";
 import { AnnualLeaveScheduleDetails, AnnualLeaveScheduleHeader } from "./AnnualLeaveScheduleFields";
 import { FieldRow } from "@/features/employees-hr/employees/components/change-status/FieldRow";
 import { DatePickerDMY } from "@/components/common/DatePickerDMY";
+import { LeaveInfoRow } from "../detail/LeaveInfoRow";
 
 interface LeaveDateRangeFieldsProps {
   formData: LeaveFormData;
   setFormData: React.Dispatch<React.SetStateAction<LeaveFormData>>;
   /** Computed day count shown read-only as "Leave Period" on full-day annual leave. */
   requestedDays?: number;
+  /** Short leave-type code shown in the mobile deduction pill, e.g. "AL". */
+  typeCode?: string;
 }
 
 const inputClassName =
@@ -21,8 +24,10 @@ export function LeaveDateRangeFields({
   formData,
   setFormData,
   requestedDays = 0,
-}: LeaveDateRangeFieldsProps) {
+  typeCode,
+}: Readonly<LeaveDateRangeFieldsProps>) {
   const $ui = useAppUiText();
+  const dayLabel = requestedDays === 1 ? $ui("Day") : $ui("Days");
   const handleStartDateChange = (newStart: string) => {
     setFormData((prev) => {
       let nextEnd = prev.end_date;
@@ -31,6 +36,7 @@ export function LeaveDateRangeFields({
         d.setDate(d.getDate() + 89);
         nextEnd = d.toISOString().split("T")[0];
       }
+      if (newStart && (!nextEnd || nextEnd < newStart)) nextEnd = newStart;
       return { ...prev, start_date: newStart, end_date: nextEnd || newStart };
     });
   };
@@ -39,27 +45,52 @@ export function LeaveDateRangeFields({
     <>
       <AnnualLeaveScheduleHeader formData={formData} setFormData={setFormData} />
 
-      <FieldRow label={$ui("From Date")} required>
-        <div className="w-full max-w-md">
-          <DatePickerDMY
-            required
-            value={formData.start_date}
-            onChange={handleStartDateChange}
-            className={inputClassName}
-          />
-        </div>
-      </FieldRow>
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-1">
+        <FieldRow label={$ui("From Date")} required>
+          <div className="w-full max-w-md">
+            <DatePickerDMY
+              required
+              value={formData.start_date}
+              onChange={handleStartDateChange}
+              className={inputClassName}
+            />
+          </div>
+        </FieldRow>
 
-      <FieldRow label={$ui("To Date")} required>
-        <div className="w-full max-w-md">
-          <DatePickerDMY
-            required
-            value={formData.end_date}
-            onChange={(iso) => setFormData((prev) => ({ ...prev, end_date: iso }))}
-            className={inputClassName}
-          />
-        </div>
-      </FieldRow>
+        <FieldRow label={$ui("To Date")} required>
+          <div className="w-full max-w-md">
+            <DatePickerDMY
+              required
+              value={formData.end_date}
+              min={formData.start_date}
+              onChange={(iso) => setFormData((prev) => ({
+                ...prev,
+                end_date: prev.start_date && iso && iso < prev.start_date ? prev.start_date : iso,
+              }))}
+              className={inputClassName}
+            />
+          </div>
+        </FieldRow>
+      </div>
+
+      {/* Mobile live preview, in the same label/value style as View Leave Detail. */}
+      <dl className="text-xs leading-relaxed md:hidden">
+        <LeaveInfoRow label={$ui("Leave Period")}>
+          {requestedDays} {dayLabel}
+        </LeaveInfoRow>
+        <LeaveInfoRow label={$ui("Deduction Period")}>
+          <span className="inline-flex flex-wrap items-center gap-2">
+            <span>
+              {requestedDays} {dayLabel}
+            </span>
+            {typeCode && (
+              <span className="rounded-full bg-[#8d43ad] px-2.5 py-0.5 text-[10px] font-medium text-white">
+                {typeCode} : - {requestedDays} {dayLabel}
+              </span>
+            )}
+          </span>
+        </LeaveInfoRow>
+      </dl>
 
       <AnnualLeaveScheduleDetails
         formData={formData}

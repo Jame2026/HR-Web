@@ -11,7 +11,6 @@ export function resolveAuthEmail(identifier: string): string {
 
 export async function sendOTPService(identifier: string): Promise<void> {
   const raw = (identifier || "").trim();
-  const isPhone = isPhoneIdentifier(raw) || isPhoneSyntheticEmail(raw);
 
   try {
     await api.post("/auth/otp/send", { identifier: raw });

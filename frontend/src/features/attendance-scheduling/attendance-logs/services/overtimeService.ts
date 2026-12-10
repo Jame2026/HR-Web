@@ -1,6 +1,6 @@
 import { api } from "@/shared/lib/apiClient";
 import { uploadFile } from "@/lib/storage";
-import type { OvertimeRecord, NewOvertimeForm, OvertimeStatus } from "../types/overtimeTypes";
+import type { NewOvertimeForm } from "../types/overtimeTypes";
 
 export function calcOvertimeHours(
   fromDate: string,

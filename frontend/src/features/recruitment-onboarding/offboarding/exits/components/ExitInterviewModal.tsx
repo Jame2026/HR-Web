@@ -26,7 +26,7 @@ export const ExitInterviewModal: React.FC<ExitInterviewModalProps> = ({
   const emp = exitItem.employees as any;
   const name = formatKhmerFullName(emp);
 
-  const handleSave = (e: React.FormEvent) => {
+  const handleSave = (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     toast(appUiText("Exit Interview Saved"), appUiText("Exit interview recorded for {{value0}}.", { value0: (name) }), "success");
     onClose();

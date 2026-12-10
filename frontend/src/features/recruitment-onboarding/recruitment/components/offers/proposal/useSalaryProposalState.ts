@@ -48,7 +48,7 @@ export function useSalaryProposalState({
   const [benefitsSummary, setBenefitsSummary] = useState<string>(
     "Comprehensive health & accident insurance, 18 days annual paid leave, public holidays as per labor law, and annual KPI performance appraisal."
   );
-  const [specialTerms, setSpecialTerms] = useState<string>("");
+  const [specialTerms] = useState<string>("");
   const [proposalNotes, setProposalNotes] = useState<string>("");
   const [submitting, setSubmitting] = useState(false);
 
@@ -122,7 +122,7 @@ export function useSalaryProposalState({
   const totalAllowances = allowances.reduce((acc, curr) => acc + (Number(curr.amount) || 0), 0);
   const totalPackage = (Number(baseSalary) || 0) + totalAllowances;
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!activeCandidate) return;
 

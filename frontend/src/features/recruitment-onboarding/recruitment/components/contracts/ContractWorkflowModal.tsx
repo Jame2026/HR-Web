@@ -57,7 +57,7 @@ export function ContractWorkflowModal({
     ? "Issue Employment Contract"
     : "Record Contract Countersignature";
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (isForbidden) {
       toast(appUiText("Access Restricted"), appUiText("You do not have permission to execute this approval step."), "error");

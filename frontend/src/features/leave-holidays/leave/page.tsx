@@ -10,8 +10,40 @@ import { LeaveSettingsView } from "./components/settings/LeaveSettingsView";
 import { LeaveTypeForm } from "./components/settings/LeaveTypeForm";
 import { useLeaveSettings } from "./hooks/useLeaveSettings";
 import { useLeave } from "./hooks/useLeave";
-import { INITIAL_LEAVE_FORM } from "./constants";
+import { createInitialLeaveForm } from "./constants";
 import { HolidaysView } from "../holidays/HolidaysView";
+
+const LEAVE_TOAST_STYLES = {
+  success: {
+    container: "bg-emerald-50 text-emerald-800 border-emerald-200",
+    icon: "ri-checkbox-circle-fill text-emerald-600",
+  },
+  error: {
+    container: "bg-rose-50 text-rose-800 border-rose-200",
+    icon: "ri-error-warning-fill text-rose-600",
+  },
+  info: {
+    container: "bg-muted text-foreground border-border",
+    icon: "ri-information-fill text-foreground",
+  },
+} as const;
+
+function resolveIsSuperAdmin(flag: boolean | undefined, role: string | undefined): boolean {
+  const normalizedRole = role?.toLowerCase() ?? "";
+  return Boolean(
+    flag || normalizedRole.includes("super admin") || normalizedRole.includes("superadmin")
+  );
+}
+
+function LeaveToast({ toast }: Readonly<{ toast: { type: "success" | "error" | "info"; message: string } }>) {
+  const tone = LEAVE_TOAST_STYLES[toast.type];
+  return (
+    <div className={`fixed bottom-5 right-5 z-50 px-4 py-3 rounded-2xl shadow-xl border text-xs font-extrabold flex items-center gap-2 animate-in slide-in-from-bottom-3 duration-150 ${tone.container}`}>
+      <i className={`text-sm ${tone.icon}`} />
+      <span>{toast.message}</span>
+    </div>
+  );
+}
 
 export default function Leave() {
   const $ui = useAppUiText();
@@ -35,16 +67,6 @@ export default function Leave() {
     l.setShowCancelModal(true);
   }, [l]);
 
-  const handleOpenRequestModalForEmp = useCallback((empId: string, leaveType?: string) => {
-    const isSelf = empId === l.myEmployee?.id;
-    setFormMode(isSelf ? "self" : "for_employee");
-    l.setFormData({
-      ...INITIAL_LEAVE_FORM,
-      employee_id: empId,
-      ...(leaveType ? { leave_type: leaveType } : {}),
-    });
-    l.setShowForm(true);
-  }, [l]);
 
   if (l.loading) {
     return <LeaveLoadingSkeleton />;
@@ -74,17 +96,13 @@ export default function Leave() {
   }
 
   if (l.showForm) {
-    const isSuperAdmin = Boolean(
-      l.isSuperAdmin ||
-      l.actorRole?.toLowerCase().includes("super admin") ||
-      l.actorRole?.toLowerCase().includes("superadmin")
-    );
+    const isSuperAdmin = resolveIsSuperAdmin(l.isSuperAdmin, l.actorRole);
 
     return (
       <CreateLeaveForm
         onBack={() => {
           l.setShowForm(false);
-          l.setFormData(INITIAL_LEAVE_FORM);
+          l.setFormData(createInitialLeaveForm());
         }}
         employees={l.employees}
         myEmployee={l.myEmployee}
@@ -173,12 +191,7 @@ export default function Leave() {
 
   return (
     <div className="min-h-screen bg-muted p-4 sm:p-6 lg:p-8 space-y-6">
-      {l.toast && (
-        <div className={`fixed bottom-5 right-5 z-50 px-4 py-3 rounded-2xl shadow-xl border text-xs font-extrabold flex items-center gap-2 animate-in slide-in-from-bottom-3 duration-150 ${l.toast.type === "success" ? "bg-emerald-50 text-emerald-800 border-emerald-200" : l.toast.type === "error" ? "bg-rose-50 text-rose-800 border-rose-200" : "bg-muted text-foreground border-border"}`}>
-          <i className={`text-sm ${l.toast.type === "success" ? "ri-checkbox-circle-fill text-emerald-600" : l.toast.type === "error" ? "ri-error-warning-fill text-rose-600" : "ri-information-fill text-foreground"}`} />
-          <span>{l.toast.message}</span>
-        </div>
-      )}
+      {l.toast && <LeaveToast toast={l.toast} />}
 
       <LeaveHubView
         l={l}
@@ -186,17 +199,17 @@ export default function Leave() {
         onOpenLeaveSettings={() => setViewMode("settings")}
         onRequestLeaveSelf={() => {
           setFormMode("self");
-          l.setFormData({ ...INITIAL_LEAVE_FORM, employee_id: l.myEmployee?.id || "" });
+          l.setFormData({ ...createInitialLeaveForm(), employee_id: l.myEmployee?.id || "" });
           l.setShowForm(true);
         }}
         onRequestLeaveFor={() => {
           setFormMode("for_employee");
-          l.setFormData({ ...INITIAL_LEAVE_FORM, employee_id: "" });
+          l.setFormData({ ...createInitialLeaveForm(), employee_id: "" });
           l.setShowForm(true);
         }}
         onDirectCreate={() => {
           setFormMode("direct_create");
-          l.setFormData({ ...INITIAL_LEAVE_FORM, employee_id: "" });
+          l.setFormData({ ...createInitialLeaveForm(), employee_id: "" });
           l.setShowForm(true);
         }}
         onOpenApprovalModal={handleOpenApprovalModal}

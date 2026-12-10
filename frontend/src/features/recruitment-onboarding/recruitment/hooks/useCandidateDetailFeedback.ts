@@ -58,7 +58,7 @@ export function useCandidateDetailFeedback({
   }, [candidateId]);
 
   const handleScheduleInterview = useCallback(
-    async (e: React.FormEvent) => {
+    async (e: React.SubmitEvent<HTMLFormElement>) => {
       e.preventDefault();
       const targetCandidateId = candidateId || newInterview.candidate_id;
       if (!targetCandidateId || !newInterview.scheduled_at) {
@@ -122,7 +122,7 @@ export function useCandidateDetailFeedback({
   );
 
   const handleSaveFeedback = useCallback(
-    async (e: React.FormEvent) => {
+    async (e: React.SubmitEvent<HTMLFormElement>) => {
       e.preventDefault();
       if (!feedbackInterview || !candidateId) return;
       setSavingFeedback(true);

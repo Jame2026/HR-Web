@@ -1,6 +1,6 @@
 import type { LeaveRequest } from "../types";
 import { LEAVE_TYPE_CONFIG, MONTHS } from "../constants";
-import { openPrintWindow, escapeDeep, escapeHtml } from "@/lib/printWindow";
+import { openPrintWindow, escapeDeep } from "@/lib/printWindow";
 
 export function exportCalendarPDF(
   filteredLeaves: LeaveRequest[],

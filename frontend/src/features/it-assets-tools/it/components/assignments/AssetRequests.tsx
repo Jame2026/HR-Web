@@ -47,7 +47,7 @@ export function AssetRequests({
     const [revision, setRevision] = useState(0),
         [filter, setFilter] = useState('all');
     // The purchase form lives in the URL (form=purchase) so refresh, Back and shared links keep it open.
-    const [params, setParams] = useSearchParams();
+    const [, setParams] = useSearchParams();
     const setPurchaseOpen = (open: boolean) =>
         setParams(
             (current) => {

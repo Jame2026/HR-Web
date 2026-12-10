@@ -37,7 +37,6 @@ export const AttendanceRowActions = memo(function AttendanceRowActions({
   onSelectRecord,
   onEditRecord,
   onDeleteRecord,
-  onLogTimeForEmployee,
   onRebuildBiometric,
 }: AttendanceRowActionsProps) {
   const $ui = useAppUiText();

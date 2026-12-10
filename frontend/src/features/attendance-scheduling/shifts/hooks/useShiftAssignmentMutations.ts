@@ -12,7 +12,6 @@ interface UseShiftAssignmentMutationsProps {
 }
 
 export function useShiftAssignmentMutations({
-  actorName,
   selectedShift,
   loadData,
   setSubmitting,

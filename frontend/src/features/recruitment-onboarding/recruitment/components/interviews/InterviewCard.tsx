@@ -27,7 +27,6 @@ export const InterviewCard = memo(function InterviewCard({
 }: InterviewCardProps) {
   const $ui = useAppUiText();
   const isCompleted = interview.status === "completed";
-  const isScheduled = interview.status === "scheduled";
   const candidateName = interview.candidates?.full_name || "Applicant";
 
   return (

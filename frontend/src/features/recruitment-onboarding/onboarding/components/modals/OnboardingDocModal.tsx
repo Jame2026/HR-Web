@@ -18,7 +18,7 @@ interface OnboardingDocModalProps {
   isDragOver: boolean;
   setIsDragOver: (isOver: boolean) => void;
   fileInputRef: React.RefObject<HTMLInputElement | null>;
-  onSubmit: (e: React.FormEvent) => Promise<void>;
+  onSubmit: (e: React.SubmitEvent<HTMLFormElement>) => Promise<void>;
 }
 
 export const OnboardingDocModal = memo(function OnboardingDocModal({

@@ -14,7 +14,7 @@ export type {
   LeaveTypeBalanceStats,
   LeaveTypePolicy,
 } from "./leave/types";
-export { INITIAL_LEAVE_FORM } from "./leave/constants";
+export { createInitialLeaveForm } from "./leave/constants";
 export { calculateDays, rangesOverlap } from "./leave/dateUtils";
 export { normalizeLeaveRequest } from "./leave/hooks/useLeaveData";
 export { calculateAnnualLeaveFromJoinDate } from "./leave/utils/annualLeaveProrateUtils";

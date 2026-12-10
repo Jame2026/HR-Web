@@ -2,7 +2,6 @@ import { api } from "@/shared/lib/apiClient";
 import { settingsFromRows, DEFAULT_WORK_SCHEDULE, type WorkScheduleSettings } from "@/lib/workSchedule";
 
 let cachedSettings: WorkScheduleSettings | null = null;
-let cachedRawRows: Array<{ key: string; value: string }> | null = null;
 let pendingSettingsPromise: Promise<WorkScheduleSettings> | null = null;
 
 export async function getCachedSystemScheduleSettings(): Promise<WorkScheduleSettings> {
@@ -12,7 +11,6 @@ export async function getCachedSystemScheduleSettings(): Promise<WorkScheduleSet
   pendingSettingsPromise = (async () => {
     try {
       const data = await api.get<Array<{ key: string; value: string }>>("/reference/work-schedule-settings");
-      cachedRawRows = data;
       cachedSettings = settingsFromRows(data);
       return cachedSettings;
     } catch (err) {
