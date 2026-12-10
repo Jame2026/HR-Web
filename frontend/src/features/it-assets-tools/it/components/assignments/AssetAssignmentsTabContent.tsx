@@ -278,7 +278,6 @@ export function AssetAssignmentsTabContent({
                     'Date Return': formatExportDate(record.date),
                     'Assign For': record.assignFor || 'Full Day',
                     'Return Due Date': record.toDate && !record.toDateNever ? formatExportDate(record.toDate) : 'Never',
-                    'Item Count': 1,
                     'Asset Model': info.model,
                     Specs: info.specs,
                     'Asset Tag': record.assetTag,

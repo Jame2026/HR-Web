@@ -7,7 +7,7 @@ import type { AssetBatchAssignment, AssetBatchReturn, Employee, ITAsset } from '
  * Return Due Date, Remark and Assign Note; the other columns are for reading only.
  */
 export const ASSIGNMENT_COLUMNS = ['No.', 'ID', 'Employee Name', 'Division', 'Department', 'Business Unit', 'Location',
-    'Date Assign', 'Assign For', 'Return Due Date', 'Item Count', 'Asset Model', 'Specs', 'Asset Tag', 'Use For',
+    'Date Assign', 'Assign For', 'Return Due Date', 'Asset Model', 'Specs', 'Asset Tag', 'Use For',
     'Serial Number', 'Asset Cost', 'Purchase Date', 'Condition', 'Remark', 'Assign Note', 'Assignment Status'] as const;
 /** Same layout for the Return Asset export: Date Assign (for reading) then Date Return, without the assignment-only columns. */
 export const RETURN_COLUMNS = ASSIGNMENT_COLUMNS
@@ -158,7 +158,7 @@ export function downloadAssignmentImportTemplate() {
         ['Assign Note', 'No', 'Condition or handover note.'],
         ['Assign For', 'No', 'Full Day, Half Day or Hourly. Blank means Full Day.'],
         ['Return Due Date', 'No', 'DD-MM-YYYY, YYYY-MM-DD or Never. Blank means Never.'],
-        ['Other columns', 'No', 'No., Employee Name, Division, Department, Business Unit, Location, Item Count, Asset Model, Specs, Use For, Serial Number, Asset Cost, Purchase Date, Condition and Assignment Status are for reading only; they are not imported.'],
+        ['Other columns', 'No', 'No., Employee Name, Division, Department, Business Unit, Location, Asset Model, Specs, Use For, Serial Number, Asset Cost, Purchase Date, Condition and Assignment Status are for reading only; they are not imported.'],
     ]);
     help['!cols'] = [{ wch: 18 }, { wch: 10 }, { wch: 90 }];
     utils.book_append_sheet(book, help, 'How to fill');
@@ -273,7 +273,7 @@ export function downloadReturnImportTemplate() {
         ['Date Return', 'Yes', 'DD-MM-YYYY or YYYY-MM-DD; on or after the assign date.'],
         ['Remark', 'No', 'Blank means "Asset returned".'],
         ['Return Note', 'No', 'Condition of the asset when it came back.'],
-        ['Other columns', 'No', 'No., Employee Name, Division, Department, Business Unit, Location, Date Assign, Item Count, Asset Model, Specs, Use For, Serial Number, Asset Cost, Purchase Date, Condition and Return Status are for reading only; they are not imported.'],
+        ['Other columns', 'No', 'No., Employee Name, Division, Department, Business Unit, Location, Date Assign, Asset Model, Specs, Use For, Serial Number, Asset Cost, Purchase Date, Condition and Return Status are for reading only; they are not imported.'],
     ]);
     help['!cols'] = [{ wch: 18 }, { wch: 10 }, { wch: 90 }];
     utils.book_append_sheet(book, help, 'How to fill');
