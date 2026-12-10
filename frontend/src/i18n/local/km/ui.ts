@@ -9763,4 +9763,14 @@ export default {
   "ui.Vendor Contact": "ទំនាក់ទំនងអ្នកផ្គត់ផ្គង់",
   "ui.Phone: e.g. 012 345 678": "ទូរស័ព្ទ៖ ឧ. 012 345 678",
   "ui.Telegram: e.g. @ptc_computer": "Telegram៖ ឧ. @ptc_computer",
+  "ui.Return Date": "កាលបរិច្ឆេទប្រគល់ត្រឡប់",
+  "ui.All Dates": "គ្រប់កាលបរិច្ឆេទ",
+  "ui.Import Asset Assignments": "នាំចូលការប្រគល់ទ្រព្យសម្បត្តិ",
+  "ui.Import Assignments": "នាំចូលការប្រគល់",
+  "ui.Assignment file": "ឯកសារការប្រគល់",
+  "ui.{{count}} assignments ready": "ការប្រគល់ {{count}} រួចរាល់",
+  "ui.{{count}} assets assigned.": "បានប្រគល់ទ្រព្យសម្បត្តិ {{count}}។",
+  "ui.Assign up to 100 available assets to employees from a CSV or XLSX file. Match employees by Employee Code and assets by Asset Tag ID. Dates use DD-MM-YYYY or YYYY-MM-DD.": "ប្រគល់ទ្រព្យសម្បត្តិដែលទំនេររហូតដល់ 100 ទៅបុគ្គលិកពីឯកសារ CSV ឬ XLSX។ ផ្គូផ្គងបុគ្គលិកតាមលេខកូដបុគ្គលិក និងទ្រព្យសម្បត្តិតាមលេខសម្គាល់ទ្រព្យសម្បត្តិ។ កាលបរិច្ឆេទប្រើ DD-MM-YYYY ឬ YYYY-MM-DD។",
+  "ui.Return Due Date": "កាលកំណត់ប្រគល់ត្រឡប់",
+  "ui.Return Selected": "ប្រគល់ត្រឡប់ដែលបានជ្រើស"
 };

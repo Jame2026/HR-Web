@@ -9738,4 +9738,14 @@ export default {
   "ui.Vendor Contact": "Vendor Contact",
   "ui.Phone: e.g. 012 345 678": "Phone: e.g. 012 345 678",
   "ui.Telegram: e.g. @ptc_computer": "Telegram: e.g. @ptc_computer",
+  "ui.Return Date": "Return Date",
+  "ui.All Dates": "All Dates",
+  "ui.Import Asset Assignments": "Import Asset Assignments",
+  "ui.Import Assignments": "Import Assignments",
+  "ui.Assignment file": "Assignment file",
+  "ui.{{count}} assignments ready": "{{count}} assignments ready",
+  "ui.{{count}} assets assigned.": "{{count}} assets assigned.",
+  "ui.Assign up to 100 available assets to employees from a CSV or XLSX file. Match employees by Employee Code and assets by Asset Tag ID. Dates use DD-MM-YYYY or YYYY-MM-DD.": "Assign up to 100 available assets to employees from a CSV or XLSX file. Match employees by Employee Code and assets by Asset Tag ID. Dates use DD-MM-YYYY or YYYY-MM-DD.",
+  "ui.Return Due Date": "Return Due Date",
+  "ui.Return Selected": "Return Selected"
 };

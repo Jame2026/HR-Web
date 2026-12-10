@@ -582,6 +582,7 @@ export default function ITManagement() {
                         canManage={it.canManage}
                         listTab={assignmentList}
                         onChangeRecord={it.handleChangeAssetRecord}
+                        onReload={it.loadData}
                         movedOutAssets={it.allBranches ? undefined : it.movedOutAssets}
                         summaryAssets={it.viewAssets}
                         listData={it.allBranches

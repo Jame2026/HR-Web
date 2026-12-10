@@ -1,6 +1,8 @@
 import { formatAssetDateRange, formatExportDate } from "../../assetDates";
 import { DatePickerDMY } from '@/components/common/DatePickerDMY';
 import { AssetExportMenu } from "../assets/AssetExportMenu";
+import { AssetDateRangeFilter } from '../assets/AssetDateRangeFilter';
+import { ALL_ASSET_DATES, assetDateRangeBounds } from '../../inventoryFilters';
 import { AssetOverview } from "../assets/AssetOverview";
 import { AssetBusinessUnitSelect } from '../shared/AssetBusinessUnitSelect';
 import { useAssetDetail } from "../../hooks/useAssetDetail";
@@ -24,6 +26,7 @@ import type { AssetRecordEdit, ITAsset, AssetHistoryEvent, Employee, AssetBatchA
 import { exportAssetRows, type AssetExportFormat } from '../../exportUtils';
 import { AssetAssignmentForm } from './AssetAssignmentForm';
 import { AssignmentRecordDetail } from './AssignmentRecordDetail';
+import { ImportAssignmentsDialog } from './ImportAssignmentsDialog';
 import { AssignmentRecordEditForm } from './AssignmentRecordEditForm';
 import {
     buildAssignmentRecords,
@@ -52,6 +55,8 @@ interface AssetAssignmentsTabContentProps {
     listData?: { assets: ITAsset[]; history: AssetHistoryEvent[]; employees: Employee[] };
     /** Assets counted by the summary cards; same scope as Register Asset. */
     summaryAssets?: ITAsset[];
+    /** Reloads asset data; enables Import on the Asset Assignment list. */
+    onReload?: () => Promise<void>;
 }
 
 type SortKey = 'employeeName' | 'date' | 'remark' | 'status';
@@ -69,8 +74,10 @@ export function AssetAssignmentsTabContent({
     movedOutAssets,
     listData,
     summaryAssets,
+    onReload,
 }: AssetAssignmentsTabContentProps) {
     const $ui = useUiText();
+    const [importOpen, setImportOpen] = useState(false);
     // Records also resolve assets moved to another BU (e.g. changed status while assigned), so they keep
     // their status, BU and cost instead of 'Unknown'. The assign/return forms still use this BU's assets.
     const listAssets = listData?.assets ?? assets;
@@ -109,8 +116,9 @@ export function AssetAssignmentsTabContent({
     const [search, setSearch] = useState('');
     const [status, setStatus] = useState('all');
     const [employeeFilter, setEmployeeFilter] = useState('all');
-    const [from, setFrom] = useState('');
-    const [to, setTo] = useState('');
+    // Same date filter as Register Asset: a "DD/MM/YYYY - DD/MM/YYYY" label, or all dates.
+    const [dateRangeLabel, setDateRangeLabel] = useState(ALL_ASSET_DATES);
+    const { from, to } = assetDateRangeBounds(dateRangeLabel);
     const [sort, setSort] = useState<{ key: SortKey; asc: boolean }>({ key: 'date', asc: false });
     const [selected, setSelected] = useState<string[]>([]);
     const { id: detailId, open: openDetail, close: closeDetail } = useAssetDetail("assignment");
@@ -474,6 +482,12 @@ export function AssetAssignmentsTabContent({
                                             {$ui('Delete Selected')}
                                         </DropdownMenuItem>
                                         {tab === 'Assigned' && <DropdownMenuItem
+                                            disabled={busy || !selectedRecords.some((record) => record.currentAsset)}
+                                            onSelect={() => void bulk('return')}
+                                        >
+                                            {$ui('Return Selected')}
+                                        </DropdownMenuItem>}
+                                        {tab === 'Assigned' && <DropdownMenuItem
                                             disabled={!selectedRecords.length || selectedRecords.some((record) => !canForceDelete(record))}
                                             className="text-destructive focus:text-destructive"
                                             onSelect={() => void bulk('force')}
@@ -482,71 +496,30 @@ export function AssetAssignmentsTabContent({
                                         </DropdownMenuItem>}
                                     </DropdownMenuContent>
                                 </DropdownMenu>
-                                {tab === 'Assigned' && (
+                                {tab === 'Assigned' && onReload && (
                                     <button
                                         type="button"
-                                        disabled={busy || !selectedRecords.some((record) => record.currentAsset)}
-                                        onClick={() => void bulk('return')}
+                                        disabled={busy}
+                                        onClick={() => setImportOpen(true)}
+                                        title={$ui('Import Asset Assignments')}
                                         className={control}
                                     >
-                                        {$ui('Return Selected')}
+                                        <i className="ri-upload-2-line" aria-hidden="true" />
+                                        {$ui('Import')}
                                     </button>
                                 )}
                             </>
                         )}
                         <AssetExportMenu disabled={!filtered.length}
                             onExport={(format) => exportRows(selectedRecords.length ? selectedRecords : filtered, format)} />
-                        <Popover>
-                            <PopoverTrigger asChild>
-                                <button type="button" className={control}>
-                                    <i className="ri-calendar-line" aria-hidden="true" />
-                                    {from || to ? formatAssetDateRange(from, to) : $ui('Date Range')}
-                                </button>
-                            </PopoverTrigger>
-                            <PopoverContent data-asset-popup="" align="end" className="max-w-[calc(100vw-32px)] space-y-3">
-                                <div>
-                                    <label htmlFor="record-date-from" className="mb-1 block text-xs">
-                                        {$ui('From')}
-                                    </label>
-                                    <DatePickerDMY prefillTodayOnFocus={false}
-                                        id="record-date-from"
-                                        value={from}
-                                        max={to || undefined}
-                                        onChange={(dateValue) => {
-                                            setFrom(dateValue);
-                                            setSelected([]);
-                                        }}
-                                        className={`${field} pr-9`}
-                                    />
-                                </div>
-                                <div>
-                                    <label htmlFor="record-date-to" className="mb-1 block text-xs">
-                                        {$ui('To')}
-                                    </label>
-                                    <DatePickerDMY prefillTodayOnFocus={false}
-                                        id="record-date-to"
-                                        value={to}
-                                        min={from || undefined}
-                                        onChange={(dateValue) => {
-                                            setTo(dateValue);
-                                            setSelected([]);
-                                        }}
-                                        className={`${field} pr-9`}
-                                    />
-                                </div>
-                                <button
-                                    type="button"
-                                    onClick={() => {
-                                        setFrom('');
-                                        setTo('');
-                                        setSelected([]);
-                                    }}
-                                    className="text-xs text-primary"
-                                >
-                                    {$ui('Clear')}
-                                </button>
-                            </PopoverContent>
-                        </Popover>
+                        <AssetDateRangeFilter
+                            dateRangeLabel={dateRangeLabel}
+                            fieldLabel={tab === 'Assigned' ? 'Assign Date' : 'Return Date'}
+                            setDateRangeLabel={(label) => {
+                                setDateRangeLabel(label);
+                                setSelected([]);
+                            }}
+                        />
                         <Popover>
                             <PopoverTrigger asChild>
                                 <button type="button" className={control}>
@@ -823,6 +796,14 @@ export function AssetAssignmentsTabContent({
                     </table>
                 </div>
             </section>
+            {importOpen && onReload && (
+                <ImportAssignmentsDialog
+                    employees={listEmployees}
+                    assets={listAssets}
+                    onClose={() => setImportOpen(false)}
+                    onImported={onReload}
+                />
+            )}
         </div>
     );
 }

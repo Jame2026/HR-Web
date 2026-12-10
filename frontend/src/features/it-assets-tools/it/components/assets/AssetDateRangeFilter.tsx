@@ -16,6 +16,8 @@ import { formatAssetDate } from "../../assetDates";
 interface AssetDateRangeFilterProps {
     dateRangeLabel?: string;
     setDateRangeLabel?: (label: string) => void;
+    /** Which date is filtered, shown in the button's tooltip (default "Purchase Date"). */
+    fieldLabel?: string;
 }
 
 const PRESET_OPTIONS: { id: DatePreset; label: string }[] = [
@@ -34,6 +36,7 @@ const toRangeLabel = (from: string, to: string) => `${formatYMDToDMY(from)} - ${
 export const AssetDateRangeFilter = memo(function AssetDateRangeFilter({
     dateRangeLabel = ALL_ASSET_DATES,
     setDateRangeLabel,
+    fieldLabel = "Purchase Date",
 }: AssetDateRangeFilterProps) {
     const $ui = useAppUiText();
     const today = todayYMD();
@@ -129,7 +132,7 @@ export const AssetDateRangeFilter = memo(function AssetDateRangeFilter({
                             type="button"
                             aria-haspopup="dialog"
                             aria-expanded={isOpen}
-                            title={`${$ui("Purchase Date")}: ${displayDateStr}`}
+                            title={`${$ui(fieldLabel)}: ${displayDateStr}`}
                             className={`flex h-full items-center gap-1.5 px-3 transition-colors cursor-pointer select-none text-xs font-medium ${labelClassName}`}
                         >
                             <AppIcon className="ri-calendar-line size-4" />
