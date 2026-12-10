@@ -1,5 +1,4 @@
 import { formatExportDate } from '../../assetDates';
-import { assetStatusConfig } from '../../assetStatuses';
 import type { AssetHistoryEvent, Branch, Employee } from '../../types';
 import type { AssignmentRecord } from '../assignments/assignmentRecords';
 import type { AssetMovement } from './assetMovement';
@@ -10,8 +9,7 @@ import type { AssetMovement } from './assetMovement';
  */
 export const MOVEMENT_EXPORT_COLUMNS = ['No.', 'Date', 'Movement', 'From', 'To', 'ID', 'Employee Name', 'Division',
     'Department', 'Business Unit', 'Location', 'Assign Date', 'Return Date', 'Asset Model', 'Specs',
-    'Category', 'Asset Tag', 'Use For', 'Serial Number', 'Asset Cost', 'Purchase Date', 'Condition', 'Remark', 'Note',
-    'Status'] as const;
+    'Category', 'Asset Tag', 'Use For', 'Serial Number', 'Asset Cost', 'Purchase Date', 'Condition', 'Remark', 'Condition Note'] as const;
 
 /** Event type of a row; the Excel export colours the Movement text by type. */
 export type MovementKind = 'register' | 'transfer' | 'assign' | 'return' | 'planned' | 'other';
@@ -221,8 +219,7 @@ export function movementExportRows(
                     'Purchase Date': formatExportDate(asset.purchase_date),
                     Condition: event.condition,
                     Remark: event.remark,
-                    Note: event.note,
-                    Status: assetStatusConfig(asset).label,
+                    'Condition Note': event.note,
                 } };
             });
     });

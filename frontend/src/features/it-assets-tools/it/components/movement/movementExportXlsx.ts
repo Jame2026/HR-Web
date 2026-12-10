@@ -40,9 +40,9 @@ ${KINDS.map((kind) => `<font><b/><sz val="11"/><color rgb="${MOVEMENT_COLORS[kin
 <cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
 <cellXfs count="${3 + KINDS.length}">
 <xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
-<xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>
-<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf>
-${KINDS.map((_, k) => `<xf numFmtId="0" fontId="${2 + k}" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf>`).join('\n')}
+<xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center"/></xf>
+<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment vertical="center"/></xf>
+${KINDS.map((_, k) => `<xf numFmtId="0" fontId="${2 + k}" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment vertical="center"/></xf>`).join('\n')}
 </cellXfs>
 <cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>
 </styleSheet>`;
@@ -68,11 +68,11 @@ function sheetXml(header: readonly string[], rows: Array<{ values: Array<string 
 <worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
 <dimension ref="A1:${lastRef}"/>
 <sheetViews><sheetView workbookViewId="0">${frozen ? '<pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/>' : ''}</sheetView></sheetViews>
-<sheetFormatPr defaultRowHeight="15"/>
+<sheetFormatPr defaultRowHeight="20" customHeight="1"/>
 <cols>${widths.map((width, c) => `<col min="${c + 1}" max="${c + 1}" width="${width}" customWidth="1"/>`).join('')}</cols>
 <sheetData>
-<row r="1" ht="22" customHeight="1">${header.map((label, c) => cell(`${columnName(c)}1`, label, 1)).join('')}</row>
-${rows.map((row, r) => `<row r="${r + 2}">${row.values.map((value, c) => cell(`${columnName(c)}${r + 2}`, value, row.styles[c])).join('')}</row>`).join('\n')}
+<row r="1" ht="24" customHeight="1">${header.map((label, c) => cell(`${columnName(c)}1`, label, 1)).join('')}</row>
+${rows.map((row, r) => `<row r="${r + 2}" ht="20" customHeight="1">${row.values.map((value, c) => cell(`${columnName(c)}${r + 2}`, value, row.styles[c])).join('')}</row>`).join('\n')}
 </sheetData>
 ${frozen && rows.length ? `<autoFilter ref="A1:${lastRef}"/>` : ''}
 </worksheet>`;
@@ -84,14 +84,17 @@ export function buildMovementXlsx(rows: Array<{ kind: MovementKind; row: Movemen
     const movementRows = rows.map(({ kind, row }) => {
         const k = KINDS.indexOf(kind);
         return {
-            values: MOVEMENT_EXPORT_COLUMNS.map((column) => row[column] ?? ''),
+            // One line per cell, so every row has the same height.
+            values: MOVEMENT_EXPORT_COLUMNS.map((column) => {
+                const value = row[column] ?? '';
+                return typeof value === 'string' ? value.replace(/\s*\n\s*/g, ' · ') : value;
+            }),
             styles: MOVEMENT_EXPORT_COLUMNS.map((_, c) => (c === movementColumn ? 3 + k : 2)),
         };
     });
-    const widths = MOVEMENT_EXPORT_COLUMNS.map((column, c) => Math.min(45, Math.max(
-        column.length + 4,
-        ...movementRows.map((row) => Math.max(...String(row.values[c]).split('\n').map((line) => line.length)) + 2),
-    )));
+    // Wide enough for the header and its filter button; long text stays on one line (full text in the cell).
+    const widths = MOVEMENT_EXPORT_COLUMNS.map((column, c) => Math.max(column.length + 6, Math.min(50,
+        Math.max(0, ...movementRows.map((row) => String(row.values[c]).length + 2)))));
     const legendRows = KINDS.map((kind, k) => ({ values: [MOVEMENT_COLORS[kind].label], styles: [3 + k] }));
 
     const encoder = new TextEncoder();

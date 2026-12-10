@@ -15,6 +15,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/shared/components/ui/
 import { movementInDateRange } from './movementFilters';
 import { movementExportRows } from './movementExport';
 import { exportMovementXlsx } from './movementExportXlsx';
+import { ImportMovementsDialog } from './ImportMovementsDialog';
 import { buildAssetMovements, movementHolder } from './assetMovement';
 import { AssetMovementCard } from './AssetMovementCard';
 import { AssetMovementDialog } from './AssetMovementDialog';
@@ -58,6 +59,7 @@ export function AssetMovementPage({
     // also lists assets it transferred out, so its old records stay visible.
     const assets = useMemo(() => [...viewAssets, ...movedOutAssets], [viewAssets, movedOutAssets]);
     const [search, setSearch] = useState('');
+    const [importOpen, setImportOpen] = useState(false);
     const [filter, setFilter] = useState('all');
     const [employeeFilter, setEmployeeFilter] = useState('all');
     // Same date filter as Register Asset: a "DD/MM/YYYY - DD/MM/YYYY" label, or all dates.
@@ -183,6 +185,9 @@ export function AssetMovementPage({
                     </DropdownMenuItem>
                 </DropdownMenuContent>
             </DropdownMenu>}
+            {canManage && <button type="button" onClick={() => setImportOpen(true)} title={$ui('Import Asset Movements')} className={control}>
+                <i className="ri-upload-2-line" aria-hidden="true" />{$ui('Import')}
+            </button>}
             {/* One row per movement event (newest first within each asset), limited to the date filter. */}
             <AssetExportMenu disabled={!filtered.length} onExport={format => {
                 const rows = movementExportRows(filtered.filter(row => !selection.ids.length || selection.ids.includes(row.asset.id)),
@@ -234,5 +239,7 @@ export function AssetMovementPage({
         {canManage && deleteTargets && <DeleteAssetsDialog assets={deleteTargets} onDelete={onDeleteAsset} onFinish={onDeleteFinished}
             onClose={() => setDeleteTargets(null)}
             onDeleted={() => selection.clear()} />}
+        {canManage && importOpen && <ImportMovementsDialog employees={employees} assets={viewAssets} branches={branches}
+            onClose={() => setImportOpen(false)} onImported={onChanged} />}
     </section>;
 }

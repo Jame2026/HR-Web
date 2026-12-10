@@ -9782,5 +9782,16 @@ export default {
   "ui.Download Excel template": "ទាញយកគំរូ Excel",
   "ui.Reading file...": "កំពុងអានឯកសារ...",
   "ui.Return up to 100 assigned assets from a CSV or XLSX file. Use the template or a Return Asset export: employees are matched by ID and assets by Asset Tag. Dates use DD-MM-YYYY or YYYY-MM-DD.": "ប្រគល់ត្រឡប់ទ្រព្យសកម្មដែលបានប្រគល់រហូតដល់ 100 ពីឯកសារ CSV ឬ XLSX។ ប្រើគំរូ ឬឯកសារនាំចេញ Return Asset៖ បុគ្គលិកត្រូវបានផ្គូផ្គងតាម ID និងទ្រព្យសកម្មតាម Asset Tag។ កាលបរិច្ឆេទប្រើ DD-MM-YYYY ឬ YYYY-MM-DD។",
-  "ui.Movement Date": "កាលបរិច្ឆេទចលនា"
+  "ui.Movement Date": "កាលបរិច្ឆេទចលនា",
+  "ui.Import Asset Movements": "នាំចូលចលនាទ្រព្យសកម្ម",
+  "ui.Import Movements": "នាំចូលចលនា",
+  "ui.Movement file": "ឯកសារចលនា",
+  "ui.Import up to 100 movements from a CSV or XLSX file, using the template or an Asset Movement export. Change status, Assigned and Returned rows are saved oldest first; Registered rows are skipped.": "នាំចូលចលនារហូតដល់ 100 ពីឯកសារ CSV ឬ XLSX ដោយប្រើគំរូ ឬឯកសារនាំចេញ Asset Movement។ ជួរ Change status, Assigned និង Returned ត្រូវបានរក្សាទុកពីចាស់ទៅថ្មី ហើយជួរ Registered ត្រូវបានរំលង។",
+  "ui.Saving {{done}} of {{total}}...": "កំពុងរក្សាទុក {{done}} នៃ {{total}}...",
+  "ui.{{count}} movements ready": "ចលនា {{count}} រួចរាល់",
+  "ui.{{count}} Registered rows skipped": "បានរំលងជួរ Registered {{count}}",
+  "ui.{{count}} movements imported.": "បាននាំចូលចលនា {{count}}។",
+  "ui.Employee / Destination": "បុគ្គលិក / ទីតាំងគោលដៅ",
+  "ui.Skipped because an earlier row for this asset failed.": "បានរំលង ព្រោះជួរមុនសម្រាប់ទ្រព្យសកម្មនេះបរាជ័យ។",
+  "ui.Movement": "ចលនា"
 };

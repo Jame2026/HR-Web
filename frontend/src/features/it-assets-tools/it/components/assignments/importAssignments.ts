@@ -31,7 +31,7 @@ export interface AssignmentImportRow {
 }
 
 // Underscores count as spaces, so older exports (employee_code, asset_tag) import too.
-const key = (value: unknown) => String(value ?? '').trim().toLowerCase().replace(/[\s_]+/g, ' ');
+export const key = (value: unknown) => String(value ?? '').trim().toLowerCase().replace(/[\s_]+/g, ' ');
 const ALIASES: Record<string, string> = {
     id: 'employee code', 'employee id': 'employee code', 'staff code': 'employee code', code: 'employee code',
     'asset tag': 'asset tag id', 'tag #': 'asset tag id', tag: 'asset tag id',
@@ -44,7 +44,7 @@ const ALIASES: Record<string, string> = {
 const headerKey = (value: unknown) => ALIASES[key(value)] || key(value);
 
 /** DD-MM-YYYY, DD/MM/YYYY, YYYY-MM-DD or an Excel date number; '' when blank, null when invalid. */
-function parseDate(raw: unknown, date1904: boolean): string | null {
+export function parseDate(raw: unknown, date1904: boolean): string | null {
     if (raw == null || String(raw).trim() === '') return '';
     const text = String(raw).trim();
     let date = text;

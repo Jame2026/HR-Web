@@ -9757,5 +9757,16 @@ export default {
   "ui.Download Excel template": "Download Excel template",
   "ui.Reading file...": "Reading file...",
   "ui.Return up to 100 assigned assets from a CSV or XLSX file. Use the template or a Return Asset export: employees are matched by ID and assets by Asset Tag. Dates use DD-MM-YYYY or YYYY-MM-DD.": "Return up to 100 assigned assets from a CSV or XLSX file. Use the template or a Return Asset export: employees are matched by ID and assets by Asset Tag. Dates use DD-MM-YYYY or YYYY-MM-DD.",
-  "ui.Movement Date": "Movement Date"
+  "ui.Movement Date": "Movement Date",
+  "ui.Import Asset Movements": "Import Asset Movements",
+  "ui.Import Movements": "Import Movements",
+  "ui.Movement file": "Movement file",
+  "ui.Import up to 100 movements from a CSV or XLSX file, using the template or an Asset Movement export. Change status, Assigned and Returned rows are saved oldest first; Registered rows are skipped.": "Import up to 100 movements from a CSV or XLSX file, using the template or an Asset Movement export. Change status, Assigned and Returned rows are saved oldest first; Registered rows are skipped.",
+  "ui.Saving {{done}} of {{total}}...": "Saving {{done}} of {{total}}...",
+  "ui.{{count}} movements ready": "{{count}} movements ready",
+  "ui.{{count}} Registered rows skipped": "{{count}} Registered rows skipped",
+  "ui.{{count}} movements imported.": "{{count}} movements imported.",
+  "ui.Employee / Destination": "Employee / Destination",
+  "ui.Skipped because an earlier row for this asset failed.": "Skipped because an earlier row for this asset failed.",
+  "ui.Movement": "Movement"
 };
