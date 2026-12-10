@@ -1,5 +1,5 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
-import React, { useEffect } from "react";
+import { useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { usePermissions } from "@/features/auth";
 import { useMissionSettings } from "../hooks/useMissionSettings";

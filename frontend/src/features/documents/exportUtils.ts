@@ -1,4 +1,3 @@
-import type { Document } from "./types";
 
 export function formatSize(kb: number | null): string {
   if (!kb) return "—";

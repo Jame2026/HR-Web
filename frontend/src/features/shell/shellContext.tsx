@@ -3,9 +3,6 @@ import { api } from '@/shared/lib/apiClient';
 import type {
   GlobalBootstrapResponse,
   DeltaSyncResponse,
-  EmployeeSummary,
-  AnnouncementItem,
-  NotificationItem,
   ShellState,
 } from './types';
 import { ShellContext, type ShellContextValue } from './shell-context';

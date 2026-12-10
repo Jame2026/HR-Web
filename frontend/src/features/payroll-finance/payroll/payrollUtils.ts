@@ -1,9 +1,7 @@
 import { getUiLocale } from "@/i18n/locale";
-import { uiText as appUiText } from "@/i18n/ui-text";
 import type { PayrollRecord } from "./types";
-import { toast } from "@/components/Toast";
 import { formatKhmerFullName } from "@/shared/lib/employeeName";
-import { openPrintWindow, escapeDeep, escapeHtml } from "@/lib/printWindow";
+import { openPrintWindow, escapeDeep } from "@/lib/printWindow";
 
 export const initials = (first?: string, last?: string): string =>
   `${first?.[0] || ""}${last?.[0] || ""}`.toUpperCase();

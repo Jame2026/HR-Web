@@ -1,4 +1,3 @@
-import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import PageLoadingSkeleton from "@/components/PageLoadingSkeleton";
 import { NotificationsHeader } from "./components/NotificationsHeader";
 import { NotificationsFilterBar } from "./components/NotificationsFilterBar";
@@ -10,7 +9,6 @@ import { PartnerBranchPrivacyShield } from "@/components/PartnerBranchPrivacyShi
 import { useNotifications } from "./hooks/useNotifications";
 
 export default function Notifications() {
-  const $ui = useAppUiText();
   const {
     loading,
     permLoading,

@@ -3,7 +3,6 @@ import { createContext, useContext, useState, useEffect, useCallback } from "rea
 import { api } from "@/shared/lib/apiClient";
 import {
   getStoredSession,
-  saveSession,
   clearSession,
   hasSession,
   subscribeSession,

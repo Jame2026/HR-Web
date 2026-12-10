@@ -1,5 +1,5 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
-import React, { useState } from "react";
+import { useState } from "react";
 import { cn } from "@/lib/utils";
 
 interface LocationCardItemProps {

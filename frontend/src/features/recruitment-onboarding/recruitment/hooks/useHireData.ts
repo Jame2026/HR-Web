@@ -11,7 +11,6 @@ import type { Job, Candidate, Interview, Branch, HiringRequest } from "../types"
 export function useHireData() {
   const {
     isSuperAdmin,
-    isBranchAdmin,
     effectiveBranchId,
     userBranchId,
     userBranchName,
@@ -43,8 +42,6 @@ export function useHireData() {
     (hasEnterpriseRecruitmentPermission && (isAllBranches || !effectiveBranchId || effectiveBranchId === userBranchId || isHrDivisionBranch))
   );
 
-  const canHrReview = Boolean(isSuperAdmin || role?.hiring_requests_hr_review);
-  const canHrAdminApprove = Boolean(isSuperAdmin || role?.hiring_requests_hr_admin_approve);
 
   const [jobs, setJobs] = useState<Job[]>([]);
   const [candidates, setCandidates] = useState<Candidate[]>([]);

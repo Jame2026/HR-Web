@@ -1,5 +1,4 @@
 import { uiText as arrayUiText } from "@/i18n/ui-text";
-import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { useUiText } from "@/hooks/useUiText";
 import { AppIcon } from "@/shared/components/ui/app-icon";
 import { Input } from "@/shared/components/ui/input";
@@ -35,7 +34,6 @@ const GlobalSearch = memo(function GlobalSearch({
   onSelectResult,
   onClear,
 }: GlobalSearchProps) {
-  const $ui = useAppUiText();
   const tx = useUiText();
   const inputRef = useRef<HTMLInputElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);

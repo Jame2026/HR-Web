@@ -1,7 +1,7 @@
-import { useState, useMemo, useCallback } from "react";
+import { useState, useMemo } from "react";
 import type { BenefitPlan, Enrollment, BenefitTabKey, ViewMode } from "../types";
 
-export function useBenefitsFilters(plans: BenefitPlan[], enrollments: Enrollment[], tab: BenefitTabKey) {
+export function useBenefitsFilters(plans: BenefitPlan[], enrollments: Enrollment[], _tab: BenefitTabKey) {
   // Filters for Plans Tab
   const [planSearchQuery, setPlanSearchQuery] = useState("");
   const [planTypeFilter, setPlanTypeFilter] = useState("all");

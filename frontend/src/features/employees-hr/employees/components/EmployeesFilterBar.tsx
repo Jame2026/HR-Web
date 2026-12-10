@@ -1,5 +1,4 @@
 import { uiText as arrayUiText } from "@/i18n/ui-text";
-import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/shared/components/ui/button';

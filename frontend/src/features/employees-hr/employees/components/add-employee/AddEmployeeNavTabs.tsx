@@ -1,4 +1,3 @@
-import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import { ADD_EMPLOYEE_STEPS, type AddEmployeeStepId } from "./types";
 

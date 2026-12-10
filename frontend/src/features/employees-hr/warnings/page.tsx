@@ -1,4 +1,3 @@
-import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import PageLoadingSkeleton from "@/components/PageLoadingSkeleton";
 import { useEffect, useCallback } from "react";
 import { useLocation, useNavigate } from "react-router-dom";

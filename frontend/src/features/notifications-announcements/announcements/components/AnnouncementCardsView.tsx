@@ -1,4 +1,3 @@
-import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import type { Announcement } from "../types";
 import { AnnouncementCard } from "./AnnouncementCard";
@@ -26,7 +25,6 @@ export const AnnouncementCardsView = memo(function AnnouncementCardsView({
   onTogglePin,
   onCopyLink,
 }: AnnouncementCardsViewProps) {
-  const $ui = useAppUiText();
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
       {announcements.map((a) => {

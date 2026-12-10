@@ -4,10 +4,10 @@ import type { Branch, Candidate, Job, NewCandidateFormState } from "../../types"
 import type { SearchableEmployee } from "@/features/employees-hr";
 import { CANDIDATE_SOURCES, NOTICE_PERIOD_OPTIONS } from "../../constants";
 import { extractCv, type ExtractedCvData } from "../../utils/cvExtractor";
-import { queryCandidateDuplicates, findDuplicateCandidate, type DuplicateMatchResult } from "../../utils/cvDuplicateMatcher";
+import { queryCandidateDuplicates, type DuplicateMatchResult } from "../../utils/cvDuplicateMatcher";
 import { DuplicateCandidateWarningModal } from "./DuplicateCandidateWarningModal";
 import { CandidateCvPreviewModal } from "./CandidateCvPreviewModal";
-import { isEmployeeHrRecruiter, HR_ADMIN_DIVISION_REGEX } from "../../hooks/useHrRecruiters";
+import { isEmployeeHrRecruiter } from "../../hooks/useHrRecruiters";
 import { formatKhmerFullName } from "@/shared/lib/employeeName";
 
 interface CandidateModalProps {

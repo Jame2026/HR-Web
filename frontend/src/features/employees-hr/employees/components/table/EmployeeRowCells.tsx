@@ -1,5 +1,4 @@
 import { useStorageImage } from "@/hooks/useStorageImage";
-import { useUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import { Link } from "react-router-dom";
 import type { Employee } from "../../types";

@@ -1,4 +1,3 @@
-import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AppIcon } from '@/shared/components/ui/app-icon';

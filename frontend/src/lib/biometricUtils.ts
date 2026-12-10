@@ -39,7 +39,7 @@ export function extractMachinePin(rawId?: string | number | null): string {
  * Formats an employee's BU Biometric ID to the full standard format:
  * e.g. "001", "090", "005".
  */
-export function formatBiometricId(rawId?: string | null, branchName?: string | null): string {
+export function formatBiometricId(rawId?: string | null, _branchName?: string | null): string {
   if (!rawId) return "";
   const trimmed = String(rawId).trim();
   if (!trimmed) return "";
