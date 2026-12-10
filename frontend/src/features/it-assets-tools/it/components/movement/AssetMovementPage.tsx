@@ -13,6 +13,8 @@ import { AssetExportMenu } from '../assets/AssetExportMenu';
 import { AssetOverview } from '../assets/AssetOverview';
 import { Popover, PopoverContent, PopoverTrigger } from '@/shared/components/ui/popover';
 import { movementInDateRange } from './movementFilters';
+import { movementExportRows } from './movementExport';
+import { exportMovementXlsx } from './movementExportXlsx';
 import { buildAssetMovements, movementHolder } from './assetMovement';
 import { AssetMovementCard } from './AssetMovementCard';
 import { AssetMovementDialog } from './AssetMovementDialog';
@@ -181,24 +183,14 @@ export function AssetMovementPage({
                     </DropdownMenuItem>
                 </DropdownMenuContent>
             </DropdownMenu>}
-            <AssetExportMenu disabled={!filtered.length} onExport={format => exportAssetRows(
-                filtered.filter(row => !selection.ids.length || selection.ids.includes(row.asset.id)).map(movement => {
-                    const { asset, cycles, unmatchedReturns } = movement;
-                    const holder = movementHolder(movement, employees);
-                    return {
-                    'Asset Model': asset.branch_model || asset.name,
-                    'Asset Tag ID': asset.asset_tag || '',
-                    Category: asset.category || asset.type || '',
-                    'Business Unit (BU)': asset.branches?.name || branches.find(branch => branch.id === asset.branch_id)?.name || '',
-                    Location: asset.site || '',
-                    'Serial Number': asset.serial_number || '',
-                    'Current holder': holder.name,
-                    Department: holder.department,
-                    Division: holder.division,
-                    'Last Return Date': formatExportDate([...cycles.flatMap(cycle => cycle.returned ? [cycle.returned.date] : []), ...unmatchedReturns.map(record => record.date)].sort().at(-1)),
-                    Condition: asset.condition || '',
-                    Status: assetStatusConfig(asset).label,
-                }; }), 'asset_movements', format)} />
+            {/* One row per movement event (newest first within each asset), limited to the date filter. */}
+            <AssetExportMenu disabled={!filtered.length} onExport={format => {
+                const rows = movementExportRows(filtered.filter(row => !selection.ids.length || selection.ids.includes(row.asset.id)),
+                    history, employees, branches, from, to);
+                // Excel colours each row by movement type; JSON stays plain data.
+                if (format === 'excel') exportMovementXlsx(rows, 'asset_movements');
+                else void exportAssetRows(rows.map(item => item.row), 'asset_movements', format);
+            }} />
             <AssetDateRangeFilter dateRangeLabel={dateRangeLabel} fieldLabel="Movement Date"
                 setDateRangeLabel={label => { setDateRangeLabel(label); setPage(1); selection.clear(); }} />
             <Popover><PopoverTrigger asChild><button type="button" className={control}>
