@@ -12,7 +12,7 @@ import {
   DropdownMenuRadioGroup, DropdownMenuRadioItem,
 } from '@/shared/components/ui/dropdown-menu';
 
-export default function LanguageSwitcher({ showLabel = false, codeLabel = false }: { showLabel?: boolean; codeLabel?: boolean }) {
+export default function LanguageSwitcher({ codeLabel = false, flagOnly = false }: { codeLabel?: boolean; flagOnly?: boolean }) {
   const $ui = useAppUiText();
   const [pending, setPending] = useState(false);
   const { t, i18n } = useTranslation();
@@ -30,18 +30,18 @@ export default function LanguageSwitcher({ showLabel = false, codeLabel = false 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button type="button" variant="ghost" size={showLabel || codeLabel ? "default" : "icon"} aria-label={$ui(label)} title={$ui(label)} aria-busy={pending} disabled={pending}
-          className={showLabel
-            ? "h-12 shrink-0 gap-3 rounded-full border border-border bg-card/90 px-5 text-sm font-medium text-foreground shadow-sm backdrop-blur hover:bg-card"
-            : codeLabel
-              ? "h-10 shrink-0 gap-1.5 rounded-full px-2 text-sm font-medium text-muted-foreground hover:text-foreground"
+        <Button type="button" variant="ghost" size={codeLabel ? "default" : "icon"} aria-label={$ui(label)} title={$ui(label)} aria-busy={pending} disabled={pending}
+          className={codeLabel
+            ? "h-10 shrink-0 gap-1.5 rounded-full px-2 text-sm font-medium text-muted-foreground hover:text-foreground"
+            : flagOnly
+              // Sized to match the ThemeToggle beside it so the two read as one control pair.
+              ? "size-11 shrink-0 rounded-full border border-border/80 bg-card text-foreground hover:bg-muted"
               : "size-10 shrink-0 rounded-full text-muted-foreground hover:text-foreground"}>
-          {(showLabel || codeLabel)
-            ? <LanguageFlagIcon code={language} className={showLabel ? "h-4.5 w-7" : undefined} />
+          {codeLabel || flagOnly
+            ? <LanguageFlagIcon code={language} />
             : <FluentIcon name="language" className="size-6" />}
-          {showLabel && <span>{currentName}</span>}
           {codeLabel && <span>{currentCode}</span>}
-          {(showLabel || codeLabel) && <i className="ri-arrow-down-s-line text-lg" aria-hidden="true" />}
+          {codeLabel && <i className="ri-arrow-down-s-line text-lg" aria-hidden="true" />}
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" sideOffset={8} className="w-48 rounded-lg p-1.5">

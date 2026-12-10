@@ -20,7 +20,7 @@ pipeline {
 
     environment {
         REPO_URL          = 'https://github.com/OPSSolution/hrmsystem.git'
-        GIT_BRANCH        = 'new-ui'
+        GIT_BRANCH        = 'development'
         GIT_CREDENTIAL_ID = 'github-credential'
 
         HARBOR_REGISTRY      = 'harbor.opssolution.tech'

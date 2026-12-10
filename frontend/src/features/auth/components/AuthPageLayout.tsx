@@ -47,23 +47,23 @@ export function AuthPageLayout({ title, subtitle, children, titleId = "auth-titl
 
       <div className="relative z-20 ml-auto flex shrink-0 items-center gap-2">
         <ThemeToggle />
-        <LanguageSwitcher showLabel />
+        <LanguageSwitcher flagOnly />
       </div>
 
       <div ref={viewportRef} className="relative z-10 flex min-h-0 flex-1 items-center justify-center">
         {/* bg-transparent stops the global dark `main` background from painting square corners behind the card. */}
         <main className="w-full max-w-[400px] shrink-0 bg-transparent" style={{ transform: `scale(${scale})`, transformOrigin: "center center" }}>
-          <section ref={cardRef} data-auth-card className="w-full rounded-[24px] border border-slate-200/80 bg-white px-5 py-6 shadow-[0_20px_50px_-28px_rgba(30,86,160,0.28)] dark:shadow-[0_20px_50px_-24px_rgba(0,0,0,0.6)] sm:px-8 sm:py-8 [@media(max-height:700px)]:py-4" aria-labelledby={titleId}>
-            <header className="mb-6 text-center [@media(max-height:700px)]:mb-4">
-              <img src="/logo-mark.png" alt={$ui("HRM-OPS logo")} className="mx-auto mb-2 h-16 w-24 object-contain [@media(max-height:700px)]:h-12" />
+          <section ref={cardRef} data-auth-card className="w-full rounded-[24px] border border-slate-200/80 bg-white px-5 py-5 shadow-[0_20px_50px_-28px_rgba(30,86,160,0.28)] dark:shadow-[0_20px_50px_-24px_rgba(0,0,0,0.6)] sm:px-8 sm:py-6 [@media(max-height:700px)]:py-4" aria-labelledby={titleId}>
+            <header className="mb-5 text-center [@media(max-height:700px)]:mb-4">
+              <img src="/logo-mark.png" alt={$ui("HRM-OPS logo")} className="mx-auto mb-2 h-14 w-20 object-contain [@media(max-height:700px)]:h-12" />
               <h1 id={titleId} className="text-[26px] font-bold leading-tight tracking-[-0.025em] text-[#152238] dark:text-foreground sm:text-[30px] [@media(max-height:700px)]:text-2xl">{title}</h1>
               <p className="mt-1.5 text-sm leading-relaxed text-slate-500">{subtitle}</p>
-              <div className="mx-auto mt-2.5 h-1 w-12 rounded-full bg-gradient-to-r from-[#2764c9] to-[#1599b5]" aria-hidden="true" />
+              <div className="mx-auto mt-2 h-1 w-12 rounded-full bg-gradient-to-r from-[#2764c9] to-[#1599b5]" aria-hidden="true" />
             </header>
 
             {children}
 
-            <footer className="mt-6 border-t border-slate-200 pt-4 text-center [@media(max-height:700px)]:mt-4">
+            <footer className="mt-5 border-t border-slate-200 pt-3.5 text-center [@media(max-height:700px)]:mt-4">
               <div className="flex items-center justify-center gap-2 text-xs text-slate-500">
                 <i className="ri-shield-check-line text-xl text-[#1599b5]" aria-hidden="true" />
                 <span>{$ui("Secure employee access")}</span>
