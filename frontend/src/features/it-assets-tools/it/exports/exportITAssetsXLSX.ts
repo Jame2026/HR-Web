@@ -65,6 +65,7 @@ function sections(lifecycle?: AssetLifecycleDates, template = false): Section[] 
 const escape = (text: string) =>
     text.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!)
         // Drop control characters XML cannot hold (keep tab and newline).
+        // eslint-disable-next-line no-control-regex
         .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, "");
 
 function columnName(index: number): string {
