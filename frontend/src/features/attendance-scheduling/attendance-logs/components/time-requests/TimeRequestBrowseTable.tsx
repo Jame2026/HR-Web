@@ -3,6 +3,8 @@ import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import type { Dispatch, SetStateAction } from "react";
 import type { AttendanceRecord, Employee } from "../../types";
 import { formatClockTimeString, getShiftDetailsForDate } from "./timeRequestViewUtils";
+import { formatKhmerFullName } from "@/shared/lib/employeeName";
+import { formatDMY } from "../../exports";
 
 interface Props {
   employeeAttendanceLogs: AttendanceRecord[]; selectedEmployee: Employee | null;
@@ -63,11 +65,7 @@ export function TimeRequestBrowseTable({ employeeAttendanceLogs, selectedEmploye
                   ) : (
                     employeeAttendanceLogs.map((log, idx) => {
                       const d = new Date(log.date + "T00:00:00");
-                      const formattedDateStr = d.toLocaleDateString(getUiLocale("en-US"), {
-                        month: "short",
-                        day: "numeric",
-                        year: "numeric",
-                      });
+                      const formattedDateStr = formatDMY(log.date).dmy;
                       const dayOfWeekStr = d.toLocaleDateString(getUiLocale("en-US"), { weekday: "short" });
                       const isChecked = Boolean(browseSelectedIds[log.id.toString()]);
                       const emp = (log.employees as Employee) || selectedEmployee;
@@ -128,7 +126,7 @@ export function TimeRequestBrowseTable({ employeeAttendanceLogs, selectedEmploye
                               )}
                               <div>
                                 <p className="font-bold text-foreground leading-tight">
-                                  {emp?.first_name} {emp?.last_name}
+                                  {formatKhmerFullName(emp)}
                                 </p>
                                 <p className="text-[10px] text-muted-foreground leading-tight">{emp?.employee_code}</p>
                               </div>

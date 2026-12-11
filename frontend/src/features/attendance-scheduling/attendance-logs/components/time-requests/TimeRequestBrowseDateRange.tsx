@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { todayYMD } from "@/lib/date";
 import { getBrowsePresetRange, type BrowseDatePreset } from "./timeRequestBrowseDates";
+import { DatePickerDMY } from "@/components/common/DatePickerDMY";
 import { useUiText } from "@/hooks/useUiText";
 
 interface Props {
@@ -31,7 +32,7 @@ export function TimeRequestBrowseDateRange({ startDate, endDate, label, onApply 
     return () => document.removeEventListener("mousedown", closeOutside);
   }, [open]);
   return (
-    <div className="relative" ref={containerRef}>
+    <div ref={containerRef}>
       <button type="button" aria-expanded={open} onClick={() => {
         setStart(startDate); setEnd(endDate); setPreset("custom_range"); setPresetsOpen(false); setShowCustomDates(false); setOpen(!open);
       }} className="flex items-center gap-1.5 px-3 py-1.5 text-[#579dc6] font-medium hover:bg-sky-50 cursor-pointer" title={$ui("Custom Date Range")}>
@@ -40,7 +41,7 @@ export function TimeRequestBrowseDateRange({ startDate, endDate, label, onApply 
         <i className="ri-arrow-down-s-line" />
       </button>
       {open && (
-        <div role="dialog" aria-label={$ui("Date Range")} className="absolute right-0 top-full mt-2 z-50 w-[min(560px,calc(100vw-3rem))] max-sm:fixed max-sm:inset-x-6 max-sm:top-1/2 max-sm:w-auto max-sm:-translate-y-1/2 rounded-sm border border-[#e7e7e7] bg-white text-sm text-[#555] shadow-xl" onKeyDown={(event) => {
+        <div role="dialog" aria-label={$ui("Date Range")} className="absolute right-6 top-0 z-50 w-[min(560px,calc(100vw-5rem))] lg:right-36 max-sm:fixed max-sm:inset-x-6 max-sm:top-1/2 max-sm:w-auto max-sm:-translate-y-1/2 rounded-sm border border-[#e7e7e7] bg-white text-sm text-[#555] shadow-xl" onKeyDown={(event) => {
           if (event.key === "Escape") { event.stopPropagation(); setOpen(false); }
         }}>
           <h4 className="mx-5 border-b border-[#ededed] py-4 font-bold uppercase text-[#579dc6]">{$ui("Date Range")}</h4>
@@ -68,9 +69,9 @@ export function TimeRequestBrowseDateRange({ startDate, endDate, label, onApply 
             </div>
             {showCustomDates && <>
             <label htmlFor="browse-range-from" className="text-right">{$ui("From Date")}</label>
-            <input id="browse-range-from" type="date" value={start} max={end || undefined} onChange={(event) => { setStart(event.target.value); setPreset("custom_range"); }} className="w-full min-w-0 rounded-sm border border-[#ccc] bg-white px-3 py-2 focus:border-[#3498db] focus:outline-none" />
+            <DatePickerDMY id="browse-range-from" ariaLabel="From Date" value={start} max={end || undefined} onChange={(value) => { setStart(value); setPreset("custom_range"); }} className="w-full min-w-0 rounded-sm border border-[#ccc] bg-white pl-3 pr-9 py-2 focus:border-[#3498db] focus:outline-none" />
             <label htmlFor="browse-range-to" className="text-right">{$ui("To Date")}</label>
-            <input id="browse-range-to" type="date" value={end} min={start || undefined} onChange={(event) => { setEnd(event.target.value); setPreset("custom_range"); }} className="w-full min-w-0 rounded-sm border border-[#ccc] bg-white px-3 py-2 focus:border-[#3498db] focus:outline-none" />
+            <DatePickerDMY id="browse-range-to" ariaLabel="To Date" value={end} min={start || undefined} onChange={(value) => { setEnd(value); setPreset("custom_range"); }} className="w-full min-w-0 rounded-sm border border-[#ccc] bg-white pl-3 pr-9 py-2 focus:border-[#3498db] focus:outline-none" />
             </>}
           </div>
           <div className="flex justify-end gap-2 border-t border-[#ededed] px-5 py-4">

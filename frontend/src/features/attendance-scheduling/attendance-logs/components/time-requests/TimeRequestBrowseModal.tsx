@@ -1,3 +1,4 @@
+import { DatePickerDMY } from "@/components/common/DatePickerDMY";
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import type { Dispatch, SetStateAction } from "react";
 import type { AttendanceRecord, Employee, WorkLocation } from "../../types";
@@ -32,7 +33,7 @@ export function TimeRequestBrowseModal({ loading, loadError, browseModalOpen, se
       {/* BROWSE ATTENDANCE LOG MODAL (Corarl HR Screenshot 3) */}
       {browseModalOpen && (
         <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/50 px-4 pb-8 pt-[8dvh] animate-in fade-in duration-150">
-          <div className="w-full max-w-4xl shrink-0 overflow-visible rounded-xl border border-border bg-white p-6 shadow-2xl space-y-4">
+          <div className="relative w-full max-w-[1200px] shrink-0 overflow-visible rounded-xl border border-border bg-white p-6 shadow-2xl space-y-4">
             {/* Modal Header */}
             <div className="flex items-center justify-between pb-3 border-b border-border">
               <h3 className="text-base font-bold text-foreground">{$ui("Browse attendance log")}</h3>
@@ -135,12 +136,14 @@ export function TimeRequestBrowseModal({ loading, loadError, browseModalOpen, se
             <div className="flex items-center justify-between gap-3 pt-2 text-xs text-foreground flex-wrap">
               <div className="flex items-center gap-2">
                 <span>{$ui("Or add missing punch date:")}</span>
-                <input
-                  type="date"
-                  value={customDateInput}
-                  onChange={(e) => setCustomDateInput(e.target.value)}
-                  className="px-2 py-1 bg-white border border-border rounded text-xs"
-                />
+                <div className="w-36">
+                  <DatePickerDMY
+                    value={customDateInput}
+                    onChange={setCustomDateInput}
+                    ariaLabel="Or add missing punch date:"
+                    className="w-full pl-2 pr-8 py-1 bg-white border border-border rounded text-xs"
+                  />
+                </div>
                 <button
                   type="button"
                   onClick={handleAddCustomDate}

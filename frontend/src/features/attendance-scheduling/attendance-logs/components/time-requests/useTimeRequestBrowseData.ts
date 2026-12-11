@@ -4,6 +4,8 @@ import { api } from "@/shared/lib/apiClient";
 import { fetchTimeRequestSchedule } from "../../services/timeRequestService";
 import { getShiftDetailsForDate, matchesBrowseFilter, type TimeRequestSchedule } from "./timeRequestViewUtils";
 import { enumerateBrowseDates } from "./timeRequestBrowseDates";
+import { formatKhmerFullName } from "@/shared/lib/employeeName";
+import { formatDMY } from "../../exports";
 import type { useTimeRequestBrowseState } from "./useTimeRequestBrowseState";
 
 type BrowseState = ReturnType<typeof useTimeRequestBrowseState>;
@@ -152,8 +154,10 @@ export function useTimeRequestBrowseData({ selectedEmployeeId, browseCurrentDate
         const empCode = (emp?.employee_code || "").toLowerCase();
         return (
           r.date.includes(q) ||
+          formatDMY(r.date).dmy.includes(q) ||
           (r.shift_name || "").toLowerCase().includes(q) ||
           empName.includes(q) ||
+          formatKhmerFullName(emp).toLowerCase().includes(q) ||
           empCode.includes(q)
         );
       });

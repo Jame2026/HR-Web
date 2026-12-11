@@ -77,11 +77,11 @@ export function TimeRequestFormInfo({ formId, rows, selectedEmployeeId, selected
                               {r.schedule}
                             </td>
                             <td className="py-3 px-4 whitespace-nowrap font-medium text-foreground">
-                              {r.originalClockIn !== "N/A" || r.originalClockOut !== "N/A" ? (
-                                <span>{r.originalClockIn} - {r.originalClockOut}</span>
-                              ) : (
-                                <span className="text-muted-foreground italic">{$ui("No punch logged")}</span>
-                              )}
+                              <span>
+                                {r.originalClockIn && r.originalClockIn !== "N/A" ? r.originalClockIn : $ui("No Clock in")}
+                                {" / "}
+                                {r.originalClockOut && r.originalClockOut !== "N/A" ? r.originalClockOut : $ui("No Clock Out")}
+                              </span>
                             </td>
                             <td className="py-3 px-4 whitespace-nowrap">
                               <div className="flex items-center gap-1.5">
