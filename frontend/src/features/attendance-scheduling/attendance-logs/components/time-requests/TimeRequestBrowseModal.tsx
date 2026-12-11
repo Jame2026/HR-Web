@@ -1,15 +1,17 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
-import type { Dispatch, RefObject, SetStateAction } from "react";
+import type { Dispatch, SetStateAction } from "react";
 import type { AttendanceRecord, Employee, WorkLocation } from "../../types";
-import { FilterFlyoutMenu } from "../filters/FilterFlyoutMenu";
+import { TimeRequestBrowseFilters } from "./TimeRequestBrowseFilters";
+import { TimeRequestBrowseDateRange } from "./TimeRequestBrowseDateRange";
 import { TimeRequestBrowseTable } from "./TimeRequestBrowseTable";
 
-interface BrowseFilters { branch: string; workLocation: string; division: string; department: string; role: string; employmentType: string; employeeLevel: string }
+interface BrowseFilters { status: string; branch: string; workLocation: string; division: string; department: string; role: string; employmentType: string; employeeLevel: string }
 interface Props {
+  loading: boolean; loadError: boolean;
   browseModalOpen: boolean; setBrowseModalOpen: Dispatch<SetStateAction<boolean>>;
   browseSearchQuery: string; setBrowseSearchQuery: Dispatch<SetStateAction<string>>;
   browseCurrentDate: string; setBrowseCurrentDate: Dispatch<SetStateAction<string>>; browseDateLabel: string;
-  handlePrevDay: () => void; handleNextDay: () => void; datePickerInputRef: RefObject<HTMLInputElement | null>;
+  handlePrevDay: () => void; handleNextDay: () => void; browseEndDate: string; setBrowseEndDate: Dispatch<SetStateAction<string>>;
   browseFilters: BrowseFilters; setBrowseFilters: Dispatch<SetStateAction<BrowseFilters>>;
   branches: { id: string; name: string }[]; workLocations: WorkLocation[];
   divisions: string[]; departments: string[]; positions: string[]; employeeTypes: string[]; employeeLevels: string[];
@@ -23,14 +25,14 @@ interface Props {
 /**
  * Browse and select attendance dates or add a manual date to the unsaved form.
  */
-export function TimeRequestBrowseModal({ browseModalOpen, setBrowseModalOpen, browseSearchQuery, setBrowseSearchQuery, browseCurrentDate, setBrowseCurrentDate, browseDateLabel, handlePrevDay, handleNextDay, datePickerInputRef, browseFilters, setBrowseFilters, branches, workLocations, divisions, departments, positions, employeeTypes, employeeLevels, hasActiveBrowseFilters, employeeAttendanceLogs, selectedEmployee, browseSelectedIds, setBrowseSelectedIds, isAllBrowseSelected, handleToggleSelectAllBrowse, customDateInput, setCustomDateInput, handleAddCustomDate, handleConfirmBrowseSelection }: Readonly<Props>) {
+export function TimeRequestBrowseModal({ loading, loadError, browseModalOpen, setBrowseModalOpen, browseSearchQuery, setBrowseSearchQuery, browseCurrentDate, setBrowseCurrentDate, browseDateLabel, handlePrevDay, handleNextDay, browseEndDate, setBrowseEndDate, browseFilters, setBrowseFilters, branches, workLocations, divisions, departments, positions, employeeTypes, employeeLevels, hasActiveBrowseFilters, employeeAttendanceLogs, selectedEmployee, browseSelectedIds, setBrowseSelectedIds, isAllBrowseSelected, handleToggleSelectAllBrowse, customDateInput, setCustomDateInput, handleAddCustomDate, handleConfirmBrowseSelection }: Readonly<Props>) {
   const $ui = useAppUiText();
   return (
     <>
       {/* BROWSE ATTENDANCE LOG MODAL (Corarl HR Screenshot 3) */}
       {browseModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 animate-in fade-in duration-150">
-          <div className="bg-white border border-border rounded-xl shadow-2xl max-w-4xl w-full p-6 space-y-4">
+        <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/50 px-4 py-8 animate-in fade-in duration-150">
+          <div className="my-auto w-full max-w-4xl shrink-0 overflow-visible rounded-xl border border-border bg-white p-6 shadow-2xl space-y-4">
             {/* Modal Header */}
             <div className="flex items-center justify-between pb-3 border-b border-border">
               <h3 className="text-base font-bold text-foreground">{$ui("Browse attendance log")}</h3>
@@ -64,73 +66,38 @@ export function TimeRequestBrowseModal({ browseModalOpen, setBrowseModalOpen, br
 
               {/* Right: Date Range with Arrows & Filter Button (Corarl HR "Show by Day") */}
               <div className="flex items-center gap-2 self-start sm:self-auto flex-wrap">
-                <div className="flex items-center border border-border rounded-lg overflow-hidden bg-white text-xs shadow-2xs">
+                <div className="flex items-center border border-[#579dc6] rounded-full bg-white text-xs">
                   <button
                     type="button"
                     onClick={handlePrevDay}
-                    className="px-2 py-1.5 hover:bg-accent text-foreground border-r border-border cursor-pointer"
+                    className="px-2 py-1.5 hover:bg-accent text-foreground border-r border-[#579dc6] text-[#579dc6] rounded-l-full cursor-pointer"
                     title={$ui("Previous day")}
                   >
                     <i className="ri-arrow-left-s-line text-sm" />
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (datePickerInputRef.current) {
-                        if ("showPicker" in HTMLInputElement.prototype) {
-                          (datePickerInputRef.current as any).showPicker();
-                        } else {
-                          datePickerInputRef.current.focus();
-                        }
-                      }
+                  <TimeRequestBrowseDateRange
+                    startDate={browseCurrentDate} endDate={browseEndDate} label={browseDateLabel}
+                    onApply={(start, end) => {
+                      setBrowseCurrentDate(start);
+                      setBrowseEndDate(end);
+                      setBrowseSelectedIds({});
                     }}
-                    className="flex items-center gap-1.5 px-3 py-1.5 text-foreground font-medium hover:bg-accent cursor-pointer"
-                    title={$ui("Click to select specific day")}
-                  >
-                    <i className="ri-calendar-line text-[#0077b6] dark:text-sky-400" />
-                    <span>{$ui(browseDateLabel)}</span>
-                  </button>
-                  <input
-                    type="date"
-                    ref={datePickerInputRef}
-                    value={browseCurrentDate}
-                    onChange={(e) => {
-                      if (e.target.value) setBrowseCurrentDate(e.target.value);
-                    }}
-                    className="sr-only"
                   />
                   <button
                     type="button"
                     onClick={handleNextDay}
-                    className="px-2 py-1.5 hover:bg-accent text-foreground border-l border-border cursor-pointer"
+                    className="px-2 py-1.5 hover:bg-accent text-foreground border-l border-[#579dc6] text-[#579dc6] rounded-r-full cursor-pointer"
                     title={$ui("Next day")}
                   >
                     <i className="ri-arrow-right-s-line text-sm" />
                   </button>
                 </div>
 
-                <FilterFlyoutMenu
-                  filterBranch={browseFilters.branch}
-                  setFilterBranch={(branch) => setBrowseFilters((prev) => ({ ...prev, branch }))}
-                  filterWorkLocation={browseFilters.workLocation}
-                  setFilterWorkLocation={(workLocation) => setBrowseFilters((prev) => ({ ...prev, workLocation }))}
-                  filterDivision={browseFilters.division}
-                  setFilterDivision={(division) => setBrowseFilters((prev) => ({ ...prev, division }))}
-                  filterDepartment={browseFilters.department}
-                  setFilterDepartment={(department) => setBrowseFilters((prev) => ({ ...prev, department }))}
-                  filterRole={browseFilters.role}
-                  setFilterRole={(role) => setBrowseFilters((prev) => ({ ...prev, role }))}
-                  filterEmploymentType={browseFilters.employmentType}
-                  setFilterEmploymentType={(employmentType) => setBrowseFilters((prev) => ({ ...prev, employmentType }))}
-                  filterEmployeeLevel={browseFilters.employeeLevel}
-                  setFilterEmployeeLevel={(employeeLevel) => setBrowseFilters((prev) => ({ ...prev, employeeLevel }))}
-                  branches={branches}
-                  workLocations={workLocations}
-                  divisions={divisions}
-                  depts={departments}
-                  positions={positions}
-                  employeeTypes={employeeTypes}
-                  employeeLevels={employeeLevels}
+                <TimeRequestBrowseFilters
+                  filters={browseFilters} setFilters={setBrowseFilters}
+                  branches={branches} workLocations={workLocations}
+                  divisions={divisions} depts={departments} positions={positions}
+                  employeeTypes={employeeTypes} employeeLevels={employeeLevels}
                 />
 
                 {hasActiveBrowseFilters && (
@@ -138,6 +105,7 @@ export function TimeRequestBrowseModal({ browseModalOpen, setBrowseModalOpen, br
                     type="button"
                     onClick={() =>
                       setBrowseFilters({
+                        status: "all",
                         branch: "",
                         workLocation: "all",
                         division: "all",
@@ -157,7 +125,11 @@ export function TimeRequestBrowseModal({ browseModalOpen, setBrowseModalOpen, br
               </div>
             </div>
 
-            <TimeRequestBrowseTable employeeAttendanceLogs={employeeAttendanceLogs} selectedEmployee={selectedEmployee} browseSelectedIds={browseSelectedIds} setBrowseSelectedIds={setBrowseSelectedIds} isAllBrowseSelected={isAllBrowseSelected} handleToggleSelectAllBrowse={handleToggleSelectAllBrowse} />
+            {loading ? (
+              <p role="status" className="py-12 text-center text-xs text-muted-foreground">{$ui("Loading...")}</p>
+            ) : loadError ? (
+              <p role="alert" className="py-12 text-center text-xs text-destructive">{$ui("Unable to load attendance logs. Please try again.")}</p>
+            ) : <TimeRequestBrowseTable employeeAttendanceLogs={employeeAttendanceLogs} selectedEmployee={selectedEmployee} browseSelectedIds={browseSelectedIds} setBrowseSelectedIds={setBrowseSelectedIds} isAllBrowseSelected={isAllBrowseSelected} handleToggleSelectAllBrowse={handleToggleSelectAllBrowse} />}
 
             {/* Custom Date Quick Add */}
             <div className="flex items-center justify-between gap-3 pt-2 text-xs text-foreground flex-wrap">
@@ -181,7 +153,8 @@ export function TimeRequestBrowseModal({ browseModalOpen, setBrowseModalOpen, br
                 <button
                   type="button"
                   onClick={handleConfirmBrowseSelection}
-                  className="px-5 py-2 bg-[#0077b6] hover:bg-[#005a8c] text-white rounded-lg text-xs font-bold cursor-pointer transition-colors shadow-xs"
+                  disabled={loading || loadError || !Object.values(browseSelectedIds).some(Boolean)}
+                  className="px-5 py-2 bg-[#0077b6] hover:bg-[#005a8c] text-white rounded-lg text-xs font-bold cursor-pointer transition-colors shadow-xs disabled:opacity-50 disabled:cursor-not-allowed"
                 >{$ui("Select")}</button>
 
                 <button

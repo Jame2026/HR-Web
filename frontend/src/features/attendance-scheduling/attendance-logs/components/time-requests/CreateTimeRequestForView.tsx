@@ -64,7 +64,7 @@ export function CreateTimeRequestForView({
   const [generalRemark, setGeneralRemark] = useState<string>("");
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  const { browseModalOpen, setBrowseModalOpen, browseSearchQuery, setBrowseSearchQuery, browseCurrentDate, setBrowseCurrentDate, browseFilters, setBrowseFilters, browseSelectedIds, setBrowseSelectedIds, customDateInput, setCustomDateInput, hasActiveBrowseFilters, datePickerInputRef, browseDateLabel, handlePrevDay, handleNextDay, handleOpenBrowse } = useTimeRequestBrowseState(selectedEmployeeId);
+  const { browseModalOpen, setBrowseModalOpen, browseSearchQuery, setBrowseSearchQuery, browseCurrentDate, setBrowseCurrentDate, browseFilters, setBrowseFilters, browseSelectedIds, setBrowseSelectedIds, customDateInput, setCustomDateInput, hasActiveBrowseFilters, browseEndDate, setBrowseEndDate, browseDateLabel, handlePrevDay, handleNextDay, handleOpenBrowse } = useTimeRequestBrowseState(selectedEmployeeId);
 
   /**
    * Skip entry animation when reduced motion is requested and monitor preference changes.
@@ -89,7 +89,7 @@ export function CreateTimeRequestForView({
     setBrowseModalOpen(false);
   }, [selectedEmployeeId, setBrowseSelectedIds, setBrowseModalOpen]);
 
-  const { employeeAttendanceLogs } = useTimeRequestBrowseData({ selectedEmployeeId, browseCurrentDate, browseFilters, hasActiveBrowseFilters, isSelfRequest, currentEmployee, selectedEmployee, employees, allRecords, browseSearchQuery });
+  const { employeeAttendanceLogs, loading: browseLoading, loadError: browseLoadError } = useTimeRequestBrowseData({ selectedEmployeeId, browseCurrentDate, browseEndDate, browseModalOpen, browseFilters, hasActiveBrowseFilters, isSelfRequest, currentEmployee, selectedEmployee, employees, allRecords, browseSearchQuery });
 
   const { isAllBrowseSelected, handleToggleSelectAllBrowse, handleConfirmBrowseSelection, handleAddCustomDate, handleRemoveRow, handleUpdateRowTime } = useTimeRequestBrowseActions({ employeeAttendanceLogs, browseSelectedIds, setBrowseSelectedIds, rows, setRows, selectedEmployeeId, setChosenEmployeeId, isSelfRequest, setBrowseModalOpen, customDateInput });
 
@@ -177,7 +177,7 @@ export function CreateTimeRequestForView({
         </div>
       </form>
 
-      <TimeRequestBrowseModal browseModalOpen={browseModalOpen} setBrowseModalOpen={setBrowseModalOpen} browseSearchQuery={browseSearchQuery} setBrowseSearchQuery={setBrowseSearchQuery} browseCurrentDate={browseCurrentDate} setBrowseCurrentDate={setBrowseCurrentDate} browseDateLabel={browseDateLabel} handlePrevDay={handlePrevDay} handleNextDay={handleNextDay} datePickerInputRef={datePickerInputRef} browseFilters={browseFilters} setBrowseFilters={setBrowseFilters} branches={branches} workLocations={workLocations} divisions={divisions} departments={departments} positions={positions} employeeTypes={employeeTypes} employeeLevels={employeeLevels} hasActiveBrowseFilters={hasActiveBrowseFilters} employeeAttendanceLogs={employeeAttendanceLogs} selectedEmployee={selectedEmployee} browseSelectedIds={browseSelectedIds} setBrowseSelectedIds={setBrowseSelectedIds} isAllBrowseSelected={isAllBrowseSelected} handleToggleSelectAllBrowse={handleToggleSelectAllBrowse} customDateInput={customDateInput} setCustomDateInput={setCustomDateInput} handleAddCustomDate={handleAddCustomDate} handleConfirmBrowseSelection={handleConfirmBrowseSelection} />
+      <TimeRequestBrowseModal loading={browseLoading} loadError={browseLoadError} browseModalOpen={browseModalOpen} setBrowseModalOpen={setBrowseModalOpen} browseSearchQuery={browseSearchQuery} setBrowseSearchQuery={setBrowseSearchQuery} browseCurrentDate={browseCurrentDate} setBrowseCurrentDate={setBrowseCurrentDate} browseDateLabel={browseDateLabel} handlePrevDay={handlePrevDay} handleNextDay={handleNextDay} browseEndDate={browseEndDate} setBrowseEndDate={setBrowseEndDate} browseFilters={browseFilters} setBrowseFilters={setBrowseFilters} branches={branches} workLocations={workLocations} divisions={divisions} departments={departments} positions={positions} employeeTypes={employeeTypes} employeeLevels={employeeLevels} hasActiveBrowseFilters={hasActiveBrowseFilters} employeeAttendanceLogs={employeeAttendanceLogs} selectedEmployee={selectedEmployee} browseSelectedIds={browseSelectedIds} setBrowseSelectedIds={setBrowseSelectedIds} isAllBrowseSelected={isAllBrowseSelected} handleToggleSelectAllBrowse={handleToggleSelectAllBrowse} customDateInput={customDateInput} setCustomDateInput={setCustomDateInput} handleAddCustomDate={handleAddCustomDate} handleConfirmBrowseSelection={handleConfirmBrowseSelection} />
     </div>
   );
 }

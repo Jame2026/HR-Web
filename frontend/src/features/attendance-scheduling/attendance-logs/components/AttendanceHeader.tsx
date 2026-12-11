@@ -123,7 +123,7 @@ export const AttendanceHeader = memo(function AttendanceHeader({
               onClick={() => setTimeRequestMenuOpen((prev) => !prev)}
               className="inline-flex shrink-0 items-center justify-center gap-2 bg-primary hover:bg-primary/90 text-primary-foreground px-4 py-2.5 rounded-xl text-xs font-bold transition-colors shadow-xs cursor-pointer whitespace-nowrap max-sm:px-3"
             >
-              <span>{$ui("Actions")}</span>
+              <span>{activeSubView === "time-requests" ? $ui("Time Request") : $ui("Actions")}</span>
               <i className={`ri-arrow-down-s-line text-xs transition-transform duration-150 ${timeRequestMenuOpen ? "rotate-180" : ""}`} />
             </button>
 

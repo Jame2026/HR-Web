@@ -2,7 +2,7 @@ import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import type { Dispatch, RefObject, SetStateAction } from "react";
 import type { Employee } from "../../types";
 import { LeaveEmployeeDetailsCard } from "@/features/leave-holidays";
-import { formatEmployeeDesignation } from "@/shared/lib/employeeName";
+import { formatEmployeeDesignation, formatKhmerFullName } from "@/shared/lib/employeeName";
 
 interface Props {
   formId: string; isSelfRequest: boolean; selectedEmployee: Employee | null;
@@ -33,7 +33,7 @@ export function TimeRequestFormEmployee({ formId, isSelfRequest, selectedEmploye
                     // Selected state: Shows name with blue 'x' and down caret (Screenshot 2)
                     <div className="flex items-center justify-between w-full px-3.5 py-2 bg-white border border-input rounded-lg text-xs font-medium text-foreground shadow-2xs">
                       <span className="font-semibold text-foreground">
-                        {selectedEmployee.first_name} {selectedEmployee.last_name}
+                        {formatKhmerFullName(selectedEmployee)}
                       </span>
                       <div className="flex items-center gap-1.5">
                         <button
@@ -97,7 +97,7 @@ export function TimeRequestFormEmployee({ formId, isSelfRequest, selectedEmploye
                               }`}
                             >
                               <span className={`block text-xs font-bold leading-tight ${isHighlighted ? "text-white" : "text-foreground"}`}>
-                                {emp.first_name} {emp.last_name}
+                                {formatKhmerFullName(emp)}
                               </span>
                               <span className={`block text-[11px] mt-0.5 leading-tight ${isHighlighted ? "text-white/80" : "text-muted-foreground"}`}>
                                 {code} {designation}

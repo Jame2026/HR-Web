@@ -1,4 +1,7 @@
 export default {
+  "ui.Designations": "មុខតំណែង",
+  "ui.Custom Date Range": "ចន្លោះកាលបរិច្ឆេទផ្ទាល់ខ្លួន",
+  "ui.Unable to load attendance logs. Please try again.": "មិនអាចផ្ទុកកំណត់ត្រាវត្តមានបានទេ។ សូមព្យាយាមម្ដងទៀត។",
   "ui.requests": "សំណើ",
   "ui.Clock In / Out": "ចូល / ចេញ",
   "ui.Requested Time": "ពេលវេលាដែលបានស្នើសុំ",

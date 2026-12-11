@@ -1,4 +1,7 @@
 export default {
+  "ui.Designations": "Designations",
+  "ui.Custom Date Range": "Custom Date Range",
+  "ui.Unable to load attendance logs. Please try again.": "Unable to load attendance logs. Please try again.",
   "ui.requests": "requests",
   "ui.Clock In / Out": "Clock In / Out",
   "ui.Requested Time": "Requested Time",

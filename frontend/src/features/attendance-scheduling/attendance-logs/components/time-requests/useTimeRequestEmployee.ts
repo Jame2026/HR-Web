@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Employee } from "../../types";
 import { api } from "@/shared/lib/apiClient";
+import { formatKhmerFullName } from "@/shared/lib/employeeName";
 
 /**
  * Manage employee selection and supervisor/HR lookup, ignoring stale responses.
@@ -27,10 +28,11 @@ export function useTimeRequestEmployee(employees: Employee[], currentEmployee: E
     const q = employeeSearchQuery.toLowerCase();
     return employees.filter((e) => {
       const name = `${e.first_name || ""} ${e.last_name || ""}`.toLowerCase();
+      const formattedName = formatKhmerFullName(e).toLowerCase();
       const code = (e.employee_code || "").toLowerCase();
       const role = (e.role || (e as any).position || "").toLowerCase();
       const dept = (e.department || "").toLowerCase();
-      return name.includes(q) || code.includes(q) || role.includes(q) || dept.includes(q);
+      return formattedName.includes(q) || name.includes(q) || code.includes(q) || role.includes(q) || dept.includes(q);
     });
   }, [employees, employeeSearchQuery]);
 

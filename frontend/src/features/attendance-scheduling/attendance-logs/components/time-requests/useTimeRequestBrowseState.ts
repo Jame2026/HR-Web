@@ -1,5 +1,5 @@
 import { uiText as appUiText } from "@/i18n/ui-text";
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import { toYMD, todayYMD } from "@/lib/date";
 import { toast } from "@/components/Toast";
 import { formatDMY } from "../../exports";
@@ -15,7 +15,9 @@ export function useTimeRequestBrowseState(selectedEmployeeId: string) {
    * Initialize browsing to the company's current date.
    */
   const [browseCurrentDate, setBrowseCurrentDate] = useState<string>(() => todayYMD());
+  const [browseEndDate, setBrowseEndDate] = useState<string>(() => todayYMD());
   const [browseFilters, setBrowseFilters] = useState<{
+    status: string;
     branch: string;
     workLocation: string;
     division: string;
@@ -24,6 +26,7 @@ export function useTimeRequestBrowseState(selectedEmployeeId: string) {
     employmentType: string;
     employeeLevel: string;
   }>({
+    status: "all",
     branch: "",
     workLocation: "all",
     division: "all",
@@ -43,6 +46,7 @@ export function useTimeRequestBrowseState(selectedEmployeeId: string) {
    */
   const hasActiveBrowseFilters = useMemo(() => {
     return (
+      browseFilters.status !== "all" ||
       Boolean(browseFilters.branch) ||
       browseFilters.workLocation !== "all" ||
       browseFilters.division !== "all" ||
@@ -52,17 +56,13 @@ export function useTimeRequestBrowseState(selectedEmployeeId: string) {
       Boolean(browseFilters.employeeLevel)
     );
   }, [browseFilters]);
-
-  const datePickerInputRef = useRef<HTMLInputElement>(null);
-
   /**
-   * Show the selected day as a date range.
-   * Display the selected browse day as a single-day range.
+   * Display both inclusive boundaries of the browse range.
    */
   const browseDateLabel = useMemo(() => {
     const formatted = formatDMY(browseCurrentDate || todayYMD()).dmy;
-    return `${formatted} - ${formatted}`;
-  }, [browseCurrentDate]);
+    return `${formatted} - ${formatDMY(browseEndDate).dmy}`;
+  }, [browseCurrentDate, browseEndDate]);
 
   /**
    * Navigate by day: Previous Day (<)
@@ -72,6 +72,10 @@ export function useTimeRequestBrowseState(selectedEmployeeId: string) {
     const d = new Date(browseCurrentDate + "T00:00:00");
     d.setDate(d.getDate() - 1);
     setBrowseCurrentDate(toYMD(d));
+    const end = new Date(browseEndDate + "T00:00:00");
+    end.setDate(end.getDate() - 1);
+    setBrowseEndDate(toYMD(end));
+    setBrowseSelectedIds({});
   };
 
   /**
@@ -82,6 +86,10 @@ export function useTimeRequestBrowseState(selectedEmployeeId: string) {
     const d = new Date(browseCurrentDate + "T00:00:00");
     d.setDate(d.getDate() + 1);
     setBrowseCurrentDate(toYMD(d));
+    const end = new Date(browseEndDate + "T00:00:00");
+    end.setDate(end.getDate() + 1);
+    setBrowseEndDate(toYMD(end));
+    setBrowseSelectedIds({});
   };
 
   /**
@@ -94,10 +102,12 @@ export function useTimeRequestBrowseState(selectedEmployeeId: string) {
                   }
                   const today = todayYMD();
                   setBrowseCurrentDate(today);
+                  setBrowseEndDate(today);
                   setCustomDateInput(today);
                   setBrowseSelectedIds({});
                   setBrowseSearchQuery("");
                   setBrowseFilters({
+                    status: "all",
                     branch: "",
                     workLocation: "all",
                     division: "all",
@@ -110,5 +120,5 @@ export function useTimeRequestBrowseState(selectedEmployeeId: string) {
 
   };
 
-  return { browseModalOpen, setBrowseModalOpen, browseSearchQuery, setBrowseSearchQuery, browseCurrentDate, setBrowseCurrentDate, browseFilters, setBrowseFilters, browseSelectedIds, setBrowseSelectedIds, customDateInput, setCustomDateInput, hasActiveBrowseFilters, datePickerInputRef, browseDateLabel, handlePrevDay, handleNextDay, handleOpenBrowse };
+  return { browseModalOpen, setBrowseModalOpen, browseSearchQuery, setBrowseSearchQuery, browseCurrentDate, setBrowseCurrentDate, browseFilters, setBrowseFilters, browseSelectedIds, setBrowseSelectedIds, customDateInput, setCustomDateInput, hasActiveBrowseFilters, browseEndDate, setBrowseEndDate, browseDateLabel, handlePrevDay, handleNextDay, handleOpenBrowse };
 }

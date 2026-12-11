@@ -3,11 +3,12 @@ import type { AttendanceRecord, Employee } from "../../types";
 import { api } from "@/shared/lib/apiClient";
 import { fetchTimeRequestSchedule } from "../../services/timeRequestService";
 import { getShiftDetailsForDate, matchesBrowseFilter, type TimeRequestSchedule } from "./timeRequestViewUtils";
+import { enumerateBrowseDates } from "./timeRequestBrowseDates";
 import type { useTimeRequestBrowseState } from "./useTimeRequestBrowseState";
 
 type BrowseState = ReturnType<typeof useTimeRequestBrowseState>;
 interface Props {
-  selectedEmployeeId: string; browseCurrentDate: string; browseFilters: BrowseState["browseFilters"];
+  selectedEmployeeId: string; browseCurrentDate: string; browseEndDate: string; browseModalOpen: boolean; browseFilters: BrowseState["browseFilters"];
   hasActiveBrowseFilters: boolean; isSelfRequest: boolean; currentEmployee: Employee | null;
   selectedEmployee: Employee | null; employees: Employee[]; allRecords: AttendanceRecord[]; browseSearchQuery: string;
 }
@@ -15,44 +16,45 @@ interface Props {
 /**
  * Build attendance rows only after the schedule matches the selected employee and date.
  */
-export function useTimeRequestBrowseData({ selectedEmployeeId, browseCurrentDate, browseFilters, hasActiveBrowseFilters, isSelfRequest, currentEmployee, selectedEmployee, employees, allRecords, browseSearchQuery }: Readonly<Props>) {
-  // Fetch the current attendance record from the authenticated API for this employee and date.
-  const [scheduleResult, setScheduleResult] = useState<{ employeeId: string; date: string; schedule: TimeRequestSchedule } | null>(null);
-  const [liveRecord, setLiveRecord] = useState<AttendanceRecord | null>(null);
+export function useTimeRequestBrowseData({ selectedEmployeeId, browseCurrentDate, browseEndDate, browseModalOpen, browseFilters, hasActiveBrowseFilters, isSelfRequest, currentEmployee, selectedEmployee, employees, allRecords, browseSearchQuery }: Readonly<Props>) {
+  const dates = useMemo(() => enumerateBrowseDates(browseCurrentDate, browseEndDate), [browseCurrentDate, browseEndDate]);
+  const [result, setResult] = useState<{
+    employeeId: string; start: string; end: string;
+    days: Array<{ date: string; schedule: TimeRequestSchedule; record: AttendanceRecord | null }>;
+  } | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [loadError, setLoadError] = useState(false);
 
-  /**
-   * Reload schedule and attendance when the selection changes; ignore stale responses.
-   */
   useEffect(() => {
-    if (!selectedEmployeeId || !browseCurrentDate) {
-      setLiveRecord(null);
-      return;
-    }
-
-    setLiveRecord(null);
-    setScheduleResult(null);
-    let isMounted = true;
-    fetchTimeRequestSchedule(selectedEmployeeId, browseCurrentDate).then((schedule) => {
-      if (isMounted) setScheduleResult({ employeeId: selectedEmployeeId, date: browseCurrentDate, schedule });
-    }).catch((error) => { console.error("Failed to load time request schedule:", error); });
-    (async () => {
-      try {
-        const data = await api.get<AttendanceRecord | null>(
-          `/attendance/time-log?employeeId=${selectedEmployeeId}&date=${browseCurrentDate}`
-        ).catch(() => null);
-
-        if (!isMounted) return;
-        setLiveRecord(data || null);
-      } catch {
-        if (!isMounted) return;
-        setLiveRecord(null);
+    if (!browseModalOpen || !selectedEmployeeId || dates.length === 0) return;
+    let cancelled = false;
+    setResult(null);
+    setLoading(true);
+    setLoadError(false);
+    const load = async () => {
+      const days: NonNullable<typeof result>["days"] = [];
+      // Limit concurrent requests while resolving each date's own schedule.
+      for (let offset = 0; offset < dates.length; offset += 5) {
+        if (cancelled) return;
+        const batch = await Promise.all(dates.slice(offset, offset + 5).map(async (date) => {
+          const [schedule, record] = await Promise.all([
+            fetchTimeRequestSchedule(selectedEmployeeId, date),
+            api.get<AttendanceRecord | null>(`/attendance/time-log?employeeId=${selectedEmployeeId}&date=${date}`),
+          ]);
+          return { date, schedule, record };
+        }));
+        days.push(...batch);
       }
-    })();
-
-    return () => {
-      isMounted = false;
+      if (!cancelled) setResult({ employeeId: selectedEmployeeId, start: browseCurrentDate, end: browseEndDate, days });
     };
-  }, [selectedEmployeeId, browseCurrentDate]);
+    load().catch((error) => {
+      if (!cancelled) {
+        console.error("Failed to load time request attendance range:", error);
+        setLoadError(true);
+      }
+    }).finally(() => { if (!cancelled) setLoading(false); });
+    return () => { cancelled = true; };
+  }, [selectedEmployeeId, browseCurrentDate, browseEndDate, browseModalOpen, dates]);
 
   /**
    * Match employees against active organizational filters using available IDs and names.
@@ -87,62 +89,64 @@ export function useTimeRequestBrowseData({ selectedEmployeeId, browseCurrentDate
   }, [isSelfRequest, currentEmployee, selectedEmployee, employees, matchesEmployeeFilters, selectedEmployeeId]);
 
   /**
-   * Candidate attendance logs for Browse modal (Filtered by Day & Multi-category filters)
+   * Candidate attendance logs for the selected range and organizational filters
    * Build searchable attendance rows, using schedule-backed placeholders for missing records.
    */
   const employeeAttendanceLogs = useMemo(() => {
-    if (candidateEmployees.length === 0 || scheduleResult?.employeeId !== selectedEmployeeId || scheduleResult.date !== browseCurrentDate) return [];
+    if (candidateEmployees.length === 0 || result?.employeeId !== selectedEmployeeId || result.start !== browseCurrentDate || result.end !== browseEndDate) return [];
 
-    const dateStr = browseCurrentDate;
     const logs: Array<AttendanceRecord & { shift_info?: any }> = [];
 
-    candidateEmployees.forEach((emp) => {
-      let match = allRecords.find(
-        (r) =>
-          r.employee_id === emp.id &&
-          (r.date === dateStr || (r.date || "").slice(0, 10) === dateStr),
-      );
+    result.days.forEach(({ date: dateStr, schedule, record: liveRecord }) => {
+      candidateEmployees.forEach((emp) => {
+        let match = allRecords.find(
+          (r) =>
+            r.employee_id === emp.id &&
+            (r.date === dateStr || (r.date || "").slice(0, 10) === dateStr),
+        );
 
-      if (
-        !match &&
-        liveRecord &&
-        liveRecord.employee_id === emp.id &&
-        (liveRecord.date === dateStr || (liveRecord.date || "").slice(0, 10) === dateStr)
-      ) {
-        match = liveRecord;
-      }
+        if (
+          !match &&
+          liveRecord &&
+          liveRecord.employee_id === emp.id &&
+          (liveRecord.date === dateStr || (liveRecord.date || "").slice(0, 10) === dateStr)
+        ) {
+          match = liveRecord;
+        }
 
-      const shiftInfo = getShiftDetailsForDate(dateStr, scheduleResult.schedule);
+        const shiftInfo = getShiftDetailsForDate(dateStr, schedule);
 
-      if (match) {
-        logs.push({
-          ...match,
-          employees: match.employees || emp,
-          shift_name: match.shift_name || shiftInfo.title,
-          shift_info: shiftInfo,
-        });
-      } else {
-        logs.push({
-          id: `log-${emp.id}-${dateStr}`,
-          employee_id: emp.id,
-          date: dateStr,
-          clock_in: null,
-          clock_out: null,
-          shift_name: shiftInfo.title,
-          status: "absent",
-          total_hours: shiftInfo.hours,
-          employees: emp,
-          shift_info: shiftInfo,
-        } as any);
-      }
+        if (match) {
+          logs.push({
+            ...match,
+            employees: match.employees || emp,
+            shift_name: match.shift_name || shiftInfo.title,
+            shift_info: shiftInfo,
+          });
+        } else {
+          logs.push({
+            id: `log-${emp.id}-${dateStr}`,
+            employee_id: emp.id,
+            date: dateStr,
+            clock_in: null,
+            clock_out: null,
+            shift_name: shiftInfo.title,
+            status: "absent",
+            total_hours: shiftInfo.hours,
+            employees: emp,
+            shift_info: shiftInfo,
+          } as any);
+        }
+      });
     });
 
     /**
      * Filter browse rows by date, shift name, employee name, or employee code.
      */
+    const filteredLogs = logs.filter((log) => matchesBrowseFilter(browseFilters.status, [log.status]));
     if (browseSearchQuery.trim()) {
       const q = browseSearchQuery.toLowerCase();
-      return logs.filter((r) => {
+      return filteredLogs.filter((r) => {
         const emp = r.employees;
         const empName = emp ? `${emp.first_name || ""} ${emp.last_name || ""}`.toLowerCase() : "";
         const empCode = (emp?.employee_code || "").toLowerCase();
@@ -155,8 +159,8 @@ export function useTimeRequestBrowseData({ selectedEmployeeId, browseCurrentDate
       });
     }
 
-    return logs;
-  }, [candidateEmployees, allRecords, liveRecord, browseCurrentDate, browseSearchQuery, scheduleResult, selectedEmployeeId]);
+    return filteredLogs;
+  }, [candidateEmployees, allRecords, browseCurrentDate, browseEndDate, browseSearchQuery, result, selectedEmployeeId, browseFilters.status]);
 
-  return { employeeAttendanceLogs };
+  return { employeeAttendanceLogs, loading, loadError };
 }

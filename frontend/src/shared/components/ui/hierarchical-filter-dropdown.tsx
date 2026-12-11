@@ -20,6 +20,7 @@ export interface FilterCategoryItem {
 }
 
 export interface HierarchicalFilterDropdownProps {
+  appearance?: "default" | "attendance-browser";
   buttonLabel?: string;
   buttonClassName?: string;
   align?: "start" | "end";
@@ -52,6 +53,7 @@ function useIsMobile(breakpoint = 640) {
 }
 
 export const HierarchicalFilterDropdown = memo(function HierarchicalFilterDropdown({
+  appearance = "default",
   buttonLabel = "Filter",
   buttonClassName,
   align = "start",
@@ -113,7 +115,7 @@ export const HierarchicalFilterDropdown = memo(function HierarchicalFilterDropdo
     const spaceRight = window.innerWidth - itemRect.right;
     const spaceLeft = itemRect.left;
 
-    if (spaceRight < submenuWidth + minMargin && spaceLeft >= submenuWidth) {
+    if ((appearance === "attendance-browser" || spaceRight < submenuWidth + minMargin) && spaceLeft >= submenuWidth) {
       setOpenSide("left");
     } else {
       setOpenSide("right");
@@ -128,7 +130,7 @@ export const HierarchicalFilterDropdown = memo(function HierarchicalFilterDropdo
     } else {
       setTopOffset(0);
     }
-  }, [activeCategory, isMobile]);
+  }, [activeCategory, isMobile, appearance]);
 
   useEffect(() => {
     updateSubmenuPosition();
@@ -276,7 +278,7 @@ export const HierarchicalFilterDropdown = memo(function HierarchicalFilterDropdo
           className={cn(
             "absolute top-full z-50 mt-2 rounded-md border border-border bg-card py-1 shadow-lg",
             align === "end" ? "right-0" : "left-0",
-            isMobile ? "w-[calc(100vw-2rem)]" : "w-60"
+            isMobile ? "w-[calc(100vw-2rem)]" : appearance === "attendance-browser" ? "w-52 rounded-sm border-[#ededed] bg-white py-0 shadow-lg before:absolute before:-top-2 before:right-5 before:h-3.5 before:w-3.5 before:rotate-45 before:border-l before:border-t before:border-[#ededed] before:bg-white" : "w-60"
           )}
         >
           {/* Mobile Drill-Down: Submenu view */}
@@ -333,7 +335,8 @@ export const HierarchicalFilterDropdown = memo(function HierarchicalFilterDropdo
                             ? "bg-primary/10 text-primary font-medium"
                             : isCatSelected
                               ? "bg-primary/5 font-medium text-foreground"
-                              : "text-foreground hover:bg-accent"
+                              : "text-foreground hover:bg-accent",
+                          appearance === "attendance-browser" && "px-5 py-2.5 font-normal text-[#777] hover:bg-sky-50"
                         )}
                         aria-expanded={isActive}
                       >
@@ -347,7 +350,7 @@ export const HierarchicalFilterDropdown = memo(function HierarchicalFilterDropdo
                         </div>
                         <i
                           className={cn(
-                            "ri-arrow-right-s-line shrink-0 text-base transition-colors",
+                            appearance === "attendance-browser" ? "ri-arrow-left-s-fill shrink-0 text-base" : "ri-arrow-right-s-line shrink-0 text-base transition-colors",
                             isActive ? "text-primary" : "text-muted-foreground"
                           )}
                         />
