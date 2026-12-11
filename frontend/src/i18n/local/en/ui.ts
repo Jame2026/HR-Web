@@ -329,6 +329,7 @@ export default {
   "ui.Track daily employee check-ins, work hours, attendance history, and log manual entries.": "Track daily employee check-ins, work hours, attendance history, and log manual entries.",
   "ui.Schedule Request": "Schedule Request",
   "ui.Export to Excel": "Export to Excel",
+  "ui.Create new request": "Create new request",
   "ui.Create Time Request": "Create Time Request",
   "ui.Create Time Request For": "Create Time Request For",
   "ui.Logs in selected scope": "Logs in selected scope",

@@ -23,6 +23,7 @@ interface AttendanceHeaderProps {
   onOpenCreateTimeRequestFor?: () => void;
   pendingTimeRequestsCount?: number;
   canManageTimeRequests?: boolean;
+  isSuperAdmin?: boolean;
   onSyncFromDevice?: () => void;
   timeRequests?: TimeRequest[];
   onOpenTimeRequestSetting?: () => void;
@@ -44,6 +45,7 @@ export const AttendanceHeader = memo(function AttendanceHeader({
   onOpenCreateTimeRequest,
   onOpenCreateTimeRequestFor,
   canManageTimeRequests = true,
+  isSuperAdmin = false,
   timeRequests = [],
   onExportTimeRequestsExcel,
   searchValue = "",
@@ -160,6 +162,19 @@ export const AttendanceHeader = memo(function AttendanceHeader({
                 ) : (
                   <>
                     <div className="py-1">
+                      {isSuperAdmin && onOpenCreateTimeRequestFor && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setTimeRequestMenuOpen(false);
+                            onOpenCreateTimeRequestFor();
+                          }}
+                          className="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs font-medium text-foreground hover:bg-accent transition-colors text-left cursor-pointer group"
+                        >
+                          <i className="ri-add-line text-sm text-primary" />
+                          <span>{$ui("Create new request")}</span>
+                        </button>
+                      )}
                       <button
                         type="button"
                         onClick={() => {

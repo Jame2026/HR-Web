@@ -329,6 +329,7 @@ export default {
   "ui.Track daily employee check-ins, work hours, attendance history, and log manual entries.": "តាមដានការចុះឈ្មោះបុគ្គលិកប្រចាំថ្ងៃ ម៉ោងធ្វើការ ប្រវត្តិនៃការចូលរៀន និងកត់ត្រាចូលសៀវភៅដៃ។",
   "ui.Schedule Request": "កាលវិភាគស្នើសុំ",
   "ui.Export to Excel": "នាំចេញទៅ Excel",
+  "ui.Create new request": "បង្កើតសំណើថ្មី",
   "ui.Create Time Request": "បង្កើតសំណើពេលវេលា",
   "ui.Create Time Request For": "បង្កើតសំណើពេលវេលាសម្រាប់",
   "ui.Logs in selected scope": "ចូលទៅក្នុងវិសាលភាពដែលបានជ្រើសរើស",

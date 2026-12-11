@@ -114,6 +114,7 @@ export default function AttendancePage() {
           onOpenCreateTimeRequestFor={() => handleSelectSubView("request-for")}
           pendingTimeRequestsCount={requests.pendingTimeRequestsCount}
           canManageTimeRequests={canCreateTimeRequest}
+          isSuperAdmin={isSuperAdmin}
           onSyncFromDevice={requests.handleSyncFromDevice}
           timeRequests={requests.filteredTimeRequests ?? requests.timeRequests}
           searchValue={filters.searchQuery}
