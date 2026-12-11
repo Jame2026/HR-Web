@@ -19,7 +19,10 @@ function fixture({ global = true, failSync = false, actorEmployeeId = actorId } 
   let directWrites = 0;
   const create = async ({ data }: any) => {
     assert.equal('auto_approve' in data, false, 'transport flag must not enter Prisma data');
-    const record = { ...data, id: employeeId, employees_time_requests_employee_idToemployees: { first_name: 'Test', last_name: 'Employee' } };
+    const record = { ...data, id: employeeId, employees_time_requests_employee_idToemployees: { first_name: 'Test', last_name: 'Employee' },
+      users: { email: 'creator@example.test', raw_user_meta_data: { full_name: 'Actual Creator', private_value: 'not for client' } },
+      employees_time_requests_approved_byToemployees: data.approved_by ? { first_name: 'Admin', last_name: 'Reviewer', display_name: 'Actual Approver' } : null,
+    };
     saved.push(record);
     return record;
   };
@@ -68,6 +71,9 @@ test('direct entry creates a Record request and syncs attendance in one transact
   assert.equal(result.error, undefined);
   assert.equal(result.status, 201);
   assert.equal(result.response.data.status, 'record');
+  assert.equal(result.response.data.creator_name, 'Actual Creator');
+  assert.equal(result.response.data.approved_by_name, 'Actual Approver');
+  assert.equal(result.response.data.users, undefined);
   assert.equal(f.saved[0].approver_id, null);
   assert.equal(f.saved[0].approved_by, actorId);
   assert.ok(f.saved[0].approved_at instanceof Date);
@@ -81,6 +87,8 @@ test('ordinary request creation stays pending and never syncs attendance', async
   const f = fixture(); const result = await f.call({ status: 'approved', approved_by: actorId });
   assert.equal(result.error, undefined);
   assert.equal(result.response.data.status, 'pending');
+  assert.equal(result.response.data.creator_name, 'Actual Creator');
+  assert.equal(result.response.data.approved_by_name, null);
   assert.equal(f.saved[0].approved_at, undefined);
   assert.equal(f.synced.length, 0);
   assert.equal(f.directWrites(), 1);

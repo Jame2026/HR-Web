@@ -1,4 +1,6 @@
 export default {
+  "ui.Created by": "Created by",
+  "ui.Rejected by": "Rejected by",
   "ui.Created {{value0}} record(s) and applied to attendance.": "Created {{value0}} record(s) and applied to attendance.",
   "ui.Please enter a remark for each selected punch.": "Please enter a remark for each selected punch.",
   "ui.Remove the attendance date {{value0}} from this request?": "Remove the attendance date {{value0}} from this request?",

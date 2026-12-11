@@ -32,6 +32,8 @@ const requestInput = z.object({
 const include = {
   employees_time_requests_employee_idToemployees: { select: { id: true, first_name: true, last_name: true, display_name: true, employee_code: true, avatar_url: true, department: true, division: true, role: true, position: true, site: true, employment_type: true, branch_id: true, reports_to: true } },
   employees_time_requests_approver_idToemployees: { select: { id: true, first_name: true, last_name: true, display_name: true, employee_code: true, avatar_url: true } },
+  employees_time_requests_approved_byToemployees: { select: { id: true, first_name: true, last_name: true, display_name: true } },
+  users: { select: { email: true, raw_user_meta_data: true } },
   branches: { select: { id: true, name: true } },
   work_locations: { select: { id: true, name: true } },
 } as const;
@@ -50,8 +52,15 @@ function time(value: string | null | undefined) {
  */
 function serialize(request: any) {
   const employee = request.employees_time_requests_employee_idToemployees;
+  const { users: creator, ...fields } = request;
+  const metadata = creator?.raw_user_meta_data;
+  const creatorName = [metadata?.display_name, metadata?.full_name, metadata?.name, creator?.email]
+    .find((value) => typeof value === 'string' && value.trim());
+  const approvedBy = request.employees_time_requests_approved_byToemployees;
   return {
-    ...request,
+    ...fields,
+    creator_name: creatorName?.trim() || null,
+    approved_by_name: approvedBy?.display_name || `${approvedBy?.last_name || ''} ${approvedBy?.first_name || ''}`.trim() || null,
     date: request.date.toISOString().slice(0, 10),
     requested_time_in: request.requested_time_in?.toISOString().slice(11, 19) ?? null,
     requested_time_out: request.requested_time_out?.toISOString().slice(11, 19) ?? null,

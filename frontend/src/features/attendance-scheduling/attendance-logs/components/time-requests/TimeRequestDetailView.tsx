@@ -104,6 +104,16 @@ export const TimeRequestDetailView = memo(function TimeRequestDetailView({
 
       {/* 5. Location, Remark & Media Cards */}
       <TimeRequestInfoCards request={r} />
+      <div className="grid grid-cols-1 gap-4 rounded-xl border border-border bg-card px-5 py-4 sm:grid-cols-2">
+        <div>
+          <p className="mb-1 text-xs text-muted-foreground">{$ui("Created by")}</p>
+          <p className="break-words text-sm font-semibold text-foreground">{r.creator_name || "—"}</p>
+        </div>
+        <div>
+          <p className="mb-1 text-xs text-muted-foreground">{$ui(r.status === "rejected" ? "Rejected by" : "Approved by")}</p>
+          <p className="break-words text-sm font-semibold text-foreground">{r.status === "pending" ? "—" : r.approved_by_name || "—"}</p>
+        </div>
+      </div>
     </div>
   );
 });
