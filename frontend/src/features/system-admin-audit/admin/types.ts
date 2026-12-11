@@ -27,6 +27,8 @@ export interface AppRole {
   disciplinary_view_own_branch: boolean;
   meeting_rooms_approve: boolean;
   attendance_notify: boolean;
+  attendance_late_reason: boolean;
+  attendance_early_reason: boolean;
   exit_manage_settings?: boolean;
   candidate_approval_ceo_sign?: boolean;
   candidate_approval_hr_sign?: boolean;
@@ -127,6 +129,8 @@ export interface RoleFormState {
   disciplinary_view_own_branch: boolean;
   meeting_rooms_approve: boolean;
   attendance_notify: boolean;
+  attendance_late_reason: boolean;
+  attendance_early_reason: boolean;
   exit_manage_settings?: boolean;
   candidate_approval_ceo_sign?: boolean;
   candidate_approval_hr_sign?: boolean;

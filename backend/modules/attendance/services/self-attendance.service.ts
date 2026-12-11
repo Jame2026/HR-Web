@@ -8,6 +8,8 @@ import {
   earlyCheckOut, earlyReasonMessage, lateCheckIn, lateReasonMessage, shiftWindowFor,
   type EarlyCheckOut, type LateCheckIn,
 } from './shift-window.js';
+import { earlyReasonRequired as policyEarlyRequired, lateReasonRequired as policyLateRequired } from './attendance-reason-policy.js';
+import { reasonPolicyForActor, type ReasonPolicyActor } from './attendance-reason-actor.js';
 import { saveReasonColumns } from './attendance-record-reasons.js';
 import { day0, loadDay, openOutsideWork } from './self-attendance-context.js';
 import { closeOutsideSession } from './outside-checkout-session.js';
@@ -18,11 +20,15 @@ const timeOfDay = (hhmmss: string) => new Date(`1970-01-01T${hhmmss}Z`);
 const secondsOf = (t: string) => { const [h, m, s] = t.split(':').map(Number); return (h || 0) * 3600 + (m || 0) * 60 + (s || 0); };
 
 /** Today's shift plus whether a reason is already required — the endpoint the UI asks before submitting. */
-export async function myShiftToday(employeeId: string, now = new Date()) {
+export async function myShiftToday(employeeId: string, now = new Date(), actor?: ReasonPolicyActor) {
   const { ctx, clock } = await loadDay(employeeId, now);
   const window = shiftWindowFor(ctx);
   const late = lateCheckIn(window, clock.minutesOfDay);
   const early = earlyCheckOut(window, clock.minutesOfDay);
+  // The role controls whether the reason is demanded; the shift still decides what is late or early.
+  const policy = await reasonPolicyForActor(actor);
+  const lateNeeded = policyLateRequired(policy, late);
+  const earlyNeeded = policyEarlyRequired(policy, early);
   const record = await prisma.attendance_records.findFirst({
     where: { employee_id: employeeId, date: day0(ctx.date), deleted_at: null },
     select: { clock_in: true, clock_out: true },
@@ -39,8 +45,8 @@ export async function myShiftToday(employeeId: string, now = new Date()) {
     graceMinutes: window.graceMinutes,
     serverTime: clock.time,
     // Current state of the rule, so the modal can open before the request is sent.
-    late: { required: late.required, minutes: late.lateMinutes, message: late.required ? lateReasonMessage(late) : null },
-    early: { required: early.required, minutes: early.earlyMinutes, message: early.required ? earlyReasonMessage(early) : null },
+    late: { required: lateNeeded, minutes: late.lateMinutes, message: lateNeeded ? lateReasonMessage(late) : null },
+    early: { required: earlyNeeded, minutes: early.earlyMinutes, message: earlyNeeded ? earlyReasonMessage(early) : null },
     clockIn: hhmm(record?.clock_in),
     clockOut: hhmm(record?.clock_out),
   };
@@ -69,7 +75,7 @@ function earlyReasonRequired(info: EarlyCheckOut): never {
   });
 }
 
-export async function checkIn(employeeId: string, input: ClockInput, now = new Date()) {
+export async function checkIn(employeeId: string, input: ClockInput, now = new Date(), actor?: ReasonPolicyActor) {
   const { ctx, clock, defaultWorkLocationId } = await loadDay(employeeId, now);
   const times = dayTimes(ctx);
   // Attendance may be recorded every day; calendars determine schedules, not scan eligibility.
@@ -77,8 +83,9 @@ export async function checkIn(employeeId: string, input: ClockInput, now = new D
 
   const window = shiftWindowFor(ctx);
   const lateness = lateCheckIn(window, clock.minutesOfDay);
+  const policy = await reasonPolicyForActor(actor);
   const lateReason = (input.lateReason ?? '').trim();
-  if (lateness.required && !lateReason) lateReasonRequired(lateness);
+  if (policyLateRequired(policy, lateness) && !lateReason) lateReasonRequired(lateness);
 
   const notes = input.notes?.trim() || '';
 
@@ -113,8 +120,8 @@ export async function checkIn(employeeId: string, input: ClockInput, now = new D
   };
 }
 
-export async function checkOut(employeeId: string, input: ClockInput, now = new Date()) {
-  return finishCheckout(employeeId, input, now);
+export async function checkOut(employeeId: string, input: ClockInput, now = new Date(), actor?: ReasonPolicyActor) {
+  return finishCheckout(employeeId, input, now, undefined, actor);
 }
 
 function outsideCheckoutBlockedReason(state: {
@@ -127,10 +134,12 @@ function outsideCheckoutBlockedReason(state: {
   return null;
 }
 
-export async function outsideCheckoutContext(employeeId: string) {
+export async function outsideCheckoutContext(employeeId: string, actor?: ReasonPolicyActor) {
   const { ctx, clock } = await loadDay(employeeId);
   const window = shiftWindowFor(ctx);
   const early = earlyCheckOut(window, clock.minutesOfDay);
+  const policy = await reasonPolicyForActor(actor);
+  const earlyNeeded = policyEarlyRequired(policy, early);
   const record = await prisma.attendance_records.findFirst({ where: { employee_id: employeeId, date: day0(ctx.date), deleted_at: null }, select: { clock_in: true, clock_out: true } });
   const active = await prisma.working_outside.findFirst({ where: { employee_id: employeeId, deleted_at: null, work_status: 'checked_in' }, select: { id: true } });
   const taskBlocked = await openOutsideWork(employeeId, ctx.date);
@@ -145,18 +154,18 @@ export async function outsideCheckoutContext(employeeId: string) {
     shiftEnd: window.endTime || null,
     canCheckOut: !!record?.clock_in && !record.clock_out && !active && !taskBlocked,
     blockedReason,
-    earlyReasonRequired: early.required,
+    earlyReasonRequired: earlyNeeded,
     earlyMinutes: early.earlyMinutes,
-    earlyMessage: early.required ? earlyReasonMessage(early) : null,
+    earlyMessage: earlyNeeded ? earlyReasonMessage(early) : null,
   };
 }
 
-export async function outsideCheckOut(employeeId: string, input: OutsideCheckOutInput, now = new Date()) {
+export async function outsideCheckOut(employeeId: string, input: OutsideCheckOutInput, now = new Date(), actor?: ReasonPolicyActor) {
   const validated = OutsideCheckOutSchema.parse(input);
-  return finishCheckout(employeeId, validated, now, validated);
+  return finishCheckout(employeeId, validated, now, validated, actor);
 }
 
-async function finishCheckout(employeeId: string, input: ClockInput, now: Date, outside?: OutsideCheckOutInput) {
+async function finishCheckout(employeeId: string, input: ClockInput, now: Date, outside?: OutsideCheckOutInput, actor?: ReasonPolicyActor) {
   const { ctx, clock } = await loadDay(employeeId, now);
   // An active session is handled below: office checkout may close it (closeOutsideSession);
   // otherwise closeOutsideSession() refuses. Only a not-yet-started record blocks here.
@@ -165,9 +174,9 @@ async function finishCheckout(employeeId: string, input: ClockInput, now: Date, 
 
   const window = shiftWindowFor(ctx);
   const early = earlyCheckOut(window, clock.minutesOfDay);
+  const policy = await reasonPolicyForActor(actor);
   const reason = input.earlyReason?.trim() || '';
-  // Enforced for office and outside checkout alike: finishing before the shift end needs a reason.
-  if (early.required && !reason) earlyReasonRequired(early);
+  if (policyEarlyRequired(policy, early) && !reason) earlyReasonRequired(early);
 
   const record = await prisma.$transaction(async (tx) => {
     const lockKey = `check-in:${employeeId}:${ctx.date}`;

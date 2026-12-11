@@ -35,6 +35,9 @@ export function bootstrapAdminRole(): UserRole {
     disciplinary_view_own_branch: true,
     meeting_rooms_approve: true,
     attendance_notify: true,
+    // The bootstrap admin keeps both demands on, matching a global administrator.
+    attendance_late_reason: true,
+    attendance_early_reason: true,
     exit_manage_settings: true,
     hiring_requests_branch_approve: true,
     hiring_requests_hr_review: true,

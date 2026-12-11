@@ -9775,5 +9775,12 @@ export default {
   "ui.{{count}} movements imported.": "{{count}} movements imported.",
   "ui.Employee / Destination": "Employee / Destination",
   "ui.Skipped because an earlier row for this asset failed.": "Skipped because an earlier row for this asset failed.",
-  "ui.Movement": "Movement"
+  "ui.Movement": "Movement",
+  "ui.Late check-in requires a reason": "Late check-in requires a reason",
+  "ui.Early check-out requires a reason": "Early check-out requires a reason",
+  "ui.Attendance Reason Rules": "Attendance Reason Rules",
+  "ui.On by default. When off, this role may check in late without typing a reason; lateness is still recorded.": "On by default. When off, this role may check in late without typing a reason; lateness is still recorded.",
+  "ui.On by default. When off, this role may check out early without typing a reason; early minutes are still recorded.": "On by default. When off, this role may check out early without typing a reason; early minutes are still recorded.",
+  "ui.Late check-in reason": "Late check-in reason",
+  "ui.Early check-out reason": "Early check-out reason"
 };

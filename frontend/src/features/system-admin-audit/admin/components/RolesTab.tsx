@@ -25,6 +25,7 @@ interface RolesTabProps {
   onDeleteRole: (id: number) => void;
   onNavigateToUsers?: (roleName?: string) => void;
   showToast?: (msg: string, type?: "ok" | "err") => void;
+  onRefresh?: () => void | Promise<void>;
 }
 
 export const RolesTab = memo(function RolesTab({
@@ -37,6 +38,7 @@ export const RolesTab = memo(function RolesTab({
   onDeleteRole,
   onNavigateToUsers,
   showToast,
+  onRefresh,
 }: RolesTabProps) {
   return (
     <div className="space-y-4">
@@ -50,6 +52,7 @@ export const RolesTab = memo(function RolesTab({
         onDeleteRole={onDeleteRole}
         onNavigateToUsers={onNavigateToUsers}
         showToast={showToast}
+        onRefresh={onRefresh}
       />
     </div>
   );

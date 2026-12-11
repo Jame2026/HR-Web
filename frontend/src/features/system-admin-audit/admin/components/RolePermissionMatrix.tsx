@@ -18,6 +18,7 @@ export const RolePermissionMatrix = memo(function RolePermissionMatrix({
   onDeleteRole,
   onNavigateToUsers,
   showToast,
+  onRefresh,
 }: RolePermissionMatrixProps) {
   const {
     searchPermission,
@@ -29,6 +30,8 @@ export const RolePermissionMatrix = memo(function RolePermissionMatrix({
     totalSystemModules,
     visibleModuleCount,
     checkedGrantsFor,
+    reasonPolicyFor,
+    handleToggleReason,
     categoryGroups,
     displayedColumns,
     filteredModulesByGroup,
@@ -39,7 +42,7 @@ export const RolePermissionMatrix = memo(function RolePermissionMatrix({
     dirtyCount,
     handleSaveChanges,
     handleDiscardChanges,
-  } = useRolePermissionMatrix({ roles, users, canManageRoles, showToast });
+  } = useRolePermissionMatrix({ roles, users, canManageRoles, showToast, onRefresh });
 
   return (
     <div className="bg-white border border-border rounded-2xl shadow-xs overflow-hidden">
@@ -75,8 +78,10 @@ export const RolePermissionMatrix = memo(function RolePermissionMatrix({
         filteredModulesByGroup={filteredModulesByGroup}
         collapsedGroups={collapsedGroups}
         getCheckedGrants={checkedGrantsFor}
+        getReasonPolicy={reasonPolicyFor}
         onToggleGroupCollapse={toggleGroupCollapse}
         onTogglePermission={handleTogglePermission}
+        onToggleReason={handleToggleReason}
       />
 
       {/* Footer Info */}

@@ -34,7 +34,7 @@ export const CATEGORY_PRESETS: Record<string, CategoryPreset> = {
     is_admin: true,
     allowed_modules: ALL_MODULES.map((m) => m.key),
     description: "Total authority across all system modules, configurations, salaries, and user accounts.",
-    scopes: {},
+    scopes: { attendance_late_reason: true, attendance_early_reason: true },
   },
   admin: {
     key: "admin",
@@ -54,6 +54,8 @@ export const CATEGORY_PRESETS: Record<string, CategoryPreset> = {
       disciplinary_view_all_employees: true,
       candidates_manage: false,
       payroll_view_all_employees: false,
+      attendance_late_reason: true,
+      attendance_early_reason: true,
     },
   },
   chairperson: {
@@ -74,6 +76,8 @@ export const CATEGORY_PRESETS: Record<string, CategoryPreset> = {
       hiring_requests_branch_approve: true,
       candidate_approval_chairwoman_sign: true,
       employees_manage: false,
+      attendance_late_reason: true,
+      attendance_early_reason: true,
     },
   },
   line_manager: {
@@ -105,6 +109,8 @@ export const CATEGORY_PRESETS: Record<string, CategoryPreset> = {
       leave_manager_endorse: true,
       employees_manage: false,
       payroll_view_all_employees: false,
+      attendance_late_reason: true,
+      attendance_early_reason: true,
     },
   },
   employee: {
@@ -127,6 +133,6 @@ export const CATEGORY_PRESETS: Record<string, CategoryPreset> = {
       "working-outside",
     ],
     description: "Staff position with self-service access to personal profile, leaves, and attendance.",
-    scopes: {},
+    scopes: { attendance_late_reason: true, attendance_early_reason: true },
   },
 };

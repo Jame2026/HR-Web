@@ -61,6 +61,7 @@ export default function AdminPortal() {
                 if (roleName) admin.setSearchQuery(roleName);
               }}
               showToast={admin.showToast}
+              onRefresh={admin.data.loadData}
             />
           )}
 
