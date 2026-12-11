@@ -1,5 +1,5 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
-import { Fragment, useState } from "react";
+import { Fragment, useMemo, useState } from "react";
 import { confirmAction } from "@/shared/components/ui/confirmation";
 import { EditTimeRequestPunchModal } from "./EditTimeRequestPunchModal";
 import { formatRequestedPunch, getRequestedCheckInPreview } from "./timeRequestViewUtils";
@@ -21,6 +21,7 @@ export function TimeRequestFormInfo({ workLocations, onSaveRow, formId, rows, se
   const $ui = useAppUiText();
   const [editingRowId, setEditingRowId] = useState<string | null>(null);
   const editingRow = rows.find((row) => row.id === editingRowId);
+  const sortedRows = useMemo(() => [...rows].sort((a, b) => a.date.split("T")[0].localeCompare(b.date.split("T")[0])), [rows]);
   return (
           <div>
             {editingRow && <EditTimeRequestPunchModal key={`${selectedEmployeeId}-${editingRow.id}`} row={editingRow} employee={selectedEmployee} workLocations={workLocations} onSave={onSaveRow} onClose={() => setEditingRowId(null)} />}
@@ -68,7 +69,7 @@ export function TimeRequestFormInfo({ workLocations, onSaveRow, formId, rows, se
                         </td>
                       </tr>
                     ) : (
-                      rows.map((r, idx) => {
+                      sortedRows.map((r, idx) => {
                         const { dmy, day } = formatDMY(r.date);
                         const checkInPreview = getRequestedCheckInPreview(r);
                         const punchRemarks = [
