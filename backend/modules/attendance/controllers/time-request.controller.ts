@@ -15,6 +15,7 @@ const listFilters = z.object({ branchId: z.uuid().optional(), status: z.string()
  */
 const requestInput = z.object({
   employee_id: z.uuid(),
+  auto_approve: z.boolean().optional().default(false),
   branch_id: z.uuid().nullable().optional(),
   approver_id: z.uuid().nullable().optional(),
   date: z.iso.date(),
@@ -137,7 +138,7 @@ router.get('/schedule', async (req, res, next) => {
 });
 
 /**
- * Create a pending request for an accessible employee; attendance changes only after approval.
+ * Create a pending request, or atomically approve and apply a global administrator's direct correction.
  */
 router.post('/', async (req, res, next) => {
   try {
@@ -145,15 +146,24 @@ router.post('/', async (req, res, next) => {
     if (!input.success) throw new ValidationError('Invalid time-request data');
     const access = await getModuleAccess(req, 'attendance');
     if (!access.hasModule) throw new ForbiddenError('You do not have permission to create time requests');
+    const { auto_approve: autoApprove, ...fields } = input.data;
+    if (autoApprove && !access.global) throw new ForbiddenError('Only global administrators can automatically approve time requests');
     const employee = await prisma.employees.findFirst({ where: { id: input.data.employee_id, deleted_at: null }, select: { branch_id: true } });
     if (!employee) throw new NotFoundError('Employee not found');
     assertRecordAccess(access, { employeeId: input.data.employee_id, branchId: employee.branch_id }, { allowOwn: false });
-    const request = await prisma.time_requests.create({ data: {
-      ...input.data, branch_id: input.data.branch_id || employee.branch_id, date: new Date(`${input.data.date}T00:00:00.000Z`),
+    const data = {
+      ...fields, approver_id: autoApprove ? null : fields.approver_id,
+      branch_id: input.data.branch_id || employee.branch_id, date: new Date(`${input.data.date}T00:00:00.000Z`),
       requested_time_in: time(input.data.requested_time_in), requested_time_out: time(input.data.requested_time_out),
-      created_by: req.user!.id, status: 'pending',
-    }, include });
-    await audit(req, 'created', request, `Created Time Request for employee on ${input.data.date} (${input.data.request_type})`);
+      created_by: req.user!.id, status: autoApprove ? 'record' : 'pending',
+      ...(autoApprove ? { approved_by: access.employeeId, approved_at: new Date() } : {}),
+    };
+    const request = autoApprove ? await prisma.$transaction(async (tx) => {
+      const created = await tx.time_requests.create({ data, include });
+      await syncTimeRequestAttendance(tx, created, req.user?.email || 'Administrator');
+      return created;
+    }) : await prisma.time_requests.create({ data, include });
+    await audit(req, 'created', request, `${autoApprove ? 'Created, automatically approved and synced' : 'Created'} Time Request for employee on ${input.data.date} (${input.data.request_type})`);
     return res.status(201).json({ success: true, data: serialize(request) });
   } catch (error) { next(error); }
 });

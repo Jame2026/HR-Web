@@ -112,6 +112,7 @@ export function useTimeRequestFilterOptions(
     const options: { value: TimeRequestStatus; label: string }[] = [
       { value: "pending", label: "Pending" },
       { value: "approved", label: "Approved" },
+      { value: "record", label: "Record" },
       { value: "rejected", label: "Rejected" },
     ];
     if (requests.some((request) => request.status === "cancelled")) {

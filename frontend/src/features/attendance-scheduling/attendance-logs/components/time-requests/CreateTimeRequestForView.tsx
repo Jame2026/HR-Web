@@ -15,6 +15,7 @@ import { TimeRequestApproverSection } from "./TimeRequestApproverSection";
 import { TimeRequestAttachmentSection } from "./TimeRequestAttachmentSection";
 
 interface CreateTimeRequestForViewProps {
+  autoApprove?: boolean;
   mode?: "self" | "for-employee";
   currentEmployee?: Employee | null;
   employees: Employee[];
@@ -38,6 +39,7 @@ interface CreateTimeRequestForViewProps {
  */
 export function CreateTimeRequestForView({
   mode = "for-employee",
+  autoApprove = false,
   currentEmployee = null,
   employees,
   workLocations,
@@ -93,7 +95,7 @@ export function CreateTimeRequestForView({
 
   const { isAllBrowseSelected, handleToggleSelectAllBrowse, handleConfirmBrowseSelection, handleAddCustomDate, handleRemoveRow, handleUpdateRowTime, handleSaveRow } = useTimeRequestBrowseActions({ employeeAttendanceLogs, browseSelectedIds, setBrowseSelectedIds, rows, setRows, selectedEmployeeId, setChosenEmployeeId, isSelfRequest, setBrowseModalOpen, customDateInput });
 
-  const handleSubmit = createTimeRequestSubmit({ canCreateTimeRequest, selectedEmployeeId, selectedEmployee, isSelfRequest, rows, assignedApprover, selectedFile, generalRemark, currentUserId, actorName, actorRole, setSubmitting, onSuccess });
+  const handleSubmit = createTimeRequestSubmit({ autoApprove, canCreateTimeRequest, selectedEmployeeId, selectedEmployee, isSelfRequest, rows, assignedApprover, selectedFile, generalRemark, currentUserId, actorName, actorRole, setSubmitting, onSuccess });
 
   if (!canCreateTimeRequest) return null;
 
@@ -102,7 +104,7 @@ export function CreateTimeRequestForView({
       {/* Top Header Bar - Matches Corarl HR Screenshot */}
       <div className="flex items-center justify-between gap-4 pb-2">
         <h1 className="text-xl sm:text-2xl font-bold text-foreground tracking-tight">
-          {isSelfRequest ? $ui("Create Time Request") : $ui("Create Time Request For")}
+          {autoApprove ? $ui("Create new request") : isSelfRequest ? $ui("Create Time Request") : $ui("Create Time Request For")}
         </h1>
 
         <button
@@ -131,10 +133,10 @@ export function CreateTimeRequestForView({
 
           <TimeRequestFormInfo workLocations={workLocations} onSaveRow={handleSaveRow} formId={formId} rows={rows} selectedEmployeeId={selectedEmployeeId} selectedEmployee={selectedEmployee} onBrowse={handleOpenBrowse} handleUpdateRowTime={handleUpdateRowTime} handleRemoveRow={handleRemoveRow} generalRemark={generalRemark} setGeneralRemark={setGeneralRemark} />
 
-          {/* Horizontal Section Divider */}
-          <hr className="border-t border-border" />
-
-          <TimeRequestApproverSection loadingApprovers={loadingApprovers} assignedApprover={assignedApprover} />
+          {!autoApprove && <>
+            <hr className="border-t border-border" />
+            <TimeRequestApproverSection loadingApprovers={loadingApprovers} assignedApprover={assignedApprover} />
+          </>}
 
           {/* Horizontal Section Divider */}
           <hr className="border-t border-border" />
@@ -148,7 +150,7 @@ export function CreateTimeRequestForView({
           <div className="flex items-center gap-2.5 pt-1">
             <button
               type="submit"
-              disabled={submitting || loadingApprovers || !selectedEmployee}
+              disabled={submitting || (!autoApprove && loadingApprovers) || !selectedEmployee}
               className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#0077b6] hover:bg-[#005a8c] text-white rounded text-xs font-semibold transition-all shadow-2xs cursor-pointer disabled:opacity-50"
             >
               {submitting ? (

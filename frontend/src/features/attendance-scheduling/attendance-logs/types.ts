@@ -155,7 +155,7 @@ export interface TimeRequest {
   remark?: string | null;
   attachment_url?: string | null;
   attachment_name?: string | null;
-  status: "pending" | "approved" | "rejected" | "cancelled";
+  status: "pending" | "approved" | "rejected" | "cancelled" | "record";
   approved_by?: string | null;
   approved_at?: string | null;
   rejection_reason?: string | null;
@@ -171,6 +171,7 @@ export interface TimeRequest {
 }
 
 export interface CreateTimeRequestPayload {
+  auto_approve?: boolean;
   employee_id: string;
   branch_id?: string | null;
   approver_id?: string | null;

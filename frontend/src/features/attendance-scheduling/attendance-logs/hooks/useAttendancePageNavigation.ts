@@ -5,12 +5,13 @@ import { toast } from "@/components/Toast";
 
 const MAIN_TAB_ORDER = ["attendance", "attendance-schedule", "schedule-templates", "shifts", "working-hours"] as const;
 type AttendanceMainTab = (typeof MAIN_TAB_ORDER)[number];
-type AttendanceSubView = "records" | "time-requests" | "request" | "request-for";
+type AttendanceSubView = "records" | "time-requests" | "request" | "request-for" | "request-new";
 
 interface NavigationPermissions {
   canAttendance: boolean;
   canShifts: boolean;
   canCreateTimeRequest: boolean;
+  canAutoApproveTimeRequest?: boolean;
 }
 
 export function getMainTabIndex(tab: string): number {
@@ -25,14 +26,14 @@ function resolveMainTab(rawTab: string | null, canAttendance: boolean, canShifts
 }
 
 function isRequestForm(view: string): boolean {
-  return view === "request" || view === "request-for";
+  return view === "request" || view === "request-for" || view === "request-new";
 }
 
 function isSubView(view: unknown): view is AttendanceSubView {
-  return view === "records" || view === "time-requests" || view === "request" || view === "request-for";
+  return view === "records" || view === "time-requests" || view === "request" || view === "request-for" || view === "request-new";
 }
 
-export function useAttendancePageNavigation({ canAttendance, canShifts, canCreateTimeRequest }: NavigationPermissions) {
+export function useAttendancePageNavigation({ canAttendance, canShifts, canCreateTimeRequest, canAutoApproveTimeRequest = false }: NavigationPermissions) {
   const [searchParams, setSearchParams] = useSearchParams();
   const activeMainTab = resolveMainTab(searchParams.get("tab"), canAttendance, canShifts);
   const tabIdx = getMainTabIndex(activeMainTab);
@@ -51,13 +52,13 @@ export function useAttendancePageNavigation({ canAttendance, canShifts, canCreat
 
   const viewParam = searchParams.get("view");
   const requestedSubView = isSubView(viewParam) ? viewParam : "records";
-  const activeSubView = isRequestForm(requestedSubView) && !canCreateTimeRequest
+  const activeSubView = isRequestForm(requestedSubView) && (!canCreateTimeRequest || (requestedSubView === "request-new" && !canAutoApproveTimeRequest))
     ? "time-requests" : requestedSubView;
   const isTimeRequestForm = isRequestForm(activeSubView);
 
   const handleSelectSubView = useCallback((view: AttendanceSubView) => {
     setIsTimeRequestDetailOpen(false);
-    if (isRequestForm(view) && !canCreateTimeRequest) {
+    if (isRequestForm(view) && (!canCreateTimeRequest || (view === "request-new" && !canAutoApproveTimeRequest))) {
       toast(appUiText("Access Denied"), appUiText("Employees cannot create Time Requests. Please contact HR."), "error");
       return;
     }
@@ -71,7 +72,7 @@ export function useAttendancePageNavigation({ canAttendance, canShifts, canCreat
       }
       return next;
     });
-  }, [setSearchParams, canCreateTimeRequest]);
+  }, [setSearchParams, canCreateTimeRequest, canAutoApproveTimeRequest]);
 
   useEffect(() => {
     const handleNavEvent = (event: Event) => {

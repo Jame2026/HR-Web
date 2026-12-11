@@ -118,6 +118,12 @@ export function TimeRequestDetailModal({
    */
   const getStatusBadge = () => {
     switch (r.status) {
+      case "record":
+        return (
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-sky-300 bg-sky-50 px-3 py-1 text-xs font-semibold text-sky-700 dark:border-sky-700 dark:bg-sky-950/40 dark:text-sky-400">
+            <i className="ri-file-list-line" aria-hidden="true" />{$ui("Record")}
+          </span>
+        );
       case "approved":
         return (
           <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50/80 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 border border-emerald-300 dark:border-emerald-700">

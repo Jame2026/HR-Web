@@ -20,6 +20,7 @@ export default function AttendancePage() {
     canAttendance: isSuperAdmin || can("attendance"),
     canShifts: isSuperAdmin || can("shifts"),
     canCreateTimeRequest,
+    canAutoApproveTimeRequest: isSuperAdmin,
   });
   const {
     searchParams, activeMainTab, activeSubView, isTimeRequestForm,
@@ -112,6 +113,7 @@ export default function AttendancePage() {
           onSelectSubView={handleSelectSubView}
           onOpenCreateTimeRequest={() => handleSelectSubView("request")}
           onOpenCreateTimeRequestFor={() => handleSelectSubView("request-for")}
+          onOpenCreateNewTimeRequest={() => handleSelectSubView("request-new")}
           pendingTimeRequestsCount={requests.pendingTimeRequestsCount}
           canManageTimeRequests={canCreateTimeRequest}
           isSuperAdmin={isSuperAdmin}

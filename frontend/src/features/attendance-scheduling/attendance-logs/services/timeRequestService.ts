@@ -27,7 +27,7 @@ export async function fetchTimeRequests(
 }
 
 /**
- * Submit one correction date; the server assigns its creator and pending status.
+ * Submit one correction date; the server verifies whether direct approval is permitted.
  */
 export async function createTimeRequest(
   payload: CreateTimeRequestPayload,

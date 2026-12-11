@@ -17,10 +17,11 @@ interface AttendanceHeaderProps {
   summaries?: EmployeeSummaryItem[];
   isFourPunchMode?: boolean;
   shifts?: ManagedShift[];
-  activeSubView?: "records" | "time-requests" | "request" | "request-for";
-  onSelectSubView?: (subView: "records" | "time-requests" | "request" | "request-for") => void;
+  activeSubView?: "records" | "time-requests" | "request" | "request-for" | "request-new";
+  onSelectSubView?: (subView: "records" | "time-requests" | "request" | "request-for" | "request-new") => void;
   onOpenCreateTimeRequest?: () => void;
   onOpenCreateTimeRequestFor?: () => void;
+  onOpenCreateNewTimeRequest?: () => void;
   pendingTimeRequestsCount?: number;
   canManageTimeRequests?: boolean;
   isSuperAdmin?: boolean;
@@ -44,6 +45,7 @@ export const AttendanceHeader = memo(function AttendanceHeader({
   activeSubView = "records",
   onOpenCreateTimeRequest,
   onOpenCreateTimeRequestFor,
+  onOpenCreateNewTimeRequest,
   canManageTimeRequests = true,
   isSuperAdmin = false,
   timeRequests = [],
@@ -162,12 +164,12 @@ export const AttendanceHeader = memo(function AttendanceHeader({
                 ) : (
                   <>
                     <div className="py-1">
-                      {isSuperAdmin && onOpenCreateTimeRequestFor && (
+                      {isSuperAdmin && onOpenCreateNewTimeRequest && (
                         <button
                           type="button"
                           onClick={() => {
                             setTimeRequestMenuOpen(false);
-                            onOpenCreateTimeRequestFor();
+                            onOpenCreateNewTimeRequest();
                           }}
                           className="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs font-medium text-foreground hover:bg-accent transition-colors text-left cursor-pointer group"
                         >

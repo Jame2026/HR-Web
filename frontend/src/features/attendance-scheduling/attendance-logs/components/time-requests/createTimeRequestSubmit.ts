@@ -21,6 +21,7 @@ async function uploadRequestAttachment(file: File | null): Promise<{ attachmentU
 }
 
 interface Props {
+  autoApprove?: boolean;
   canCreateTimeRequest: boolean; selectedEmployeeId: string; selectedEmployee: Employee | null;
   isSelfRequest: boolean; rows: TimeRequestRowItem[]; assignedApprover: Employee | null;
   selectedFile: File | null; generalRemark: string; currentUserId?: string | null;
@@ -30,9 +31,9 @@ interface Props {
 type SubmitProps = Readonly<Props>;
 
 /**
- * Validate permission, employee, times, and non-self approver; return its ID or null.
+ * Validate the draft; direct corrections do not require an approver.
  */
-function validateSubmission({ canCreateTimeRequest, selectedEmployeeId, selectedEmployee, isSelfRequest, rows, assignedApprover }: SubmitProps): string | null {
+function validateSubmission({ canCreateTimeRequest, selectedEmployeeId, selectedEmployee, isSelfRequest, rows, assignedApprover, autoApprove }: SubmitProps): { approverId: string | null } | null {
   if (!canCreateTimeRequest) {
     toast(appUiText("Access Denied"), appUiText("Employees cannot create Time Requests. Please contact HR."), "error");
     return null;
@@ -56,6 +57,8 @@ function validateSubmission({ canCreateTimeRequest, selectedEmployeeId, selected
     return null;
   }
 
+  if (autoApprove) return { approverId: null };
+
   const approverId = assignedApprover?.id;
   if (!approverId) {
     toast(appUiText("Approver Required"), appUiText("No supervisor or approver found for this employee."), "error");
@@ -67,7 +70,7 @@ function validateSubmission({ canCreateTimeRequest, selectedEmployeeId, selected
     return null;
   }
 
-  return approverId;
+  return { approverId };
 }
 
 /**
@@ -86,7 +89,7 @@ function getRowReason(remark: string, generalRemark: string, isSelfRequest: bool
 /**
  * Create one request per date sequentially; earlier successes remain if a later date fails.
  */
-async function submitRows(props: SubmitProps, approverId: string, attachmentUrl: string | null, attachmentName: string | null): Promise<void> {
+async function submitRows(props: SubmitProps, approverId: string | null, attachmentUrl: string | null, attachmentName: string | null): Promise<void> {
   const { selectedEmployeeId, selectedEmployee, rows, generalRemark, isSelfRequest, currentUserId, actorName, actorRole } = props;
   for (const item of rows) {
     const remark = getRequestedPunchRemarks(item);
@@ -94,6 +97,7 @@ async function submitRows(props: SubmitProps, approverId: string, attachmentUrl:
     await createTimeRequest(
       {
         employee_id: selectedEmployeeId,
+        auto_approve: Boolean(props.autoApprove),
         branch_id: selectedEmployee?.branch_id || null,
         approver_id: approverId,
         date: item.date,
@@ -129,20 +133,22 @@ export function createTimeRequestSubmit(props: SubmitProps) {
 }
 
 /**
- * Validate, upload, and submit the draft; release busy state without changing attendance.
+ * Validate, upload, and submit the draft, applying authorized direct corrections immediately.
  */
 async function submitTimeRequest(props: SubmitProps): Promise<void> {
-  const approverId = validateSubmission(props);
-  if (!approverId) return;
+  const validated = validateSubmission(props);
+  if (!validated) return;
 
   props.setSubmitting(true);
   try {
     const { attachmentUrl, attachmentName } = await uploadRequestAttachment(props.selectedFile);
-    await submitRows(props, approverId, attachmentUrl, attachmentName);
+    await submitRows(props, validated.approverId, attachmentUrl, attachmentName);
 
     toast(
       appUiText("Time Request Created"),
-      appUiText("Created {{value0}} time adjustment request(s) queued for confirmation.", { value0: (props.rows.length) }),
+      appUiText(props.autoApprove
+        ? "Created {{value0}} record(s) and applied to attendance."
+        : "Created {{value0}} time adjustment request(s) queued for confirmation.", { value0: (props.rows.length) }),
       "success"
     );
     props.onSuccess();
