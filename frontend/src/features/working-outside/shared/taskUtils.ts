@@ -57,19 +57,6 @@ export const getAvatarColor = (name: string) => {
 };
 
 
-export const formatDueDate = (v: string | null) => {
-  if (!v) return "";
-  const d = new Date(`${v}T00:00:00`);
-  if (isNaN(d.getTime())) return v;
-  const todayStr = today();
-  if (v === todayStr) return "Today";
-  const tomorrow = new Date();
-  tomorrow.setDate(tomorrow.getDate() + 1);
-  const tomStr = `${tomorrow.getFullYear()}-${String(tomorrow.getMonth() + 1).padStart(2, "0")}-${String(tomorrow.getDate()).padStart(2, "0")}`;
-  if (v === tomStr) return "Tomorrow";
-  return d.toLocaleDateString(getUiLocale("en-US"), { month: "short", day: "numeric" });
-};
-
 
 
 export const formatSubtasksToDescription = (

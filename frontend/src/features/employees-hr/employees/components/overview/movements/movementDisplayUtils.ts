@@ -21,14 +21,6 @@ export function displaySupervisorName(value?: string | null): string {
   return name && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(name) ? name : "-";
 }
 
-export function formatContractType(m: EmployeeMovement, _emp?: Employee): string {
-  const values = m.new_values || {};
-  const type = values.contract_type || "-";
-  const start = values.contract_start_date || values.contract_effective_date;
-  const end = values.contract_end_date;
-  return start || end ? `${type} : ${start ? formatDMY(start) : "-"} - ${end ? formatDMY(end) : "-"}` : type;
-}
-
 export function formatMovementTitle(m: EmployeeMovement): string {
   if (m.title) return m.title;
   switch (m.movement_type) {

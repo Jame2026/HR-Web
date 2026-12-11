@@ -74,7 +74,7 @@ export const ProfileAccountForm = memo(function ProfileAccountForm({
   const displayContact = isPhone ? formatDisplayPhone(syntheticEmailToPhone(userEmail)) : userEmail;
 
   return (
-    <div className="w-full">
+    <div className="w-full profile-account-form">
       {/* Top Underline Tabs */}
       <div className="flex items-center gap-6 border-b border-border mb-6">
         {[
@@ -85,7 +85,7 @@ export const ProfileAccountForm = memo(function ProfileAccountForm({
             key={tab.id}
             type="button"
             onClick={() => setSubTab(tab.id as any)}
-            className={`pb-3 text-xs font-bold transition-all cursor-pointer flex items-center gap-2 border-b-2 -mb-px ${
+            className={`pb-3 text-sm font-bold transition-all cursor-pointer flex items-center gap-2 border-b-2 -mb-px ${
               subTab === tab.id ? "border-[#0088cc] text-[#0088cc] dark:text-sky-400" : "border-transparent text-muted-foreground hover:text-foreground"
             }`}
           >
@@ -99,7 +99,7 @@ export const ProfileAccountForm = memo(function ProfileAccountForm({
         <div className="space-y-6 max-w-2xl text-xs">
           {/* Account Role */}
           <div>
-            <h3 className="text-[11.5px] font-bold text-[#0088cc] dark:text-sky-400 uppercase tracking-wider mb-3">{$ui("Account Info & Roles")}</h3>
+            <h3 className="text-sm font-bold text-[#0088cc] dark:text-sky-400 uppercase tracking-wider mb-3">{$ui("Account Info & Roles")}</h3>
             <div className="flex items-center justify-between p-3 bg-muted border border-border rounded-lg">
               <div className="flex items-center gap-2.5">
                 <div className="w-7 h-7 rounded-md bg-[#0088cc]/10 text-[#0088cc] flex items-center justify-center font-bold">
@@ -110,7 +110,7 @@ export const ProfileAccountForm = memo(function ProfileAccountForm({
                   <span className="text-[11px] text-muted-foreground">{$ui("Assigned permissions and access tier")}</span>
                 </div>
               </div>
-              <span className="inline-flex items-center px-2.5 py-0.5 rounded text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">{accountType}</span>
+              <span className="inline-flex items-center px-2.5 py-0.5 rounded text-[10.5px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">{accountType}</span>
             </div>
           </div>
 
@@ -118,7 +118,7 @@ export const ProfileAccountForm = memo(function ProfileAccountForm({
 
           {/* Personal Information */}
           <div>
-            <h3 className="text-[11.5px] font-bold text-[#0088cc] dark:text-sky-400 uppercase tracking-wider mb-3">{$ui("Personal Information")}</h3>
+            <h3 className="text-sm font-bold text-[#0088cc] dark:text-sky-400 uppercase tracking-wider mb-3">{$ui("Personal Information")}</h3>
             <div className="space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 {[
@@ -139,7 +139,7 @@ export const ProfileAccountForm = memo(function ProfileAccountForm({
                 <div className="flex items-center justify-between mb-1.5">
                   <label className="text-xs font-semibold text-foreground">{$ui("Username / Employee Code")}</label>
                   {!isSuperAdmin && (
-                    <span className="text-[11px] text-muted-foreground font-medium inline-flex items-center gap-1">
+                    <span className="text-[10.5px] text-muted-foreground font-medium inline-flex items-center gap-1">
                       <i className="ri-lock-line" />{$ui("Read Only")}</span>
                   )}
                 </div>
@@ -163,7 +163,7 @@ export const ProfileAccountForm = memo(function ProfileAccountForm({
               <div>
                 <div className="flex items-center justify-between mb-1.5">
                   <label className="text-xs font-semibold text-foreground">{isPhone ? $ui("Phone Number") : $ui("Email Address")}</label>
-                  {!isSuperAdmin && <span className="text-[11px] text-muted-foreground font-medium inline-flex items-center gap-1"><i className="ri-lock-line" />{" "}{$ui("Read Only")}</span>}
+                  {!isSuperAdmin && <span className="text-[10.5px] text-muted-foreground font-medium inline-flex items-center gap-1"><i className="ri-lock-line" />{" "}{$ui("Read Only")}</span>}
                 </div>
                 <div className="relative">
                   <i className={`${isPhone ? "ri-phone-line" : "ri-mail-line"} absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm`} />
@@ -174,11 +174,11 @@ export const ProfileAccountForm = memo(function ProfileAccountForm({
               <div>
                 <div className="flex items-center justify-between mb-1.5">
                   <label className="text-xs font-semibold text-foreground">{$ui("Timezone")}</label>
-                  {!isSuperAdmin && <span className="text-[11px] text-muted-foreground font-medium inline-flex items-center gap-1"><i className="ri-lock-line" />{" "}{$ui("Read Only")}</span>}
+                  {!isSuperAdmin && <span className="text-[10.5px] text-muted-foreground font-medium inline-flex items-center gap-1"><i className="ri-lock-line" />{" "}{$ui("Read Only")}</span>}
                 </div>
                 <div className="relative">
                   <i className="ri-global-line absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm" />
-                  <select value={timezone} disabled={!isSuperAdmin} onChange={(e) => setTimezone(e.target.value)} className={`w-full pl-9 pr-3.5 py-2 rounded-lg text-xs font-semibold ${!isSuperAdmin ? "bg-muted border border-border text-foreground" : "bg-white border border-input focus:border-[#0088cc]"}`}>
+                  <select value={timezone} disabled={!isSuperAdmin} onChange={(e) => setTimezone(e.target.value)} className={`w-full pl-9 pr-3.5 py-2 rounded-lg text-xs font-semibold truncate ${!isSuperAdmin ? "bg-muted border border-border text-foreground" : "bg-white border border-input focus:border-[#0088cc]"}`}>
                     <option value="(UTC+07:00) Bangkok, Hanoi, Jakarta">{$ui("(UTC+07:00) Bangkok, Hanoi, Jakarta")}</option>
                     <option value="(UTC+08:00) Singapore, Kuala Lumpur">{$ui("(UTC+08:00) Singapore, Kuala Lumpur")}</option>
                     <option value="(UTC+00:00) UTC / London">{$ui("(UTC+00:00) UTC / London")}</option>
@@ -193,10 +193,10 @@ export const ProfileAccountForm = memo(function ProfileAccountForm({
           {/* Action Buttons */}
           <div className="flex items-center gap-3 pt-1">
             <button type="button" onClick={handleSave} disabled={savingName} className="inline-flex items-center gap-1.5 px-5 py-2.5 bg-[#0088cc] hover:bg-[#0077b3] text-white text-xs font-semibold rounded-lg shadow-sm cursor-pointer active:scale-95 disabled:opacity-50">
-              <i className="ri-save-line text-xs" /><span>{savingName ? $ui("Saving...") : $ui("Save Changes")}</span>
+              <i className="ri-save-line text-sm" /><span>{savingName ? $ui("Saving...") : $ui("Save Changes")}</span>
             </button>
             <button type="button" onClick={handleDiscard} className="inline-flex items-center gap-1.5 px-4 py-2.5 bg-muted hover:bg-slate-200 text-foreground text-xs font-semibold rounded-lg cursor-pointer active:scale-95 border border-border">
-              <i className="ri-close-line text-xs" /><span>{$ui("Discard")}</span>
+              <i className="ri-close-line text-sm" /><span>{$ui("Discard")}</span>
             </button>
           </div>
         </div>

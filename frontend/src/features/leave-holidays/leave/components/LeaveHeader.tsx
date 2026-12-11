@@ -36,7 +36,7 @@ export const LeaveHeader = memo(function LeaveHeader({
         <p className="mt-1 text-xs tabular-nums text-muted-foreground">{countLabel}</p>
       </div>
 
-      <div className="flex shrink-0 items-center gap-2">
+      <div className="flex shrink-0 items-center gap-3">
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button

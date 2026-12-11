@@ -14,7 +14,6 @@
 @import "./styles/sidebar-navigation.css";
 @import "./styles/uiverse-wipe-checkbox.css";
 
-/* Shared shadcn/ui tokens for controls, navigation, and page surfaces. */
 :root {
   /* Shared height of the mobile bottom navigation dock (used for bottom padding/clearance). */
   --mobile-bottom-nav-height: 6rem;
@@ -352,6 +351,9 @@ textarea {
   .create-leave-page form {
     padding-left: 12px;
     padding-right: 12px;
+    /* Reserve the pinned action bar so the last field can be scrolled clear of it.
+       The dock below the panel already covers the safe-area inset. */
+    padding-bottom: 5rem;
   }
 
   /* Match the detail page's 20px rhythm between blocks. */
@@ -408,6 +410,86 @@ textarea {
 
   /* Hide the right-edge drawer tab while the form is open. */
   .create-leave-page-open .mobile-drawer-toggle {
+    display: none !important;
+  }
+
+  /* The leave detail overlay owns the full viewport; the dock would cut it off. */
+  .leave-detail-open .mobile-bottom-nav,
+  .leave-detail-open .mobile-drawer-toggle {
+    display: none !important;
+  }
+}
+
+/* Freeze the page behind the leave detail overlay so swipes only move the detail. */
+html.leave-detail-open,
+html.leave-detail-open body {
+  height: 100%;
+  overflow: hidden !important;
+  overscroll-behavior: none;
+}
+
+/* Profile account form: keep mobile input text in scale (not the 16px zoom-safe floor). */
+@media (max-width: 767px) {
+  .profile-account-form input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]),
+  .profile-account-form select {
+    font-size: 12px !important;
+    line-height: 1.4;
+  }
+  .profile-account-form h3.uppercase {
+    font-size: 14px;
+    line-height: 1.25;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Leave form overlay (Submit Leave Request, Create Leave Type, approval flows)
+   --------------------------------------------------------------------------- */
+
+/* The panel fills the gap between the global bar and the bottom dock. An explicit
+   height is what lets the flex column inside bound its scrollable body: insets
+   alone are unreliable on iOS, where the toolbars resize the viewport under a
+   fixed box. Stopping above the dock is also what keeps the two from overlapping,
+   since the dock stays visible while a form is open. */
+.leave-form-panel {
+  --leave-form-top: calc(3.5rem + env(safe-area-inset-top, 0px));
+  --leave-form-bottom: calc(var(--mobile-bottom-nav-height) + env(safe-area-inset-bottom, 0px));
+  bottom: var(--leave-form-bottom);
+  height: calc(100vh - var(--leave-form-top) - var(--leave-form-bottom));
+  height: calc(100dvh - var(--leave-form-top) - var(--leave-form-bottom));
+  /* The shell keeps this in step with visualViewport, so the on-screen keyboard
+     shortens the panel rather than burying its last fields. */
+  height: calc(var(--leave-form-viewport-height, 100dvh) - var(--leave-form-top) - var(--leave-form-bottom));
+}
+
+/* From `md` up the dock is hidden by the layout, so the panel runs to the floor. */
+@media (min-width: 768px) {
+  .leave-form-panel {
+    --leave-form-top: calc(5rem + env(safe-area-inset-top, 0px));
+    --leave-form-bottom: 0px;
+  }
+}
+
+/* The scrollable form body: momentum scrolling on iOS, and no bleed-through to
+   the list behind once the body hits either end. */
+.leave-form-scroll {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Freeze the page behind an open leave form. iOS ignores a lock set only on
+   `body`, so the root element carries it too. */
+html.leave-form-open,
+html.leave-form-open body {
+  height: 100%;
+  overflow: hidden !important;
+  overscroll-behavior: none;
+}
+
+@media (max-width: 767.98px) {
+  /* The dock stays visible under the form, but the right-edge drawer tab would
+     float over it, so that one is hidden. */
+  .leave-form-open .mobile-drawer-toggle {
     display: none !important;
   }
 }

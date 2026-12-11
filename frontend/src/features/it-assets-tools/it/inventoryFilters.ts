@@ -22,17 +22,6 @@ export const ALL_ASSET_DATES = 'All Recorded Dates';
 const isoDay = (date: Date) =>
     `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 
-export function assetDateRanges(now = new Date()) {
-    const year = now.getFullYear();
-    return [
-        ALL_ASSET_DATES,
-        `01/01/${year} - 31/12/${year}`,
-        `01/01/${year - 1} - 31/12/${year - 1}`,
-        'Last 30 Days',
-        'Last 90 Days',
-    ];
-}
-
 /** Shared bounds for the date dropdown and inclusive purchase-date filtering. */
 export function assetDateRangeBounds(range: string, now = new Date()) {
     let from = '',

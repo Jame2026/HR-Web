@@ -38,7 +38,7 @@ export const LeaveHubView = memo(function LeaveHubView({
   );
 
   return (
-    <div className="space-y-4 md:space-y-6">
+    <div className="space-y-3 md:space-y-6">
       <LeaveHeader
         requestCount={l.filteredRequests.length}
         canManage={l.canManage}

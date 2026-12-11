@@ -22,18 +22,7 @@ export function LeaveFormHeader({ onBack, formMode = "self", titleId, title: tit
   );
 
   return (
-    <div className={`create-leave-header sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-border bg-white dark:bg-slate-950 px-4 py-2.5 sm:gap-4 sm:px-6 sm:py-2.5 md:px-8`}>
-      <h1 id={titleId} className="create-leave-header-title min-w-0 truncate text-base font-bold tracking-tight text-foreground sm:text-lg">
-        {mobileTitle ? (
-          <>
-            <span className="md:hidden">{$ui(mobileTitle)}</span>
-            <span className="hidden md:inline">{$ui(title)}</span>
-          </>
-        ) : (
-          $ui(title)
-        )}
-      </h1>
-
+    <div className={`create-leave-header sticky top-0 z-10 flex shrink-0 items-center gap-2 border-b border-border bg-white dark:bg-slate-950 px-4 py-2.5 sm:gap-4 sm:px-6 sm:py-2.5 md:px-8`}>
       <button
         type="button"
         onClick={onBack}
@@ -50,6 +39,17 @@ export function LeaveFormHeader({ onBack, formMode = "self", titleId, title: tit
         )}
         <span className={detailHeader ? "inline" : "hidden sm:inline"}>{$ui("Back")}</span>
       </button>
+
+      <h1 id={titleId} className="create-leave-header-title min-w-0 truncate text-base font-bold tracking-tight text-foreground sm:text-lg">
+        {mobileTitle ? (
+          <>
+            <span className="md:hidden">{$ui(mobileTitle)}</span>
+            <span className="hidden md:inline">{$ui(title)}</span>
+          </>
+        ) : (
+          $ui(title)
+        )}
+      </h1>
     </div>
   );
 }
