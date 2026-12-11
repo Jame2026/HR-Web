@@ -100,7 +100,7 @@ export const LeaveDetailAttachmentSection = memo(function LeaveDetailAttachmentS
               })}
             </div>
           ) : (
-            <div className="border border-dashed border-slate-300 bg-slate-50 p-4 text-center text-slate-400 dark:border-slate-700 dark:bg-slate-800/60 dark:text-slate-500">
+            <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-4 text-center text-slate-400 dark:border-slate-700 dark:bg-slate-800/60 dark:text-slate-500">
               <i className="ri-file-line mb-1 block text-xl" />
               <span>{$ui("No attachments attached to this request")}</span>
             </div>

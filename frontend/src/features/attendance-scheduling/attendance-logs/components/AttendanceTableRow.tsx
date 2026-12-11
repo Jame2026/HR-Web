@@ -16,6 +16,7 @@ import { LeaveRowBadge } from "./LeaveRowBadge";
 import { leaveRowAccent, leaveRowClassName } from "../utils/leaveRowStyle";
 import { clockedInDuringLeave as isClockedInDuringLeave } from "../services/attendanceLeaveIndex";
 import { attendanceRowBadges, type AttendanceRowBadge } from "../utils/attendanceRowBadges";
+import { outsideCheckoutDetails } from "../outsideCheckoutDetails";
 
 type UiText = ReturnType<typeof useAppUiText>;
 type ScheduleWindow = ResolvedShiftSchedule["windows"][number];
@@ -66,6 +67,9 @@ function resolveLateness(
   lateGraceMinutes: number | undefined,
   lateCountMode: ResolvedShiftSchedule["lateCountMode"]
 ): LatenessInfo {
+  // An exempt employee is never late, whatever the clock says. Checked before the
+  // dynamic recompute, which would otherwise re-derive lateness from clock_in.
+  if (r.late_exempt) return { isLate: false, lateMinutesToDisplay: 0 };
   const shiftLateGrace = lateGraceMinutes ?? 15;
   const rawLateMinutes = clockInMin != null && scheduledStartMin != null ? clockInMin - scheduledStartMin : 0;
   const isDynamicLate = rawLateMinutes > shiftLateGrace;
@@ -257,6 +261,7 @@ export const AttendanceTableRow = memo(function AttendanceTableRow({
     clockOutMin,
     scheduledEndMin,
     storedEarlyMinutes: r.early_leave_minutes || 0,
+    isOutsideCheckoutOnly: !hasClockIn && Boolean(outsideCheckoutDetails(r)),
   });
 
   const locationName = resolveLocationName(r, emp);

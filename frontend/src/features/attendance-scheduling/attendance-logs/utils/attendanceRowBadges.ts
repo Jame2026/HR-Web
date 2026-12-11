@@ -21,6 +21,8 @@ export interface AttendanceRowBadgeInput {
   isEarlyLeave: boolean;
   /** Minutes-from-midnight values, used to prefer the schedule over the stored field. */
   clockOutMin: number | null;
+  /** The day's only punch is an outside checkout: no check-in, checkout away from the office. */
+  isOutsideCheckoutOnly: boolean;
   scheduledEndMin: number | null;
   storedEarlyMinutes: number;
 }
@@ -84,7 +86,7 @@ function resolveLateAndEarlyBadges(input: AttendanceRowBadgeInput): AttendanceRo
 export function attendanceRowBadges(input: AttendanceRowBadgeInput): AttendanceRowBadge[] {
   const {
     status, date, todayYMD, hasClockIn, hasClockOut, isHoliday, isSunday, isSaturday,
-    isOffScheduled, totalShiftHours,
+    isOffScheduled, totalShiftHours, isOutsideCheckoutOnly,
   } = input;
 
   const noPunches = !hasClockIn && !hasClockOut;
@@ -94,6 +96,9 @@ export function attendanceRowBadges(input: AttendanceRowBadgeInput): AttendanceR
   if (isHoliday) return [{ label: "Holiday", status: "IN_PROGRESS" }];
   if (isRestDay) return [{ label: "Day Off", status: "INACTIVE" }];
   if (isSaturday && noPunches && zeroShift) return [{ label: "Day Off", status: "INACTIVE" }];
+  // Checked out away from the office without punching in: the day is accounted for,
+  // so it must not read as a missing punch. Reported as worked, not absent.
+  if (isOutsideCheckoutOnly) return [{ label: "Outside Checkout", status: "PRESENT" }];
   if (noPunches) return [resolveMissingPunchBadge(date, todayYMD)];
   if (!hasClockIn) return [{ label: "No Clock in", status: "ABSENT" }];
   if (!hasClockOut && date < todayYMD) return [{ label: "No Clock Out", status: "ABSENT" }];

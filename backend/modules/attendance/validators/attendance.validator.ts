@@ -49,7 +49,6 @@ export const OutsideCheckOutSchema = z.object({
   longitude: z.number().min(-180).max(180),
   accuracy: z.number().nonnegative(),
   reason: z.string().trim().min(1).max(2000),
-  earlyReason: z.string().trim().max(1000).optional(),
 }).strict().refine(value => value.latitude !== 0 || value.longitude !== 0, { message: 'A valid GPS fix is required' });
 export type OutsideCheckOutInput = z.infer<typeof OutsideCheckOutSchema>;
 

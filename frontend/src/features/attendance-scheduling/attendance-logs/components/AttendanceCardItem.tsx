@@ -8,6 +8,8 @@ import { formatBiometricId } from "@/lib/biometricUtils";
 import type { Holiday } from "@/features/leave-holidays";
 import { getAttendanceEmployeeName, getAttendanceEmployeeInitials } from "../utils/employeeNameUtils";
 import { isPersistedAttendanceRecordId } from "../utils/attendanceRecordUtils";
+import { parseAttendanceNote } from "@/features/self-service/components/attendance/attendanceNote";
+import { outsideCheckoutDetails } from "../outsideCheckoutDetails";
 
 interface AttendanceCardItemProps {
   record: AttendanceRecord;
@@ -71,6 +73,10 @@ export const AttendanceCardItem = memo(function AttendanceCardItem({
   } else if (!r.clock_in && !r.clock_out && !holiday) {
     cfg = STATUS_CONFIG.absent;
     badgeLabel = r.date > todayYMD ? "Scheduled" : "No Clock in / No Clock Out";
+  } else if (!r.clock_in && r.clock_out && outsideCheckoutDetails(r)) {
+    // Checked out away from the office without a check-in: the day is accounted for.
+    cfg = STATUS_CONFIG.ontime;
+    badgeLabel = "Outside Checkout";
   } else if (!r.clock_in && r.clock_out) {
     cfg = STATUS_CONFIG.absent;
     badgeLabel = "No Clock in";
@@ -78,6 +84,10 @@ export const AttendanceCardItem = memo(function AttendanceCardItem({
     cfg = STATUS_CONFIG.absent;
     badgeLabel = "No Clock Out";
   }
+  const remainderAfterBadge = r.notes.replace(/^\[(?:Time Log|Time Request)\]\s*/, "");
+  const cleanedNote = parseAttendanceNote(remainderAfterBadge, r.late_minutes > 0);
+  const displayNote = cleanedNote ? [cleanedNote.late, cleanedNote.early, cleanedNote.note].filter(Boolean).join(" · ") : null;
+
   const emp = r.employees;
   const isWorkingNow = r.clock_in && !r.clock_out && r.date === todayYMD;
   if (isWorkingNow) {
@@ -156,8 +166,8 @@ export const AttendanceCardItem = memo(function AttendanceCardItem({
           </span>
         </div>
 
-        {r.notes && (
-          <div className="text-xs bg-muted p-2 rounded-xl border border-border mb-2 truncate" title={r.notes}>
+        {displayNote && (
+          <div className="text-xs bg-muted p-2 rounded-xl border border-border mb-2 truncate" title={displayNote}>
             {r.notes.startsWith("[Time Log]") ? (
               <span className="inline-flex items-center gap-1.5 text-[11px]">
                 <span className="px-1.5 py-0.5 rounded bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-sky-300 font-bold text-[9px] border border-blue-200/60 dark:border-blue-800/60 uppercase shrink-0">{$ui("Time Log")}</span>
@@ -184,7 +194,7 @@ export const AttendanceCardItem = memo(function AttendanceCardItem({
                 </span>
               </span>
             ) : (
-              <span className="text-muted-foreground italic">"{r.notes}"</span>
+              <span className="text-muted-foreground italic">"{displayNote}"</span>
             )}
           </div>
         )}

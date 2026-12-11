@@ -71,8 +71,12 @@ export interface AttendanceRecord {
   hours_worked?: number | null;
   status: "ontime" | "present" | "absent" | "late" | "half_day" | "remote" | "holiday" | "early" | "scheduled" | "working" | "leave";
   late_minutes: number;
+  /** The employee is exempt from late enforcement: never flagged, never asked for a reason. */
+  late_exempt?: boolean;
   early_leave_minutes?: number | null;
   notes: string | null;
+  /** Reason typed on the same-day Working Outside session; the attendance notes never carry it. */
+  workingOutsideReason?: string | null;
   work_location_id?: string | null;
   work_location?: { id: string; name: string; is_four_punch_enabled?: boolean } | null;
   employees?: Employee;

@@ -37,7 +37,7 @@ export async function loadDay(employeeId: string, now = new Date()) {
   const date = clock.ymd;
   const emp = await prisma.employees.findFirst({
     where: { id: employeeId, deleted_at: null },
-    select: { id: true, default_work_location_id: true, branches: { select: placeSelect }, work_locations: { select: placeSelect } },
+    select: { id: true, default_work_location_id: true, attendance_late_exempt: true, branches: { select: placeSelect }, work_locations: { select: placeSelect } },
   });
   if (!emp) throw new AppError('Employee record not found', 404);
   const hasSite = Boolean(emp.default_work_location_id && emp.work_locations);
@@ -50,7 +50,7 @@ export async function loadDay(employeeId: string, now = new Date()) {
   // Same list as /reference/shifts, which the browser matched template codes against.
   const shifts = await prisma.shifts.findMany({ select: { id: true, name: true, code: true, notes: true, time_table: true, late_grace_minutes: true, early_leave_grace_minutes: true } });
   const ctx: DayContext = { employeeId, date, settings, site, assignedShift, shifts: shifts as ShiftRow[], templates: await loadTemplates() };
-  return { ctx, clock, defaultWorkLocationId: hasSite ? emp.default_work_location_id : null };
+  return { ctx, clock, defaultWorkLocationId: hasSite ? emp.default_work_location_id : null, lateExempt: emp.attendance_late_exempt };
 }
 export interface OutsideWorkRow {
   id: string; work_date: Date | null; work_status: string | null; work_checked_in_at: Date | null; created_at: Date | null;

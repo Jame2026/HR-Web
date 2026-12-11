@@ -21,19 +21,20 @@ test("keeps the reason an employee typed", () => {
   assert.deepEqual(parseAttendanceNote("Late check-in reason: testing", true), {
     late: "testing",
     early: null,
+    outside: null,
     note: null,
   });
   assert.deepEqual(
     parseAttendanceNote("[Outside session 42] Check-in 09:12\nLate check-in reason: testing", true),
-    { late: "testing", early: null, note: null },
+    { late: "testing", early: null, outside: null, note: null },
   );
   assert.deepEqual(
     parseAttendanceNote("Early checkout reason: school run", false),
-    { late: null, early: "school run", note: null },
+    { late: null, early: "school run", outside: null, note: null },
   );
   assert.deepEqual(
     parseAttendanceNote("Outside checkout reason: field visit", false),
-    { late: null, early: null, note: "field visit" },
+    { late: null, early: null, outside: null, note: "field visit" },
   );
 });
 
@@ -47,7 +48,7 @@ test("drops a written reason that the backend left empty", () => {
 test("keeps a trailing reason and strips the audit markers around it", () => {
   assert.deepEqual(
     parseAttendanceNote("Late check-in reason: traffic on Route 5 outside work", true),
-    { late: "traffic on Route 5", early: null, note: null },
+    { late: "traffic on Route 5", early: null, outside: null, note: null },
   );
 });
 
@@ -73,4 +74,21 @@ test("the dedicated column still wins over the note copy", () => {
   });
   assert.ok(parts);
   assert.equal(parts.late, "edited by HR");
+});
+
+test("the Working Outside reason fills an audit-only note and yields to typed copy", () => {
+  // A split-day check-in writes only the audit trail to the attendance notes;
+  // the reason lives on the Working Outside session, passed in via outsideReason.
+  assert.deepEqual(
+    parseAttendanceNote("[Work location] Outside\n[Outside session abc] Check-in 16:20:01", true, {
+      outsideReason: "Technical support",
+    }),
+    { late: null, early: null, outside: "Technical support", note: null },
+  );
+  const typed = parseAttendanceNote("Late check-in reason: traffic", true, {
+    outsideReason: "Technical support",
+  });
+  assert.ok(typed);
+  assert.equal(typed.late, "traffic");
+  assert.equal(typed.outside, null);
 });

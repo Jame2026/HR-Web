@@ -3,7 +3,6 @@ import { useScrollLock } from "@/hooks/useScrollLock";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import type { OutsideWorkDetailViewProps } from "../types";
 import { formatTime, formatDuration, getWorkType, extractAllMedia } from "../utils";
-import { AppIcon } from "@/shared/components/ui/app-icon";
 import { formatRequestedOn, formatWeekdayDMY } from "@/features/missions/utils/missionDateUtils";
 import { SIDEBAR_BREAKPOINT, SIDEBAR_WIDTH, useSidebar } from "@/components/layout/SidebarContext";
 import { OutsideWorkEmployeeCard } from "./OutsideWorkEmployeeCard";
@@ -23,7 +22,6 @@ function locationText(address?: string | null, lat?: number | null, lng?: number
 export function OutsideWorkDetailView({
   record,
   onBack,
-  onCheckOut,
   onOpenLightbox,
 }: OutsideWorkDetailViewProps) {
   const $ui = useAppUiText();
@@ -101,16 +99,6 @@ export function OutsideWorkDetailView({
           {$ui("View Working Outside Detail")}
         </h1>
         <div className="flex shrink-0 items-center gap-2">
-          {isCheckedIn && onCheckOut ? (
-            <button
-              type="button"
-              onClick={() => onCheckOut(record)}
-              className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-md bg-[#5b9bd5] px-4 py-2 text-xs font-semibold text-white shadow-2xs transition-colors hover:bg-[#4a89c4]"
-            >
-              <AppIcon className="ri-logout-circle-r-line text-sm" />
-              <span>{$ui("Check Out")}</span>
-            </button>
-          ) : null}
           <button
             type="button"
             onClick={onBack}

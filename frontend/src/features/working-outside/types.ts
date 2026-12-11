@@ -25,7 +25,6 @@ export interface OutsideWorkTableViewProps {
 export interface OutsideWorkDetailViewProps {
   record: MissionRecord;
   onBack: () => void;
-  onCheckOut?: (record: MissionRecord) => void;
   onOpenLightbox?: (url: string, type: "image" | "video") => void;
 }
 

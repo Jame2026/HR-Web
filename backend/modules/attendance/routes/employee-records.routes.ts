@@ -5,7 +5,7 @@ import { ValidationError } from '../../../utils/http-error.js';
 import { getModuleAccess } from '../../../middleware/guards/module-access.middleware.js';
 import { attendanceOperationsService } from '../services/attendance-operations.service.js';
 import { readReasonColumns } from '../services/attendance-record-reasons.js';
-import { attachLeaveToRecords } from '../services/attendance-leave-calendar.js';
+import { attachLeaveToRecords, attachOutsideRemarkToRecords } from '../services/attendance-leave-calendar.js';
 import { employeeScopeFilter } from '../services/attendance-employee-scope.js';
 
 const router = Router();
@@ -73,6 +73,7 @@ router.get('/employees-with-records', async (req, res, next) => {
       department: true, division: true, line_manager: true, reports_to: true,
       role: true, position: true, avatar_url: true, branch_id: true, status: true,
       default_work_location_id: true, employee_code: true, biometric_user_id: true,
+      attendance_late_exempt: true,
       basic_salary: true, contract_rate: true, contract_rate_currency: true,
       contract_rate_frequency: true, tax_method: true, contract_type: true,
       employment_type: true, site: true, join_date: true, bu_full_name: true,
@@ -124,6 +125,19 @@ router.get('/employees-with-records', async (req, res, next) => {
       branchId: query.data.branchId ?? null,
     });
 
+    // The Working Outside reason lives on the outside session, not in the attendance
+    // notes, so stamp it onto each row for the Time Log detail Remark.
+    const withOutsideRemark = await attachOutsideRemarkToRecords(withLeave as any[], {
+      employeeIds: recordEmployeeIds,
+      from: query.data.startDate,
+      to: query.data.endDate,
+    });
+
+    // An exempt employee is never reported late: the stored verdict is cleared here too,
+    // so a row written before the exemption (or by a path that bypasses it) still reads
+    // on time. clock_in is never altered — it keeps the real check-in time.
+    const exemptIds = new Set(employees.filter((e: any) => e.attendance_late_exempt).map((e: any) => e.id));
+
     return res.json({
       success: true,
       data: {
@@ -138,7 +152,7 @@ router.get('/employees-with-records', async (req, res, next) => {
         // Days the employee did not punch at all have no row to attach to; the client
         // generates those rows, so the leave days come back as a flat list too.
         leaveDays: leaveIndex.entries(),
-        records: withLeave.map((r: any) => ({
+        records: withOutsideRemark.map((r: any) => ({
           ...r,
           date: fmtDate2(r.date),
           clock_in: fmtTime(r.clock_in),
@@ -149,10 +163,14 @@ router.get('/employees-with-records', async (req, res, next) => {
           hours_worked: r.hours_worked != null ? Number(r.hours_worked) : null,
           deleted_at: fmt(r.deleted_at),
           work_location: r.work_locations ?? null,
-          is_late: r.is_late ?? (r.status === 'late' || (r.late_minutes ?? 0) > 0),
+          late_exempt: exemptIds.has(r.employee_id),
+          status: exemptIds.has(r.employee_id) && r.status === 'late' ? 'ontime' : r.status,
+          late_minutes: exemptIds.has(r.employee_id) ? 0 : r.late_minutes,
+          is_late: exemptIds.has(r.employee_id) ? false : (r.is_late ?? (r.status === 'late' || (r.late_minutes ?? 0) > 0)),
           is_early_checkout: r.is_early_checkout ?? ((r.early_leave_minutes ?? 0) > 0 || r.early_checkout_reason != null),
           early_minutes: r.early_minutes ?? r.early_leave_minutes ?? 0,
           late_reason: r.late_reason ?? null,
+          workingOutsideReason: r.workingOutsideReason ?? null,
           leave: r.leave ?? null,
         })),
       },

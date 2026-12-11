@@ -39,7 +39,6 @@ export function WorkingOutsideCheckInModal({ isOpen, employeeName, employeeCode,
   const [attachmentError, setAttachmentError] = useState<string | null>(null);
   const [finished, setFinished] = useState(false);
 
-  const [earlyReason, setEarlyReason] = useState('');
   const [liveContext, setLiveContext] = useState(checkoutContext || null);
   const [contextLoading, setContextLoading] = useState(false), [contextError, setContextError] = useState('');
   useEffect(() => {
@@ -47,7 +46,7 @@ export function WorkingOutsideCheckInModal({ isOpen, employeeName, employeeCode,
     let cancelled = false; setContextLoading(true); setContextError('');
     fetchOutsideCheckoutContext().then(value => {
       if (cancelled) return; setLiveContext(value);
-      if (!value.canCheckOut) setContextError(value.blockedReason || (value.clockOut ? 'You have already checked out today.' : value.clockIn ? 'End your active outside session before finishing the workday.' : 'Check in for today before checking out outside.'));
+      if (!value.canCheckOut) setContextError(value.blockedReason || (value.clockOut ? 'You have already checked out today.' : 'End your active outside session before finishing the workday.'));
     }).catch(error => { if (!cancelled) setContextError(error.message); }).finally(() => { if (!cancelled) setContextLoading(false); });
     return () => { cancelled = true; };
   }, [isOpen, checkout, checkoutRecordId]);
@@ -60,7 +59,7 @@ export function WorkingOutsideCheckInModal({ isOpen, employeeName, employeeCode,
   useEffect(() => {
     if (!isOpen) return;
     setStep(1);
-    setDetail(""); setTag(""); setEarlyReason("");
+    setDetail(""); setTag("");
     setAttachment(null);
     setStepError(null);
     setAttachmentError(null);
@@ -83,17 +82,16 @@ export function WorkingOutsideCheckInModal({ isOpen, employeeName, employeeCode,
 
   const state = { location: gps.location, reason, attachment };
   const directCheckout = checkout && !checkoutRecordId;
-  const reasonRequired = directCheckout && !!liveContext?.earlyReasonRequired;
   const canContinue = canCompleteStep(step, state) && (!directCheckout || !contextLoading && !contextError)
     && (step !== 1 || !directCheckout || gps.location?.accuracy != null)
-    && (step !== 2 || !reasonRequired || !!earlyReason.trim());
+;
 
   const goNext = () => {
     if (!canContinue) {
       setStepError(
         step === 1
           ? "Capture a valid GPS location before continuing."
-          : reasonRequired && !earlyReason.trim() ? "Enter an early checkout reason before continuing." : "Enter a reason for working outside before continuing.",
+          : "Enter a reason for working outside before continuing.",
       );
       return;
     }
@@ -136,10 +134,9 @@ export function WorkingOutsideCheckInModal({ isOpen, employeeName, employeeCode,
     }
     if (!gps.location || !attachment) return;
     if (directCheckout && (contextLoading || contextError || !liveContext?.canCheckOut)) return;
-    if (reasonRequired && !earlyReason.trim()) { setStep(2); setStepError('Enter an early checkout reason.'); return; }
     const record = checkout ? checkoutRecordId
       ? await checkOut({ location: gps.location, recordId: checkoutRecordId, reason: normalizeReason(reason), attachment })
-      : await finishDayOutside({ location: gps.location, reason: normalizeReason(reason), attachment, earlyReason })
+      : await finishDayOutside({ location: gps.location, reason: normalizeReason(reason), attachment })
       : await checkIn({
       location: gps.location,
       reason: normalizeReason(reason),
@@ -213,8 +210,17 @@ export function WorkingOutsideCheckInModal({ isOpen, employeeName, employeeCode,
           ) : (
             <>
               {checkout && <div className="mb-4 space-y-1 rounded-xl border border-border bg-muted/40 p-3 text-xs">
-                <p className="font-semibold">{$ui('Checked in at')}: {directCheckout ? liveContext?.clockIn ? `${liveContext.date} ${liveContext.clockIn}` : '—' : checkedInAt ? new Date(checkedInAt).toLocaleString() : '—'}</p>
-                <p>{$ui(directCheckout ? 'This checkout completes your workday using your existing check-in.' : 'This ends your outside session. Daily attendance checkout is handled separately.')}</p>
+                {directCheckout && !liveContext?.clockIn ? (
+                  // No check-in yet: this checkout is the only punch of the day.
+                  <p className="font-semibold">{$ui('No check-in today. This checkout records your day.')}</p>
+                ) : (
+                  <p className="font-semibold">{$ui('Checked in at')}: {directCheckout ? liveContext?.clockIn ? `${liveContext.date} ${liveContext.clockIn}` : '—' : checkedInAt ? new Date(checkedInAt).toLocaleString() : '—'}</p>
+                )}
+                <p>{$ui(directCheckout
+                  ? liveContext?.clockIn
+                    ? 'This checkout completes your workday using your existing check-in.'
+                    : 'This checkout closes today and records the day as an outside checkout.'
+                  : 'This ends your outside session. Daily attendance checkout is handled separately.')}</p>
               </div>}
               {contextLoading && <p role="status" className="mb-3 text-xs">{$ui('Loading attendance...')}</p>}
               {contextError && <p role="alert" className="mb-3 text-xs text-destructive">{$ui(contextError)}</p>}
@@ -245,7 +251,6 @@ export function WorkingOutsideCheckInModal({ isOpen, employeeName, employeeCode,
                   }}
                   error={stepError}
                 />
-                {directCheckout && <label className="mt-4 block space-y-1 text-xs"><span>{$ui('Early Checkout Reason')}{reasonRequired && <span className="text-destructive"> *</span>}</span><textarea aria-label={$ui('Early Checkout Reason')} required={reasonRequired} maxLength={1000} rows={2} value={earlyReason} onChange={event => setEarlyReason(event.target.value)} className="w-full rounded-md border border-input bg-white p-3" /><span className="block text-muted-foreground">{$ui('Required when finishing before your shift ends.')}</span></label>}
               </>}
               {step === 3 && (
                 <ConfirmStep
