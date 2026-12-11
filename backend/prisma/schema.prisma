@@ -660,6 +660,8 @@ model app_roles {
   meeting_rooms_approve              Boolean                 @default(false)
   leave_approve                      Boolean                 @default(false)
   attendance_notify                  Boolean                 @default(false)
+  attendance_late_reason             Boolean                 @default(true)
+  attendance_early_reason            Boolean                 @default(true)
   hiring_requests_branch_approve     Boolean                 @default(false)
   hiring_requests_hr_review          Boolean                 @default(false)
   hiring_requests_hr_admin_approve   Boolean                 @default(false)

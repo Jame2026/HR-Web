@@ -1,31 +1,26 @@
-import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useMemo, useCallback } from "react";
 import type { AppRole, UserAssignment } from "../../types";
-import { ALL_MODULES, MODULE_GROUPS, getModulePermissionActions, type ModuleConfig } from "../../modulesConfig";
-import {
-  ROLE_CATEGORIES,
-  type RoleCategoryDefinition,
-  getRoleCategoryKey,
-  isDefaultCanonicalRole,
-} from "../../constants";
+import { ALL_MODULES, MODULE_GROUPS, getModulePermissionActions } from "../../modulesConfig";
 import { invalidatePermissionsCache } from "@/features/auth";
-import type { MatrixColumn, CategoryGroup } from "./types";
-import { api } from "@/shared/lib/apiClient";
+import type { CategoryGroup } from "./types";
 import {
   GRANT_SEPARATOR,
   actionGrantKey,
   buildCheckedGrants,
-  buildStoredGrants,
   countPermissionDiff,
   moduleKeyOf,
   type ModuleCatalogEntry,
 } from "./permissionGrants";
+import { useReasonPolicyDraft } from "./useReasonPolicyDraft";
+import { saveMatrixChanges } from "./matrixSave";
+import { buildCategoryGroups, buildDisplayedColumns, filterModulesByGroup } from "./matrixColumns";
 
 interface UseRolePermissionMatrixOptions {
   roles: AppRole[];
   users: UserAssignment[];
   canManageRoles?: boolean;
   showToast?: (msg: string, type?: "ok" | "err") => void;
+  onRefresh?: () => void | Promise<void>;
 }
 
 /** One role's ticked checkboxes, keyed by `module:action`. */
@@ -48,6 +43,7 @@ export function useRolePermissionMatrix({
   users,
   canManageRoles = true,
   showToast,
+  onRefresh,
 }: UseRolePermissionMatrixOptions) {
   const [searchPermission, setSearchPermission] = useState("");
   const [selectedCategoryKey, setSelectedCategoryKey] = useState<string>("all");
@@ -57,6 +53,10 @@ export function useRolePermissionMatrix({
   // Draft checkboxes. Only roles the admin actually touched are stored, so the
   // diff against the server snapshot stays cheap on large role lists.
   const [draftGrants, setDraftGrants] = useState<GrantMap>(() => new Map());
+  // The two attendance reason flags are their own app_roles columns, so they get
+  // their own draft state instead of riding along with the module grants.
+  const { reasonPolicyFor, handleToggleReason, changedReasonRoles, clearReasonDrafts } =
+    useReasonPolicyDraft(roles, canManageRoles);
   const [isSaving, setIsSaving] = useState(false);
 
   const totalSystemModules = ALL_MODULES.length;
@@ -73,75 +73,20 @@ export function useRolePermissionMatrix({
     [draftGrants, savedGrants],
   );
 
-  const categoryGroups: CategoryGroup[] = useMemo(() => {
-    return ROLE_CATEGORIES.map((meta: RoleCategoryDefinition) => {
-      const categoryRoles = roles.filter((r) => getRoleCategoryKey(r) === meta.key);
-      const defaultRole = categoryRoles.find((r) => isDefaultCanonicalRole(r)) || categoryRoles[0] || null;
-      const customPositions = categoryRoles.filter((r) => !isDefaultCanonicalRole(r));
-      const categoryUsers = users.filter((u) => categoryRoles.some((r) => r.id === u.role_id));
+  const categoryGroups: CategoryGroup[] = useMemo(
+    () => buildCategoryGroups(roles, users),
+    [roles, users],
+  );
 
-      return {
-        meta,
-        defaultRole,
-        categoryRoles,
-        customPositions,
-        categoryUsers,
-        totalPositions: categoryRoles.length,
-      };
-    });
-  }, [roles, users]);
+  const displayedColumns = useMemo(
+    () => buildDisplayedColumns(categoryGroups, selectedCategoryKey),
+    [categoryGroups, selectedCategoryKey],
+  );
 
-  const displayedColumns: MatrixColumn[] = useMemo(() => {
-    if (selectedCategoryKey === "all") {
-      return categoryGroups
-        .map((g) => {
-          if (!g.defaultRole) return null;
-          return {
-            role: g.defaultRole,
-            meta: g.meta,
-            categoryRoles: g.categoryRoles,
-            customPositions: g.customPositions,
-            categoryUsers: g.categoryUsers,
-            totalPositions: g.categoryRoles.length,
-            isCategoryDefaultView: true,
-          };
-        })
-        .filter(Boolean) as MatrixColumn[];
-    } else {
-      const g = categoryGroups.find((grp) => grp.meta.key === selectedCategoryKey);
-      if (!g) return [];
-      return g.categoryRoles.map((r) => ({
-        role: r,
-        meta: g.meta,
-        categoryRoles: g.categoryRoles,
-        customPositions: g.customPositions,
-        categoryUsers: g.categoryUsers.filter((u) => u.role_id === r.id),
-        totalPositions: g.categoryRoles.length,
-        isCategoryDefaultView: false,
-      }));
-    }
-  }, [categoryGroups, selectedCategoryKey]);
-
-  const filteredModulesByGroup = useMemo(() => {
-    const q = searchPermission.toLowerCase().trim();
-    const map: Record<string, ModuleConfig[]> = {};
-
-    MODULE_GROUPS.forEach((group) => {
-      const list = ALL_MODULES.filter((m) => m.group === group);
-      if (!q) {
-        map[group] = list;
-      } else {
-        map[group] = list.filter(
-          (m) =>
-            (m.label.toLowerCase().includes(q) || appUiText(m.label).toLowerCase().includes(q)) ||
-            m.key.toLowerCase().includes(q) ||
-            (m.description || "").toLowerCase().includes(q),
-        );
-      }
-    });
-
-    return map;
-  }, [searchPermission]);
+  const filteredModulesByGroup = useMemo(
+    () => filterModulesByGroup(searchPermission),
+    [searchPermission],
+  );
 
   /** Modules still visible after the search, for the "2 of 40" count. */
   const visibleModuleCount = useMemo(
@@ -246,8 +191,8 @@ export function useRolePermissionMatrix({
 
   /** (roleId, permissionKey) pairs that differ from the saved snapshot. */
   const dirtyCount = useMemo(
-    () => countPermissionDiff(savedGrants, draftGrants),
-    [savedGrants, draftGrants],
+    () => countPermissionDiff(savedGrants, draftGrants) + changedReasonRoles.length,
+    [savedGrants, draftGrants, changedReasonRoles],
   );
 
   const handleSaveChanges = async () => {
@@ -255,38 +200,30 @@ export function useRolePermissionMatrix({
     setIsSaving(true);
 
     try {
-      // Only roles whose grants actually changed travel to the server.
-      const changedRoles = roles.filter((role) => {
-        const draft = draftGrants.get(role.id);
-        if (!draft) return false;
-        const saved = savedGrants.get(role.id) ?? new Set<string>();
-        return countPermissionDiff(new Map([[role.id, saved]]), new Map([[role.id, draft]])) > 0;
-      });
-
-      const results = await Promise.all(
-        changedRoles.map(async (role) => {
-          const draft = draftGrants.get(role.id)!;
-          return api
-            .put(`/auth/admin/app-roles/${role.id}`, {
-              allowed_modules: buildStoredGrants(draft, MODULE_CATALOG),
-            })
-            .then(() => ({ error: null }))
-            .catch((error) => ({ error }));
-        }),
+      const { failed, savedRoles } = await saveMatrixChanges(
+        { roles, savedGrants, draftGrants, changedReasonRoles, reasonPolicyFor },
+        MODULE_CATALOG,
       );
 
-      const hasError = results.some((r) => r.error);
-      if (hasError) {
+      if (failed > 0) {
         if (showToast) showToast("Some changes could not be saved. Please retry.", "err");
       } else {
         if (showToast) {
           showToast(
-            `Saved ${dirtyCount} permission change${dirtyCount === 1 ? "" : "s"} across ${changedRoles.length} role${changedRoles.length === 1 ? "" : "s"}.`,
+            `Saved ${dirtyCount} change${dirtyCount === 1 ? "" : "s"} across ${savedRoles} role${savedRoles === 1 ? "" : "s"}.`,
             "ok",
           );
         }
         setDraftGrants(new Map());
+        clearReasonDrafts();
         invalidatePermissionsCache();
+        // The role rows carry the saved flags, so reload them or the checkboxes
+        // would fall back to the pre-save values. A failed reload keeps the save.
+        try {
+          await onRefresh?.();
+        } catch {
+          /* the changes are already stored; a stale list will refresh later */
+        }
       }
     } catch (err: any) {
       if (showToast) showToast(err?.message || "Failed to save permissions", "err");
@@ -298,6 +235,7 @@ export function useRolePermissionMatrix({
   /** Restores the draft to the last saved server state. */
   const handleDiscardChanges = () => {
     setDraftGrants(new Map());
+    clearReasonDrafts();
     if (showToast) showToast("Discarded unsaved matrix changes", "ok");
   };
 
@@ -313,6 +251,9 @@ export function useRolePermissionMatrix({
     totalSystemModules,
     visibleModuleCount,
     checkedGrantsFor,
+    reasonPolicyFor,
+    handleToggleReason,
+    changedReasonRoles,
     savedGrantsFor: (role: AppRole) => savedGrants.get(role.id) ?? new Set<string>(),
     categoryGroups,
     displayedColumns,

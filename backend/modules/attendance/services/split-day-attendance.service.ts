@@ -2,6 +2,8 @@ import type { Prisma } from '@prisma/client';
 import { ConflictError, ValidationError } from '../../../utils/http-error.js';
 import { loadDay } from './self-attendance.service.js';
 import { clockInLateness, clockOutEarly, dayTimes, hoursWorked, zonedParts } from './web-attendance-rules.js';
+import { earlyReasonRequired as policyEarlyRequired } from './attendance-reason-policy.js';
+import { reasonPolicyForActor, type ReasonPolicyActor } from './attendance-reason-actor.js';
 
 const timeOfDay = (time: string) => new Date(`1970-01-01T${time}Z`);
 const seconds = (time: string) => time.split(':').map(Number).reduce((n, value) => n * 60 + value, 0);
@@ -16,6 +18,7 @@ export async function syncSplitDayAttendance(
   input: { latitude: number | null; longitude: number | null; accuracy_m?: number | null; finish_day?: boolean; early_reason?: string },
   session: { id: string; work_checked_in_at: Date | null; work_lat?: unknown; work_lng?: unknown; work_accuracy_m?: number | null },
   now: Date,
+  actor?: ReasonPolicyActor,
 ) {
   const { ctx, clock, defaultWorkLocationId } = await loadDay(employeeId, now);
   if (mode === 'check_out' && (!session.work_checked_in_at || zonedParts(session.work_checked_in_at, ctx.settings.timezone).ymd !== ctx.date)) {
@@ -31,8 +34,6 @@ export async function syncSplitDayAttendance(
     throw new ConflictError('Your attendance is already checked out for today. End the outside session without finishing attendance, or ask HR to correct it.');
   }
   if (mode === 'check_out' && !existing?.clock_in) {
-    // Sessions opened by an older API version have no linked attendance yet.
-    // Recover from the saved server timestamp, never from the checkout time.
     await syncSplitDayAttendance(tx, employeeId, 'check_in', { ...input,
       latitude: session.work_lat != null ? Number(session.work_lat) : null,
       longitude: session.work_lng != null ? Number(session.work_lng) : null,
@@ -48,7 +49,6 @@ export async function syncSplitDayAttendance(
   const notes = [existing?.notes, existing?.notes?.includes(marker) ? null : marker, note].filter(Boolean).join('\n');
   if (mode === 'check_in') {
     if (existing?.clock_in) {
-      // Office time, lateness, and the original office GPS must remain intact.
       return tx.attendance_records.update({ where: { id: existing.id }, data: { notes, current_status: 'outside_work' } });
     }
     const late = clockInLateness(ctx, clock.minutesOfDay);
@@ -69,7 +69,8 @@ export async function syncSplitDayAttendance(
   }
   const early = clockOutEarly(ctx, clock.minutesOfDay);
   const reason = input.early_reason?.trim() || null;
-  if (early.needsReason && !reason) throw new ValidationError('Enter an early checkout reason to finish your workday before your shift ends.');
+  const policy = await reasonPolicyForActor(actor, tx);
+  if (policyEarlyRequired(policy, { required: early.needsReason }) && !reason) throw new ValidationError('Enter an early checkout reason to finish your workday before your shift ends.');
   const times = dayTimes(ctx);
   const clockIn = existing!.clock_in!.toISOString().slice(11, 19);
   return tx.attendance_records.update({ where: { id: existing!.id }, data: {

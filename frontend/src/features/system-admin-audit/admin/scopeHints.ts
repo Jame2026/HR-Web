@@ -15,6 +15,8 @@ export const SCOPE_HINTS: Record<string, string> = {
   employees_manage: "Off by default — allows editing employee directory records.",
   exit_manage_settings: "Allows viewing and configuring Exit Settings (Exit Types & Reason Types) for Exit Management.",
   attendance_notify: "Off by default. Receives attendance check-in / check-out alerts.",
+  attendance_late_reason: "On by default. When off, this role may check in late without typing a reason; lateness is still recorded.",
+  attendance_early_reason: "On by default. When off, this role may check out early without typing a reason; early minutes are still recorded.",
 
   self_service_all_employees: "Off by default — only sees own account employee record.",
   leave_view_all_employees: "Reviewer/Viewer: Allows viewing all employees' leave requests and switching between My Requests and Team Requests across all branches.",

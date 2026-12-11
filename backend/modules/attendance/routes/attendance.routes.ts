@@ -32,6 +32,10 @@ function selfEmployeeId(req: Request) {
   if (!req.user?.employeeId) throw new ForbiddenError('No employee record is linked to this account');
   return req.user.employeeId;
 }
+/** The acting account, so the reason rule can read the role that owns it. */
+function reasonActor(req: Request) {
+  return { userId: req.user?.id ?? null, email: req.user?.email ?? null };
+}
 function clockedIn() {
   cacheService.invalidatePrefix('attendance:');
   cacheService.invalidatePrefix('http:');
@@ -49,30 +53,30 @@ router.post('/geofence/ping', validateBody(PositionSchema), async (req, res, nex
 });
 router.post('/check-in', validateBody(CheckInSchema), async (req, res, next) => {
   try {
-    const result = await selfAttendance.checkIn(selfEmployeeId(req), req.body);
+    const result = await selfAttendance.checkIn(selfEmployeeId(req), req.body, undefined, reasonActor(req));
     clockedIn();
     res.status(201).json({ success: true, data: result });
   } catch (error) { next(error); }
 });
 router.post('/check-out', validateBody(CheckOutSchema), async (req, res, next) => {
   try {
-    const result = await selfAttendance.checkOut(selfEmployeeId(req), req.body);
+    const result = await selfAttendance.checkOut(selfEmployeeId(req), req.body, undefined, reasonActor(req));
     clockedIn();
     res.json({ success: true, data: result });
   } catch (error) { next(error); }
 });
 router.get('/outside-check-out/context', async (req, res, next) => {
-  try { res.json({ success: true, data: await selfAttendance.outsideCheckoutContext(selfEmployeeId(req)) }); }
+  try { res.json({ success: true, data: await selfAttendance.outsideCheckoutContext(selfEmployeeId(req), reasonActor(req)) }); }
   catch (error) { next(error); }
 });
 /** Today's shift and whether a reason is already required, so the UI can ask before submitting. */
 router.get('/my-shift-today', async (req, res, next) => {
-  try { res.json({ success: true, data: await selfAttendance.myShiftToday(selfEmployeeId(req)) }); }
+  try { res.json({ success: true, data: await selfAttendance.myShiftToday(selfEmployeeId(req), undefined, reasonActor(req)) }); }
   catch (error) { next(error); }
 });
 router.post('/outside-check-out', validateBody(OutsideCheckOutSchema), async (req, res, next) => {
   try {
-    const result = await selfAttendance.outsideCheckOut(selfEmployeeId(req), req.body);
+    const result = await selfAttendance.outsideCheckOut(selfEmployeeId(req), req.body, undefined, reasonActor(req));
     clockedIn();
     res.json({ success: true, data: result });
   } catch (error) { next(error); }

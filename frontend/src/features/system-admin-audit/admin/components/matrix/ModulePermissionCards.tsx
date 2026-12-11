@@ -2,8 +2,9 @@ import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { Fragment, memo } from "react";
 import type { AppRole } from "../../types";
 import { MODULE_GROUPS, getModulePermissionActions, type ModuleConfig } from "../../modulesConfig";
-import type { MatrixColumn } from "./types";
+import type { MatrixColumn, ReasonPolicy } from "./types";
 import { actionGrantKey } from "./permissionGrants";
+import { ReasonPolicyCard } from "./ReasonPolicyCard";
 
 /* ---------------------------------- Card --------------------------------- */
 
@@ -115,8 +116,10 @@ interface ModulePermissionCardsProps {
   filteredModulesByGroup: Record<string, ModuleConfig[]>;
   collapsedGroups: Record<string, boolean>;
   getCheckedGrants: (role: AppRole) => Set<string>;
+  getReasonPolicy: (role: AppRole) => ReasonPolicy;
   onToggleGroupCollapse: (groupName: string) => void;
   onTogglePermission: (role: AppRole, moduleKey: string, action: string) => void;
+  onToggleReason: (role: AppRole, key: keyof ReasonPolicy) => void;
 }
 
 export const ModulePermissionCards = memo(function ModulePermissionCards({
@@ -124,14 +127,23 @@ export const ModulePermissionCards = memo(function ModulePermissionCards({
   filteredModulesByGroup,
   collapsedGroups,
   getCheckedGrants,
+  getReasonPolicy,
   onToggleGroupCollapse,
   onTogglePermission,
+  onToggleReason,
 }: ModulePermissionCardsProps) {
   const $ui = useAppUiText();
 
   return (
     <div className="w-full overflow-x-auto custom-scrollbar">
       <div className="min-w-[760px] p-4 sm:p-5 space-y-6">
+        {/* Attendance reason flags: their own columns, so they get their own card. */}
+        <ReasonPolicyCard
+          displayedColumns={displayedColumns}
+          getReasonPolicy={getReasonPolicy}
+          onToggleReason={onToggleReason}
+        />
+
         {/* One card per module, grouped into collapsible sections */}
         {MODULE_GROUPS.map((groupName) => {
           const modulesInGroup = filteredModulesByGroup[groupName] || [];

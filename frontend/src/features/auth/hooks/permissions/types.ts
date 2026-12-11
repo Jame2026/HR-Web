@@ -23,6 +23,8 @@ export interface UserRole {
   disciplinary_view_own_branch: boolean;
   meeting_rooms_approve: boolean;
   attendance_notify: boolean;
+  attendance_late_reason: boolean;
+  attendance_early_reason: boolean;
   exit_manage_settings?: boolean;
   hiring_requests_branch_approve?: boolean;
   hiring_requests_hr_review?: boolean;

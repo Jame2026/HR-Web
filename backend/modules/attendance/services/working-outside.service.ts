@@ -8,6 +8,11 @@ import { ValidationError, NotFoundError, ForbiddenError } from '../../../utils/h
 import { uuidSchema, EMPLOYEE_SELECT } from '../../../validators/missions.validator.js';
 import type { ListOutsideQuery, CreateOutsideDTO, CheckInDTO, CheckOutDTO } from '../validators/working-outside.validator.js';
 
+/** The acting account, so the early-out rule can read the role that owns it. */
+function reasonActor(req: Request) {
+  return { userId: req.user?.id ?? null, email: req.user?.email ?? null };
+}
+
 async function resolveEmployeeId(value: string): Promise<string> {
   if (uuidSchema.safeParse(value).success) return value;
   const emp = await prisma.employees.findFirst({
@@ -218,7 +223,7 @@ export class WorkingOutsideService {
         },
       });
       if (!updated) throw new NotFoundError('Working outside record not found');
-      await syncSplitDayAttendance(tx, owner.employeeId, 'check_in', dto, updated, updated.work_checked_in_at!);
+      await syncSplitDayAttendance(tx, owner.employeeId, 'check_in', dto, updated, updated.work_checked_in_at!, reasonActor(req));
       return serializeWorkingOutside(updated);
     });
   }
@@ -255,7 +260,7 @@ export class WorkingOutsideService {
         },
       });
       if (!updated) throw new NotFoundError('Working outside record not found');
-      await syncSplitDayAttendance(tx, owner.employeeId, 'check_out', dto, updated, updated.work_checked_out_at!);
+      await syncSplitDayAttendance(tx, owner.employeeId, 'check_out', dto, updated, updated.work_checked_out_at!, reasonActor(req));
       return serializeWorkingOutside(updated);
     });
   }

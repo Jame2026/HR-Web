@@ -47,6 +47,8 @@ export function toUserRole(data: any): UserRole | null {
     disciplinary_view_own_branch: !!r.disciplinary_view_own_branch,
     meeting_rooms_approve: !!r.meeting_rooms_approve,
     attendance_notify: !!r.attendance_notify,
+    attendance_late_reason: !!(r.attendance_late_reason ?? true),
+    attendance_early_reason: !!(r.attendance_early_reason ?? true),
     exit_manage_settings: !!(r.exit_manage_settings ?? localScopes.exit_manage_settings),
     hiring_requests_branch_approve: !!(r.hiring_requests_branch_approve ?? localScopes.hiring_requests_branch_approve),
     hiring_requests_hr_review: !!(r.hiring_requests_hr_review ?? localScopes.hiring_requests_hr_review),

@@ -11,6 +11,7 @@ export interface RolePermissionMatrixProps {
   onDeleteRole: (id: number) => void;
   onNavigateToUsers?: (roleName?: string) => void;
   showToast?: (msg: string, type?: "ok" | "err") => void;
+  onRefresh?: () => void | Promise<void>;
 }
 
 export interface MatrixColumn {
@@ -21,6 +22,12 @@ export interface MatrixColumn {
   categoryUsers: UserAssignment[];
   totalPositions: number;
   isCategoryDefaultView: boolean;
+}
+
+/** The two per-role attendance reason flags, as the matrix edits them. */
+export interface ReasonPolicy {
+  late: boolean;
+  early: boolean;
 }
 
 export interface CategoryGroup {

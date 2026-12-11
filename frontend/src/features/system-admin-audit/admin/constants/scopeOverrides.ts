@@ -31,6 +31,8 @@ export const ACTION_OVERRIDES = [
   { group: "action" as const, key: "employees_manage", label: "Can edit employee records (role, department, status, manager)", hint: SCOPE_HINTS.employees_manage },
   { group: "action" as const, key: "exit_manage_settings", label: "Can manage Exit Settings (Exit Types & Reason Types)", hint: SCOPE_HINTS.exit_manage_settings },
   { group: "action" as const, key: "attendance_notify", label: "Receives attendance check-in / check-out notifications", hint: SCOPE_HINTS.attendance_notify },
+  { group: "action" as const, key: "attendance_late_reason", label: "Late check-in requires a reason", hint: SCOPE_HINTS.attendance_late_reason },
+  { group: "action" as const, key: "attendance_early_reason", label: "Early check-out requires a reason", hint: SCOPE_HINTS.attendance_early_reason },
 ] as const;
 
 export const VISIBILITY_OVERRIDES = [

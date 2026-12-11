@@ -9793,5 +9793,12 @@ export default {
   "ui.{{count}} movements imported.": "បាននាំចូលចលនា {{count}}។",
   "ui.Employee / Destination": "បុគ្គលិក / ទីតាំងគោលដៅ",
   "ui.Skipped because an earlier row for this asset failed.": "បានរំលង ព្រោះជួរមុនសម្រាប់ទ្រព្យសកម្មនេះបរាជ័យ។",
-  "ui.Movement": "ចលនា"
+  "ui.Movement": "ចលនា",
+  "ui.Late check-in requires a reason": "ការចុះឈ្មោះចូលយឺតតម្រូវឱ្យមានហេតុផល",
+  "ui.Early check-out requires a reason": "ការចុះឈ្មោះចេញមុនម៉ោងតម្រូវឱ្យមានហេតុផល",
+  "ui.Attendance Reason Rules": "ច្បាប់ហេតុផលវត្តមាន",
+  "ui.On by default. When off, this role may check in late without typing a reason; lateness is still recorded.": "បើកតាមលំនាំដើម។ ពេលបិទ តួនាទីនេះអាចចុះឈ្មោះចូលយឺតដោយមិនចាំបាច់វាយហេតុផល ប៉ុន្តែភាពយឺតនៅតែកត់ត្រា។",
+  "ui.On by default. When off, this role may check out early without typing a reason; early minutes are still recorded.": "បើកតាមលំនាំដើម។ ពេលបិទ តួនាទីនេះអាចចុះឈ្មោះចេញមុនម៉ោងដោយមិនចាំបាច់វាយហេតុផល ប៉ុន្តែចំនួននាទីមុនម៉ោងនៅតែកត់ត្រា។",
+  "ui.Late check-in reason": "មូលហេតុចុះឈ្មោះចូលយឺត",
+  "ui.Early check-out reason": "មូលហេតុចុះឈ្មោះចេញមុនម៉ោង"
 };

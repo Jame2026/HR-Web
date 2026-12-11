@@ -60,6 +60,11 @@ export const RoleScopeSection = memo(function RoleScopeSection({
       items: actionItems.filter((i) => i.key.startsWith("candidate_approval_")),
     },
     {
+      title: "Attendance Reason Rules",
+      icon: "ri-time-line",
+      items: actionItems.filter((i) => i.key === "attendance_late_reason" || i.key === "attendance_early_reason"),
+    },
+    {
       title: "General & Operational Actions",
       icon: "ri-tools-line",
       items: actionItems.filter(
@@ -67,6 +72,8 @@ export const RoleScopeSection = memo(function RoleScopeSection({
           !i.key.startsWith("leave_") &&
           !i.key.startsWith("hiring_requests_") &&
           !i.key.startsWith("candidate_approval_") &&
+          i.key !== "attendance_late_reason" &&
+          i.key !== "attendance_early_reason" &&
           i.key !== "candidates_manage"
       ),
     },
