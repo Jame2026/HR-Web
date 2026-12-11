@@ -15,6 +15,7 @@ export function TimeRequestBrowseDateRange({ startDate, endDate, label, onApply 
   const [end, setEnd] = useState(endDate);
   const [preset, setPreset] = useState<BrowseDatePreset>("custom_range");
   const [presetsOpen, setPresetsOpen] = useState(false);
+  const [showCustomDates, setShowCustomDates] = useState(false);
   const presets: { id: BrowseDatePreset; label: string }[] = [
     { id: "today", label: "Today" }, { id: "last_week", label: "Last week" },
     { id: "this_week", label: "This week" }, { id: "last_month", label: "Last month" },
@@ -32,7 +33,7 @@ export function TimeRequestBrowseDateRange({ startDate, endDate, label, onApply 
   return (
     <div className="relative" ref={containerRef}>
       <button type="button" aria-expanded={open} onClick={() => {
-        setStart(startDate); setEnd(endDate); setPreset("custom_range"); setPresetsOpen(false); setOpen(!open);
+        setStart(startDate); setEnd(endDate); setPreset("custom_range"); setPresetsOpen(false); setShowCustomDates(false); setOpen(!open);
       }} className="flex items-center gap-1.5 px-3 py-1.5 text-[#579dc6] font-medium hover:bg-sky-50 cursor-pointer" title={$ui("Custom Date Range")}>
         <i className="ri-calendar-line text-[#0077b6]" />
         <span>{label}</span>
@@ -55,6 +56,7 @@ export function TimeRequestBrowseDateRange({ startDate, endDate, label, onApply 
                   {presets.map((item) => (
                     <button type="button" key={item.id} onClick={() => {
                       setPreset(item.id); setPresetsOpen(false);
+                      setShowCustomDates(item.id === "custom_range");
                       const range = getBrowsePresetRange(item.id, todayYMD());
                       if (range) { setStart(range.start); setEnd(range.end); }
                     }} className="relative block w-full px-5 py-2.5 text-left hover:bg-sky-50 focus-visible:bg-sky-50">
@@ -64,10 +66,12 @@ export function TimeRequestBrowseDateRange({ startDate, endDate, label, onApply 
                 </div>
               )}
             </div>
+            {showCustomDates && <>
             <label htmlFor="browse-range-from" className="text-right">{$ui("From Date")}</label>
             <input id="browse-range-from" type="date" value={start} max={end || undefined} onChange={(event) => { setStart(event.target.value); setPreset("custom_range"); }} className="w-full min-w-0 rounded-sm border border-[#ccc] bg-white px-3 py-2 focus:border-[#3498db] focus:outline-none" />
             <label htmlFor="browse-range-to" className="text-right">{$ui("To Date")}</label>
             <input id="browse-range-to" type="date" value={end} min={start || undefined} onChange={(event) => { setEnd(event.target.value); setPreset("custom_range"); }} className="w-full min-w-0 rounded-sm border border-[#ccc] bg-white px-3 py-2 focus:border-[#3498db] focus:outline-none" />
+            </>}
           </div>
           <div className="flex justify-end gap-2 border-t border-[#ededed] px-5 py-4">
             <button type="button" disabled={!start || !end || start > end} onClick={() => { onApply(start, end); setOpen(false); }} className="flex items-center gap-2 rounded-sm bg-[#3498db] px-4 py-2 text-white hover:bg-[#2988c9] disabled:opacity-50">

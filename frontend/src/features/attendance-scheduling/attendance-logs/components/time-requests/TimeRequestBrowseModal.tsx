@@ -31,8 +31,8 @@ export function TimeRequestBrowseModal({ loading, loadError, browseModalOpen, se
     <>
       {/* BROWSE ATTENDANCE LOG MODAL (Corarl HR Screenshot 3) */}
       {browseModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/50 px-4 py-8 animate-in fade-in duration-150">
-          <div className="my-auto w-full max-w-4xl shrink-0 overflow-visible rounded-xl border border-border bg-white p-6 shadow-2xl space-y-4">
+        <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/50 px-4 pb-8 pt-[8dvh] animate-in fade-in duration-150">
+          <div className="w-full max-w-4xl shrink-0 overflow-visible rounded-xl border border-border bg-white p-6 shadow-2xl space-y-4">
             {/* Modal Header */}
             <div className="flex items-center justify-between pb-3 border-b border-border">
               <h3 className="text-base font-bold text-foreground">{$ui("Browse attendance log")}</h3>
