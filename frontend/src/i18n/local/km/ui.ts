@@ -1,4 +1,8 @@
 export default {
+  "ui.Attendance Log Info": "ព័ត៌មានកំណត់ត្រាវត្តមាន",
+  "ui.Edit requested times": "កែសម្រួលម៉ោងដែលបានស្នើសុំ",
+  "ui.Select at least one punch.": "សូមជ្រើសរើសម៉ោងចូល ឬម៉ោងចេញយ៉ាងហោចណាស់មួយ។",
+  "ui.Failed to save changes.": "មិនអាចរក្សាទុកការផ្លាស់ប្ដូរបានទេ។",
   "ui.Search attendance logs": "ស្វែងរកកំណត់ត្រាវត្តមាន",
   "ui.Designations": "មុខតំណែង",
   "ui.Custom Date Range": "ចន្លោះកាលបរិច្ឆេទផ្ទាល់ខ្លួន",

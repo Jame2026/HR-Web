@@ -4,6 +4,7 @@ import { useMemo, useRef } from "react";
 import type { Dispatch, SetStateAction } from "react";
 import type { AttendanceRecord, Employee } from "../../types";
 import { toast } from "@/components/Toast";
+import { api } from "@/shared/lib/apiClient";
 import { formatClockTimeString, getShiftDetailsForDate, type TimeRequestRowItem } from "./timeRequestViewUtils";
 
 interface Props {
@@ -78,6 +79,8 @@ export function useTimeRequestBrowseActions({ employeeAttendanceLogs, browseSele
         newClockIn: origIn !== "N/A" ? origIn : shiftInfo.defaultIn,
         newClockOut: origOut !== "N/A" ? origOut : shiftInfo.defaultOut,
         remark: "",
+        workLocationId: rec.work_location_id || rec.work_location?.id || "",
+        resolvedSchedule: shiftInfo.resolvedSchedule,
       });
     });
 
@@ -124,6 +127,7 @@ export function useTimeRequestBrowseActions({ employeeAttendanceLogs, browseSele
         id: `row-custom-${Date.now()}`,
         date: customDateInput,
         schedule: shiftInfo.title,
+        resolvedSchedule: shiftInfo.resolvedSchedule,
         originalClockIn: "N/A",
         originalClockOut: "N/A",
         newClockIn: shiftInfo.defaultIn,
@@ -149,5 +153,24 @@ export function useTimeRequestBrowseActions({ employeeAttendanceLogs, browseSele
     setRows((prev) => prev.map((r) => (r.id === rowId ? { ...r, [field]: val } : r)));
   };
 
-  return { isAllBrowseSelected, handleToggleSelectAllBrowse, handleConfirmBrowseSelection, handleAddCustomDate, handleRemoveRow, handleUpdateRowTime };
+  const handleSaveRow = async (updated: TimeRequestRowItem) => {
+    if (rows.some((row) => row.id !== updated.id && row.date === updated.date)) {
+      throw new Error(appUiText("This date is already added to the list."));
+    }
+    const existing = rows.find((row) => row.id === updated.id);
+    if (!existing) return;
+    let next = updated;
+    if (existing.date !== updated.date) {
+      const [schedule, record] = await Promise.all([
+        fetchTimeRequestSchedule(selectedEmployeeId, updated.date),
+        api.get<AttendanceRecord | null>(`/attendance/time-log?employeeId=${selectedEmployeeId}&date=${updated.date}`),
+      ]);
+      if (currentSelection.current.employeeId !== selectedEmployeeId) return;
+      next = { ...updated, schedule: getShiftDetailsForDate(updated.date, schedule).title, resolvedSchedule: schedule,
+        originalClockIn: formatClockTimeString(record?.clock_in), originalClockOut: formatClockTimeString(record?.clock_out) };
+    }
+    setRows((previous) => previous.map((row) => row.id === next.id ? next : row));
+  };
+
+  return { isAllBrowseSelected, handleToggleSelectAllBrowse, handleConfirmBrowseSelection, handleAddCustomDate, handleRemoveRow, handleUpdateRowTime, handleSaveRow };
 }

@@ -7,6 +7,35 @@ export interface TimeRequestRowItem {
   newClockIn: string;
   newClockOut: string;
   remark: string;
+  workLocationId?: string;
+  clockInRemark?: string;
+  clockOutRemark?: string;
+  clockInEnabled?: boolean;
+  clockOutEnabled?: boolean;
+  resolvedSchedule?: TimeRequestSchedule | null;
+}
+
+/** Schedule defaults are suggestions; only existing punches or saved choices enable a section. */
+export function isRequestedPunchEnabled(row: TimeRequestRowItem, direction: "in" | "out"): boolean {
+  const enabled = direction === "in" ? row.clockInEnabled : row.clockOutEnabled;
+  const original = direction === "in" ? row.originalClockIn : row.originalClockOut;
+  return enabled ?? Boolean(original && original !== "N/A");
+}
+
+export function formatRequestedPunch(value: string): string {
+  if (!value) return "N/A";
+  const [hour, minute] = value.split(":");
+  const hours = Number(hour);
+  return `${hours % 12 || 12}:${minute} ${hours >= 12 ? "PM" : "AM"}`;
+}
+
+/** Keep punch-specific remarks in the existing request remark field. */
+export function getRequestedPunchRemarks(row: TimeRequestRowItem): string {
+  return [
+    row.remark.trim(),
+    row.newClockIn && row.clockInRemark?.trim() ? `Clock In: ${row.clockInRemark.trim()}` : "",
+    row.newClockOut && row.clockOutRemark?.trim() ? `Clock Out: ${row.clockOutRemark.trim()}` : "",
+  ].filter(Boolean).join("\n");
 }
 
 /**
@@ -34,6 +63,29 @@ export const formatClockTimeString = (raw: string | null | undefined): string =>
 export interface TimeRequestSchedule {
   startTime: string; endTime: string; breakStart: string; breakEnd: string;
   isOff: boolean; overnight: boolean;
+  lateGrace?: number;
+  lateCountMode?: string;
+}
+
+/** Preview the same grace threshold and overnight timeline used during approval. */
+export function getRequestedCheckInStatus(row: TimeRequestRowItem): "Present" | "Late" | null {
+  return getRequestedCheckInPreview(row)?.status ?? null;
+}
+
+export function getRequestedCheckInPreview(row: TimeRequestRowItem): { status: "Present" | "Late"; lateMinutes: number } | null {
+  const schedule = row.resolvedSchedule;
+  if (!row.newClockIn || !schedule?.startTime || schedule.isOff) return null;
+  const minutes = (time: string) => { const [hour, minute] = time.split(":").map(Number); return hour * 60 + minute; };
+  const start = minutes(schedule.startTime);
+  let actual = minutes(row.newClockIn);
+  if (schedule.overnight && actual < start - 720) actual += 1440;
+  const late = Math.max(0, Math.floor(actual - start));
+  const grace = schedule.lateGrace ?? 0;
+  const isLate = late > grace;
+  return {
+    status: isLate ? "Late" : "Present",
+    lateMinutes: isLate ? (schedule.lateCountMode === "after_grace" ? Math.max(0, late - grace) : late) : 0,
+  };
 }
 
 /**
@@ -63,6 +115,7 @@ export const getShiftDetailsForDate = (_dateStr: string, schedule?: TimeRequestS
     hours = Number(((end - start - Math.max(0, Math.min(end, breakEnd) - Math.max(start, breakStart))) / 60).toFixed(2));
   }
   return {
+    resolvedSchedule: schedule || null,
     title: !schedule ? "Schedule unavailable" : schedule.isOff ? "OFF" : `${defaultIn} - ${defaultOut}`,
     defaultIn, defaultOut, hours,
     badges: defaultIn && defaultOut ? [

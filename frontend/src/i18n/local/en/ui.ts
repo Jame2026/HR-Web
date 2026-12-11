@@ -1,4 +1,8 @@
 export default {
+  "ui.Attendance Log Info": "Attendance Log Info",
+  "ui.Edit requested times": "Edit requested times",
+  "ui.Select at least one punch.": "Select at least one punch.",
+  "ui.Failed to save changes.": "Failed to save changes.",
   "ui.Search attendance logs": "Search attendance logs",
   "ui.Designations": "Designations",
   "ui.Custom Date Range": "Custom Date Range",

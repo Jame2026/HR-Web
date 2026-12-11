@@ -4,7 +4,7 @@ import type { Employee } from "../../types";
 import { createTimeRequest } from "../../services/timeRequestService";
 import { toast } from "@/components/Toast";
 import { uploadFileToS3 } from "@/lib/s3-storage";
-import type { TimeRequestRowItem } from "./timeRequestViewUtils";
+import { getRequestedPunchRemarks, type TimeRequestRowItem } from "./timeRequestViewUtils";
 
 /**
  * Upload an optional attachment; upload failure currently allows submission without a URL.
@@ -89,18 +89,20 @@ function getRowReason(remark: string, generalRemark: string, isSelfRequest: bool
 async function submitRows(props: SubmitProps, approverId: string, attachmentUrl: string | null, attachmentName: string | null): Promise<void> {
   const { selectedEmployeeId, selectedEmployee, rows, generalRemark, isSelfRequest, currentUserId, actorName, actorRole } = props;
   for (const item of rows) {
-    const rowRemarkText = getRowReason(item.remark, generalRemark, isSelfRequest);
+    const remark = getRequestedPunchRemarks(item);
+    const rowRemarkText = getRowReason(remark, generalRemark, isSelfRequest);
     await createTimeRequest(
       {
         employee_id: selectedEmployeeId,
         branch_id: selectedEmployee?.branch_id || null,
         approver_id: approverId,
         date: item.date,
+        work_location_id: item.workLocationId || null,
         request_type: item.newClockIn && item.newClockOut ? "both" : item.newClockIn ? "in" : "out",
         requested_time_in: item.newClockIn ? `${item.newClockIn}:00` : null,
         requested_time_out: item.newClockOut ? `${item.newClockOut}:00` : null,
         reason: rowRemarkText,
-        remark: item.remark.trim() || null,
+        remark: remark || null,
         attachment_url: attachmentUrl,
         attachment_name: attachmentName,
         created_by: currentUserId || null,

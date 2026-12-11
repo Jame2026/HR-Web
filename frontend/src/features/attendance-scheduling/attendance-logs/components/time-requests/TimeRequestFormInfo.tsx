@@ -1,9 +1,13 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
-import type { Employee } from "../../types";
+import { useState } from "react";
+import { EditTimeRequestPunchModal } from "./EditTimeRequestPunchModal";
+import { formatRequestedPunch, getRequestedCheckInPreview, getRequestedPunchRemarks } from "./timeRequestViewUtils";
+import type { Employee, WorkLocation } from "../../types";
 import { formatDMY } from "../../exports";
 import type { TimeRequestRowItem } from "./timeRequestViewUtils";
 
 interface Props {
+  workLocations: WorkLocation[]; onSaveRow: (row: TimeRequestRowItem) => Promise<void>;
   formId: string; rows: TimeRequestRowItem[]; selectedEmployeeId: string; selectedEmployee: Employee | null;
   onBrowse: () => void; handleUpdateRowTime: (id: string, field: "newClockIn" | "newClockOut" | "remark", value: string) => void;
   handleRemoveRow: (id: string) => void; generalRemark: string; setGeneralRemark: (value: string) => void;
@@ -12,10 +16,13 @@ interface Props {
 /**
  * Render draft correction rows and remarks; delegate edits to the form handlers.
  */
-export function TimeRequestFormInfo({ formId, rows, selectedEmployeeId, selectedEmployee, onBrowse, handleUpdateRowTime, handleRemoveRow, generalRemark, setGeneralRemark }: Readonly<Props>) {
+export function TimeRequestFormInfo({ workLocations, onSaveRow, formId, rows, selectedEmployeeId, selectedEmployee, onBrowse, handleRemoveRow, generalRemark, setGeneralRemark }: Readonly<Props>) {
   const $ui = useAppUiText();
+  const [editingRowId, setEditingRowId] = useState<string | null>(null);
+  const editingRow = rows.find((row) => row.id === editingRowId);
   return (
           <div>
+            {editingRow && <EditTimeRequestPunchModal key={`${selectedEmployeeId}-${editingRow.id}`} row={editingRow} employee={selectedEmployee} workLocations={workLocations} onSave={onSaveRow} onClose={() => setEditingRowId(null)} />}
             <div className="flex items-center justify-between gap-3 mb-4">
               <h2 className="text-sm font-bold text-[#0077b6] dark:text-sky-400 uppercase tracking-wider">{$ui("TIME REQUEST INFO")}</h2>
 
@@ -62,6 +69,8 @@ export function TimeRequestFormInfo({ formId, rows, selectedEmployeeId, selected
                     ) : (
                       rows.map((r, idx) => {
                         const { dmy, day } = formatDMY(r.date);
+                        const checkInPreview = getRequestedCheckInPreview(r);
+                        const notes = getRequestedPunchRemarks(r);
                         return (
                           <tr key={r.id} className="hover:bg-accent">
                             <td className="py-3 px-3 text-center font-bold text-muted-foreground">
@@ -84,30 +93,30 @@ export function TimeRequestFormInfo({ formId, rows, selectedEmployeeId, selected
                               </span>
                             </td>
                             <td className="py-3 px-4 whitespace-nowrap">
-                              <div className="flex items-center gap-1.5">
-                                <input
-                                  type="time"
-                                  value={r.newClockIn}
-                                  onChange={(e) => handleUpdateRowTime(r.id, "newClockIn", e.target.value)}
-                                  className="w-20 px-2 py-1 bg-white border border-input rounded-md text-xs font-semibold text-foreground focus:outline-none focus:border-[#0077b6]"
-                                />
-                                <span className="text-muted-foreground">-</span>
-                                <input
-                                  type="time"
-                                  value={r.newClockOut}
-                                  onChange={(e) => handleUpdateRowTime(r.id, "newClockOut", e.target.value)}
-                                  className="w-20 px-2 py-1 bg-white border border-input rounded-md text-xs font-semibold text-foreground focus:outline-none focus:border-[#0077b6]"
-                                />
+                              <div className="flex items-center gap-2">
+                                <span>{formatRequestedPunch(r.newClockIn)} - {formatRequestedPunch(r.newClockOut)}</span>
+                                <button type="button" onClick={() => setEditingRowId(r.id)}
+                                  aria-label={$ui("Edit requested times")} title={$ui("Edit requested times")}
+                                  className="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded text-[#3498db] transition-colors hover:bg-sky-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3498db]">
+                                  <i className="ri-edit-box-line text-sm" aria-hidden="true" />
+                                </button>
                               </div>
                             </td>
                             <td className="py-3 px-4">
-                              <input
-                                type="text"
-                                value={r.remark}
-                                onChange={(e) => handleUpdateRowTime(r.id, "remark", e.target.value)}
-                                placeholder={$ui("Adjustment reason...")}
-                                className="w-full px-2.5 py-1 bg-white border border-border rounded-md text-xs text-foreground placeholder:text-muted-foreground focus:outline-none"
-                              />
+                              <div className="space-y-1 text-xs">
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                  <span className="text-muted-foreground">{$ui("Clock In")}:</span>
+                                  <span>{r.newClockIn ? formatRequestedPunch(r.newClockIn) : $ui("No Clock in")}</span>
+                                  {checkInPreview && (checkInPreview.status === "Late" ? (
+                                    <span className="inline-flex items-center gap-1">
+                                      <span className="bg-red-600 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-white">{$ui("Late")}</span>
+                                      <span>: {checkInPreview.lateMinutes} {$ui("min")}</span>
+                                    </span>
+                                  ) : <span className="rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700">{$ui("Present")}</span>)}
+                                </div>
+                                <p><span className="text-muted-foreground">{$ui("Clock Out")}:</span>{" "}{r.newClockOut ? formatRequestedPunch(r.newClockOut) : $ui("No Clock Out")}</p>
+                                {notes && <p className="whitespace-pre-wrap text-muted-foreground">{notes}</p>}
+                              </div>
                             </td>
                             <td className="py-3 px-3 text-center">
                               <button
