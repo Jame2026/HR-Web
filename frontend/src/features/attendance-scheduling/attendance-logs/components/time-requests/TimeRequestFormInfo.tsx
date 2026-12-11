@@ -87,9 +87,9 @@ export function TimeRequestFormInfo({ workLocations, onSaveRow, formId, rows, se
                             </td>
                             <td className="py-3 px-4 whitespace-nowrap font-medium text-foreground">
                               <span>
-                                {r.originalClockIn && r.originalClockIn !== "N/A" ? r.originalClockIn : $ui("No Clock in")}
-                                {" / "}
-                                {r.originalClockOut && r.originalClockOut !== "N/A" ? r.originalClockOut : $ui("No Clock Out")}
+                                {r.originalClockIn && r.originalClockIn !== "N/A" ? r.originalClockIn : "N/A"}
+                                {" - "}
+                                {r.originalClockOut && r.originalClockOut !== "N/A" ? r.originalClockOut : "N/A"}
                               </span>
                             </td>
                             <td className="py-3 px-4 whitespace-nowrap">
@@ -105,8 +105,6 @@ export function TimeRequestFormInfo({ workLocations, onSaveRow, formId, rows, se
                             <td className="py-3 px-4">
                               <div className="space-y-1 text-xs">
                                 <div className="flex flex-wrap items-center gap-1.5">
-                                  <span className="text-muted-foreground">{$ui("Clock In")}:</span>
-                                  <span>{r.newClockIn ? formatRequestedPunch(r.newClockIn) : $ui("No Clock in")}</span>
                                   {checkInPreview && (checkInPreview.status === "Late" ? (
                                     <span className="inline-flex items-center gap-1">
                                       <span className="bg-red-600 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-white">{$ui("Late")}</span>
@@ -114,7 +112,12 @@ export function TimeRequestFormInfo({ workLocations, onSaveRow, formId, rows, se
                                     </span>
                                   ) : <span className="rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700">{$ui("Present")}</span>)}
                                 </div>
-                                <p><span className="text-muted-foreground">{$ui("Clock Out")}:</span>{" "}{r.newClockOut ? formatRequestedPunch(r.newClockOut) : $ui("No Clock Out")}</p>
+                                {(!r.newClockOut || r.newClockOut === "N/A") && (
+                                  <div className="flex items-center gap-1">
+                                    <span className="bg-red-500 px-1.5 py-0.5 text-[10px] font-semibold text-white">{$ui("Error")}</span>
+                                    <span>: {$ui("No Clock Out")}</span>
+                                  </div>
+                                )}
                                 {notes && <p className="whitespace-pre-wrap text-muted-foreground">{notes}</p>}
                               </div>
                             </td>

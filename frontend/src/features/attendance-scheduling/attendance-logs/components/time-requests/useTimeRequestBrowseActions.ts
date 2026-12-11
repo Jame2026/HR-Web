@@ -48,7 +48,7 @@ export function useTimeRequestBrowseActions({ employeeAttendanceLogs, browseSele
 
   /**
    * Add selected records from Browse Modal into the TIME REQUEST INFO table
-   * Add selected dates once, retaining punches and filling missing times from the schedule.
+   * Add selected dates once, retaining recorded punches and leaving missing times empty.
    */
   const handleConfirmBrowseSelection = () => {
     const newItems: TimeRequestRowItem[] = [];
@@ -76,8 +76,8 @@ export function useTimeRequestBrowseActions({ employeeAttendanceLogs, browseSele
         schedule: rec.shift_name || shiftInfo.title,
         originalClockIn: origIn,
         originalClockOut: origOut,
-        newClockIn: origIn !== "N/A" ? origIn : shiftInfo.defaultIn,
-        newClockOut: origOut !== "N/A" ? origOut : shiftInfo.defaultOut,
+        newClockIn: origIn !== "N/A" ? origIn : "",
+        newClockOut: origOut !== "N/A" ? origOut : "",
         remark: "",
         workLocationId: rec.work_location_id || rec.work_location?.id || "",
         resolvedSchedule: shiftInfo.resolvedSchedule,
@@ -130,8 +130,8 @@ export function useTimeRequestBrowseActions({ employeeAttendanceLogs, browseSele
         resolvedSchedule: shiftInfo.resolvedSchedule,
         originalClockIn: "N/A",
         originalClockOut: "N/A",
-        newClockIn: shiftInfo.defaultIn,
-        newClockOut: shiftInfo.defaultOut,
+        newClockIn: "",
+        newClockOut: "",
         remark: "",
       },
     ]);
