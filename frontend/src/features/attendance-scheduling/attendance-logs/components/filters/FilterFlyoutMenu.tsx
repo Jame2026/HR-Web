@@ -16,6 +16,10 @@ const parseSet = (val?: string) =>
   new Set(val && val !== "all" ? val.split(",").map((s) => s.trim()).filter(Boolean) : []);
 
 export const FilterFlyoutMenu = memo(function FilterFlyoutMenu({
+  buttonLabel = "Filter",
+  buttonClassName,
+  align = "start",
+  onApplyFilters,
   filterBranch = "",
   setFilterBranch = () => {},
   filterWorkLocation = "all",
@@ -132,6 +136,11 @@ export const FilterFlyoutMenu = memo(function FilterFlyoutMenu({
   }, []);
 
   const handleApply = useCallback(() => {
+    if (onApplyFilters) {
+      const value = (category: ActiveCategory, fallback = "all") => Array.from(draftFilters[category]).join(",") || fallback;
+      onApplyFilters({ branch: value("bu", ""), workLocation: value("site"), division: value("division"), department: value("department"), role: value("position"), employmentType: value("employee_type"), employeeLevel: value("employee_level", "") });
+      return;
+    }
     setFilterBranch(Array.from(draftFilters.bu).join(","));
     setFilterWorkLocation(
       draftFilters.site.size > 0 ? Array.from(draftFilters.site).join(",") : "all"
@@ -153,6 +162,7 @@ export const FilterFlyoutMenu = memo(function FilterFlyoutMenu({
     setFilterEmployeeLevel(Array.from(draftFilters.employee_level).join(","));
   }, [
     draftFilters,
+    onApplyFilters,
     setFilterBranch,
     setFilterWorkLocation,
     setFilterDivision,
@@ -190,7 +200,9 @@ export const FilterFlyoutMenu = memo(function FilterFlyoutMenu({
 
   return (
     <HierarchicalFilterDropdown
-      buttonLabel="Filter"
+      buttonLabel={buttonLabel}
+      buttonClassName={buttonClassName}
+      align={align}
       hasActiveFilter={hasActiveFilter}
       categories={categories}
       onApply={handleApply}

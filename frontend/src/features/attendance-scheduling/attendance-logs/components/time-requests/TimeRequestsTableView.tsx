@@ -5,7 +5,8 @@ import { useState, useMemo, useEffect } from "react";
 import type { TimeRequest, Employee, WorkLocation } from "../../types";
 import { RejectTimeRequestModal } from "./RejectTimeRequestModal";
 import { TimeRequestTableHeader } from "./TimeRequestTableHeader";
-import { TimeRequestTableRow } from "./TimeRequestTableRow";
+import { Pagination } from "../Pagination";
+import { TimeRequestTableRow, TimeRequestCard } from "./TimeRequestTableRow";
 import { TimeRequestToolbar } from "./TimeRequestToolbar";
 import { TimeRequestDeleteModal } from "./TimeRequestDeleteModal";
 import { TimeRequestDetailView } from "./TimeRequestDetailView";
@@ -35,6 +36,8 @@ export function TimeRequestsTableView(props: Readonly<TimeRequestsTableViewProps
     onDetailViewChange, onFilteredRequestsChange,
   } = props;
 
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
   const [searchQuery, setSearchQuery] = useState("");
   const [listFilters, setListFilters] = useState(INITIAL_TIME_REQUEST_FILTERS);
   const [selectedForReject, setSelectedForReject] = useState<TimeRequest | null>(null);
@@ -45,6 +48,7 @@ export function TimeRequestsTableView(props: Readonly<TimeRequestsTableViewProps
   const [sortField, setSortField] = useState<string>("date");
   const [sortOrder, setSortOrder] = useState<"asc" | "desc">("desc");
   const handleSort = (field: string) => {
+    setPage(1);
     setSortField(field);
     setSortOrder((previous) => {
       if (sortField !== field) return "asc";
@@ -75,6 +79,13 @@ export function TimeRequestsTableView(props: Readonly<TimeRequestsTableViewProps
     });
     return list;
   }, [filtered, sortField, sortOrder]);
+
+  const totalPages = Math.max(1, Math.ceil(sorted.length / pageSize));
+  const safePage = Math.max(1, Math.min(page, totalPages));
+  const rowOffset = (safePage - 1) * pageSize;
+  const pagedRows = sorted.slice(rowOffset, rowOffset + pageSize);
+  const changeSearch = (value: string) => { setSearchQuery(value); setPage(1); };
+  const changeFilters = (value: typeof listFilters) => { setListFilters(value); setPage(1); };
 
   const isSupervisorForRequest = (r: TimeRequest) => {
     const isTarget = currentEmployee?.id === r.employee_id;
@@ -154,31 +165,30 @@ export function TimeRequestsTableView(props: Readonly<TimeRequestsTableViewProps
   }
 
   return (
-    <div className="space-y-4">
+    <div className="rounded-xl border border-border bg-card">
       <TimeRequestToolbar
-        searchQuery={searchQuery} onSearchChange={setSearchQuery} requests={requests} sortedRequests={sorted}
-        listFilters={listFilters} onFilterChange={setListFilters} selectedCount={selectedIds.size} onBulkDelete={handleBulkDelete}
+        searchQuery={searchQuery} onSearchChange={changeSearch} requests={requests} sortedRequests={sorted}
+        listFilters={listFilters} onFilterChange={changeFilters} selectedCount={selectedIds.size} onBulkDelete={handleBulkDelete}
         isActioningBulkDelete={actioningId === "bulk-delete"} canDelete={Boolean(onDelete)}
         branches={props.branches} workLocations={props.workLocations}
         divisions={props.divisions} departments={props.departments} positions={props.positions} employeeTypes={props.employeeTypes} employeeLevels={props.employeeLevels}
       />
-      <div className="overflow-hidden rounded-xl border border-border bg-card shadow-sm">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs border-collapse">
+      <div className="hidden min-h-[220px] overflow-x-auto md:block">
+          <table className="w-full min-w-[1140px] border-collapse text-left">
             <TimeRequestTableHeader sortField={sortField} sortOrder={sortOrder} onSort={handleSort} />
-            <tbody className="divide-y divide-border">
+            <tbody className="bg-card">
               {loading && (
-                <tr><td colSpan={6} className="py-12 text-center text-muted-foreground"><div className="w-6 h-6 border-2 border-primary border-t-transparent rounded-full animate-spin mx-auto mb-2" /><span>{$ui("Loading time requests...")}</span></td></tr>
+                <tr><td colSpan={8} className="py-12 text-center text-muted-foreground"><div className="w-6 h-6 border-2 border-primary border-t-transparent rounded-full animate-spin mx-auto mb-2" /><span>{$ui("Loading time requests...")}</span></td></tr>
               )}
               {!loading && sorted.length === 0 && (
-                <tr><td colSpan={6} className="py-12 text-center text-muted-foreground"><i className="ri-file-list-3-line text-3xl mb-2 block" /><p className="font-semibold text-foreground">{$ui("No Time Requests Found")}</p><p className="text-[11px] mt-0.5">{$ui("There are no requests matching your search or filters.")}</p></td></tr>
+                <tr><td colSpan={8} className="py-12 text-center text-muted-foreground"><i className="ri-file-list-3-line text-3xl mb-2 block" /><p className="font-semibold text-foreground">{$ui("No Time Requests Found")}</p><p className="text-[11px] mt-0.5">{$ui("There are no requests matching your search or filters.")}</p></td></tr>
               )}
               {!loading && sorted.length > 0 && (
-                sorted.map((r, idx) => {
+                pagedRows.map((r, idx) => {
                   const reqWithAvatar = enrich(r);
                   return (
                     <TimeRequestTableRow
-                      key={r.id} request={reqWithAvatar} index={idx}
+                      key={r.id} request={reqWithAvatar} index={rowOffset + idx}
                       canApprove={isSupervisorForRequest(r)} isSuperAdmin={isSuperAdmin} isActioning={actioningId === r.id}
                       onApprove={handleApprove} onRequestReject={(req) => setSelectedForReject(req)}
                       onRequestDelete={(req) => setSelectedForDelete(req)} onViewDetails={(req) => setDetail(req)}
@@ -188,8 +198,15 @@ export function TimeRequestsTableView(props: Readonly<TimeRequestsTableViewProps
               )}
             </tbody>
           </table>
-        </div>
       </div>
+      <div className="space-y-3 p-3 md:hidden">
+        {loading && <p role="status" className="py-10 text-center text-sm text-muted-foreground">{$ui("Loading time requests...")}</p>}
+        {!loading && sorted.length === 0 && <div className="py-10 text-center"><p className="text-sm font-semibold">{$ui("No Time Requests Found")}</p><p className="mt-1 text-xs text-muted-foreground">{$ui("There are no requests matching your search or filters.")}</p></div>}
+        {!loading && pagedRows.map((request, index) => <TimeRequestCard key={request.id} request={enrich(request)} index={rowOffset + index}
+          canApprove={isSupervisorForRequest(request)} isSuperAdmin={isSuperAdmin} isActioning={actioningId === request.id}
+          onApprove={handleApprove} onRequestReject={setSelectedForReject} onRequestDelete={setSelectedForDelete} onViewDetails={setDetail} />)}
+      </div>
+      {!loading && <Pagination totalCount={sorted.length} pageSize={pageSize} setPageSize={setPageSize} page={safePage} setPage={setPage} totalPages={totalPages} recordLabel="requests" embedded />}
       <RejectTimeRequestModal isOpen={Boolean(selectedForReject)} request={selectedForReject} onClose={() => setSelectedForReject(null)} onConfirmReject={handleReject} />
       <TimeRequestDeleteModal isOpen={Boolean(selectedForDelete)} request={selectedForDelete} isActioning={actioningId === selectedForDelete?.id} onClose={() => setSelectedForDelete(null)} onConfirm={handleDelete} />
     </div>

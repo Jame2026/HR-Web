@@ -18,7 +18,7 @@ interface Props {
 }
 
 const chipClassName =
-  "flex h-9 items-center gap-1.5 rounded-md border px-3 text-xs font-medium shadow-sm transition-colors cursor-pointer";
+  "flex h-9 shrink-0 items-center justify-between gap-2 rounded-full border px-3 text-xs font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary md:h-10 md:min-w-[140px] md:rounded-lg md:text-[13px]";
 const chipActiveClassName = "border-primary bg-primary text-primary-foreground";
 const chipInactiveClassName = "border-input bg-card text-foreground hover:bg-accent hover:text-accent-foreground";
 const panelClass =
@@ -124,7 +124,7 @@ export function TimeRequestListFilters({ value, onChange, statusOptions }: Reado
           className={`${chipClassName} ${open === "date" || isDateActive ? chipActiveClassName : chipInactiveClassName}`}
         >
           <AppIcon className="ri-calendar-line size-4" />
-          <span className="tabular-nums text-[11px]">{$ui(dateLabel)}</span>
+          <span className="tabular-nums text-xs md:text-[13px]">{$ui(dateLabel)}</span>
           <AppIcon className={`ri-arrow-down-s-line size-4 transition-transform duration-150 ${open === "date" ? "rotate-180" : ""}`} />
         </button>
 

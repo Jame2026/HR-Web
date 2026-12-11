@@ -1,4 +1,7 @@
 export default {
+  "ui.requests": "requests",
+  "ui.Clock In / Out": "Clock In / Out",
+  "ui.Requested Time": "Requested Time",
   "ui.Condition Notes": "Condition Notes",
   "ui.Describe scratches, damage, or other condition details.": "Describe scratches, damage, or other condition details.",
   "ui.Assign Condition": "Assign Condition",

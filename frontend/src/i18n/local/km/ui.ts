@@ -1,4 +1,7 @@
 export default {
+  "ui.requests": "សំណើ",
+  "ui.Clock In / Out": "ចូល / ចេញ",
+  "ui.Requested Time": "ពេលវេលាដែលបានស្នើសុំ",
   "ui.Condition Notes": "កំណត់សម្គាល់អំពីស្ថានភាព",
   "ui.Describe scratches, damage, or other condition details.": "ពិពណ៌នាអំពីស្នាមឆ្កូត ការខូចខាត ឬព័ត៌មានស្ថានភាពផ្សេងទៀត។",
   "ui.Assign Condition": "ស្ថានភាពពេលប្រគល់",

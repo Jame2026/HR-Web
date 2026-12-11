@@ -1,4 +1,4 @@
-import { memo, useState, useRef, useEffect, useCallback, useMemo } from "react";
+import { memo, useState, useRef, useEffect, useLayoutEffect, useCallback, useMemo } from "react";
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { cn } from "@/lib/utils";
 import {
@@ -21,6 +21,8 @@ export interface FilterCategoryItem {
 
 export interface HierarchicalFilterDropdownProps {
   buttonLabel?: string;
+  buttonClassName?: string;
+  align?: "start" | "end";
   hasActiveFilter?: boolean;
   categories: FilterCategoryItem[];
   onApply: () => void;
@@ -51,6 +53,8 @@ function useIsMobile(breakpoint = 640) {
 
 export const HierarchicalFilterDropdown = memo(function HierarchicalFilterDropdown({
   buttonLabel = "Filter",
+  buttonClassName,
+  align = "start",
   hasActiveFilter = false,
   categories = [],
   onApply,
@@ -64,6 +68,7 @@ export const HierarchicalFilterDropdown = memo(function HierarchicalFilterDropdo
   const [mobileView, setMobileView] = useState<"categories" | "submenu">("categories");
 
   const containerRef = useRef<HTMLDivElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
   const itemRefs = useRef<Record<string, HTMLDivElement | null>>({});
   const submenuRef = useRef<HTMLDivElement>(null);
   const closeTimerRef = useRef<NodeJS.Timeout | null>(null);
@@ -76,6 +81,21 @@ export const HierarchicalFilterDropdown = memo(function HierarchicalFilterDropdo
     () => categories.find((c) => c.id === activeCategory),
     [categories, activeCategory]
   );
+
+  useLayoutEffect(() => {
+    if (!isOpen) return;
+    const positionMenu = () => {
+      const menu = menuRef.current;
+      if (!menu) return;
+      menu.style.transform = "";
+      const bounds = menu.getBoundingClientRect();
+      const offset = Math.max(12 - bounds.left, Math.min(0, window.innerWidth - 12 - bounds.right));
+      menu.style.transform = `translateX(${offset}px)`;
+    };
+    positionMenu();
+    window.addEventListener("resize", positionMenu);
+    return () => window.removeEventListener("resize", positionMenu);
+  }, [isOpen, isMobile, align]);
 
   // Position submenu relative to selected parent category item
   const updateSubmenuPosition = useCallback(() => {
@@ -228,13 +248,15 @@ export const HierarchicalFilterDropdown = memo(function HierarchicalFilterDropdo
       <button
         type="button"
         onClick={handleToggleOpen}
+        aria-label={$ui(buttonLabel)}
         aria-expanded={isOpen}
         aria-haspopup="true"
         className={cn(
           "h-9 px-3 rounded-md border text-xs font-medium flex items-center gap-1.5 transition-all cursor-pointer select-none",
           isOpen || hasActiveFilter
             ? "border-primary bg-primary text-primary-foreground shadow-xs"
-            : "border-primary/40 text-primary bg-card hover:bg-primary/5"
+            : "border-primary/40 text-primary bg-card hover:bg-primary/5",
+          buttonClassName
         )}
       >
         <span>{$ui(buttonLabel)}</span>
@@ -246,12 +268,14 @@ export const HierarchicalFilterDropdown = memo(function HierarchicalFilterDropdo
         />
       </button>
 
-      {/* Main Dropdown - positioned directly below the button, aligned left */}
+      {/* Keep the category menu below its trigger and within the viewport. */}
       {isOpen && (
         <div
+          ref={menuRef}
           onClick={(e) => e.stopPropagation()}
           className={cn(
-            "absolute left-0 top-full z-50 mt-2 rounded-md border border-border bg-card py-1 shadow-lg",
+            "absolute top-full z-50 mt-2 rounded-md border border-border bg-card py-1 shadow-lg",
+            align === "end" ? "right-0" : "left-0",
             isMobile ? "w-[calc(100vw-2rem)]" : "w-60"
           )}
         >
