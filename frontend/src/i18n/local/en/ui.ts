@@ -1,4 +1,5 @@
 export default {
+  "ui.Remove the attendance date {{value0}} from this request?": "Remove the attendance date {{value0}} from this request?",
   "ui.Attendance Log Info": "Attendance Log Info",
   "ui.Edit requested times": "Edit requested times",
   "ui.Select at least one punch.": "Select at least one punch.",

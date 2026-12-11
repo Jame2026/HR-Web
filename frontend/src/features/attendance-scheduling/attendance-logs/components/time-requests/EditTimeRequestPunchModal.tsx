@@ -42,6 +42,14 @@ export function EditTimeRequestPunchModal({ row, employee, workLocations, onSave
     return () => { document.removeEventListener("keydown", onKey, true); previous?.focus(); };
   }, []);
   const setField = <K extends keyof TimeRequestRowItem>(key: K, value: TimeRequestRowItem[K]) => setDraft((previous) => ({ ...previous, [key]: value }));
+  const togglePunch = (direction: "in" | "out", enabled: boolean) => {
+    (direction === "in" ? setEnabledIn : setEnabledOut)(enabled);
+    if (!enabled) return;
+    const key = direction === "in" ? "newClockIn" : "newClockOut";
+    const schedule = draft.resolvedSchedule;
+    const suggested = schedule && !schedule.isOff ? (direction === "in" ? schedule.startTime : schedule.endTime) : "";
+    if (!draft[key] && suggested) setField(key, suggested.slice(0, 5));
+  };
   return createPortal(
     <div className="fixed inset-0 z-[100] overflow-y-auto bg-black/50 px-4 pb-8 pt-[6dvh]" onClick={(event) => event.stopPropagation()}>
       <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby={`${id}-title`} tabIndex={-1} className="mx-auto w-full max-w-[1080px] rounded-lg border border-border bg-white text-sm text-[#555] shadow-2xl outline-none">
@@ -83,7 +91,7 @@ export function EditTimeRequestPunchModal({ row, employee, workLocations, onSave
                   const prefix = `${id}-${direction}`;
                   return <div key={direction}>
                     <label className="mb-3 flex cursor-pointer items-center gap-3 border-b border-[#ededed] pb-4">
-                      <input type="checkbox" checked={enabled} onChange={(event) => (isIn ? setEnabledIn : setEnabledOut)(event.target.checked)} className="h-4 w-4 accent-[#3498db]" />
+                      <input type="checkbox" checked={enabled} onChange={(event) => togglePunch(direction, event.target.checked)} className="h-4 w-4 accent-[#3498db]" />
                       {$ui(label)}
                     </label>
                     {enabled && <div className="grid grid-cols-[90px_minmax(0,1fr)] items-center gap-x-4 gap-y-4 sm:grid-cols-[130px_minmax(0,1fr)]">

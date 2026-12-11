@@ -27,7 +27,8 @@ export interface AttendanceExportRow {
 }
 
 export function formatDMY(dateStr: string): { dmy: string; day: string } {
-  const d = new Date(dateStr + "T00:00:00");
+  const dateOnly = dateStr.split("T")[0];
+  const d = new Date(dateOnly + "T00:00:00");
   if (isNaN(d.getTime())) return { dmy: dateStr, day: "" };
   return {
     dmy: `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}/${d.getFullYear()}`,

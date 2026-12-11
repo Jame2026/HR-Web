@@ -1,7 +1,8 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
-import { useState } from "react";
+import { Fragment, useState } from "react";
+import { confirmAction } from "@/shared/components/ui/confirmation";
 import { EditTimeRequestPunchModal } from "./EditTimeRequestPunchModal";
-import { formatRequestedPunch, getRequestedCheckInPreview, getRequestedPunchRemarks } from "./timeRequestViewUtils";
+import { formatRequestedPunch, getRequestedCheckInPreview } from "./timeRequestViewUtils";
 import type { Employee, WorkLocation } from "../../types";
 import { formatDMY } from "../../exports";
 import type { TimeRequestRowItem } from "./timeRequestViewUtils";
@@ -70,7 +71,10 @@ export function TimeRequestFormInfo({ workLocations, onSaveRow, formId, rows, se
                       rows.map((r, idx) => {
                         const { dmy, day } = formatDMY(r.date);
                         const checkInPreview = getRequestedCheckInPreview(r);
-                        const notes = getRequestedPunchRemarks(r);
+                        const punchRemarks = [
+                          { label: "Clock In", value: r.newClockIn && r.clockInRemark?.trim() },
+                          { label: "Clock Out", value: r.newClockOut && r.clockOutRemark?.trim() },
+                        ].filter((item) => item.value);
                         return (
                           <tr key={r.id} className="hover:bg-accent">
                             <td className="py-3 px-3 text-center font-bold text-muted-foreground">
@@ -112,19 +116,45 @@ export function TimeRequestFormInfo({ workLocations, onSaveRow, formId, rows, se
                                     </span>
                                   ) : <span className="rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700">{$ui("Present")}</span>)}
                                 </div>
+                                {(!r.newClockIn || r.newClockIn === "N/A") && (
+                                  <div className="flex items-center gap-1">
+                                    <span className="bg-red-500 px-1.5 py-0.5 text-[10px] font-semibold text-white">{$ui("Error")}</span>
+                                    <span>: {$ui("No Clock In")}</span>
+                                  </div>
+                                )}
                                 {(!r.newClockOut || r.newClockOut === "N/A") && (
                                   <div className="flex items-center gap-1">
                                     <span className="bg-red-500 px-1.5 py-0.5 text-[10px] font-semibold text-white">{$ui("Error")}</span>
                                     <span>: {$ui("No Clock Out")}</span>
                                   </div>
                                 )}
-                                {notes && <p className="whitespace-pre-wrap text-muted-foreground">{notes}</p>}
+                                {r.remark.trim() && <p className="whitespace-pre-wrap text-muted-foreground">{r.remark.trim()}</p>}
+                                {punchRemarks.length > 0 && (
+                                  <div className="grid grid-cols-[max-content_auto_minmax(0,1fr)] gap-x-2 gap-y-1 text-muted-foreground">
+                                    {punchRemarks.map((item) => (
+                                      <Fragment key={item.label}>
+                                        <span>{$ui(item.label)}</span>
+                                        <span>:</span>
+                                        <span className="break-words whitespace-pre-wrap">{item.value}</span>
+                                      </Fragment>
+                                    ))}
+                                  </div>
+                                )}
                               </div>
                             </td>
                             <td className="py-3 px-3 text-center">
                               <button
                                 type="button"
-                                onClick={() => handleRemoveRow(r.id)}
+                                onClick={async () => {
+                                  const confirmed = await confirmAction({
+                                    title: $ui("Remove row"),
+                                    message: $ui("Remove the attendance date {{value0}} from this request?", { value0: dmy }),
+                                    confirmLabel: $ui("Delete"),
+                                    cancelLabel: $ui("Cancel"),
+                                    tone: "danger",
+                                  });
+                                  if (confirmed) handleRemoveRow(r.id);
+                                }}
                                 className="p-1 text-muted-foreground hover:text-rose-600 transition-colors cursor-pointer"
                                 title={$ui("Remove row")}
                               >

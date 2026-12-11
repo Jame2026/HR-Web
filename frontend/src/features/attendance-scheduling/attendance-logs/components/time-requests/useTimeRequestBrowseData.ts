@@ -121,6 +121,7 @@ export function useTimeRequestBrowseData({ selectedEmployeeId, browseCurrentDate
         if (match) {
           logs.push({
             ...match,
+            date: dateStr,
             employees: match.employees || emp,
             shift_name: match.shift_name || shiftInfo.title,
             shift_info: shiftInfo,

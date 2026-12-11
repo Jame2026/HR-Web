@@ -1,4 +1,5 @@
 export default {
+  "ui.Remove the attendance date {{value0}} from this request?": "ដកកាលបរិច្ឆេទវត្តមាន {{value0}} ចេញពីសំណើនេះឬ?",
   "ui.Attendance Log Info": "ព័ត៌មានកំណត់ត្រាវត្តមាន",
   "ui.Edit requested times": "កែសម្រួលម៉ោងដែលបានស្នើសុំ",
   "ui.Select at least one punch.": "សូមជ្រើសរើសម៉ោងចូល ឬម៉ោងចេញយ៉ាងហោចណាស់មួយ។",

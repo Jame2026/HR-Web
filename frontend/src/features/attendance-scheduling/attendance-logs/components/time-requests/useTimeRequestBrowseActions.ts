@@ -63,7 +63,8 @@ export function useTimeRequestBrowseActions({ employeeAttendanceLogs, browseSele
         updatedEmployee = rec.employees;
       }
 
-      if (rows.some((existing) => existing.date === rec.date)) return;
+      const date = rec.date.split("T")[0];
+      if (rows.some((existing) => existing.date.split("T")[0] === date)) return;
 
       const origIn = formatClockTimeString(rec.clock_in);
       const origOut = formatClockTimeString(rec.clock_out);
@@ -72,7 +73,7 @@ export function useTimeRequestBrowseActions({ employeeAttendanceLogs, browseSele
 
       newItems.push({
         id: `row-${rec.id}`,
-        date: rec.date,
+        date,
         schedule: rec.shift_name || shiftInfo.title,
         originalClockIn: origIn,
         originalClockOut: origOut,
