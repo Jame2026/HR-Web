@@ -6,6 +6,9 @@ interface TimeRequestInfoCardsProps {
   request: TimeRequest;
 }
 
+/**
+ * Show location, remarks, rejection reason, and attachment preview.
+ */
 export const TimeRequestInfoCards = memo(function TimeRequestInfoCards({ request: r }: TimeRequestInfoCardsProps) {
   const $ui = useAppUiText();
   const [lightboxImg, setLightboxImg] = useState<string | null>(null);

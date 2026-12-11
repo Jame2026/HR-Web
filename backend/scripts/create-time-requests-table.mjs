@@ -4,6 +4,9 @@ dotenv.config();
 
 const prisma = new PrismaClient();
 
+/**
+ * Manually create the request table, access policies, and indexes.
+ */
 async function main() {
   console.log("Checking and creating time_requests table in Supabase PostgreSQL...");
 
@@ -93,6 +96,9 @@ async function main() {
   console.log("Successfully created time_requests table and configured RLS & indexes.");
 }
 
+/**
+ * Run setup, report failures, and always disconnect Prisma.
+ */
 main()
   .catch((e) => {
     console.error("Error executing migration:", e);

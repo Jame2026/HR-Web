@@ -16,6 +16,9 @@ interface TimeRequestDetailViewProps {
   onRequestDelete?: (r: TimeRequest) => void;
 }
 
+/**
+ * Show request details and permitted actions, delegating decisions to the parent.
+ */
 export const TimeRequestDetailView = memo(function TimeRequestDetailView({
   request: r,
   onBack,

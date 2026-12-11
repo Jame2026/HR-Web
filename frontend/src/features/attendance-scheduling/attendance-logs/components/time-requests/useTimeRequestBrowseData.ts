@@ -12,11 +12,17 @@ interface Props {
   selectedEmployee: Employee | null; employees: Employee[]; allRecords: AttendanceRecord[]; browseSearchQuery: string;
 }
 
+/**
+ * Build attendance rows only after the schedule matches the selected employee and date.
+ */
 export function useTimeRequestBrowseData({ selectedEmployeeId, browseCurrentDate, browseFilters, hasActiveBrowseFilters, isSelfRequest, currentEmployee, selectedEmployee, employees, allRecords, browseSearchQuery }: Readonly<Props>) {
   // Fetch the current attendance record from the authenticated API for this employee and date.
   const [scheduleResult, setScheduleResult] = useState<{ employeeId: string; date: string; schedule: TimeRequestSchedule } | null>(null);
   const [liveRecord, setLiveRecord] = useState<AttendanceRecord | null>(null);
 
+  /**
+   * Reload schedule and attendance when the selection changes; ignore stale responses.
+   */
   useEffect(() => {
     if (!selectedEmployeeId || !browseCurrentDate) {
       setLiveRecord(null);
@@ -48,6 +54,9 @@ export function useTimeRequestBrowseData({ selectedEmployeeId, browseCurrentDate
     };
   }, [selectedEmployeeId, browseCurrentDate]);
 
+  /**
+   * Match employees against active organizational filters using available IDs and names.
+   */
   const matchesEmployeeFilters = useCallback(
     (emp: Employee | undefined | null) => {
       if (!emp) return false;
@@ -64,6 +73,9 @@ export function useTimeRequestBrowseData({ selectedEmployeeId, browseCurrentDate
     [hasActiveBrowseFilters, browseFilters],
   );
 
+  /**
+   * Keep browsing scoped to the selected employee and organizational filters.
+   */
   const candidateEmployees = useMemo(() => {
     if (isSelfRequest) {
       if (!currentEmployee) return [];
@@ -74,7 +86,10 @@ export function useTimeRequestBrowseData({ selectedEmployeeId, browseCurrentDate
     return employee && matchesEmployeeFilters(employee) ? [employee] : [];
   }, [isSelfRequest, currentEmployee, selectedEmployee, employees, matchesEmployeeFilters, selectedEmployeeId]);
 
-  // Candidate attendance logs for Browse modal (Filtered by Day & Multi-category filters)
+  /**
+   * Candidate attendance logs for Browse modal (Filtered by Day & Multi-category filters)
+   * Build searchable attendance rows, using schedule-backed placeholders for missing records.
+   */
   const employeeAttendanceLogs = useMemo(() => {
     if (candidateEmployees.length === 0 || scheduleResult?.employeeId !== selectedEmployeeId || scheduleResult.date !== browseCurrentDate) return [];
 
@@ -122,6 +137,9 @@ export function useTimeRequestBrowseData({ selectedEmployeeId, browseCurrentDate
       }
     });
 
+    /**
+     * Filter browse rows by date, shift name, employee name, or employee code.
+     */
     if (browseSearchQuery.trim()) {
       const q = browseSearchQuery.toLowerCase();
       return logs.filter((r) => {

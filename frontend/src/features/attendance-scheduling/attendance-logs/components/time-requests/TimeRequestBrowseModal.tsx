@@ -20,6 +20,9 @@ interface Props {
   handleAddCustomDate: () => void; handleConfirmBrowseSelection: () => void;
 }
 
+/**
+ * Browse and select attendance dates or add a manual date to the unsaved form.
+ */
 export function TimeRequestBrowseModal({ browseModalOpen, setBrowseModalOpen, browseSearchQuery, setBrowseSearchQuery, browseCurrentDate, setBrowseCurrentDate, browseDateLabel, handlePrevDay, handleNextDay, datePickerInputRef, browseFilters, setBrowseFilters, branches, workLocations, divisions, departments, positions, employeeTypes, employeeLevels, hasActiveBrowseFilters, employeeAttendanceLogs, selectedEmployee, browseSelectedIds, setBrowseSelectedIds, isAllBrowseSelected, handleToggleSelectAllBrowse, customDateInput, setCustomDateInput, handleAddCustomDate, handleConfirmBrowseSelection }: Readonly<Props>) {
   const $ui = useAppUiText();
   return (

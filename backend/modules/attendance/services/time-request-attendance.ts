@@ -2,6 +2,10 @@ import type { Prisma, time_requests } from '@prisma/client';
 import { loadAttendanceDay } from './self-attendance-context.js';
 import { adjustmentSchedule, calculateAdjustedAttendance } from './time-request-calculation.js';
 
+/**
+ * Lock the attendance day, merge corrected punches, and save recalculated totals in the approval
+ * transaction.
+ */
 export async function syncTimeRequestAttendance(tx: Prisma.TransactionClient, request: time_requests, approverName: string) {
   const date = request.date.toISOString().slice(0, 10);
   // Use the same lock as self-service attendance, including days without a record yet.

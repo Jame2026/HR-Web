@@ -2,10 +2,16 @@ import type { TimeRequest } from "../types";
 import { formatDMY } from "./attendanceExportRowData";
 import { formatBiometricId } from "@/lib/biometricUtils";
 
+/**
+ * Load the spreadsheet library only when exporting.
+ */
 const getXLSX = async () => {
   return await import("xlsx");
 };
 
+/**
+ * Format export dates as DD/MM/YYYY; retain invalid input for troubleshooting.
+ */
 function formatTimestampDMY(ts?: string | null): string {
   if (!ts) return "—";
   const d = new Date(ts);
@@ -13,6 +19,9 @@ function formatTimestampDMY(ts?: string | null): string {
   return `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}/${d.getFullYear()}`;
 }
 
+/**
+ * Download the supplied requests as Excel rows, including employee and approval details.
+ */
 export async function exportTimeRequestsXLSX(requests: TimeRequest[]): Promise<boolean> {
   const data = requests.length > 0
     ? requests.map((r, idx) => {

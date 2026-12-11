@@ -9,12 +9,19 @@ export interface TimeRequestRowItem {
   remark: string;
 }
 
+/**
+ * Match browse values against a case-insensitive CSV filter, optionally treating all as
+ * unrestricted.
+ */
 export function matchesBrowseFilter(filter: string, values: string[], allIsUnfiltered = true): boolean {
   if (!filter || (allIsUnfiltered && filter === "all")) return true;
   const allowed = filter.split(",").map((value) => value.trim().toLowerCase());
   return values.some((value) => allowed.includes(value.toLowerCase()));
 }
 
+/**
+ * Extract HH:mm from a clock or ISO string; use N/A for missing punches.
+ */
 export const formatClockTimeString = (raw: string | null | undefined): string => {
     if (!raw) return "N/A";
     let s = raw;
@@ -29,14 +36,23 @@ export interface TimeRequestSchedule {
   isOff: boolean; overnight: boolean;
 }
 
+/**
+ * Build defaults and net hours from the server schedule; leave OFF or unavailable times empty.
+ */
 export const getShiftDetailsForDate = (_dateStr: string, schedule?: TimeRequestSchedule | null) => {
   const defaultIn = schedule && !schedule.isOff ? schedule.startTime : "";
   const defaultOut = schedule && !schedule.isOff ? schedule.endTime : "";
+  /**
+   * Convert HH:mm to minutes for schedule arithmetic.
+   */
   const minutes = (value: string) => { const [h, m] = value.split(":").map(Number); return h * 60 + m; };
   let hours = 0;
   if (defaultIn && defaultOut && schedule) {
     const start = minutes(defaultIn);
     const end = minutes(defaultOut) + (schedule.overnight ? 1440 : 0);
+    /**
+     * Move after-midnight breaks onto the overnight schedule timeline.
+     */
     const normalizeBreak = (value: string) => {
       const raw = minutes(value);
       return schedule.overnight && raw < start ? raw + 1440 : raw;

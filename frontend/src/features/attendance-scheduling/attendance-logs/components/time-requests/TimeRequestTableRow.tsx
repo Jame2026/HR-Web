@@ -27,12 +27,18 @@ const statuses = {
   cancelled: { label: "Cancelled", dot: "bg-slate-400", text: "text-muted-foreground" },
 };
 
+/**
+ * Show the translated status dot and label, defaulting to Pending styling.
+ */
 function RequestStatus({ status }: Readonly<{ status: TimeRequest["status"] }>) {
   const $ui = useUiText();
   const style = statuses[status] || statuses.pending;
   return <span className="inline-flex items-center gap-1.5 whitespace-nowrap"><span aria-hidden="true" className={`size-2 rounded-full ${style.dot}`} /><span className={`text-xs font-medium ${style.text}`}>{$ui(style.label)}</span></span>;
 }
 
+/**
+ * Show employee identity with avatar fallback and a link to details.
+ */
 function RequestEmployee({ request, onInspect }: Readonly<{ request: TimeRequest; onInspect?: () => void }>) {
   const $ui = useUiText();
   const name = getAttendanceEmployeeName(request.employees);
@@ -51,18 +57,33 @@ function RequestEmployee({ request, onInspect }: Readonly<{ request: TimeRequest
   );
 }
 
+/**
+ * Format request timestamps in Cambodia time and the current locale.
+ */
 function requestedAt(value: string) {
   const date = new Date(value);
   return Number.isNaN(date.getTime()) ? "—" : new Intl.DateTimeFormat(getUiLocale("en-GB"), { timeZone: "Asia/Phnom_Penh", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: false }).format(date);
 }
+/**
+ * Display requested clock-in/out times, using an em dash for missing corrections.
+ */
 function requestTimes(request: TimeRequest) {
+  /**
+   * Extract HH:mm from a clock or ISO string, or return an em dash.
+   */
   const time = (value?: string | null) => value ? (value.includes("T") ? value.split("T")[1] : value).slice(0, 5) : "—";
   return `${time(request.requested_time_in)} – ${time(request.requested_time_out)}`;
 }
+/**
+ * Share the same permission-aware actions between table rows and cards.
+ */
 function RequestActions(props: Readonly<TimeRequestTableRowProps>) {
   return <TimeRequestRowActionMenu request={props.request} canApprove={props.canApprove} isSuperAdmin={props.isSuperAdmin} isActioning={props.isActioning} onApprove={props.onApprove} onRequestReject={props.onRequestReject} onDelete={props.onRequestDelete} onViewDetails={props.onViewDetails} />;
 }
 
+/**
+ * Render one desktop request row using its paginated row number.
+ */
 export const TimeRequestTableRow = memo(function TimeRequestTableRow(props: TimeRequestTableRowProps) {
   const $ui = useUiText();
   const { request: r, index, onViewDetails } = props;
@@ -92,6 +113,9 @@ export const TimeRequestTableRow = memo(function TimeRequestTableRow(props: Time
   );
 });
 
+/**
+ * Render one mobile request card with the same actions as the desktop table.
+ */
 export const TimeRequestCard = memo(function TimeRequestCard(props: TimeRequestTableRowProps) {
   const $ui = useUiText();
   const { request: r, onViewDetails } = props;

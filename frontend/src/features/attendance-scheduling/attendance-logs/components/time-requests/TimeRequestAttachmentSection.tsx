@@ -3,6 +3,9 @@ import { useRef } from "react";
 
 interface Props { formId: string; selectedFile: File | null; setSelectedFile: (file: File | null) => void }
 
+/**
+ * Select an attachment by browsing or dropping a file; upload happens on submission.
+ */
 export function TimeRequestAttachmentSection({ formId, selectedFile, setSelectedFile }: Readonly<Props>) {
   const $ui = useAppUiText();
   const fileInputRef = useRef<HTMLInputElement>(null);

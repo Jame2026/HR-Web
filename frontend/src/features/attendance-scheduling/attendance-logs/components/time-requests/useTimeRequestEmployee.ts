@@ -2,6 +2,9 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { Employee } from "../../types";
 import { api } from "@/shared/lib/apiClient";
 
+/**
+ * Manage employee selection and supervisor/HR lookup, ignoring stale responses.
+ */
 export function useTimeRequestEmployee(employees: Employee[], currentEmployee: Employee | null, isSelfRequest: boolean) {
   const [chosenEmployeeId, setChosenEmployeeId] = useState<string>("");
   const selectedEmployeeId = isSelfRequest ? currentEmployee?.id || "" : chosenEmployeeId;
@@ -16,6 +19,9 @@ export function useTimeRequestEmployee(employees: Employee[], currentEmployee: E
   const [loadingApprovers, setLoadingApprovers] = useState(false);
 
   const dropdownRef = useRef<HTMLDivElement>(null);
+  /**
+   * Search employees by name, code, role, or department; show 50 initial suggestions.
+   */
   const filteredEmployees = useMemo(() => {
     if (!employeeSearchQuery.trim()) return employees.slice(0, 50);
     const q = employeeSearchQuery.toLowerCase();
@@ -28,14 +34,23 @@ export function useTimeRequestEmployee(employees: Employee[], currentEmployee: E
     });
   }, [employees, employeeSearchQuery]);
 
-  // Selected employee object
+  /**
+   * Selected employee object
+   * Use the linked profile in self mode, otherwise the chosen employee.
+   */
   const selectedEmployee = useMemo(() => {
     if (isSelfRequest) return currentEmployee;
     return employees.find((e) => e.id === selectedEmployeeId) || null;
   }, [isSelfRequest, currentEmployee, employees, selectedEmployeeId]);
 
-  // Close dropdown on outside click
+  /**
+   * Close dropdown on outside click
+   * Register and clean up the employee dropdown's outside-click listener.
+   */
   useEffect(() => {
+    /**
+     * Close employee suggestions when a click lands outside the dropdown.
+     */
     const handleClickOutside = (e: MouseEvent) => {
       if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
         setIsEmployeeDropdownOpen(false);
@@ -45,7 +60,10 @@ export function useTimeRequestEmployee(employees: Employee[], currentEmployee: E
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  // Load approvers when employee changes
+  /**
+   * Load approvers when employee changes
+   * Clear stale profile and approver data before loading the selected employee.
+   */
   useEffect(() => {
     let cancelled = false;
     setDirectSupervisor(null);
@@ -57,6 +75,9 @@ export function useTimeRequestEmployee(employees: Employee[], currentEmployee: E
     }
 
     setLoadingApprovers(true);
+    /**
+     * Find a non-self supervisor or HR fallback, ignoring cancelled lookups.
+     */
     const loadApprovers = async () => {
       try {
         let empData: Employee | null = employees.find((e) => e.id === selectedEmployeeId) || null;

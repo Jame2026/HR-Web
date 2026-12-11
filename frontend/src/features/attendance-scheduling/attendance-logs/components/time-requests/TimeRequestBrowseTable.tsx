@@ -10,6 +10,9 @@ interface Props {
   isAllBrowseSelected: boolean; handleToggleSelectAllBrowse: () => void;
 }
 
+/**
+ * Show selectable attendance dates with original punches and resolved schedules.
+ */
 export function TimeRequestBrowseTable({ employeeAttendanceLogs, selectedEmployee, browseSelectedIds, setBrowseSelectedIds, isAllBrowseSelected, handleToggleSelectAllBrowse }: Readonly<Props>) {
   const $ui = useAppUiText();
   return (

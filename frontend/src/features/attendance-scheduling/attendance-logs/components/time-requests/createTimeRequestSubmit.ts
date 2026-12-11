@@ -6,6 +6,9 @@ import { toast } from "@/components/Toast";
 import { uploadFileToS3 } from "@/lib/s3-storage";
 import type { TimeRequestRowItem } from "./timeRequestViewUtils";
 
+/**
+ * Upload an optional attachment; upload failure currently allows submission without a URL.
+ */
 async function uploadRequestAttachment(file: File | null): Promise<{ attachmentUrl: string | null; attachmentName: string | null }> {
   if (!file) return { attachmentUrl: null, attachmentName: null };
   try {
@@ -26,6 +29,9 @@ interface Props {
 
 type SubmitProps = Readonly<Props>;
 
+/**
+ * Validate permission, employee, times, and non-self approver; return its ID or null.
+ */
 function validateSubmission({ canCreateTimeRequest, selectedEmployeeId, selectedEmployee, isSelfRequest, rows, assignedApprover }: SubmitProps): string | null {
   if (!canCreateTimeRequest) {
     toast(appUiText("Access Denied"), appUiText("Employees cannot create Time Requests. Please contact HR."), "error");
@@ -64,6 +70,9 @@ function validateSubmission({ canCreateTimeRequest, selectedEmployeeId, selected
   return approverId;
 }
 
+/**
+ * Combine row and general remarks, supplying a default reason when both are empty.
+ */
 function getRowReason(remark: string, generalRemark: string, isSelfRequest: boolean): string {
   const defaultReason = isSelfRequest
     ? "Attendance adjustment requested by employee"
@@ -74,6 +83,9 @@ function getRowReason(remark: string, generalRemark: string, isSelfRequest: bool
     : generalRemark.trim() || defaultReason;
 }
 
+/**
+ * Create one request per date sequentially; earlier successes remain if a later date fails.
+ */
 async function submitRows(props: SubmitProps, approverId: string, attachmentUrl: string | null, attachmentName: string | null): Promise<void> {
   const { selectedEmployeeId, selectedEmployee, rows, generalRemark, isSelfRequest, currentUserId, actorName, actorRole } = props;
   for (const item of rows) {
@@ -99,7 +111,13 @@ async function submitRows(props: SubmitProps, approverId: string, attachmentUrl:
   }
 }
 
+/**
+ * Build the form handler for the current request draft.
+ */
 export function createTimeRequestSubmit(props: SubmitProps) {
+  /**
+   * Prevent native form submission and start the request workflow.
+   */
   const handleSubmit = async (e: SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     await submitTimeRequest(props);
@@ -108,6 +126,9 @@ export function createTimeRequestSubmit(props: SubmitProps) {
   return handleSubmit;
 }
 
+/**
+ * Validate, upload, and submit the draft; release busy state without changing attendance.
+ */
 async function submitTimeRequest(props: SubmitProps): Promise<void> {
   const approverId = validateSubmission(props);
   if (!approverId) return;

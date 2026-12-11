@@ -14,16 +14,25 @@ interface Props {
   setBrowseModalOpen: Dispatch<SetStateAction<boolean>>; customDateInput: string;
 }
 
+/**
+ * Manage draft correction rows without duplicate dates or mixed employees.
+ */
 export function useTimeRequestBrowseActions({ employeeAttendanceLogs, browseSelectedIds, setBrowseSelectedIds, rows, setRows, selectedEmployeeId, setChosenEmployeeId, isSelfRequest, setBrowseModalOpen, customDateInput }: Readonly<Props>) {
   const currentSelection = useRef({ employeeId: selectedEmployeeId, date: customDateInput });
   currentSelection.current = { employeeId: selectedEmployeeId, date: customDateInput };
   const addingCustomDate = useRef(false);
-  // Select/Unselect All in Browse Modal
+  /**
+   * Select/Unselect All in Browse Modal
+   * Check whether every visible browse record is selected; empty lists return false.
+   */
   const isAllBrowseSelected = useMemo(() => {
     if (employeeAttendanceLogs.length === 0) return false;
     return employeeAttendanceLogs.every((l) => browseSelectedIds[l.id.toString()]);
   }, [employeeAttendanceLogs, browseSelectedIds]);
 
+  /**
+   * Select or clear all visible browse records without submitting requests.
+   */
   const handleToggleSelectAllBrowse = () => {
     if (isAllBrowseSelected) {
       setBrowseSelectedIds({});
@@ -36,7 +45,10 @@ export function useTimeRequestBrowseActions({ employeeAttendanceLogs, browseSele
     }
   };
 
-  // Add selected records from Browse Modal into the TIME REQUEST INFO table
+  /**
+   * Add selected records from Browse Modal into the TIME REQUEST INFO table
+   * Add selected dates once, retaining punches and filling missing times from the schedule.
+   */
   const handleConfirmBrowseSelection = () => {
     const newItems: TimeRequestRowItem[] = [];
     let updatedEmployee: Employee | null = null;
@@ -82,7 +94,10 @@ export function useTimeRequestBrowseActions({ employeeAttendanceLogs, browseSele
     setBrowseSelectedIds({});
   };
 
-  // Add custom date manually if no punch log exists
+  /**
+   * Add custom date manually if no punch log exists
+   * Add a unique manual date from its schedule; ignore stale or concurrent additions.
+   */
   const handleAddCustomDate = async () => {
     if (!customDateInput || addingCustomDate.current) return;
     if (rows.some((r) => r.date === customDateInput)) {
@@ -120,10 +135,16 @@ export function useTimeRequestBrowseActions({ employeeAttendanceLogs, browseSele
     toast(appUiText("Custom Date Added"), appUiText("Date {{value0}} added to adjustment list.", { value0: (customDateInput) }), "success");
   };
 
+  /**
+   * Remove an unsaved correction row by its local ID.
+   */
   const handleRemoveRow = (rowId: string) => {
     setRows((prev) => prev.filter((r) => r.id !== rowId));
   };
 
+  /**
+   * Update one draft time or remark without changing other rows.
+   */
   const handleUpdateRowTime = (rowId: string, field: "newClockIn" | "newClockOut" | "remark", val: string) => {
     setRows((prev) => prev.map((r) => (r.id === rowId ? { ...r, [field]: val } : r)));
   };

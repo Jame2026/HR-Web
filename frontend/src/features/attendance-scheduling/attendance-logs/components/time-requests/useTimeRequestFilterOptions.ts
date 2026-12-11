@@ -12,12 +12,18 @@ interface TimeRequestFilterOptionSources {
   employeeLevels?: string[];
 }
 
+/**
+ * Build distinct filter choices from reference data and loaded requests.
+ */
 export function useTimeRequestFilterOptions(
   requests: TimeRequest[],
   sources: TimeRequestFilterOptionSources,
 ) {
   const { branches, workLocations, divisions, departments, positions, employeeTypes, employeeLevels } = sources;
 
+  /**
+   * Merge branch references and request relations, deduplicating by ID.
+   */
   const branchesList = useMemo(() => {
     const map = new Map<string, string>();
     if (branches && branches.length > 0) {
@@ -32,6 +38,9 @@ export function useTimeRequestFilterOptions(
     return Array.from(map.entries()).map(([id, name]) => ({ id, name }));
   }, [branches, requests]);
 
+  /**
+   * Merge reference and request locations, deduplicating by ID.
+   */
   const workLocationsList = useMemo(() => {
     const map = new Map<string, WorkLocation>();
     if (workLocations && workLocations.length > 0) {
@@ -50,6 +59,9 @@ export function useTimeRequestFilterOptions(
     return Array.from(map.values());
   }, [workLocations, requests]);
 
+  /**
+   * Collect nonempty divisions from references and request employees.
+   */
   const divisionsList = useMemo(() => {
     const values = new Set<string>(divisions || []);
     requests.forEach((request) => {
@@ -58,6 +70,9 @@ export function useTimeRequestFilterOptions(
     return Array.from(values).filter(Boolean);
   }, [divisions, requests]);
 
+  /**
+   * Collect nonempty departments from references and request employees.
+   */
   const departmentsList = useMemo(() => {
     const values = new Set<string>(departments || []);
     requests.forEach((request) => {
@@ -66,6 +81,9 @@ export function useTimeRequestFilterOptions(
     return Array.from(values).filter(Boolean);
   }, [departments, requests]);
 
+  /**
+   * Collect distinct positions from references and employee roles/positions.
+   */
   const positionsList = useMemo(() => {
     const values = new Set<string>(positions || []);
     requests.forEach((request) => {
@@ -75,6 +93,9 @@ export function useTimeRequestFilterOptions(
     return Array.from(values).filter(Boolean);
   }, [positions, requests]);
 
+  /**
+   * Collect distinct employee types from references and employment/contract types.
+   */
   const employeeTypesList = useMemo(() => {
     const values = new Set<string>(employeeTypes || []);
     requests.forEach((request) => {
@@ -84,6 +105,9 @@ export function useTimeRequestFilterOptions(
     return Array.from(values).filter(Boolean);
   }, [employeeTypes, requests]);
 
+  /**
+   * Offer standard statuses, adding Cancelled only when present in the data.
+   */
   const statusOptions = useMemo(() => {
     const options: { value: TimeRequestStatus; label: string }[] = [
       { value: "pending", label: "Pending" },

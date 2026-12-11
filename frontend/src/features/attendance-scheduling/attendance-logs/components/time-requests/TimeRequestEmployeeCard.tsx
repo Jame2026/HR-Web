@@ -9,6 +9,9 @@ interface TimeRequestEmployeeCardProps {
   employee?: Employee | null;
 }
 
+/**
+ * Format employee dates as DD/MM/YYYY, preserving unparseable values.
+ */
 function formatDMY(dateStr?: string | null): string {
   if (!dateStr) return "—";
   try {
@@ -26,6 +29,9 @@ function formatDMY(dateStr?: string | null): string {
   }
 }
 
+/**
+ * Build avatar initials from display or first/last names.
+ */
 function getInitials(emp?: any) {
   if (!emp) return "—";
   if (emp.display_name) {
@@ -38,6 +44,9 @@ function getInitials(emp?: any) {
   return (f + l).toUpperCase() || "—";
 }
 
+/**
+ * Show employee details and fetch missing profile fields without applying stale responses.
+ */
 export const TimeRequestEmployeeCard = memo(function TimeRequestEmployeeCard({
   request: r,
   employee,
@@ -45,6 +54,9 @@ export const TimeRequestEmployeeCard = memo(function TimeRequestEmployeeCard({
   const $ui = useAppUiText();
   const [empData, setEmpData] = useState<any>(employee || r.employees || null);
 
+  /**
+   * Use the supplied profile or fetch missing employee details.
+   */
   useEffect(() => {
     if (employee && (employee as any).join_date) {
       setEmpData(employee);

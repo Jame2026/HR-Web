@@ -22,6 +22,9 @@ interface TimeRequestDetailContentProps {
   readonly requestedBy: string;
 }
 
+/**
+ * Render employee, schedule, punch, and request details from precomputed values.
+ */
 export function TimeRequestDetailContent(props: Readonly<TimeRequestDetailContentProps>) {
   const $ui = useAppUiText();
   const { request: r, employee: emp, approver, employeeName: empName, initials, biometricId: bioId } = props;

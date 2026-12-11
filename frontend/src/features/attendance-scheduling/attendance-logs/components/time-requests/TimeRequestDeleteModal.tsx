@@ -11,6 +11,9 @@ interface TimeRequestDeleteModalProps {
   onConfirm: (id: string) => void;
 }
 
+/**
+ * Confirm request deletion and disable confirmation while it is running.
+ */
 export const TimeRequestDeleteModal = memo(function TimeRequestDeleteModal({
   isOpen,
   request,

@@ -35,6 +35,9 @@ interface TimeRequestToolbarProps {
   employeeLevels?: string[];
 }
 
+/**
+ * Render request filters and export all matching rows, including those on other pages.
+ */
 export const TimeRequestToolbar = memo(function TimeRequestToolbar({
   searchQuery,
   onSearchChange,
@@ -68,11 +71,17 @@ export const TimeRequestToolbar = memo(function TimeRequestToolbar({
   const activeFilterCount = countActiveTimeRequestFilters(listFilters);
   const isFiltered = Boolean(searchQuery) || activeFilterCount > 0;
 
+  /**
+   * Clear search and restore the default request filters.
+   */
   const clearFilters = () => {
     onSearchChange("");
     onFilterChange(INITIAL_TIME_REQUEST_FILTERS);
   };
 
+  /**
+   * Export matching requests with feedback; skip empty results.
+   */
   const handleExport = async () => {
     if (sortedRequests.length === 0) {
       return toast(appUiText("No Data"), appUiText("There are no time requests to export."), "info");

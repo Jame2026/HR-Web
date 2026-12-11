@@ -14,6 +14,9 @@ interface TimeRequestRowActionMenuProps {
   onViewDetails?: (r: TimeRequest) => void;
 }
 
+/**
+ * Show pending decisions when allowed and deletion for super admins with a delete callback.
+ */
 export const TimeRequestRowActionMenu = memo(function TimeRequestRowActionMenu({ request, canApprove, isSuperAdmin, isActioning, onApprove, onRequestReject, onDelete, onViewDetails }: TimeRequestRowActionMenuProps) {
   const $ui = useUiText();
   return (

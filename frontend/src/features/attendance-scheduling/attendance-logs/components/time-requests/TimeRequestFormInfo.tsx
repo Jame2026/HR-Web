@@ -9,6 +9,9 @@ interface Props {
   handleRemoveRow: (id: string) => void; generalRemark: string; setGeneralRemark: (value: string) => void;
 }
 
+/**
+ * Render draft correction rows and remarks; delegate edits to the form handlers.
+ */
 export function TimeRequestFormInfo({ formId, rows, selectedEmployeeId, selectedEmployee, onBrowse, handleUpdateRowTime, handleRemoveRow, generalRemark, setGeneralRemark }: Readonly<Props>) {
   const $ui = useAppUiText();
   return (

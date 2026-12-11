@@ -51,6 +51,9 @@ export const INITIAL_TIME_REQUEST_FILTERS: TimeRequestListFilterValue = {
 };
 
 
+/**
+ * Count active filter categories, not individual selected values.
+ */
 export function countActiveTimeRequestFilters(value: TimeRequestListFilterValue): number {
   const employee = value.employee || EMPTY_EMPLOYEE_FILTERS;
   return [
@@ -66,6 +69,9 @@ export function countActiveTimeRequestFilters(value: TimeRequestListFilterValue)
   ].filter(Boolean).length;
 }
 
+/**
+ * Resolve inclusive date bounds for a preset; validate custom ranges and use null for All Date.
+ */
 export function getTimeRequestDateRange(
   preset: TimeRequestDatePreset,
   today = todayYMD(),
@@ -82,6 +88,9 @@ export function getTimeRequestDateRange(
   const date = new Date(`${today}T12:00:00Z`);
   const year = date.getUTCFullYear();
   const month = date.getUTCMonth();
+  /**
+   * Build UTC date boundaries, allowing calendar overflow for month-end calculations.
+   */
   const ymd = (y: number, m: number, d: number) => new Date(Date.UTC(y, m, d)).toISOString().slice(0, 10);
   if (preset === "this_week" || preset === "last_week") {
     const weekStart = addDaysYMD(today, -date.getUTCDay() - (preset === "last_week" ? 7 : 0));
@@ -93,16 +102,25 @@ export function getTimeRequestDateRange(
   return { start: ymd(targetYear, 0, 1), end: ymd(targetYear, 11, 31) };
 }
 
+/**
+ * Normalize CSV selections; empty or all returns an unrestricted filter.
+ */
 function parseCsvFilter(val?: string): Set<string> | null {
   if (!val || val === "all") return null;
   const items = val.split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
   return items.length > 0 ? new Set(items) : null;
 }
 
+/**
+ * Match any normalized ID or label, accepting all records when the filter is null.
+ */
 function matchesCandidates(filter: Set<string> | null, values: unknown[]): boolean {
   return !filter || values.filter(Boolean).some((value) => filter.has(String(value).trim().toLowerCase()));
 }
 
+/**
+ * Filter requests by status, date, organization, and text before pagination.
+ */
 export function filterTimeRequests(
   requests: TimeRequest[],
   filters: TimeRequestListFilterValue,

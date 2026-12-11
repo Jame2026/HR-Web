@@ -13,6 +13,9 @@ interface Props {
   activeEmployee: Employee | null; supervisorDisplayName?: string; headOfDepartmentDisplayName?: string;
 }
 
+/**
+ * Show the linked profile or an employee selector according to the form mode.
+ */
 export function TimeRequestFormEmployee({ formId, isSelfRequest, selectedEmployee, setChosenEmployeeId, employeeSearchQuery, setEmployeeSearchQuery, isEmployeeDropdownOpen, setIsEmployeeDropdownOpen, dropdownRef, filteredEmployees, highlightedIndex, setHighlightedIndex, activeEmployee, supervisorDisplayName, headOfDepartmentDisplayName }: Readonly<Props>) {
   const $ui = useAppUiText();
   return (

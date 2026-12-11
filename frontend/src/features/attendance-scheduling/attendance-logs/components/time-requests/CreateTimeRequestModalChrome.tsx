@@ -4,6 +4,9 @@ interface ModalChromeProps {
   onClose: () => void;
 }
 
+/**
+ * Render the alternate modal header and guard closing during submission.
+ */
 export function CreateTimeRequestModalHeader({ submitting, onClose }: Readonly<ModalChromeProps>) {
   const $ui = useAppUiText();
   return <>
@@ -35,6 +38,9 @@ interface ModalActionsProps extends ModalChromeProps {
   approverId: string;
 }
 
+/**
+ * Render modal actions, guarding submission with employee, approver, and busy state.
+ */
 export function CreateTimeRequestModalActions({ submitting, onClose, employeeId, approverId }: Readonly<ModalActionsProps>) {
   const $ui = useAppUiText();
   return <>

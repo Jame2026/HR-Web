@@ -20,6 +20,9 @@ interface TimeRequestOptions extends TimeRequestPermissions {
   fetchData: AttendanceState["data"]["fetchData"];
 }
 
+/**
+ * Choose the approval actor label; the API independently checks permissions.
+ */
 export function getTimeRequestApprovalRole({ isSuperAdmin, isAdmin, isLineManager }: TimeRequestPermissions): string {
   if (isSuperAdmin) return "super_admin";
   if (isAdmin) return "admin";
@@ -27,12 +30,18 @@ export function getTimeRequestApprovalRole({ isSuperAdmin, isAdmin, isLineManage
   return "supervisor";
 }
 
+/**
+ * Choose the creation actor label without granting permissions.
+ */
 export function getTimeRequestCreationRole(isSuperAdmin: boolean, isAdmin: boolean): string {
   if (isSuperAdmin) return "super_admin";
   if (isAdmin) return "admin";
   return "hr_admin";
 }
 
+/**
+ * Manage request loading and mutations; refresh attendance after approval.
+ */
 export function useAttendanceTimeRequests({
   canViewAll, userBranchId, myEmployee, fetchData, isSuperAdmin, isAdmin, isLineManager,
 }: TimeRequestOptions) {
@@ -40,6 +49,9 @@ export function useAttendanceTimeRequests({
   const [filteredTimeRequests, setFilteredTimeRequests] = useState<TimeRequest[] | null>(null);
   const [timeRequestsLoading, setTimeRequestsLoading] = useState(false);
 
+  /**
+   * Reload branch-scoped requests, retaining the previous list if loading fails.
+   */
   const loadTimeRequests = useCallback(async () => {
     setTimeRequestsLoading(true);
     try {
@@ -52,10 +64,16 @@ export function useAttendanceTimeRequests({
     }
   }, [canViewAll, userBranchId]);
 
+  /**
+   * Reload requests when the fetcher's branch scope changes.
+   */
   useEffect(() => {
     loadTimeRequests();
   }, [loadTimeRequests]);
 
+  /**
+   * Refresh attendance and requests with feedback; this does not directly sync a device.
+   */
   const handleSyncFromDevice = useCallback(async () => {
     toast(appUiText("Syncing Device Logs"), appUiText("Fetching latest attendance entries and biometric records..."), "info");
     try {
@@ -67,8 +85,14 @@ export function useAttendanceTimeRequests({
     }
   }, [fetchData, loadTimeRequests]);
 
+  /**
+   * Count pending requests visible to the current user.
+   */
   const pendingTimeRequestsCount = useMemo(() => timeRequests.filter((request) => request.status === "pending").length, [timeRequests]);
 
+  /**
+   * Approve the request, then reload requests and attendance.
+   */
   const handleApproveTimeRequest = useCallback(async (request: TimeRequest) => {
     const approverName = myEmployee ? (myEmployee.display_name || `${myEmployee.first_name} ${myEmployee.last_name}`) : "Administrator";
     const approverId = myEmployee?.id || "system-admin";
@@ -78,6 +102,9 @@ export function useAttendanceTimeRequests({
     await fetchData();
   }, [myEmployee, isSuperAdmin, isAdmin, isLineManager, loadTimeRequests, fetchData]);
 
+  /**
+   * Submit a rejection reason and reload requests on success.
+   */
   const handleRejectTimeRequest = useCallback(async (requestId: string, reason: string) => {
     const approverName = myEmployee ? (myEmployee.display_name || `${myEmployee.first_name} ${myEmployee.last_name}`) : "Administrator";
     const approverId = myEmployee?.id || "system-admin";
@@ -86,6 +113,9 @@ export function useAttendanceTimeRequests({
     await loadTimeRequests();
   }, [myEmployee, isSuperAdmin, isAdmin, isLineManager, loadTimeRequests]);
 
+  /**
+   * Remove the row optimistically; let the view refresh it if deletion fails.
+   */
   const handleDeleteTimeRequest = useCallback(async (requestId: string) => {
     setTimeRequests((prev) => (prev ? prev.filter((request) => request.id !== requestId) : []));
     const actorName = myEmployee ? (myEmployee.display_name || `${myEmployee.first_name} ${myEmployee.last_name}`) : "Administrator";

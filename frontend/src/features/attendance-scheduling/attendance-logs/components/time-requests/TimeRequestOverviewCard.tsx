@@ -7,6 +7,9 @@ interface TimeRequestOverviewCardProps {
   request: TimeRequest;
 }
 
+/**
+ * Split the attendance date into localized overview labels; use placeholders for invalid dates.
+ */
 function parseDateSegments(dateStr?: string | null) {
   if (!dateStr) return { weekday: "—", day: "—", monthYear: "—" };
   const d = new Date(dateStr.includes("T") ? dateStr : `${dateStr}T00:00:00`);
@@ -17,6 +20,9 @@ function parseDateSegments(dateStr?: string | null) {
   return { weekday, day, monthYear };
 }
 
+/**
+ * Display requested times in 12-hour format, with a placeholder for missing values.
+ */
 function formatTime(timeStr?: string | null) {
   if (!timeStr) return "—";
   const parts = timeStr.slice(0, 5).split(":");
@@ -27,6 +33,9 @@ function formatTime(timeStr?: string | null) {
   return `${h}:${String(m).padStart(2, "0")} ${ampm}`;
 }
 
+/**
+ * Display a positive same-day time span; this is not net worked hours.
+ */
 function calcDuration(timeIn?: string | null, timeOut?: string | null) {
   if (!timeIn || !timeOut) return "—";
   const [h1, m1] = timeIn.slice(0, 5).split(":").map(Number);
@@ -38,8 +47,14 @@ function calcDuration(timeIn?: string | null, timeOut?: string | null) {
   return `${hours}h ${mins.toString().padStart(2, "0")}m`;
 }
 
+/**
+ * Show requested date and times; the server calculates approved attendance totals.
+ */
 export const TimeRequestOverviewCard = memo(function TimeRequestOverviewCard({ request: r }: TimeRequestOverviewCardProps) {
   const $ui = useAppUiText();
+  /**
+   * Rebuild the overview date labels when the attendance date changes.
+   */
   const dateSegments = useMemo(() => parseDateSegments(r.date), [r.date]);
   const inTimeFormatted = formatTime(r.requested_time_in);
   const outTimeFormatted = formatTime(r.requested_time_out);

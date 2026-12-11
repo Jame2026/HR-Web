@@ -10,6 +10,9 @@ import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '.
 
 const idParams = z.object({ id: z.uuid() });
 const listFilters = z.object({ branchId: z.uuid().optional(), status: z.string().optional(), startDate: z.iso.date().optional(), endDate: z.iso.date().optional() });
+/**
+ * Require punches matching the correction type; both accepts at least one punch.
+ */
 const requestInput = z.object({
   employee_id: z.uuid(),
   branch_id: z.uuid().nullable().optional(),
@@ -32,12 +35,18 @@ const include = {
   work_locations: { select: { id: true, name: true } },
 } as const;
 
+/**
+ * Convert optional HH:mm or HH:mm:ss input to Prisma's UTC TIME date.
+ */
 function time(value: string | null | undefined) {
   if (!value) return null;
   const timeValue = value.length === 5 ? `${value}:00` : value;
   return new Date(`1970-01-01T${timeValue}Z`);
 }
 
+/**
+ * Format request dates, times, and relation aliases for the frontend.
+ */
 function serialize(request: any) {
   const employee = request.employees_time_requests_employee_idToemployees;
   return {
@@ -51,6 +60,9 @@ function serialize(request: any) {
   };
 }
 
+/**
+ * Record request activity without failing the action if auditing fails.
+ */
 async function audit(req: any, action: 'created' | 'updated' | 'deleted', request: any, description: string) {
   await prisma.audit_logs.create({ data: {
     module: 'attendance', action, entity_type: 'time_request', entity_id: request.id,
@@ -59,12 +71,18 @@ async function audit(req: any, action: 'created' | 'updated' | 'deleted', reques
   } }).catch(() => undefined);
 }
 
+/**
+ * Fetch a non-deleted request or throw NotFoundError.
+ */
 async function getRequest(id: string) {
   const request = await prisma.time_requests.findFirst({ where: { id, deleted_at: null }, include });
   if (!request) throw new NotFoundError('Time request not found');
   return request;
 }
 
+/**
+ * Scope requests by global, branch, or employee access; null denies list access.
+ */
 function listScope(access: ModuleAccess): Record<string, string> | null {
   if (access.global) return {};
   if (access.hasModule) return access.branchId ? { branch_id: access.branchId } : {};
@@ -75,10 +93,16 @@ function listScope(access: ModuleAccess): Record<string, string> | null {
 export class TimeRequestController {
   readonly router = Router();
 
+  /**
+   * Register authenticated routes with validation, access checks, and pending-only decisions.
+   */
   constructor() {
     const router = this.router;
     router.use(authenticate);
 
+/**
+ * List accessible requests with optional date, status, and global branch filters.
+ */
 router.get('/', async (req, res, next) => {
   try {
     const input = listFilters.safeParse(req.query);
@@ -95,6 +119,9 @@ router.get('/', async (req, res, next) => {
   } catch (error) { next(error); }
 });
 
+/**
+ * Check employee access and resolve the requested day's schedule using its attendance location.
+ */
 router.get('/schedule', async (req, res, next) => {
   try {
     const input = z.object({ employeeId: z.uuid(), date: z.iso.date() }).safeParse(req.query);
@@ -109,6 +136,9 @@ router.get('/schedule', async (req, res, next) => {
   } catch (error) { next(error); }
 });
 
+/**
+ * Create a pending request for an accessible employee; attendance changes only after approval.
+ */
 router.post('/', async (req, res, next) => {
   try {
     const input = requestInput.safeParse(req.body);
@@ -128,6 +158,10 @@ router.post('/', async (req, res, next) => {
   } catch (error) { next(error); }
 });
 
+/**
+ * Allow supervisors or global admins to approve, prohibit self-approval, and update attendance
+ * atomically.
+ */
 router.post('/:id/approve', async (req, res, next) => {
   try {
     const parsed = idParams.safeParse(req.params); if (!parsed.success) throw new ValidationError('Invalid time request ID');
@@ -138,6 +172,9 @@ router.post('/:id/approve', async (req, res, next) => {
     if (request.employee_id === access.employeeId) throw new ForbiddenError('Self-approval is not allowed');
     const isSupervisor = Boolean(access.employeeId && (request.approver_id === access.employeeId || request.employees_time_requests_employee_idToemployees.reports_to === access.employeeId));
     if (!isSupervisor && !access.global) throw new ForbiddenError('Only the assigned supervisor can approve this request');
+    /**
+     * Claim the pending request and sync attendance in one transaction; roll back both on failure.
+     */
     const updated = await prisma.$transaction(async (tx) => {
       const claimed = await tx.time_requests.updateMany({ where: { id: request.id, status: 'pending', deleted_at: null }, data: { status: 'approved', approved_by: access.employeeId, approved_at: new Date(), updated_at: new Date() } });
       if (!claimed.count) throw new ConflictError('Time request was already decided or deleted');
@@ -150,6 +187,9 @@ router.post('/:id/approve', async (req, res, next) => {
   } catch (error) { next(error); }
 });
 
+/**
+ * Reject an authorized pending request with a reason, leaving attendance unchanged.
+ */
 router.post('/:id/reject', async (req, res, next) => {
   try {
     const parsed = idParams.safeParse(req.params); const body = z.object({ reason: z.string().trim().min(1).max(4000) }).safeParse(req.body);
@@ -161,6 +201,9 @@ router.post('/:id/reject', async (req, res, next) => {
     if (request.employee_id === access.employeeId) throw new ForbiddenError('Self-rejection is not allowed');
     const isSupervisor = Boolean(access.employeeId && (request.approver_id === access.employeeId || request.employees_time_requests_employee_idToemployees.reports_to === access.employeeId));
     if (!isSupervisor && !access.global) throw new ForbiddenError('Only the assigned supervisor can reject this request');
+    /**
+     * Claim only an active pending request so rejection cannot overwrite another decision.
+     */
     const updated = await prisma.$transaction(async (tx) => {
       const claimed = await tx.time_requests.updateMany({ where: { id: request.id, status: 'pending', deleted_at: null }, data: { status: 'rejected', rejection_reason: body.data.reason, approved_by: access.employeeId, approved_at: new Date(), updated_at: new Date() } });
       if (!claimed.count) throw new ConflictError('Time request was already decided or deleted');
@@ -171,6 +214,9 @@ router.post('/:id/reject', async (req, res, next) => {
   } catch (error) { next(error); }
 });
 
+/**
+ * Soft-delete an accessible request; approved attendance changes remain in place.
+ */
 router.delete('/:id', async (req, res, next) => {
   try {
     const parsed = idParams.safeParse(req.params); if (!parsed.success) throw new ValidationError('Invalid time request ID');

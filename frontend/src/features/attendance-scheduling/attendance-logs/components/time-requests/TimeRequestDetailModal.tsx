@@ -22,6 +22,9 @@ interface TimeRequestDetailModalProps {
   scheduleTemplates?: any[];
 }
 
+/**
+ * Show the alternate detail drawer and delegate decisions to parent callbacks.
+ */
 export function TimeRequestDetailModal({
   isOpen,
   request: r,
@@ -35,8 +38,14 @@ export function TimeRequestDetailModal({
   scheduleTemplates = [],
 }: Readonly<TimeRequestDetailModalProps>) {
   const $ui = useAppUiText();
-  // Close on Escape key
+  /**
+   * Close on Escape key
+   * Register Escape handling while the drawer is open and clean up on close.
+   */
   useEffect(() => {
+    /**
+     * Close the detail drawer when Escape is pressed.
+     */
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
     };
@@ -79,6 +88,9 @@ export function TimeRequestDetailModal({
   const hasOut = Boolean(r.requested_time_out);
   const netHours = calcNetHours(r.requested_time_in || null, r.requested_time_out || null);
 
+  /**
+   * Format creation timestamps in browser-local time, preserving invalid input.
+   */
   const formatRequestedOn = (dateStr?: string | null) => {
     if (!dateStr) return "—";
     const d = new Date(dateStr);
@@ -101,6 +113,9 @@ export function TimeRequestDetailModal({
     (emp ? `${emp.first_name || ""} ${emp.last_name || ""}`.trim() : "") ||
     "Staff";
 
+  /**
+   * Render the stored status badge, defaulting to Pending styling.
+   */
   const getStatusBadge = () => {
     switch (r.status) {
       case "approved":

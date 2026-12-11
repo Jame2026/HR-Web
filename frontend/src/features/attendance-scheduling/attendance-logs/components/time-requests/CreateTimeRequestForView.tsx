@@ -33,6 +33,9 @@ interface CreateTimeRequestForViewProps {
   allRecords?: AttendanceRecord[];
 }
 
+/**
+ * Compose the correction form and reset draft dates when the target employee changes.
+ */
 export function CreateTimeRequestForView({
   mode = "for-employee",
   currentEmployee = null,
@@ -63,14 +66,23 @@ export function CreateTimeRequestForView({
   const [submitting, setSubmitting] = useState(false);
   const { browseModalOpen, setBrowseModalOpen, browseSearchQuery, setBrowseSearchQuery, browseCurrentDate, setBrowseCurrentDate, browseFilters, setBrowseFilters, browseSelectedIds, setBrowseSelectedIds, customDateInput, setCustomDateInput, hasActiveBrowseFilters, datePickerInputRef, browseDateLabel, handlePrevDay, handleNextDay, handleOpenBrowse } = useTimeRequestBrowseState(selectedEmployeeId);
 
+  /**
+   * Skip entry animation when reduced motion is requested and monitor preference changes.
+   */
   useEffect(() => {
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    /**
+     * Finish form entry immediately when reduced motion is requested.
+     */
     const finishWithoutMotion = () => { if (reducedMotion.matches) setHasEntered(true); };
     finishWithoutMotion();
     reducedMotion.addEventListener("change", finishWithoutMotion);
     return () => reducedMotion.removeEventListener("change", finishWithoutMotion);
   }, []);
 
+  /**
+   * Clear draft rows and browse selection when the target employee changes.
+   */
   useEffect(() => {
     setRows([]);
     setBrowseSelectedIds({});

@@ -9,6 +9,9 @@ interface RejectTimeRequestModalProps {
   onConfirmReject: (requestId: string, reason: string) => Promise<void>;
 }
 
+/**
+ * Collect a required rejection reason and prevent duplicate submissions.
+ */
 export function RejectTimeRequestModal({
   isOpen,
   request,
@@ -22,6 +25,9 @@ export function RejectTimeRequestModal({
 
   if (!isOpen || !request) return null;
 
+  /**
+   * Submit the trimmed reason and always release the busy state.
+   */
   const handleSubmit = async (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!reason.trim()) return;
