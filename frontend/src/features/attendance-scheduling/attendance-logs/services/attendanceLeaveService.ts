@@ -8,9 +8,3 @@ export {
   buildLeaveIndex, coversHalf, clockedInDuringLeave, leaveKey, leaveOverridesDay, onLeaveLabel,
 } from "./attendanceLeaveIndex";
 
-export interface LeaveCalendarResponse {
-  today: string;
-  days: LeaveDayEntry[];
-  types: Array<{ id: string; code: string; name: string; color: string; isUnpaid?: boolean }>;
-}
-

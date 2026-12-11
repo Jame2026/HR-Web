@@ -27,10 +27,6 @@ const SEED_COLORS: Record<string, string> = {
 };
 
 const HEX = /^#[0-9a-fA-F]{6}$/;
-export function normalizeColor(value: unknown): string {
-  return typeof value === 'string' && HEX.test(value.trim()) ? value.trim().toUpperCase() : DEFAULT_LEAVE_COLOR;
-}
-
 export function leaveTypeSlug(value: string): string {
   const code = (value || '').trim().toUpperCase();
   const byCode: Record<string, string> = {
@@ -164,8 +160,4 @@ export async function leaveTypeOptions(catalog?: LeaveTypeCatalog) {
   return source.all().map((type) => ({
     id: type.id, code: type.shortCode, name: type.name, color: type.color, isUnpaid: type.isUnpaid,
   }));
-}
-
-export function resetLeaveTypeCatalog() {
-  cached = null;
 }

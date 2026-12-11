@@ -47,10 +47,6 @@ export function daysBetween(from: string, to: string): number {
   return Math.round((utcDate({ ...parseDateOnly(to)! }) - utcDate({ ...parseDateOnly(from)! })) / DAY_MS);
 }
 
-export function yearOfDate(value: DateLike): number | null {
-  return parseDateOnly(value)?.year ?? null;
-}
-
 export function todayInLeaveTimeZone(now: Date = new Date(), timeZone: string = AL_TIME_ZONE): string {
   const parts = new Intl.DateTimeFormat('en-CA', {
     timeZone,
@@ -227,11 +223,4 @@ export function leaveDaysInsideYear(request: LeaveDaysSpan, year: number): numbe
   if (spanDays <= 0) return 0;
   if (insideDays >= spanDays) return roundDays(total);
   return roundDays((total * insideDays) / spanDays);
-}
-
-export function touchesYear(request: LeaveDaysSpan, year: number): boolean {
-  const startDate = toDateOnly(request.start_date);
-  const endDate = toDateOnly(request.end_date);
-  if (!startDate || !endDate) return false;
-  return startDate <= `${year}-12-31` && endDate >= `${year}-01-01`;
 }

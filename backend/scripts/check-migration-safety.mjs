@@ -70,36 +70,62 @@ for (const folder of folders) {
   for (const table of tablesIn(sql)) tablesCreated.add(table);
 }
 
+// Named objects the consolidated file must also declare. Checking by name
+// rather than by text keeps this working against a comment-free file.
+const NAMED = {
+  table: /create\s+table\s+(?:if\s+not\s+exists\s+)?"?(?:public\.)?"?([a-z0-9_]+)"?/gi,
+  function: /create\s+(?:or\s+replace\s+)?function\s+"?(?:public\.)?"?([a-z0-9_]+)"?/gi,
+  trigger: /create\s+(?:or\s+replace\s+)?trigger\s+"?([a-z0-9_]+)"?/gi,
+  policy: /create\s+policy\s+"?([a-z0-9_]+)"?/gi,
+  index: /create\s+(?:unique\s+)?index\s+(?:concurrently\s+)?(?:if\s+not\s+exists\s+)?"?([a-z0-9_]+)"?/gi,
+};
+
+function namesOf(sql, pattern) {
+  return new Set([...sql.matchAll(pattern)].map((match) => match[1].toLowerCase()));
+}
+
+const expected = Object.fromEntries(Object.keys(NAMED).map((kind) => [kind, new Set()]));
+for (const folder of folders) {
+  const sql = fs.readFileSync(path.join(migrationsDir, folder, "migration.sql"), "utf8");
+  for (const [kind, pattern] of Object.entries(NAMED)) {
+    for (const name of namesOf(sql, pattern)) expected[kind].add(name);
+  }
+}
+
 const outOfSync = [];
-const stale = [];
+let present = {};
 if (!fs.existsSync(consolidatedFile)) {
   outOfSync.push("prisma/migration.sql does not exist");
 } else {
   const consolidated = fs.readFileSync(consolidatedFile, "utf8").replace(/\r\n/g, "\n");
-  const consolidatedTables = tablesIn(consolidated);
-  for (const table of [...tablesCreated].sort()) {
-    if (!consolidatedTables.has(table)) {
-      outOfSync.push(`prisma/migration.sql never creates "${table}"`);
+  for (const [kind, pattern] of Object.entries(NAMED)) {
+    const found = namesOf(consolidated, pattern);
+    present[kind] = found;
+    for (const name of [...expected[kind]].sort()) {
+      if (!found.has(name)) outOfSync.push(`prisma/migration.sql never creates ${kind} "${name}"`);
     }
   }
-
-  for (const folder of folders) {
-    if (!consolidated.includes(folder)) stale.push(folder);
-  }
+  // Referential and key structure, reported so a glance confirms it is there.
+  present.primaryKey = (consolidated.match(/primary\s+key/gi) ?? []).length;
+  present.foreignKey =
+    (consolidated.match(/references\s+"?(?:public\.)?"?[a-z0-9_]+/gi) ?? []).length +
+    (consolidated.match(/add\s+constraint\s+\S+\s+foreign\s+key/gi) ?? []).length;
+  present.rls = (consolidated.match(/enable\s+row\s+level\s+security/gi) ?? []).length;
 }
 
 console.log(`migrations scanned ......... ${folders.length}`);
-console.log(`distinct tables created .... ${tablesCreated.size}`);
-console.log(`tables in migration.sql .... ${tablesCreated.size - outOfSync.length}`);
 console.log("");
-
-if (stale.length > 0) {
-  console.log(`Migrations not named in prisma/migration.sql (${stale.length}):`);
-  for (const folder of stale.slice(0, 10)) console.log(`  ${folder}`);
-  if (stale.length > 10) console.log(`  ... and ${stale.length - 10} more`);
-  console.log("  Regenerate the file so it covers the whole history.");
-  console.log("");
+console.log("prisma/migration.sql contains");
+const PLURAL = { table: "tables", index: "indexes", function: "functions", trigger: "triggers", policy: "policies" };
+for (const kind of ["table", "index", "function", "trigger", "policy"]) {
+  const have = present[kind]?.size ?? 0;
+  const want = expected[kind].size;
+  console.log(`  ${PLURAL[kind].padEnd(12)} ${String(have).padStart(4)} of ${want}${have === want ? "" : "  <- MISSING"}`);
 }
+console.log(`  primary keys ${String(present.primaryKey ?? 0).padStart(4)}`);
+console.log(`  foreign keys ${String(present.foreignKey ?? 0).padStart(4)}`);
+console.log(`  RLS enables  ${String(present.rls ?? 0).padStart(4)}`);
+console.log("");
 
 if (review.length > 0) {
   const totals = new Map();

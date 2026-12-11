@@ -22,9 +22,6 @@ import {
  */
 export const LATE_GRACE_MINUTES = 15;
 
-/** Reasons are capped here; see `REASON_MAX_LENGTH` in the validators. */
-export const REASON_MAX_LENGTH = 500;
-
 const MINUTES_PER_DAY = 24 * 60;
 
 export interface ShiftWindow {

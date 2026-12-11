@@ -30,7 +30,6 @@ export interface LeaveApprovalFlowGroup {
   updatedAt?: string;
 }
 
-
 export const DEFAULT_UNI_TABLE_STEPS: LeaveApprovalFlowStep[] = [
   {
     id: "step-uni-1",
@@ -71,20 +70,6 @@ export const DEFAULT_UNI_TABLE_STEPS: LeaveApprovalFlowStep[] = [
 ];
 
 export const DEFAULT_SAMPLE_STEPS: LeaveApprovalFlowStep[] = DEFAULT_UNI_TABLE_STEPS;
-
-export const DEFAULT_FIRST_FLOW_GROUP: LeaveApprovalFlowGroup = {
-  id: "group-1792143481976",
-  flowName: "First Flow",
-  sortOrder: 1,
-  businessUnit: ["UNI Holding"],
-  site: ["UNI Building"],
-  department: ["ADMIN & FINANCE"],
-  position: ["All"],
-  designation: ["All"],
-  employeeType: ["All"],
-  steps: DEFAULT_UNI_TABLE_STEPS,
-};
-
 
 
 export function convertTableStepsToApproverConfigs(tableSteps: LeaveApprovalFlowStep[]): any[] {

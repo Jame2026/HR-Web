@@ -1,14 +1,3 @@
-/**
- * Annual Leave (AL) Proration & Entitlement System Utilities
- * Based on Cambodia Labour Law & Company Leave System Specification
- */
-
-export interface ALJoinProrateBracket {
-  range: string;
-  days: number;
-  description: string;
-}
-
 
 export const CONTRACT_TYPES_EXCLUDED_FROM_AL = ["Internship", "Trainee"];
 
@@ -26,14 +15,12 @@ export function calculateJoinMonthProrateAL(joinDate: Date | string): number {
   return 1.5;
 }
 
-
 export function isContractAllowedAL(contractType?: string | null): boolean {
   if (!contractType) return true;
   return !CONTRACT_TYPES_EXCLUDED_FROM_AL.some((t) =>
     contractType.toLowerCase().includes(t.toLowerCase())
   );
 }
-
 
 export function calculateAnnualLeaveFromJoinDate(
   joinDate: Date | string,
