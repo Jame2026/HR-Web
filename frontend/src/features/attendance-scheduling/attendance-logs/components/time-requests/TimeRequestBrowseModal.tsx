@@ -47,22 +47,27 @@ export function TimeRequestBrowseModal({ loading, loadError, browseModalOpen, se
             </div>
 
             {/* Filter Bar (Attached Search Bar + Date Range + Filter Button from Screenshot 3) */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              {/* Left: Attached Search */}
-              <div className="flex items-center">
+            <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-3">
+              <div className="relative w-full sm:w-80">
+                <i className="ri-search-line pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-[#579dc6]" aria-hidden="true" />
                 <input
-                  type="text"
+                  type="search"
                   value={browseSearchQuery}
                   onChange={(e) => setBrowseSearchQuery(e.target.value)}
                   placeholder={$ui("Search...")}
-                  className="w-52 sm:w-64 px-3 py-1.5 bg-white border border-r-0 border-input rounded-l-lg text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-[#0077b6]"
+                  aria-label={$ui("Search attendance logs")}
+                  className="h-9 w-full rounded-lg border border-input bg-white pl-9 pr-9 text-xs text-foreground placeholder:text-muted-foreground transition-colors focus:border-[#3498db] focus:outline-none focus:ring-2 focus:ring-[#3498db]/15 [&::-webkit-search-cancel-button]:appearance-none"
                 />
-                <button
-                  type="button"
-                  className="px-3 py-1.5 bg-[#0077b6] hover:bg-[#005a8c] text-white rounded-r-lg text-xs flex items-center justify-center cursor-pointer transition-colors"
-                >
-                  <i className="ri-search-line text-sm" />
-                </button>
+                {browseSearchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setBrowseSearchQuery("")}
+                    aria-label={$ui("Clear search")}
+                    className="absolute right-2 top-1/2 flex h-6 w-6 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-sky-50 hover:text-[#3498db]"
+                  >
+                    <i className="ri-close-line text-sm" aria-hidden="true" />
+                  </button>
+                )}
               </div>
 
               {/* Right: Date Range with Arrows & Filter Button (Corarl HR "Show by Day") */}

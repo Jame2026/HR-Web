@@ -1,4 +1,5 @@
 export default {
+  "ui.Search attendance logs": "Search attendance logs",
   "ui.Designations": "Designations",
   "ui.Custom Date Range": "Custom Date Range",
   "ui.Unable to load attendance logs. Please try again.": "Unable to load attendance logs. Please try again.",
