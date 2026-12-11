@@ -1,4 +1,5 @@
 export default {
+  "ui.Please enter a remark for each selected punch.": "Please enter a remark for each selected punch.",
   "ui.Remove the attendance date {{value0}} from this request?": "Remove the attendance date {{value0}} from this request?",
   "ui.Attendance Log Info": "Attendance Log Info",
   "ui.Edit requested times": "Edit requested times",

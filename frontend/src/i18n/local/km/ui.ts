@@ -1,4 +1,5 @@
 export default {
+  "ui.Please enter a remark for each selected punch.": "សូមបញ្ចូលកំណត់សម្គាល់សម្រាប់ម៉ោងចូល ឬម៉ោងចេញនីមួយៗដែលបានជ្រើសរើស។",
   "ui.Remove the attendance date {{value0}} from this request?": "ដកកាលបរិច្ឆេទវត្តមាន {{value0}} ចេញពីសំណើនេះឬ?",
   "ui.Attendance Log Info": "ព័ត៌មានកំណត់ត្រាវត្តមាន",
   "ui.Edit requested times": "កែសម្រួលម៉ោងដែលបានស្នើសុំ",
