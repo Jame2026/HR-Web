@@ -1,5 +1,6 @@
 import { uiText as appUiText } from "@/i18n/ui-text";
-import { useMemo } from "react";
+import { fetchTimeRequestSchedule } from "../../services/timeRequestService";
+import { useMemo, useRef } from "react";
 import type { Dispatch, SetStateAction } from "react";
 import type { AttendanceRecord, Employee } from "../../types";
 import { toast } from "@/components/Toast";
@@ -14,6 +15,9 @@ interface Props {
 }
 
 export function useTimeRequestBrowseActions({ employeeAttendanceLogs, browseSelectedIds, setBrowseSelectedIds, rows, setRows, selectedEmployeeId, setChosenEmployeeId, isSelfRequest, setBrowseModalOpen, customDateInput }: Readonly<Props>) {
+  const currentSelection = useRef({ employeeId: selectedEmployeeId, date: customDateInput });
+  currentSelection.current = { employeeId: selectedEmployeeId, date: customDateInput };
+  const addingCustomDate = useRef(false);
   // Select/Unselect All in Browse Modal
   const isAllBrowseSelected = useMemo(() => {
     if (employeeAttendanceLogs.length === 0) return false;
@@ -40,7 +44,7 @@ export function useTimeRequestBrowseActions({ employeeAttendanceLogs, browseSele
     Object.keys(browseSelectedIds).forEach((recId) => {
       if (!browseSelectedIds[recId]) return;
       const rec = employeeAttendanceLogs.find((r) => r.id.toString() === recId);
-      if (!rec) return;
+      if (!rec || rec.employee_id !== selectedEmployeeId) return;
 
       if (!updatedEmployee && rec.employees && rec.employee_id !== selectedEmployeeId) {
         updatedEmployee = rec.employees;
@@ -79,17 +83,28 @@ export function useTimeRequestBrowseActions({ employeeAttendanceLogs, browseSele
   };
 
   // Add custom date manually if no punch log exists
-  const handleAddCustomDate = () => {
-    if (!customDateInput) return;
+  const handleAddCustomDate = async () => {
+    if (!customDateInput || addingCustomDate.current) return;
     if (rows.some((r) => r.date === customDateInput)) {
       toast(appUiText("Duplicate Date"), appUiText("This date is already added to the list."), "warning");
       return;
     }
 
-    const shiftInfo = getShiftDetailsForDate(customDateInput);
+    if (!selectedEmployeeId) return;
+    let shiftInfo: ReturnType<typeof getShiftDetailsForDate>;
+    addingCustomDate.current = true;
+    try {
+      shiftInfo = getShiftDetailsForDate(customDateInput, await fetchTimeRequestSchedule(selectedEmployeeId, customDateInput));
+    } catch {
+      toast(appUiText("Validation Error"), appUiText("Unable to load the employee schedule. Please try again."), "error");
+      return;
+    } finally {
+      addingCustomDate.current = false;
+    }
+    if (currentSelection.current.employeeId !== selectedEmployeeId || currentSelection.current.date !== customDateInput) return;
 
     setRows((prev) => [
-      ...prev,
+      ...prev.filter((row) => row.date !== customDateInput),
       {
         id: `row-custom-${Date.now()}`,
         date: customDateInput,

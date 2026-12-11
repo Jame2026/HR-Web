@@ -1,3 +1,4 @@
+import type { Prisma } from '@prisma/client';
 import { prisma } from '../../../config/database.js';
 import { AppError } from '../../../utils/http-error.js';
 import {
@@ -12,15 +13,15 @@ const placeSelect = {
 
 export const day0 = (ymd: string) => new Date(`${ymd}T00:00:00.000Z`);
 
-async function loadTemplates(): Promise<TemplateRow[]> {
-  const setting = await prisma.system_settings.findUnique({ where: { key: 'schedule_templates' }, select: { value: true } });
+async function loadTemplates(db: Prisma.TransactionClient): Promise<TemplateRow[]> {
+  const setting = await db.system_settings.findUnique({ where: { key: 'schedule_templates' }, select: { value: true } });
   if (setting?.value) {
     try {
       const parsed = JSON.parse(setting.value);
       if (Array.isArray(parsed) && parsed.length) return parsed as TemplateRow[];
     } catch { /* fall back to the table */ }
   }
-  const rows = await prisma.schedule_templates.findMany({ where: { deleted_at: null }, include: { schedule_template_assignments: { select: { employee_id: true } } } });
+  const rows = await db.schedule_templates.findMany({ where: { deleted_at: null }, include: { schedule_template_assignments: { select: { employee_id: true } } } });
   return rows.map((row) => ({
     status: row.status === 'Disabled' ? 'Disabled' : 'Active',
     assigned_employee_ids: row.schedule_template_assignments.map((a) => a.employee_id),
@@ -35,22 +36,30 @@ export async function loadDay(employeeId: string, now = new Date()) {
   const settings = settingsFromRows(await prisma.system_settings.findMany({ where: { key: { in: WORK_SCHEDULE_KEYS } }, select: { key: true, value: true } }));
   const clock = zonedParts(now, settings.timezone);
   const date = clock.ymd;
-  const emp = await prisma.employees.findFirst({
+  const result = await loadAttendanceDay(employeeId, date, prisma, undefined, settings);
+  return { ...result, clock };
+}
+
+/** Resolve an attendance date directly, without interpreting it in the server timezone. */
+export async function loadAttendanceDay(employeeId: string, date: string, db: Prisma.TransactionClient = prisma, workLocationId?: string | null, settingsInput?: DayContext['settings']) {
+  const settings = settingsInput ?? settingsFromRows(await db.system_settings.findMany({ where: { key: { in: WORK_SCHEDULE_KEYS } }, select: { key: true, value: true } }));
+  const emp = await db.employees.findFirst({
     where: { id: employeeId, deleted_at: null },
     select: { id: true, default_work_location_id: true, branches: { select: placeSelect }, work_locations: { select: placeSelect } },
   });
   if (!emp) throw new AppError('Employee record not found', 404);
   const hasSite = Boolean(emp.default_work_location_id && emp.work_locations);
-  const site = siteSchedule(emp.branches, hasSite ? emp.work_locations : null);
-  const assignment = await prisma.shift_assignments.findFirst({
+  const location = workLocationId ? await db.work_locations.findFirst({ where: { id: workLocationId, deleted_at: null }, select: placeSelect }) : null;
+  const site = siteSchedule(emp.branches, location || (hasSite ? emp.work_locations : null));
+  const assignment = await db.shift_assignments.findFirst({
     where: { employee_id: employeeId, deleted_at: null, shifts: { shift_date: day0(date), deleted_at: null } },
-    select: { shifts: { select: { start_time: true, end_time: true } } },
+    select: { shifts: { select: { start_time: true, end_time: true, late_grace_minutes: true, early_leave_grace_minutes: true, break_start: true, break_end: true, time_table: true, notes: true } } },
   });
-  const assignedShift = assignment?.shifts ? { start_time: hhmm(assignment.shifts.start_time)!, end_time: hhmm(assignment.shifts.end_time)! } : null;
+  const assignedShift = assignment?.shifts ? { start_time: hhmm(assignment.shifts.start_time)!, end_time: hhmm(assignment.shifts.end_time)!, late_grace_minutes: assignment.shifts.late_grace_minutes, early_leave_grace_minutes: assignment.shifts.early_leave_grace_minutes } : null;
   // Same list as /reference/shifts, which the browser matched template codes against.
-  const shifts = await prisma.shifts.findMany({ select: { id: true, name: true, code: true, notes: true, time_table: true, late_grace_minutes: true, early_leave_grace_minutes: true } });
-  const ctx: DayContext = { employeeId, date, settings, site, assignedShift, shifts: shifts as ShiftRow[], templates: await loadTemplates() };
-  return { ctx, clock, defaultWorkLocationId: hasSite ? emp.default_work_location_id : null };
+  const shifts = await db.shifts.findMany({ select: { id: true, name: true, code: true, notes: true, time_table: true, start_time: true, end_time: true, break_start: true, break_end: true, late_grace_minutes: true, early_leave_grace_minutes: true } });
+  const ctx: DayContext = { employeeId, date, settings, site, assignedShift, shifts: shifts as ShiftRow[], templates: await loadTemplates(db) };
+  return { ctx, assignmentRules: assignment?.shifts ?? null, defaultWorkLocationId: workLocationId || (hasSite ? emp.default_work_location_id : null) };
 }
 export interface OutsideWorkRow {
   id: string; work_date: Date | null; work_status: string | null; work_checked_in_at: Date | null; created_at: Date | null;

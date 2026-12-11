@@ -1,5 +1,8 @@
 import { Router } from 'express';
 import { z } from 'zod';
+import { syncTimeRequestAttendance } from '../services/time-request-attendance.js';
+import { loadAttendanceDay } from '../services/self-attendance-context.js';
+import { adjustmentSchedule } from '../services/time-request-calculation.js';
 import { prisma } from '../../../config/database.js';
 import { authenticate } from '../../../shared/middleware/auth.middleware.js';
 import { assertRecordAccess, getModuleAccess, type ModuleAccess } from '../../../middleware/guards/module-access.middleware.js';
@@ -20,7 +23,7 @@ const requestInput = z.object({
   remark: z.string().trim().max(4000).nullable().optional(),
   attachment_url: z.string().max(4000).nullable().optional(),
   attachment_name: z.string().max(1000).nullable().optional(),
-});
+}).refine((data) => data.request_type === 'in' ? Boolean(data.requested_time_in) && !data.requested_time_out : data.request_type === 'out' ? Boolean(data.requested_time_out) && !data.requested_time_in : Boolean(data.requested_time_in || data.requested_time_out), { message: 'Requested times must match the request type' });
 
 const include = {
   employees_time_requests_employee_idToemployees: { select: { id: true, first_name: true, last_name: true, display_name: true, employee_code: true, avatar_url: true, department: true, division: true, role: true, position: true, site: true, employment_type: true, branch_id: true, reports_to: true } },
@@ -69,31 +72,6 @@ function listScope(access: ModuleAccess): Record<string, string> | null {
   return null;
 }
 
-async function syncAttendance(request: any, approverName: string) {
-  const inTime = request.requested_time_in?.toISOString().slice(11, 19) ?? null;
-  const outTime = request.requested_time_out?.toISOString().slice(11, 19) ?? null;
-  const existing = await prisma.attendance_records.findFirst({ where: { employee_id: request.employee_id, date: request.date, deleted_at: null } });
-  const tag = `[Time Request] Approved by ${approverName} | Reason: ${request.reason}`;
-  const hoursWorked = inTime && outTime
-    ? Math.max(0, ((Number(outTime.slice(0, 2)) * 60 + Number(outTime.slice(3, 5))) - (Number(inTime.slice(0, 2)) * 60 + Number(inTime.slice(3, 5)))) / 60)
-    : existing?.hours_worked;
-  const data: any = {
-    work_location_id: request.work_location_id || existing?.work_location_id || null,
-    clock_in_branch_id: request.branch_id || existing?.clock_in_branch_id || null,
-    hours_worked: hoursWorked,
-    notes: [existing?.notes, tag].filter(Boolean).join(' | '),
-  };
-  if (inTime) { data.clock_in = time(inTime); data.status = 'ontime'; data.late_minutes = 0; }
-  if (outTime) data.clock_out = time(outTime);
-  if (existing) await prisma.attendance_records.update({ where: { id: existing.id }, data });
-  else await prisma.attendance_records.create({ data: {
-    employee_id: request.employee_id, date: request.date, clock_in: inTime ? time(inTime) : null,
-    clock_out: outTime ? time(outTime) : null, clock_in_branch_id: request.branch_id || null,
-    work_location_id: request.work_location_id || null, status: 'ontime', late_minutes: 0,
-    hours_worked: hoursWorked, notes: tag,
-  } });
-}
-
 export class TimeRequestController {
   readonly router = Router();
 
@@ -114,6 +92,20 @@ router.get('/', async (req, res, next) => {
     if (input.data.startDate || input.data.endDate) where.date = { ...(input.data.startDate ? { gte: new Date(`${input.data.startDate}T00:00:00.000Z`) } : {}), ...(input.data.endDate ? { lte: new Date(`${input.data.endDate}T00:00:00.000Z`) } : {}) };
     const requests = await prisma.time_requests.findMany({ where, include, orderBy: { created_at: 'desc' } });
     return res.json({ success: true, data: requests.map(serialize) });
+  } catch (error) { next(error); }
+});
+
+router.get('/schedule', async (req, res, next) => {
+  try {
+    const input = z.object({ employeeId: z.uuid(), date: z.iso.date() }).safeParse(req.query);
+    if (!input.success) throw new ValidationError('Invalid schedule filters');
+    const access = await getModuleAccess(req, 'attendance');
+    const employee = await prisma.employees.findFirst({ where: { id: input.data.employeeId, deleted_at: null }, select: { branch_id: true } });
+    if (!employee) throw new NotFoundError('Employee not found');
+    assertRecordAccess(access, { employeeId: input.data.employeeId, branchId: employee.branch_id });
+    const attendance = await prisma.attendance_records.findFirst({ where: { employee_id: input.data.employeeId, date: new Date(`${input.data.date}T00:00:00Z`), deleted_at: null }, select: { work_location_id: true } });
+    const { ctx, assignmentRules } = await loadAttendanceDay(input.data.employeeId, input.data.date, prisma, attendance?.work_location_id);
+    return res.json({ success: true, data: adjustmentSchedule(ctx, assignmentRules) });
   } catch (error) { next(error); }
 });
 
@@ -146,8 +138,13 @@ router.post('/:id/approve', async (req, res, next) => {
     if (request.employee_id === access.employeeId) throw new ForbiddenError('Self-approval is not allowed');
     const isSupervisor = Boolean(access.employeeId && (request.approver_id === access.employeeId || request.employees_time_requests_employee_idToemployees.reports_to === access.employeeId));
     if (!isSupervisor && !access.global) throw new ForbiddenError('Only the assigned supervisor can approve this request');
-    const updated = await prisma.time_requests.update({ where: { id: request.id }, data: { status: 'approved', approved_by: access.employeeId, approved_at: new Date(), updated_at: new Date() }, include });
-    await syncAttendance(updated, req.user?.email || 'Administrator');
+    const updated = await prisma.$transaction(async (tx) => {
+      const claimed = await tx.time_requests.updateMany({ where: { id: request.id, status: 'pending', deleted_at: null }, data: { status: 'approved', approved_by: access.employeeId, approved_at: new Date(), updated_at: new Date() } });
+      if (!claimed.count) throw new ConflictError('Time request was already decided or deleted');
+      const current = await tx.time_requests.findUniqueOrThrow({ where: { id: request.id }, include });
+      await syncTimeRequestAttendance(tx, current, req.user?.email || 'Administrator');
+      return current;
+    });
     await audit(req, 'updated', updated, `Approved Time Request for employee on ${serialize(updated).date} and synced attendance`);
     return res.json({ success: true, data: serialize(updated) });
   } catch (error) { next(error); }
@@ -164,7 +161,11 @@ router.post('/:id/reject', async (req, res, next) => {
     if (request.employee_id === access.employeeId) throw new ForbiddenError('Self-rejection is not allowed');
     const isSupervisor = Boolean(access.employeeId && (request.approver_id === access.employeeId || request.employees_time_requests_employee_idToemployees.reports_to === access.employeeId));
     if (!isSupervisor && !access.global) throw new ForbiddenError('Only the assigned supervisor can reject this request');
-    const updated = await prisma.time_requests.update({ where: { id: request.id }, data: { status: 'rejected', rejection_reason: body.data.reason, approved_by: access.employeeId, approved_at: new Date(), updated_at: new Date() }, include });
+    const updated = await prisma.$transaction(async (tx) => {
+      const claimed = await tx.time_requests.updateMany({ where: { id: request.id, status: 'pending', deleted_at: null }, data: { status: 'rejected', rejection_reason: body.data.reason, approved_by: access.employeeId, approved_at: new Date(), updated_at: new Date() } });
+      if (!claimed.count) throw new ConflictError('Time request was already decided or deleted');
+      return tx.time_requests.findUniqueOrThrow({ where: { id: request.id }, include });
+    });
     await audit(req, 'updated', updated, 'Rejected Time Request');
     return res.json({ success: true, data: serialize(updated) });
   } catch (error) { next(error); }

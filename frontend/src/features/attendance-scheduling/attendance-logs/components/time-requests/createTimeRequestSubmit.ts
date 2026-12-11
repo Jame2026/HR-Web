@@ -45,6 +45,11 @@ function validateSubmission({ canCreateTimeRequest, selectedEmployeeId, selected
     return null;
   }
 
+  if (rows.some((row) => !row.newClockIn && !row.newClockOut)) {
+    toast(appUiText("Validation Error"), appUiText("Enter at least one requested time for each date."), "error");
+    return null;
+  }
+
   const approverId = assignedApprover?.id;
   if (!approverId) {
     toast(appUiText("Approver Required"), appUiText("No supervisor or approver found for this employee."), "error");
@@ -79,7 +84,7 @@ async function submitRows(props: SubmitProps, approverId: string, attachmentUrl:
         branch_id: selectedEmployee?.branch_id || null,
         approver_id: approverId,
         date: item.date,
-        request_type: "both",
+        request_type: item.newClockIn && item.newClockOut ? "both" : item.newClockIn ? "in" : "out",
         requested_time_in: item.newClockIn ? `${item.newClockIn}:00` : null,
         requested_time_out: item.newClockOut ? `${item.newClockOut}:00` : null,
         reason: rowRemarkText,

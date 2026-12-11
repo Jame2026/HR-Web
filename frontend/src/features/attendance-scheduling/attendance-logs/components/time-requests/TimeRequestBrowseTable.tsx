@@ -68,7 +68,7 @@ export function TimeRequestBrowseTable({ employeeAttendanceLogs, selectedEmploye
                       const dayOfWeekStr = d.toLocaleDateString(getUiLocale("en-US"), { weekday: "short" });
                       const isChecked = Boolean(browseSelectedIds[log.id.toString()]);
                       const emp = (log.employees as Employee) || selectedEmployee;
-                      const shiftInfo = getShiftDetailsForDate(log.date);
+                      const shiftInfo = (log as AttendanceRecord & { shift_info?: ReturnType<typeof getShiftDetailsForDate> }).shift_info || getShiftDetailsForDate(log.date);
 
                       return (
                         <tr

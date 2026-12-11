@@ -24,35 +24,34 @@ export const formatClockTimeString = (raw: string | null | undefined): string =>
     return s.slice(0, 5);
   };
 
-export const getShiftDetailsForDate = (dateStr: string) => {
-    const d = new Date(dateStr + "T00:00:00");
-    const isSaturday = d.getDay() === 6;
+export interface TimeRequestSchedule {
+  startTime: string; endTime: string; breakStart: string; breakEnd: string;
+  isOff: boolean; overnight: boolean;
+}
 
-    if (isSaturday) {
-      // Saturday: Half day 8:00 AM to 12:00 PM (4.00 Hours)
-      return {
-        title: "FP - Shift 1 - 8:00AM - 12:00PM (Scan Breaks)",
-        badges: [
-          { label: "08:00 AM - 12:00 PM", color: "bg-[#00a896]" },
-          { label: "4.00 Hours", color: "bg-[#06b6d4]" },
-        ],
-        defaultIn: "08:00",
-        defaultOut: "12:00",
-        hours: 4.0,
-      };
-    }
-
-    // Standard Shift 1: 8:00 AM to 5:00 PM (8.00 Hours)
-    return {
-      title: "FP - Shift 1 - 8:00AM - 5:00PM (Scan Breaks)",
-      badges: [
-        { label: "08:00 AM - 12:00 PM", color: "bg-[#eb5757]" },
-        { label: "01:00 PM - 05:00 PM", color: "bg-[#eb5757]" },
-        { label: "8.00 Hours", color: "bg-[#eb5757]" },
-      ],
-      defaultIn: "08:00",
-      defaultOut: "17:00",
-      hours: 8.0,
+export const getShiftDetailsForDate = (_dateStr: string, schedule?: TimeRequestSchedule | null) => {
+  const defaultIn = schedule && !schedule.isOff ? schedule.startTime : "";
+  const defaultOut = schedule && !schedule.isOff ? schedule.endTime : "";
+  const minutes = (value: string) => { const [h, m] = value.split(":").map(Number); return h * 60 + m; };
+  let hours = 0;
+  if (defaultIn && defaultOut && schedule) {
+    const start = minutes(defaultIn);
+    const end = minutes(defaultOut) + (schedule.overnight ? 1440 : 0);
+    const normalizeBreak = (value: string) => {
+      const raw = minutes(value);
+      return schedule.overnight && raw < start ? raw + 1440 : raw;
     };
+    const breakStart = normalizeBreak(schedule.breakStart);
+    let breakEnd = normalizeBreak(schedule.breakEnd);
+    if (schedule.overnight && breakEnd < breakStart) breakEnd += 1440;
+    hours = Number(((end - start - Math.max(0, Math.min(end, breakEnd) - Math.max(start, breakStart))) / 60).toFixed(2));
+  }
+  return {
+    title: !schedule ? "Schedule unavailable" : schedule.isOff ? "OFF" : `${defaultIn} - ${defaultOut}`,
+    defaultIn, defaultOut, hours,
+    badges: defaultIn && defaultOut ? [
+      { label: `${defaultIn} - ${defaultOut}`, color: "bg-[#00a896]" },
+      { label: `${hours.toFixed(2)} Hours`, color: "bg-[#06b6d4]" },
+    ] : [],
   };
-
+};

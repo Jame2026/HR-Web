@@ -41,7 +41,6 @@ export const AttendanceHeader = memo(function AttendanceHeader({
   isFourPunchMode = false,
   shifts = [],
   activeSubView = "records",
-  onSelectSubView,
   onOpenCreateTimeRequest,
   onOpenCreateTimeRequestFor,
   canManageTimeRequests = true,
@@ -122,7 +121,7 @@ export const AttendanceHeader = memo(function AttendanceHeader({
               onClick={() => setTimeRequestMenuOpen((prev) => !prev)}
               className="inline-flex shrink-0 items-center justify-center gap-2 bg-primary hover:bg-primary/90 text-primary-foreground px-4 py-2.5 rounded-xl text-xs font-bold transition-colors shadow-xs cursor-pointer whitespace-nowrap max-sm:px-3"
             >
-              <span>{activeSubView === "time-requests" ? $ui("Time Request") : $ui("Attendance Logs")}</span>
+              <span>{$ui("Actions")}</span>
               <i className={`ri-arrow-down-s-line text-xs transition-transform duration-150 ${timeRequestMenuOpen ? "rotate-180" : ""}`} />
             </button>
 
@@ -131,20 +130,6 @@ export const AttendanceHeader = memo(function AttendanceHeader({
                 {activeSubView === "records" ? (
                   <>
                     <div className="py-1">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setTimeRequestMenuOpen(false);
-                          onSelectSubView?.("time-requests");
-                        }}
-                        className="w-full flex items-center justify-between px-3.5 py-2 text-xs font-medium text-foreground hover:bg-accent hover:text-primary transition-colors text-left cursor-pointer group"
-                      >
-                        <div className="flex items-center gap-2.5">
-                          <i className="ri-time-line text-sm text-primary" />
-                          <span className="font-bold">{$ui("Time Request")}</span>
-                        </div>
-                      </button>
-
                       <button
                         type="button"
                         onClick={() => {
@@ -201,18 +186,6 @@ export const AttendanceHeader = memo(function AttendanceHeader({
                     </div>
 
                     <div className="py-1">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setTimeRequestMenuOpen(false);
-                          onSelectSubView?.("records");
-                        }}
-                        className="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs font-semibold text-primary hover:bg-accent transition-colors text-left cursor-pointer group"
-                      >
-                        <i className="ri-calendar-check-line text-sm text-primary" />
-                        <span>{$ui("Attendance Logs")}</span>
-                      </button>
-
                       <button
                         type="button"
                         onClick={() => {

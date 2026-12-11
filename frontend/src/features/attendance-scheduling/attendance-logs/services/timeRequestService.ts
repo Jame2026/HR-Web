@@ -30,3 +30,8 @@ export async function createTimeRequest(
 ): Promise<TimeRequest> {
   return api.post<TimeRequest>("/attendance/time-requests", payload);
 }
+
+export async function fetchTimeRequestSchedule(employeeId: string, date: string) {
+  const query = new URLSearchParams({ employeeId, date });
+  return api.get<import("../components/time-requests/timeRequestViewUtils").TimeRequestSchedule>(`/attendance/time-requests/schedule?${query}`);
+}

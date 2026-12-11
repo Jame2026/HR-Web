@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { AttendanceRecord, Employee } from "../../types";
 import { api } from "@/shared/lib/apiClient";
-import { getShiftDetailsForDate, matchesBrowseFilter } from "./timeRequestViewUtils";
+import { fetchTimeRequestSchedule } from "../../services/timeRequestService";
+import { getShiftDetailsForDate, matchesBrowseFilter, type TimeRequestSchedule } from "./timeRequestViewUtils";
 import type { useTimeRequestBrowseState } from "./useTimeRequestBrowseState";
 
 type BrowseState = ReturnType<typeof useTimeRequestBrowseState>;
@@ -13,6 +14,7 @@ interface Props {
 
 export function useTimeRequestBrowseData({ selectedEmployeeId, browseCurrentDate, browseFilters, hasActiveBrowseFilters, isSelfRequest, currentEmployee, selectedEmployee, employees, allRecords, browseSearchQuery }: Readonly<Props>) {
   // Fetch the current attendance record from the authenticated API for this employee and date.
+  const [scheduleResult, setScheduleResult] = useState<{ employeeId: string; date: string; schedule: TimeRequestSchedule } | null>(null);
   const [liveRecord, setLiveRecord] = useState<AttendanceRecord | null>(null);
 
   useEffect(() => {
@@ -21,7 +23,12 @@ export function useTimeRequestBrowseData({ selectedEmployeeId, browseCurrentDate
       return;
     }
 
+    setLiveRecord(null);
+    setScheduleResult(null);
     let isMounted = true;
+    fetchTimeRequestSchedule(selectedEmployeeId, browseCurrentDate).then((schedule) => {
+      if (isMounted) setScheduleResult({ employeeId: selectedEmployeeId, date: browseCurrentDate, schedule });
+    }).catch((error) => { console.error("Failed to load time request schedule:", error); });
     (async () => {
       try {
         const data = await api.get<AttendanceRecord | null>(
@@ -63,20 +70,13 @@ export function useTimeRequestBrowseData({ selectedEmployeeId, browseCurrentDate
       return matchesEmployeeFilters(currentEmployee) ? [currentEmployee] : [];
     }
 
-    if (hasActiveBrowseFilters) {
-      return employees.filter((emp) => matchesEmployeeFilters(emp));
-    }
-
-    if (selectedEmployee) {
-      return [selectedEmployee];
-    }
-
-    return employees;
-  }, [isSelfRequest, currentEmployee, selectedEmployee, employees, hasActiveBrowseFilters, matchesEmployeeFilters]);
+    const employee = selectedEmployee || employees.find((emp) => emp.id === selectedEmployeeId);
+    return employee && matchesEmployeeFilters(employee) ? [employee] : [];
+  }, [isSelfRequest, currentEmployee, selectedEmployee, employees, matchesEmployeeFilters, selectedEmployeeId]);
 
   // Candidate attendance logs for Browse modal (Filtered by Day & Multi-category filters)
   const employeeAttendanceLogs = useMemo(() => {
-    if (candidateEmployees.length === 0) return [];
+    if (candidateEmployees.length === 0 || scheduleResult?.employeeId !== selectedEmployeeId || scheduleResult.date !== browseCurrentDate) return [];
 
     const dateStr = browseCurrentDate;
     const logs: Array<AttendanceRecord & { shift_info?: any }> = [];
@@ -97,7 +97,7 @@ export function useTimeRequestBrowseData({ selectedEmployeeId, browseCurrentDate
         match = liveRecord;
       }
 
-      const shiftInfo = getShiftDetailsForDate(dateStr);
+      const shiftInfo = getShiftDetailsForDate(dateStr, scheduleResult.schedule);
 
       if (match) {
         logs.push({
@@ -138,7 +138,7 @@ export function useTimeRequestBrowseData({ selectedEmployeeId, browseCurrentDate
     }
 
     return logs;
-  }, [candidateEmployees, allRecords, liveRecord, browseCurrentDate, browseSearchQuery]);
+  }, [candidateEmployees, allRecords, liveRecord, browseCurrentDate, browseSearchQuery, scheduleResult, selectedEmployeeId]);
 
   return { employeeAttendanceLogs };
 }
