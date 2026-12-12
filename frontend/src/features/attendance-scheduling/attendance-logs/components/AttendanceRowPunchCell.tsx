@@ -25,15 +25,17 @@ export const AttendanceRowPunchCell = memo(function AttendanceRowPunchCell({
   const $ui = useAppUiText();
   const netHours = calcNetHours(r.clock_in, r.clock_out, r.break_out, r.break_in, r.hours_worked);
   const reasons = attendancePunchReasons(r.notes);
+  const isTimeRequest = Boolean(r.notes?.includes("[Time Request]"));
+  const timeRequestChip = "inline-flex items-center rounded-md border border-emerald-200 bg-emerald-50 px-2 py-1 font-semibold text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300";
 
   return (
     <td className="hidden py-2.5 px-3 whitespace-nowrap sm:table-cell">
       <div className="flex items-center gap-1.5 text-[11px] text-foreground font-sans">
-        <span title={reasons.clockIn || undefined} tabIndex={reasons.clockIn ? 0 : undefined} className={hasClockIn ? "font-semibold text-foreground" : "text-muted-foreground"}>
+        <span title={reasons.clockIn || undefined} tabIndex={reasons.clockIn ? 0 : undefined} className={hasClockIn ? isTimeRequest ? timeRequestChip : "font-semibold text-foreground" : "text-muted-foreground"}>
           {hasClockIn ? formatTime(r.clock_in) : "—"}
         </span>
         <span className="text-muted-foreground text-[10px]">→</span>
-        <span title={reasons.clockOut || undefined} tabIndex={reasons.clockOut ? 0 : undefined} className={hasClockOut ? "font-semibold text-foreground" : "text-muted-foreground"}>
+        <span title={reasons.clockOut || undefined} tabIndex={reasons.clockOut ? 0 : undefined} className={hasClockOut ? isTimeRequest ? timeRequestChip : "font-semibold text-foreground" : "text-muted-foreground"}>
           {hasClockOut ? formatTime(r.clock_out) : "—"}
         </span>
         <OutsideCheckoutChip record={r} />
