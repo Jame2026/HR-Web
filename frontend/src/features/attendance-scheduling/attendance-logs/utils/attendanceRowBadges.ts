@@ -47,8 +47,7 @@ function resolveMissingPunchBadge(date: string, todayYMD: string): AttendanceRow
 }
 
 function resolveLateBadge(lateMinutes: number): AttendanceRowBadge {
-  const minutesSuffix = lateMinutes ? `${lateMinutes}m` : "";
-  return { label: `Late ${minutesSuffix}`, status: "LATE" };
+  return { label: `Late: ${lateMinutes} min`, status: "LATE" };
 }
 
 function resolveEarlyLeaveMinutes(
@@ -96,8 +95,10 @@ export function attendanceRowBadges(input: AttendanceRowBadgeInput): AttendanceR
   if (isSaturday && noPunches && zeroShift) return [{ label: "Day Off", status: "INACTIVE" }];
   if (noPunches) return [resolveMissingPunchBadge(date, todayYMD)];
   if (!hasClockIn) return [{ label: "No Clock in", status: "ABSENT" }];
-  if (!hasClockOut && date < todayYMD) return [{ label: "No Clock Out", status: "ABSENT" }];
-  if (!hasClockOut && date === todayYMD) return [{ label: "Working Now", status: "IN_PROGRESS" }];
+  if (!hasClockOut && date <= todayYMD) return [
+    ...(input.isLate ? [resolveLateBadge(input.lateMinutes)] : []),
+    { label: "Error: No Clock Out", status: "ABSENT" },
+  ];
   if (status === "absent") return [{ label: "Absent", status: "ABSENT" }];
 
   return resolveLateAndEarlyBadges(input);

@@ -1,4 +1,5 @@
 export default {
+  "ui.Error: No Clock Out": "Error: No Clock Out",
   "ui.Created by": "Created by",
   "ui.Rejected by": "Rejected by",
   "ui.Created {{value0}} record(s) and applied to attendance.": "Created {{value0}} record(s) and applied to attendance.",

@@ -5,6 +5,7 @@ import { formatTime, calcNetHours } from "../constants";
 import { OutsideCheckoutChip } from "./OutsideCheckoutChip";
 import { OutsideWorkChip } from "./OutsideWorkChip";
 import { AutoCheckoutChip } from "./AutoCheckoutChip";
+import { attendancePunchReasons } from "../utils/attendancePunchReasons";
 
 interface AttendanceRowPunchCellProps {
   record: AttendanceRecord;
@@ -23,15 +24,16 @@ export const AttendanceRowPunchCell = memo(function AttendanceRowPunchCell({
 }: AttendanceRowPunchCellProps) {
   const $ui = useAppUiText();
   const netHours = calcNetHours(r.clock_in, r.clock_out, r.break_out, r.break_in, r.hours_worked);
+  const reasons = attendancePunchReasons(r.notes);
 
   return (
     <td className="hidden py-2.5 px-3 whitespace-nowrap sm:table-cell">
       <div className="flex items-center gap-1.5 text-[11px] text-foreground font-sans">
-        <span className={hasClockIn ? "font-semibold text-foreground" : "text-muted-foreground"}>
+        <span title={reasons.clockIn || undefined} tabIndex={reasons.clockIn ? 0 : undefined} className={hasClockIn ? "font-semibold text-foreground" : "text-muted-foreground"}>
           {hasClockIn ? formatTime(r.clock_in) : "—"}
         </span>
         <span className="text-muted-foreground text-[10px]">→</span>
-        <span className={hasClockOut ? "font-semibold text-foreground" : "text-muted-foreground"}>
+        <span title={reasons.clockOut || undefined} tabIndex={reasons.clockOut ? 0 : undefined} className={hasClockOut ? "font-semibold text-foreground" : "text-muted-foreground"}>
           {hasClockOut ? formatTime(r.clock_out) : "—"}
         </span>
         <OutsideCheckoutChip record={r} />

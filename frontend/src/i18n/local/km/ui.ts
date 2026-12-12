@@ -1,4 +1,5 @@
 export default {
+  "ui.Error: No Clock Out": "កំហុស៖ មិនមានម៉ោងចេញ",
   "ui.Created by": "បង្កើតដោយ",
   "ui.Rejected by": "បដិសេធដោយ",
   "ui.Created {{value0}} record(s) and applied to attendance.": "បានបង្កើតកំណត់ត្រា {{value0}} និងអនុវត្តទៅវត្តមាន។",

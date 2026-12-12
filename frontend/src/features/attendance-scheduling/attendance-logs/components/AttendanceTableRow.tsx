@@ -345,7 +345,7 @@ export const AttendanceTableRow = memo(function AttendanceTableRow({
       />
 
       <td className="hidden py-2.5 px-3 whitespace-nowrap sm:table-cell">
-        <div className="flex items-center gap-1 flex-wrap">
+        <div className="flex flex-col items-start gap-1">
           <AttendanceStatusCell
             leave={leave}
             hasPunchDuringLeave={clockedInDuringLeave}
