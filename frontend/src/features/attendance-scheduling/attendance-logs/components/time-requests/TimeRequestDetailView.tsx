@@ -2,13 +2,13 @@ import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import type { TimeRequest, Employee } from "../../types";
 import { TimeRequestEmployeeCard } from "./TimeRequestEmployeeCard";
-import { TimeRequestOverviewCard } from "./TimeRequestOverviewCard";
-import { TimeRequestInfoCards } from "./TimeRequestInfoCards";
+import { TimeRequestDetailSections } from "./TimeRequestDetailSections";
 
 interface TimeRequestDetailViewProps {
   request: TimeRequest;
   onBack: () => void;
   employee?: Employee | null;
+  onRequestUpdated?: (request: TimeRequest) => void;
   canApprove?: boolean;
   isSuperAdmin?: boolean;
   onApprove?: (r: TimeRequest) => void;
@@ -28,6 +28,7 @@ export const TimeRequestDetailView = memo(function TimeRequestDetailView({
   onApprove,
   onRequestReject,
   onRequestDelete,
+  onRequestUpdated,
 }: TimeRequestDetailViewProps) {
   const $ui = useAppUiText();
   const statusStyles = {
@@ -99,21 +100,7 @@ export const TimeRequestDetailView = memo(function TimeRequestDetailView({
       {/* 3. Employee Profile Card (Full Corarl / Leave format) */}
       <TimeRequestEmployeeCard request={r} employee={employee} />
 
-      {/* 4. Hero & Time Overview Cards */}
-      <TimeRequestOverviewCard request={r} />
-
-      {/* 5. Location, Remark & Media Cards */}
-      <TimeRequestInfoCards request={r} />
-      <div className="grid grid-cols-1 gap-4 rounded-xl border border-border bg-card px-5 py-4 sm:grid-cols-2">
-        <div>
-          <p className="mb-1 text-xs text-muted-foreground">{$ui("Created by")}</p>
-          <p className="break-words text-sm font-semibold text-foreground">{r.creator_name || "—"}</p>
-        </div>
-        <div>
-          <p className="mb-1 text-xs text-muted-foreground">{$ui(r.status === "rejected" ? "Rejected by" : "Approved by")}</p>
-          <p className="break-words text-sm font-semibold text-foreground">{r.status === "pending" ? "—" : r.approved_by_name || "—"}</p>
-        </div>
-      </div>
+      <TimeRequestDetailSections request={r} onRequestUpdated={onRequestUpdated} />
     </div>
   );
 });

@@ -178,9 +178,27 @@ router.post('/', async (req, res, next) => {
 });
 
 /**
- * Allow supervisors or global admins to approve, prohibit self-approval, and update attendance
- * atomically.
+ * Save an attachment on an accessible active request without changing its decision or punches.
  */
+router.post('/:id/attachment', async (req, res, next) => {
+  try {
+    const parsed = idParams.safeParse(req.params);
+    const body = z.object({ attachment_url: z.url().max(4000).refine(value => /^https?:\/\//i.test(value)), attachment_name: z.string().trim().min(1).max(1000) }).strict().safeParse(req.body);
+    if (!parsed.success || !body.success) throw new ValidationError('Invalid attachment data');
+    const request = await getRequest(parsed.data.id);
+    const access = await getModuleAccess(req, 'attendance');
+    assertRecordAccess(access, { employeeId: request.employee_id, branchId: request.branch_id });
+    const updated = await prisma.$transaction(async (tx) => {
+      const saved = await tx.time_requests.updateMany({ where: { id: request.id, deleted_at: null }, data: { ...body.data, updated_at: new Date() } });
+      if (!saved.count) throw new ConflictError('Time request was deleted');
+      return tx.time_requests.findUniqueOrThrow({ where: { id: request.id }, include });
+    });
+    await audit(req, 'updated', updated, 'Updated Time Request attachment');
+    return res.json({ success: true, data: serialize(updated) });
+  } catch (error) { next(error); }
+});
+
+/** Approve and apply an authorized request atomically, prohibiting self-approval. */
 router.post('/:id/approve', async (req, res, next) => {
   try {
     const parsed = idParams.safeParse(req.params); if (!parsed.success) throw new ValidationError('Invalid time request ID');

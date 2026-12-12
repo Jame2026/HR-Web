@@ -202,6 +202,7 @@ export function TimeRequestsTableView(props: Readonly<TimeRequestsTableViewProps
           canApprove={isSupervisorForRequest(selectedDetailRequest)} isSuperAdmin={isSuperAdmin}
           onApprove={handleApprove} onRequestReject={(req) => setSelectedForReject(req)}
           onRequestDelete={(req) => setSelectedForDelete(req)}
+          onRequestUpdated={(updated) => { setDetail(updated); onRefresh(); }}
         />
         <RejectTimeRequestModal isOpen={Boolean(selectedForReject)} request={selectedForReject} onClose={() => setSelectedForReject(null)} onConfirmReject={handleReject} />
         <TimeRequestDeleteModal isOpen={Boolean(selectedForDelete)} request={selectedForDelete} isActioning={actioningId === selectedForDelete?.id} onClose={() => setSelectedForDelete(null)} onConfirm={handleDelete} />
