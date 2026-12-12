@@ -29,6 +29,8 @@ export interface AttendanceRecord {
   clock_out_longitude?: number | null;
   status: string;
   late_minutes: number;
+  /** True for an employee exempt from late enforcement; set by the server on read. */
+  late_exempt?: boolean | null;
   early_leave_minutes: number;
   hours_worked: number | null;
   notes: string | null;

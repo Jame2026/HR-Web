@@ -1,6 +1,7 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import type { ComplaintSuggestion } from "../types";
+import { AttachmentRow } from "@/shared/components/ui/AttachmentRow";
 
 interface ComplaintKeyPointsCardProps {
   item: ComplaintSuggestion;
@@ -90,23 +91,11 @@ export const ComplaintKeyPointsCard = memo(function ComplaintKeyPointsCard({
         </div>
 
         {item.attachment_url ? (
-          <div className="border border-sky-200 bg-sky-50/40 rounded-lg p-2.5 flex items-center justify-between">
-            <button
-              type="button"
-              onClick={() => onPreviewAttachment(item.attachment_url!, item.attachment_name || "Attachment Document")}
-              className="flex items-center gap-2 group text-left cursor-pointer truncate mr-2"
-            >
-              <div className="w-6 h-6 rounded bg-primary text-primary-foreground flex items-center justify-center shrink-0">
-                <i className="ri-file-text-line text-[10px]" />
-              </div>
-              <div className="truncate">
-                <div className="text-[11px] font-semibold text-foreground group-hover:text-sky-600 truncate underline">
-                  {item.attachment_name || $ui("Attachment File")}
-                </div>
-                <div className="text-[9.5px] text-muted-foreground">{$ui("AWS S3 Cloud Document")}</div>
-              </div>
-            </button>
-          </div>
+          <AttachmentRow
+            name={item.attachment_name}
+            url={item.attachment_url}
+            onView={() => onPreviewAttachment(item.attachment_url!, item.attachment_name || "Attachment Document")}
+          />
         ) : (
           <div className="border border-dashed border-sky-300 bg-sky-50/20 rounded-lg p-3 text-center text-xs">
             <i className="ri-upload-cloud-line text-lg text-sky-600 block mb-0.5" />

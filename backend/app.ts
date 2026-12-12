@@ -1,7 +1,5 @@
 import express, { Express } from 'express';
 import compression from 'compression';
-import swaggerUi from 'swagger-ui-express';
-import { openApiDocument } from './docs/openapi.js';
 import { routes } from './routes/index.js';
 import { biometricRoutes } from './modules/attendance/routes/biometric.routes.js';
 import { healthRoutes } from './modules/system/index.js';
@@ -19,13 +17,6 @@ import { webApp } from './middleware/web-app.middleware.js';
 
 export function createApp(): Express {
   const app = express();
-
-  const swaggerHandler = swaggerUi.setup(openApiDocument, {
-    customSiteTitle: 'HR System API Documentation',
-    swaggerOptions: { persistAuthorization: true },
-  });
-  app.get(['/api-docs.json', '/api/docs.json', '/api/v1/docs.json'], (_req, res) => res.json(openApiDocument));
-  app.use(['/api-docs', '/api/docs', '/api/v1/docs'], swaggerUi.serve, swaggerHandler);
 
   // 1. Request ID Tracking & Correlation
   app.use(requestIdMiddleware);

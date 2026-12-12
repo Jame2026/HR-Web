@@ -33,7 +33,9 @@ export function useCheckInCalculations({
   breakEndTime,
 }: UseCheckInCalculationsProps) {
   const isCheckedIn = !!todayRecord?.clock_in;
-  const isCheckedOut = !!(todayRecord?.clock_in && todayRecord?.clock_out);
+  // A day is finished as soon as there is a clock_out, even when the day was
+  // closed by an outside checkout that never had an office check-in.
+  const isCheckedOut = !!todayRecord?.clock_out;
 
   const isSaturday = zonedDayOfWeek(currentTime, scheduleSettings.timezone) === 6;
   const defaultEndMin = isSaturday ? 12 * 60 : 17 * 60; // 12:00 PM Sat, 5:00 PM Mon-Fri

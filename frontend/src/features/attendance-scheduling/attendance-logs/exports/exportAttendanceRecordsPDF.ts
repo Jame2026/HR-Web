@@ -62,9 +62,11 @@ export function exportAttendanceRecordsPDF(
           <td style="text-align:center;font-weight:600;color:#047857;font-size:8px">${row.workedHours}</td>
           <td style="text-align:center">${renderStatusBadge(row.status)}</td>
           <td style="font-size:7.5px;color:#64748b;max-width:120px">${row.notes}</td>
+          <td style="font-size:7.5px;color:#64748b;max-width:120px">${row.reason}</td>
+          <td style="font-size:7.5px;color:#64748b;max-width:120px">${row.punchLocation}</td>
         </tr>`;
       }).join("")
-    : `<tr><td colspan="11" style="text-align:center;padding:16px;color:#64748b;">No attendance logs found.</td></tr>`;
+    : `<tr><td colspan="13" style="text-align:center;padding:16px;color:#64748b;">No attendance logs found.</td></tr>`;
 
   const html = `<!DOCTYPE html>
   <html>
@@ -121,6 +123,8 @@ export function exportAttendanceRecordsPDF(
           <th style="text-align:center">Hours</th>
           <th style="text-align:center">Status</th>
           <th>Notes</th>
+          <th>Reason</th>
+          <th>Punch Location</th>
         </tr>
       </thead>
       <tbody>${rowsHtml}</tbody>

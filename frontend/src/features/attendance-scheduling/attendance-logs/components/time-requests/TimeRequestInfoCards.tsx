@@ -1,6 +1,8 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo, useState } from "react";
 import type { TimeRequest } from "../../types";
+import { AttachmentRow } from "@/shared/components/ui/AttachmentRow";
+import { attachmentKind } from "@/shared/lib/attachmentFile";
 
 interface TimeRequestInfoCardsProps {
   request: TimeRequest;
@@ -71,37 +73,24 @@ export const TimeRequestInfoCards = memo(function TimeRequestInfoCards({ request
         </div>
       )}
 
-      {/* Media Attachments - ONLY shown if attachment exists */}
+      {/* Attachments - ONLY shown if attachment exists */}
       {r.attachment_url && (
         <div className="bg-white border border-border rounded-lg shadow-2xs overflow-hidden p-2.5">
           <div className="flex items-center gap-1.5 pb-2 border-b border-border mb-2">
-            <i className="ri-image-line text-primary dark:text-blue-400 text-xs" />
-            <h3 className="text-xs font-bold text-foreground">{$ui("Media Attachments")}</h3>
+            <i className="ri-attachment-line text-primary dark:text-blue-400 text-xs" />
+            <h3 className="text-xs font-bold text-foreground">{$ui("Attachments")}</h3>
           </div>
-          <div className="flex items-center gap-3">
-            <button
-              type="button"
-              aria-label={$ui("Preview attachment")}
-              onClick={() => setLightboxImg(r.attachment_url || null)}
-              className="w-20 h-20 rounded-lg cursor-pointer hover:opacity-90 transition-opacity"
-            >
-              <img src={r.attachment_url} alt="" className="w-full h-full object-cover rounded-lg border border-border" />
-            </button>
-            <div>
-              <p className="text-xs font-semibold text-foreground">
-                {r.attachment_name || $ui("Attachment")}
-              </p>
-              <a
-                href={r.attachment_url}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-1 text-[11px] text-blue-600 hover:underline mt-1 font-medium"
-              >
-                <i className="ri-external-link-line" />
-                <span>{$ui("View original")}</span>
-              </a>
-            </div>
-          </div>
+          {/* The stored file can be a PDF or a document, not only a photo, so
+              the row opens any type instead of rendering every one as an image. */}
+          <AttachmentRow
+            name={r.attachment_name}
+            url={r.attachment_url}
+            onView={
+              attachmentKind(r.attachment_name, null, r.attachment_url) === "image"
+                ? () => setLightboxImg(r.attachment_url || null)
+                : undefined
+            }
+          />
         </div>
       )}
 

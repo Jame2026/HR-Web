@@ -2,6 +2,7 @@ import { AssetAttachmentLink } from "../shared/AssetAttachmentLink";
 import { useStorageImage } from "@/hooks/useStorageImage";
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React, { useId, useRef, useState } from "react";
+import { AttachmentRow } from "@/shared/components/ui/AttachmentRow";
 
 // --- Photo sub-section ---
 
@@ -190,35 +191,12 @@ export const AssetDocumentSubsection: React.FC<AssetDocumentSubsectionProps> = (
                     {documents.length > 0 && (
                         <div className="space-y-1.5 pt-1">
                             {documents.map(({ url, name }) => (
-                                <div
+                                <AttachmentRow
                                     key={url}
-                                    className="flex items-center justify-between rounded-lg border border-border bg-muted px-3 py-1.5 text-xs"
-                                >
-                                    <div className="flex min-w-0 items-center gap-2">
-                                        <i className="ri-file-text-line text-primary" aria-hidden="true" />
-                                        <span className="truncate font-medium text-foreground" title={name}>
-                                            {name || $ui("Asset Document")}
-                                        </span>
-                                    </div>
-                                    <div className="flex shrink-0 items-center gap-2">
-                                        <AssetAttachmentLink
-                                            href={url}
-                                            aria-label={`${$ui("Open")}: ${name}`}
-                                            className="text-muted-foreground hover:text-foreground"
-                                        >
-                                            <i className="ri-external-link-line" aria-hidden="true" />
-                                        </AssetAttachmentLink>
-                                        <button
-                                            type="button"
-                                            disabled={uploading}
-                                            onClick={() => onRemove(url)}
-                                            aria-label={`${$ui("Remove")}: ${name}`}
-                                            className="cursor-pointer text-muted-foreground hover:text-rose-600 disabled:opacity-50"
-                                        >
-                                            <i className="ri-delete-bin-line" aria-hidden="true" />
-                                        </button>
-                                    </div>
-                                </div>
+                                    name={name || $ui("Asset Document")}
+                                    url={url}
+                                    onRemove={uploading ? undefined : () => onRemove(url)}
+                                />
                             ))}
                         </div>
                     )}

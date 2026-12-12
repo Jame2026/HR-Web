@@ -48,7 +48,11 @@ export function MobileRecentActivity({ records, timeZone = DEFAULT_TIMEZONE }: {
           time: record.clock_in,
           timestamp: eventTimestamp(record, record.clock_in),
           gpsVerified: record.clock_in_latitude != null && record.clock_in_longitude != null,
-          status: record.status === "late" || record.late_minutes > 0 ? "Late" : "On time",
+          // An exempt employee is never reported late, whatever the stored row says.
+          status:
+            record.late_exempt !== true && (record.status === "late" || record.late_minutes > 0)
+              ? "Late"
+              : "On time",
         });
       }
       if (record.clock_out) {

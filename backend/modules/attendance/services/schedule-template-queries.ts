@@ -1,6 +1,7 @@
 import { prisma } from '../../../config/database.js';
 import { employeeScopeWhere, type ModuleAccess } from '../../../middleware/guards/module-access.middleware.js';
 import { activeRosters } from './schedule-template-assignments.service.js';
+import { exemptStoredRow } from './attendance-reason-policy.js';
 import {
   isActiveTemplate,
   uniqueEmployeeIds,
@@ -153,11 +154,15 @@ export async function getScheduleMatrix(access: ModuleAccess, year: number, mont
   };
 }
 
-export function findMyRecords(employeeId: string, from?: string, to?: string) {
-  return prisma.attendance_records.findMany({
-    where: { employee_id: employeeId, deleted_at: null, ...(from || to ? { date: { ...(from ? { gte: day0(from) } : {}), ...(to ? { lte: day0(to) } : {}) } } : {}) },
-    orderBy: { date: 'desc' }, take: 1000,
-  });
+export async function findMyRecords(employeeId: string, from?: string, to?: string) {
+  const [employee, rows] = await Promise.all([
+    prisma.employees.findUnique({ where: { id: employeeId }, select: { attendance_late_exempt: true } }),
+    prisma.attendance_records.findMany({
+      where: { employee_id: employeeId, deleted_at: null, ...(from || to ? { date: { ...(from ? { gte: day0(from) } : {}), ...(to ? { lte: day0(to) } : {}) } } : {}) },
+      orderBy: { date: 'desc' }, take: 1000,
+    }),
+  ]);
+  return rows.map((row) => exemptStoredRow(row, employee?.attendance_late_exempt === true));
 }
 
 export function findMyShifts(employeeId: string) {

@@ -1,5 +1,5 @@
-import { AssetAttachmentLink } from "../shared/AssetAttachmentLink";
 import { useStorageImage } from "@/hooks/useStorageImage";
+import { AttachmentRow } from "@/shared/components/ui/AttachmentRow";
 import { AssetDetailPage } from "../shared/AssetDetailPage";
 import { useUiText } from '@/hooks/useUiText';
 import type { ITAsset } from '../../types';
@@ -39,13 +39,6 @@ export type AssetDetailsRecord = Pick<ITAsset, 'id' | 'name' | 'status'> &
             assign_note?: string | null;
         } | null;
     };
-
-function formatFileSize(size?: number) {
-    if (!size) return null;
-    if (size < 1024) return `${size} B`;
-    if (size < 1024 * 1024) return `${(size / 1024).toFixed(1)} KB`;
-    return `${(size / 1024 / 1024).toFixed(1)} MB`;
-}
 
 export function AssetDetails({ asset, onClose, personal = false, employee, onAttachmentsChange }: {
     asset: AssetDetailsRecord; onClose: () => void; personal?: boolean;
@@ -319,56 +312,22 @@ export function AssetDetails({ asset, onClose, personal = false, employee, onAtt
                                     </div>
                                 )}
                                 {attachments.length > 0 ? (
-                                    <ul className="space-y-2 pt-2">
-                                        {attachments.map((item, index) => {
-                                            const ext = item.name.includes('.') ? item.name.split('.').pop()?.toUpperCase() : null;
-                                            return (
-                                                <li key={`${item.url}-${index}`} className="flex items-center gap-3 py-1">
-                                                    <AssetAttachmentLink
-                                                        href={item.url}
-                                                        title={item.name}
-                                                        className="group flex min-w-0 flex-1 items-center gap-3 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                                                    >
-                                                    <span
-                                                        aria-hidden="true"
-                                                        className="flex h-7 w-6 shrink-0 items-center justify-center rounded-[2px] border border-slate-700 dark:border-input"
-                                                    >
-                                                        <span className="text-[7px] font-bold tracking-tighter text-foreground">
-                                                            {(ext || 'FILE').slice(0, 4)}
-                                                        </span>
-                                                    </span>
-                                                    <span className="min-w-0 flex-1">
-                                                        <span
-                                                            className="mb-1 block truncate text-[13px] font-medium text-foreground group-hover:text-primary"
-                                                        >
-                                                            {item.name}
-                                                        </span>
-                                                        <span className="block h-[3px] w-full rounded-full bg-[#5bb381]" />
-                                                    </span>
-                                                    <span className="ml-2 shrink-0 text-[13px] font-medium text-foreground">
-                                                        {formatFileSize(item.size) || $ui('Attachment')}
-                                                    </span>
-                                                    </AssetAttachmentLink>
-                                                    {onAttachmentsChange && (
-                                                        <button
-                                                            type="button"
-                                                            disabled={!!attachmentBusy}
-                                                            onClick={() => void removeAttachment(item)}
-                                                            aria-label={`${$ui('Remove attachment')} ${item.name}`}
-                                                            title={$ui('Remove attachment')}
-                                                            className="ml-1 shrink-0 cursor-pointer px-1 text-xs font-bold text-foreground hover:text-rose-600 disabled:opacity-50 dark:text-slate-300 dark:hover:text-rose-400"
-                                                        >
-                                                            {attachmentBusy === item.url ? (
-                                                                <i className="ri-loader-4-line animate-spin" aria-hidden="true" />
-                                                            ) : (
-                                                                'X'
-                                                            )}
-                                                        </button>
-                                                    )}
-                                                </li>
-                                            );
-                                        })}
-                                    </ul>
+                                    <div className="space-y-1.5 pt-2">
+                                        {attachments.map((item, index) => (
+                                            <AttachmentRow
+                                                key={`${item.url}-${index}`}
+                                                name={item.name}
+                                                url={item.url}
+                                                size={item.size}
+                                                removeLabel={$ui('Remove attachment')}
+                                                onRemove={
+                                                    onAttachmentsChange && attachmentBusy !== item.url
+                                                        ? () => void removeAttachment(item)
+                                                        : undefined
+                                                }
+                                            />
+                                        ))}
+                                    </div>
                                 ) : (
                                     !onAttachmentsChange && <p className="pt-2 text-muted-foreground">{$ui('No attachments')}</p>
                                 )}

@@ -5,6 +5,7 @@ import type { Employee, EmployeeNssfInfo } from "../../types";
 import { uploadMultipleFilesToS3 } from "@/lib/s3-storage";
 import { toast } from "@/components/Toast";
 import { updateEmployee } from "@/features/employees-hr/employees/services/employeeService";
+import { AttachmentRow } from "@/shared/components/ui/AttachmentRow";
 
 interface NssfAttachmentSectionProps {
   employee: Employee;
@@ -69,13 +70,6 @@ export const NssfAttachmentSection: React.FC<NssfAttachmentSectionProps> = ({
     toast(appUiText("Attachment Removed"), appUiText("Document removed from NSSF records."), "info");
   };
 
-  const formatSize = (bytes?: number) => {
-    if (!bytes) return "";
-    if (bytes < 1024) return `${bytes} B`;
-    if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
-    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-  };
-
   return (
     <div className="pt-5 border-t border-border space-y-3">
       <h3 className="text-xs font-black text-primary uppercase tracking-wider">{$ui("ATTACHMENT INFO")}</h3>
@@ -110,44 +104,16 @@ export const NssfAttachmentSection: React.FC<NssfAttachmentSectionProps> = ({
 
           {/* Uploaded File List matching user screenshot */}
           {attachments.length > 0 && (
-            <div className="space-y-2.5">
+            <div className="space-y-1.5">
               {attachments.map((file, idx) => (
-                <div key={idx} className="space-y-1 group">
-                  <div className="flex items-center justify-between text-xs">
-                    <div className="flex items-center gap-2 min-w-0">
-                      <i className="ri-file-text-line text-foreground text-sm shrink-0" />
-                      {file.url ? (
-                        <a
-                          href={file.url}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="truncate font-medium text-foreground hover:text-blue-600 hover:underline"
-                        >
-                          {file.name}
-                        </a>
-                      ) : (
-                        <span className="truncate font-medium text-foreground">
-                          {file.name}
-                        </span>
-                      )}
-                    </div>
-                    <div className="flex items-center gap-3 shrink-0">
-                      <span className="text-muted-foreground text-[11px]">
-                        {formatSize(file.size)}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => handleRemove(idx)}
-                        className="text-muted-foreground hover:text-rose-600 font-bold transition-colors cursor-pointer text-xs"
-                        title={$ui("Remove file")}
-                      >
-                        ✕
-                      </button>
-                    </div>
-                  </div>
-                  {/* Green progress/accent indicator bar matching screenshot */}
-                  <div className="h-1 w-full bg-emerald-600 rounded-full" />
-                </div>
+                <AttachmentRow
+                  key={file.url || idx}
+                  name={file.name}
+                  url={file.url}
+                  size={file.size}
+                  type={file.type}
+                  onRemove={() => handleRemove(idx)}
+                />
               ))}
             </div>
           )}

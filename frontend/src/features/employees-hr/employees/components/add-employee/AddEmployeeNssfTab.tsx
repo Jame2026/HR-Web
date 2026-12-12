@@ -5,6 +5,7 @@ import type { EmployeeFormState, EmployeeNssfInfo } from "../../types";
 import { uploadMediaToS3 } from "@/lib/s3-storage";
 import { toast } from "@/components/Toast";
 import { DatePickerDMY } from "@/components/common/DatePickerDMY";
+import { AttachmentRow } from "@/shared/components/ui/AttachmentRow";
 
 interface AddEmployeeNssfTabProps {
   form: EmployeeFormState;
@@ -191,25 +192,17 @@ export const AddEmployeeNssfTab = memo(function AddEmployeeNssfTab({
         {Boolean(form.payroll_attachments?.length) && (
           <div className="sm:ml-[33.33%] space-y-1.5 max-w-sm pt-1">
             {form.payroll_attachments?.map((att, idx) => (
-              <div
+              <AttachmentRow
                 key={att.url || idx}
-                className="flex items-center justify-between px-2.5 py-1.5 bg-muted border border-border rounded text-xs text-foreground"
-              >
-                <div className="flex items-center gap-1.5 truncate">
-                  <i className="ri-file-text-line text-muted-foreground" />
-                  <span className="truncate">{att.name}</span>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    const next = (form.payroll_attachments || []).filter((_, i) => i !== idx);
-                    onChange("payroll_attachments", next);
-                  }}
-                  className="text-muted-foreground hover:text-rose-500 ml-2 cursor-pointer"
-                >
-                  <i className="ri-close-line" />
-                </button>
-              </div>
+                name={att.name}
+                url={att.url}
+                type={att.type}
+                sizeLabel={String(att.size)}
+                onRemove={() => {
+                  const next = (form.payroll_attachments || []).filter((_, i) => i !== idx);
+                  onChange("payroll_attachments", next);
+                }}
+              />
             ))}
           </div>
         )}
