@@ -17,6 +17,7 @@ export default function TopBar() {
     can,
     isAdmin,
     isBranchAdmin,
+    isEmployee,
     canOpenRecycleBin,
     handleLogout,
     menuOpen, setMenuOpen,
@@ -46,6 +47,7 @@ export default function TopBar() {
         handleLogout={handleLogout}
         can={can}
         isBranchAdmin={isBranchAdmin}
+        isEmployee={isEmployee}
         canOpenRecycleBin={canOpenRecycleBin}
       />
 

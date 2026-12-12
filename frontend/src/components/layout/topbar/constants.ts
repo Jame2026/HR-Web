@@ -120,7 +120,6 @@ const OPERATIONS_ITEMS: DrawerItem[] = [
     module: "finance",
     children: [
       { path: "/finance", label: "Finance", icon: "ri-bank-line", module: "finance" },
-      { path: "/assets", label: "Assets", icon: "ri-computer-line", module: "assets" },
       { path: "/benefits", label: "Benefits", icon: "ri-heart-pulse-line", module: "benefits" },
       { path: "/tools", label: "Tools", icon: "ri-tools-line", module: "tools" },
       { path: "/documents", label: "Documents", icon: "ri-folder-line", module: "documents" },

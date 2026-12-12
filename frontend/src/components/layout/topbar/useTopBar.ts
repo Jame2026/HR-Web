@@ -18,7 +18,7 @@ import { formatKhmerFullName } from "@/shared/lib/employeeName";
 export function useTopBar() {
   const navigate = useNavigate();
   const { user, logout } = useAuth();
-  const { can, isAdmin, isBranchAdmin } = usePermissions();
+  const { can, isAdmin, isBranchAdmin, isEmployee } = usePermissions();
   const { employee: myEmployee } = useMyEmployee();
   const { unreadCount, dismissUnread } = useUnreadNotifications();
 
@@ -102,6 +102,7 @@ export function useTopBar() {
     can,
     isAdmin,
     isBranchAdmin,
+    isEmployee,
     canOpenRecycleBin,
     handleLogout,
     // Dropdown toggles
