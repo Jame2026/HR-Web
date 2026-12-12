@@ -13,7 +13,7 @@ const reasons = (notes) => JSON.parse(JSON.stringify(sandbox.exports.attendanceP
 
 test('hover reasons separate the latest correction remarks and omit audit identity', () => {
   assert.deepEqual(reasons('[Time Request] Approved by admin | Reason: (Clock In: Traffic\nClock Out: Forgot punch)'), { clockIn: 'Traffic', clockOut: 'Forgot punch' });
-  assert.deepEqual(reasons('[Time Request] Approved by old | Reason: Old | [Time Request] Approved by new | Reason: Clock Out: Missed out'), { clockIn: '', clockOut: 'Missed out' });
+  assert.deepEqual(reasons('[Time Request] Approved by old | Reason: Old | [Time Request] Approved by new | Reason: Clock Out: Missed out'), { clockIn: 'Old', clockOut: 'Missed out' });
   assert.deepEqual(reasons('Late check-in reason: Traffic'), { clockIn: 'Traffic', clockOut: '' });
   assert.deepEqual(reasons(null), { clockIn: '', clockOut: '' });
 });
@@ -34,4 +34,10 @@ test('only corrected punches are highlighted, even with empty remarks', () => {
   assert.deepEqual(requestedPunches('[Time Request] Approved by HR | Reason: Clock Out: Forgot scan out'), { clockIn: false, clockOut: true });
   assert.deepEqual(requestedPunches('[Time Request] Approved by HR | Punches: in | Reason: A | [Time Request] Approved by HR | Punches: out | Reason: B'), { clockIn: true, clockOut: true });
   assert.deepEqual(requestedPunches(null), { clockIn: false, clockOut: false });
+});
+
+test('a later checkout correction preserves the previously entered check-in hover remark', () => {
+  const history = '[Time Request] Approved by HR | Punches: in | Reason: Clock In: Traffic | [Time Request] Approved by HR | Punches: out | Reason: Clock Out: Forgot scan out';
+  assert.deepEqual(reasons(history), { clockIn: 'Traffic', clockOut: 'Forgot scan out' });
+  assert.deepEqual(reasons(history + ' | [Time Request] Approved by HR | Punches: out | Reason: '), { clockIn: 'Traffic', clockOut: '' });
 });

@@ -8,14 +8,13 @@ import { AutoCheckoutChip } from "./AutoCheckoutChip";
 import { attendancePunchReasons, attendanceRequestedPunches } from "../utils/attendancePunchReasons";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/shared/components/ui/tooltip";
 
-function PunchTime({ value, reason, className, label }: { value: string; reason: string; className: string; label: string }) {
+function PunchTime({ value, reason, className }: { value: string; reason: string; className: string }) {
   if (!reason) return <span className={className}>{value}</span>;
   return <Tooltip>
     <TooltipTrigger asChild>
-      <span tabIndex={0} className={`${className} cursor-help focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500`}>{value}</span>
+      <span tabIndex={0} className={`${className} cursor-default focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500`}>{value}</span>
     </TooltipTrigger>
-    <TooltipContent side="top" className="max-w-xs rounded-lg px-3 py-2">
-      <p className="mb-1 font-semibold">{label}</p>
+    <TooltipContent side="top" className="max-w-xs border-0 bg-foreground px-2 py-1 text-background shadow-none">
       <p className="break-words whitespace-pre-wrap leading-5">{reason}</p>
     </TooltipContent>
   </Tooltip>;
@@ -47,9 +46,9 @@ export const AttendanceRowPunchCell = memo(function AttendanceRowPunchCell({
       <TooltipProvider delayDuration={150}>
       <div className="flex flex-col gap-1 text-[11px] text-foreground font-sans">
       <div className="flex items-center gap-1.5">
-        <PunchTime value={hasClockIn ? formatTime(r.clock_in) : "—"} reason={reasons.clockIn} label={`${$ui("Clock In")} · ${$ui("Remark")}`} className={hasClockIn ? requestedPunches.clockIn ? correctedTimeClass : "font-semibold text-foreground" : "text-muted-foreground"} />
+        <PunchTime value={hasClockIn ? formatTime(r.clock_in) : "—"} reason={reasons.clockIn} className={hasClockIn ? requestedPunches.clockIn ? correctedTimeClass : "font-semibold text-foreground" : "text-muted-foreground"} />
         <span className="text-muted-foreground text-[10px]">→</span>
-        <PunchTime value={hasClockOut ? formatTime(r.clock_out) : "—"} reason={reasons.clockOut} label={`${$ui("Clock Out")} · ${$ui("Remark")}`} className={hasClockOut ? requestedPunches.clockOut ? correctedTimeClass : "font-semibold text-foreground" : "text-muted-foreground"} />
+        <PunchTime value={hasClockOut ? formatTime(r.clock_out) : "—"} reason={reasons.clockOut} className={hasClockOut ? requestedPunches.clockOut ? correctedTimeClass : "font-semibold text-foreground" : "text-muted-foreground"} />
         <OutsideCheckoutChip record={r} />
         <OutsideWorkChip record={r} />
         <AutoCheckoutChip record={r} />
