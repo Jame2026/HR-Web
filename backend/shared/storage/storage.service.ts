@@ -24,7 +24,7 @@ function buildClient(endpoint: string): S3Client {
 
 export class StorageService {
   private internalClient: S3Client | null = null;
-  private signingClient: S3Client | null = null;
+  private signingClients = new Map<string, S3Client>();
 
   isConfigured(): boolean {
     return Boolean(env.S3_BUCKET && env.S3_ACCESS_KEY_ID && env.S3_SECRET_ACCESS_KEY);
@@ -45,30 +45,49 @@ export class StorageService {
   }
 
   /** Client used only for presigning; its endpoint must be reachable by browsers. */
-  private get signing(): S3Client {
-    if (!this.signingClient) {
-      this.signingClient = buildClient(env.S3_PUBLIC_ENDPOINT);
+  private getSigningClient(endpointOverride?: string): S3Client {
+    const endpoint = endpointOverride || env.S3_PUBLIC_ENDPOINT;
+    let client = this.signingClients.get(endpoint);
+    if (!client) {
+      client = buildClient(endpoint);
+      this.signingClients.set(endpoint, client);
     }
-    return this.signingClient;
+    return client;
   }
 
-  getPublicUrl(key: string): string {
+  getPublicUrl(key: string, endpointOverride?: string): string {
+    if (endpointOverride && env.S3_BUCKET) {
+      return `${endpointOverride.replace(/\/+$/, '')}/${env.S3_BUCKET}/${key}`;
+    }
     return env.S3_PUBLIC_URL ? `${env.S3_PUBLIC_URL}/${key}` : '';
   }
 
-  keyFromPublicUrl(value: string): string | null {
-    if (!env.S3_PUBLIC_URL) return null;
+  keyFromPublicUrl(value: string, endpointOverride?: string): string | null {
+    const candidates = [env.S3_PUBLIC_URL];
+    if (endpointOverride && env.S3_BUCKET) {
+      candidates.push(`${endpointOverride.replace(/\/+$/, '')}/${env.S3_BUCKET}`);
+    }
     try {
-      const base = new URL(env.S3_PUBLIC_URL + '/');
       const url = new URL(value);
-      if (url.origin !== base.origin || !url.pathname.startsWith(base.pathname)) return null;
-      return decodeURIComponent(url.pathname.slice(base.pathname.length)) || null;
+      for (const candidate of candidates) {
+        if (!candidate) continue;
+        const base = new URL(candidate.replace(/\/+$/, '') + '/');
+        if (url.origin === base.origin && url.pathname.startsWith(base.pathname)) {
+          return decodeURIComponent(url.pathname.slice(base.pathname.length)) || null;
+        }
+      }
+      return null;
     } catch {
       return null;
     }
   }
 
-  async createUploadUrl(key: string, contentType: string, metadata?: Record<string, string>): Promise<UploadUrlResult> {
+  async createUploadUrl(
+    key: string,
+    contentType: string,
+    metadata?: Record<string, string>,
+    endpointOverride?: string,
+  ): Promise<UploadUrlResult> {
     this.assertConfigured();
     const command = new PutObjectCommand({
       Bucket: env.S3_BUCKET,
@@ -79,11 +98,11 @@ export class StorageService {
     const headers = metadata && Object.fromEntries(
       Object.entries(metadata).map(([name, value]) => [`x-amz-meta-${name}`, value]),
     );
-    const uploadUrl = await getSignedUrl(this.signing, command, {
+    const uploadUrl = await getSignedUrl(this.getSigningClient(endpointOverride), command, {
       expiresIn: env.S3_UPLOAD_URL_TTL_SECONDS,
       ...(headers && { unhoistableHeaders: new Set(Object.keys(headers)) }),
     });
-    return { uploadUrl, publicUrl: this.getPublicUrl(key), key, ...(headers && { headers }) };
+    return { uploadUrl, publicUrl: this.getPublicUrl(key, endpointOverride), key, ...(headers && { headers }) };
   }
 
   async getObjectMetadata(key: string): Promise<Record<string, string> | undefined> {
@@ -97,10 +116,10 @@ export class StorageService {
     }
   }
 
-  async createDownloadUrl(key: string): Promise<{ downloadUrl: string; key: string }> {
+  async createDownloadUrl(key: string, endpointOverride?: string): Promise<{ downloadUrl: string; key: string }> {
     this.assertConfigured();
     const command = new GetObjectCommand({ Bucket: env.S3_BUCKET, Key: key });
-    const downloadUrl = await getSignedUrl(this.signing, command, {
+    const downloadUrl = await getSignedUrl(this.getSigningClient(endpointOverride), command, {
       expiresIn: env.S3_DOWNLOAD_URL_TTL_SECONDS,
     });
     return { downloadUrl, key };
