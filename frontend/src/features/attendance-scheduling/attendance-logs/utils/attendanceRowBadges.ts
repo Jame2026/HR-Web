@@ -23,6 +23,8 @@ export interface AttendanceRowBadgeInput {
   clockOutMin: number | null;
   scheduledEndMin: number | null;
   storedEarlyMinutes: number;
+  /** Counted minutes after the configured early checkout grace period. */
+  earlyMinutes?: number;
 }
 
 export interface AttendanceRowBadge {
@@ -64,10 +66,11 @@ function resolveEarlyLeaveMinutes(
 function resolveEarlyBadge(
   clockOutMin: number | null,
   scheduledEndMin: number | null,
-  storedEarlyMinutes: number
+  storedEarlyMinutes: number,
+  countedMinutes?: number,
 ): AttendanceRowBadge {
-  const measured = resolveEarlyLeaveMinutes(clockOutMin, scheduledEndMin, storedEarlyMinutes);
-  const label = measured > 0 ? `Early ${measured}m` : "Early Check Out";
+  const measured = countedMinutes ?? resolveEarlyLeaveMinutes(clockOutMin, scheduledEndMin, storedEarlyMinutes);
+  const label = measured > 0 ? `Early: ${measured} min` : "Early Check Out";
   return { label, status: "LATE" };
 }
 
@@ -75,7 +78,7 @@ function resolveLateAndEarlyBadges(input: AttendanceRowBadgeInput): AttendanceRo
   const badges: AttendanceRowBadge[] = [];
   if (input.isLate) badges.push(resolveLateBadge(input.lateMinutes));
   if (input.isEarlyLeave) {
-    badges.push(resolveEarlyBadge(input.clockOutMin, input.scheduledEndMin, input.storedEarlyMinutes));
+    badges.push(resolveEarlyBadge(input.clockOutMin, input.scheduledEndMin, input.storedEarlyMinutes, input.earlyMinutes));
   }
   return badges;
 }

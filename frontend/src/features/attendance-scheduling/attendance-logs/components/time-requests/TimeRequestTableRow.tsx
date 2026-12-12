@@ -20,6 +20,9 @@ interface TimeRequestTableRowProps {
 }
 
 const cell = "px-3.5 py-3 align-middle";
+const punchText = (value?: string | null) => value
+  ? value.trim().replace(/^\(([\s\S]*)\)$/, "$1").replace(/[ \t]*\n?[ \t]*(Clock Out:)/gi, "\n$1").trim()
+  : "—";
 const statuses = {
   record: { label: "Record", dot: "bg-sky-500", text: "text-sky-700 dark:text-sky-400" },
   pending: { label: "Pending", dot: "bg-amber-500", text: "text-amber-700 dark:text-amber-400" },
@@ -101,12 +104,15 @@ export const TimeRequestTableRow = memo(function TimeRequestTableRow(props: Time
         <div className="mt-0.5 text-[11px] text-muted-foreground">{$ui(r.request_type === "in" ? "Clock In" : r.request_type === "out" ? "Clock Out" : "Clock In / Out")}</div>
       </td>
       <td className={cell}>
-        <p className="max-w-[260px] truncate text-[13px] text-foreground" title={r.reason}>{r.reason || "—"}</p>
+        <p className="max-w-[260px] break-words whitespace-pre-line text-[13px] leading-5 text-foreground" title={r.reason}>{punchText(r.reason)}</p>
         <p className="mt-0.5 whitespace-nowrap text-[11px] tabular-nums text-muted-foreground">{$ui("Requested")} {requestedAt(r.created_at)}</p>
       </td>
       <td className={cell}>
-        <p className="max-w-[220px] truncate text-[13px] text-muted-foreground" title={r.remark || undefined}>{r.remark || "—"}</p>
-        <p className="mt-0.5 max-w-[220px] truncate text-[11px] text-muted-foreground">{$ui("Approver")} {approver}</p>
+        <p className="max-w-[220px] break-words whitespace-pre-line text-[13px] leading-5 text-muted-foreground" title={r.remark || undefined}>{punchText(r.remark)}</p>
+        {r.status !== "record" && <p className="mt-0.5 max-w-[220px] truncate text-[11px] text-muted-foreground">
+          {$ui("Approver")}{" "}
+          <span className={r.approvers ? "font-medium text-blue-600 dark:text-blue-400" : undefined}>{approver}</span>
+        </p>}
       </td>
       <td className={`${cell} text-center`}><RequestStatus status={r.status} /></td>
       <td className="px-2 py-1 text-right"><RequestActions {...props} /></td>
@@ -130,8 +136,8 @@ export const TimeRequestCard = memo(function TimeRequestCard(props: TimeRequestT
         <span><span className="block text-[11px] text-muted-foreground">{$ui("Adjustment Date")}</span><span className="mt-1 block text-sm font-semibold tabular-nums">{formatYMDToDMY(r.date?.slice(0, 10))}</span></span>
         <span className="text-right"><span className="block text-[11px] text-muted-foreground">{$ui("Requested Time")}</span><span className="mt-1 block text-sm font-medium tabular-nums">{requestTimes(r)}</span></span>
       </button>
-      <p className="mt-3 break-words text-[13px] text-foreground">{r.reason || "—"}</p>
-      {r.remark && r.remark !== r.reason && <p className="mt-1 break-words text-xs text-muted-foreground">{$ui("Remark")}: {r.remark}</p>}
+      <p className="mt-3 break-words whitespace-pre-line text-[13px] text-foreground">{punchText(r.reason)}</p>
+      {r.remark && r.remark !== r.reason && <p className="mt-1 break-words whitespace-pre-line text-xs text-muted-foreground">{$ui("Remark")}: {punchText(r.remark)}</p>}
       <div className="mt-3 flex flex-wrap items-center justify-between gap-2"><span className="text-[11px] text-muted-foreground">{$ui("Requested")} {requestedAt(r.created_at)}</span><RequestStatus status={r.status} /></div>
     </article>
   );

@@ -178,7 +178,7 @@ export function calcNetHours(
 
 export function parseTimeToMinutes(tStr?: string | null): number | null {
   if (!tStr) return null;
-  const clean = tStr.trim();
+  const clean = tStr.trim().split("T").at(-1) || "";
   const is12Hour = /pm|am/i.test(clean);
   if (is12Hour) {
     const parts = clean.match(/(\d+):(\d+)(?::(\d+))?\s*(am|pm)/i);
