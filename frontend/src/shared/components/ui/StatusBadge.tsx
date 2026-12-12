@@ -1,4 +1,5 @@
 import React from 'react';
+import { cn } from '@/lib/utils';
 
 export type StatusVariant =
   | 'APPROVED'
@@ -18,6 +19,7 @@ interface StatusBadgeProps {
   label?: string;
   size?: 'sm' | 'md';
   className?: string;
+  tone?: StatusTone;
 }
 
 type StatusTone = 'success' | 'warning' | 'destructive' | 'info' | 'neutral';
@@ -66,15 +68,16 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({
   label,
   size = 'md',
   className = '',
+  tone: toneOverride,
 }) => {
   const normalized = String(status || '').toUpperCase().replace(/[\s-]+/g, '_');
-  const tone = toneClasses[statusToneMap[normalized] || 'neutral'];
+  const tone = toneClasses[toneOverride || statusToneMap[normalized] || 'neutral'];
 
   const sizeClasses = size === 'sm' ? 'px-2 py-0.5 text-xs' : 'px-2.5 py-1 text-xs font-medium';
 
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-sm border border-current/10 ${tone.bg} ${tone.text} ${sizeClasses} ${className}`}
+      className={cn(`inline-flex items-center gap-1.5 rounded-sm border border-current/10 ${tone.bg} ${tone.text} ${sizeClasses}`, className)}
     >
       <span className={`h-1.5 w-1.5 rounded-full ${tone.dot}`} />
       <span>{label || status}</span>
