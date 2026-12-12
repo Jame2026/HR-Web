@@ -109,10 +109,13 @@ export const TimeRequestTableRow = memo(function TimeRequestTableRow(props: Time
       </td>
       <td className={cell}>
         <p className="max-w-[220px] break-words whitespace-pre-line text-[13px] leading-5 text-muted-foreground" title={r.remark || undefined}>{punchText(r.remark)}</p>
-        {r.status !== "record" && <p className="mt-0.5 max-w-[220px] truncate text-[11px] text-muted-foreground">
-          {$ui("Approver")}{" "}
-          <span className={r.approvers ? "font-medium text-blue-600 dark:text-blue-400" : undefined}>{approver}</span>
-        </p>}
+        <p className="mt-0.5 max-w-[220px] truncate text-[11px] text-muted-foreground">
+          {$ui(r.status === "record" ? "Created by" : "Approver")}{" "}
+          <span className={(r.status === "record" ? r.creator_name : r.approvers) ? "font-medium text-blue-600 dark:text-blue-400" : undefined}
+            title={r.status === "record" ? r.creator_name || undefined : approver}>
+            {r.status === "record" ? r.creator_name || "—" : approver}
+          </span>
+        </p>
       </td>
       <td className={`${cell} text-center`}><RequestStatus status={r.status} /></td>
       <td className="px-2 py-1 text-right"><RequestActions {...props} /></td>
