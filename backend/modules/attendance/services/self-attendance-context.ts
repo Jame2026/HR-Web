@@ -56,15 +56,14 @@ export interface OutsideWorkRow {
   id: string; work_date: Date | null; work_status: string | null; work_checked_in_at: Date | null; created_at: Date | null;
 }
 
-/**
- * Today's Working Outside record that still blocks office check-in/out, or null.
- * Mirrors the web self-service rule (useEmployeeOutsideWork): an active session wins,
- * then a record for today, then one created today; it blocks until checked out.
- * `rows` must be newest first, as the web list is.
- */
 export function pickOpenOutsideWork<T extends OutsideWorkRow>(rows: T[], date: string): T | null {
   const iso = (d: Date | null) => (d ? d.toISOString() : '');
-  const row = rows.find((r) => r.work_status === 'checked_in')
+
+  const isTodayRow = (r: T) =>
+    iso(r.work_date).slice(0, 10) === date ||
+    iso(r.work_checked_in_at).startsWith(date) ||
+    iso(r.created_at).startsWith(date);
+  const row = rows.find((r) => r.work_status === 'checked_in' && isTodayRow(r))
     || rows.find((r) => iso(r.work_date).slice(0, 10) === date || iso(r.work_checked_in_at).startsWith(date))
     || rows.find((r) => iso(r.created_at).startsWith(date) && r.work_status !== 'checked_out');
   return row && row.work_status !== 'checked_out' ? row : null;

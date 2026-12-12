@@ -104,7 +104,19 @@ export async function checkIn(employeeId: string, input: ClockInput, now = new D
     // One check-in at a time per employee and day.
     const lockKey = `check-in:${employeeId}:${ctx.date}`;
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${lockKey}))`;
-    const activeOutside = await tx.working_outside.findFirst({ where: { employee_id: employeeId, deleted_at: null, work_status: 'checked_in' }, select: { id: true } });
+    const outsideStart = new Date(`${ctx.date}T00:00:00.000Z`);
+    const outsideEnd = new Date(outsideStart); outsideEnd.setUTCDate(outsideEnd.getUTCDate() + 1);
+    const activeOutside = await tx.working_outside.findFirst({
+      where: {
+        employee_id: employeeId, deleted_at: null, work_status: 'checked_in',
+        OR: [
+          { work_date: day0(ctx.date) },
+          { work_checked_in_at: { gte: outsideStart, lt: outsideEnd } },
+          { created_at: { gte: outsideStart, lt: outsideEnd } },
+        ],
+      },
+      select: { id: true },
+    });
     if (activeOutside) throw new ConflictError('You are working outside. End your outside session before using office attendance.');
     const existing = await tx.attendance_records.findFirst({ where: { employee_id: employeeId, date: day0(ctx.date), deleted_at: null }, select: { clock_in: true, clock_out: true } });
     if (existing?.clock_in) throw new ConflictError('You have already checked in today');
@@ -144,7 +156,19 @@ export async function outsideCheckoutContext(employeeId: string, actor?: ReasonP
   const policy = await reasonPolicyForActor(actor);
   const earlyNeeded = policyEarlyRequired(policy, early);
   const record = await prisma.attendance_records.findFirst({ where: { employee_id: employeeId, date: day0(ctx.date), deleted_at: null }, select: { clock_in: true, clock_out: true } });
-  const active = await prisma.working_outside.findFirst({ where: { employee_id: employeeId, deleted_at: null, work_status: 'checked_in' }, select: { id: true } });
+  const outsideStart = new Date(`${ctx.date}T00:00:00.000Z`);
+  const outsideEnd = new Date(outsideStart); outsideEnd.setUTCDate(outsideEnd.getUTCDate() + 1);
+  const active = await prisma.working_outside.findFirst({
+    where: {
+      employee_id: employeeId, deleted_at: null, work_status: 'checked_in',
+      OR: [
+        { work_date: day0(ctx.date) },
+        { work_checked_in_at: { gte: outsideStart, lt: outsideEnd } },
+        { created_at: { gte: outsideStart, lt: outsideEnd } },
+      ],
+    },
+    select: { id: true },
+  });
   const taskBlocked = await openOutsideWork(employeeId, ctx.date);
   const gate = {
     hasClockOut: !!record?.clock_out,
@@ -186,7 +210,19 @@ async function finishCheckout(employeeId: string, input: ClockInput, now: Date, 
   const record = await prisma.$transaction(async (tx) => {
     const lockKey = `check-in:${employeeId}:${ctx.date}`;
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${lockKey}))`;
-    const activeOutside = await tx.working_outside.findFirst({ where: { employee_id: employeeId, deleted_at: null, work_status: 'checked_in' }, select: { id: true, work_checked_in_at: true } });
+    const outsideStart = new Date(`${ctx.date}T00:00:00.000Z`);
+    const outsideEnd = new Date(outsideStart); outsideEnd.setUTCDate(outsideEnd.getUTCDate() + 1);
+    const activeOutside = await tx.working_outside.findFirst({
+      where: {
+        employee_id: employeeId, deleted_at: null, work_status: 'checked_in',
+        OR: [
+          { work_date: day0(ctx.date) },
+          { work_checked_in_at: { gte: outsideStart, lt: outsideEnd } },
+          { created_at: { gte: outsideStart, lt: outsideEnd } },
+        ],
+      },
+      select: { id: true, work_checked_in_at: true },
+    });
 
     const today = await tx.attendance_records.findFirst({ where: { employee_id: employeeId, date: day0(ctx.date), deleted_at: null } });
     // Office checkout needs a check-in. Outside checkout does not: ending the day away
