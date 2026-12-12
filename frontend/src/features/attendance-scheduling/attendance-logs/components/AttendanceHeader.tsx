@@ -130,7 +130,7 @@ export const AttendanceHeader = memo(function AttendanceHeader({
             </button>
 
             {timeRequestMenuOpen && (
-              <div className="absolute right-0 top-full mt-1.5 w-72 max-w-[calc(100vw-2rem)] bg-card border border-border rounded-xl shadow-xl py-1 z-50 divide-y divide-border">
+              <div className="absolute right-0 top-full w-72 max-w-[calc(100vw-2rem)] bg-card border border-border rounded-xl shadow-xl overflow-hidden z-50 divide-y divide-border">
                 {activeSubView === "records" ? (
                   <>
                     <div className="py-1">
@@ -147,7 +147,7 @@ export const AttendanceHeader = memo(function AttendanceHeader({
                       </button>
                     </div>
 
-                    <div className="py-1">
+                    <div>
                       <button
                         type="button"
                         onClick={() => {
@@ -163,7 +163,7 @@ export const AttendanceHeader = memo(function AttendanceHeader({
                   </>
                 ) : (
                   <>
-                    <div className="py-1">
+                    <div className="pb-1">
                       {isSuperAdmin && onOpenCreateNewTimeRequest && (
                         <button
                           type="button"
@@ -202,7 +202,7 @@ export const AttendanceHeader = memo(function AttendanceHeader({
                       </button>
                     </div>
 
-                    <div className="py-1">
+                    <div>
                       <button
                         type="button"
                         onClick={() => {
