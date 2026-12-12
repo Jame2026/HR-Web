@@ -8,11 +8,13 @@ import { AutoCheckoutChip } from "./AutoCheckoutChip";
 import { attendancePunchReasons, attendanceRequestedPunches } from "../utils/attendancePunchReasons";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/shared/components/ui/tooltip";
 
+const remarkCursor = `url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="16" height="18" viewBox="0 0 24 27"><path d="M8 13V3a2 2 0 0 1 4 0v7a2 2 0 0 1 4 0v1a2 2 0 0 1 4 1v1a2 2 0 0 1 3 2v4c0 3-2 5-3 7H10c-1-3-3-5-5-7l-3-4a2 2 0 0 1 3-3l3 3" fill="white" stroke="#333" stroke-width="1.5" stroke-linejoin="round"/></svg>')}") 5 1, pointer`;
+
 function PunchTime({ value, reason, className }: { value: string; reason: string; className: string }) {
   if (!reason) return <span className={className}>{value}</span>;
   return <Tooltip>
     <TooltipTrigger asChild>
-      <span tabIndex={0} className={`${className} cursor-default focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500`}>{value}</span>
+      <span tabIndex={0} style={{ cursor: remarkCursor }} className={`${className} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500`}>{value}</span>
     </TooltipTrigger>
     <TooltipContent side="top" className="max-w-xs border-0 bg-foreground px-2 py-1 text-background shadow-none">
       <p className="break-words whitespace-pre-wrap leading-5">{reason}</p>
@@ -36,7 +38,7 @@ export const AttendanceRowPunchCell = memo(function AttendanceRowPunchCell({
   onEditRecord,
 }: AttendanceRowPunchCellProps) {
   const $ui = useAppUiText();
-  const netHours = calcNetHours(r.clock_in, r.clock_out, r.break_out, r.break_in, r.hours_worked);
+  const netHours = calcNetHours(r.clock_in, r.clock_out, r.break_out, r.break_in).replace(/m$/, "min");
   const reasons = attendancePunchReasons(r.notes);
   const requestedPunches = attendanceRequestedPunches(r.notes);
   const correctedTimeClass = "font-semibold text-emerald-700 dark:text-emerald-300";

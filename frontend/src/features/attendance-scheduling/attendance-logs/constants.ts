@@ -144,9 +144,8 @@ export function calcNetHours(
 ): string {
   const numHours = hoursWorked != null ? Number(hoursWorked) : null;
   if (numHours != null && !isNaN(numHours) && numHours > 0) {
-    const h = Math.floor(numHours);
-    const m = Math.round((numHours - h) * 60);
-    return m > 0 ? `${h}h ${m}m` : `${h}h`;
+    const totalMinutes = Math.round(numHours * 60);
+    return `${Math.floor(totalMinutes / 60)}h ${totalMinutes % 60}m`;
   }
   if (!clockIn || !clockOut) return "—";
 
@@ -172,7 +171,7 @@ export function calcNetHours(
   if (inMin < 12 * 60 && outMin > 13 * 60 && span > 60) {
     span -= 60;
   }
-  if (span <= 0) return "0h";
+  if (span <= 0) return "0h 0m";
   return `${Math.floor(span / 60)}h ${span % 60}m`;
 }
 
