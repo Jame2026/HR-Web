@@ -5,7 +5,7 @@ import { formatTime, calcNetHours } from "../constants";
 import { OutsideCheckoutChip } from "./OutsideCheckoutChip";
 import { OutsideWorkChip } from "./OutsideWorkChip";
 import { AutoCheckoutChip } from "./AutoCheckoutChip";
-import { attendancePunchReasons } from "../utils/attendancePunchReasons";
+import { attendancePunchReasons, attendanceRequestedPunches } from "../utils/attendancePunchReasons";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/shared/components/ui/tooltip";
 
 function PunchTime({ value, reason, className, label }: { value: string; reason: string; className: string; label: string }) {
@@ -39,23 +39,19 @@ export const AttendanceRowPunchCell = memo(function AttendanceRowPunchCell({
   const $ui = useAppUiText();
   const netHours = calcNetHours(r.clock_in, r.clock_out, r.break_out, r.break_in, r.hours_worked);
   const reasons = attendancePunchReasons(r.notes);
-  const isTimeRequest = Boolean(r.notes?.includes("[Time Request]"));
-  const timeRequestChip = "inline-flex items-center rounded-md border border-emerald-200 bg-emerald-50 px-2 py-1 font-semibold text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300";
+  const requestedPunches = attendanceRequestedPunches(r.notes);
+  const correctedTimeClass = "font-semibold text-emerald-700 dark:text-emerald-300";
 
   return (
     <td className="hidden py-2.5 px-3 whitespace-nowrap sm:table-cell">
       <TooltipProvider delayDuration={150}>
-      <div className="flex items-center gap-1.5 text-[11px] text-foreground font-sans">
-        <PunchTime value={hasClockIn ? formatTime(r.clock_in) : "—"} reason={reasons.clockIn} label={`${$ui("Clock In")} · ${$ui("Remark")}`} className={hasClockIn ? isTimeRequest ? timeRequestChip : "font-semibold text-foreground" : "text-muted-foreground"} />
+      <div className="flex flex-col gap-1 text-[11px] text-foreground font-sans">
+      <div className="flex items-center gap-1.5">
+        <PunchTime value={hasClockIn ? formatTime(r.clock_in) : "—"} reason={reasons.clockIn} label={`${$ui("Clock In")} · ${$ui("Remark")}`} className={hasClockIn ? requestedPunches.clockIn ? correctedTimeClass : "font-semibold text-foreground" : "text-muted-foreground"} />
         <span className="text-muted-foreground text-[10px]">→</span>
-        <PunchTime value={hasClockOut ? formatTime(r.clock_out) : "—"} reason={reasons.clockOut} label={`${$ui("Clock Out")} · ${$ui("Remark")}`} className={hasClockOut ? isTimeRequest ? timeRequestChip : "font-semibold text-foreground" : "text-muted-foreground"} />
+        <PunchTime value={hasClockOut ? formatTime(r.clock_out) : "—"} reason={reasons.clockOut} label={`${$ui("Clock Out")} · ${$ui("Remark")}`} className={hasClockOut ? requestedPunches.clockOut ? correctedTimeClass : "font-semibold text-foreground" : "text-muted-foreground"} />
         <OutsideCheckoutChip record={r} />
         <OutsideWorkChip record={r} />
-        {hasClockIn && hasClockOut && (
-          <span className="text-[10px] font-semibold text-muted-foreground">
-            ({netHours})
-          </span>
-        )}
         <AutoCheckoutChip record={r} />
 
         {canManage && (
@@ -67,6 +63,12 @@ export const AttendanceRowPunchCell = memo(function AttendanceRowPunchCell({
           >
             <i className="ri-edit-line text-[11px]" />
           </button>
+        )}
+      </div>
+        {hasClockIn && hasClockOut && (
+          <span className="text-[10px] font-semibold text-muted-foreground">
+            ({netHours})
+          </span>
         )}
       </div>
       </TooltipProvider>

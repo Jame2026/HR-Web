@@ -24,3 +24,14 @@ test('late minutes and missing checkout appear together, including today', () =>
   assert.deepEqual(attendanceRowBadges({ ...input, hasClockOut: true }).map((badge) => badge.label), ['Late: 22 min']);
   assert.deepEqual(attendanceRowBadges({ ...input, isLate: false }).map((badge) => badge.label), ['Error: No Clock Out']);
 });
+
+const requestedPunches = (notes) => JSON.parse(JSON.stringify(sandbox.exports.attendanceRequestedPunches(notes)));
+test('only corrected punches are highlighted, even with empty remarks', () => {
+  assert.deepEqual(requestedPunches('[Time Request] Approved by HR | Punches: out | Reason: '), { clockIn: false, clockOut: true });
+  assert.deepEqual(requestedPunches('[Time Request] Approved by HR | Punches: in | Reason: '), { clockIn: true, clockOut: false });
+  assert.deepEqual(requestedPunches('[Time Request] Approved by HR | Punches: both | Reason: '), { clockIn: true, clockOut: true });
+  assert.deepEqual(requestedPunches('[Time Request] Approved by HR | Punches: none | Reason: Clock In: note'), { clockIn: false, clockOut: false });
+  assert.deepEqual(requestedPunches('[Time Request] Approved by HR | Reason: Clock Out: Forgot scan out'), { clockIn: false, clockOut: true });
+  assert.deepEqual(requestedPunches('[Time Request] Approved by HR | Punches: in | Reason: A | [Time Request] Approved by HR | Punches: out | Reason: B'), { clockIn: true, clockOut: true });
+  assert.deepEqual(requestedPunches(null), { clockIn: false, clockOut: false });
+});

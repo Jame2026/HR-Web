@@ -59,3 +59,18 @@ test('deleted attendance is restored without reusing deleted punches', async () 
   assert.equal(f.saved().hours_worked, null);
   assert.equal(f.saved().break_out, null);
 });
+
+for (const type of ['in', 'out', 'both'] as const) {
+  test(`approval records the corrected ${type} punches independently of remarks`, async () => {
+    const f = fixture(type);
+    f.request.reason = '';
+    await syncTimeRequestAttendance(f.tx, f.request, 'Supervisor');
+    assert.ok(f.saved().notes.includes(`| Punches: ${type} | Reason:`));
+  });
+}
+test('selecting both punches only marks the value actually changed', async () => {
+  const f = fixture('both');
+  f.request.requested_time_in = at('08:00');
+  await syncTimeRequestAttendance(f.tx, f.request, 'Supervisor');
+  assert.match(f.saved().notes, /\| Punches: out \|/);
+});

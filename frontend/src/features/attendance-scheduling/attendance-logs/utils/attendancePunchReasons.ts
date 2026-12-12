@@ -1,5 +1,24 @@
 import { parseAttendanceNote } from "@/features/self-service/components/attendance/attendanceNote";
 
+/** Older records identify corrected punches through their separate remark labels. */
+export function attendanceRequestedPunches(notes?: string | null): { clockIn: boolean; clockOut: boolean } {
+  const result = { clockIn: false, clockOut: false };
+  for (const correction of (notes || "").split("[Time Request]").slice(1)) {
+    const punches = /(?:^|\|)\s*Punches:\s*(both|in|out|none)\b/.exec(correction)?.[1];
+    if (punches) {
+      result.clockIn ||= punches === "in" || punches === "both";
+      result.clockOut ||= punches === "out" || punches === "both";
+    } else {
+      const reason = correction.split("Reason:")[1]?.split(" | ")[0] || "";
+      const hasIn = /Clock In:/i.test(reason);
+      const hasOut = /Clock Out:/i.test(reason);
+      result.clockIn ||= hasIn;
+      result.clockOut ||= hasOut;
+    }
+  }
+  return result;
+}
+
 /** Read the latest correction reason and keep each punch's remark separate. */
 export function attendancePunchReasons(notes?: string | null): { clockIn: string; clockOut: string } {
   if (!notes) return { clockIn: "", clockOut: "" };
