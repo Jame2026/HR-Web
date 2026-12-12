@@ -36,7 +36,7 @@ test('late check-in and early checkout can be counted together with grace rules'
 });
 test('overnight shifts normalize punch times before measuring differences', () => {
   const result = attendanceTiming({ ...base, start: 1320, end: 360, clockIn: 15, clockOut: 300 });
-  assert.equal(result.lateMinutes, 130);
+  assert.equal(result.lateMinutes, 135);
   assert.equal(result.earlyMinutes, 60);
   assert.equal(attendanceTiming({ ...base, start: 1320, end: 360, clockIn: 1320, clockOut: 360 }).isEarlyLeave, false);
 });
@@ -50,15 +50,20 @@ test('actual schedule comparisons take priority over stale stored deviations', (
 test('status renders both measured minute counts', () => {
   const timing = attendanceTiming({ ...base, clockIn: 502 });
   const badges = attendanceRowBadges({ ...timing, status: 'late', date: '2026-12-12', todayYMD: '2026-12-12', hasClockIn: true, hasClockOut: true, isHoliday: false, isSunday: false, isSaturday: true, isOffScheduled: false, totalShiftHours: 4, storedEarlyMinutes: timing.earlyMinutes });
-  assert.deepEqual(badges.map((badge) => badge.label), ['Late: 17 min', 'Early: 60 min']);
+  assert.deepEqual(badges.map((badge) => badge.label), ['Late: 22 min', 'Early: 60 min']);
 });
 
-test('15 minute grace counts 08:17 as two minutes late, even with legacy from-start mode', () => {
-  const result = attendanceTiming({ ...base, clockIn: 497, lateGrace: 15, lateCountMode: 'from_start' });
-  assert.equal(result.lateMinutes, 2);
-  assert.equal(attendanceTiming({ ...base, clockIn: 495, lateGrace: 15 }).isLate, false);
-  assert.equal(attendanceTiming({ ...base, clockIn: 496, lateGrace: 15 }).lateMinutes, 1);
-  assert.equal(attendanceTiming({ ...base, clockIn: 497, lateGrace: 10 }).lateMinutes, 7);
+test('from-start mode counts the full delay once grace is exceeded', () => {
+  assert.equal(attendanceTiming({ ...base, clockIn: 502, lateGrace: 15, lateCountMode: 'from_start' }).lateMinutes, 22);
+  assert.equal(attendanceTiming({ ...base, clockIn: 495, lateGrace: 15, lateCountMode: 'from_start' }).isLate, false);
+});
+
+test('after-grace mode subtracts the configured grace period', () => {
+  const input = { ...base, lateGrace: 15, lateCountMode: 'after_grace' };
+  assert.equal(attendanceTiming({ ...input, clockIn: 497 }).lateMinutes, 2);
+  assert.equal(attendanceTiming({ ...input, clockIn: 495 }).isLate, false);
+  assert.equal(attendanceTiming({ ...input, clockIn: 496 }).lateMinutes, 1);
+  assert.equal(attendanceTiming({ ...input, clockIn: 497, lateGrace: 10 }).lateMinutes, 7);
 });
 
 test('early checkout also subtracts its own grace and the badge uses the counted minutes', () => {

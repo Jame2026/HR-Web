@@ -57,10 +57,6 @@ export function EditTimeRequestPunchModal({ row, employee, workLocations, onSave
           event.preventDefault(); event.stopPropagation();
           if (savingRef.current) return;
           if (!enabledIn && !enabledOut) { setError($ui("Select at least one punch.")); return; }
-          if ((enabledIn && !draft.clockInRemark?.trim()) || (enabledOut && !draft.clockOutRemark?.trim())) {
-            setError($ui("Please enter a remark for each selected punch."));
-            return;
-          }
           setError(""); setSaving(true); savingRef.current = true;
           try {
             await onSave({ ...draft, clockInEnabled: enabledIn, clockOutEnabled: enabledOut, newClockIn: enabledIn ? draft.newClockIn : "", newClockOut: enabledOut ? draft.newClockOut : "" });
@@ -109,8 +105,8 @@ export function EditTimeRequestPunchModal({ row, employee, workLocations, onSave
                       <DatePickerDMY id={`${prefix}-date`} value={draft.date} required onChange={(value) => setField("date", value)} className={`${inputClass} pr-9`} />
                       <label htmlFor={`${prefix}-time`} className="text-right">{$ui(label)} <span className="text-rose-500">*</span></label>
                       <RequestedPunchTimeInput id={`${prefix}-time`} label={label} defaultValue={draft[timeKey]} onChange={(value) => setField(timeKey, value)} />
-                      <label htmlFor={`${prefix}-remark`} className="self-start pt-2 text-right">{$ui("Remark")} <span className="text-rose-500">*</span></label>
-                      <textarea id={`${prefix}-remark`} required value={draft[remarkKey] || ""} onChange={(event) => setField(remarkKey, event.target.value)} placeholder={$ui("Remark")} rows={3} maxLength={1500} className="w-full min-w-0 rounded border border-[#ccd2d8] px-3 py-2 focus:border-[#3498db] focus:outline-none" />
+                      <label htmlFor={`${prefix}-remark`} className="self-start pt-2 text-right">{$ui("Remark")}</label>
+                      <textarea id={`${prefix}-remark`} value={draft[remarkKey] || ""} onChange={(event) => setField(remarkKey, event.target.value)} placeholder={$ui("Remark")} rows={3} maxLength={1500} className="w-full min-w-0 rounded border border-[#ccd2d8] px-3 py-2 focus:border-[#3498db] focus:outline-none" />
                     </div>}
                   </div>;
                 })}

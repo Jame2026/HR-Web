@@ -53,11 +53,11 @@ test("exempt: no arrival minute of the morning produces a badge", () => {
   }
 });
 
-test("not exempt: an hour past the start counts 45 minutes after grace", () => {
+test("not exempt: an hour past the start counts 60 minutes in default from-start mode", () => {
   const record = { status: "late", late_minutes: 60 };
   const info = resolveLateness(record, 480, 540, 15);
   assert.equal(info.isLate, true);
-  assert.equal(info.lateMinutesToDisplay, 45);
+  assert.equal(info.lateMinutesToDisplay, 60);
 });
 
 test("not exempt: the 08:14 / 08:15 grace boundary is unchanged", () => {
