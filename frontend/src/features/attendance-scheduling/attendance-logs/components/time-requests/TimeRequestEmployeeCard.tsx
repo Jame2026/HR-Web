@@ -1,5 +1,5 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
-import { memo, useState, useEffect } from "react";
+import { memo, useState, useEffect, type ReactNode } from "react";
 import type { TimeRequest, Employee } from "../../types";
 import { getAttendanceEmployeeName } from "../../utils/employeeNameUtils";
 import { api } from "@/shared/lib/apiClient";
@@ -7,6 +7,7 @@ import { api } from "@/shared/lib/apiClient";
 interface TimeRequestEmployeeCardProps {
   request: TimeRequest;
   employee?: Employee | null;
+  headerActions?: ReactNode;
 }
 
 /**
@@ -50,6 +51,7 @@ function getInitials(emp?: any) {
 export const TimeRequestEmployeeCard = memo(function TimeRequestEmployeeCard({
   request: r,
   employee,
+  headerActions,
 }: TimeRequestEmployeeCardProps) {
   const $ui = useAppUiText();
   const [empData, setEmpData] = useState<any>(employee || r.employees || null);
@@ -93,6 +95,10 @@ export const TimeRequestEmployeeCard = memo(function TimeRequestEmployeeCard({
 
   return (
     <div className="border border-border rounded-lg bg-white p-4 sm:p-5 shadow-2xs">
+      {headerActions && <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
+        <h2 className="text-xs font-bold uppercase tracking-wide text-[#0077b6] dark:text-sky-400">{$ui("Employee Info")}</h2>
+        {headerActions}
+      </div>}
       <div className="flex flex-col sm:flex-row items-center sm:items-start gap-4 sm:gap-6">
         <div className="flex flex-col items-center shrink-0">
           <div className="w-32 h-32 sm:w-40 sm:h-40 rounded-full overflow-hidden border border-border bg-muted flex items-center justify-center shadow-xs">

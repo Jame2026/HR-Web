@@ -32,6 +32,7 @@ export function isEmployeeCategoryRole(role: Pick<ModuleRole, 'category' | 'name
 
 export interface ModuleAccess {
   global: boolean;
+  isSuperAdmin?: boolean;
   hasModule: boolean;
   /** Branch the caller is limited to; null means no branch limit (only when global or role has no branch). */
   branchId: string | null;
@@ -40,6 +41,8 @@ export interface ModuleAccess {
 
 export function resolveModuleAccess(role: ModuleRole | null | undefined, module: string, user: { employeeId?: string | null; branchId?: string | null }): ModuleAccess {
   const global = Boolean(role && !role.branch_id && (role.is_admin || role.allowed_modules.includes('*')));
+  const category = role?.category?.trim().toLowerCase().replace(/[\s-]+/g, '_');
+  const isSuperAdmin = Boolean(role?.is_admin || role?.name === 'Super Admin' || category === 'super_admin');
   const allowed = role?.allowed_modules || [];
   // The permissions matrix stores narrow grants as "module:Action" when only
   // some columns are ticked. Those still grant the module; withholding a single
@@ -54,6 +57,7 @@ export function resolveModuleAccess(role: ModuleRole | null | undefined, module:
   )) && !(!global && SELF_SERVICE_MODULES.has(module) && isEmployeeCategoryRole(role));
   return {
     global,
+    ...(isSuperAdmin ? { isSuperAdmin } : {}),
     hasModule,
     branchId: global ? null : role?.branch_id || user.branchId || null,
     employeeId: user.employeeId || null,

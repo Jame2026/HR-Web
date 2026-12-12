@@ -5,17 +5,15 @@ import { getUiLocale } from "@/i18n/locale";
 import { getAttendanceEmployeeName } from "../../utils/employeeNameUtils";
 import { formatYMDToDMY } from "../../hooks/attendanceDateRangeUtils";
 import type { TimeRequest } from "../../types";
+import type { TimeRequestDecision } from "./TimeRequestDecisionDialog";
 import { TimeRequestRowActionMenu } from "./TimeRequestRowActionMenu";
 
 interface TimeRequestTableRowProps {
   request: TimeRequest;
   index: number;
   canApprove: boolean;
-  isSuperAdmin?: boolean;
   isActioning: boolean;
-  onApprove: (r: TimeRequest) => void;
-  onRequestReject: (r: TimeRequest) => void;
-  onRequestDelete?: (r: TimeRequest) => void;
+  onDecision: (request: TimeRequest, action: TimeRequestDecision) => void;
   onViewDetails?: (r: TimeRequest) => void;
 }
 
@@ -98,7 +96,7 @@ function requestTimes(request: TimeRequest) {
  * Share the same permission-aware actions between table rows and cards.
  */
 function RequestActions(props: Readonly<TimeRequestTableRowProps>) {
-  return <TimeRequestRowActionMenu request={props.request} canApprove={props.canApprove} isSuperAdmin={props.isSuperAdmin} isActioning={props.isActioning} onApprove={props.onApprove} onRequestReject={props.onRequestReject} onDelete={props.onRequestDelete} onViewDetails={props.onViewDetails} />;
+  return <TimeRequestRowActionMenu request={props.request} canApprove={props.canApprove} isActioning={props.isActioning} onDecision={props.onDecision} onViewDetails={props.onViewDetails} />;
 }
 
 /**

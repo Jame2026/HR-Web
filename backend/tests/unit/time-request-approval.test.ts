@@ -9,12 +9,13 @@ const require = createRequire(import.meta.url);
 const id = '11111111-1111-4111-8111-111111111111';
 
 /** Exercise the actual HTTP handlers with isolated authentication and transactional storage. */
-function fixture() {
+function fixture(access = { global: true, employeeId: null as string | null, isSuperAdmin: false }) {
   const routes = new Map<string, Function>();
   const row = { id, employee_id: id, branch_id: null, status: 'pending', date: new Date('2026-12-09'), employees_time_requests_employee_idToemployees: {} };
   let failSync = false;
   let loseDecisionRace = false;
   let syncCount = 0;
+  const auditDescriptions: string[] = [];
   const tx = {
     time_requests: {
       updateMany: async ({ where, data }: any) => {
@@ -29,7 +30,7 @@ function fixture() {
   };
   const prisma = {
     time_requests: { findFirst: async () => ({ ...row }) },
-    audit_logs: { create: async () => ({}) },
+    audit_logs: { create: async ({ data }: { data: { description: string } }) => { auditDescriptions.push(data.description); } },
     $transaction: async (fn: Function) => {
       const previous = { ...row };
       try { return await fn(tx); }
@@ -45,14 +46,14 @@ function fixture() {
       if (name.includes('time-request-attendance')) return { syncTimeRequestAttendance: async (client: unknown) => { assert.equal(client, tx); if (failSync) throw Error('Attendance write failed'); syncCount++; } };
       if (name.includes('self-attendance-context') || name.includes('time-request-calculation')) return {};
       if (name.includes('auth.middleware')) return { authenticate() {} };
-      if (name.includes('module-access')) return { getModuleAccess: async () => ({ global: true, employeeId: null }), assertRecordAccess() {} };
+      if (name.includes('module-access')) return { getModuleAccess: async () => access, assertRecordAccess() {} };
       if (name.includes('http-error')) return { ConflictError: Error, ForbiddenError: Error, NotFoundError: Error, ValidationError: Error };
       throw Error(`Unexpected dependency: ${name}`);
     },
   });
   return {
-    row, fail: () => { failSync = true; }, recover: () => { failSync = false; }, loseRace: () => { loseDecisionRace = true; }, syncCount: () => syncCount,
-    call: async (path = '/:id/approve', body = {}) => {
+    row, auditDescriptions, fail: () => { failSync = true; }, recover: () => { failSync = false; }, loseRace: () => { loseDecisionRace = true; }, syncCount: () => syncCount,
+    call: async (path = '/:id/approve', body = { remark: 'Verified punches' } as Record<string, unknown>) => {
       let error: Error | undefined;
       let response: any;
       await routes.get(`POST ${path}`)!({ params: { id }, body, user: { email: 'review@example.test' } }, { json(value: any) { response = value; } }, (value: Error) => { error = value; });
@@ -94,4 +95,58 @@ test('creation rejects an empty time adjustment', async () => {
   const f = fixture();
   const result = await f.call('/', { employee_id: id, date: '2026-12-09', request_type: 'both', reason: 'Correction' });
   assert.match(result.error!.message, /Invalid time-request data/);
+});
+
+test('void preserves the request and records the remark without applying attendance', async () => {
+  const f = fixture();
+  const result = await f.call('/:id/void', { remark: '  Duplicate request  ' });
+  assert.equal(result.error, undefined);
+  assert.equal(result.response.data.status, 'cancelled');
+  assert.equal(f.syncCount(), 0);
+  assert.match(f.auditDescriptions[0], /Remark: Duplicate request$/);
+  assert.match((await f.call()).error!.message, /already cancelled/);
+});
+
+test('void cannot overwrite a concurrent decision', async () => {
+  const f = fixture();
+  f.loseRace();
+  assert.match((await f.call('/:id/void')).error!.message, /already decided or deleted/);
+  assert.equal(f.auditDescriptions.length, 0);
+});
+
+test('approval records the required remark', async () => {
+  const f = fixture();
+  const result = await f.call('/:id/approve', { remark: 'Confirmed with supervisor' });
+  assert.equal(result.error, undefined);
+  assert.match(f.auditDescriptions[0], /Remark: Confirmed with supervisor$/);
+});
+
+test('approve and void require a non-blank reason before deciding the request', async () => {
+  for (const action of ['approve', 'void']) {
+    for (const body of [{}, { remark: '   ' }]) {
+      const f = fixture();
+      const result = await f.call(`/:id/${action}`, body);
+      assert.match(result.error!.message, /reason is required/);
+      assert.equal(f.row.status, 'pending');
+      assert.equal(f.syncCount(), 0);
+    }
+  }
+});
+
+test('Super Admins can review their own pending request while other reviewers cannot', async () => {
+  const cases = [
+    { action: 'approve', body: { remark: 'Confirmed' }, status: 'approved' },
+    { action: 'reject', body: { reason: 'Incorrect time' }, status: 'rejected' },
+    { action: 'void', body: { remark: 'Duplicate' }, status: 'cancelled' },
+  ];
+  for (const { action, body, status } of cases) {
+    const admin = fixture({ global: true, employeeId: id, isSuperAdmin: true });
+    const result = await admin.call(`/:id/${action}`, body);
+    assert.equal(result.error, undefined);
+    assert.equal(result.response.data.status, status);
+
+    const reviewer = fixture({ global: true, employeeId: id, isSuperAdmin: false });
+    assert.ok((await reviewer.call(`/:id/${action}`, body)).error);
+    assert.equal(reviewer.row.status, 'pending');
+  }
 });

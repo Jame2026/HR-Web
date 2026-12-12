@@ -9,6 +9,7 @@ import { assertRecordAccess, getModuleAccess, type ModuleAccess } from '../../..
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../../../utils/http-error.js';
 
 const idParams = z.object({ id: z.uuid() });
+const decisionRemark = z.object({ remark: z.string().trim().min(1).max(4000) });
 const listFilters = z.object({ branchId: z.uuid().optional(), status: z.string().optional(), startDate: z.iso.date().optional(), endDate: z.iso.date().optional() });
 /**
  * Require punches matching the correction type; both accepts at least one punch.
@@ -198,17 +199,19 @@ router.post('/:id/attachment', async (req, res, next) => {
   } catch (error) { next(error); }
 });
 
-/** Approve and apply an authorized request atomically, prohibiting self-approval. */
+/** Approve and apply an authorized request atomically. Super Admins may decide their own pending requests. */
 router.post('/:id/approve', async (req, res, next) => {
   try {
     const parsed = idParams.safeParse(req.params); if (!parsed.success) throw new ValidationError('Invalid time request ID');
+    const body = decisionRemark.safeParse(req.body ?? {});
+    if (!body.success) throw new ValidationError('An approval reason is required (up to 4000 characters).');
     const request = await getRequest(parsed.data.id);
     const access = await getModuleAccess(req, 'attendance');
     assertRecordAccess(access, { employeeId: request.employee_id, branchId: request.branch_id }, { allowOwn: false });
     if (request.status !== 'pending') throw new ConflictError(`Time request is already ${request.status}`);
-    if (request.employee_id === access.employeeId) throw new ForbiddenError('Self-approval is not allowed');
+    if (request.employee_id === access.employeeId && !access.isSuperAdmin) throw new ForbiddenError('Self-approval is not allowed');
     const isSupervisor = Boolean(access.employeeId && (request.approver_id === access.employeeId || request.employees_time_requests_employee_idToemployees.reports_to === access.employeeId));
-    if (!isSupervisor && !access.global) throw new ForbiddenError('Only the assigned supervisor can approve this request');
+    if (!isSupervisor && !access.global && !access.isSuperAdmin) throw new ForbiddenError('Only the assigned supervisor can approve this request');
     /**
      * Claim the pending request and sync attendance in one transaction; roll back both on failure.
      */
@@ -219,7 +222,8 @@ router.post('/:id/approve', async (req, res, next) => {
       await syncTimeRequestAttendance(tx, current, req.user?.email || 'Administrator');
       return current;
     });
-    await audit(req, 'updated', updated, `Approved Time Request for employee on ${serialize(updated).date} and synced attendance`);
+    const description = `Approved Time Request for employee on ${serialize(updated).date} and synced attendance`;
+    await audit(req, 'updated', updated, `${description}. Remark: ${body.data.remark}`);
     return res.json({ success: true, data: serialize(updated) });
   } catch (error) { next(error); }
 });
@@ -235,9 +239,9 @@ router.post('/:id/reject', async (req, res, next) => {
     const access = await getModuleAccess(req, 'attendance');
     assertRecordAccess(access, { employeeId: request.employee_id, branchId: request.branch_id }, { allowOwn: false });
     if (request.status !== 'pending') throw new ConflictError(`Time request is already ${request.status}`);
-    if (request.employee_id === access.employeeId) throw new ForbiddenError('Self-rejection is not allowed');
+    if (request.employee_id === access.employeeId && !access.isSuperAdmin) throw new ForbiddenError('Self-rejection is not allowed');
     const isSupervisor = Boolean(access.employeeId && (request.approver_id === access.employeeId || request.employees_time_requests_employee_idToemployees.reports_to === access.employeeId));
-    if (!isSupervisor && !access.global) throw new ForbiddenError('Only the assigned supervisor can reject this request');
+    if (!isSupervisor && !access.global && !access.isSuperAdmin) throw new ForbiddenError('Only the assigned supervisor can reject this request');
     /**
      * Claim only an active pending request so rejection cannot overwrite another decision.
      */
@@ -247,6 +251,33 @@ router.post('/:id/reject', async (req, res, next) => {
       return tx.time_requests.findUniqueOrThrow({ where: { id: request.id }, include });
     });
     await audit(req, 'updated', updated, 'Rejected Time Request');
+    return res.json({ success: true, data: serialize(updated) });
+  } catch (error) { next(error); }
+});
+
+/** Cancel a pending request and retain it in the request history. */
+router.post('/:id/void', async (req, res, next) => {
+  try {
+    const parsed = idParams.safeParse(req.params);
+    const body = decisionRemark.safeParse(req.body ?? {});
+    if (!parsed.success) throw new ValidationError('Invalid time request ID');
+    if (!body.success) throw new ValidationError('A void reason is required (up to 4000 characters).');
+    const request = await getRequest(parsed.data.id);
+    const access = await getModuleAccess(req, 'attendance');
+    assertRecordAccess(access, { employeeId: request.employee_id, branchId: request.branch_id }, { allowOwn: false });
+    const isSupervisor = Boolean(access.employeeId && (request.approver_id === access.employeeId || request.employees_time_requests_employee_idToemployees.reports_to === access.employeeId));
+    if (!access.isSuperAdmin && (request.employee_id === access.employeeId || (!isSupervisor && !access.global))) {
+      throw new ForbiddenError('Only an authorized reviewer can void this request');
+    }
+    const updated = await prisma.$transaction(async (tx) => {
+      const claimed = await tx.time_requests.updateMany({
+        where: { id: request.id, status: 'pending', deleted_at: null },
+        data: { status: 'cancelled', updated_at: new Date() },
+      });
+      if (!claimed.count) throw new ConflictError('Time request was already decided or deleted');
+      return tx.time_requests.findUniqueOrThrow({ where: { id: request.id }, include });
+    });
+    await audit(req, 'updated', updated, `Voided Time Request. Remark: ${body.data.remark}`);
     return res.json({ success: true, data: serialize(updated) });
   } catch (error) { next(error); }
 });

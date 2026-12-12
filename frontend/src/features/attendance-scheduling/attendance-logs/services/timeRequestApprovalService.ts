@@ -8,13 +8,14 @@ export interface ApproveTimeRequestParams {
   actorRole: string;
   workStartTime?: string;
   graceMinutes?: number;
+  remark: string;
 }
 
 /**
  * Request approval and attendance synchronization using the authenticated session.
  */
 export async function approveTimeRequest(params: ApproveTimeRequestParams): Promise<void> {
-  await api.post(`/attendance/time-requests/${params.request.id}/approve`, {});
+  await api.post(`/attendance/time-requests/${params.request.id}/approve`, { remark: params.remark });
 }
 
 export interface RejectTimeRequestParams {
@@ -45,4 +46,8 @@ export interface DeleteTimeRequestParams {
  */
 export async function deleteTimeRequest(params: DeleteTimeRequestParams): Promise<void> {
   await api.delete(`/attendance/time-requests/${params.requestId}`);
+}
+
+export async function voidTimeRequest(requestId: string, remark: string): Promise<void> {
+  await api.post(`/attendance/time-requests/${requestId}/void`, { remark });
 }

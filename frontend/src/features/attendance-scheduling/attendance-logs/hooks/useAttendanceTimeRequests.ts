@@ -93,11 +93,11 @@ export function useAttendanceTimeRequests({
   /**
    * Approve the request, then reload requests and attendance.
    */
-  const handleApproveTimeRequest = useCallback(async (request: TimeRequest) => {
+  const handleApproveTimeRequest = useCallback(async (request: TimeRequest, remark: string) => {
     const approverName = myEmployee ? (myEmployee.display_name || `${myEmployee.first_name} ${myEmployee.last_name}`) : "Administrator";
     const approverId = myEmployee?.id || "system-admin";
     const actorRole = getTimeRequestApprovalRole({ isSuperAdmin, isAdmin, isLineManager });
-    await approveTimeRequest({ request, approverEmployeeId: approverId, approverName, actorRole });
+    await approveTimeRequest({ request, approverEmployeeId: approverId, approverName, actorRole, remark });
     await loadTimeRequests();
     await fetchData();
   }, [myEmployee, isSuperAdmin, isAdmin, isLineManager, loadTimeRequests, fetchData]);

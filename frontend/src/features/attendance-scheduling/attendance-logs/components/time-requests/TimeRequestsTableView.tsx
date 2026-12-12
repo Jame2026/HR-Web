@@ -3,7 +3,8 @@ import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useMemo, useEffect } from "react";
 import type { TimeRequest, Employee, WorkLocation } from "../../types";
-import { RejectTimeRequestModal } from "./RejectTimeRequestModal";
+import { TimeRequestDecisionDialog, type TimeRequestDecision } from "./TimeRequestDecisionDialog";
+import { voidTimeRequest } from "../../services/timeRequestApprovalService";
 import { TimeRequestTableHeader } from "./TimeRequestTableHeader";
 import { Pagination } from "../Pagination";
 import { TimeRequestTableRow, TimeRequestCard } from "./TimeRequestTableRow";
@@ -17,7 +18,7 @@ import { getAttendanceEmployeeName } from "../../utils/employeeNameUtils";
 interface TimeRequestsTableViewProps {
   requests: TimeRequest[]; loading: boolean; currentEmployee: Employee | null;
   isSuperAdmin: boolean;
-  onApprove: (request: TimeRequest) => Promise<void>;
+  onApprove: (request: TimeRequest, remark: string) => Promise<void>;
   onReject: (requestId: string, reason: string) => Promise<void>;
   onDelete?: (requestId: string) => Promise<void>;
   onRefresh: () => void; onCreateNewRequest: () => void; canCreateTimeRequest: boolean;
@@ -43,7 +44,7 @@ export function TimeRequestsTableView(props: Readonly<TimeRequestsTableViewProps
   const [pageSize, setPageSize] = useState(10);
   const [searchQuery, setSearchQuery] = useState("");
   const [listFilters, setListFilters] = useState(INITIAL_TIME_REQUEST_FILTERS);
-  const [selectedForReject, setSelectedForReject] = useState<TimeRequest | null>(null);
+  const [decision, setDecision] = useState<{ request: TimeRequest; action: TimeRequestDecision } | null>(null);
   const [selectedForDelete, setSelectedForDelete] = useState<TimeRequest | null>(null);
   const [selectedDetailRequest, setSelectedDetailRequest] = useState<TimeRequest | null>(null);
   const [actioningId, setActioningId] = useState<string | null>(null);
@@ -115,12 +116,12 @@ export function TimeRequestsTableView(props: Readonly<TimeRequestsTableViewProps
   const changeFilters = (value: typeof listFilters) => { setListFilters(value); setPage(1); };
 
   /**
-   * Show decisions to the assigned approver or supervisor, excluding self-approval.
+   * Show decisions to Super Admins and to assigned reviewers for other employees.
    */
-  const isSupervisorForRequest = (r: TimeRequest) => {
+  const canReviewRequest = (r: TimeRequest) => {
     const isTarget = currentEmployee?.id === r.employee_id;
     const isSupervisor = Boolean(currentEmployee && ((r.approver_id === currentEmployee.id) || (r.employees?.reports_to === currentEmployee.id)));
-    return !isTarget && isSupervisor;
+    return isSuperAdmin || (!isTarget && isSupervisor);
   };
 
   /**
@@ -131,34 +132,21 @@ export function TimeRequestsTableView(props: Readonly<TimeRequestsTableViewProps
     onDetailViewChange?.(Boolean(req));
   };
 
-  /**
-   * Approve the request, refresh the list, and show the result.
-   */
-  const handleApprove = async (r: TimeRequest) => {
-    setActioningId(r.id);
-    try {
-      await onApprove(r);
-      toast(appUiText("Request Approved"), appUiText("Time request for {{value0}} confirmed & synced.", { value0: (getAttendanceEmployeeName(r.employees)) }), "success");
-      onRefresh();
-      if (selectedDetailRequest?.id === r.id) setDetail(null);
-    } catch (err: any) {
-      toast(appUiText("Approval Failed"), err.message || appUiText("Failed to approve time request."), "error");
-    } finally { setActioningId(null); }
-  };
+  const openDecision = (request: TimeRequest, action: TimeRequestDecision) => setDecision({ request, action });
 
-  /**
-   * Submit the rejection reason, refresh on success, and close the dialog.
-   */
-  const handleReject = async (requestId: string, reason: string) => {
-    setActioningId(requestId);
+  const submitDecision = async (request: TimeRequest, action: TimeRequestDecision, remark: string) => {
+    setActioningId(request.id);
     try {
-      await onReject(requestId, reason);
-      toast(appUiText("Request Rejected"), appUiText("Time request has been rejected."), "success");
+      if (action === "approve") await onApprove(request, remark);
+      if (action === "reject") await onReject(request.id, remark);
+      if (action === "void") await voidTimeRequest(request.id, remark);
+      const titles = { approve: "Request Approved", reject: "Request Rejected", void: "Request Voided" };
+      toast(appUiText(titles[action]), "", "success");
       onRefresh();
-      if (selectedDetailRequest?.id === requestId) setDetail(null);
-    } catch (err: any) {
-      toast(appUiText("Rejection Failed"), err.message || appUiText("Failed to reject time request."), "error");
-    } finally { setActioningId(null); setSelectedForReject(null); }
+      if (selectedDetailRequest?.id === request.id) setDetail(null);
+    } finally {
+      setActioningId(null);
+    }
   };
 
   /**
@@ -194,17 +182,28 @@ export function TimeRequestsTableView(props: Readonly<TimeRequestsTableViewProps
     } finally { setActioningId(null); }
   };
 
+  const decisionDialog = decision && (
+    <TimeRequestDecisionDialog
+      key={`${decision.request.id}:${decision.action}`}
+      request={decision.request}
+      action={decision.action}
+      onClose={() => setDecision(null)}
+      onConfirm={(remark) => submitDecision(decision.request, decision.action, remark)}
+    />
+  );
+
   if (selectedDetailRequest) {
     return (
       <div className="space-y-4">
         <TimeRequestDetailView
           request={selectedDetailRequest} employee={empMap.get(selectedDetailRequest.employee_id)} onBack={() => setDetail(null)}
-          canApprove={isSupervisorForRequest(selectedDetailRequest)} isSuperAdmin={isSuperAdmin}
-          onApprove={handleApprove} onRequestReject={(req) => setSelectedForReject(req)}
+          canApprove={canReviewRequest(selectedDetailRequest)} isSuperAdmin={isSuperAdmin}
+          onApprove={(req) => openDecision(req, "approve")} onRequestReject={(req) => openDecision(req, "reject")}
+          onRequestVoid={(req) => openDecision(req, "void")}
           onRequestDelete={(req) => setSelectedForDelete(req)}
           onRequestUpdated={(updated) => { setDetail(updated); onRefresh(); }}
         />
-        <RejectTimeRequestModal isOpen={Boolean(selectedForReject)} request={selectedForReject} onClose={() => setSelectedForReject(null)} onConfirmReject={handleReject} />
+        {decisionDialog}
         <TimeRequestDeleteModal isOpen={Boolean(selectedForDelete)} request={selectedForDelete} isActioning={actioningId === selectedForDelete?.id} onClose={() => setSelectedForDelete(null)} onConfirm={handleDelete} />
       </div>
     );
@@ -235,9 +234,8 @@ export function TimeRequestsTableView(props: Readonly<TimeRequestsTableViewProps
                   return (
                     <TimeRequestTableRow
                       key={r.id} request={reqWithAvatar} index={rowOffset + idx}
-                      canApprove={isSupervisorForRequest(r)} isSuperAdmin={isSuperAdmin} isActioning={actioningId === r.id}
-                      onApprove={handleApprove} onRequestReject={(req) => setSelectedForReject(req)}
-                      onRequestDelete={(req) => setSelectedForDelete(req)} onViewDetails={(req) => setDetail(req)}
+                      canApprove={canReviewRequest(r)} isActioning={actioningId === r.id}
+                      onDecision={openDecision} onViewDetails={(req) => setDetail(req)}
                     />
                   );
                 })
@@ -249,11 +247,11 @@ export function TimeRequestsTableView(props: Readonly<TimeRequestsTableViewProps
         {loading && <p role="status" className="py-10 text-center text-sm text-muted-foreground">{$ui("Loading time requests...")}</p>}
         {!loading && sorted.length === 0 && <div className="py-10 text-center"><p className="text-sm font-semibold">{$ui("No Time Requests Found")}</p><p className="mt-1 text-xs text-muted-foreground">{$ui("There are no requests matching your search or filters.")}</p></div>}
         {!loading && pagedRows.map((request, index) => <TimeRequestCard key={request.id} request={enrich(request)} index={rowOffset + index}
-          canApprove={isSupervisorForRequest(request)} isSuperAdmin={isSuperAdmin} isActioning={actioningId === request.id}
-          onApprove={handleApprove} onRequestReject={setSelectedForReject} onRequestDelete={setSelectedForDelete} onViewDetails={setDetail} />)}
+          canApprove={canReviewRequest(request)} isActioning={actioningId === request.id}
+          onDecision={openDecision} onViewDetails={setDetail} />)}
       </div>
       {!loading && <Pagination totalCount={sorted.length} pageSize={pageSize} setPageSize={setPageSize} page={safePage} setPage={setPage} totalPages={totalPages} recordLabel="requests" embedded />}
-      <RejectTimeRequestModal isOpen={Boolean(selectedForReject)} request={selectedForReject} onClose={() => setSelectedForReject(null)} onConfirmReject={handleReject} />
+      {decisionDialog}
       <TimeRequestDeleteModal isOpen={Boolean(selectedForDelete)} request={selectedForDelete} isActioning={actioningId === selectedForDelete?.id} onClose={() => setSelectedForDelete(null)} onConfirm={handleDelete} />
     </div>
   );
