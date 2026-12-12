@@ -131,11 +131,16 @@ export function TimeRequestBrowseModal({ loading, loadError, browseModalOpen, se
               </div>
             </div>
 
+            <div className="min-h-36" aria-busy={loading}>
             {loading ? (
-              <p role="status" className="py-12 text-center text-xs text-muted-foreground">{$ui("Loading...")}</p>
+              <div role="status" className="flex min-h-36 flex-col items-center justify-center gap-3 py-8 text-xs text-muted-foreground">
+                <span aria-hidden="true" className="h-7 w-7 rounded-full border-2 border-primary/15 border-t-primary motion-safe:animate-spin" />
+                <span>{$ui("Loading...")}</span>
+              </div>
             ) : loadError ? (
               <p role="alert" className="py-12 text-center text-xs text-destructive">{$ui("Unable to load attendance logs. Please try again.")}</p>
             ) : <TimeRequestBrowseTable employeeAttendanceLogs={employeeAttendanceLogs} selectedEmployee={selectedEmployee} browseSelectedIds={browseSelectedIds} setBrowseSelectedIds={setBrowseSelectedIds} isAllBrowseSelected={isAllBrowseSelected} handleToggleSelectAllBrowse={handleToggleSelectAllBrowse} />}
+            </div>
 
             {/* Custom Date Quick Add */}
             <div className="flex items-center justify-between gap-3 pt-2 text-xs text-foreground flex-wrap">

@@ -130,7 +130,7 @@ export const AttendanceHeader = memo(function AttendanceHeader({
             </button>
 
             {timeRequestMenuOpen && (
-              <div className="absolute right-0 top-full mt-1.5 w-56 bg-card border border-border rounded-xl shadow-xl py-1 z-50 divide-y divide-border">
+              <div className="absolute right-0 top-full mt-1.5 w-72 max-w-[calc(100vw-2rem)] bg-card border border-border rounded-xl shadow-xl py-1 z-50 divide-y divide-border">
                 {activeSubView === "records" ? (
                   <>
                     <div className="py-1">
@@ -171,10 +171,10 @@ export const AttendanceHeader = memo(function AttendanceHeader({
                             setTimeRequestMenuOpen(false);
                             onOpenCreateNewTimeRequest();
                           }}
-                          className="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs font-medium text-foreground hover:bg-accent transition-colors text-left cursor-pointer group"
+                          className="w-full flex items-center gap-2.5 px-3.5 py-2.5 text-sm font-normal text-foreground hover:bg-accent transition-colors text-left cursor-pointer group"
                         >
-                          <i className="ri-add-line text-sm text-primary" />
-                          <span>{$ui("Create new request")}</span>
+                          <i className="ri-add-circle-line text-base text-muted-foreground" />
+                          <span>{$ui("Create New Time Request")}</span>
                         </button>
                       )}
                       <button
@@ -183,9 +183,9 @@ export const AttendanceHeader = memo(function AttendanceHeader({
                           setTimeRequestMenuOpen(false);
                           onOpenCreateTimeRequest?.();
                         }}
-                        className="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs font-medium text-foreground hover:bg-accent transition-colors text-left cursor-pointer group"
+                        className="w-full flex items-center gap-2.5 px-3.5 py-2.5 text-sm font-normal text-foreground hover:bg-accent transition-colors text-left cursor-pointer group"
                       >
-                        <i className="ri-time-line text-sm text-primary" />
+                        <i className="ri-file-add-line text-base text-muted-foreground" />
                         <span>{$ui("Create Time Request")}</span>
                       </button>
 
@@ -195,10 +195,10 @@ export const AttendanceHeader = memo(function AttendanceHeader({
                           setTimeRequestMenuOpen(false);
                           onOpenCreateTimeRequestFor?.();
                         }}
-                        className="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs font-medium text-foreground hover:bg-accent transition-colors text-left cursor-pointer group"
+                        className="w-full flex items-center gap-2.5 px-3.5 py-2.5 text-sm font-normal text-foreground hover:bg-accent transition-colors text-left cursor-pointer group"
                       >
-                        <i className="ri-user-add-line text-sm text-muted-foreground group-hover:text-primary" />
-                        <span>{$ui("Create Time Request For")}</span>
+                        <i className="ri-user-shared-line text-base text-muted-foreground" />
+                        <span>{$ui("Create Time Request for Member")}</span>
                       </button>
                     </div>
 

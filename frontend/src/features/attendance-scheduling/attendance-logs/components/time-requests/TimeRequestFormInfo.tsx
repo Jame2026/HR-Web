@@ -110,12 +110,12 @@ export function TimeRequestFormInfo({ workLocations, onSaveRow, formId, rows, se
                             <td className="py-3 px-4">
                               <div className="space-y-1 text-xs">
                                 <div className="flex flex-wrap items-center gap-1.5">
-                                  {checkInPreview && (checkInPreview.status === "Late" ? (
+                                  {checkInPreview?.status === "Late" && (
                                     <span className="inline-flex items-center gap-1">
                                       <span className="bg-red-600 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-white">{$ui("Late")}</span>
                                       <span>: {checkInPreview.lateMinutes} {$ui("min")}</span>
                                     </span>
-                                  ) : <span className="rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700">{$ui("Present")}</span>)}
+                                  )}
                                 </div>
                                 {(!r.newClockIn || r.newClockIn === "N/A") && (
                                   <div className="flex items-center gap-1">

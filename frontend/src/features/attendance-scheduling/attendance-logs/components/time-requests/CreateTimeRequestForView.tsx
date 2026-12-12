@@ -104,7 +104,7 @@ export function CreateTimeRequestForView({
       {/* Top Header Bar - Matches Corarl HR Screenshot */}
       <div className="flex items-center justify-between gap-4 pb-2">
         <h1 className="text-xl sm:text-2xl font-bold text-foreground tracking-tight">
-          {autoApprove ? $ui("Create new request") : isSelfRequest ? $ui("Create Time Request") : $ui("Create Time Request For")}
+          {autoApprove ? $ui("Create New Time Request") : isSelfRequest ? $ui("Create Time Request") : $ui("Create Time Request for Member")}
         </h1>
 
         <button
