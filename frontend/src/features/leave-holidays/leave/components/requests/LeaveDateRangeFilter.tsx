@@ -1,4 +1,5 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
+import { DatePickerDMY } from "@/components/common/DatePickerDMY";
 import { memo, useState } from "react";
 import { todayYMD } from "@/lib/date";
 import { AppIcon } from "@/shared/components/ui/app-icon";
@@ -185,20 +186,22 @@ export const LeaveDateRangeFilter = memo(function LeaveDateRangeFilter({
                 <div className="grid grid-cols-2 gap-2">
                   <div>
                     <label className="text-[10px] uppercase font-bold text-muted-foreground block mb-1">{$ui("From")}</label>
-                    <input
-                      type="date"
+                    <DatePickerDMY
                       value={draftFrom}
-                      onChange={(e) => setDraftFrom(e.target.value)}
-                      className="w-full px-2.5 py-1.5 bg-muted border border-border rounded-[8px] text-xs text-foreground focus:outline-none focus:border-primary"
+                      onChange={setDraftFrom}
+                      ariaLabel="From"
+                      autoAdvance={false}
+                      className="w-full pl-2.5 pr-8 py-1.5 bg-muted border border-border rounded-[8px] text-xs text-foreground focus:outline-none focus:border-primary"
                     />
                   </div>
                   <div>
                     <label className="text-[10px] uppercase font-bold text-muted-foreground block mb-1">{$ui("To")}</label>
-                    <input
-                      type="date"
+                    <DatePickerDMY
                       value={draftTo}
-                      onChange={(e) => setDraftTo(e.target.value)}
-                      className="w-full px-2.5 py-1.5 bg-muted border border-border rounded-[8px] text-xs text-foreground focus:outline-none focus:border-primary"
+                      onChange={setDraftTo}
+                      ariaLabel="To"
+                      autoAdvance={false}
+                      className="w-full pl-2.5 pr-8 py-1.5 bg-muted border border-border rounded-[8px] text-xs text-foreground focus:outline-none focus:border-primary"
                     />
                   </div>
                 </div>

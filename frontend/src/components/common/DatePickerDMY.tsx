@@ -18,6 +18,7 @@ interface DatePickerDMYProps extends Pick<React.AriaAttributes, "aria-label" | "
   prefillTodayOnFocus?: boolean;
 
   commitPrefillOnFocus?: boolean;
+  autoAdvance?: boolean;
 }
 
 export const DatePickerDMY = memo(function DatePickerDMY({
@@ -34,6 +35,7 @@ export const DatePickerDMY = memo(function DatePickerDMY({
   ariaLabel,
   prefillTodayOnFocus = true,
   commitPrefillOnFocus = false,
+  autoAdvance = true,
   ...ariaProps
 }: Readonly<DatePickerDMYProps>) {
   const $ui = useAppUiText();
@@ -134,6 +136,11 @@ export const DatePickerDMY = memo(function DatePickerDMY({
     const previousSlash = input.value.lastIndexOf("/", caret - 1);
     if (caret - (previousSlash + 1) < 2) return;
 
+    if (!autoAdvance) {
+      e.preventDefault();
+      return;
+    }
+
     const nextStart = caret + 1;
     const nextSlash = input.value.indexOf("/", nextStart);
     input.setSelectionRange(nextStart, nextSlash < 0 ? input.value.length : nextSlash);
@@ -154,8 +161,9 @@ export const DatePickerDMY = memo(function DatePickerDMY({
     
     // Auto-insert slash when typing digits
     if (
+      autoAdvance && (
       (raw.length === 2 && !raw.includes("/") && text.length < 2) ||
-      (raw.length === 5 && raw.split("/").length === 2 && text.length < 5)
+      (raw.length === 5 && raw.split("/").length === 2 && text.length < 5))
     ) {
       raw = `${raw}/`;
     }

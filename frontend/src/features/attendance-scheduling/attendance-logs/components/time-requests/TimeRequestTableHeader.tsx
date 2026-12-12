@@ -32,7 +32,6 @@ export const TimeRequestTableHeader = memo(function TimeRequestTableHeader({ sor
         {sortable("employee", "Employee", "min-w-[200px]")}
         {sortable("date", "Adjustment Date", "min-w-[150px]")}
         <th className={`${cell} min-w-[150px]`}>{$ui("Requested Time")}</th>
-        <th className={`${cell} min-w-[200px]`}>{$ui("Reason")}</th>
         <th className={`${cell} min-w-[170px]`}>{$ui("Remark")}</th>
         {sortable("status", "Status", "w-32", true)}
         <th className="w-16 px-2 py-3"><span className="sr-only">{$ui("Actions")}</span></th>

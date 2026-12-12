@@ -223,10 +223,10 @@ export function TimeRequestsTableView(props: Readonly<TimeRequestsTableViewProps
             <TimeRequestTableHeader sortField={sortField} sortOrder={sortOrder} onSort={handleSort} />
             <tbody className="bg-card">
               {loading && (
-                <tr><td colSpan={8} className="py-12 text-center text-muted-foreground"><div className="w-6 h-6 border-2 border-primary border-t-transparent rounded-full animate-spin mx-auto mb-2" /><span>{$ui("Loading time requests...")}</span></td></tr>
+                <tr><td colSpan={7} className="py-12 text-center text-muted-foreground"><div className="w-6 h-6 border-2 border-primary border-t-transparent rounded-full animate-spin mx-auto mb-2" /><span>{$ui("Loading time requests...")}</span></td></tr>
               )}
               {!loading && sorted.length === 0 && (
-                <tr><td colSpan={8} className="py-12 text-center text-muted-foreground"><i className="ri-file-list-3-line text-3xl mb-2 block" /><p className="font-semibold text-foreground">{$ui("No Time Requests Found")}</p><p className="text-[11px] mt-0.5">{$ui("There are no requests matching your search or filters.")}</p></td></tr>
+                <tr><td colSpan={7} className="py-12 text-center text-muted-foreground"><i className="ri-file-list-3-line text-3xl mb-2 block" /><p className="font-semibold text-foreground">{$ui("No Time Requests Found")}</p><p className="text-[11px] mt-0.5">{$ui("There are no requests matching your search or filters.")}</p></td></tr>
               )}
               {!loading && sorted.length > 0 && (
                 pagedRows.map((r, idx) => {
