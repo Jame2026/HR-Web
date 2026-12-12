@@ -47,9 +47,20 @@ export async function deleteS3File(key: string): Promise<void> {
 export function getS3KeyFromUrl(url: string): string | null {
   if (!S3_PUBLIC_URL) return null;
   try {
-    const prefix = `${S3_PUBLIC_URL.replace(/\/+$/, "")}/`;
-    if (!url.startsWith(prefix)) return null;
-    return url.slice(prefix.length) || null;
+    const candidates = [S3_PUBLIC_URL];
+    if (typeof window !== "undefined") {
+      const bucketPath = new URL(S3_PUBLIC_URL).pathname.replace(/\/+$/, "");
+      if (bucketPath && bucketPath !== "/") {
+        candidates.push(`${window.location.origin}${bucketPath}`);
+      }
+    }
+    for (const base of candidates) {
+      const prefix = `${base.replace(/\/+$/, "")}/`;
+      if (url.startsWith(prefix)) {
+        return url.slice(prefix.length) || null;
+      }
+    }
+    return null;
   } catch {
     return null;
   }

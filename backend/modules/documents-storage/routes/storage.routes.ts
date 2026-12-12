@@ -1,5 +1,5 @@
 import { Router, type RequestHandler } from 'express';
-import { storageController } from '../controllers/storage.controller.js';
+import { getHttpsStorageProxyOrigin, storageController } from '../controllers/storage.controller.js';
 import { validate } from '../../../middleware/validation.middleware.js';
 import { authenticate } from '../../../shared/middleware/auth.middleware.js';
 import { StorageUploadUrlSchema, StorageKeySchema } from '../validators/storage.validator.js';
@@ -16,7 +16,7 @@ const router = Router();
 
 const resolveStoredDownloadUrl: RequestHandler = (req, _res, next) => {
   if (typeof req.body?.url === 'string') {
-    req.body = { key: storageService.keyFromPublicUrl(req.body.url) };
+    req.body = { key: storageService.keyFromPublicUrl(req.body.url, getHttpsStorageProxyOrigin(req)) };
   }
   next();
 };
