@@ -89,8 +89,8 @@ export function useOutsideCheckInOut() {
     }
   }, []);
 
-  const finishDayOutside = useCallback(async ({ location, reason, attachment, earlyReason }: {
-    location: CapturedLocation; reason: string; attachment: File; earlyReason?: string;
+  const finishDayOutside = useCallback(async ({ location, reason, attachment }: {
+    location: CapturedLocation; reason: string; attachment: File;
   }) => {
     if (inFlight.current) return null;
     inFlight.current = true; setSubmitting(true); setError(null);
@@ -101,7 +101,6 @@ export function useOutsideCheckInOut() {
       setUploadProgress('Recording checkout…');
       return await finishWorkdayOutside({ latitude: location.lat, longitude: location.lng, accuracy: location.accuracy,
         address: location.address, reason: normalizeReason(reason), attachment: { name: attachment.name, url: uploaded.url },
-        ...(earlyReason?.trim() ? { earlyReason: normalizeReason(earlyReason) } : {}),
       });
     } catch (err: any) { setError(err?.message || "Couldn't check out. Please try again."); return null; }
     finally { inFlight.current = false; setSubmitting(false); setUploadProgress(null); }

@@ -36,6 +36,8 @@ function cleanText(value: string) {
 export interface AttendanceNoteParts {
   late: string | null;
   early: string | null;
+  /** Reason from the same-day Working Outside session, when the notes carry none. */
+  outside?: string | null;
   note: string | null;
 }
 
@@ -46,9 +48,9 @@ export interface AttendanceNoteParts {
 export function parseAttendanceNote(
   raw: string | null,
   isLate: boolean,
-  explicit?: { lateReason?: string | null; earlyReason?: string | null },
+  explicit?: { lateReason?: string | null; earlyReason?: string | null; outsideReason?: string | null },
 ): AttendanceNoteParts | null {
-  const parts: AttendanceNoteParts = { late: null, early: null, note: null };
+  const parts: AttendanceNoteParts = { late: null, early: null, outside: null, note: null };
   const loose: string[] = [];
 
   for (const line of (raw ?? "").split(/\r?\n/)) {
@@ -91,5 +93,10 @@ export function parseAttendanceNote(
   if (lateColumn) parts.late = cleanText(lateColumn) || lateColumn;
   if (earlyColumn) parts.early = cleanText(earlyColumn) || earlyColumn;
 
-  return parts.late || parts.early || parts.note ? parts : null;
+  // The Working Outside reason lives on the outside session, not in these notes;
+  // the caller passes it in and it shows only when the notes carry no typed reason.
+  const outsideColumn = explicit?.outsideReason?.trim();
+  if (outsideColumn && !parts.late && !parts.early && !parts.note) parts.outside = outsideColumn;
+
+  return parts.late || parts.early || parts.outside || parts.note ? parts : null;
 }

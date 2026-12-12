@@ -1679,6 +1679,7 @@ model employees {
   head_of_department                                               String?
   head_of_department_id                                            String?                         @db.Uuid
   leave_approval_condition                                         String?                         @default("OR")
+  attendance_late_exempt                                           Boolean                         @default(false)
   app_access                                                       app_access[]
   app_usage_logs                                                   app_usage_logs[]
   attendance_records                                               attendance_records[]

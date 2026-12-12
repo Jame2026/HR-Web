@@ -5,6 +5,9 @@ import ScrollToTopButton from "@/components/ScrollToTopButton";
 import { SIDEBAR_BREAKPOINT, SIDEBAR_WIDTH, useSidebar } from "@/components/layout/SidebarContext";
 import { LeaveFormHeader } from "./LeaveFormHeader";
 
+/** The global bar is 3.5rem tall on mobile and 5rem from `md` up; the overlay starts below it. */
+const PANEL_TOP = "top-[calc(3.5rem+env(safe-area-inset-top,0px))] md:top-[calc(5rem+env(safe-area-inset-top,0px))]";
+
 interface LeaveFormShellProps {
   children: ReactNode;
   onBack: () => void;
@@ -35,7 +38,7 @@ export function LeaveFormShell({
   hideMobileDrawerTab = false,
 }: Readonly<LeaveFormShellProps>) {
   const titleId = useId();
-  const dialogRef = useRef<HTMLDialogElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
   const internalFormScrollRef = useRef<HTMLFormElement>(null);
   const scrollRef = formScrollRef ?? internalFormScrollRef;
   const onBackRef = useRef(onBack);
@@ -57,6 +60,34 @@ export function LeaveFormShell({
     return () => document.body.classList.remove("create-leave-page-open");
   }, [isEmbedded, hideMobileDrawerTab]);
 
+  // iOS only honours a scroll lock set on the root element, so `body` alone is not enough.
+  useEffect(() => {
+    if (isEmbedded) return;
+    const root = document.documentElement;
+    root.classList.add("leave-form-open");
+    return () => root.classList.remove("leave-form-open");
+  }, [isEmbedded]);
+
+  // Track the visual viewport so the on-screen keyboard shortens the panel
+  // instead of burying its last fields and action bar.
+  useEffect(() => {
+    if (isEmbedded) return;
+    const viewport = window.visualViewport;
+    const panel = panelRef.current;
+    if (!viewport || !panel) return;
+
+    const syncViewportHeight = () => {
+      panel.style.setProperty("--leave-form-viewport-height", `${viewport.height}px`);
+    };
+    syncViewportHeight();
+    viewport.addEventListener("resize", syncViewportHeight);
+
+    return () => {
+      viewport.removeEventListener("resize", syncViewportHeight);
+      panel.style.removeProperty("--leave-form-viewport-height");
+    };
+  }, [isEmbedded]);
+
   useLayoutEffect(() => {
     if (isEmbedded) return;
     const body = document.body;
@@ -70,7 +101,7 @@ export function LeaveFormShell({
       if (event.key === "Escape") onBackRef.current();
     };
     document.addEventListener("keydown", handleKeyDown);
-    const focusFrame = requestAnimationFrame(() => dialogRef.current?.focus());
+    const focusFrame = requestAnimationFrame(() => panelRef.current?.focus({ preventScroll: true }));
 
     return () => {
       cancelAnimationFrame(focusFrame);
@@ -97,14 +128,18 @@ export function LeaveFormShell({
   if (!isMobile) leftOffset = collapsed ? SIDEBAR_WIDTH.collapsed : SIDEBAR_WIDTH.expanded;
   const modalContent = (
     <>
-      <div aria-hidden="true" className="fixed top-[calc(5rem+env(safe-area-inset-top,0px))] left-0 right-0 bottom-0 z-20 bg-[#f3f5f7] dark:bg-slate-950" />
-      <dialog
-        ref={dialogRef}
-        open
+      {/* Runs to the floor so no page content shows beside the dock, but stays
+          under the dock's own z-index of 50 so the dock remains visible. */}
+      <div aria-hidden="true" className={`fixed ${PANEL_TOP} left-0 right-0 bottom-0 z-[45] bg-[#f3f5f7] dark:bg-slate-950`} />
+      {/* A plain div, not <dialog>: the UA sets `height: fit-content` on dialogs, which
+          stops the flex column below from ever bounding the scrollable form. */}
+      <div
+        ref={panelRef}
+        role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
-        className={`change-status-form fixed top-[calc(5rem+env(safe-area-inset-top,0px))] bottom-0 right-0 z-30 m-0 flex w-auto max-w-none flex-col overflow-hidden border-l border-border bg-[#f3f5f7] p-0 dark:bg-slate-950 font-display text-xs outline-none ${transitionsOn ? "transition-[left] duration-300 ease-in-out" : ""} ${pageClassName || ""}`}
+        className={`change-status-form leave-form-panel fixed ${PANEL_TOP} right-0 z-[60] flex flex-col overflow-hidden border-l border-border bg-[#f3f5f7] dark:bg-slate-950 font-display text-xs outline-none ${transitionsOn ? "transition-[left] duration-300 ease-in-out" : ""} ${pageClassName || ""}`}
         style={{ left: leftOffset }}
       >
         <LeaveFormHeader title={title} mobileTitle={mobileTitle} detailHeader={detailHeader} titleId={titleId} onBack={onBack} isSuperAdmin={isSuperAdmin} formMode={formMode} />
@@ -112,12 +147,12 @@ export function LeaveFormShell({
           ref={scrollRef}
           aria-labelledby={titleId}
           onSubmit={onSubmit}
-          className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-transparent px-6 py-4 pb-[calc(4rem+var(--bottom-nav-height)+var(--bottom-nav-offset)+env(safe-area-inset-bottom,0px)+16px)] sm:px-8 sm:py-5 md:pb-5"
+          className="leave-form-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain bg-transparent px-6 py-4 pb-20 sm:px-8 sm:py-5 md:pb-5"
         >
           <div className="mx-auto w-full max-w-[1600px] space-y-5">{children}</div>
         </form>
         <ScrollToTopButton scrollContainerRef={scrollRef} position="absolute" />
-      </dialog>
+      </div>
     </>
   );
 

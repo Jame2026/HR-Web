@@ -17,6 +17,7 @@ import { LeaveRowBadge } from "./LeaveRowBadge";
 import { leaveRowAccent, leaveRowClassName } from "../utils/leaveRowStyle";
 import { clockedInDuringLeave as isClockedInDuringLeave } from "../services/attendanceLeaveIndex";
 import { attendanceRowBadges, type AttendanceRowBadge } from "../utils/attendanceRowBadges";
+import { outsideCheckoutDetails } from "../outsideCheckoutDetails";
 
 type UiText = ReturnType<typeof useAppUiText>;
 type ScheduleWindow = ResolvedShiftSchedule["windows"][number];
@@ -118,7 +119,7 @@ export const AttendanceTableRow = memo(function AttendanceTableRow({
     clockIn: parseTimeToMinutes(r.clock_in), clockOut: parseTimeToMinutes(r.clock_out),
     lateGrace: lateGraceMinutes ?? (r.work_location as any)?.late_grace_minutes ?? (emp?.branches as any)?.late_grace_minutes,
     earlyGrace: earlyLeaveGraceMinutes ?? (r.work_location as any)?.early_leave_grace_minutes ?? (emp?.branches as any)?.early_leave_grace_minutes,
-    lateCountMode,
+    lateCountMode, lateExempt: r.late_exempt,
     storedLate: r.late_minutes, storedEarly: r.early_leave_minutes || 0, status: r.status, isOff: isOffScheduled,
   });
 
@@ -148,6 +149,7 @@ export const AttendanceTableRow = memo(function AttendanceTableRow({
     scheduledEndMin,
     storedEarlyMinutes: earlyMinutes,
     earlyMinutes,
+    isOutsideCheckoutOnly: !hasClockIn && Boolean(outsideCheckoutDetails(r)),
   });
 
   const locationName = resolveLocationName(r, emp);

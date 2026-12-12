@@ -2,7 +2,6 @@ import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { SIDEBAR_BREAKPOINT, SIDEBAR_WIDTH, useSidebar } from "@/components/layout/SidebarContext";
-import { useScrollLock } from "@/hooks/useScrollLock";
 import type { LeaveRequest, LeaveTypeBalanceStats } from "../../types";
 import { canUserActOnRequest } from "../../utils/leaveApprovalChain";
 import { LeaveDetailStatCards } from "../detail/LeaveDetailStatCards";
@@ -52,10 +51,15 @@ export const LeaveInspectModal = memo(function LeaveInspectModal({
     return () => window.removeEventListener("resize", handleResize);
   }, []);
 
-  // Lock background scroll while the detail is open (iOS-safe, nested-lock aware).
-  useScrollLock(!!inspectRequest);
+  // Freeze the page behind and hide the mobile dock/drawer tab while the detail owns the screen.
+  useEffect(() => {
+    if (!inspectRequest) return;
+    const root = document.documentElement;
+    root.classList.add("leave-detail-open");
+    return () => root.classList.remove("leave-detail-open");
+  }, [inspectRequest]);
 
-  const containerRef = useRef<HTMLDialogElement>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
 
   // Accessibility: inert/aria-hidden background, focus move, restore focus on close.
@@ -123,20 +127,17 @@ export const LeaveInspectModal = memo(function LeaveInspectModal({
   const title = $ui("View Leave Detail");
 
   return createPortal(
-    <dialog
+    <div
       ref={containerRef}
-      open
       tabIndex={-1}
+      role="dialog"
       aria-modal="true"
       aria-label={title}
-      className="leave-detail-panel fixed top-[calc(3.5rem+env(safe-area-inset-top,0px))] bottom-0 left-0 right-0 z-30 m-0 h-auto w-auto max-w-none overflow-y-auto overscroll-contain border-0 bg-[#f3f5f7] px-3 pt-4 pb-[calc(var(--mobile-bottom-nav-height)+env(safe-area-inset-bottom,0px))] font-sans transition-[left] duration-300 ease-in-out motion-reduce:transition-none dark:bg-slate-950 sm:px-6 md:top-[calc(5rem+env(safe-area-inset-top,0px))] md:pt-6 md:pb-8 lg:px-8"
-      style={{
-        left: leftOffset,
-        WebkitOverflowScrolling: "touch",
-      }}
+      className="fixed inset-0 z-[60] overflow-y-auto overscroll-contain bg-[#f3f5f7] font-sans outline-none transition-[left] duration-300 ease-in-out motion-reduce:transition-none dark:bg-slate-950 md:top-[calc(5rem+env(safe-area-inset-top,0px))]"
+      style={{ left: leftOffset, WebkitOverflowScrolling: "touch" }}
     >
-      <div className="mx-auto max-w-[1600px] space-y-5">
-        <div className="flex items-center justify-between gap-4">
+      <div className="sticky top-0 z-10 border-b border-slate-200/70 bg-[#f3f5f7]/95 px-3 pb-3 pt-[calc(1rem+env(safe-area-inset-top,0px))] backdrop-blur-sm sm:px-6 md:px-8 md:pt-6 dark:border-slate-800/70 dark:bg-slate-950/95">
+        <div className="mx-auto flex max-w-[1600px] items-center justify-between gap-4">
           <h1 className="truncate text-base font-medium text-slate-600 dark:text-slate-200 sm:text-lg">
             {title}
           </h1>
@@ -151,46 +152,49 @@ export const LeaveInspectModal = memo(function LeaveInspectModal({
             </button>
           </div>
         </div>
-
-        <LeaveDetailStatCards
-          request={inspectRequest}
-          getLeaveTypeStats={getLeaveTypeStats}
-        />
-        <LeaveDetailEmployeeInfo
-          request={inspectRequest}
-          actions={canAct ? (
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  onClose();
-                  onOpenApprovalModal(inspectRequest, "approved");
-                }}
-                className="inline-flex cursor-pointer items-center gap-1.5 rounded-md bg-[#5b9bd5] px-4 py-2 text-xs font-semibold text-white shadow-2xs transition-colors hover:bg-[#4a89c4]"
-              >
-                <i className="ri-checkbox-circle-line text-sm" />
-                <span>{actionLabel || $ui("Approve")}</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  onClose();
-                  onOpenApprovalModal(inspectRequest, "rejected");
-                }}
-                className="inline-flex cursor-pointer items-center gap-1.5 rounded-md bg-[#ef5b67] px-4 py-2 text-xs font-semibold text-white shadow-2xs transition-colors hover:bg-[#df4a56]"
-              >
-                <i className="ri-close-circle-line text-sm" />
-                <span>{$ui("Reject")}</span>
-              </button>
-            </div>
-          ) : undefined}
-        />
-        <LeaveDetailTypeInfo request={inspectRequest} />
-        <LeaveDetailApproversInfo request={inspectRequest} />
-        <LeaveDetailAttachmentSection request={inspectRequest} />
-
       </div>
-    </dialog>,
+
+      <div className="px-3 pb-[calc(2rem+env(safe-area-inset-bottom,0px))] pt-4 sm:px-6 md:px-8 md:pb-8">
+        <div className="mx-auto max-w-[1600px] space-y-5">
+          <LeaveDetailStatCards
+            request={inspectRequest}
+            getLeaveTypeStats={getLeaveTypeStats}
+          />
+          <LeaveDetailEmployeeInfo
+            request={inspectRequest}
+            actions={canAct ? (
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClose();
+                    onOpenApprovalModal(inspectRequest, "approved");
+                  }}
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-md bg-[#5b9bd5] px-4 py-2 text-xs font-semibold text-white shadow-2xs transition-colors hover:bg-[#4a89c4]"
+                >
+                  <i className="ri-checkbox-circle-line text-sm" />
+                  <span>{actionLabel || $ui("Approve")}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClose();
+                    onOpenApprovalModal(inspectRequest, "rejected");
+                  }}
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-md bg-[#ef5b67] px-4 py-2 text-xs font-semibold text-white shadow-2xs transition-colors hover:bg-[#df4a56]"
+                >
+                  <i className="ri-close-circle-line text-sm" />
+                  <span>{$ui("Reject")}</span>
+                </button>
+              </div>
+            ) : undefined}
+          />
+          <LeaveDetailTypeInfo request={inspectRequest} />
+          <LeaveDetailApproversInfo request={inspectRequest} />
+          <LeaveDetailAttachmentSection request={inspectRequest} />
+        </div>
+      </div>
+    </div>,
     document.body
   );
 });

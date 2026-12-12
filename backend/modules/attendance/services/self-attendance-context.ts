@@ -45,7 +45,7 @@ export async function loadAttendanceDay(employeeId: string, date: string, db: Pr
   const settings = settingsInput ?? settingsFromRows(await db.system_settings.findMany({ where: { key: { in: WORK_SCHEDULE_KEYS } }, select: { key: true, value: true } }));
   const emp = await db.employees.findFirst({
     where: { id: employeeId, deleted_at: null },
-    select: { id: true, default_work_location_id: true, branches: { select: placeSelect }, work_locations: { select: placeSelect } },
+    select: { id: true, default_work_location_id: true, attendance_late_exempt: true, branches: { select: placeSelect }, work_locations: { select: placeSelect } },
   });
   if (!emp) throw new AppError('Employee record not found', 404);
   const hasSite = Boolean(emp.default_work_location_id && emp.work_locations);
@@ -59,21 +59,20 @@ export async function loadAttendanceDay(employeeId: string, date: string, db: Pr
   // Same list as /reference/shifts, which the browser matched template codes against.
   const shifts = await db.shifts.findMany({ select: { id: true, name: true, code: true, notes: true, time_table: true, start_time: true, end_time: true, break_start: true, break_end: true, late_grace_minutes: true, early_leave_grace_minutes: true } });
   const ctx: DayContext = { employeeId, date, settings, site, assignedShift, shifts: shifts as ShiftRow[], templates: await loadTemplates(db) };
-  return { ctx, assignmentRules: assignment?.shifts ?? null, defaultWorkLocationId: workLocationId || (hasSite ? emp.default_work_location_id : null) };
+  return { ctx, assignmentRules: assignment?.shifts ?? null, defaultWorkLocationId: workLocationId || (hasSite ? emp.default_work_location_id : null), lateExempt: emp.attendance_late_exempt };
 }
 export interface OutsideWorkRow {
   id: string; work_date: Date | null; work_status: string | null; work_checked_in_at: Date | null; created_at: Date | null;
 }
 
-/**
- * Today's Working Outside record that still blocks office check-in/out, or null.
- * Mirrors the web self-service rule (useEmployeeOutsideWork): an active session wins,
- * then a record for today, then one created today; it blocks until checked out.
- * `rows` must be newest first, as the web list is.
- */
 export function pickOpenOutsideWork<T extends OutsideWorkRow>(rows: T[], date: string): T | null {
   const iso = (d: Date | null) => (d ? d.toISOString() : '');
-  const row = rows.find((r) => r.work_status === 'checked_in')
+
+  const isTodayRow = (r: T) =>
+    iso(r.work_date).slice(0, 10) === date ||
+    iso(r.work_checked_in_at).startsWith(date) ||
+    iso(r.created_at).startsWith(date);
+  const row = rows.find((r) => r.work_status === 'checked_in' && isTodayRow(r))
     || rows.find((r) => iso(r.work_date).slice(0, 10) === date || iso(r.work_checked_in_at).startsWith(date))
     || rows.find((r) => iso(r.created_at).startsWith(date) && r.work_status !== 'checked_out');
   return row && row.work_status !== 'checked_out' ? row : null;

@@ -60,7 +60,7 @@ export const LeaveCardView = memo(function LeaveCardView({
   const $ui = useAppUiText();
 
   return (
-    <div className="space-y-2.5 pb-24 md:hidden">
+    <div className="mt-5 space-y-2.5 pb-4 md:hidden">
       {requests.map((r, idx) => {
         const type = resolveLeaveType(r.leave_type, leaveTypes);
         const typeColor = safeLeaveColor(type.color);

@@ -76,6 +76,8 @@ export const LeaveTypeForm: React.FC<LeaveTypeFormProps> = ({
       onBack={onBack}
       onSubmit={handleSubmit}
       isSuperAdmin={false}
+      pageClassName="create-leave-page"
+      hideMobileDrawerTab
     >
       <LeaveTypeInfoSection
         periodType={periodType}
@@ -110,19 +112,19 @@ export const LeaveTypeForm: React.FC<LeaveTypeFormProps> = ({
         setRequireAttachment={setRequireAttachment}
       />
 
-      <div className="flex flex-wrap items-center gap-3 border-t border-border pt-3">
+      <div className="sticky bottom-0 z-20 mt-4 flex flex-col gap-2 border-t border-border bg-white/95 px-6 py-3 backdrop-blur sm:flex-row sm:items-center sm:justify-end sm:bg-transparent sm:backdrop-blur-none md:static">
         <Button
           type="submit"
           disabled={saving}
           size="lg"
-          className="min-w-[12.5rem] px-6 text-sm font-semibold shadow-sm"
+          className="w-full text-sm font-semibold shadow-sm sm:w-auto sm:min-w-[12.5rem]"
         >
           {saving ? (
             <AppIcon className="ri-loader-4-line animate-spin size-4" />
           ) : (
             <AppIcon className="ri-save-3-line size-4" />
           )}
-          <span>{$ui(saving ? "Saving..." : "Save")}</span>
+          <span>{$ui(saving ? "Saving..." : "Save Leave Type")}</span>
         </Button>
         <Button
           type="button"
@@ -130,7 +132,7 @@ export const LeaveTypeForm: React.FC<LeaveTypeFormProps> = ({
           size="lg"
           onClick={onBack}
           disabled={saving}
-          className="min-w-[12.5rem] bg-muted px-6 text-sm font-semibold shadow-sm hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700"
+          className="w-full bg-muted text-sm font-semibold shadow-sm hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 sm:w-auto sm:min-w-[12.5rem]"
         >
           <AppIcon className="ri-close-line size-4" />
           <span>{$ui("Discard")}</span>

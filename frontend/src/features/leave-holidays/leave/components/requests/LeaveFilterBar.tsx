@@ -155,7 +155,7 @@ export const LeaveFilterBar = memo(function LeaveFilterBar({
         />
       </div>
 
-      <div className="-mx-1 flex items-center gap-2 overflow-x-auto px-1 pb-1 md:mx-0 md:ml-auto md:flex-wrap md:overflow-visible md:px-0 md:pb-0">
+      <div className="-mx-1 hidden items-center gap-2 overflow-x-auto px-1 pb-1 md:mx-0 md:ml-auto md:flex md:flex-wrap md:overflow-visible md:px-0 md:pb-0">
         <FilterDropdown
           label={$ui("Status")}
           value={statusFilter}
@@ -173,15 +173,17 @@ export const LeaveFilterBar = memo(function LeaveFilterBar({
             setPage(1);
           }}
         />
-        <FilterDropdown
-          label={$ui("Leave Type")}
-          value={leaveTypeFilter}
-          options={leaveTypes}
-          onChange={(value) => {
-            setLeaveTypeFilter(value);
-            setPage(1);
-          }}
-        />
+        <div className="hidden md:block">
+          <FilterDropdown
+            label={$ui("Leave Type")}
+            value={leaveTypeFilter}
+            options={leaveTypes}
+            onChange={(value) => {
+              setLeaveTypeFilter(value);
+              setPage(1);
+            }}
+          />
+        </div>
         <FilterDropdown
           label={$ui("Employee")}
           value={employeeFilter}

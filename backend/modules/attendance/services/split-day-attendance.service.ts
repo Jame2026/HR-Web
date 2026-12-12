@@ -2,6 +2,7 @@ import type { Prisma } from '@prisma/client';
 import { ConflictError, ValidationError } from '../../../utils/http-error.js';
 import { loadDay } from './self-attendance.service.js';
 import { clockInLateness, clockOutEarly, dayTimes, hoursWorked, zonedParts } from './web-attendance-rules.js';
+import { exemptLatenessStatus } from './attendance-reason-policy.js';
 import { earlyReasonRequired as policyEarlyRequired } from './attendance-reason-policy.js';
 import { reasonPolicyForActor, type ReasonPolicyActor } from './attendance-reason-actor.js';
 
@@ -20,7 +21,7 @@ export async function syncSplitDayAttendance(
   now: Date,
   actor?: ReasonPolicyActor,
 ) {
-  const { ctx, clock, defaultWorkLocationId } = await loadDay(employeeId, now);
+  const { ctx, clock, defaultWorkLocationId, lateExempt } = await loadDay(employeeId, now);
   if (mode === 'check_out' && (!session.work_checked_in_at || zonedParts(session.work_checked_in_at, ctx.settings.timezone).ymd !== ctx.date)) {
     if (!input.finish_day) return null; // Legacy overnight sessions can end without changing today's attendance.
     throw new ValidationError('This outside session began on another day. End the session without finishing today’s attendance and ask HR to reconcile it.');
@@ -51,7 +52,8 @@ export async function syncSplitDayAttendance(
     if (existing?.clock_in) {
       return tx.attendance_records.update({ where: { id: existing.id }, data: { notes, current_status: 'outside_work' } });
     }
-    const late = clockInLateness(ctx, clock.minutesOfDay);
+    // Same exemption as office check-in: the schedule stands, only the verdict is cleared.
+    const late = exemptLatenessStatus(clockInLateness(ctx, clock.minutesOfDay), lateExempt);
     const data = {
       clock_in: timeOfDay(clock.time), clock_out: null, hours_worked: null,
       status: late.status, late_minutes: late.lateMinutes, early_leave_minutes: 0, early_checkout_reason: null,

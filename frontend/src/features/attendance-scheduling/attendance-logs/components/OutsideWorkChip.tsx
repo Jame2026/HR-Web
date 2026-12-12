@@ -1,6 +1,7 @@
 import { useUiText } from "@/hooks/useUiText";
 import type { AttendanceRecord } from "../types";
 import { isOutsideWorkAttendance } from "./outsideWorkDetails";
+import { outsideCheckoutDetails } from "../outsideCheckoutDetails";
 
 /**
  * Marks a normal attendance row whose punch was taken outside the office
@@ -11,6 +12,9 @@ import { isOutsideWorkAttendance } from "./outsideWorkDetails";
 export function OutsideWorkChip({ record }: { record: AttendanceRecord }) {
   const $ui = useUiText();
   if (!record.clock_in || !isOutsideWorkAttendance(record)) return null;
+  // One outside badge is enough: when the check-out was also outside, the
+  // Outside chip already explains the punch and carries its reason/evidence.
+  if (outsideCheckoutDetails(record)) return null;
 
   return (
     <span

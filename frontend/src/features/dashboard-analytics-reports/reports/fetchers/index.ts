@@ -1,4 +1,3 @@
-import type { ReportConfig } from "../types";
 import type { ReportResult } from "./reportTypes";
 import { fetchLeaveReport, fetchPayrollReport, fetchHeadcountReport } from "./hrFetchers";
 import { fetchShiftsReport } from "./shiftFetchers";
@@ -8,9 +7,6 @@ import { fetchOnboardingReport, fetchOnboardingTasksReport } from "./onboardingF
 import { fetchAttendanceReport, fetchAttendanceSummaryReport } from "./attendanceFetchers";
 
 export type { ReportResult } from "./reportTypes";
-
-export type ReportFetcher = (config: ReportConfig) => Promise<ReportResult>;
-
 
 export {
   fetchLeaveReport,

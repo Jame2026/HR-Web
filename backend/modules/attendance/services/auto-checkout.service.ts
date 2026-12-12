@@ -11,13 +11,11 @@ const day0 = (date: string) => new Date(`${date}T00:00:00Z`);
 const seconds = (time: string) => { const [h, m, s = 0] = time.split(':').map(Number); return h * 3600 + m * 60 + s; };
 
 export class AutoCheckoutService {
-  /** Compatibility endpoint. Jobs without fresh GPS must never infer a departure. */
   async run(now = new Date(), position?: AutoCheckoutPosition, userId?: string) {
     if (!position || !userId) return empty();
     return this.observe(position.employeeId, userId, position, now, position.recordId);
   }
 
-  /** Called with the signed-in employee's live GPS. All timing and writes stay on the server. */
   async observe(employeeId: string, userId: string, position: PositionInput, now = new Date(), recordId?: string) {
     const { ctx, clock, defaultWorkLocationId } = await loadDay(employeeId, now);
     if (await openOutsideWork(employeeId, ctx.date)) return empty();
@@ -40,9 +38,7 @@ export class AutoCheckoutService {
     } } : ctx;
     const times = dayTimes(dailyCtx);
     const shiftEnd = toMin(times.endTime);
-    // Require a confirmed schedule source: assignment, template, or site hours.
-    // Skip auto checkout when only the system-wide 08:00–17:00 default applied —
-    // it means no shift, template entry, or site hours could be confirmed for today.
+
     if (times.scheduleSource === 'default') return empty();
     if (shiftEnd <= toMin(times.startTime) || clock.minutesOfDay < shiftEnd
       || overtime.some((ot) => clock.minutesOfDay < ot.time_out.getUTCHours() * 60 + ot.time_out.getUTCMinutes())) return empty();
@@ -60,7 +56,19 @@ export class AutoCheckoutService {
 
     return prisma.$transaction(async (tx) => {
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`check-in:${employeeId}:${ctx.date}`}))`;
-      const outside = await tx.working_outside.findFirst({ where: { employee_id: employeeId, deleted_at: null, work_status: 'checked_in' }, select: { id: true } });
+      const outsideStart = new Date(`${ctx.date}T00:00:00.000Z`);
+      const outsideEnd = new Date(outsideStart); outsideEnd.setUTCDate(outsideEnd.getUTCDate() + 1);
+      const outside = await tx.working_outside.findFirst({
+        where: {
+          employee_id: employeeId, deleted_at: null, work_status: 'checked_in',
+          OR: [
+            { work_date: new Date(`${ctx.date}T00:00:00.000Z`) },
+            { work_checked_in_at: { gte: outsideStart, lt: outsideEnd } },
+            { created_at: { gte: outsideStart, lt: outsideEnd } },
+          ],
+        },
+        select: { id: true },
+      });
       if (outside) return empty();
       // Coordinate with biometric and admin writes, which also honor PostgreSQL row locks.
       await tx.$executeRaw`SELECT id FROM public.attendance_records WHERE employee_id = ${employeeId}::uuid AND date = ${date} FOR UPDATE`;

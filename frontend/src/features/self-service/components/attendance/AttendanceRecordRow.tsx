@@ -1,4 +1,5 @@
 import { OutsideCheckoutChip } from "@/features/attendance-scheduling/attendance-logs/components/OutsideCheckoutChip";
+import { outsideCheckoutDetails } from "@/features/attendance-scheduling/attendance-logs/outsideCheckoutDetails";
 import { getUiLocale } from "@/i18n/locale";
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
@@ -61,6 +62,8 @@ export const AttendanceRecordRow = memo(function AttendanceRecordRow({ record: r
   const openDetail = () => {
     if (r.date) navigate(`/self-service/attendance/${r.date}`);
   };
+  // Checked out away from the office without a check-in: the checkout is the day's record.
+  const outsideCheckout = outsideCheckoutDetails(r);
   const isOutside = r.notes?.toLowerCase().includes("outside work");
   const meta = isOutside
     ? { label: "Outside Work", bg: "bg-teal-50 dark:bg-teal-950/40", text: "text-teal-700 dark:text-teal-300", border: "border-teal-200 dark:border-teal-800/60", icon: "ri-map-pin-user-line" }
@@ -198,7 +201,12 @@ export const AttendanceRecordRow = memo(function AttendanceRecordRow({ record: r
               <OutsideCheckoutChip record={r} />
             </>
           ) : (
-            <span className="min-w-0 truncate text-muted-foreground">{$ui("No check-in recorded")}</span>
+            <>
+              <span className="min-w-0 truncate text-muted-foreground">
+                {$ui(outsideCheckout ? "Outside Checkout" : "No check-in recorded")}
+              </span>
+              <OutsideCheckoutChip record={r} />
+            </>
           )}
         </div>
 

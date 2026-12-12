@@ -41,10 +41,12 @@ export async function deleteOutsideWork(id: string): Promise<any> {
 
 
 export interface OutsideCheckoutContext {
-  date: string; clockIn: string | null; clockOut: string | null; canCheckOut: boolean; blockedReason?: string | null; earlyReasonRequired: boolean;
+  date: string; clockIn: string | null; clockOut: string | null; canCheckOut: boolean; blockedReason?: string | null;
+  /** False when the employee never punched in, which the outside checkout now allows. */
+  hasClockIn?: boolean;
 }
 export const fetchOutsideCheckoutContext = () => api.get<OutsideCheckoutContext>('/attendance/outside-check-out/context');
 export function finishWorkdayOutside(payload: {
-  latitude: number; longitude: number; accuracy: number; reason: string; earlyReason?: string;
+  latitude: number; longitude: number; accuracy: number; reason: string;
   address?: string | null; attachment: { name: string; url: string };
 }) { return api.post('/attendance/outside-check-out', payload); }

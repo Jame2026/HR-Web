@@ -6,7 +6,6 @@
  * resolving it against the live `leave_types` table. A type created later therefore
  * renders correctly with no code change.
  */
-import { api } from "@/shared/lib/apiClient";
 import { DEFAULT_LEAVE_COLOR, safeLeaveColor } from "./leaveTypeStyle";
 import { extractKhmerName, stripKhmerParenthetical } from "./leaveDisplayUtils";
 import { getLeaveTypeSlug } from "../services/leaveSettingsService";
@@ -68,29 +67,6 @@ export function seedLeaveTypes(): LeaveTypeOption[] {
  * Cached for two minutes; `force` is used after the type admin saves, so a new
  * colour appears in records and attendance immediately.
  */
-export async function fetchLeaveTypeOptions(force = false): Promise<LeaveTypeOption[]> {
-  if (!force && cache && Date.now() - cachedAt < TTL_MS) return cache;
-  if (inflight !== null) return inflight;
-
-  inflight = (async () => {
-    try {
-      const data = await api.get<LeaveTypeOption[]>("/attendance/leave-type-options");
-      if (Array.isArray(data) && data.length) {
-        cache = data.map((type) => ({ ...type, color: safeLeaveColor(type.color) }));
-        cachedAt = Date.now();
-        return cache;
-      }
-    } catch {
-      // The endpoint needs an authenticated attendance scope; the seed list covers it.
-    }
-    cache = cache ?? seedLeaveTypes();
-    cachedAt = Date.now();
-    return cache;
-  })().finally(() => { inflight = null; });
-
-  return inflight;
-}
-
 export function invalidateLeaveTypeOptions() {
   cache = null;
   cachedAt = 0;

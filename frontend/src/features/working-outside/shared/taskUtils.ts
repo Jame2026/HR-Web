@@ -10,9 +10,6 @@ export const today = () => {
 
 export const isOverdue = (t: Task) => Boolean(t.due_date && t.due_date < today() && t.status !== "done");
 
-export const prettyValue = (v: string | null) =>
-  v ? v.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()) : "";
-
 export const formatRelative = (ts: string) => {
   const diff = Date.now() - new Date(ts).getTime();
   if (diff < 60000) return appUiText("just now");
@@ -20,14 +17,6 @@ export const formatRelative = (ts: string) => {
   if (diff < 86400000) return appUiText("{{value0}}h ago", {value0: (Math.floor(diff / 3600000))});
   return new Date(ts).toLocaleDateString(getUiLocale("en-US"), { month: "short", day: "numeric" });
 };
-
-export const formatExact = (ts: string) =>
-  new Date(ts).toLocaleString(getUiLocale("en-US"), {
-    month: "short",
-    day: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-  });
 
 export const initials = (name: string) =>
   name
@@ -55,21 +44,6 @@ export const getAvatarColor = (name: string) => {
   const idx = Math.abs(hash) % AVATAR_PALETTES.length;
   return AVATAR_PALETTES[idx];
 };
-
-
-export const formatDueDate = (v: string | null) => {
-  if (!v) return "";
-  const d = new Date(`${v}T00:00:00`);
-  if (isNaN(d.getTime())) return v;
-  const todayStr = today();
-  if (v === todayStr) return "Today";
-  const tomorrow = new Date();
-  tomorrow.setDate(tomorrow.getDate() + 1);
-  const tomStr = `${tomorrow.getFullYear()}-${String(tomorrow.getMonth() + 1).padStart(2, "0")}-${String(tomorrow.getDate()).padStart(2, "0")}`;
-  if (v === tomStr) return "Tomorrow";
-  return d.toLocaleDateString(getUiLocale("en-US"), { month: "short", day: "numeric" });
-};
-
 
 
 export const formatSubtasksToDescription = (
@@ -101,7 +75,6 @@ export const formatSubtasksToDescription = (
   return parts.join("\n\n").trim();
 };
 
-
 export const fmtDuration = (from: string, to: string | null) => {
   const ms = (to ? new Date(to).getTime() : Date.now()) - new Date(from).getTime();
   if (ms < 0) return "—";
@@ -110,7 +83,6 @@ export const fmtDuration = (from: string, to: string | null) => {
   if (mins < 60) return `${mins}m`;
   return `${Math.floor(mins / 60)}h ${mins % 60}m`;
 };
-
 
 export async function notifyTaskAssignees(params: {
   employeeIds: string[];

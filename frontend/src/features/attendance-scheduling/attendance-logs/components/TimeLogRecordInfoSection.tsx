@@ -2,6 +2,7 @@ import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import type { AttendanceRecord } from "../types";
 import { STATUS_CONFIG } from "../constants";
+import { parseAttendanceNote } from "@/features/self-service/components/attendance/attendanceNote";
 
 interface Props {
   record: AttendanceRecord;
@@ -22,6 +23,16 @@ export const TimeLogRecordInfoSection = memo(function TimeLogRecordInfoSection({
 }: Props) {
   const $ui = useAppUiText();
   const statusCfg = r.status ? STATUS_CONFIG[r.status.toLowerCase()] : null;
+  // The backend stores its audit trail in the same notes column; show only what the employee typed.
+  const noteParts = parseAttendanceNote(r.notes, r.late_minutes > 0, {
+    outsideReason: r.workingOutsideReason ?? null,
+  });
+  const remarkLines = [
+    noteParts?.late && { label: "Late reason:", text: noteParts.late },
+    noteParts?.early && { label: "Early checkout reason:", text: noteParts.early },
+    noteParts?.outside && { label: "Working Outside:", text: noteParts.outside },
+    noteParts?.note && { label: "Note:", text: noteParts.note },
+  ].filter(Boolean) as Array<{ label: string; text: string }>;
 
   return (
     <div className="space-y-2">
@@ -76,10 +87,19 @@ export const TimeLogRecordInfoSection = memo(function TimeLogRecordInfoSection({
             </div>
           </div>
 
-          <div className="py-2.5 flex items-center">
-            <span className="w-36 text-muted-foreground font-medium">{$ui("Remark")}</span>
-            <span className="font-medium text-foreground">
-              {r.notes || "—"}
+          <div className="py-2.5 flex items-start">
+            <span className="w-36 shrink-0 text-muted-foreground font-medium">{$ui("Remark")}</span>
+            <span className="min-w-0 font-medium text-foreground">
+              {remarkLines.length > 0 ? (
+                remarkLines.map((line) => (
+                  <span key={line.label} className="block break-words">
+                    <span className="font-normal text-muted-foreground">{$ui(line.label)} </span>
+                    {line.text}
+                  </span>
+                ))
+              ) : (
+                "—"
+              )}
             </span>
           </div>
 

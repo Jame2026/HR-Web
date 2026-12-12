@@ -53,48 +53,65 @@ export const LeaveTypeInfoSection: React.FC<LeaveTypeInfoSectionProps> = ({
           <div
             role="radiogroup"
             aria-label={$ui("Period Type")}
-            className="flex min-h-9 flex-wrap items-center gap-x-6 gap-y-2"
+            className="flex w-full overflow-hidden rounded-full border border-slate-200 bg-slate-100 p-1 dark:border-border dark:bg-slate-800"
           >
-            <label className="inline-flex min-h-9 cursor-pointer items-center gap-2 text-sm font-medium text-foreground sm:min-h-0">
-              <input
-                type="radio"
-                name="period_type"
-                value="daily"
-                checked={periodType === "daily"}
-                onChange={() => setPeriodType("daily")}
-                className="size-4 accent-[#0284c7]"
-              />
-              <span>{$ui("Daily")}</span>
-            </label>
-            <label className="inline-flex min-h-9 cursor-pointer items-center gap-2 text-sm font-medium text-foreground sm:min-h-0">
-              <input
-                type="radio"
-                name="period_type"
-                value="hourly"
-                checked={periodType === "hourly"}
-                onChange={() => setPeriodType("hourly")}
-                className="size-4 accent-[#0284c7]"
-              />
-              <span>{$ui("Hourly")}</span>
-            </label>
+            {(["daily", "hourly"] as const).map((value) => {
+              const selected = periodType === value;
+              return (
+                <button
+                  key={value}
+                  type="button"
+                  role="radio"
+                  aria-checked={selected}
+                  onClick={() => setPeriodType(value)}
+                  className={`flex-1 rounded-full px-4 py-2 text-sm font-semibold transition-colors ${
+                    selected
+                      ? "bg-white text-[#0284c7] shadow-sm dark:bg-slate-700 dark:text-white"
+                      : "text-slate-500 hover:text-slate-700 dark:text-slate-300"
+                  }`}
+                >
+                  {$ui(value === "daily" ? "Daily" : "Hourly")}
+                </button>
+              );
+            })}
           </div>
         </FieldRow>
 
-        <FieldRow label="Leave Type Code" htmlFor="leave-type-code" required>
-          <input
-            id="leave-type-code"
-            name="code"
-            type="text"
-            required
-            autoCorrect="off"
-            autoCapitalize="characters"
-            spellCheck={false}
-            placeholder={$ui("e.g. AL, SL, CL")}
-            value={code}
-            onChange={(e) => setCode(e.target.value.toUpperCase())}
-            className={`${controlClassName} font-mono uppercase`}
-          />
-        </FieldRow>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <FieldRow label="Leave Type Code" htmlFor="leave-type-code" required>
+            <input
+              id="leave-type-code"
+              name="code"
+              type="text"
+              required
+              autoCorrect="off"
+              autoCapitalize="characters"
+              spellCheck={false}
+              placeholder={$ui("e.g. AL, SL, CL")}
+              value={code}
+              onChange={(e) => setCode(e.target.value.toUpperCase())}
+              className={`${controlClassName} font-mono uppercase`}
+            />
+            <p className="mt-1 text-[11px] text-muted-foreground">{$ui("Used in reports and records")}</p>
+          </FieldRow>
+
+          <FieldRow label="Short Code" htmlFor="leave-type-short-code">
+            <input
+              id="leave-type-short-code"
+              name="short_code"
+              type="text"
+              autoCorrect="off"
+              autoCapitalize="characters"
+              spellCheck={false}
+              maxLength={10}
+              placeholder={$ui("e.g. AL, SL")}
+              value={shortCode}
+              onChange={(e) => setShortCode(e.target.value.toUpperCase())}
+              className={`${controlClassName} font-mono uppercase`}
+            />
+            <p className="mt-1 text-[11px] text-muted-foreground">{$ui("Shown on badges")}</p>
+          </FieldRow>
+        </div>
 
         <FieldRow label="Leave Type Name" htmlFor="leave-type-name" required>
           <input
@@ -109,22 +126,6 @@ export const LeaveTypeInfoSection: React.FC<LeaveTypeInfoSectionProps> = ({
           />
         </FieldRow>
 
-        <FieldRow label="Short Code" htmlFor="leave-type-short-code">
-          <input
-            id="leave-type-short-code"
-            name="short_code"
-            type="text"
-            autoCorrect="off"
-            autoCapitalize="characters"
-            spellCheck={false}
-            maxLength={10}
-            placeholder={$ui("e.g. AL, SL")}
-            value={shortCode}
-            onChange={(e) => setShortCode(e.target.value.toUpperCase())}
-            className={`${controlClassName} font-mono uppercase`}
-          />
-        </FieldRow>
-
         <FieldRow label="Badge Colour" htmlFor="leave-type-color">
           <div className="flex flex-wrap items-center gap-2">
             <input
@@ -134,7 +135,7 @@ export const LeaveTypeInfoSection: React.FC<LeaveTypeInfoSectionProps> = ({
               aria-label={$ui("Badge Colour")}
               value={previewColor}
               onChange={(e) => setColor(e.target.value.toUpperCase())}
-              className="h-[36px] w-14 cursor-pointer rounded-[6px] border border-slate-200 bg-white p-0.5 shadow-xs dark:border-border dark:bg-background"
+              className="h-[36px] w-12 cursor-pointer rounded-[6px] border border-slate-200 bg-white p-0.5 shadow-xs dark:border-border dark:bg-background"
             />
             <input
               type="text"
@@ -145,7 +146,6 @@ export const LeaveTypeInfoSection: React.FC<LeaveTypeInfoSectionProps> = ({
               onChange={(e) => setColor(e.target.value.toUpperCase())}
               className={`${controlClassName} w-[110px] font-mono uppercase`}
             />
-            {/* Preview: exactly what Leave Records and Attendance Logs will render. */}
             <span className="inline-flex flex-wrap items-center gap-1.5">
               <span
                 className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-semibold"

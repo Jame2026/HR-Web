@@ -24,7 +24,8 @@
     "make:resource": "tsx scripts/make-resource.ts",
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev",
-    "prisma:studio": "prisma studio"
+    "prisma:studio": "prisma studio",
+    "check:migrations": "node scripts/check-migration-safety.mjs"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1158.0",

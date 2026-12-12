@@ -70,7 +70,6 @@ export default function WorkingOutsidePage() {
         <OutsideWorkDetailView
           record={selectedRecord}
           onBack={() => setSelectedRecord(null)}
-          onCheckOut={(r) => setCheckInOutTask({ task: r, mode: "check_out" })}
           onOpenLightbox={(url, type) => setLightbox({ url, type })}
         />
         {checkInOutModal}
@@ -95,7 +94,7 @@ export default function WorkingOutsidePage() {
           <div className="min-w-0 space-y-1">
           <h2 className="text-sm font-medium text-foreground">{$ui("Check In")} / {$ui("Check Out")}</h2>
         <p className="max-w-xl text-xs leading-relaxed text-muted-foreground sm:text-sm">
-          {$ui("Checked in at the office? Check out here with your location, reason and evidence to finish your workday.")}
+          {$ui("Check out here with your location, reason and evidence to finish your workday, whether or not you checked in this morning.")}
         </p>
           </div>
         </div>
@@ -103,7 +102,6 @@ export default function WorkingOutsidePage() {
         <WorkingOutsideCheckInActions
           checkoutContext={checkoutContext}
           loading={loading}
-          separateMobileButtons
           activeRecord={activeOutsideRecord}
           employeeName={myEmployee ? formatKhmerFullName(myEmployee) : ""}
           employeeCode={myEmployee?.employee_code ?? null}

@@ -7,9 +7,9 @@ const row = (over: Partial<OutsideWorkRow>): OutsideWorkRow => ({
   id: 'r', work_date: null, work_status: null, work_checked_in_at: null, created_at: new Date('2026-12-01T03:00:00Z'), ...over,
 });
 
-test('an active outside session blocks office attendance, even from an earlier day', () => {
+test('an active outside session from an earlier day no longer blocks today\'s attendance', () => {
   const active = row({ id: 'active', work_status: 'checked_in', work_date: new Date('2026-12-09T00:00:00Z') });
-  assert.equal(pickOpenOutsideWork([active], today)?.id, 'active');
+  assert.equal(pickOpenOutsideWork([active], today), null);
 });
 
 test("today's record blocks until it is checked out", () => {

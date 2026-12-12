@@ -59,14 +59,6 @@ export const ANNOUNCEMENT_PRIORITY_TIERS: PriorityTierConfig[] = [
   },
 ];
 
-export interface AlertDeliveryOption {
-  id: AlertDeliveryType;
-  label: string;
-  description: string;
-  icon: string;
-}
-
-
 
 
 /**

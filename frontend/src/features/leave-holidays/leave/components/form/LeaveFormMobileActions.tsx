@@ -6,7 +6,11 @@ interface LeaveFormMobileActionsProps {
   onBack: () => void;
 }
 
-/** Fixed mobile action bar sitting just above the bottom navigation. */
+/**
+ * Mobile action bar pinned to the bottom of the form panel. The panel already
+ * stops above the bottom dock and above the on-screen keyboard, so the bar needs
+ * no clearance of its own: it is absolute, not fixed, and rides the panel.
+ */
 export function LeaveFormMobileActions({
   submitting = false,
   onBack,
@@ -15,19 +19,13 @@ export function LeaveFormMobileActions({
 
   return (
     <div
-      className="fixed bottom-0 left-0 right-0 z-40 md:hidden bg-white/95 px-4 pt-2 dark:bg-slate-900/95"
+      className="absolute bottom-0 left-0 right-0 z-40 md:hidden bg-white/95 px-4 pb-3 pt-2 dark:bg-slate-900/95"
       style={{
-        paddingBottom: "env(safe-area-inset-bottom, 0px)",
         WebkitBackdropFilter: "blur(12px)",
         backdropFilter: "blur(12px)",
       }}
     >
-      <div
-        className="flex w-full items-center gap-3"
-        style={{
-          marginBottom: "calc(var(--bottom-nav-height) + var(--bottom-nav-offset, 0px))",
-        }}
-      >
+      <div className="flex w-full items-center gap-3">
         <Button
           type="button"
           onClick={onBack}

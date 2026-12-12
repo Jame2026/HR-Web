@@ -27,7 +27,7 @@ export const LeavePagination = memo(function LeavePagination({
   if (totalRows === 0) return null;
 
   return (
-    <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-5 py-3.5 bg-white rounded-b-2xl border-t border-border text-xs text-muted-foreground">
+    <div className="hidden md:flex flex-col sm:flex-row items-center justify-between gap-3 px-5 py-3.5 bg-white rounded-b-2xl border-t border-border text-xs text-muted-foreground">
       <div className="flex items-center gap-3 flex-wrap">
         <p className="text-[11px] text-muted-foreground">{$ui("Showing")}<span className="font-semibold text-foreground">{pageStart}</span>–<span className="font-semibold text-foreground">{pageEnd}</span>{" "}{$ui("of")}{" "}<span className="font-semibold text-foreground">{totalRows}</span>{$ui("leave records")}</p>
 

@@ -79,6 +79,7 @@ import { cn } from '@/lib/utils';
 const artwork: Record<string, string> = {
   'ri-add-line': extra5,
   'ri-login-box-line': extraLogin,
+  'ri-logout-box-line': icon22,
   'ri-checkbox-circle-line': extraCheckbox,
   'ri-checkbox-circle-fill': extraCheckboxFill,
   'ri-upload-line': extra4,

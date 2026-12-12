@@ -166,10 +166,3 @@ export function parseSalary(val: any): number | null {
   return Number.isFinite(num) ? num : null;
 }
 
-export function isRowCompletelyEmpty(row: Record<string, any>): boolean {
-  return Object.values(row).every((v) => {
-    if (v == null) return true;
-    const str = String(v).trim();
-    return str === "" || str === "—" || str === "-";
-  });
-}

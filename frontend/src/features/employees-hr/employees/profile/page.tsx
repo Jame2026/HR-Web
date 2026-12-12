@@ -6,9 +6,10 @@ import { ProfileEmployeeInfoCard } from "./components/ProfileEmployeeInfoCard";
 import { ProfileAccountForm } from "./components/ProfileAccountForm";
 import { ProfileLoginAttemptsTab } from "./components/ProfileLoginAttemptsTab";
 import { ProfileSecurityTab } from "./components/ProfileSecurityTab";
+import { SelfServicePayslipTab } from "@/features/payroll-finance";
 import AvatarCropModal from "@/components/AvatarCropModal";
 
-type ProfileTab = "overview" | "account" | "login_attempts" | "security";
+type ProfileTab = "overview" | "account" | "login_attempts" | "security" | "payroll";
 
 export default function Profile() {
   const $ui = useAppUiText();
@@ -26,6 +27,7 @@ export default function Profile() {
     { id: "account", label: "Account Settings", icon: "ri-settings-3-line" },
     { id: "login_attempts", label: "Login Attempts", icon: "ri-lock-line" },
     ...(profile.isSuperAdmin ? [{ id: "security" as ProfileTab, label: "Security", icon: "ri-shield-check-line" }] : []),
+    { id: "payroll" as ProfileTab, label: "Payroll", icon: "ri-money-dollar-circle-line" },
   ];
 
   return (
@@ -163,6 +165,17 @@ export default function Profile() {
 
           {activeTab === "security" && (
             <ProfileSecurityTab email={profile.user?.email} isSuperAdmin={profile.isSuperAdmin} />
+          )}
+
+          {activeTab === "payroll" && (
+            profile.employee?.id ? (
+              <SelfServicePayslipTab
+                employeeId={profile.employee.id}
+                employeeName={profile.displayName || profile.user?.email || "Employee"}
+              />
+            ) : (
+              <div className="p-8 text-center text-muted-foreground text-xs">{$ui("Loading employee profile...")}</div>
+            )
           )}
         </div>
       </div>
