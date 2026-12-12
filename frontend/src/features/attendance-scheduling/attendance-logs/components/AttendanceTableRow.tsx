@@ -81,10 +81,9 @@ function AttendanceStatusCell({
           const timingLabel = /^(Late|Early):\s*(.*)$/.exec(b.label);
           if (timingLabel) {
             return (
-              <span key={b.label} className="inline-grid grid-cols-[3rem_0.25rem_auto] items-center gap-x-2 text-xs font-normal text-foreground">
-                <span className="flex h-5 items-center justify-center bg-red-600 px-1.5 text-[11px] font-normal text-white">{$ui(timingLabel[1]).toUpperCase()}</span>
-                <span>:</span>
-                <span className="text-sm font-normal tabular-nums">{$ui(timingLabel[2])}</span>
+              <span key={b.label} className="inline-flex items-center gap-1 whitespace-nowrap font-normal text-foreground">
+                <span className="inline-flex h-5 w-11 shrink-0 items-center justify-center bg-red-600 text-[11px] leading-none font-normal text-white">{$ui(timingLabel[1]).toUpperCase()}</span>
+                <span className="text-[13px] leading-5 font-normal tabular-nums">: {$ui(timingLabel[2])}</span>
               </span>
             );
           }
@@ -246,7 +245,7 @@ export const AttendanceTableRow = memo(function AttendanceTableRow({
       />
 
       <td className="hidden py-2.5 px-3 whitespace-nowrap sm:table-cell">
-        <div className="flex flex-col items-start gap-1">
+        <div className="flex flex-col items-start justify-center gap-1">
           <AttendanceStatusCell
             leave={leave}
             hasPunchDuringLeave={clockedInDuringLeave}
