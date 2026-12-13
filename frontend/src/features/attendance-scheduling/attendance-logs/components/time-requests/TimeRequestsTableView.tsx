@@ -18,7 +18,7 @@ import { getAttendanceEmployeeName } from "../../utils/employeeNameUtils";
 interface TimeRequestsTableViewProps {
   requests: TimeRequest[]; loading: boolean; currentEmployee: Employee | null;
   isSuperAdmin: boolean;
-  onApprove: (request: TimeRequest, remark: string) => Promise<void>;
+  onApprove: (request: TimeRequest, remark: string) => Promise<TimeRequest>;
   onReject: (requestId: string, reason: string) => Promise<void>;
   onDelete?: (requestId: string) => Promise<void>;
   onRefresh: () => void; onCreateNewRequest: () => void; canCreateTimeRequest: boolean;
@@ -120,8 +120,11 @@ export function TimeRequestsTableView(props: Readonly<TimeRequestsTableViewProps
    */
   const canReviewRequest = (r: TimeRequest) => {
     const isTarget = currentEmployee?.id === r.employee_id;
-    const isSupervisor = Boolean(currentEmployee && ((r.approver_id === currentEmployee.id) || (r.employees?.reports_to === currentEmployee.id)));
-    return isSuperAdmin || (!isTarget && isSupervisor);
+    const progress = r.time_request_approval_progress;
+    const isAssigned = Boolean(currentEmployee && (progress
+      ? (progress.eligible_reviewer_ids ?? progress.reviewer_ids).includes(currentEmployee.id)
+      : r.approver_id === currentEmployee.id || r.employees?.reports_to === currentEmployee.id));
+    return isSuperAdmin || (!isTarget && isAssigned);
   };
 
   /**
@@ -137,13 +140,14 @@ export function TimeRequestsTableView(props: Readonly<TimeRequestsTableViewProps
   const submitDecision = async (request: TimeRequest, action: TimeRequestDecision, remark: string) => {
     setActioningId(request.id);
     try {
-      if (action === "approve") await onApprove(request, remark);
+      const updated = action === "approve" ? await onApprove(request, remark) : null;
       if (action === "reject") await onReject(request.id, remark);
       if (action === "void") await voidTimeRequest(request.id, remark);
       const titles = { approve: "Request Approved", reject: "Request Rejected", void: "Request Voided" };
-      toast(appUiText(titles[action]), "", "success");
-      onRefresh();
-      if (selectedDetailRequest?.id === request.id) setDetail(null);
+      const awaitsOthers = updated?.status === "pending";
+      toast(appUiText(awaitsOthers ? "Approval recorded" : titles[action]), awaitsOthers ? appUiText("Waiting for the remaining approver.") : "", "success");
+      if (!updated) onRefresh();
+      if (selectedDetailRequest?.id === request.id) setDetail(awaitsOthers ? updated : null);
     } finally {
       setActioningId(null);
     }
@@ -196,7 +200,10 @@ export function TimeRequestsTableView(props: Readonly<TimeRequestsTableViewProps
     return (
       <div className="space-y-4">
         <TimeRequestDetailView
-          request={selectedDetailRequest} employee={empMap.get(selectedDetailRequest.employee_id)} onBack={() => setDetail(null)}
+          request={selectedDetailRequest} employee={empMap.get(selectedDetailRequest.employee_id)} reviewerNames={selectedDetailRequest.time_request_approval_progress?.reviewer_ids.map(id => {
+            const reviewer = empMap.get(id);
+            return reviewer ? getAttendanceEmployeeName(reviewer) : "";
+          })} onBack={() => setDetail(null)}
           canApprove={canReviewRequest(selectedDetailRequest)} isSuperAdmin={isSuperAdmin}
           onApprove={(req) => openDecision(req, "approve")} onRequestReject={(req) => openDecision(req, "reject")}
           onRequestVoid={(req) => openDecision(req, "void")}

@@ -1,3 +1,4 @@
+import * as approvalFlow from '../../modules/attendance/services/time-request-approval-flow.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import fs from 'node:fs';
@@ -39,7 +40,8 @@ function fixture(denied = false) {
   const source = fs.readFileSync(new URL('../../modules/attendance/controllers/time-request.controller.ts', import.meta.url), 'utf8');
   vm.runInNewContext(ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText, {
     exports: {}, Date, require: (name: string) => {
-      if (name === 'express') return { Router: () => ({ use() {}, get(path: string, fn: Function) { routes.set(`GET ${path}`, fn); }, post(path: string, fn: Function) { routes.set(`POST ${path}`, fn); }, delete() {} }) };
+      if (name === 'express') return { Router: () => ({ use() {}, get(path: string, fn: Function) { routes.set(`GET ${path}`, fn); }, post(path: string, fn: Function) { routes.set(`POST ${path}`, fn); }, put() {}, delete() {} }) };
+      if (name.includes('time-request-approval-flow')) return approvalFlow;
       if (name === 'zod') return require('zod');
       if (name.includes('database')) return { prisma };
       if (name.includes('time-request-attendance')) return { syncTimeRequestAttendance: async (client: unknown) => { assert.equal(client, tx); if (failSync) throw Error('Attendance write failed'); syncCount++; } };

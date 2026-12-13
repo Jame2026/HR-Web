@@ -97,9 +97,10 @@ export function useAttendanceTimeRequests({
     const approverName = myEmployee ? (myEmployee.display_name || `${myEmployee.first_name} ${myEmployee.last_name}`) : "Administrator";
     const approverId = myEmployee?.id || "system-admin";
     const actorRole = getTimeRequestApprovalRole({ isSuperAdmin, isAdmin, isLineManager });
-    await approveTimeRequest({ request, approverEmployeeId: approverId, approverName, actorRole, remark });
+    const updated = await approveTimeRequest({ request, approverEmployeeId: approverId, approverName, actorRole, remark });
     await loadTimeRequests();
-    await fetchData();
+    if (updated.status === "approved") await fetchData();
+    return updated;
   }, [myEmployee, isSuperAdmin, isAdmin, isLineManager, loadTimeRequests, fetchData]);
 
   /**

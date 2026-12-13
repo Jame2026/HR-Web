@@ -135,7 +135,7 @@ export function CreateTimeRequestForView({
 
           {!autoApprove && <>
             <hr className="border-t border-border" />
-            <TimeRequestApproverSection loadingApprovers={loadingApprovers} assignedApprover={assignedApprover} />
+            <TimeRequestApproverSection employeeId={selectedEmployeeId} loadingApprovers={loadingApprovers} assignedApprover={assignedApprover} />
           </>}
 
           {/* Horizontal Section Divider */}

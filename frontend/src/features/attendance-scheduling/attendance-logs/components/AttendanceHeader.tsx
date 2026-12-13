@@ -2,6 +2,9 @@ import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { uiText as appUiText } from "@/i18n/ui-text";
 import { memo, useState, useRef, useEffect, useCallback } from "react";
 import { PageHeader } from "@/shared/components/ui/PageHeader";
+import { AppIcon } from "@/shared/components/ui/app-icon";
+import { Button } from "@/shared/components/ui/button";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/shared/components/ui/dropdown-menu";
 import type { AttendanceTabKey, AttendanceRecord, EmployeeSummaryItem, TimeRequest } from "../types"; import type { ManagedShift } from "./shifts-manager/types";
 import { exportAttendanceRecordsXLSX, exportTimeRequestsXLSX } from "../exportUtils"; import { toast } from "@/components/Toast";
 
@@ -17,7 +20,7 @@ interface AttendanceHeaderProps {
   summaries?: EmployeeSummaryItem[];
   isFourPunchMode?: boolean;
   shifts?: ManagedShift[];
-  activeSubView?: "records" | "time-requests" | "request" | "request-for" | "request-new";
+  activeSubView?: "records" | "time-requests" | "request" | "request-for" | "request-new" | "request-settings";
   onSelectSubView?: (subView: "records" | "time-requests" | "request" | "request-for" | "request-new") => void;
   onOpenCreateTimeRequest?: () => void;
   onOpenCreateTimeRequestFor?: () => void;
@@ -50,6 +53,7 @@ export const AttendanceHeader = memo(function AttendanceHeader({
   isSuperAdmin = false,
   timeRequests = [],
   onExportTimeRequestsExcel,
+  onOpenTimeRequestSetting,
   searchValue = "",
   onSearchChange,
   searchPlaceholder,
@@ -220,6 +224,27 @@ export const AttendanceHeader = memo(function AttendanceHeader({
               </div>
             )}
           </div>
+          )}
+          {activeSubView === "time-requests" && isSuperAdmin && onOpenTimeRequestSetting && (
+            <DropdownMenu onOpenChange={(open) => { if (open) setTimeRequestMenuOpen(false); }}>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="icon"
+                  aria-label={$ui("Time Request Settings")}
+                  className="size-9 shrink-0 rounded-xl"
+                >
+                  <AppIcon className="ri-more-line" aria-hidden="true" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-56 rounded-lg">
+                <DropdownMenuItem onSelect={onOpenTimeRequestSetting}>
+                  <i className="ri-settings-3-line text-base text-muted-foreground" aria-hidden="true" />
+                  {$ui("Time Request Settings")}
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           )}
         </>
       }

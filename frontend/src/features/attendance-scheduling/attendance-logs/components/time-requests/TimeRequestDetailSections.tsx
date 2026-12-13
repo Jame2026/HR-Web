@@ -47,7 +47,7 @@ function DetailRemarks({ value }: { value?: string | null }) {
 }
 
 /** Read-only request detail sections, below the existing employee profile. */
-export function TimeRequestDetailSections({ request: r, onRequestUpdated }: { request: TimeRequest; onRequestUpdated?: (request: TimeRequest) => void }) {
+export function TimeRequestDetailSections({ request: r, onRequestUpdated, reviewerNames }: { request: TimeRequest; reviewerNames?: string[]; onRequestUpdated?: (request: TimeRequest) => void }) {
   const $ui = useUiText();
   const [scheduleResult, setScheduleResult] = useState<{ key: string; schedule: TimeRequestSchedule | null } | null>(null);
   const key = `${r.employee_id}:${r.date.slice(0, 10)}`;
@@ -95,7 +95,42 @@ export function TimeRequestDetailSections({ request: r, onRequestUpdated }: { re
 
     <section aria-labelledby="detail-approvers-heading" className="space-y-4">
       <h2 id="detail-approvers-heading" className={headingClass}>{$ui("Approvers Info")}</h2>
-      {approver ? <div className="border border-border">
+      {r.time_request_approval_progress?.steps ? (
+        <div className="divide-y divide-border overflow-hidden rounded-md border border-border">
+          {r.time_request_approval_progress.steps.map(step => (
+            <div key={step.id} className="space-y-2 px-4 py-3">
+              <p className="font-semibold">{$ui("Step")} {step.step} · {step.title}{step.condition && ` · ${step.condition}`}</p>
+              {step.reviewer_ids.map(id => (
+                <div key={id} className="flex items-center justify-between gap-2">
+                  <span>{reviewerNames?.[r.time_request_approval_progress?.reviewer_ids.indexOf(id) ?? -1] || (id === approver?.id ? approverName : "") || $ui("Assigned reviewer")}</span>
+                  {step.approved_ids?.includes(id)
+                    ? <DetailStatus status="approved" />
+                    : r.status === "pending" && r.time_request_approval_progress?.current_step === step.step
+                      && <DetailStatus status="pending" />}
+                </div>
+              ))}
+            </div>
+          ))}
+        </div>
+      ) : r.time_request_approval_progress ? (
+        <div className="overflow-hidden rounded-md border border-border">
+          <div className="bg-muted px-4 py-2 font-semibold">
+            {$ui({ supervisor: "Line Supervisor", and: "AND — All reviewers must approve", or: "OR — Any reviewer can approve" }[r.time_request_approval_progress.mode])}
+          </div>
+          <ul className="divide-y divide-border">
+            {r.time_request_approval_progress.reviewer_ids.map((id, index) => {
+              const approved = r.time_request_approval_progress?.approved_ids.includes(id);
+              const status = approved ? "approved" : r.status === "pending" ? "pending" : null;
+              return (
+                <li key={id} className="flex items-center justify-between gap-2 px-4 py-3">
+                  <span className="font-medium">{reviewerNames?.[index] || (id === approver?.id ? approverName : "") || $ui("Assigned reviewer")}</span>
+                  {status && <DetailStatus status={status} />}
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      ) : approver ? <div className="border border-border">
         <div className="bg-[#5b9bd5] px-4 py-1.5 text-center text-xs font-medium text-white">{$ui("Step 1")}</div>
         <div className="flex items-center justify-between gap-4 border-l-2 border-l-[#5b9bd5] bg-muted/20 px-4 py-3">
           <div className="flex min-w-0 items-center gap-3"><div className="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border bg-muted">{approver.avatar_url ? <img src={approver.avatar_url} alt="" className="size-full object-cover" /> : <span className="text-primary">{approverName.charAt(0)}</span>}</div><div className="min-w-0"><p className="font-semibold">{approverName}</p><p className="mt-0.5 text-[11px] text-muted-foreground">{approver.position || approver.role || $ui("Approver")}</p></div></div>

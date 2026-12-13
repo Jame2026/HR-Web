@@ -57,19 +57,7 @@ function validateSubmission({ canCreateTimeRequest, selectedEmployeeId, selected
     return null;
   }
 
-  if (autoApprove) return { approverId: null };
-
-  const approverId = assignedApprover?.id;
-  if (!approverId) {
-    toast(appUiText("Approver Required"), appUiText("No supervisor or approver found for this employee."), "error");
-    return null;
-  }
-
-  if (approverId === selectedEmployeeId) {
-    toast(appUiText("Invalid Approver"), appUiText("Target employee strictly cannot approve their own time request."), "error");
-    return null;
-  }
-
+  const approverId = !autoApprove && assignedApprover?.id !== selectedEmployeeId ? assignedApprover?.id ?? null : null;
   return { approverId };
 }
 

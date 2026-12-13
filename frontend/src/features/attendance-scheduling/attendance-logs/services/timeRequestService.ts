@@ -1,5 +1,5 @@
 import { api } from "@/shared/lib/apiClient";
-import type { TimeRequest, CreateTimeRequestPayload } from "../types";
+import type { TimeRequest, CreateTimeRequestPayload, Employee } from "../types";
 
 export * from "./timeRequestApprovalService";
 
@@ -47,4 +47,16 @@ export async function fetchTimeRequestSchedule(employeeId: string, date: string)
 
 export async function saveTimeRequestAttachment(id: string, attachmentUrl: string, attachmentName: string): Promise<TimeRequest> {
   return api.post<TimeRequest>(`/attendance/time-requests/${id}/attachment`, { attachment_url: attachmentUrl, attachment_name: attachmentName });
+}
+
+
+export interface TimeRequestApprovalPreview {
+  mode: "supervisor" | "and" | "or";
+  steps?: import("../types").TimeRequestApprovalStep[];
+  reviewers: Pick<Employee, "id" | "first_name" | "last_name" | "display_name">[];
+}
+
+export function fetchTimeRequestApprovalPreview(employeeId: string) {
+  const query = new URLSearchParams({ employeeId });
+  return api.get<TimeRequestApprovalPreview | null>(`/attendance/time-requests/approval-preview?${query}`);
 }

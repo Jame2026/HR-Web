@@ -1,13 +1,61 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
+import { useEffect, useState } from "react";
+import { fetchTimeRequestApprovalPreview, type TimeRequestApprovalPreview } from "../../services/timeRequestService";
 import type { Employee } from "../../types";
 
-interface Props { loadingApprovers: boolean; assignedApprover: Employee | null }
+interface Props { employeeId: string; loadingApprovers: boolean; assignedApprover: Employee | null }
 
 /**
  * Show the selected supervisor or HR fallback and its loading state.
  */
-export function TimeRequestApproverSection({ loadingApprovers, assignedApprover }: Readonly<Props>) {
+export function TimeRequestApproverSection({ employeeId, loadingApprovers, assignedApprover }: Readonly<Props>) {
   const $ui = useAppUiText();
+  const [result, setResult] = useState<{ employeeId: string; preview: TimeRequestApprovalPreview | null; error?: string } | null>(null);
+  useEffect(() => {
+    if (!employeeId) return;
+    let active = true;
+    fetchTimeRequestApprovalPreview(employeeId)
+      .then(preview => { if (active) setResult({ employeeId, preview }); })
+      .catch((cause: unknown) => {
+        if (active) setResult({ employeeId, preview: null, error: cause instanceof Error ? cause.message : "Could not load the approval flow." });
+      });
+    return () => { active = false; };
+  }, [employeeId]);
+
+  const current = result?.employeeId === employeeId ? result : null;
+  if (employeeId && (!current || current.preview || current.error)) {
+    return (
+      <section className="space-y-3">
+        <h2 className="text-sm font-bold uppercase tracking-wide text-[#0077b6] dark:text-sky-400">{$ui("Approvers Info")}</h2>
+        {!current && <p role="status" className="text-xs text-muted-foreground">{$ui("Loading approvers...")}</p>}
+        {current?.error && <p role="alert" className="text-xs text-destructive">{current.error}</p>}
+        {current?.preview?.steps ? (
+          <div className="divide-y divide-border overflow-hidden rounded-md border border-border text-xs">
+            {current.preview.steps.map(step => (
+              <div key={step.id} className="space-y-1 px-4 py-3">
+                <p className="font-semibold">{$ui("Step")} {step.step} · {step.title}{step.condition && ` · ${step.condition}`}</p>
+                {current.preview?.reviewers.filter(reviewer => step.reviewer_ids.includes(reviewer.id)).map(reviewer => (
+                  <p key={reviewer.id}>{reviewer.display_name || `${reviewer.first_name} ${reviewer.last_name}`}</p>
+                ))}
+              </div>
+            ))}
+          </div>
+        ) : current?.preview && (
+          <div className="overflow-hidden rounded-md border border-border text-xs">
+            <div className="bg-muted px-4 py-2 font-semibold">
+              {$ui({ supervisor: "Line Supervisor", and: "AND — All reviewers must approve", or: "OR — Any reviewer can approve" }[current.preview.mode])}
+            </div>
+            <ul className="divide-y divide-border">
+              {current.preview.reviewers.map(reviewer => (
+                <li key={reviewer.id} className="px-4 py-3">{reviewer.display_name || `${reviewer.first_name} ${reviewer.last_name}`}</li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </section>
+    );
+  }
+
   return (
           <div className="space-y-4">
             <h2 className="text-sm font-bold text-[#0077b6] dark:text-sky-400 uppercase tracking-wider">{$ui("APPROVERS INFO")}</h2>

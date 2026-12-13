@@ -1,3 +1,4 @@
+import * as approvalFlow from '../../modules/attendance/services/time-request-approval-flow.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import fs from 'node:fs';
@@ -11,12 +12,19 @@ const id = '11111111-1111-4111-8111-111111111111';
 /** Exercise the actual HTTP handlers with isolated authentication and transactional storage. */
 function fixture(access = { global: true, employeeId: null as string | null, isSuperAdmin: false }) {
   const routes = new Map<string, Function>();
-  const row = { id, employee_id: id, branch_id: null, status: 'pending', date: new Date('2026-12-09'), employees_time_requests_employee_idToemployees: {} };
+  const row = { updated_at: new Date(), time_request_approval_progress: null as null | { mode: string; reviewer_ids: string[]; approved_ids: string[]; workflow?: ReturnType<typeof approvalFlow.getTimeRequestWorkflow> }, id, employee_id: id, branch_id: null, status: 'pending', date: new Date('2026-12-09'), employees_time_requests_employee_idToemployees: {} };
   let failSync = false;
   let loseDecisionRace = false;
   let syncCount = 0;
   const auditDescriptions: string[] = [];
+  const notifications: { recipient_user_id: string; title: string; entity_id: string }[] = [];
+  let reviewerSetting: string | undefined;
   const tx = {
+    time_request_approval_progress: {
+      update: async ({ data }: { data: { approved_ids: string[] } }) => {
+        row.time_request_approval_progress = { ...row.time_request_approval_progress!, ...data };
+      },
+    },
     time_requests: {
       updateMany: async ({ where, data }: any) => {
         assert.equal(where.status, 'pending');
@@ -30,6 +38,22 @@ function fixture(access = { global: true, employeeId: null as string | null, isS
   };
   const prisma = {
     time_requests: { findFirst: async () => ({ ...row }) },
+    system_settings: {
+      findUnique: async ({ where }: { where: { key: string } }) => {
+        assert.equal(where.key, 'time_request_hr_reviewer_ids');
+        return reviewerSetting === undefined ? null : { value: reviewerSetting };
+      },
+      upsert: async ({ where, update }: { where: { key: string }; update: { value: string } }) => {
+        assert.equal(where.key, 'time_request_hr_reviewer_ids');
+        reviewerSetting = update.value;
+      },
+    },
+    employees: {
+      count: async ({ where }: { where: { id: { in: string[] } } }) => Number(where.id.in.includes(id)),
+      findMany: async () => [{ id, email: 'hr@example.test' }],
+    },
+    user_role_assignments: { findMany: async () => [{ user_id: 'hr-user' }, { user_id: 'hr-user' }, { user_id: 'actor' }] },
+    notifications: { createMany: async ({ data }: { data: typeof notifications }) => { notifications.push(...data); } },
     audit_logs: { create: async ({ data }: { data: { description: string } }) => { auditDescriptions.push(data.description); } },
     $transaction: async (fn: Function) => {
       const previous = { ...row };
@@ -40,7 +64,8 @@ function fixture(access = { global: true, employeeId: null as string | null, isS
   const source = fs.readFileSync(new URL('../../modules/attendance/controllers/time-request.controller.ts', import.meta.url), 'utf8');
   vm.runInNewContext(ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText, {
     exports: {}, Date, require: (name: string) => {
-      if (name === 'express') return { Router: () => ({ use() {}, get(path: string, fn: Function) { routes.set(`GET ${path}`, fn); }, post(path: string, fn: Function) { routes.set(`POST ${path}`, fn); }, delete() {} }) };
+      if (name === 'express') return { Router: () => ({ use() {}, get(path: string, fn: Function) { routes.set(`GET ${path}`, fn); }, post(path: string, fn: Function) { routes.set(`POST ${path}`, fn); }, put(path: string, fn: Function) { routes.set(`PUT ${path}`, fn); }, delete() {} }) };
+      if (name.includes('time-request-approval-flow')) return approvalFlow;
       if (name === 'zod') return require('zod');
       if (name.includes('database')) return { prisma };
       if (name.includes('time-request-attendance')) return { syncTimeRequestAttendance: async (client: unknown) => { assert.equal(client, tx); if (failSync) throw Error('Attendance write failed'); syncCount++; } };
@@ -52,15 +77,28 @@ function fixture(access = { global: true, employeeId: null as string | null, isS
     },
   });
   return {
-    row, auditDescriptions, fail: () => { failSync = true; }, recover: () => { failSync = false; }, loseRace: () => { loseDecisionRace = true; }, syncCount: () => syncCount,
-    call: async (path = '/:id/approve', body = { remark: 'Verified punches' } as Record<string, unknown>) => {
+    row, auditDescriptions, notifications, fail: () => { failSync = true; }, recover: () => { failSync = false; }, loseRace: () => { loseDecisionRace = true; }, syncCount: () => syncCount,
+    call: async (path = '/:id/approve', body = { remark: 'Verified punches' } as Record<string, unknown>, method = 'POST') => {
       let error: Error | undefined;
       let response: any;
-      await routes.get(`POST ${path}`)!({ params: { id }, body, user: { email: 'review@example.test' } }, { json(value: any) { response = value; } }, (value: Error) => { error = value; });
+      await routes.get(`${method} ${path}`)!({ params: { id }, body, user: { email: 'review@example.test', id: 'actor' } }, { json(value: any) { response = value; } }, (value: Error) => { error = value; });
       return { error, response };
     },
   };
 }
+
+test('Time Request reviewer settings are private and persist independently from Leave', async () => {
+  const admin = fixture({ global: true, employeeId: null, isSuperAdmin: true });
+  const reviewer = fixture();
+  assert.match((await reviewer.call('/hr-reviewers', { ids: [id] }, 'PUT')).error?.message ?? '', /Super Admins/);
+  assert.equal((await admin.call('/hr-reviewers', {}, 'GET')).response.data, '[]');
+  assert.match((await admin.call('/hr-reviewers', { ids: ['invalid'] }, 'PUT')).error?.message ?? '', /valid HR reviewers/);
+  assert.equal((await admin.call('/hr-reviewers', { ids: [id, id] }, 'PUT')).error, undefined);
+  assert.equal((await admin.call('/hr-reviewers', {}, 'GET')).response.data, JSON.stringify([id]));
+  assert.equal((await admin.call()).error, undefined);
+  assert.deepEqual(admin.notifications.map(row => [row.recipient_user_id, row.title, row.entity_id]), [['hr-user', 'Time Request (CC)', id]]);
+  assert.equal((await admin.call('/hr-reviewers', { ids: [] }, 'PUT')).response.data, '[]');
+});
 
 test('approval commits attendance inside the same transaction', async () => {
   const f = fixture();
@@ -149,4 +187,67 @@ test('Super Admins can review their own pending request while other reviewers ca
     assert.ok((await reviewer.call(`/:id/${action}`, body)).error);
     assert.equal(reviewer.row.status, 'pending');
   }
+});
+
+test('AND approval waits for both assigned reviewers and applies attendance once', async () => {
+  const supervisor = '11111111-1111-4111-8111-111111111112';
+  const departmentHead = '11111111-1111-4111-8111-111111111113';
+  const access = { global: false, employeeId: supervisor, isSuperAdmin: false };
+  const f = fixture(access);
+  f.row.time_request_approval_progress = { mode: 'and', reviewer_ids: [supervisor, departmentHead], approved_ids: [] };
+
+  assert.equal((await f.call()).response.data.status, 'pending');
+  assert.equal(f.syncCount(), 0);
+  assert.match((await f.call()).error!.message, /already approved/);
+  access.employeeId = departmentHead;
+  assert.equal((await f.call()).response.data.status, 'approved');
+  assert.equal(f.syncCount(), 1);
+});
+
+test('OR approval accepts an assigned reviewer and blocks an unassigned reviewer', async () => {
+  const supervisor = '11111111-1111-4111-8111-111111111112';
+  const departmentHead = '11111111-1111-4111-8111-111111111113';
+  const access = { global: true, employeeId: '11111111-1111-4111-8111-111111111114', isSuperAdmin: false };
+  const f = fixture(access);
+  f.row.time_request_approval_progress = { mode: 'or', reviewer_ids: [supervisor, departmentHead], approved_ids: [] };
+
+  assert.ok((await f.call()).error);
+  access.employeeId = departmentHead;
+  assert.equal((await f.call()).response.data.status, 'approved');
+  assert.equal(f.syncCount(), 1);
+});
+
+test('configured stages advance in order, exclude CC, and apply attendance after the final approval', async () => {
+  const first = '11111111-1111-4111-8111-111111111112';
+  const second = '11111111-1111-4111-8111-111111111113';
+  const alternative = '11111111-1111-4111-8111-111111111114';
+  const cc = '11111111-1111-4111-8111-111111111115';
+  const access = { global: false, employeeId: second, isSuperAdmin: false };
+  const f = fixture(access);
+  const steps = approvalFlow.timeRequestStepsSchema.parse([
+    { id: 'first', step: 1, flowType: 'Employee', employeeId: first, approvalCondition: 'AND' },
+    { id: 'second', step: 2, flowType: 'Employee', employeeId: second, approvalCondition: 'AND' },
+    { id: 'alternative', step: 2, flowType: 'Employee', employeeId: alternative, approvalCondition: 'OR' },
+    { id: 'cc', step: 3, flowType: 'Employee', employeeId: cc, approvalCondition: 'CC' },
+  ].map(step => ({ ...step, flowTitle: 'Review', description: 'Reviewer', condition: '>=0', displayInPrint: true })));
+  approvalFlow.validateTimeRequestSteps(steps);
+  const workflow = await approvalFlow.resolveTimeRequestWorkflow({
+    employees: { findFirst: async ({ where }: { where: { id: string } }) => ({ id: where.id }) },
+  } as never, steps, { id, branch_id: null, department: null, reports_to: null });
+  assert.deepEqual(workflow.ccEmployeeIds, [cc]);
+  f.row.time_request_approval_progress = {
+    mode: 'and', reviewer_ids: [first, second, alternative], approved_ids: [], workflow,
+  };
+
+  assert.ok((await f.call()).error);
+  access.employeeId = cc;
+  assert.ok((await f.call()).error);
+  access.employeeId = first;
+  const partial = await f.call();
+  assert.equal(partial.response.data.status, 'pending');
+  assert.equal(partial.response.data.time_request_approval_progress.current_step, 2);
+  assert.equal(f.syncCount(), 0);
+  access.employeeId = alternative;
+  assert.equal((await f.call()).response.data.status, 'approved');
+  assert.equal(f.syncCount(), 1);
 });
