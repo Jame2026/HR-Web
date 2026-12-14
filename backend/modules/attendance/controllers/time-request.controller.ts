@@ -391,14 +391,13 @@ router.post('/', async (req, res, next) => {
     const employee = await loadApprovalEmployee(input.data.employee_id);
     if (!employee) throw new NotFoundError('Employee not found');
     assertRecordAccess(access, { employeeId: input.data.employee_id, branchId: employee.branch_id }, { allowOwn: false });
-    const progress = autoApprove ? null : await resolveApprovalGroup(employee);
-    const approverId = progress?.reviewer_ids[0] ?? (fields.approver_id || employee.reports_to);
+    // Time Request approval-flow settings are unpublished. New requests use the standard approver.
+    const approverId = fields.approver_id || employee.reports_to;
     if (!autoApprove && (!approverId || approverId === fields.employee_id)) {
       throw new ValidationError('No supervisor or approver found for this employee');
     }
     const data = {
       ...fields, approver_id: autoApprove ? null : approverId,
-      ...(progress && { time_request_approval_progress: { create: progress } }),
       branch_id: input.data.branch_id || employee.branch_id, date: new Date(`${input.data.date}T00:00:00.000Z`),
       requested_time_in: time(input.data.requested_time_in), requested_time_out: time(input.data.requested_time_out),
       created_by: req.user!.id, status: autoApprove ? 'record' : 'pending',

@@ -23,6 +23,7 @@ function fixture({ global = true, failSync = false, actorEmployeeId = actorId, r
   const synced: any[] = [];
   const audits: any[] = [];
   let directWrites = 0;
+  let approvalGroupReads = 0;
   const create = async ({ data }: any) => {
     assert.equal('auto_approve' in data, false, 'transport flag must not enter Prisma data');
     const record = { ...data, id: employeeId, employees_time_requests_employee_idToemployees: { first_name: 'Test', last_name: 'Employee' },
@@ -34,9 +35,10 @@ function fixture({ global = true, failSync = false, actorEmployeeId = actorId, r
   };
   const tx = { time_requests: { create } };
   const prisma = {
-    time_request_approval_groups: { findMany: async () => rules.map(rule => ({
-      business_units: [], sites: [], positions: [], employee_types: [], ...rule,
-    })) },
+    time_request_approval_groups: { findMany: async () => {
+      approvalGroupReads++;
+      return rules.map(rule => ({ business_units: [], sites: [], positions: [], employee_types: [], ...rule }));
+    } },
     employees: {
       findFirst: async () => ({ id: employeeId, branch_id: null, reports_to: actorId, head_of_department_id: departmentHeadId, department: 'Production' }),
       findMany: async () => [{ id: actorId }, { id: departmentHeadId }],
@@ -69,7 +71,7 @@ function fixture({ global = true, failSync = false, actorEmployeeId = actorId, r
     },
   });
   return {
-    saved, synced, audits, directWrites: () => directWrites,
+    saved, synced, audits, directWrites: () => directWrites, approvalGroupReads: () => approvalGroupReads,
     call: async (extra: Record<string, unknown> = {}) => {
       let error: Error | undefined; let response: any; let status = 0;
       const res = { status(code: number) { status = code; return res; }, json(value: any) { response = value; } };
@@ -129,7 +131,7 @@ test('authorized direct entry can correct the administrator own attendance', asy
   assert.equal(f.synced.length, 1);
 });
 
-test('new requests snapshot the matching group, while direct records bypass it', async () => {
+test('new requests use the standard approver while approval-flow settings are unpublished', async () => {
   const f = fixture({ rules: [
     { mode: 'supervisor', departments: ['Finance'] },
     { mode: 'and', departments: ['production'] },
@@ -138,13 +140,13 @@ test('new requests snapshot the matching group, while direct records bypass it',
   const request = await f.call();
   assert.equal(request.error, undefined);
   assert.equal(f.saved[0].status, 'pending');
-  const progress = f.saved[0].time_request_approval_progress.create;
-  assert.equal(progress.mode, 'and');
-  assert.deepEqual(Array.from(progress.reviewer_ids), [actorId, departmentHeadId]);
+  assert.equal(f.saved[0].approver_id, actorId);
+  assert.equal(f.saved[0].time_request_approval_progress, undefined);
   assert.equal(f.synced.length, 0);
 
   const direct = await f.call({ auto_approve: true });
   assert.equal(direct.error, undefined);
   assert.equal(f.saved[1].time_request_approval_progress, undefined);
   assert.equal(f.synced.length, 1);
+  assert.equal(f.approvalGroupReads(), 0);
 });

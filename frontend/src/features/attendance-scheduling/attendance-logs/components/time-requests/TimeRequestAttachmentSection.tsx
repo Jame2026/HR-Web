@@ -38,7 +38,10 @@ export function TimeRequestAttachmentSection({ formId, selectedFile, setSelected
                     </div>
                     <button
                       type="button"
-                      onClick={() => setSelectedFile(null)}
+                      onClick={() => {
+                        if (fileInputRef.current) fileInputRef.current.value = "";
+                        setSelectedFile(null);
+                      }}
                       className="text-rose-500 hover:text-rose-700 p-1 cursor-pointer"
                     >
                       <i className="ri-close-line text-sm" />

@@ -144,9 +144,9 @@ export function CreateTimeRequestForView({
           <div className="flex items-center gap-2.5 pt-1">
             <button
               type="submit"
-              disabled={submitting || (!autoApprove && loadingApprovers) || !selectedEmployee}
+              disabled={submitting || (!autoApprove && loadingApprovers) || !selectedEmployee || !selectedFile}
               aria-busy={submitting}
-              className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#0077b6] hover:bg-[#005a8c] text-white rounded text-xs font-semibold transition-all shadow-2xs cursor-pointer disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#0077b6] enabled:hover:bg-[#005a8c] text-white rounded text-xs font-semibold transition-all shadow-2xs cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
             >
               {submitting ? (
                 <>
