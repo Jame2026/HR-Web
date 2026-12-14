@@ -45,6 +45,7 @@ services:
     networks:
       - default
       - hrsystem-network
+      - apps_internal
     deploy:
       resources:
         reservations: { cpus: "0.1", memory: 128M }
