@@ -24,6 +24,32 @@ export const EMPTY_HISTORY_FILTERS: HistoryFilters = {
 export function historyActionLabel(action: string) {
     return action === "Assigned" ? "Assignment" : action === "Returned" ? "Return" : action;
 }
+type HistoryMetadata = NonNullable<AssetHistoryEvent["metadata"]>;
+type ComparisonValue = string | null | undefined;
+export type AssetHistoryComparison = [label: string, oldValue: ComparisonValue, newValue: ComparisonValue];
+
+const ASSET_COMPARISON_FIELDS = [
+    ["Business Unit (BU)", "asset_branch_name"],
+    ["Brand", "brand"],
+    ["Asset Model", "branch_model"],
+    ["Serial Number", "serial_number"],
+    ["Use For", "use_for"],
+    ["Specs", "specs"],
+    ["Category", "asset_category"],
+    ["Type", "asset_category_type"],
+    ["Asset Tag ID", "asset_tag"],
+    ["Physical Location / Branch", "site"],
+    ["Condition", "condition"],
+    ["Condition Notes", "condition_notes"],
+    ["Accessory", "accessory"],
+] as const satisfies ReadonlyArray<readonly [string, keyof HistoryMetadata]>;
+
+function recordedValue(metadata: HistoryMetadata | undefined, key: keyof HistoryMetadata): ComparisonValue {
+    const value = metadata?.[key];
+    if (typeof value === "string") return value;
+    return value === null ? null : undefined;
+}
+
 export interface AssetHistoryRow {
     id: string;
     date: string;
@@ -64,6 +90,9 @@ export interface AssetHistoryRow {
     assignFor: string;
     toDate: string;
     toDateNever: boolean;
+    comparison: AssetHistoryComparison[];
+    employeeComparison: AssetHistoryComparison[];
+    remarkComparison: AssetHistoryComparison;
 }
 
 export function buildAssetHistoryRows(
@@ -76,6 +105,16 @@ export function buildAssetHistoryRows(
     const events = new Map(history.map((event) => [event.id, event]));
     const employeeMap = new Map(employees.map((employee) => [employee.id, employee]));
     const assetMap = new Map(assets.map((asset) => [asset.id, asset]));
+    const previousByEvent = new Map<string, AssetHistoryEvent>();
+    const latestByAsset = new Map<string, AssetHistoryEvent>();
+    for (const event of [...history].sort((left, right) => Date.parse(left.created_at) - Date.parse(right.created_at))) {
+        const assetId = events.get(event.metadata?.record_id || "")?.entity_id || event.entity_id;
+        const previous = latestByAsset.get(assetId);
+        if (previous && Date.parse(previous.created_at) < Date.parse(event.created_at)) {
+            previousByEvent.set(event.id, previous);
+        }
+        latestByAsset.set(assetId, event);
+    }
     return history.map((event) => {
         const source = event.metadata?.record_id ? events.get(event.metadata.record_id) : undefined;
         const revisions: NonNullable<AssetHistoryEvent["metadata"]>[] = [];
@@ -88,9 +127,8 @@ export function buildAssetHistoryRows(
             revisions.unshift(previous.metadata);
             previousId = previous.metadata.previous_revision;
         }
-        const metadata = Object.assign({}, normalizeAssetNoteFields(source?.metadata), ...revisions.map(normalizeAssetNoteFields), normalizeAssetNoteFields(event.metadata)) as NonNullable<
-            AssetHistoryEvent["metadata"]
-        >;
+        const priorRevision = Object.assign({}, normalizeAssetNoteFields(source?.metadata), ...revisions.map(normalizeAssetNoteFields)) as HistoryMetadata;
+        const metadata = { ...priorRevision, ...normalizeAssetNoteFields(event.metadata) } as HistoryMetadata;
         const asset = assetMap.get(source?.entity_id || event.entity_id);
         // Snapshot nulls remain unknown; only older events missing a field use current reference data.
         const field = (key: keyof NonNullable<AssetHistoryEvent["metadata"]>, fallback = "") => {
@@ -111,6 +149,56 @@ export function buildAssetHistoryRows(
             event.action === "Assigned" && field("assigned_at")
                 ? field("assigned_at").slice(0, 10)
                 : "";
+        const returnAssignment = linkedAssignment && events.get(linkedAssignment.sourceId);
+        let before: HistoryMetadata | undefined;
+        if (source && previousId === source.id) {
+            before = priorRevision;
+        } else if (!source && action === "Returned") {
+            before = returnAssignment?.metadata ?? undefined;
+        } else if (!source && action === "Updated") {
+            const previous = previousByEvent.get(event.id)?.metadata;
+            if (previous?.asset_name && !previous.status_type && !previous.record_id) before = previous;
+        }
+        const compare = (label: string, oldKey: keyof HistoryMetadata, newKey = oldKey): AssetHistoryComparison =>
+            [label, recordedValue(before, oldKey), recordedValue(metadata, newKey)];
+        const employeeComparison = [
+            compare("Employee Name", "employee_name"),
+            compare("Employee Code", "employee_code"),
+            compare("Position", "position"),
+            compare("Department", "department"),
+        ];
+        if (action === "Assigned" || action === "Returned") {
+            employeeComparison.push(
+                compare("Assigned On", "assigned_at"),
+                compare("Assigned For", "assign_for"),
+                [
+                    "Return Due",
+                    before?.to_date_never === true ? "No end date" : recordedValue(before, "to_date"),
+                    metadata.to_date_never === true ? "No end date" : recordedValue(metadata, "to_date"),
+                ],
+            );
+        }
+        const comparison = ASSET_COMPARISON_FIELDS.map(([label, key]): AssetHistoryComparison => {
+            if (transfer && !source && key === "asset_branch_name")
+                return [label, recordedValue(metadata, "from_branch_name"), recordedValue(metadata, "to_branch_name")];
+            if (transfer && !source && key === "site")
+                return [label, recordedValue(metadata, "from_site"), recordedValue(metadata, "to_site")];
+            const snapshotKey = transfer && key === "asset_branch_name" ? "to_branch_name" : transfer && key === "site" ? "to_site" : key;
+            if (key === "branch_model")
+                return [label, recordedValue(before, key) || recordedValue(before, "asset_name"), recordedValue(metadata, key) || recordedValue(metadata, "asset_name")];
+            return compare(label, snapshotKey);
+        });
+        if (action === "Returned" && !source) {
+            const assignNote = recordedValue(metadata, "assign_note");
+            comparison.unshift(["Assignment / Return Condition", assignNote === undefined ? linkedAssignment?.verificationNotes : assignNote, recordedValue(metadata, "return_note")]);
+        } else if (action === "Assigned" || action === "Returned") {
+            comparison.unshift(action === "Assigned" ? compare("Assign Condition", "assign_note") : compare("Return Condition", "return_note"));
+        }
+        const remark = event.action === "Record Deleted" ? event.description || "" : field("remark", event.description || "");
+        const remarkComparison = compare("Remark", "remark");
+        if (event.action === "Record Deleted" || remarkComparison[2] === undefined) {
+            remarkComparison[2] = remark || undefined;
+        }
         return {
             id: event.id,
             date: lifecycle ? field("effective_date") || assignmentDate || auditDate : auditDate,
@@ -138,8 +226,7 @@ export function buildAssetHistoryRows(
             returnCondition: field('return_note'),
             attachments: parseRecordAttachments(metadata.attachments),
             assignAttachments: action === 'Returned' ? linkedAssignment?.attachments || [] : [],
-            remark:
-                event.action === "Record Deleted" ? event.description || "" : field("remark", event.description || ""),
+            remark,
             actor: event.actor_name || "",
             verificationNotes: action === 'Returned' ? field('return_note') : field('assign_note'),
             // Saved name, unless the employee now has an explicit display name (as the Leave form shows).
@@ -155,6 +242,9 @@ export function buildAssetHistoryRows(
             assignFor: field("assign_for"),
             toDate: field("to_date").slice(0, 10),
             toDateNever: metadata.to_date_never === true,
+            comparison,
+            employeeComparison,
+            remarkComparison,
         };
     });
 }
