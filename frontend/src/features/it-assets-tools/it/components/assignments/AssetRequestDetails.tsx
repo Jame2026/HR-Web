@@ -1,4 +1,4 @@
-import { AssetAttachmentLink } from "../shared/AssetAttachmentLink";
+import { AttachmentRow } from "@/shared/components/ui/AttachmentRow";
 import { AssetDetailPage } from "../shared/AssetDetailPage";
 import { AssetRequestAction, AssetRequestStatus } from '../../assetRequestEnums';
 import { useUiText } from '@/hooks/useUiText';
@@ -167,22 +167,11 @@ export function AssetRequestDetails({
                 row.attachments?.length ? (
                     <div className="space-y-1.5">
                         {row.attachments.map((item, index) => (
-                            <div
+                            <AttachmentRow
                                 key={`${item.url}-${index}`}
-                                className="flex items-center justify-between rounded-lg border border-border bg-muted px-3 py-1.5 text-xs"
-                            >
-                                <div className="flex min-w-0 items-center gap-2">
-                                    <i className="ri-file-text-line text-primary" aria-hidden="true" />
-                                    <span className="truncate font-medium text-foreground" title={item.name}>{item.name}</span>
-                                </div>
-                                <AssetAttachmentLink
-                                    href={item.url}
-                                    aria-label={`${$ui('Open')}: ${item.name}`}
-                                    className="shrink-0 text-muted-foreground hover:text-foreground"
-                                >
-                                    <i className="ri-external-link-line" aria-hidden="true" />
-                                </AssetAttachmentLink>
-                            </div>
+                                name={item.name}
+                                url={item.url}
+                            />
                         ))}
                     </div>
                 ) : (

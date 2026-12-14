@@ -145,6 +145,7 @@ export function enrichAttendanceRecordWithDynamicSchedule<T extends {
   status: string;
   late_minutes?: number | null;
   early_leave_minutes?: number | null;
+  late_exempt?: boolean | null;
   hours_worked?: number | null;
 }>(
   record: T,
@@ -173,7 +174,11 @@ export function enrichAttendanceRecordWithDynamicSchedule<T extends {
   const startMinutes = sH * 60 + sM;
   const rawLate = Math.max(0, inMinutes - startMinutes);
   const lateGrace = sched.lateGraceMinutes ?? branch?.late_grace_minutes ?? 15;
-  const isLate = rawLate > lateGrace;
+  // An exempt employee keeps their own shift, so the window above is still the
+  // real one, but lateness is never reported for them: the recompute below must
+  // not re-flag a row the server already cleared.
+  const exempt = record.late_exempt === true;
+  const isLate = !exempt && rawLate > lateGrace;
   const lateMinutes = isLate
     ? (sched.lateCountMode === "after_grace" ? Math.max(0, rawLate - lateGrace) : rawLate)
     : 0;

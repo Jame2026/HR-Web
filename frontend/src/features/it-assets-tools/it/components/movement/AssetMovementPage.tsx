@@ -1,4 +1,4 @@
-import { formatExportDate } from "../../assetDates";
+import { assetToday, formatExportDate } from '../../assetDates';
 import { ALL_ASSET_DATES, assetDateRangeBounds } from '../../inventoryFilters';
 import { AssetDateRangeFilter } from '../assets/AssetDateRangeFilter';
 import { useMemo, useState, type ReactNode } from 'react';
@@ -86,13 +86,14 @@ export function AssetMovementPage({
             toast($ui('Error'), error instanceof Error ? error.message : $ui('Could not delete the record.'), 'error');
         }
     };
-    const movements = useMemo(() => buildAssetMovements(assets, history, employees), [assets, history, employees]);
+    const today = assetToday();
+    const movements = useMemo(() => buildAssetMovements(assets, history, employees, today), [assets, history, employees, today]);
     const query = search.trim().toLowerCase();
     const filtered = movements.filter(movement => {
-        const { asset, cycles, pending } = movement;
+        const { asset, currentLocation, cycles, pending } = movement;
         const holder = movementHolder(movement, employees);
         return (!query || [asset.branch_model, asset.name, asset.asset_tag, asset.serial_number, asset.category,
-            asset.site, holder.name, holder.department, holder.division, pending?.metadata?.employee_name,
+            currentLocation.site, holder.name, holder.department, holder.division, pending?.metadata?.employee_name,
             ...cycles.flatMap(({ assignment }) => [assignment.employeeName, assignment.employeeCode])]
             .some((value) => value?.toLowerCase().includes(query))) &&
         (selectedStatus === 'all' || matchesAssetStatus(asset, selectedStatus)) &&

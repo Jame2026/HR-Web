@@ -2,9 +2,10 @@ import type { Prisma } from '@prisma/client';
 import { prisma } from '../../../config/database.js';
 import { AppError } from '../../../utils/http-error.js';
 import {
-  hhmm, settingsFromRows, siteSchedule, WORK_SCHEDULE_KEYS, zonedParts,
+  dayTimes, hhmm, settingsFromRows, siteSchedule, WORK_SCHEDULE_KEYS, zonedParts,
   type DayContext, type ShiftRow, type TemplateRow,
 } from './web-attendance-rules.js';
+import { applyCompletedOutsideCheckoutToRow, pickCompletedOutsideWorkForDay } from './outside-checkout-rules.js';
 
 const placeSelect = {
   name: true, latitude: true, longitude: true, geofence_radius_m: true, work_start_time: true, work_end_time: true,
@@ -96,4 +97,58 @@ export async function openOutsideWork(employeeId: string, date: string) {
     orderBy: { created_at: 'desc' },
   });
   return pickOpenOutsideWork(rows, date);
+}
+
+/** Finds a same-day completed outside session when no open outside session remains today. */
+export async function completedOutsideWorkToday(
+  employeeId: string,
+  date: string,
+  timeZone: string,
+  clockInTime?: string | null,
+) {
+  const start = day0(date);
+  const windowStart = new Date(start.getTime() - 86_400_000);
+  const windowEnd = new Date(start.getTime() + 2 * 86_400_000);
+  const rows = await prisma.working_outside.findMany({
+    where: {
+      employee_id: employeeId,
+      deleted_at: null,
+      OR: [
+        { work_status: 'checked_in' },
+        { work_status: 'checked_out', work_checked_out_at: { gte: windowStart, lt: windowEnd } },
+      ],
+    },
+    select: { id: true, work_date: true, work_status: true, work_checked_in_at: true, work_checked_out_at: true, created_at: true },
+    orderBy: { created_at: 'desc' },
+  });
+  const hasActiveToday = pickOpenOutsideWork(rows, date)?.work_status === 'checked_in'
+    || rows.some((r) => r.work_status === 'checked_in' && r.work_checked_in_at && zonedParts(r.work_checked_in_at, timeZone).ymd === date);
+  if (hasActiveToday) return null;
+  return pickCompletedOutsideWorkForDay(rows, date, timeZone, clockInTime);
+}
+
+/** Projects a same-day completed outside checkout onto today's still-open attendance row. */
+export async function reconcileOpenTodayRecordWithOutsideWork<T extends {
+  date: Date;
+  clock_in: Date | null;
+  clock_out: Date | null;
+  hours_worked: unknown;
+  notes: string | null;
+  current_status?: string | null;
+}>(employeeId: string, rows: T[]): Promise<T[]> {
+  if (!rows.some((row) => !row.clock_out)) return rows;
+  const { ctx } = await loadDay(employeeId);
+  const openToday = rows.find((row) => row.date.toISOString().slice(0, 10) === ctx.date && !row.clock_out);
+  if (!openToday) return rows;
+  const completed = await completedOutsideWorkToday(
+    employeeId,
+    ctx.date,
+    ctx.settings.timezone,
+    openToday.clock_in ? openToday.clock_in.toISOString().slice(11, 19) : null,
+  );
+  if (!completed) return rows;
+  const times = dayTimes(ctx);
+  return rows.map((row) => (row === openToday
+    ? applyCompletedOutsideCheckoutToRow(row, completed.clockOutTime, { breakStart: times.breakStart, breakEnd: times.breakEnd })
+    : row));
 }

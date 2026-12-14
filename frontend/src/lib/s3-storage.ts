@@ -16,13 +16,6 @@ export interface S3FileItem {
   key: string;
 }
 
-/**
- * Keep the bucket organized by what is stored, while retaining the feature
- * path below the category for traceability and server-side access checks.
- *
- * Images always live below `avatars/`; every other file type lives below
- * `documents/` (including videos and binary attachments).
- */
 export function getStorageFolder(file: File, folder: string): string {
   const category = file.type.toLowerCase().startsWith("image/") ? "avatars" : "documents";
   const scopedFolder = folder.replace(/^\/+|\/+$/g, "");
@@ -66,10 +59,6 @@ export function getS3KeyFromUrl(url: string): string | null {
   }
 }
 
-/**
- * Upload a document or generic file to AWS S3.
- * Preserves original file extension and MIME type.
- */
 export async function uploadFileToS3(
   file: File,
   folder: string,
@@ -137,11 +126,6 @@ export async function uploadMultipleFilesToS3(
   return results;
 }
 
-/**
- * Upload a single file to S3 via presigned URL.
- * Images are compressed before upload; videos are sent as-is.
- * Returns a MediaItem with the public URL, type, and original name.
- */
 export async function uploadMediaToS3(
   file: File,
   folder: string,

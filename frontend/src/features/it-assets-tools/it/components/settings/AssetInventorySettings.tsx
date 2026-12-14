@@ -5,7 +5,7 @@ import { useUiText as useAppUiText } from '@/hooks/useUiText';
 import React, { memo, useEffect } from 'react';
 import { AssetApprovalSettings } from './AssetApprovalSettings';
 import { AssetStatusSettings } from './AssetStatusSettings';
-import type { AssetInventorySettingsProps, CategorySettingsSection, SettingsTabType } from './types';
+import type { AssetInventorySettingsProps, SettingsTabType } from './types';
 import { useInventorySettings } from './useInventorySettings';
 import { InventorySettingsTable } from './InventorySettingsTable';
 import { InventorySettingsModal } from './InventorySettingsModal';
@@ -35,7 +35,11 @@ const SETTINGS_TABS = [
     ['approvers', 'Approvers'],
 ] as const;
 const BRANCH_SCOPED_TABS = new Set(['locations', 'approvers']);
-const INVENTORY_TABS = new Set(['locations', 'conditions', 'purposes', 'brands', 'status-types']);
+type Section = (typeof SETTINGS_TABS)[number][0];
+
+function isInventoryTab(section: Section): section is SettingsTabType {
+    return Object.hasOwn(settingLabels, section);
+}
 
 export const AssetInventorySettings: React.FC<AssetInventorySettingsProps> = memo(function AssetInventorySettings({
     onBack,
@@ -47,14 +51,13 @@ export const AssetInventorySettings: React.FC<AssetInventorySettingsProps> = mem
     onStatusChanged,
 }) {
     const [params, setParams] = useSearchParams();
-    type Section = CategorySettingsSection | SettingsTabType | "approvers" | "business-units" | "asset-statuses";
     const visibleTabs = SETTINGS_TABS.filter(([key]) =>
         key === "business-units" ? Boolean(businessUnitSettings) : !BRANCH_SCOPED_TABS.has(key) || Boolean(branchId),
     );
     // The open sub-tab lives in the URL (section=…) so refresh, Back and shared links keep it.
-    const urlSection = visibleTabs.find(([key]) => key === params.get("section"))?.[0] as Section | undefined;
-    const resolvedSection = urlSection ?? initialSection ?? (businessUnitSettings ? "business-units" : branchId ? "locations" : "conditions");
-    const section: Section = resolvedSection;
+    const urlSection = visibleTabs.find(([key]) => key === params.get("section"))?.[0];
+    const defaultInventoryTab = branchId ? 'locations' : 'conditions';
+    const section = urlSection ?? initialSection ?? (businessUnitSettings ? 'business-units' : defaultInventoryTab);
     const setSection = (key: Section) =>
         setParams((current) => {
             const next = new URLSearchParams(current);
@@ -71,16 +74,15 @@ export const AssetInventorySettings: React.FC<AssetInventorySettingsProps> = mem
         settingItems, handleSave, currentItems, loading, saving, loadError, reload, ready, canManageLocations,
     } = useInventorySettings(
         canManage,
-        INVENTORY_TABS.has(resolvedSection)
-            ? (resolvedSection as SettingsTabType)
-            : branchId ? 'locations' : 'conditions',
+        isInventoryTab(section) ? section : defaultInventoryTab,
         branchId,
     );
+    const isLocations = activeTab === 'locations';
+    const canManageCurrentTab = canManage && (!isLocations || canManageLocations);
     // Keep the inventory list in step when the section changes through the URL (e.g. browser Back).
     useEffect(() => {
-        if (INVENTORY_TABS.has(section) && activeTab !== section) handleTabChange(section as SettingsTabType);
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [section]);
+        if (!saving && isInventoryTab(section) && activeTab !== section) handleTabChange(section);
+    }, [activeTab, handleTabChange, saving, section]);
 
     return (
         <div className="space-y-4 select-none">
@@ -103,7 +105,7 @@ export const AssetInventorySettings: React.FC<AssetInventorySettingsProps> = mem
                         key={key}
                         type="button"
                         onClick={() => {
-                            if (INVENTORY_TABS.has(key) && !handleTabChange(key as SettingsTabType)) return;
+                            if (isInventoryTab(key) && !handleTabChange(key)) return;
                             setSection(key);
                             setIsModalOpen(false);
                         }}
@@ -130,7 +132,7 @@ export const AssetInventorySettings: React.FC<AssetInventorySettingsProps> = mem
                     {/* Section Header: LOCATION INFO / CONDITION INFO */}
                     <AssetSectionHeader
                         title={$ui(settingLabels[activeTab].title)}
-                        action={canManage && (activeTab !== 'locations' || canManageLocations) && (
+                        action={canManageCurrentTab && (
                             <AssetSectionAction
                                 label={$ui(settingLabels[activeTab].add)}
                                 onClick={handleOpenAdd}
@@ -144,7 +146,7 @@ export const AssetInventorySettings: React.FC<AssetInventorySettingsProps> = mem
                             {$ui('Loading...')}
                         </p>
                     )}
-                    {canManage && activeTab === 'locations' && !canManageLocations && (
+                    {canManage && isLocations && !canManageLocations && (
                         <p className="text-xs text-muted-foreground">
                             {$ui('Site changes require business unit management access.')}
                         </p>
@@ -163,7 +165,7 @@ export const AssetInventorySettings: React.FC<AssetInventorySettingsProps> = mem
                         saving={saving}
                         items={currentItems}
                         activeTab={activeTab}
-                        canManage={canManage && (activeTab !== 'locations' || canManageLocations)}
+                        canManage={canManageCurrentTab}
                         ready={ready}
                         onEdit={handleOpenEdit}
                         onDelete={handleDelete}
@@ -172,7 +174,7 @@ export const AssetInventorySettings: React.FC<AssetInventorySettingsProps> = mem
                         statusFilter={statusFilter}
                         onStatusChange={setStatusFilter}
                         importControl={
-                            canManage && activeTab !== 'locations' ? (
+                            canManage && !isLocations ? (
                                 <AssetSettingsImport
                                     key={`import-${activeTab}`}
                                     current={settingItems}
@@ -193,9 +195,9 @@ export const AssetInventorySettings: React.FC<AssetInventorySettingsProps> = mem
                         setFormName={setFormName}
                         formRemark={formRemark}
                         setFormRemark={setFormRemark}
-                formBranchId={formBranchId}
-                setFormBranchId={setFormBranchId}
-                branchOptions={branchOptions}
+                        formBranchId={formBranchId}
+                        setFormBranchId={setFormBranchId}
+                        branchOptions={branchOptions}
                         onSave={handleSave}
                         saving={saving}
                         onClose={() => setIsModalOpen(false)}

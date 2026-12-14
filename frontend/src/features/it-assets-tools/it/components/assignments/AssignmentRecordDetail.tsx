@@ -6,7 +6,9 @@ import { AssignmentEmployeeCard } from './assignmentFormLayout';
 import { AssignmentAttachmentList } from './AssignmentAttachmentsField';
 import type { Employee } from '../../types';
 
-export function AssignmentRecordDetail({ record, employee, onBack }: { record: AssignmentRecord; employee?: Employee; onBack: () => void }) {
+export function AssignmentRecordDetail({ record, employee, returnLocation, onBack }: {
+    record: AssignmentRecord; employee?: Employee; returnLocation?: { businessUnit: string; location: string }; onBack: () => void;
+}) {
     const t = useUiText();
     const returning = record.kind === 'Returned';
     const snapshot = record.assetSnapshot;
@@ -37,7 +39,8 @@ export function AssignmentRecordDetail({ record, employee, onBack }: { record: A
         ['Asset Tag ID', record.assetTag],
         ['Category', record.category],
         ['Condition', record.condition],
-        ['Location', record.site],
+        ...(returnLocation ? [['Business Unit (BU)', returnLocation.businessUnit]] : []),
+        ['Location', returnLocation?.location ?? record.site],
     ];
     const valueFields = (fields: Array<Array<string | undefined>>) => fields.map(([label, value]) => (
         <div key={label} className="min-w-0">
@@ -112,7 +115,7 @@ export function AssignmentRecordDetail({ record, employee, onBack }: { record: A
 
                 <section aria-labelledby="asset-record-asset-info" className="min-w-0 p-4 sm:p-6">
                     <h3 id="asset-record-asset-info" className={heading}>{t('ASSET INFO')}</h3>
-                    <dl className="mt-5 grid min-w-0 grid-cols-1 gap-x-6 gap-y-5 lg:grid-cols-3">
+                    <dl className="mt-5 grid min-w-0 grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2">
                         <div className="min-w-0">
                             <dt className="text-xs text-muted-foreground">{t('Brand & Model')}</dt>
                             <dd className="mt-1.5 text-[13px] font-medium leading-5 text-foreground [overflow-wrap:anywhere]">{brand ? `${model} (${brand})` : model || '—'}</dd>
@@ -125,8 +128,6 @@ export function AssignmentRecordDetail({ record, employee, onBack }: { record: A
                             <dt className="text-xs text-muted-foreground">{t('Accessory')}</dt>
                             <dd className="mt-1.5 whitespace-pre-wrap text-[13px] leading-5 text-foreground [overflow-wrap:anywhere]">{(snapshot && Object.hasOwn(snapshot, 'accessory') ? snapshot.accessory : record.currentAsset?.description) || '—'}</dd>
                         </div>
-                    </dl>
-                    <dl className="mt-5 grid min-w-0 grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2 xl:grid-cols-4">
                         {valueFields(assetFields)}
                     </dl>
                 </section>

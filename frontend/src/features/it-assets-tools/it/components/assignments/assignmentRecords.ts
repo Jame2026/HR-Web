@@ -2,6 +2,7 @@ import { formatAssetDate } from '../../assetDates';
 import { normalizeAssetNoteFields } from '../../assetRecordNotes';
 import type { AssetHistoryEvent, AssetRecordAttachment, Employee, ITAsset } from "../../types";
 import { parseRecordAttachments } from './assignmentAttachments';
+import { getAssetTransfers, getEffectiveAssetLocation } from '../movement/assetTransferLocation';
 
 export type AssignmentTab = "Assigned" | "Returned";
 export interface AssignmentRecord {
@@ -40,6 +41,26 @@ export interface AssignmentRecord {
     status: "Assigned" | "Returned" | "Unknown";
     currentAsset?: ITAsset;
     deleted: boolean;
+}
+
+/** Use today's location for active assignments and the effective return-date location for returned assets. */
+export function getAssignmentAssetLocation(record: AssignmentRecord, asset: ITAsset | undefined, history: AssetHistoryEvent[], today: string) {
+    const isCurrent = record.status === 'Assigned';
+    const date = isCurrent ? today : record.kind === 'Returned' ? record.date.slice(0, 10) : '';
+    if (asset && date) {
+        const transfers = getAssetTransfers(history.filter(event => event.entity_id === asset.id), history);
+        const location = getEffectiveAssetLocation(asset, transfers, date);
+        if (isCurrent || location.branchId !== asset.branch_id || location.site !== asset.site) {
+            return {
+                businessUnit: location.branchName || (location.branchId === asset.branch_id ? asset.branches?.name : '') || '',
+                location: location.site || '',
+            };
+        }
+    }
+    return {
+        businessUnit: record.assetSnapshot?.asset_branch_name || asset?.branches?.name || '',
+        location: record.site || asset?.site || '',
+    };
 }
 
 export function buildAssignmentRecords(

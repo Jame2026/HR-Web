@@ -37,7 +37,7 @@ export default function Sidebar() {
   const showAssetGroup = !isEmployee && can("assets");
   const canManageAssets = !permissionsLoading && !isEmployee && !isChairperson && can("assets");
   const assetGroup = getAssetGroup(canManageAssets);
-  const visibleGroups = navGroups
+  const baseGroups = navGroups
     .map((g) => ({
       ...g,
       items: g.items
@@ -75,6 +75,14 @@ export default function Sidebar() {
     }))
     .filter((g) => g.items.length > 0 || (g.label === "Operations" && showAssetGroup));
 
+  const visibleGroups = showAssetGroup
+    ? baseGroups.flatMap((g) =>
+        g.label === "Operations"
+          ? [g, { label: "Assets", items: [assetGroup] }]
+          : [g],
+      )
+    : baseGroups;
+
   const isExpanded = !collapsed || hovered;
   const displayName = (employee && formatKhmerFullName(employee)) || user?.user_metadata?.display_name || user?.email?.split("@")[0] || tx("Employee");
   const handleSignOut = async () => {
@@ -110,7 +118,6 @@ export default function Sidebar() {
             {isExpanded && <p className="sidebar-group-label">{tx(group.label)}</p>}
             <div className="sidebar-nav-rows">
               {group.items.map((item) => <NavItem key={item.path} item={item} location={location} isExpanded={isExpanded} unreadCount={0} />)}
-              {group.label === "Operations" && showAssetGroup && <NavItem item={assetGroup} location={location} isExpanded={isExpanded} unreadCount={0} />}
             </div>
           </div>
         ))}

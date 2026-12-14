@@ -20,6 +20,8 @@ import { AssetRequests } from "./components/assignments/AssetRequests";
 import { AssetAssignmentsTabContent } from "./components/assignments/AssetAssignmentsTabContent";
 import { AssetHistoryTabContent } from "./components/history/AssetHistoryTabContent";
 import { AssetMovementPage } from "./components/movement/AssetMovementPage";
+import { getInventoryAssetsForDisplay } from "./components/movement/assetTransferLocation";
+import { assetToday } from "./assetDates";
 import { AssetReportTabContent } from "./components/report/AssetReportTabContent";
 import { TicketsFilterBar } from "./components/tickets/TicketsFilterBar";
 import { TicketsTabContent } from "./components/tickets/TicketsTabContent";
@@ -128,6 +130,12 @@ export default function ITManagement() {
     const [assetSort, setAssetSort] = useState<AssetSort>(null);
     // One order for the table, cards and export.
     const listAssets = useMemo(() => sortInventory(it.filteredAssets, assetSort), [it.filteredAssets, assetSort]);
+    const today = assetToday();
+    const registerDisplayById = useMemo(() => new Map(
+        (registerList ? getInventoryAssetsForDisplay(it.viewAssets, it.viewHistory, it.branches, today) : [])
+            .map(asset => [asset.id, asset]),
+    ), [registerList, it.viewAssets, it.viewHistory, it.branches, today]);
+    const registerDisplayRows = useMemo(() => listAssets.map(asset => registerDisplayById.get(asset.id) ?? asset), [listAssets, registerDisplayById]);
     const pageResetKey = [it.assetSearch, it.assetTypeFilter, it.assetStatusFilter, it.assetConditionFilter,
         it.dateRangeLabel, it.allBranches ? "all" : it.targetBranch ?? ""].join("|");
     // View, edit and delete work on any BU's asset. A repair request is raised in the asset's BU,
@@ -223,8 +231,8 @@ export default function ITManagement() {
     };
 
     const handleExportAssets = async (format: "excel" | "json") => {
-        const selected = selectedVisibleAssets(listAssets, selectedAssetIds);
-        const dataToExport = selected.length ? selected : listAssets;
+        const selected = selectedVisibleAssets(registerDisplayRows, selectedAssetIds);
+        const dataToExport = selected.length ? selected : registerDisplayRows;
         if (!dataToExport.length) {
             toast(appUiText("Nothing to Export"), appUiText("No assets match the current filters."), "info");
             return;
@@ -374,7 +382,7 @@ export default function ITManagement() {
                 {assetNavigation}
                 <div key={detailAsset.id} className="asset-page-enter">
                     <AssetDetails
-                        asset={detailAsset}
+                        asset={registerDisplayById.get(detailAsset.id) ?? detailAsset}
                         onClose={inventoryDetail.close}
                         onAttachmentsChange={(attachments) => it.handleUpdateAssetAttachments(detailAsset.id, attachments)}
                     />
@@ -527,7 +535,7 @@ export default function ITManagement() {
                             lifecycleDates={lifecycleDates}
                             requests={inventoryRequests.rows}
                             onOpenRequest={openRequest}
-                            assets={listAssets}
+                            assets={registerDisplayRows}
                             viewMode={it.assetViewMode}
                             canManage={it.canManage}
                             onOpenAssetModal={() => {
@@ -538,9 +546,9 @@ export default function ITManagement() {
                                 if (asset) handleAssetAction("view", [asset]);
                                 else inventoryDetail.open(id);
                             }}
-                            onEditAsset={(asset) => handleAssetAction("edit", [asset])}
-                            onRequestRepair={(asset) => handleAssetAction("repair", [asset])}
-                            onDeleteAsset={(asset) => handleAssetAction("delete", [asset])}
+                            onEditAsset={(asset) => handleAssetAction("edit", listAssets.filter(row => row.id === asset.id))}
+                            onRequestRepair={(asset) => handleAssetAction("repair", listAssets.filter(row => row.id === asset.id))}
+                            onDeleteAsset={(asset) => handleAssetAction("delete", listAssets.filter(row => row.id === asset.id))}
                             selectedAssetIds={selectedVisibleAssets(listAssets, selectedAssetIds).map(
                                 (asset) => asset.id,
                             )}

@@ -1,4 +1,4 @@
-import { AssetAttachmentLink } from "../shared/AssetAttachmentLink";
+import { AttachmentRow } from "@/shared/components/ui/AttachmentRow";
 import { useId, useRef, useState } from 'react';
 import { useUiText } from '@/hooks/useUiText';
 
@@ -107,39 +107,12 @@ export function RequestAttachments({ attachments, disabled, uploading, progress,
                     {attachments.length > 0 && (
                         <ul className="space-y-1.5">
                             {attachments.map((item, index) => (
-                                <li
-                                    key={`${item.url}-${index}`}
-                                    className="flex items-center justify-between gap-2 rounded-lg border border-border bg-muted px-3 py-1.5 text-xs"
-                                >
-                                    <div className="flex min-w-0 items-center gap-2">
-                                        <i className="ri-file-text-line text-primary" aria-hidden="true" />
-                                        <AssetAttachmentLink
-                                            href={item.url}
-                                            title={item.name}
-                                            className="truncate font-medium text-foreground hover:text-primary hover:underline"
-                                        >
-                                            {item.name}
-                                        </AssetAttachmentLink>
-                                    </div>
-                                    <div className="flex shrink-0 items-center gap-2">
-                                        <AssetAttachmentLink
-                                            href={item.url}
-                                            aria-label={`${$ui('View')}: ${item.name}`}
-                                            className="text-muted-foreground hover:text-primary"
-                                        >
-                                            <i className="ri-external-link-line" aria-hidden="true" />
-                                        </AssetAttachmentLink>
-                                        <button
-                                            type="button"
-                                            disabled={disabled || uploading}
-                                            aria-label={`${$ui('Remove')}: ${item.name}`}
-                                            title={$ui('Remove')}
-                                            onClick={() => onRemove(index)}
-                                            className="text-muted-foreground hover:text-destructive disabled:opacity-50"
-                                        >
-                                            <i className="ri-delete-bin-line" aria-hidden="true" />
-                                        </button>
-                                    </div>
+                                <li key={`${item.url}-${index}`}>
+                                    <AttachmentRow
+                                        name={item.name}
+                                        url={item.url}
+                                        onRemove={disabled || uploading ? undefined : () => onRemove(index)}
+                                    />
                                 </li>
                             ))}
                         </ul>

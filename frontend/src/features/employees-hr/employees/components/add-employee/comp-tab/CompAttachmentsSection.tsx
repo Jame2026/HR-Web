@@ -4,6 +4,7 @@ import { memo, useRef, useState, useCallback } from "react";
 import type { EmployeePayrollAttachment } from "../../../types";
 import { uploadMultipleFilesToS3 } from "@/lib/s3-storage";
 import { toast } from "@/components/Toast";
+import { AttachmentRow } from "@/shared/components/ui/AttachmentRow";
 
 interface CompAttachmentsSectionProps {
   attachments: EmployeePayrollAttachment[];
@@ -104,32 +105,14 @@ export const CompAttachmentsSection = memo(function CompAttachmentsSection({
           {attachments && attachments.length > 0 && (
             <div className="space-y-1.5 pt-1">
               {attachments.map((att, idx) => (
-                <div
+                <AttachmentRow
                   key={att.url || idx}
-                  className="flex items-center justify-between px-3 py-1.5 rounded-md bg-muted border border-border text-xs"
-                >
-                  <div className="flex items-center gap-2 truncate">
-                    <i className="ri-file-text-line text-primary" />
-                    <span className="truncate font-medium text-foreground">{att.name}</span>
-                  </div>
-                  <div className="flex items-center gap-2 shrink-0">
-                    <a
-                      href={att.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-muted-foreground hover:text-foreground"
-                    >
-                      <i className="ri-external-link-line" />
-                    </a>
-                    <button
-                      type="button"
-                      onClick={() => handleRemoveAttachment(att.url)}
-                      className="text-muted-foreground hover:text-rose-600 cursor-pointer"
-                    >
-                      <i className="ri-delete-bin-line" />
-                    </button>
-                  </div>
-                </div>
+                  name={att.name}
+                  url={att.url}
+                  size={att.size}
+                  type={att.type}
+                  onRemove={() => handleRemoveAttachment(att.url)}
+                />
               ))}
             </div>
           )}

@@ -1,9 +1,10 @@
+import { useId } from "react";
 import { AssignmentAttachmentList } from "../assignments/AssignmentAttachmentsField";
 import { AssetDetailPage } from "../shared/AssetDetailPage";
 import { useUiText } from "@/hooks/useUiText";
 import { useStorageImage } from "@/hooks/useStorageImage";
 import { formatRecordDate } from "../assignments/assignmentRecords";
-import { historyActionLabel, type AssetHistoryRow } from "./assetHistoryRows";
+import { historyActionLabel, type AssetHistoryComparison, type AssetHistoryRow } from "./assetHistoryRows";
 import { assetStatusConfig } from "../../assetStatuses";
 import { formatAssetDate, formatAssetDateTime } from "../../assetDates";
 import type { ITAsset } from "../../types";
@@ -37,6 +38,51 @@ function FieldSection({ title, fields }: { title: string; fields: Field[] }) {
     );
 }
 
+function HistoryComparison({ title, fields, current = false }: {
+    title: string;
+    fields: AssetHistoryComparison[];
+    current?: boolean;
+}) {
+    const $ui = useUiText();
+    const headingId = useId();
+    const columns = [$ui("Old Value"), $ui(current ? "Current Value" : "New Value")];
+    return (
+        <section aria-labelledby={headingId} className="space-y-3 border-t border-border pt-4">
+            <h2 id={headingId} className="asset-detail-section-title uppercase text-primary">{$ui(title)}</h2>
+            <div className="overflow-hidden rounded-lg border border-border">
+                <div aria-hidden="true" className="hidden grid-cols-2 divide-x divide-border bg-muted text-xs font-semibold sm:grid">
+                    {columns.map((column) => <p key={column} className="px-4 py-3">{column}</p>)}
+                </div>
+                <div className="divide-y divide-border">
+                    {fields.map(([label, oldValue, newValue]) => (
+                        <dl key={label} className="grid divide-y divide-border text-[13px] sm:grid-cols-2 sm:divide-x sm:divide-y-0">
+                            {[oldValue, newValue].map((value, index) => (
+                                <div key={columns[index]} className="min-w-0 space-y-1 px-4 py-2.5">
+                                    <dt className="text-xs text-muted-foreground">
+                                        {$ui(label)}<span className="sr-only"> ({columns[index]})</span>
+                                        <span aria-hidden="true" className="ml-2 sm:hidden">{columns[index]}</span>
+                                    </dt>
+                                    <dd className="whitespace-pre-wrap [overflow-wrap:anywhere]">
+                                        {value === undefined ? (
+                                            <span className="text-muted-foreground">{$ui("Not recorded")}</span>
+                                        ) : index === 0 && oldValue && newValue !== undefined && oldValue !== newValue ? (
+                                            <del>{oldValue}</del>
+                                        ) : value || "—"}
+                                    </dd>
+                                </div>
+                            ))}
+                        </dl>
+                    ))}
+                </div>
+            </div>
+        </section>
+    );
+}
+
+function currentValues(fields: Field[]): AssetHistoryComparison[] {
+    return fields.map(([label, value]) => [label, undefined, value ?? null]);
+}
+
 export function AssetHistoryDetail({ row, asset, onClose }: { row: AssetHistoryRow; asset?: ITAsset; onClose: () => void }) {
     const $ui = useUiText();
     const photoUrl = useStorageImage(row.photoUrl);
@@ -50,27 +96,10 @@ export function AssetHistoryDetail({ row, asset, onClose }: { row: AssetHistoryR
         ["Effective Date", row.effectiveDate ? formatRecordDate(row.effectiveDate) : null],
         ["Performed By", row.actor],
         ["Recorded At", formatAssetDateTime(row.timestamp)],
-        ...(row.transferFrom || row.transferTo ? [['From BU / Site', row.transferFrom], ['To BU / Site', row.transferTo]] as Field[] : []),
-        ...(row.assignCondition ? [['Assign Condition', row.assignCondition] as Field] : []),
-        ...(row.returnCondition ? [['Return Condition', row.returnCondition] as Field] : []),
     ];
-    // Asset sections mirror the Register Asset form; values recorded on the event win over current asset data.
-    const assetFields: Field[] = [
-        ["Business Unit (BU)", row.businessUnit],
-        ["Brand", row.brand],
-        ["Asset Model", model],
-        ["Serial Number", row.serialNumber],
-        ["Use For", row.useFor],
-        ["Specs", row.specs],
-        ["Category", row.category],
-        ["Type", row.categoryType],
-        ["Asset Tag ID", row.tag],
-        ["Physical Location / Branch", row.site],
-        ["Condition", row.condition ? $ui(row.condition) : null],
-        ["Condition Notes", row.conditionNotes],
+    const currentAssetFields: Field[] = [
         ["Current Status", asset ? $ui(assetStatusConfig(asset).label) : $ui("Asset no longer available")],
         ["Currently Assigned To", currentHolder],
-        ["Accessory", row.accessory],
     ];
     const financialFields: Field[] = [
         ["Lifecycle Period", asset?.lifecycle_years == null ? null : `${asset.lifecycle_years} ${$ui("years")}`],
@@ -83,19 +112,15 @@ export function AssetHistoryDetail({ row, asset, onClose }: { row: AssetHistoryR
         ["Warranty From", formatAssetDate(asset?.warranty_from)],
         ["Warranty To", formatAssetDate(asset?.warranty_to)],
     ];
-    const employeeFields: Field[] = [
-        ["Employee Name", row.employee],
-        ["Employee Code", row.employeeCode],
-        ["Position", row.position],
-        ["Department", row.department],
-        ...(lifecycle
-            ? ([
-                  ["Assigned On", row.assignedDate ? formatRecordDate(row.assignedDate) : null],
-                  ["Assigned For", row.assignFor ? $ui(row.assignFor) : null],
-                  ["Return Due", row.toDateNever ? $ui("No end date") : row.toDate ? formatRecordDate(row.toDate) : null],
-              ] satisfies Field[])
-            : []),
-    ];
+    const employeeFields = row.employeeComparison.map(([label, oldValue, newValue]): AssetHistoryComparison => {
+        const format = (value: typeof oldValue) => {
+            if (!value) return value;
+            if (label === "Assigned For" || value === "No end date") return $ui(value);
+            if (label === "Assigned On" || label === "Return Due") return formatRecordDate(value.slice(0, 10));
+            return value;
+        };
+        return [label, format(oldValue), format(newValue)];
+    });
 
     const summary = (
         <aside aria-label={$ui("Asset Summary")} className="w-full max-w-xs flex-none rounded-lg border border-border bg-card p-6 lg:w-64 xl:w-80">
@@ -133,16 +158,11 @@ export function AssetHistoryDetail({ row, asset, onClose }: { row: AssetHistoryR
     return (
         <AssetDetailPage title={$ui("Asset History Details")} onBack={onClose} summary={summary}>
             <FieldSection title="Activity" fields={activityFields} />
-            <div className="border-t border-border pt-4">
-                <FieldSection title="Asset Identification" fields={assetFields} />
-            </div>
-            <div className="border-t border-border pt-4">
-                <FieldSection title="Current Financial & Lifecycle" fields={financialFields} />
-            </div>
-            {(row.employee || lifecycle) && (
-                <div className="border-t border-border pt-4">
-                    <FieldSection title="Employee Info" fields={employeeFields} />
-                </div>
+            <HistoryComparison title="Asset Identification" fields={row.comparison} />
+            <HistoryComparison title="Current Asset Status" fields={currentValues(currentAssetFields)} current />
+            <HistoryComparison title="Current Financial & Lifecycle" fields={currentValues(financialFields)} current />
+            {(lifecycle || employeeFields.some(([, oldValue, newValue]) => oldValue || newValue)) && (
+                <HistoryComparison title="Employee Info" fields={employeeFields} />
             )}
             {(row.attachments.length > 0 || row.assignAttachments.length > 0) && (
                 <section className="space-y-4 border-t border-border pt-4">
@@ -157,13 +177,10 @@ export function AssetHistoryDetail({ row, asset, onClose }: { row: AssetHistoryR
                     </div>}
                 </section>
             )}
-            <section className="space-y-3 border-t border-border pt-4">
-                <h2 className="asset-detail-section-title uppercase text-primary">{$ui("Remark")}</h2>
-                <p className="whitespace-pre-wrap break-words text-[13px]">{row.remark || "—"}</p>
-                {row.description && row.description !== row.remark && (
-                    <p className="whitespace-pre-wrap break-words text-[13px] text-muted-foreground">{row.description}</p>
-                )}
-            </section>
+            <HistoryComparison title="Remark" fields={[row.remarkComparison]} />
+            {row.description && row.description !== row.remark && (
+                <p className="whitespace-pre-wrap break-words text-[13px] text-muted-foreground">{row.description}</p>
+            )}
         </AssetDetailPage>
     );
 }

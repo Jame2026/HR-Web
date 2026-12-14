@@ -22,16 +22,10 @@ export interface OutsideCheckOutPayload {
   recordId: string; reason?: string; attachment?: File;
 }
 
-/**
- * Sends outside-work punches to the dedicated endpoints. The backend synchronizes
- * daily attendance while preserving an existing office check-in. Ending an outside
- * session through this form leaves daily attendance checkout to a separate action.
- */
 export function useOutsideCheckInOut() {
   const [submitting, setSubmitting] = useState(false);
   const [uploadProgress, setUploadProgress] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  // A ref guard blocks a double submit that slips in before React re-renders `submitting`.
   const inFlight = useRef(false);
 
   const checkIn = useCallback(async ({ location, reason, attachment, employeeCode }: OutsideCheckInPayload) => {
@@ -46,6 +40,7 @@ export function useOutsideCheckInOut() {
       const record = await checkInOutsideWork({
         ...(employeeCode ? { employee_code: employeeCode } : {}),
         reason: normalizeReason(reason),
+        attachment: { name: attachment.name, url: uploaded.url },
         latitude: location.lat,
         longitude: location.lng,
         accuracy_m: location.accuracy,

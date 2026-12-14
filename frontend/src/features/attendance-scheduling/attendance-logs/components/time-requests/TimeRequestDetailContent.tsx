@@ -1,6 +1,7 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import type { TimeRequest } from "../../types";
 import type { ResolvedShiftSchedule } from "../../utils/scheduleTypes";
+import { AttachmentRow } from "@/shared/components/ui/AttachmentRow";
 
 interface TimeRequestDetailContentProps {
   readonly request: TimeRequest;
@@ -173,23 +174,7 @@ export function TimeRequestDetailContent(props: Readonly<TimeRequestDetailConten
 
       {/* Attachment */}
       {r.attachment_url && (
-        <div className="p-3.5 rounded-xl border border-border bg-white flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <i className="ri-attachment-2 text-[#0077b6] dark:text-sky-400 text-base" />
-            <span className="text-xs text-foreground font-medium truncate max-w-[240px]">
-              {r.attachment_name || $ui("Attachment")}
-            </span>
-          </div>
-          <a
-            href={r.attachment_url}
-            target="_blank"
-            rel="noreferrer"
-            className="px-3 py-1 text-xs font-bold text-white bg-[#0077b6] hover:bg-[#005a8c] rounded-lg transition-colors flex items-center gap-1 shadow-2xs"
-          >
-            <span>{$ui("View File")}</span>
-            <i className="ri-external-link-line" />
-          </a>
-        </div>
+        <AttachmentRow name={r.attachment_name} url={r.attachment_url} />
       )}
 
       {/* Rejection Reason */}
