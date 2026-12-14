@@ -8,6 +8,7 @@ import type { ManagedShift } from "./shifts-manager/types";
 import type { ScheduleTemplate } from "@/features/attendance-scheduling/schedule-templates/types";
 import { resolveRecordSchedule } from "../utils/scheduleDisplayUtils";
 import type { ResolvedShiftSchedule } from "../utils/scheduleTypes";
+import { attendanceRowCursor } from "../utils/attendanceCursor";
 import { attendanceTiming } from "../utils/attendanceTiming";
 import { parseTimeToMinutes } from "../constants";
 import { AttendanceRowPunchCell } from "./AttendanceRowPunchCell";
@@ -75,9 +76,18 @@ function AttendanceStatusCell({
   if (date <= todayYMD && badges.length > 0) {
     return (
       <>
-        {badges.map((b) => (
-          <StatusBadge key={b.label} status={b.status} label={$ui(b.label)} size="sm" />
-        ))}
+        {badges.map((b) => {
+          const timingLabel = /^(Late|Early):\s*(.*)$/.exec(b.label);
+          if (timingLabel) {
+            return (
+              <span key={b.label} className="inline-flex items-center gap-1 whitespace-nowrap font-normal text-foreground">
+                <span className="inline-flex h-5 w-11 shrink-0 items-center justify-center bg-red-600 text-[11px] leading-none font-normal text-white">{$ui(timingLabel[1]).toUpperCase()}</span>
+                <span className="text-[13px] leading-5 font-normal tabular-nums">: {$ui(timingLabel[2])}</span>
+              </span>
+            );
+          }
+          return <StatusBadge key={b.label} status={b.status} label={$ui(b.label)} size="sm" className="[&>span:first-child]:hidden" />;
+        })}
       </>
     );
   }
@@ -158,7 +168,7 @@ export const AttendanceTableRow = memo(function AttendanceTableRow({
   return (
     <tr
       className={`transition-colors border-b border-border text-xs ${rowClassName}`}
-      style={leave ? leaveRowAccent(leave) : undefined}
+      style={{ ...(leave ? leaveRowAccent(leave) : {}), cursor: attendanceRowCursor }}
       data-leave={leave ? `${leave.typeCode}:${leave.status}:${leave.portion}` : undefined}
     >
       <td className="hidden py-2.5 px-3 text-center sm:table-cell">
@@ -233,7 +243,7 @@ export const AttendanceTableRow = memo(function AttendanceTableRow({
       />
 
       <td className="hidden py-2.5 px-3 whitespace-nowrap sm:table-cell">
-        <div className="flex flex-col items-start gap-1">
+        <div className="flex flex-col items-start justify-center gap-1">
           <AttendanceStatusCell
             leave={leave}
             hasPunchDuringLeave={clockedInDuringLeave}

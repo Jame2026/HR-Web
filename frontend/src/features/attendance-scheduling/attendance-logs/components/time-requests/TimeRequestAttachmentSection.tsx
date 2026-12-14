@@ -14,7 +14,7 @@ export function TimeRequestAttachmentSection({ formId, selectedFile, setSelected
             <h2 className="text-sm font-bold text-[#0077b6] dark:text-sky-400 uppercase tracking-wider">{$ui("ATTACHMENT INFO")}</h2>
 
             <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 items-center">
-              <label htmlFor={`${formId}-attachment`} className="text-xs font-semibold text-foreground">{$ui("Attachment")}</label>
+              <label htmlFor={`${formId}-attachment`} className="text-xs font-semibold text-foreground">{$ui("Attachment")}{" "}<span className="text-rose-500">*</span></label>
               <div className="sm:col-span-3">
                 <input
                   id={`${formId}-attachment`}
@@ -38,7 +38,10 @@ export function TimeRequestAttachmentSection({ formId, selectedFile, setSelected
                     </div>
                     <button
                       type="button"
-                      onClick={() => setSelectedFile(null)}
+                      onClick={() => {
+                        if (fileInputRef.current) fileInputRef.current.value = "";
+                        setSelectedFile(null);
+                      }}
                       className="text-rose-500 hover:text-rose-700 p-1 cursor-pointer"
                     >
                       <i className="ri-close-line text-sm" />

@@ -3,6 +3,8 @@ import type { AssetFormState } from './types';
 type WarrantyFields = Pick<AssetFormState, 'warranty_months' | 'warranty_years' | 'warranty_from' | 'warranty_to'>;
 type WarrantyField = 'warranty_months' | 'warranty_from' | 'warranty_to';
 
+export const WARRANTY_MONTHS_HEADER = 'Warranty Period (months)';
+
 function dateValue(value: string): Date | null {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
     const date = new Date(`${value}T00:00:00.000Z`);
@@ -51,7 +53,8 @@ function wholeMonths(from: string, to: string): number | null {
     const start = dateValue(from),
         end = dateValue(to);
     if (!start || !end || end < start) return null;
-    const last = dateValue(shiftDays(to, 1)!)!;
+    const last = new Date(end);
+    last.setUTCDate(last.getUTCDate() + 1);
     let months = (last.getUTCFullYear() - start.getUTCFullYear()) * 12 + last.getUTCMonth() - start.getUTCMonth();
     while (months > 0 && warrantyEnd(from, months)! > to) months--;
     while (warrantyEnd(from, months + 1) && warrantyEnd(from, months + 1)! <= to) months++;
@@ -75,6 +78,16 @@ export function warrantyPayload(form: WarrantyFields) {
         warranty_from: form.warranty_from || null,
         warranty_to: form.warranty_to || null,
     };
+}
+
+/** Keep a new asset's warranty anchored to the purchase date while a period is set. */
+export function updateInventoryPurchaseDate<T extends WarrantyFields & Pick<AssetFormState, 'purchase_date'>>(
+    previous: T,
+    purchaseDate: string,
+): T {
+    const next = { ...previous, purchase_date: purchaseDate };
+    if (!purchaseDate || previous.warranty_months === '') return next;
+    return updateWarrantyDates(next, 'warranty_from', purchaseDate);
 }
 
 /** Today's date (YYYY-MM-DD) in Cambodia, used as the default Warranty From. */

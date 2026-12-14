@@ -2,11 +2,8 @@ import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { AppIcon } from "@/shared/components/ui/app-icon";
 import { Button } from "@/shared/components/ui/button";
-import { formatYMDToDMY } from "../../hooks/attendanceDateRangeUtils";
+import { LeaveDateRangeFilter } from "@/features/leave-holidays/leave/components/requests/LeaveDateRangeFilter";
 import {
-  TIME_REQUEST_DATE_PRESETS,
-  getTimeRequestDateRange,
-  type TimeRequestDatePreset,
   type TimeRequestListFilterValue,
   type TimeRequestStatus,
 } from "./timeRequestFilters";
@@ -29,27 +26,12 @@ const panelClass =
  */
 export function TimeRequestListFilters({ value, onChange, statusOptions }: Readonly<Props>) {
   const $ui = useAppUiText();
-  const [open, setOpen] = useState<"date" | "status" | null>(null);
-  const [draftPreset, setDraftPreset] = useState<TimeRequestDatePreset>("all");
-  const [draftStart, setDraftStart] = useState("");
-  const [draftEnd, setDraftEnd] = useState("");
-  const [dateError, setDateError] = useState("");
+  const [open, setOpen] = useState<"status" | null>(null);
   const [draftStatuses, setDraftStatuses] = useState<TimeRequestStatus[]>([]);
   const containerRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDialogElement>(null);
 
   const allStatusesSelected = statusOptions.every((option) => draftStatuses.includes(option.value));
-
-  /**
-   * Label the date trigger from the applied range or preset.
-   */
-  const dateLabel = useMemo(() => {
-    if (value.dateRange) {
-      return `${formatYMDToDMY(value.dateRange.start)} - ${formatYMDToDMY(value.dateRange.end)}`;
-    }
-    const foundPreset = TIME_REQUEST_DATE_PRESETS.find((preset) => preset.id === value.datePreset);
-    return foundPreset?.label || "All Date";
-  }, [value.dateRange, value.datePreset]);
 
   /**
    * Summarize applied statuses, using Status when unrestricted.
@@ -63,7 +45,6 @@ export function TimeRequestListFilters({ value, onChange, statusOptions }: Reado
     return `Status (${value.statuses.length})`;
   }, [value.statuses, statusOptions]);
 
-  const isDateActive = value.datePreset !== "all" || value.dateRange !== null;
   const isStatusActive = value.statuses !== null && value.statuses.length > 0;
 
   /**
@@ -121,97 +102,21 @@ export function TimeRequestListFilters({ value, onChange, statusOptions }: Reado
       setOpen(null);
       return;
     }
-    setDraftPreset(value.datePreset);
-    setDraftStart(value.dateRange?.start || "");
-    setDraftEnd(value.dateRange?.end || "");
-    setDateError("");
     setDraftStatuses(value.statuses ?? statusOptions.map((option) => option.value));
     setOpen(menu);
   };
 
-  /**
-   * Validate and apply the date range, keeping invalid drafts open with feedback.
-   */
-  const applyDate = () => {
-    try {
-      const dateRange = getTimeRequestDateRange(draftPreset, undefined, draftStart, draftEnd);
-      onChange({ ...value, datePreset: draftPreset, dateRange });
-      setOpen(null);
-    } catch (error) {
-      setDateError(error instanceof Error ? error.message : "Choose a valid date range.");
-    }
-  };
-
   return (
     <div className="flex flex-wrap items-center gap-2" ref={containerRef}>
-      <div className="relative">
-        <button
-          type="button"
-          title={$ui("Filter by adjustment date")}
-          aria-haspopup="dialog"
-          aria-expanded={open === "date"}
-          onClick={() => toggleMenu("date")}
-          className={`${chipClassName} ${open === "date" || isDateActive ? chipActiveClassName : chipInactiveClassName}`}
-        >
-          <AppIcon className="ri-calendar-line size-4" />
-          <span className="tabular-nums text-xs md:text-[13px]">{$ui(dateLabel)}</span>
-          <AppIcon className={`ri-arrow-down-s-line size-4 transition-transform duration-150 ${open === "date" ? "rotate-180" : ""}`} />
-        </button>
-
-        {open === "date" && (
-          <dialog
-            open
-            ref={panelRef}
-            aria-label={$ui("Filter adjustment dates")}
-            className={`${panelClass} m-0 w-64 max-w-[calc(100vw-3rem)] space-y-1 p-2`}
-          >
-            {TIME_REQUEST_DATE_PRESETS.map((preset) => (
-              <button
-                type="button"
-                key={preset.id}
-                aria-pressed={draftPreset === preset.id}
-                onClick={() => {
-                  setDraftPreset(preset.id);
-                  setDateError("");
-                }}
-                className={`block w-full rounded-md px-3 py-1.5 text-left cursor-pointer transition-colors ${
-                  draftPreset === preset.id ? "bg-primary text-primary-foreground font-medium" : "hover:bg-accent"
-                }`}
-              >
-                {$ui(preset.label)}
-              </button>
-            ))}
-            {draftPreset === "custom" && (
-              <div className="space-y-2 px-1 py-2">
-                <label className="block">
-                  <span>{$ui("Start date")}</span>
-                  <input
-                    type="date"
-                    value={draftStart}
-                    onChange={(event) => setDraftStart(event.target.value)}
-                    className="mt-1 w-full rounded-md border border-input bg-card p-2"
-                  />
-                </label>
-                <label className="block">
-                  <span>{$ui("End date")}</span>
-                  <input
-                    type="date"
-                    value={draftEnd}
-                    min={draftStart || undefined}
-                    onChange={(event) => setDraftEnd(event.target.value)}
-                    className="mt-1 w-full rounded-md border border-input bg-card p-2"
-                  />
-                </label>
-              </div>
-            )}
-            {dateError && <p role="alert" className="p-1 text-destructive">{$ui(dateError)}</p>}
-            <div className="flex gap-2 border-t border-border pt-2">
-              <Button type="button" size="sm" onClick={applyDate}>{$ui("Apply")}</Button>
-              <Button type="button" size="sm" variant="outline" onClick={() => setOpen(null)}>{$ui("Cancel")}</Button>
-            </div>
-          </dialog>
-        )}
-      </div>
+      <LeaveDateRangeFilter
+        dateFrom={value.dateRange?.start || ""}
+        dateTo={value.dateRange?.end || ""}
+        onChange={(start, end) => onChange({
+          ...value,
+          datePreset: start || end ? "custom" : "all",
+          dateRange: start || end ? { start, end } : null,
+        })}
+      />
 
       <div className="relative">
         <button

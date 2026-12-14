@@ -1,6 +1,7 @@
 import { categoryPolicy } from './categoryPolicy';
 import type { AssetCategoryCardConfig } from './constants';
 import type { AssetStatusDefinition } from './types';
+import { WARRANTY_MONTHS_HEADER, updateWarrantyDates, warrantyMonths } from './warrantyDates';
 export interface AssetImportRow {
     quantity?: number;
     warranty_years?: number | null;
@@ -54,6 +55,7 @@ const aliases: Record<string, string> = {
     'physical location': 'site',
     'warranty period (years)': 'warranty year',
     'warranty period': 'warranty year',
+    [WARRANTY_MONTHS_HEADER.toLowerCase()]: 'warranty months',
     'lifecycle period (years)': 'lifecycle',
     'lifecycle period': 'lifecycle',
     'assigned to': 'assigned employee',
@@ -196,11 +198,31 @@ export function parseAssetImport(
         if (policy?.serial && !text('serial number')) report('Serial Number is required for this category.');
         if (policy && !policy.serial && text('serial number')) report('Serial tracking is disabled for this category.');
         if (policy && !policy.tagging && tag) report('Tag tracking is disabled for this category.');
-        const warrantyFrom = dateValue('warranty from'),
+        let warrantyFrom = dateValue('warranty from'),
             warrantyTo = dateValue('warranty to');
-        const warrantyYears = text('warranty year') ? Number(text('warranty year')) : null;
-        if (policy?.warranty && (warrantyYears === null || !warrantyFrom || !warrantyTo))
-            report('Warranty Period, From and To are required for this category.');
+        let warrantyYears = text('warranty year') ? Number(text('warranty year')) : null;
+        const monthsText = text('warranty months');
+        if (monthsText) {
+            const months = Number(monthsText);
+            if (!Number.isInteger(months) || months < 0 || months > 1200) {
+                report('Warranty Period must be a whole number of months between 0 and 1200.');
+            } else {
+                warrantyYears = Math.floor(months / 12);
+                if (!warrantyFrom || !warrantyTo) {
+                    const warranty = updateWarrantyDates({
+                        warranty_months: '',
+                        warranty_years: '',
+                        warranty_from: warrantyFrom || (!warrantyTo ? date : ''),
+                        warranty_to: warrantyTo,
+                    }, 'warranty_months', monthsText);
+                    warrantyFrom = warranty.warranty_from;
+                    warrantyTo = warranty.warranty_to;
+                }
+                if (warrantyMonths({ warranty_from: warrantyFrom, warranty_to: warrantyTo }) !== months) {
+                    report('Warranty Period (months) must match the warranty dates.');
+                }
+            }
+        }
         if (warrantyYears !== null && (!Number.isInteger(warrantyYears) || warrantyYears < 0 || warrantyYears > 100))
             report('Warranty Period must be a whole number of years between 0 and 100.');
         const lifecycleYears = text('lifecycle') ? Number(text('lifecycle')) : null;

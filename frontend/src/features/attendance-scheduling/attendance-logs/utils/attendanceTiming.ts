@@ -15,7 +15,9 @@ export function attendanceTiming(input: Input) {
   const canMeasureLate = clockIn !== null && start !== null;
   const rawLate = canMeasureLate ? Math.max(0, Math.floor(clockIn - start)) : 0;
   const isLate = !input.lateExempt && !input.isOff && input.clockIn !== null && (canMeasureLate ? rawLate > (input.lateGrace ?? 15) : input.status === "late" || (input.storedLate ?? 0) > 0);
-  const lateMinutes = !isLate ? 0 : canMeasureLate ? Math.max(0, rawLate - (input.lateGrace ?? 15)) : input.storedLate || 0;
+  const lateMinutes = !isLate ? 0 : canMeasureLate
+    ? input.lateCountMode === "after_grace" ? Math.max(0, rawLate - (input.lateGrace ?? 15)) : rawLate
+    : input.storedLate || 0;
   const canMeasureEarly = clockOut !== null && scheduledEnd !== null;
   const earlyMinutes = input.isOff || input.clockOut === null ? 0 : canMeasureEarly ? Math.max(0, Math.floor(scheduledEnd - clockOut) - (input.earlyGrace ?? 0)) : input.storedEarly || 0;
   return { isLate, lateMinutes, isEarlyLeave: earlyMinutes > 0, earlyMinutes, clockOutMin: clockOut, scheduledEndMin: scheduledEnd };

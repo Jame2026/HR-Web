@@ -2,17 +2,18 @@ import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import type { TimeRequest, Employee } from "../../types";
 import { TimeRequestEmployeeCard } from "./TimeRequestEmployeeCard";
-import { TimeRequestOverviewCard } from "./TimeRequestOverviewCard";
-import { TimeRequestInfoCards } from "./TimeRequestInfoCards";
+import { TimeRequestDetailSections } from "./TimeRequestDetailSections";
 
 interface TimeRequestDetailViewProps {
   request: TimeRequest;
   onBack: () => void;
   employee?: Employee | null;
+  onRequestUpdated?: (request: TimeRequest) => void;
   canApprove?: boolean;
   isSuperAdmin?: boolean;
   onApprove?: (r: TimeRequest) => void;
   onRequestReject?: (r: TimeRequest) => void;
+  onRequestVoid?: (r: TimeRequest) => void;
   onRequestDelete?: (r: TimeRequest) => void;
 }
 
@@ -27,7 +28,9 @@ export const TimeRequestDetailView = memo(function TimeRequestDetailView({
   isSuperAdmin,
   onApprove,
   onRequestReject,
+  onRequestVoid,
   onRequestDelete,
+  onRequestUpdated,
 }: TimeRequestDetailViewProps) {
   const $ui = useAppUiText();
   const statusStyles = {
@@ -40,25 +43,32 @@ export const TimeRequestDetailView = memo(function TimeRequestDetailView({
   const status = statusStyles[r.status] ?? statusStyles.pending;
   return (
     <div className="w-full space-y-3 pb-8">
-      {/* 1. Back button */}
-      <div>
+      <div className="flex items-center justify-between gap-3">
+        <h1 className="text-lg sm:text-xl font-normal text-foreground tracking-tight">{$ui("Time Request Detail")}</h1>
         <button
           type="button"
           onClick={onBack}
-          className="inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-semibold text-blue-700 dark:text-blue-400 bg-white border border-blue-200/70 dark:border-slate-700 rounded-md hover:bg-blue-50/80 dark:hover:bg-slate-700/60 shadow-2xs transition-colors cursor-pointer"
+          className="inline-flex shrink-0 items-center gap-1.5 px-2.5 py-1 text-[11px] font-semibold text-blue-700 dark:text-blue-400 bg-white border border-blue-200/70 dark:border-slate-700 rounded-md hover:bg-blue-50/80 dark:hover:bg-slate-700/60 shadow-2xs transition-colors cursor-pointer"
         >
-          <i className="ri-arrow-left-line text-xs" />
-          <span>{$ui("Back to Time Requests")}</span>
+          <i className="ri-arrow-left-line text-xs" aria-hidden="true" />
+          <span>{$ui("Back")}</span>
         </button>
       </div>
 
-      {/* 2. Header Title & Actions */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-        <h1 className="text-base sm:text-lg font-bold text-foreground tracking-tight">{$ui("Time Request Detail")}</h1>
-
-        <div className="flex items-center gap-2">
+      <TimeRequestEmployeeCard request={r} employee={employee} headerActions={
+        <div className="flex flex-wrap items-center gap-2">
           {canApprove && r.status === "pending" && (
             <>
+              {onRequestVoid && (
+                <button
+                  type="button"
+                  onClick={() => onRequestVoid(r)}
+                  className="inline-flex cursor-pointer items-center gap-1 rounded-md bg-amber-700 px-2.5 py-1 text-[11px] font-semibold text-white shadow-2xs transition-colors hover:bg-amber-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600"
+                >
+                  <i className="ri-file-forbid-line text-xs" aria-hidden="true" />
+                  <span>{$ui("Void")}</span>
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => onRequestReject?.(r)}
@@ -94,26 +104,9 @@ export const TimeRequestDetailView = memo(function TimeRequestDetailView({
             <span>{$ui(status.label)}</span>
           </span>
         </div>
-      </div>
+      } />
 
-      {/* 3. Employee Profile Card (Full Corarl / Leave format) */}
-      <TimeRequestEmployeeCard request={r} employee={employee} />
-
-      {/* 4. Hero & Time Overview Cards */}
-      <TimeRequestOverviewCard request={r} />
-
-      {/* 5. Location, Remark & Media Cards */}
-      <TimeRequestInfoCards request={r} />
-      <div className="grid grid-cols-1 gap-4 rounded-xl border border-border bg-card px-5 py-4 sm:grid-cols-2">
-        <div>
-          <p className="mb-1 text-xs text-muted-foreground">{$ui("Created by")}</p>
-          <p className="break-words text-sm font-semibold text-foreground">{r.creator_name || "—"}</p>
-        </div>
-        <div>
-          <p className="mb-1 text-xs text-muted-foreground">{$ui(r.status === "rejected" ? "Rejected by" : "Approved by")}</p>
-          <p className="break-words text-sm font-semibold text-foreground">{r.status === "pending" ? "—" : r.approved_by_name || "—"}</p>
-        </div>
-      </div>
+      <TimeRequestDetailSections request={r} onRequestUpdated={onRequestUpdated} />
     </div>
   );
 });

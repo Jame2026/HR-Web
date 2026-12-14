@@ -1,58 +1,37 @@
-import { useUiText as useAppUiText } from "@/hooks/useUiText";
+import { useUiText } from "@/hooks/useUiText";
 import type { Employee } from "../../types";
+import { getAttendanceEmployeeName } from "../../utils/employeeNameUtils";
 
-interface Props { loadingApprovers: boolean; assignedApprover: Employee | null }
+export function TimeRequestApproverSection({ loading, approver }: { loading: boolean; approver: Employee | null }) {
+  const $ui = useUiText();
+  const name = approver ? getAttendanceEmployeeName(approver) : "";
 
-/**
- * Show the selected supervisor or HR fallback and its loading state.
- */
-export function TimeRequestApproverSection({ loadingApprovers, assignedApprover }: Readonly<Props>) {
-  const $ui = useAppUiText();
   return (
-          <div className="space-y-4">
-            <h2 className="text-sm font-bold text-[#0077b6] dark:text-sky-400 uppercase tracking-wider">{$ui("APPROVERS INFO")}</h2>
-
-            {loadingApprovers && (
-              <div className="py-6 text-center text-xs text-muted-foreground">
-                <div className="w-4 h-4 border-2 border-[#5b9bd5] border-t-transparent rounded-full animate-spin mx-auto mb-1" />
-                <span>{$ui("Loading approver...")}</span>
-              </div>
-            )}
-            {!loadingApprovers && assignedApprover && (
-              <div>
-                {/* Step 1 Banner (Corarl HR Screenshot 2) */}
-                <div className="bg-[#5b9bd5] text-white font-semibold text-xs py-1.5 px-4 rounded-t-lg text-center">{$ui("Step 1")}</div>
-
-                {/* Approvers Card Body */}
-                <div className="border border-t-0 border-border rounded-b-lg p-4 sm:p-5 bg-white">
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-full overflow-hidden bg-muted border border-border flex items-center justify-center shrink-0">
-                      {assignedApprover.avatar_url ? (
-                        <img
-                          src={assignedApprover.avatar_url}
-                          alt=""
-                          className="w-full h-full object-cover"
-                        />
-                      ) : (
-                        <span className="font-bold text-primary">{assignedApprover.first_name?.[0] || "A"}</span>
-                      )}
-                    </div>
-                    <div>
-                      <p className="text-xs font-bold text-foreground">
-                        {assignedApprover.first_name} {assignedApprover.last_name}
-                      </p>
-                      <p className="text-[11px] text-muted-foreground mt-0.5">
-                        {assignedApprover.role || assignedApprover.position || $ui("Approver")}
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            )}
-            {!loadingApprovers && !assignedApprover && (
-              <div className="py-6 text-center text-xs text-muted-foreground font-medium">{$ui("No Approver")}</div>
-            )}
+    <section aria-label={$ui("Approvers Info")} className="space-y-4">
+      <h2 className="text-sm font-bold uppercase tracking-wider text-[#0077b6] dark:text-sky-400">
+        {$ui("Approvers Info")}
+      </h2>
+      {loading ? (
+        <p role="status" className="flex items-center gap-2 py-2 text-xs text-muted-foreground">
+          <span aria-hidden="true" className="size-3.5 animate-spin rounded-full border-2 border-current border-t-transparent motion-reduce:animate-none" />
+          {$ui("Loading approver...")}
+        </p>
+      ) : approver ? (
+        <div className="overflow-hidden rounded-xl border border-border bg-card">
+          <p className="bg-[#5b9bd5] px-4 py-1.5 text-center text-xs font-semibold text-white">{$ui("Step 1")}</p>
+          <div className="flex items-center gap-3 p-4">
+            <div className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border bg-muted text-xs font-semibold text-primary">
+              {approver.avatar_url ? <img src={approver.avatar_url} alt="" className="size-full object-cover" /> : name.charAt(0)}
+            </div>
+            <div>
+              <p className="text-xs font-semibold text-foreground">{name}</p>
+              <p className="mt-0.5 text-[11px] text-muted-foreground">{approver.position || approver.role || $ui("Approver")}</p>
+            </div>
           </div>
-
+        </div>
+      ) : (
+        <p className="py-2 text-xs text-muted-foreground">{$ui("No Approver")}</p>
+      )}
+    </section>
   );
 }

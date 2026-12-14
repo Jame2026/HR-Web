@@ -20,11 +20,14 @@ export async function syncTimeRequestAttendance(tx: Prisma.TransactionClient, re
     clock_out: request.request_type !== 'in' && request.requested_time_out ? request.requested_time_out : active?.clock_out ?? null,
     break_out: active?.break_out ?? null, break_in: active?.break_in ?? null,
   };
+  const changedIn = punches.clock_in?.getTime() !== active?.clock_in?.getTime();
+  const changedOut = punches.clock_out?.getTime() !== active?.clock_out?.getTime();
+  const changedPunches = changedIn && changedOut ? 'both' : changedIn ? 'in' : changedOut ? 'out' : 'none';
   const data = {
     ...punches, ...calculateAdjustedAttendance(punches, adjustmentSchedule(ctx, assignmentRules)),
     work_location_id: locationId || defaultWorkLocationId,
     clock_in_branch_id: request.branch_id || active?.clock_in_branch_id || null,
-    notes: [active?.notes, `[Time Request] Approved by ${approverName} | Reason: ${request.reason}`].filter(Boolean).join(' | '),
+    notes: [active?.notes, `[Time Request] Approved by ${approverName} | Punches: ${changedPunches} | Reason: ${request.reason}`].filter(Boolean).join(' | '),
     deleted_at: null,
   };
   await tx.attendance_records.upsert({

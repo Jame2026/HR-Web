@@ -2,6 +2,9 @@ import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { uiText as appUiText } from "@/i18n/ui-text";
 import { memo, useState, useRef, useEffect, useCallback } from "react";
 import { PageHeader } from "@/shared/components/ui/PageHeader";
+import { AppIcon } from "@/shared/components/ui/app-icon";
+import { Button } from "@/shared/components/ui/button";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/shared/components/ui/dropdown-menu";
 import type { AttendanceTabKey, AttendanceRecord, EmployeeSummaryItem, TimeRequest } from "../types"; import type { ManagedShift } from "./shifts-manager/types";
 import { exportAttendanceRecordsXLSX, exportTimeRequestsXLSX } from "../exportUtils"; import { toast } from "@/components/Toast";
 
@@ -17,7 +20,7 @@ interface AttendanceHeaderProps {
   summaries?: EmployeeSummaryItem[];
   isFourPunchMode?: boolean;
   shifts?: ManagedShift[];
-  activeSubView?: "records" | "time-requests" | "request" | "request-for" | "request-new";
+  activeSubView?: "records" | "time-requests" | "request" | "request-for" | "request-new" | "request-settings";
   onSelectSubView?: (subView: "records" | "time-requests" | "request" | "request-for" | "request-new") => void;
   onOpenCreateTimeRequest?: () => void;
   onOpenCreateTimeRequestFor?: () => void;
@@ -50,6 +53,7 @@ export const AttendanceHeader = memo(function AttendanceHeader({
   isSuperAdmin = false,
   timeRequests = [],
   onExportTimeRequestsExcel,
+  onOpenTimeRequestSetting,
   searchValue = "",
   onSearchChange,
   searchPlaceholder,
@@ -130,7 +134,7 @@ export const AttendanceHeader = memo(function AttendanceHeader({
             </button>
 
             {timeRequestMenuOpen && (
-              <div className="absolute right-0 top-full mt-1.5 w-56 bg-card border border-border rounded-xl shadow-xl py-1 z-50 divide-y divide-border">
+              <div className="absolute right-0 top-full w-72 max-w-[calc(100vw-2rem)] bg-card border border-border rounded-xl shadow-xl overflow-hidden z-50 divide-y divide-border">
                 {activeSubView === "records" ? (
                   <>
                     <div className="py-1">
@@ -147,7 +151,7 @@ export const AttendanceHeader = memo(function AttendanceHeader({
                       </button>
                     </div>
 
-                    <div className="py-1">
+                    <div>
                       <button
                         type="button"
                         onClick={() => {
@@ -163,7 +167,7 @@ export const AttendanceHeader = memo(function AttendanceHeader({
                   </>
                 ) : (
                   <>
-                    <div className="py-1">
+                    <div className="pb-1">
                       {isSuperAdmin && onOpenCreateNewTimeRequest && (
                         <button
                           type="button"
@@ -171,10 +175,10 @@ export const AttendanceHeader = memo(function AttendanceHeader({
                             setTimeRequestMenuOpen(false);
                             onOpenCreateNewTimeRequest();
                           }}
-                          className="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs font-medium text-foreground hover:bg-accent transition-colors text-left cursor-pointer group"
+                          className="w-full flex items-center gap-2.5 px-3.5 py-2.5 text-sm font-normal text-foreground hover:bg-accent transition-colors text-left cursor-pointer group"
                         >
-                          <i className="ri-add-line text-sm text-primary" />
-                          <span>{$ui("Create new request")}</span>
+                          <i className="ri-add-circle-line text-base text-muted-foreground" />
+                          <span>{$ui("Create New Time Request")}</span>
                         </button>
                       )}
                       <button
@@ -183,9 +187,9 @@ export const AttendanceHeader = memo(function AttendanceHeader({
                           setTimeRequestMenuOpen(false);
                           onOpenCreateTimeRequest?.();
                         }}
-                        className="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs font-medium text-foreground hover:bg-accent transition-colors text-left cursor-pointer group"
+                        className="w-full flex items-center gap-2.5 px-3.5 py-2.5 text-sm font-normal text-foreground hover:bg-accent transition-colors text-left cursor-pointer group"
                       >
-                        <i className="ri-time-line text-sm text-primary" />
+                        <i className="ri-file-add-line text-base text-muted-foreground" />
                         <span>{$ui("Create Time Request")}</span>
                       </button>
 
@@ -195,14 +199,14 @@ export const AttendanceHeader = memo(function AttendanceHeader({
                           setTimeRequestMenuOpen(false);
                           onOpenCreateTimeRequestFor?.();
                         }}
-                        className="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs font-medium text-foreground hover:bg-accent transition-colors text-left cursor-pointer group"
+                        className="w-full flex items-center gap-2.5 px-3.5 py-2.5 text-sm font-normal text-foreground hover:bg-accent transition-colors text-left cursor-pointer group"
                       >
-                        <i className="ri-user-add-line text-sm text-muted-foreground group-hover:text-primary" />
-                        <span>{$ui("Create Time Request For")}</span>
+                        <i className="ri-user-shared-line text-base text-muted-foreground" />
+                        <span>{$ui("Create Time Request for Member")}</span>
                       </button>
                     </div>
 
-                    <div className="py-1">
+                    <div>
                       <button
                         type="button"
                         onClick={() => {
@@ -220,6 +224,27 @@ export const AttendanceHeader = memo(function AttendanceHeader({
               </div>
             )}
           </div>
+          )}
+          {activeSubView === "time-requests" && isSuperAdmin && onOpenTimeRequestSetting && (
+            <DropdownMenu onOpenChange={(open) => { if (open) setTimeRequestMenuOpen(false); }}>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="icon"
+                  aria-label={$ui("Time Request Settings")}
+                  className="size-9 shrink-0 rounded-xl"
+                >
+                  <AppIcon className="ri-more-line" aria-hidden="true" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-56 rounded-lg">
+                <DropdownMenuItem onSelect={onOpenTimeRequestSetting}>
+                  <i className="ri-settings-3-line text-base text-muted-foreground" aria-hidden="true" />
+                  {$ui("Time Request Settings")}
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           )}
         </>
       }

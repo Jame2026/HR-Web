@@ -1,6 +1,6 @@
 import { DatePickerDMY } from '@/components/common/DatePickerDMY';
 import { AssetSelect } from '@/features/it-assets-tools/it/components/shared/AssetSelect';
-import { updateWarrantyDates } from '../../warrantyDates';
+import { updateInventoryPurchaseDate, updateWarrantyDates } from '../../warrantyDates';
 import { categoryPolicy } from '../../categoryPolicy';
 import { assetCategoryId } from '../categories/tab/assetCategoryMembership';
 import { useUiText } from '@/hooks/useUiText';
@@ -65,14 +65,17 @@ export function AssetModalFormFields({
     const repair = mode === 'repair';
     const inventory = mode === 'inventory';
     const policy = categoryPolicy(categories, form.category, form.type);
-    // Warranty starts required before category selection; afterward the selected category controls it.
-    const warrantyRequired = inventory && (!form.category.trim() || (policy.configured && policy.warranty));
+    const warrantyDatesRequired = !inventory && form.warranty_months !== '';
     const set = (field: keyof AssetFormState, value: string) =>
-        setAssetForm((previous) =>
-            field === 'warranty_months' || field === 'warranty_from' || field === 'warranty_to'
-                ? updateWarrantyDates(previous, field, value)
-                : { ...previous, [field]: value },
-        );
+        setAssetForm((previous) => {
+            if (field === 'purchase_date' && inventory && !editing) {
+                return updateInventoryPurchaseDate(previous, value);
+            }
+            if (field === 'warranty_months' || field === 'warranty_from' || field === 'warranty_to') {
+                return updateWarrantyDates(previous, field, value);
+            }
+            return { ...previous, [field]: value };
+        });
     const field = (id: string, label: string, control: ReactNode, span: boolean | 'full' = false, required = false) => (
         <div className={`asset-inventory-field${span === 'full' ? ' asset-inventory-full' : span ? ' asset-inventory-wide' : ''}`}>
             <label htmlFor={id}>
@@ -553,14 +556,11 @@ export function AssetModalFormFields({
                                     min="0"
                                     max="1200"
                                     step="1"
-                                    required={warrantyRequired}
                                     value={form.warranty_months}
                                     onChange={(event) => set('warranty_months', event.target.value)}
                                 />
                                 <span>{$ui('months')}</span>
                             </div>,
-                            false,
-                            warrantyRequired,
                         )}
                     {field(
                             'asset-warranty-from',
@@ -569,12 +569,12 @@ export function AssetModalFormFields({
                                 id="asset-warranty-from"
                                 placeholder="DD/MM/YYYY"
                                 disabled={repair}
-                                required={warrantyRequired || form.warranty_months !== ''}
+                                required={warrantyDatesRequired}
                                 value={form.warranty_from}
                                 onChange={(value) => set('warranty_from', value)}
                             />,
                             false,
-                            warrantyRequired || form.warranty_months !== '',
+                            warrantyDatesRequired,
                         )}
                     {field(
                             'asset-warranty-to',
@@ -583,17 +583,17 @@ export function AssetModalFormFields({
                                 id="asset-warranty-to"
                                 placeholder="DD/MM/YYYY"
                                 disabled={repair}
-                                required={warrantyRequired || form.warranty_months !== ''}
+                                required={warrantyDatesRequired}
                                 value={form.warranty_to}
                                 min={form.warranty_from || undefined}
                                 onChange={(value) => set('warranty_to', value)}
                             />,
                             false,
-                            warrantyRequired || form.warranty_months !== '',
+                            warrantyDatesRequired,
                         )}
                 </div>
                 <p className="asset-inventory-hint">
-                    {$ui(warrantyRequired ? '12 months = 1 year. The dates define the exact warranty period.' : 'Warranty is optional. Leave the period and dates blank if no warranty applies.')}
+                    {$ui('Warranty is optional. Leave the period and dates blank if no warranty applies.')}
                 </p>
             </section>
         </div>

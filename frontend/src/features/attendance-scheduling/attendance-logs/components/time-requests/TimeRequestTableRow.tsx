@@ -5,17 +5,15 @@ import { getUiLocale } from "@/i18n/locale";
 import { getAttendanceEmployeeName } from "../../utils/employeeNameUtils";
 import { formatYMDToDMY } from "../../hooks/attendanceDateRangeUtils";
 import type { TimeRequest } from "../../types";
+import type { TimeRequestDecision } from "./TimeRequestDecisionDialog";
 import { TimeRequestRowActionMenu } from "./TimeRequestRowActionMenu";
 
 interface TimeRequestTableRowProps {
   request: TimeRequest;
   index: number;
   canApprove: boolean;
-  isSuperAdmin?: boolean;
   isActioning: boolean;
-  onApprove: (r: TimeRequest) => void;
-  onRequestReject: (r: TimeRequest) => void;
-  onRequestDelete?: (r: TimeRequest) => void;
+  onDecision: (request: TimeRequest, action: TimeRequestDecision) => void;
   onViewDetails?: (r: TimeRequest) => void;
 }
 
@@ -23,6 +21,22 @@ const cell = "px-3.5 py-3 align-middle";
 const punchText = (value?: string | null) => value
   ? value.trim().replace(/^\(([\s\S]*)\)$/, "$1").replace(/[ \t]*\n?[ \t]*(Clock Out:)/gi, "\n$1").trim()
   : "—";
+
+function PunchRemarks({ value }: { value?: string | null }) {
+  const $ui = useUiText();
+  return <div className="space-y-0.5">
+    {punchText(value).split("\n").map((line, index) => {
+      const punch = /^(Clock In|Clock Out):\s*(.*)$/i.exec(line);
+      return punch ? (
+        <div key={index} className="grid grid-cols-[4.5rem_auto_minmax(0,1fr)] items-start gap-x-1.5">
+          <span className="whitespace-nowrap">{$ui(punch[1])}</span>
+          <span>:</span>
+          <span className="min-w-0 break-words">{punch[2]}</span>
+        </div>
+      ) : <div key={index} className="break-words">{line}</div>;
+    })}
+  </div>;
+}
 const statuses = {
   record: { label: "Record", dot: "bg-sky-500", text: "text-sky-700 dark:text-sky-400" },
   pending: { label: "Pending", dot: "bg-amber-500", text: "text-amber-700 dark:text-amber-400" },
@@ -55,7 +69,7 @@ function RequestEmployee({ request, onInspect }: Readonly<{ request: TimeRequest
       </Avatar>
       <div className="min-w-0">
         <button type="button" onClick={onInspect} className="block max-w-full cursor-pointer truncate text-left text-[13px] font-semibold text-foreground hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">{name}</button>
-        {request.employees?.employee_code && <div className="mt-0.5 text-[11px] tabular-nums text-muted-foreground">{$ui("ID")} {request.employees.employee_code}</div>}
+        {request.employees?.employee_code && <div className="mt-0.5 inline-flex rounded-none border border-border bg-white px-1.5 py-0.5 text-[11px] leading-none tabular-nums text-slate-600">{$ui("ID")} {request.employees.employee_code}</div>}
       </div>
     </div>
   );
@@ -82,7 +96,7 @@ function requestTimes(request: TimeRequest) {
  * Share the same permission-aware actions between table rows and cards.
  */
 function RequestActions(props: Readonly<TimeRequestTableRowProps>) {
-  return <TimeRequestRowActionMenu request={props.request} canApprove={props.canApprove} isSuperAdmin={props.isSuperAdmin} isActioning={props.isActioning} onApprove={props.onApprove} onRequestReject={props.onRequestReject} onDelete={props.onRequestDelete} onViewDetails={props.onViewDetails} />;
+  return <TimeRequestRowActionMenu request={props.request} canApprove={props.canApprove} isActioning={props.isActioning} onDecision={props.onDecision} onViewDetails={props.onViewDetails} />;
 }
 
 /**
@@ -104,11 +118,7 @@ export const TimeRequestTableRow = memo(function TimeRequestTableRow(props: Time
         <div className="mt-0.5 text-[11px] text-muted-foreground">{$ui(r.request_type === "in" ? "Clock In" : r.request_type === "out" ? "Clock Out" : "Clock In / Out")}</div>
       </td>
       <td className={cell}>
-        <p className="max-w-[260px] break-words whitespace-pre-line text-[13px] leading-5 text-foreground" title={r.reason}>{punchText(r.reason)}</p>
-        <p className="mt-0.5 whitespace-nowrap text-[11px] tabular-nums text-muted-foreground">{$ui("Requested")} {requestedAt(r.created_at)}</p>
-      </td>
-      <td className={cell}>
-        <p className="max-w-[220px] break-words whitespace-pre-line text-[13px] leading-5 text-muted-foreground" title={r.remark || undefined}>{punchText(r.remark)}</p>
+        <div className="max-w-[220px] text-[13px] leading-5 text-muted-foreground" title={r.remark || undefined}><PunchRemarks value={r.remark} /></div>
         <p className="mt-0.5 max-w-[220px] truncate text-[11px] text-muted-foreground">
           {$ui(r.status === "record" ? "Created by" : "Approver")}{" "}
           <span className={(r.status === "record" ? r.creator_name : r.approvers) ? "font-medium text-blue-600 dark:text-blue-400" : undefined}

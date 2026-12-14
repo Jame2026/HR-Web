@@ -1,5 +1,6 @@
 import { downloadXlsx, utils } from '@/lib/xlsx';
 import type { AssetBatchAssignment, AssetBatchReturn, Employee, ITAsset } from '../../types';
+import { WARRANTY_MONTHS_HEADER } from '../../warrantyDates';
 
 /**
  * Columns of the Asset Assignment export, in order. The import template is the same file, so an
@@ -8,7 +9,7 @@ import type { AssetBatchAssignment, AssetBatchReturn, Employee, ITAsset } from '
  */
 export const ASSIGNMENT_COLUMNS = ['No.', 'ID', 'Employee Name', 'Division', 'Department', 'Business Unit', 'Location',
     'Date Assign', 'Assign For', 'Return Due Date', 'Asset Model', 'Specs', 'Asset Tag', 'Use For',
-    'Serial Number', 'Asset Cost', 'Purchase Date', 'Condition', 'Remark', 'Assign Note', 'Assignment Status'] as const;
+    'Serial Number', 'Asset Cost', 'Purchase Date', WARRANTY_MONTHS_HEADER, 'Condition', 'Remark', 'Assign Note', 'Assignment Status'] as const;
 /** Same layout for the Return Asset export: Date Assign (for reading) then Date Return, without the assignment-only columns. */
 export const RETURN_COLUMNS = ASSIGNMENT_COLUMNS
     .filter((column) => column !== 'Assign For' && column !== 'Return Due Date')

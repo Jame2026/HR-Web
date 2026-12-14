@@ -9,6 +9,16 @@ import { assertRecordAccess, getModuleAccess, type ModuleAccess } from '../../..
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../../../utils/http-error.js';
 
 const idParams = z.object({ id: z.uuid() });
+const decisionRemark = z.object({ remark: z.string().trim().min(1).max(4000) });
+function isAssignedReviewer(request: {
+  approver_id: string | null;
+  employees_time_requests_employee_idToemployees: { reports_to: string | null };
+}, employeeId: string | null) {
+  return Boolean(employeeId && (
+    request.approver_id === employeeId || request.employees_time_requests_employee_idToemployees.reports_to === employeeId
+  ));
+}
+
 const listFilters = z.object({ branchId: z.uuid().optional(), status: z.string().optional(), startDate: z.iso.date().optional(), endDate: z.iso.date().optional() });
 /**
  * Require punches matching the correction type; both accepts at least one punch.
@@ -146,6 +156,81 @@ router.get('/schedule', async (req, res, next) => {
   } catch (error) { next(error); }
 });
 
+async function requireApprovalSettingsAccess(req: Parameters<typeof getModuleAccess>[0]) {
+  const access = await getModuleAccess(req, 'attendance');
+  if (!access.global || !access.isSuperAdmin) throw new ForbiddenError('Only global Super Admins can manage Time Request approval settings');
+}
+
+const hrReviewerSettingKey = 'time_request_hr_reviewer_ids';
+const reviewerIdsSchema = z.array(z.uuid()).max(50);
+
+async function loadTimeRequestHrReviewers() {
+  const setting = await prisma.system_settings.findUnique({ where: { key: hrReviewerSettingKey }, select: { value: true } });
+  const ids = reviewerIdsSchema.parse(JSON.parse(setting?.value ?? '[]'));
+  return [...new Set(ids)];
+}
+
+router.get('/hr-reviewers', async (req, res, next) => {
+  try {
+    await requireApprovalSettingsAccess(req);
+    return res.json({ success: true, data: JSON.stringify(await loadTimeRequestHrReviewers()) });
+  } catch (error) { next(error); }
+});
+
+router.put('/hr-reviewers', async (req, res, next) => {
+  try {
+    await requireApprovalSettingsAccess(req);
+    const input = z.object({ ids: reviewerIdsSchema }).safeParse(req.body);
+    if (!input.success) throw new ValidationError('Select valid HR reviewers');
+    const ids = [...new Set(input.data.ids)];
+    if (ids.length) {
+      const available = await prisma.employees.count({ where: { id: { in: ids }, deleted_at: null } });
+      if (available !== ids.length) throw new ValidationError('One or more HR reviewers are unavailable');
+    }
+    const value = JSON.stringify(ids);
+    await prisma.system_settings.upsert({
+      where: { key: hrReviewerSettingKey },
+      create: { key: hrReviewerSettingKey, value, type: 'json' },
+      update: { value, updated_at: new Date() },
+    });
+    return res.json({ success: true, data: value });
+  } catch (error) { next(error); }
+});
+
+/** Send private in-app copies without making notification delivery part of the decision. */
+async function notifyTimeRequestHrReviewers(request: { id: string; date: Date; branch_id: string | null }, outcome: string, actorUserId?: string) {
+  try {
+    const ids = await loadTimeRequestHrReviewers();
+    if (!ids.length) return;
+    const employees = await prisma.employees.findMany({
+      where: { id: { in: ids }, deleted_at: null },
+      select: { id: true, email: true },
+    });
+    const emails = employees.flatMap(employee => employee.email ? [employee.email] : []);
+    const assignments = await prisma.user_role_assignments.findMany({
+      where: {
+        deleted_at: null, user_id: { not: null },
+        OR: [
+          { user_id: { in: employees.map(employee => employee.id) } },
+          { email: { in: emails, mode: 'insensitive' } },
+        ],
+      },
+      select: { user_id: true },
+    });
+    const recipients = [...new Set(assignments.flatMap(({ user_id }) => user_id && user_id !== actorUserId ? [user_id] : []))];
+    if (!recipients.length) return;
+    await prisma.notifications.createMany({
+      data: recipients.map(recipient => ({
+        recipient_user_id: recipient, title: 'Time Request (CC)', type: 'info', source: 'attendance',
+        message: `The Time Request for ${request.date.toISOString().slice(0, 10)} was ${outcome}.`,
+        entity_id: request.id, branch_id: request.branch_id,
+      })),
+    });
+  } catch {
+    // A delivery failure must not undo a decision or prompt the reviewer to submit it again.
+  }
+}
+
 /**
  * Create a pending request, or atomically approve and apply a global administrator's direct correction.
  */
@@ -157,11 +242,18 @@ router.post('/', async (req, res, next) => {
     if (!access.hasModule) throw new ForbiddenError('You do not have permission to create time requests');
     const { auto_approve: autoApprove, ...fields } = input.data;
     if (autoApprove && !access.global) throw new ForbiddenError('Only global administrators can automatically approve time requests');
-    const employee = await prisma.employees.findFirst({ where: { id: input.data.employee_id, deleted_at: null }, select: { branch_id: true } });
+    const employee = await prisma.employees.findFirst({
+      where: { id: fields.employee_id, deleted_at: null },
+      select: { branch_id: true, reports_to: true },
+    });
     if (!employee) throw new NotFoundError('Employee not found');
     assertRecordAccess(access, { employeeId: input.data.employee_id, branchId: employee.branch_id }, { allowOwn: false });
+    const approverId = fields.approver_id || employee.reports_to;
+    if (!autoApprove && (!approverId || approverId === fields.employee_id)) {
+      throw new ValidationError('No supervisor or approver found for this employee');
+    }
     const data = {
-      ...fields, approver_id: autoApprove ? null : fields.approver_id,
+      ...fields, approver_id: autoApprove ? null : approverId,
       branch_id: input.data.branch_id || employee.branch_id, date: new Date(`${input.data.date}T00:00:00.000Z`),
       requested_time_in: time(input.data.requested_time_in), requested_time_out: time(input.data.requested_time_out),
       created_by: req.user!.id, status: autoApprove ? 'record' : 'pending',
@@ -178,30 +270,53 @@ router.post('/', async (req, res, next) => {
 });
 
 /**
- * Allow supervisors or global admins to approve, prohibit self-approval, and update attendance
- * atomically.
+ * Save an attachment on an accessible active request without changing its decision or punches.
  */
+router.post('/:id/attachment', async (req, res, next) => {
+  try {
+    const parsed = idParams.safeParse(req.params);
+    const body = z.object({ attachment_url: z.url().max(4000).refine(value => /^https?:\/\//i.test(value)), attachment_name: z.string().trim().min(1).max(1000) }).strict().safeParse(req.body);
+    if (!parsed.success || !body.success) throw new ValidationError('Invalid attachment data');
+    const request = await getRequest(parsed.data.id);
+    const access = await getModuleAccess(req, 'attendance');
+    assertRecordAccess(access, { employeeId: request.employee_id, branchId: request.branch_id });
+    const updated = await prisma.$transaction(async (tx) => {
+      const saved = await tx.time_requests.updateMany({ where: { id: request.id, deleted_at: null }, data: { ...body.data, updated_at: new Date() } });
+      if (!saved.count) throw new ConflictError('Time request was deleted');
+      return tx.time_requests.findUniqueOrThrow({ where: { id: request.id }, include });
+    });
+    await audit(req, 'updated', updated, 'Updated Time Request attachment');
+    return res.json({ success: true, data: serialize(updated) });
+  } catch (error) { next(error); }
+});
+
+/** Approve and apply an authorized request atomically. Super Admins may decide their own pending requests. */
 router.post('/:id/approve', async (req, res, next) => {
   try {
     const parsed = idParams.safeParse(req.params); if (!parsed.success) throw new ValidationError('Invalid time request ID');
+    const body = decisionRemark.safeParse(req.body ?? {});
+    if (!body.success) throw new ValidationError('An approval reason is required (up to 4000 characters).');
     const request = await getRequest(parsed.data.id);
     const access = await getModuleAccess(req, 'attendance');
     assertRecordAccess(access, { employeeId: request.employee_id, branchId: request.branch_id }, { allowOwn: false });
     if (request.status !== 'pending') throw new ConflictError(`Time request is already ${request.status}`);
-    if (request.employee_id === access.employeeId) throw new ForbiddenError('Self-approval is not allowed');
-    const isSupervisor = Boolean(access.employeeId && (request.approver_id === access.employeeId || request.employees_time_requests_employee_idToemployees.reports_to === access.employeeId));
-    if (!isSupervisor && !access.global) throw new ForbiddenError('Only the assigned supervisor can approve this request');
-    /**
-     * Claim the pending request and sync attendance in one transaction; roll back both on failure.
-     */
+    if (request.employee_id === access.employeeId && !access.isSuperAdmin) throw new ForbiddenError('Self-approval is not allowed');
+    if (!access.global && !access.isSuperAdmin && !isAssignedReviewer(request, access.employeeId)) {
+      throw new ForbiddenError('Only the assigned supervisor can approve this request');
+    }
     const updated = await prisma.$transaction(async (tx) => {
-      const claimed = await tx.time_requests.updateMany({ where: { id: request.id, status: 'pending', deleted_at: null }, data: { status: 'approved', approved_by: access.employeeId, approved_at: new Date(), updated_at: new Date() } });
+      const decisionDate = new Date();
+      const claimed = await tx.time_requests.updateMany({
+        where: { id: request.id, status: 'pending', deleted_at: null },
+        data: { status: 'approved', approved_by: access.employeeId, approved_at: decisionDate, updated_at: decisionDate },
+      });
       if (!claimed.count) throw new ConflictError('Time request was already decided or deleted');
       const current = await tx.time_requests.findUniqueOrThrow({ where: { id: request.id }, include });
       await syncTimeRequestAttendance(tx, current, req.user?.email || 'Administrator');
       return current;
     });
-    await audit(req, 'updated', updated, `Approved Time Request for employee on ${serialize(updated).date} and synced attendance`);
+    await audit(req, 'updated', updated, `Approved Time Request and synced attendance. Remark: ${body.data.remark}`);
+    await notifyTimeRequestHrReviewers(updated, 'approved', req.user?.id);
     return res.json({ success: true, data: serialize(updated) });
   } catch (error) { next(error); }
 });
@@ -217,9 +332,10 @@ router.post('/:id/reject', async (req, res, next) => {
     const access = await getModuleAccess(req, 'attendance');
     assertRecordAccess(access, { employeeId: request.employee_id, branchId: request.branch_id }, { allowOwn: false });
     if (request.status !== 'pending') throw new ConflictError(`Time request is already ${request.status}`);
-    if (request.employee_id === access.employeeId) throw new ForbiddenError('Self-rejection is not allowed');
-    const isSupervisor = Boolean(access.employeeId && (request.approver_id === access.employeeId || request.employees_time_requests_employee_idToemployees.reports_to === access.employeeId));
-    if (!isSupervisor && !access.global) throw new ForbiddenError('Only the assigned supervisor can reject this request');
+    if (request.employee_id === access.employeeId && !access.isSuperAdmin) throw new ForbiddenError('Self-rejection is not allowed');
+    if (!access.global && !access.isSuperAdmin && !isAssignedReviewer(request, access.employeeId)) {
+      throw new ForbiddenError('Only the assigned supervisor can reject this request');
+    }
     /**
      * Claim only an active pending request so rejection cannot overwrite another decision.
      */
@@ -229,6 +345,35 @@ router.post('/:id/reject', async (req, res, next) => {
       return tx.time_requests.findUniqueOrThrow({ where: { id: request.id }, include });
     });
     await audit(req, 'updated', updated, 'Rejected Time Request');
+    await notifyTimeRequestHrReviewers(updated, 'rejected', req.user?.id);
+    return res.json({ success: true, data: serialize(updated) });
+  } catch (error) { next(error); }
+});
+
+/** Cancel a pending request and retain it in the request history. */
+router.post('/:id/void', async (req, res, next) => {
+  try {
+    const parsed = idParams.safeParse(req.params);
+    const body = decisionRemark.safeParse(req.body ?? {});
+    if (!parsed.success) throw new ValidationError('Invalid time request ID');
+    if (!body.success) throw new ValidationError('A void reason is required (up to 4000 characters).');
+    const request = await getRequest(parsed.data.id);
+    const access = await getModuleAccess(req, 'attendance');
+    assertRecordAccess(access, { employeeId: request.employee_id, branchId: request.branch_id }, { allowOwn: false });
+    const isSupervisor = isAssignedReviewer(request, access.employeeId);
+    if (!access.isSuperAdmin && (request.employee_id === access.employeeId || (!isSupervisor && !access.global))) {
+      throw new ForbiddenError('Only an authorized reviewer can void this request');
+    }
+    const updated = await prisma.$transaction(async (tx) => {
+      const claimed = await tx.time_requests.updateMany({
+        where: { id: request.id, status: 'pending', deleted_at: null },
+        data: { status: 'cancelled', updated_at: new Date() },
+      });
+      if (!claimed.count) throw new ConflictError('Time request was already decided or deleted');
+      return tx.time_requests.findUniqueOrThrow({ where: { id: request.id }, include });
+    });
+    await audit(req, 'updated', updated, `Voided Time Request. Remark: ${body.data.remark}`);
+    await notifyTimeRequestHrReviewers(updated, 'voided', req.user?.id);
     return res.json({ success: true, data: serialize(updated) });
   } catch (error) { next(error); }
 });

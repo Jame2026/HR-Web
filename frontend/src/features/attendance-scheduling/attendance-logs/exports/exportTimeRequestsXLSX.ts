@@ -1,6 +1,7 @@
 import type { TimeRequest } from "../types";
 import { formatDMY } from "./attendanceExportRowData";
-import { formatBiometricId } from "@/lib/biometricUtils";
+import { fetchTimeRequestSchedule } from "../services/timeRequestService";
+import { getShiftDetailsForDate } from "../components/time-requests/timeRequestViewUtils";
 
 /**
  * Load the spreadsheet library only when exporting.
@@ -19,10 +20,35 @@ function formatTimestampDMY(ts?: string | null): string {
   return `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}/${d.getFullYear()}`;
 }
 
+async function loadScheduleLabels(requests: TimeRequest[]) {
+  const dates = requests.map(({ employee_id, date }) => ({
+    employeeId: employee_id,
+    date: date.slice(0, 10),
+    key: `${employee_id}:${date.slice(0, 10)}`,
+  }));
+  const uniqueDates = [...new Map(dates.map((date) => [date.key, date])).values()];
+  const labels = new Map<string, string>();
+  const batchSize = 5;
+  for (let offset = 0; offset < uniqueDates.length; offset += batchSize) {
+    await Promise.all(uniqueDates.slice(offset, offset + batchSize).map(async ({ employeeId, date, key }) => {
+      const schedule = await fetchTimeRequestSchedule(employeeId, date).catch(() => null);
+      if (schedule?.isOff) {
+        labels.set(key, "Day Off");
+      } else if (schedule?.startTime && schedule.endTime) {
+        const { hours } = getShiftDetailsForDate(date, schedule);
+        const hoursLabel = Number.isFinite(hours) ? ` (${hours.toFixed(2)} Hours)` : "";
+        labels.set(key, `${schedule.startTime} - ${schedule.endTime}${hoursLabel}`);
+      }
+    }));
+  }
+  return dates.map(({ key }) => labels.get(key) ?? "Schedule unavailable");
+}
+
 /**
  * Download the supplied requests as Excel rows, including employee and approval details.
  */
 export async function exportTimeRequestsXLSX(requests: TimeRequest[]): Promise<boolean> {
+  const [XLSX, schedules] = await Promise.all([getXLSX(), loadScheduleLabels(requests)]);
   const data = requests.length > 0
     ? requests.map((r, idx) => {
         const emp = r.employees;
@@ -32,11 +58,9 @@ export async function exportTimeRequestsXLSX(requests: TimeRequest[]): Promise<b
         const empName = emp?.display_name?.trim() || emp?.full_name?.trim() || `${emp?.first_name || ""} ${emp?.last_name || ""}`.trim() || r.requester_name || "Employee";
         const approverName = approver?.display_name?.trim() || approver?.full_name?.trim() || `${approver?.first_name || ""} ${approver?.last_name || ""}`.trim() || (r.approver_id ? "Supervisor" : "Unassigned");
 
-        const rawBio = emp?.biometric_user_id || emp?.employee_code;
         const bName = Array.isArray(emp?.branches)
           ? emp?.branches[0]?.name
           : (r.branches?.name || emp?.branches?.name || r.work_locations?.name || "");
-        const bioId = formatBiometricId(rawBio, bName) || "—";
 
         let statusText = "Pending";
         if (r.status === "approved") statusText = "Approved";
@@ -48,8 +72,8 @@ export async function exportTimeRequestsXLSX(requests: TimeRequest[]): Promise<b
         if (r.request_type === "in") requestTypeLabel = "Clock In";
         else if (r.request_type === "out") requestTypeLabel = "Clock Out";
 
-        const punchIn = r.requested_time_in ? r.requested_time_in.slice(0, 5) : "—";
-        const punchOut = r.requested_time_out ? r.requested_time_out.slice(0, 5) : "—";
+        const punchIn = r.requested_time_in?.split("T").at(-1)?.slice(0, 5) || "N/A";
+        const punchOut = r.requested_time_out?.split("T").at(-1)?.slice(0, 5) || "N/A";
 
         const reqDate = formatTimestampDMY(r.created_at);
         const processedDate = r.approved_at
@@ -60,22 +84,22 @@ export async function exportTimeRequestsXLSX(requests: TimeRequest[]): Promise<b
           "No.": idx + 1,
           "Employee Code": emp?.employee_code || "—",
           "Employee Name": empName,
-          "Biometric ID": bioId,
+          "Division": emp?.division || "—",
           "Department": emp?.department || "—",
           "Position": emp?.position || emp?.role || "Staff",
           "Branch / Location": bName || "Main Office",
           "Adjustment Date": dmy,
           "Day": day,
           "Request Type": requestTypeLabel,
-          "Requested Punch In": punchIn,
-          "Requested Punch Out": punchOut,
-          "Reason": r.reason || "—",
+          "Schedules": schedules[idx],
+          "Original Clock In-Out": "N/A - N/A",
+          "New Clock In-Out": `${punchIn} - ${punchOut}`,
           "Remark": r.remark || "—",
           "Supervisor (Approver)": approverName,
           "Status": statusText,
           "Date Requested": reqDate,
-          "Approval / Action Date": processedDate,
-          "Rejection Reason": r.rejection_reason || "—",
+          "Action Date": processedDate,
+          "Reason": r.rejection_reason || "—",
         };
       })
     : [
@@ -83,48 +107,47 @@ export async function exportTimeRequestsXLSX(requests: TimeRequest[]): Promise<b
           "No.": "—",
           "Employee Code": "—",
           "Employee Name": "No time requests found",
-          "Biometric ID": "—",
+          "Division": "—",
           "Department": "—",
           "Position": "—",
           "Branch / Location": "—",
           "Adjustment Date": "—",
           "Day": "—",
           "Request Type": "—",
-          "Requested Punch In": "—",
-          "Requested Punch Out": "—",
-          "Reason": "—",
+          "Schedules": "—",
+          "Original Clock In-Out": "—",
+          "New Clock In-Out": "—",
           "Remark": "—",
           "Supervisor (Approver)": "—",
           "Status": "—",
           "Date Requested": "—",
-          "Approval / Action Date": "—",
-          "Rejection Reason": "—",
+          "Action Date": "—",
+          "Reason": "—",
         },
       ];
 
-  const XLSX = await getXLSX();
   const ws = XLSX.utils.json_to_sheet(data);
 
   ws["!cols"] = [
     { wch: 6 },  // No.
     { wch: 15 }, // Employee Code
     { wch: 24 }, // Employee Name
-    { wch: 14 }, // Biometric ID
+    { wch: 20 }, // Division
     { wch: 18 }, // Department
     { wch: 18 }, // Position
     { wch: 20 }, // Branch / Location
     { wch: 16 }, // Adjustment Date
     { wch: 8 },  // Day
     { wch: 16 }, // Request Type
-    { wch: 20 }, // Requested Punch In
-    { wch: 20 }, // Requested Punch Out
-    { wch: 30 }, // Reason
+    { wch: 32 }, // Schedules
+    { wch: 24 }, // Original Clock In-Out
+    { wch: 22 }, // New Clock In-Out
     { wch: 26 }, // Remark
     { wch: 22 }, // Supervisor
     { wch: 14 }, // Status
     { wch: 16 }, // Date Requested
-    { wch: 22 }, // Approval / Action Date
-    { wch: 26 }, // Rejection Reason
+    { wch: 22 }, // Action Date
+    { wch: 26 }, // Reason
   ];
 
   const wb = XLSX.utils.book_new();

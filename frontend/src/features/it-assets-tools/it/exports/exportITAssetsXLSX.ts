@@ -3,6 +3,7 @@ import { assetStatusConfig } from "../assetStatuses";
 import { formatExportDate } from "../assetDates";
 import { personName } from "../itUtils";
 import type { ITAsset } from "../types";
+import { WARRANTY_MONTHS_HEADER, warrantyMonths } from "../warrantyDates";
 
 /** Latest assign / return date per asset id, as the Register table shows them. */
 export type AssetLifecycleDates = { assigned: Map<string, string>; returned: Map<string, string> };
@@ -50,7 +51,7 @@ function sections(lifecycle?: AssetLifecycleDates, template = false): Section[] 
                 { header: "Currency", width: 10, value: (a) => (a.price == null ? "" : a.price_currency || "USD") },
                 { header: "Asset Cost", width: 14, value: (a) => (a.price == null ? null : Number(a.price)), money: true },
                 { header: "Purchase Date", width: 14, value: (a) => formatExportDate(a.purchase_date) },
-                { header: "Warranty Period (years)", width: 12, value: (a) => a.warranty_years },
+                { header: WARRANTY_MONTHS_HEADER, width: 14, value: warrantyMonths },
                 { header: "Warranty From", width: 14, value: (a) => formatExportDate(a.warranty_from) },
                 { header: "Warranty To", width: 14, value: (a) => formatExportDate(a.warranty_to) },
             ],

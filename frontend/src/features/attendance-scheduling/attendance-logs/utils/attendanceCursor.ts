@@ -1,0 +1,1 @@
+export const attendanceRowCursor = `url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="12" height="20" viewBox="0 0 12 20"><path d="M3 2h6M6 2v16M3 18h6" fill="none" stroke="white" stroke-width="1.5" stroke-linecap="square"/></svg>')}") 6 10, text`;

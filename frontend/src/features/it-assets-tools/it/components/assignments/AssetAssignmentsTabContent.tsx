@@ -24,6 +24,7 @@ import { Popover, PopoverTrigger, PopoverContent } from '@/shared/components/ui/
 import { toast } from '@/components/Toast';
 import type { AssetRecordEdit, ITAsset, AssetHistoryEvent, Employee, AssetBatchAssignment, AssetBatchReturn } from '../../types';
 import { exportAssetRows, type AssetExportFormat } from '../../exportUtils';
+import { WARRANTY_MONTHS_HEADER, warrantyMonths } from '../../warrantyDates';
 import { AssetAssignmentForm } from './AssetAssignmentForm';
 import { AssignmentRecordDetail } from './AssignmentRecordDetail';
 import { ImportAssignmentsDialog } from './ImportAssignmentsDialog';
@@ -290,6 +291,7 @@ export function AssetAssignmentsTabContent({
                     'Serial Number': info.serialNumber,
                     'Asset Cost': info.cost,
                     'Purchase Date': formatExportDate(info.purchaseDate),
+                    [WARRANTY_MONTHS_HEADER]: warrantyMonths(assetById.get(record.assetId) ?? {}),
                     Condition: info.condition,
                     Remark: record.remark,
                     'Assign Note': record.verificationNotes || '',

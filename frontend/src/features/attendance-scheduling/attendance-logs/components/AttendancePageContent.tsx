@@ -1,3 +1,4 @@
+import { ModuleComingSoon } from "@/shared/components/ui/ModuleComingSoon";
 import { CreateTimeRequestForView } from "./time-requests/CreateTimeRequestForView";
 import { TimeRequestsTableView } from "./time-requests/TimeRequestsTableView";
 import { AttendanceTabsRouter } from "./AttendanceTabsRouter";
@@ -29,6 +30,17 @@ export function AttendancePageContent({
   const { data, filters, mutations, todayYMD, userBranchId, canManage, isFourPunchMode, holidays, onLeaveToday, setSelectedRecord, setEditingRecord } = attendance;
   const { activeMainTab, activeSubView, isTimeRequestForm, handleSelectSubView, handleTabChange, slideDirection, setIsTimeRequestDetailOpen } = navigation;
   const { timeRequests, timeRequestsLoading, loadTimeRequests, handleApproveTimeRequest, handleRejectTimeRequest, handleDeleteTimeRequest, setFilteredTimeRequests } = requests;
+
+  if (activeMainTab === "attendance" && activeSubView === "request-settings" && isSuperAdmin) {
+    return (
+      <ModuleComingSoon
+        icon="ri-settings-3-line"
+        titleKey="Time Request Settings"
+        backTo="?view=time-requests"
+        backLabelKey="Back to Time Requests"
+      />
+    );
+  }
 
   if (activeMainTab === "attendance" && isTimeRequestForm) {
     const actorName = data.myEmployee ? (data.myEmployee.display_name || `${data.myEmployee.first_name} ${data.myEmployee.last_name}`) : "HR Administrator";

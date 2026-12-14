@@ -1,3 +1,5 @@
+import type { Employee, WorkLocation } from "../../types";
+
 export interface TimeRequestRowItem {
   id: string;
   date: string;
@@ -13,6 +15,18 @@ export interface TimeRequestRowItem {
   clockInEnabled?: boolean;
   clockOutEnabled?: boolean;
   resolvedSchedule?: TimeRequestSchedule | null;
+}
+
+export function getDefaultLogSiteId(employee: Employee | null, sites: WorkLocation[]): string {
+  if (employee?.default_work_location_id) return employee.default_work_location_id;
+
+  const siteName = employee?.site?.trim().toLowerCase();
+  if (!siteName) return "";
+
+  const matches = sites.filter(site => site.name.trim().toLowerCase() === siteName);
+  const branchMatches = matches.filter(site => site.branch_id === employee?.branch_id);
+  if (branchMatches.length === 1) return branchMatches[0].id;
+  return matches.length === 1 ? matches[0].id : "";
 }
 
 /** Schedule defaults are suggestions; only existing punches or saved choices enable a section. */

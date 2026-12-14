@@ -5,7 +5,7 @@ import { toast } from "@/components/Toast";
 
 const MAIN_TAB_ORDER = ["attendance", "attendance-schedule", "schedule-templates", "shifts", "working-hours"] as const;
 type AttendanceMainTab = (typeof MAIN_TAB_ORDER)[number];
-type AttendanceSubView = "records" | "time-requests" | "request" | "request-for" | "request-new";
+type AttendanceSubView = "records" | "time-requests" | "request" | "request-for" | "request-new" | "request-settings";
 
 interface NavigationPermissions {
   canAttendance: boolean;
@@ -30,7 +30,7 @@ function isRequestForm(view: string): boolean {
 }
 
 function isSubView(view: unknown): view is AttendanceSubView {
-  return view === "records" || view === "time-requests" || view === "request" || view === "request-for" || view === "request-new";
+  return view === "request-settings" || view === "records" || view === "time-requests" || view === "request" || view === "request-for" || view === "request-new";
 }
 
 export function useAttendancePageNavigation({ canAttendance, canShifts, canCreateTimeRequest, canAutoApproveTimeRequest = false }: NavigationPermissions) {
@@ -52,12 +52,14 @@ export function useAttendancePageNavigation({ canAttendance, canShifts, canCreat
 
   const viewParam = searchParams.get("view");
   const requestedSubView = isSubView(viewParam) ? viewParam : "records";
-  const activeSubView = isRequestForm(requestedSubView) && (!canCreateTimeRequest || (requestedSubView === "request-new" && !canAutoApproveTimeRequest))
+  const requiresSuperAdmin = requestedSubView === "request-settings" || requestedSubView === "request-new";
+  const activeSubView = (requiresSuperAdmin && !canAutoApproveTimeRequest) || (isRequestForm(requestedSubView) && !canCreateTimeRequest)
     ? "time-requests" : requestedSubView;
   const isTimeRequestForm = isRequestForm(activeSubView);
 
   const handleSelectSubView = useCallback((view: AttendanceSubView) => {
     setIsTimeRequestDetailOpen(false);
+    if (view === "request-settings" && !canAutoApproveTimeRequest) return;
     if (isRequestForm(view) && (!canCreateTimeRequest || (view === "request-new" && !canAutoApproveTimeRequest))) {
       toast(appUiText("Access Denied"), appUiText("Employees cannot create Time Requests. Please contact HR."), "error");
       return;

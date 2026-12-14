@@ -11,8 +11,8 @@ import { TimeRequestBrowseModal } from "./TimeRequestBrowseModal";
 import { useTimeRequestBrowseState } from "./useTimeRequestBrowseState";
 import { useTimeRequestBrowseData } from "./useTimeRequestBrowseData";
 import { useTimeRequestBrowseActions } from "./useTimeRequestBrowseActions";
-import { TimeRequestApproverSection } from "./TimeRequestApproverSection";
 import { TimeRequestAttachmentSection } from "./TimeRequestAttachmentSection";
+import { TimeRequestApproverSection } from "./TimeRequestApproverSection";
 
 interface CreateTimeRequestForViewProps {
   autoApprove?: boolean;
@@ -104,7 +104,7 @@ export function CreateTimeRequestForView({
       {/* Top Header Bar - Matches Corarl HR Screenshot */}
       <div className="flex items-center justify-between gap-4 pb-2">
         <h1 className="text-xl sm:text-2xl font-bold text-foreground tracking-tight">
-          {autoApprove ? $ui("Create new request") : isSelfRequest ? $ui("Create Time Request") : $ui("Create Time Request For")}
+          {autoApprove ? $ui("Create New Time Request") : isSelfRequest ? $ui("Create Time Request") : $ui("Create Time Request for Member")}
         </h1>
 
         <button
@@ -133,10 +133,12 @@ export function CreateTimeRequestForView({
 
           <TimeRequestFormInfo workLocations={workLocations} onSaveRow={handleSaveRow} formId={formId} rows={rows} selectedEmployeeId={selectedEmployeeId} selectedEmployee={selectedEmployee} onBrowse={handleOpenBrowse} handleUpdateRowTime={handleUpdateRowTime} handleRemoveRow={handleRemoveRow} generalRemark={generalRemark} setGeneralRemark={setGeneralRemark} />
 
-          {!autoApprove && <>
-            <hr className="border-t border-border" />
-            <TimeRequestApproverSection loadingApprovers={loadingApprovers} assignedApprover={assignedApprover} />
-          </>}
+          {!autoApprove && selectedEmployee && (
+            <>
+              <hr className="border-t border-border" />
+              <TimeRequestApproverSection loading={loadingApprovers} approver={assignedApprover} />
+            </>
+          )}
 
           {/* Horizontal Section Divider */}
           <hr className="border-t border-border" />
@@ -150,12 +152,13 @@ export function CreateTimeRequestForView({
           <div className="flex items-center gap-2.5 pt-1">
             <button
               type="submit"
-              disabled={submitting || (!autoApprove && loadingApprovers) || !selectedEmployee}
-              className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#0077b6] hover:bg-[#005a8c] text-white rounded text-xs font-semibold transition-all shadow-2xs cursor-pointer disabled:opacity-50"
+              disabled={submitting || (!autoApprove && loadingApprovers) || !selectedEmployee || !selectedFile}
+              aria-busy={submitting}
+              className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#0077b6] enabled:hover:bg-[#005a8c] text-white rounded text-xs font-semibold transition-all shadow-2xs cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
             >
               {submitting ? (
                 <>
-                  <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                  <span aria-hidden="true" className="size-3.5 animate-spin rounded-full border-2 border-current border-t-transparent motion-reduce:animate-none" />
                   <span>{$ui("Saving...")}</span>
                 </>
               ) : (

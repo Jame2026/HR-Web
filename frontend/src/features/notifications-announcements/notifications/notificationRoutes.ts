@@ -112,6 +112,7 @@ export function getNotificationTarget(
     case "password_reset":
       return { path: "/admin?tab=password-resets", module: "settings" };
     case "attendance":
+      if (title === "Time Request (CC)") return { path: "/attendance?view=time-requests", module: "attendance" };
       return { path: `/attendance${highlight}`, module: "attendance" };
     case "tasks":
       return { path: "/missions", module: "missions" };
