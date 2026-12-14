@@ -1,10 +1,18 @@
 import { useStorageImage } from "@/hooks/useStorageImage";
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
-import { memo, useRef, useState } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 import type { Employee } from "../../types";
 import { DefaultAvatarSvg } from "@/components/DefaultAvatarSvg";
+import { MediaLightboxModal } from "@/features/self-service/components/outside-work/MediaLightboxModal";
 import { formatKhmerFullName } from "@/shared/lib/employeeName";
 import { formatDepartmentName, formatDivisionName } from "../../orgUnitUtils";
+
+function resolveHonorific(title?: string | null, gender?: string | null): string {
+  if (title && ["Mr", "Ms", "Mrs", "Miss"].includes(title)) {
+    return title;
+  }
+  return gender?.toLowerCase() === "female" ? "Ms" : "Mr";
+}
 
 interface EmployeeDetailSidebarProps {
   employee: Employee;
@@ -18,19 +26,18 @@ export const EmployeeDetailSidebar = memo(function EmployeeDetailSidebar({
   canEdit = false,
   uploadingAvatar = false,
   onUploadAvatar,
-}: EmployeeDetailSidebarProps) {
+}: Readonly<EmployeeDetailSidebarProps>) {
   const $ui = useAppUiText();
   const avatarUrl = useStorageImage(employee.avatar_url);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [showPhotoPreview, setShowPhotoPreview] = useState(false);
+
+  useEffect(() => {
+    setShowPhotoPreview(false);
+  }, [employee.id, employee.avatar_url]);
   const fullName = formatKhmerFullName(employee);
 
-  const honorific =
-    employee.title && ["Mr", "Ms", "Mrs", "Miss"].includes(employee.title)
-      ? employee.title
-      : employee.gender?.toLowerCase() === "female"
-      ? "Ms"
-      : "Mr";
+  const honorific = resolveHonorific(employee.title, employee.gender);
 
   const positionText =
     employee.position ||
@@ -50,39 +57,45 @@ export const EmployeeDetailSidebar = memo(function EmployeeDetailSidebar({
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file && onUploadAvatar) {
-      onUploadAvatar(file);
+    if (!file) return;
+    const uploadResult = onUploadAvatar?.(file);
+    if (uploadResult) {
+      void Promise.resolve(uploadResult).catch(() => undefined);
     }
   };
+
+  const photoLightbox =
+    showPhotoPreview && employee.avatar_url
+      ? {
+          url: employee.avatar_url,
+          type: "image" as const,
+          alt: $ui("{{value0}} photo preview", { value0: fullName }),
+        }
+      : null;
 
   return (
     <div className="w-full lg:w-72 xl:w-80 shrink-0">
       <div className="bg-white border border-border rounded-md p-6 text-center flex flex-col items-center">
         {/* Profile Avatar */}
         <div className="relative group mb-3.5">
-          <div
-            className={`w-36 h-36 sm:w-40 sm:h-40 rounded-full bg-muted border border-border overflow-hidden flex items-center justify-center ${employee.avatar_url ? "cursor-zoom-in" : ""}`}
-            onClick={() => employee.avatar_url && setShowPhotoPreview(true)}
-            role={employee.avatar_url ? "button" : undefined}
-            tabIndex={employee.avatar_url ? 0 : undefined}
-            onKeyDown={(event) => {
-              if (employee.avatar_url && (event.key === "Enter" || event.key === " ")) {
-                event.preventDefault();
-                setShowPhotoPreview(true);
-              }
-            }}
-            aria-label={employee.avatar_url ? $ui("View employee photo") : undefined}
-          >
-            {employee.avatar_url ? (
+          {employee.avatar_url ? (
+            <button
+              type="button"
+              onClick={() => setShowPhotoPreview(true)}
+              aria-label={$ui("View employee photo")}
+              className="w-36 h-36 sm:w-40 sm:h-40 rounded-full bg-muted border border-border overflow-hidden flex items-center justify-center cursor-zoom-in p-0"
+            >
               <img
                 src={avatarUrl}
                 alt={fullName}
                 className="w-full h-full object-cover"
               />
-            ) : (
+            </button>
+          ) : (
+            <div className="w-36 h-36 sm:w-40 sm:h-40 rounded-full bg-muted border border-border overflow-hidden flex items-center justify-center">
               <DefaultAvatarSvg />
-            )}
-          </div>
+            </div>
+          )}
 
           {canEdit && onUploadAvatar && (
             <>
@@ -106,30 +119,10 @@ export const EmployeeDetailSidebar = memo(function EmployeeDetailSidebar({
           )}
         </div>
 
-        {showPhotoPreview && employee.avatar_url && (
-          <div
-            className="fixed inset-0 z-[100] bg-slate-950/85 p-4 sm:p-8 flex items-center justify-center"
-            role="dialog"
-            aria-modal="true"
-            aria-label={$ui("{{value0}} photo preview", { value0: (fullName) })}
-            onClick={() => setShowPhotoPreview(false)}
-          >
-            <button
-              type="button"
-              onClick={() => setShowPhotoPreview(false)}
-              className="absolute top-4 right-4 sm:top-8 sm:right-8 w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center text-xl cursor-pointer"
-              aria-label={$ui("Close photo preview")}
-            >
-              <i className="ri-close-line" />
-            </button>
-            <img
-              src={avatarUrl}
-              alt={fullName}
-              className="max-w-full max-h-full object-contain rounded-xl shadow-2xl"
-              onClick={(event) => event.stopPropagation()}
-            />
-          </div>
-        )}
+        <MediaLightboxModal
+          lightbox={photoLightbox}
+          onClose={() => setShowPhotoPreview(false)}
+        />
         {/* Employee Full Name + Honorific Tag */}
         <div className="flex items-center justify-center gap-1.5 flex-wrap">
           <h2 className="text-[15px] font-semibold text-foreground tracking-tight">

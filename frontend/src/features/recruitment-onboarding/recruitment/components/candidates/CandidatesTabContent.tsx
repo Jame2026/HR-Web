@@ -1,5 +1,5 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
-import { memo, useState } from "react";
+import { memo, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useEntranceAnimation } from "@/hooks/useEntranceAnimation";
@@ -12,7 +12,6 @@ import { CandidateCvPreviewModal } from "../modals/CandidateCvPreviewModal";
 
 interface CandidatesTabContentProps {
   candidates: Candidate[];
-  jobs?: any[];
   viewMode: "cards" | "list";
   canManage?: boolean;
   onOpenCreate: () => void;
@@ -39,7 +38,7 @@ export const CandidatesTabContent = memo(function CandidatesTabContent({
   onUploadResume,
   onOpenInterview,
   onOpenImport,
-}: CandidatesTabContentProps) {
+}: Readonly<CandidatesTabContentProps>) {
   const $ui = useAppUiText();
   const [hiringInfoCandidate, setHiringInfoCandidate] = useState<Candidate | null>(null);
   const [previewCandidate, setPreviewCandidate] = useState<Candidate | null>(null);
@@ -54,6 +53,12 @@ export const CandidatesTabContent = memo(function CandidatesTabContent({
       Object.assign(hiringInfoCandidate, updated);
     }
   };
+
+  useEffect(() => {
+    setPreviewCandidate((prev) =>
+      prev && candidates.some((c) => c.id === prev.id) ? prev : null,
+    );
+  }, [candidates]);
 
   if (candidates.length === 0) {
     return (
@@ -87,10 +92,11 @@ export const CandidatesTabContent = memo(function CandidatesTabContent({
     );
   }
 
-  if (viewMode === "list") {
-    return (
-      <div ref={entranceRef} className="bg-white rounded-sm border border-border overflow-hidden shadow-sm">
-        <div className="overflow-x-auto">
+  return (
+    <>
+      {viewMode === "list" ? (
+        <div ref={entranceRef} className="bg-white rounded-sm border border-border overflow-hidden shadow-sm">
+          <div className="overflow-x-auto">
           <table className="w-full text-left text-[13px] text-foreground">
             <thead className="bg-muted text-[11px] font-semibold text-muted-foreground uppercase tracking-wider border-b border-border">
               <tr>
@@ -188,31 +194,8 @@ export const CandidatesTabContent = memo(function CandidatesTabContent({
             </tbody>
           </table>
         </div>
-
-        {hiringInfoCandidate && (
-          <EditHiringInfoModal
-            isOpen={Boolean(hiringInfoCandidate)}
-            onClose={() => setHiringInfoCandidate(null)}
-            candidate={hiringInfoCandidate}
-            onSaved={handleHiringInfoSaved}
-          />
-        )}
-
-        <CandidateCvPreviewModal
-          isOpen={Boolean(previewCandidate)}
-          onClose={() => setPreviewCandidate(null)}
-          candidateName={previewCandidate?.full_name}
-          position={previewCandidate?.job_title || previewCandidate?.position || previewCandidate?.job_postings?.title || undefined}
-          appliedDate={previewCandidate?.applied_at ? formatRelative(previewCandidate.applied_at) : undefined}
-          fileUrl={previewCandidate?.resume_url}
-          fileName={previewCandidate?.resume_name || undefined}
-        />
       </div>
-    );
-  }
-
-  return (
-    <>
+      ) : (
       <div ref={entranceRef} className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {candidates.map((c) => (
           <CandidateCard
@@ -230,6 +213,7 @@ export const CandidatesTabContent = memo(function CandidatesTabContent({
           />
         ))}
       </div>
+      )}
 
       {hiringInfoCandidate && (
         <EditHiringInfoModal

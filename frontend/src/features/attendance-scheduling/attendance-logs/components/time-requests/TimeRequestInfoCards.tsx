@@ -1,19 +1,21 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
-import { memo, useState } from "react";
+import { memo, useEffect, useState } from "react";
 import type { TimeRequest } from "../../types";
 import { AttachmentRow } from "@/shared/components/ui/AttachmentRow";
+import { MediaLightboxModal } from "@/features/self-service/components/outside-work/MediaLightboxModal";
 import { attachmentKind } from "@/shared/lib/attachmentFile";
 
 interface TimeRequestInfoCardsProps {
   request: TimeRequest;
 }
 
-/**
- * Show location, remarks, rejection reason, and attachment preview.
- */
-export const TimeRequestInfoCards = memo(function TimeRequestInfoCards({ request: r }: TimeRequestInfoCardsProps) {
+export const TimeRequestInfoCards = memo(function TimeRequestInfoCards({ request: r }: Readonly<TimeRequestInfoCardsProps>) {
   const $ui = useAppUiText();
   const [lightboxImg, setLightboxImg] = useState<string | null>(null);
+
+  useEffect(() => {
+    setLightboxImg(null);
+  }, [r.id, r.attachment_url]);
 
   const locName = r.work_locations?.name || r.branches?.name || "Main Office";
   const locAddress = (r.work_locations as any)?.address || r.branches?.name || "Main Office";
@@ -80,8 +82,7 @@ export const TimeRequestInfoCards = memo(function TimeRequestInfoCards({ request
             <i className="ri-attachment-line text-primary dark:text-blue-400 text-xs" />
             <h3 className="text-xs font-bold text-foreground">{$ui("Attachments")}</h3>
           </div>
-          {/* The stored file can be a PDF or a document, not only a photo, so
-              the row opens any type instead of rendering every one as an image. */}
+
           <AttachmentRow
             name={r.attachment_name}
             url={r.attachment_url}
@@ -94,19 +95,14 @@ export const TimeRequestInfoCards = memo(function TimeRequestInfoCards({ request
         </div>
       )}
 
-      {/* Lightbox Modal */}
-      {lightboxImg && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-xs p-4 cursor-pointer"
-        >
-          <button type="button" aria-label={$ui("Close attachment preview")} onClick={() => setLightboxImg(null)} className="absolute inset-0 cursor-pointer" />
-          <img
-            src={lightboxImg}
-            alt={$ui("Preview")}
-            className="relative max-h-[90vh] max-w-[90vw] rounded-lg shadow-2xl object-contain pointer-events-none"
-          />
-        </div>
-      )}
+      <MediaLightboxModal
+        lightbox={
+          lightboxImg
+            ? { url: lightboxImg, type: "image", alt: r.attachment_name || $ui("Preview") }
+            : null
+        }
+        onClose={() => setLightboxImg(null)}
+      />
     </div>
   );
 });

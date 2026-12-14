@@ -80,6 +80,14 @@ const MIME_KINDS: Array<[string, AttachmentKind]> = [
   ["text/", "text"],
 ];
 
+function lastNonEmptySegment(pathOnly: string): string {
+  const parts = pathOnly.split("/");
+  for (let i = parts.length - 1; i >= 0; i -= 1) {
+    if (parts[i]) return parts[i];
+  }
+  return "";
+}
+
 /** The last path segment of a URL, decoded, without a query string. */
 export function attachmentName(url?: string | null, fallbackName?: string | null, fallback = "Attachment"): string {
   const explicit = (fallbackName || "").trim();
@@ -89,7 +97,7 @@ export function attachmentName(url?: string | null, fallbackName?: string | null
   if (!raw) return fallback;
 
   const pathOnly = raw.split(/[?#]/)[0];
-  const segment = pathOnly.split("/").filter(Boolean).pop() || "";
+  const segment = lastNonEmptySegment(pathOnly);
   if (!segment) return fallback;
 
   try {
@@ -101,7 +109,7 @@ export function attachmentName(url?: string | null, fallbackName?: string | null
 
 function extensionOf(value: string): string {
   const pathOnly = value.split(/[?#]/)[0].trim();
-  const match = pathOnly.match(/\.([a-z0-9]+)$/i);
+  const match = /\.([a-z0-9]+)$/i.exec(pathOnly);
   return match ? match[1].toLowerCase() : "";
 }
 
@@ -173,6 +181,12 @@ export function openAttachment(url?: string | null): void {
       if (tab) tab.location.replace(raw);
       else window.location.assign(raw);
     });
+}
+
+export function resolvePreviewUrl(rawUrl?: string | null, signedUrl?: string): string {
+  if (!rawUrl) return "";
+  if (signedUrl) return signedUrl;
+  return isStorageAttachmentUrl(rawUrl) ? "" : rawUrl;
 }
 
 export function formatAttachmentSize(bytes?: number | null): string {

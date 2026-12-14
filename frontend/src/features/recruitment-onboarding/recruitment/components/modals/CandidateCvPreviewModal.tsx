@@ -1,4 +1,7 @@
+import { useStorageImage } from "@/hooks/useStorageImage";
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
+import { TopLayerDialog } from "@/shared/components/ui/TopLayerDialog";
+import { resolvePreviewUrl } from "@/shared/lib/attachmentFile";
 import { memo, useState, useEffect, useMemo } from "react";
 import { CandidateCvHeader } from "./cv-preview/CandidateCvHeader";
 import { CandidateCvVisualViewer } from "./cv-preview/CandidateCvVisualViewer";
@@ -26,8 +29,9 @@ export const CandidateCvPreviewModal = memo(function CandidateCvPreviewModal({
   fileName,
   fileObj,
   rawText,
-}: CandidateCvPreviewModalProps) {
+}: Readonly<CandidateCvPreviewModalProps>) {
   const $ui = useAppUiText();
+  const signedFileUrl = useStorageImage(isOpen ? fileUrl : null);
   const [activeTab, setActiveTab] = useState<"visual" | "text">("visual");
   const [blobUrl, setBlobUrl] = useState<string | null>(null);
   const [imageScale, setImageScale] = useState(1);
@@ -46,11 +50,11 @@ export const CandidateCvPreviewModal = memo(function CandidateCvPreviewModal({
     }
   }, [fileObj]);
 
-  const resolvedUrl = blobUrl || fileUrl || "";
+  const resolvedUrl = blobUrl || resolvePreviewUrl(fileUrl, signedFileUrl);
   const resolvedName = fileName || fileObj?.name || (candidateName ? `${candidateName}_CV` : "Candidate_CV.pdf");
 
   const fileType = useMemo(() => {
-    const extMatch = resolvedName.match(/\.([a-zA-Z0-9]+)(\?.*)?$/);
+    const extMatch = /\.([a-zA-Z0-9]+)(\?.*)?$/.exec(resolvedName);
     const ext = extMatch ? extMatch[1].toLowerCase() : "";
     if (["pdf"].includes(ext)) return "pdf";
     if (["png", "jpg", "jpeg", "webp", "gif", "bmp"].includes(ext)) return "image";
@@ -59,26 +63,12 @@ export const CandidateCvPreviewModal = memo(function CandidateCvPreviewModal({
     return "other";
   }, [resolvedName]);
 
-  // Reset view state when opening a new document
+  // Reset view state when opening or closing a document
   useEffect(() => {
-    if (isOpen) {
-      setImageScale(1);
-      setImageRotate(0);
-      setActiveTab(!resolvedUrl && rawText ? "text" : "visual");
-    }
+    setImageScale(1);
+    setImageRotate(0);
+    setActiveTab(isOpen && !resolvedUrl && rawText ? "text" : "visual");
   }, [isOpen, resolvedUrl, rawText]);
-
-  // Handle ESC key to close modal
-  useEffect(() => {
-    if (!isOpen) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isOpen, onClose]);
-
-  if (!isOpen) return null;
 
   const handleDownload = () => {
     if (!resolvedUrl) return;
@@ -88,7 +78,7 @@ export const CandidateCvPreviewModal = memo(function CandidateCvPreviewModal({
     a.target = "_blank";
     document.body.appendChild(a);
     a.click();
-    document.body.removeChild(a);
+    a.remove();
   };
 
   const handleOpenExternal = () => {
@@ -98,11 +88,13 @@ export const CandidateCvPreviewModal = memo(function CandidateCvPreviewModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-slate-900/70 backdrop-blur-xs animate-in fade-in duration-200">
-      <div
-        className="bg-white rounded-2xl shadow-2xl border border-border w-full max-w-5xl h-[88vh] flex flex-col overflow-hidden animate-in zoom-in-95 duration-200"
-        onClick={(e) => e.stopPropagation()}
-      >
+    <TopLayerDialog
+      open={isOpen}
+      onClose={onClose}
+      ariaLabel={resolvedName}
+      className="h-[88vh] w-[min(94vw,64rem)] max-h-none max-w-none overflow-hidden rounded-2xl border border-border bg-white shadow-2xl"
+    >
+      <div className="bg-white w-full h-full flex flex-col overflow-hidden">
         <CandidateCvHeader
           candidateName={candidateName}
           position={position}
@@ -149,6 +141,6 @@ export const CandidateCvPreviewModal = memo(function CandidateCvPreviewModal({
           >{$ui("Close Viewer")}</button>
         </div>
       </div>
-    </div>
+    </TopLayerDialog>
   );
 });
