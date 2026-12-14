@@ -1,22 +1,54 @@
-// Client-side address → coordinates lookup for Branch Management's geofence
-// setup, via the Google Maps JS SDK's Geocoder (not the raw REST API,
-// which has no CORS support for direct browser calls). The key is meant to
-// be public — restrict it by HTTP referrer in Google Cloud Console rather
-// than treating it as a secret. Requires the Geocoding API and Maps
-// JavaScript API to be enabled for the project this key belongs to.
-const GOOGLE_MAPS_API_KEY = import.meta.env.VITE_GOOGLE_MAPS_API_KEY as string | undefined;
+
+const GOOGLE_MAPS_API_KEY = (import.meta as { env?: Record<string, string | undefined> }).env?.VITE_GOOGLE_MAPS_API_KEY;
 
 let loadPromise: Promise<void> | null = null;
+let authFailed = false;
+let authHookInstalled = false;
+const authFailureListeners = new Set<() => void>();
+
+function installAuthFailureHook() {
+  if (typeof window === "undefined" || authHookInstalled) return;
+  authHookInstalled = true;
+  const win = window as any;
+  const previous = win.gm_authFailure;
+  win.gm_authFailure = (...args: unknown[]) => {
+    authFailed = true;
+    loadPromise = null;
+    if (typeof previous === "function") previous(...args);
+    authFailureListeners.forEach((listener) => listener());
+  };
+}
+
+export function hasGoogleMapsApiKey(): boolean {
+  return Boolean(GOOGLE_MAPS_API_KEY?.trim());
+}
+
+export function isGoogleMapsAuthFailed(): boolean {
+  return authFailed;
+}
+
+export function onGoogleMapsAuthFailure(listener: () => void): () => void {
+  installAuthFailureHook();
+  authFailureListeners.add(listener);
+  return () => {
+    authFailureListeners.delete(listener);
+  };
+}
 
 export function loadGoogleMaps(): Promise<void> {
+  if (authFailed) return Promise.reject(new Error("Google Maps authentication failed."));
   if ((window as any).google?.maps?.Geocoder && (window as any).google?.maps?.places?.Autocomplete) return Promise.resolve();
-  if (!GOOGLE_MAPS_API_KEY) return Promise.reject(new Error("Google Maps isn't configured (missing API key)."));
+  if (!hasGoogleMapsApiKey()) return Promise.reject(new Error("Google Maps isn't configured (missing API key)."));
+  installAuthFailureHook();
   if (!loadPromise) {
     loadPromise = new Promise((resolve, reject) => {
       const script = document.createElement("script");
       script.src = `https://maps.googleapis.com/maps/api/js?key=${GOOGLE_MAPS_API_KEY}&libraries=places`;
       script.async = true;
-      script.onload = () => resolve();
+      script.onload = () => {
+        if (authFailed) reject(new Error("Google Maps authentication failed."));
+        else resolve();
+      };
       script.onerror = () => {
         loadPromise = null; // allow retrying instead of caching a permanent failure
         reject(new Error("Failed to load Google Maps."));
@@ -31,9 +63,7 @@ export interface GeocodeResult {
   lat: number;
   lng: number;
   formattedAddress: string;
-  // Google's own confidence signal: "ROOFTOP" is an exact building match;
-  // anything else (RANGE_INTERPOLATED, GEOMETRIC_CENTER, APPROXIMATE) is a
-  // coarser estimate worth flagging so it doesn't get trusted blindly.
+
   precise: boolean;
 }
 

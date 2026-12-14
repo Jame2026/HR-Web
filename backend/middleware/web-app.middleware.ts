@@ -5,19 +5,15 @@ import helmet from 'helmet';
 
 const BACKEND_PATHS = /^\/(api|iclock|health)(\/|$)/;
 
-// The API's strict CSP would block the client's Google Fonts, Maps, Firebase and object-store
-// requests, so pages get their own headers. Replace this with a real CSP once those origins are listed.
 const pageHeaders = helmet({
   contentSecurityPolicy: false,
   crossOriginEmbedderPolicy: false,
   crossOriginOpenerPolicy: { policy: 'same-origin-allow-popups' },
   crossOriginResourcePolicy: { policy: 'cross-origin' },
+
+  referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
 });
 
-/**
- * Serves the Vite build (<cwd>/out, or WEB_ROOT) and falls back to index.html for client routes.
- * Does nothing when no build exists, as in development, where Vite serves the client.
- */
 export function webApp(webRoot = process.env.WEB_ROOT || join(process.cwd(), 'out')): RequestHandler {
   const indexHtml = join(webRoot, 'index.html');
   if (!existsSync(indexHtml)) return (_req, _res, next) => next();
