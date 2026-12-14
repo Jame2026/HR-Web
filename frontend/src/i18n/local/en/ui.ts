@@ -9808,5 +9808,7 @@ export default {
   "ui.On by default. When off, this role may check in late without typing a reason; lateness is still recorded.": "On by default. When off, this role may check in late without typing a reason; lateness is still recorded.",
   "ui.On by default. When off, this role may check out early without typing a reason; early minutes are still recorded.": "On by default. When off, this role may check out early without typing a reason; early minutes are still recorded.",
   "ui.Late check-in reason": "Late check-in reason",
-  "ui.Early check-out reason": "Early check-out reason"
+  "ui.Early check-out reason": "Early check-out reason",
+  "ui.Only Super Admin can delete approved or recorded leave requests. Please deselect them first.": "Only Super Admin can delete approved or recorded leave requests. Please deselect them first.",
+  "ui.Approved by direct condition": "Approved by direct condition"
 };

@@ -519,6 +519,7 @@ export const PDF_STYLES = `
   }
 
   .status-approved { background: #14b8a6; }
+  .status-recorded { background: #0284c7; }
   .status-pending { background: #38bdf8; }
   .status-rejected { background: #f43f5e; }
   .status-cancelled { background: #94a3b8; }

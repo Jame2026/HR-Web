@@ -192,6 +192,13 @@ export const STATUS_CONFIG: Record<
     text: "text-emerald-700",
     dot: "bg-emerald-500",
   },
+  recorded: {
+    label: "Recorded",
+    icon: "ri-file-check-line",
+    bg: "bg-sky-50 text-sky-700 border-sky-200",
+    text: "text-sky-700",
+    dot: "bg-[#0284c7]",
+  },
   rejected: {
     label: "Rejected",
     icon: "ri-close-circle-line",

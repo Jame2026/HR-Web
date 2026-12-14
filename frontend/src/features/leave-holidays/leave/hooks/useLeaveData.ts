@@ -4,7 +4,7 @@ import { useAuth } from "@/features/auth";
 import { usePermissions } from "@/features/auth";
 import { useBranchScope } from "@/context/BranchContext";
 import type { LeaveRequest, Employee, LeaveTypePolicy } from "../types";
-import { getLeaveEmployeeName } from "../utils/leaveDisplayUtils";
+import { getLeaveEmployeeName, isConfirmedLeaveStatus } from "../utils/leaveDisplayUtils";
 import { normalizeLeaveRequest } from "../utils/leaveRequestUtils";
 import { filterSubordinateEmployees } from "@/lib/subordinateUtils";
 import { isPhoneSyntheticEmail } from "@/lib/phoneUtils";
@@ -195,7 +195,7 @@ export function useLeaveData() {
           });
         });
         setRequests(allReqs);
-        setCalendarRequests(allReqs.filter((r) => r.status === "approved"));
+        setCalendarRequests(allReqs.filter((r) => isConfirmedLeaveStatus(r.status)));
         return;
       }
 
@@ -221,7 +221,7 @@ export function useLeaveData() {
           })
         );
         setRequests(allReqs);
-        setCalendarRequests(allReqs.filter((r) => r.status === "approved"));
+        setCalendarRequests(allReqs.filter((r) => isConfirmedLeaveStatus(r.status)));
         return;
       }
 
@@ -245,7 +245,7 @@ export function useLeaveData() {
         });
       });
       setRequests(allReqs);
-      setCalendarRequests(allReqs.filter((r) => r.status === "approved"));
+      setCalendarRequests(allReqs.filter((r) => isConfirmedLeaveStatus(r.status)));
     } catch (err) {
       console.error("Error loading leave data:", err);
     } finally {

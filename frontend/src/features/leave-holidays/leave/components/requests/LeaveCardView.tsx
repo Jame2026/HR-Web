@@ -7,6 +7,7 @@ import {
   formatDMY,
   formatLeaveDays,
   getLeaveEmployeeName,
+  isConfirmedLeaveStatus,
   leaveStatusStyle,
 } from "../../utils/leaveDisplayUtils";
 import { canUserActOnRequest } from "../../utils/leaveApprovalChain";
@@ -68,7 +69,7 @@ export const LeaveCardView = memo(function LeaveCardView({
         const { cleanReason, cleanRemark } = extractReasonAndRemark(r.reason, r.remark);
         const empName = getLeaveEmployeeName(r.employees);
         const bioId = r.employees?.biometric_user_id || r.employees?.employee_code || "";
-        const approverName = r.approvers?.[0]?.name || r.approved_by || "";
+        const approverName = r.status === "recorded" ? "" : (r.approvers?.[0]?.name || r.approved_by || "");
         const isOwn = r.employee_id === myEmployeeId;
         const canCancel = canUserCancelLeaveRequest({
           request: r,
@@ -78,7 +79,7 @@ export const LeaveCardView = memo(function LeaveCardView({
           canApproveLeave,
           hasRoleApprovalAccess,
         });
-        const canDelete = r.status === "approved"
+        const canDelete = isConfirmedLeaveStatus(r.status)
           ? Boolean(isSuperAdmin)
           : Boolean(isSuperAdmin || isBranchAdmin || isOwn);
         const { canAct, actionLabel } = canUserActOnRequest({

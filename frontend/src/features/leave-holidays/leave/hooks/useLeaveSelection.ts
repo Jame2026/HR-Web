@@ -1,6 +1,7 @@
 import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useCallback } from "react";
 import type { LeaveRequest } from "../types";
+import { isConfirmedLeaveStatus } from "../utils/leaveDisplayUtils";
 
 interface UseLeaveSelectionOptions {
   pagedRows: LeaveRequest[];
@@ -40,9 +41,9 @@ export function useLeaveSelection({
   const handleTriggerBulkDelete = useCallback(() => {
     if (!onBulkDelete || selectedIds.size === 0) return;
     if (!isSuperAdmin) {
-      const hasApproved = pagedRows.some((r) => selectedIds.has(r.id) && r.status === "approved");
-      if (hasApproved) {
-        alert(appUiText("Only Super Admin can delete approved leave requests. Please deselect approved requests first."));
+      const hasProtected = pagedRows.some((r) => selectedIds.has(r.id) && isConfirmedLeaveStatus(r.status));
+      if (hasProtected) {
+        alert(appUiText("Only Super Admin can delete approved or recorded leave requests. Please deselect them first."));
         return;
       }
     }

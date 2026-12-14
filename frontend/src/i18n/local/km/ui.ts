@@ -9833,5 +9833,7 @@ export default {
   "ui.On by default. When off, this role may check in late without typing a reason; lateness is still recorded.": "បើកតាមលំនាំដើម។ ពេលបិទ តួនាទីនេះអាចចុះឈ្មោះចូលយឺតដោយមិនចាំបាច់វាយហេតុផល ប៉ុន្តែភាពយឺតនៅតែកត់ត្រា។",
   "ui.On by default. When off, this role may check out early without typing a reason; early minutes are still recorded.": "បើកតាមលំនាំដើម។ ពេលបិទ តួនាទីនេះអាចចុះឈ្មោះចេញមុនម៉ោងដោយមិនចាំបាច់វាយហេតុផល ប៉ុន្តែចំនួននាទីមុនម៉ោងនៅតែកត់ត្រា។",
   "ui.Late check-in reason": "មូលហេតុចុះឈ្មោះចូលយឺត",
-  "ui.Early check-out reason": "មូលហេតុចុះឈ្មោះចេញមុនម៉ោង"
+  "ui.Early check-out reason": "មូលហេតុចុះឈ្មោះចេញមុនម៉ោង",
+  "ui.Only Super Admin can delete approved or recorded leave requests. Please deselect them first.": "មានតែអ្នកគ្រប់គ្រងជាន់ខ្ពស់ប៉ុណ្ណោះដែលអាចលុបសំណើឈប់សម្រាកដែលត្រូវបានអនុម័ត ឬកត់ត្រា។ សូមដកការជ្រើសរើសជាមុនសិន។",
+  "ui.Approved by direct condition": "អនុម័តដោយលក្ខខណ្ឌផ្ទាល់"
 };

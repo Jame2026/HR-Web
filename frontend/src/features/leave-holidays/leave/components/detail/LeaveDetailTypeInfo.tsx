@@ -41,6 +41,9 @@ export const LeaveDetailTypeInfo = memo(function LeaveDetailTypeInfo({
     if (r.status === "approved") {
       return <StatusBadge status="APPROVED" label={$ui("Approved")} size="sm" />;
     }
+    if (r.status === "recorded") {
+      return <StatusBadge status="RECORDED" label={$ui("Recorded")} size="sm" />;
+    }
     if (r.status === "rejected") {
       return <StatusBadge status="REJECTED" label={$ui("Rejected")} size="sm" />;
     }

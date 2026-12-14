@@ -3,6 +3,7 @@ import { uiText as appUiText } from "@/i18n/ui-text";
 import { useCallback } from "react";
 import { bulkApproveLeaveRequests, bulkDeleteLeaveRequests, deleteLeaveRequest } from "../services/leaveRequestService";
 import type { LeaveRequest } from "../types";
+import { isConfirmedLeaveStatus } from "../utils/leaveDisplayUtils";
 
 interface UseLeaveDeletionProps {
   actorName: string;
@@ -33,8 +34,8 @@ export function useLeaveDeletion({
         });
         return;
       }
-      if (req.status === "approved" && !isSuperAdmin) {
-        setToast({ type: "error", message: "Only Super Admin can delete approved leave requests." });
+      if (isConfirmedLeaveStatus(req.status) && !isSuperAdmin) {
+        setToast({ type: "error", message: "Only Super Admin can delete approved or recorded leave requests." });
         return;
       }
       if (!await confirmAction(appUiText("Are you sure you want to delete this {{value0}} leave request?", { value0: (req.leave_type) }))) return;
@@ -61,11 +62,11 @@ export function useLeaveDeletion({
         return;
       }
       if (!isSuperAdmin) {
-        const hasApproved = requests?.some((r) => ids.includes(r.id) && r.status === "approved");
-        if (hasApproved) {
+        const hasProtected = requests?.some((r) => ids.includes(r.id) && isConfirmedLeaveStatus(r.status));
+        if (hasProtected) {
           setToast({
             type: "error",
-            message: "Only Super Admin can delete approved leave requests. Please deselect approved requests.",
+            message: "Only Super Admin can delete approved or recorded leave requests. Please deselect them.",
           });
           return;
         }

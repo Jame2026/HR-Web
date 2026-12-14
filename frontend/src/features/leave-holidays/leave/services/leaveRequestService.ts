@@ -8,7 +8,7 @@ export interface CreateLeaveInput {
   end_date: string;
   days: number;
   reason: string;
-  status: "pending" | "approved";
+  status: "pending" | "approved" | "recorded";
   period?: "daily" | "hourly" | "half";
   start_minute?: number;
   end_minute?: number;

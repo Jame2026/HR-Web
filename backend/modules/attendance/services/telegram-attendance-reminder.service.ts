@@ -58,7 +58,7 @@ async function loadDetailData({ employees, shifts }: BaseData, dateValues: Date[
   const [assignments, records, leave, branches, locations] = await Promise.all([
     shiftIds.length ? prisma.shift_assignments.findMany({ where: { shift_id: { in: shiftIds }, deleted_at: null, status: 'scheduled' }, select: { id: true, shift_id: true, employee_id: true } }) : [],
     prisma.attendance_records.findMany({ where: { employee_id: { in: empIds }, date: { in: dateValues }, deleted_at: null }, select: { employee_id: true, date: true, clock_in: true, clock_out: true } }),
-    prisma.leave_requests.findMany({ where: { employee_id: { in: empIds }, status: 'approved', deleted_at: null, start_date: { lte: dateValues[1] }, end_date: { gte: dateValues[0] } }, select: { employee_id: true, start_date: true, end_date: true } }),
+    prisma.leave_requests.findMany({ where: { employee_id: { in: empIds }, status: { in: ['approved', 'recorded'] }, deleted_at: null, start_date: { lte: dateValues[1] }, end_date: { gte: dateValues[0] } }, select: { employee_id: true, start_date: true, end_date: true } }),
     prisma.branches.findMany({ where: { id: { in: [...new Set(employees.map((e) => e.branch_id).filter((id): id is string => Boolean(id)))] } }, select: { id: true, name: true, work_start_time: true, work_end_time: true, late_grace_minutes: true } }),
     prisma.work_locations.findMany({ where: { id: { in: [...new Set(employees.map((e) => e.default_work_location_id).filter((id): id is string => Boolean(id)))] }, deleted_at: null }, select: { id: true, name: true, work_start_time: true, work_end_time: true, late_grace_minutes: true } }),
   ]);

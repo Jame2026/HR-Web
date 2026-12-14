@@ -1,3 +1,4 @@
+import { isConfirmedLeaveStatus } from "@/features/leave-holidays";
 import type { Employee, LeaveRequest } from "../types";
 import { getSelfServiceEmployeeName } from "../constants";
 import { openPrintWindow, escapeHtml } from "@/lib/printWindow";
@@ -11,9 +12,15 @@ export function exportSelfLeavePDF(
   const dept = escapeHtml(employee?.department || "General");
   const total = leaves.length;
   const approvedDays = leaves
-    .filter((l) => l.status === "approved")
+    .filter((l) => isConfirmedLeaveStatus(l.status))
     .reduce((acc, l) => acc + (l.days || 0), 0);
   const pendingCount = leaves.filter((l) => l.status === "pending").length;
+
+  const statusColors: Record<string, string> = {
+    approved: "background:#d1fae5;color:#065f46",
+    recorded: "background:#e0f2fe;color:#0369a1",
+    pending: "background:#fef3c7;color:#92400e",
+  };
 
   const rows = leaves.length > 0
     ? leaves
@@ -21,12 +28,7 @@ export function exportSelfLeavePDF(
           const typeStr = (l.leave_type || "Vacation").toUpperCase();
           const startStr = l.start_date ? new Date(l.start_date).toLocaleDateString() : "—";
           const endStr = l.end_date ? new Date(l.end_date).toLocaleDateString() : "—";
-          const statColor =
-            l.status === "approved"
-              ? "background:#d1fae5;color:#065f46"
-              : l.status === "pending"
-              ? "background:#fef3c7;color:#92400e"
-              : "background:#fee2e2;color:#991b1b";
+          const statColor = statusColors[l.status] ?? "background:#fee2e2;color:#991b1b";
 
           return `<tr>
             <td style="font-weight:700;color:#253C7D">${typeStr}</td>

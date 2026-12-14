@@ -136,6 +136,7 @@ export function expandRecordsToCalendarDays(
 function toRecordLeave(day: LeaveDayEntry) {
   return {
     id: day.id, typeCode: day.typeCode, typeName: day.typeName,
+    reason: day.reason ?? null,
     color: day.color, status: day.status, portion: day.portion,
   };
 }

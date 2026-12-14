@@ -1,5 +1,5 @@
 import type { LeaveRequest } from "../../types";
-import { formatDateTime } from "../../utils/leaveDisplayUtils";
+import { formatDateTime, isConfirmedLeaveStatus } from "../../utils/leaveDisplayUtils";
 import { PDF_ICONS } from "./pdfIcons";
 import { PDF_STYLES } from "./pdfStyles";
 import { buildLeavePdfTableRows } from "./pdfTableRows";
@@ -19,18 +19,18 @@ export interface LeavePdfStats {
  */
 export function calculateLeavePdfStats(requests: LeaveRequest[]): LeavePdfStats {
   const total = requests.length;
-  const approved = requests.filter((r) => r.status === "approved").length;
+  const approved = requests.filter((r) => isConfirmedLeaveStatus(r.status)).length;
   const pending = requests.filter((r) => r.status === "pending").length;
   const rejected = requests.filter((r) => r.status === "rejected").length;
   const cancelled = requests.filter((r) => r.status === "cancelled").length;
 
   const totalApprovedDays = requests
-    .filter((r) => r.status === "approved")
+    .filter((r) => isConfirmedLeaveStatus(r.status))
     .reduce((acc, r) => acc + (Number(r.days) || 0), 0);
 
   const todayStr = new Date().toISOString().slice(0, 10);
   const onLeaveToday = requests.filter(
-    (r) => r.status === "approved" && r.start_date <= todayStr && r.end_date >= todayStr
+    (r) => isConfirmedLeaveStatus(r.status) && r.start_date <= todayStr && r.end_date >= todayStr
   ).length;
 
   return {

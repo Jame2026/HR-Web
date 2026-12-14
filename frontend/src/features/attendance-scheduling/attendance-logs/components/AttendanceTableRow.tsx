@@ -36,7 +36,6 @@ interface AttendanceTableRowProps {
   onEditRecord: (record: AttendanceRecord) => void;
   onDeleteRecord: (id: number | string) => void;
   onLogTimeForEmployee?: (employeeId: string) => void;
-  onRebuildBiometric?: (employeeId: string, month: string) => void;
 }
 
 function resolveWindowEdges(windows: ScheduleWindow[] | undefined) {
@@ -99,7 +98,6 @@ export const AttendanceTableRow = memo(function AttendanceTableRow({
   onEditRecord,
   onDeleteRecord,
   onLogTimeForEmployee,
-  onRebuildBiometric,
 }: AttendanceTableRowProps) {
   const $ui = useAppUiText();
   const emp = r.employees;
@@ -247,7 +245,7 @@ export const AttendanceTableRow = memo(function AttendanceTableRow({
         </div>
       </td>
 
-      <AttendanceRowActions record={r} canManage={canManage} onSelectRecord={onSelectRecord} onEditRecord={onEditRecord} onDeleteRecord={onDeleteRecord} onLogTimeForEmployee={onLogTimeForEmployee} onRebuildBiometric={onRebuildBiometric} />
+      <AttendanceRowActions record={r} canManage={canManage} onSelectRecord={onSelectRecord} onEditRecord={onEditRecord} onDeleteRecord={onDeleteRecord} onLogTimeForEmployee={onLogTimeForEmployee} />
     </tr>
   );
 });

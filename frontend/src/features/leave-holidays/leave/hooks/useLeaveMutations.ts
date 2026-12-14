@@ -94,9 +94,9 @@ function buildFullReason(cleanReason: string, formData: LeaveFormData, uploadedU
   return fullReason;
 }
 
-function successMessage(isDirect: boolean, isSuperAdmin: boolean): string {
-  if (isDirect) return "Leave created and approved directly without approval condition";
-  if (isSuperAdmin) return "Leave recorded and automatically approved (Super Admin)";
+function successMessage(status: "pending" | "approved" | "recorded"): string {
+  if (status === "recorded") return "Leave recorded directly without approval";
+  if (status === "approved") return "Leave recorded and automatically approved (Super Admin)";
   return "Leave request submitted successfully for approval";
 }
 
@@ -136,7 +136,7 @@ function findOverlap(
   return requests.find(
     (request) =>
       request.employee_id === targetEmpId &&
-      ["pending", "approved"].includes(request.status) &&
+      ["pending", "approved", "recorded"].includes(request.status) &&
       rangesOverlap(formData.start_date, formData.end_date, request.start_date, request.end_date)
   );
 }
@@ -248,8 +248,10 @@ export function useLeaveMutations({
 
         const fullReason = buildFullReason((formData.reason || "").trim(), formData, urls);
         const isGlobalSuperAdmin = Boolean(isSuperAdmin && !isBranchAdmin);
-        const canAutoApprove = (isDirect || isGlobalSuperAdmin) && targetEmpId !== myEmployee?.id;
-        const newStatus: "approved" | "pending" = canAutoApprove ? "approved" : "pending";
+        let newStatus: "approved" | "recorded" | "pending" = "pending";
+        if (targetEmpId !== myEmployee?.id && isGlobalSuperAdmin) {
+          newStatus = isDirect ? "recorded" : "approved";
+        }
         const data = await createLeaveRequest({
           employee_id: targetEmpId,
           leave_type: formData.leave_type,
@@ -263,7 +265,7 @@ export function useLeaveMutations({
 
         setToast({
           type: "success",
-          message: successMessage(isDirect && newStatus === "approved", newStatus === "approved"),
+          message: successMessage(newStatus),
         });
         setShowForm(false);
         setFormData(createInitialLeaveForm());

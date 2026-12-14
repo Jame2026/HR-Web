@@ -274,6 +274,7 @@ export interface LeaveStatusStyle {
 /** Status is always the dot plus its text — never colour alone. */
 export const LEAVE_STATUS_STYLE: Record<string, LeaveStatusStyle> = {
   approved: { dot: "bg-[#16A34A]", text: "text-[#15803D]", label: "Approved" },
+  recorded: { dot: "bg-[#0284C7]", text: "text-[#0369A1]", label: "Recorded" },
   pending: { dot: "bg-[#D97706]", text: "text-[#B45309]", label: "Pending" },
   rejected: { dot: "bg-[#DC2626]", text: "text-[#B91C1C]", label: "Rejected" },
   cancelled: { dot: "bg-[#94A3B8]", text: "text-[#64748B]", label: "Cancelled" },
@@ -281,4 +282,10 @@ export const LEAVE_STATUS_STYLE: Record<string, LeaveStatusStyle> = {
 
 export function leaveStatusStyle(status?: string | null): LeaveStatusStyle {
   return LEAVE_STATUS_STYLE[(status || "").toLowerCase()] ?? LEAVE_STATUS_STYLE.pending;
+}
+
+/** True for active, non-pending leave statuses that deduct balances and show on calendars. */
+export function isConfirmedLeaveStatus(status?: string | null): boolean {
+  const normalized = (status || "").toLowerCase();
+  return normalized === "approved" || normalized === "recorded";
 }

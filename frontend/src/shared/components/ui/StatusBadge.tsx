@@ -2,6 +2,7 @@ import React from 'react';
 
 export type StatusVariant =
   | 'APPROVED'
+  | 'RECORDED'
   | 'PENDING'
   | 'REJECTED'
   | 'CANCELLED'
@@ -37,6 +38,7 @@ const toneClasses: Record<StatusTone, { bg: string; text: string; dot: string }>
 
 const statusToneMap: Record<string, StatusTone> = {
   APPROVED: 'success',
+  RECORDED: 'info',
   ACTIVE: 'success',
   PRESENT: 'success',
   COMPLETED: 'success',

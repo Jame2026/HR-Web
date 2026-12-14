@@ -9,7 +9,7 @@ import { calculateScheduledAnnualLeave } from '../services/annual-leave-schedule
 const uuid = z.uuid();
 const createSchema = z.object({
   employee_id: uuid, leave_type: z.string().trim().min(1).max(100), start_date: z.iso.date(), end_date: z.iso.date(),
-  days: z.number().positive().max(366), reason: z.string().max(20000).default(''), status: z.enum(['pending', 'approved']).default('pending'),
+  days: z.number().positive().max(366), reason: z.string().max(20000).default(''), status: z.enum(['pending', 'approved', 'recorded']).default('pending'),
   period: z.enum(['daily', 'hourly', 'half']).optional(),
   start_minute: z.number().int().min(0).max(1439).optional(), end_minute: z.number().int().min(0).max(1439).optional(),
 }).strict().refine((value) => value.start_date <= value.end_date, { message: 'start_date must not be after end_date', path: ['end_date'] });
@@ -25,12 +25,12 @@ function invalidate() {
   cacheService.invalidatePrefix('http:');
 }
 function assertCanDelete(access: ModuleAccess, leave: LeaveMutationRow) {
-  if (leave.status === 'approved' && !access.global) throw new ForbiddenError('Only a global administrator can delete approved leave');
+  if ((leave.status === 'approved' || leave.status === 'recorded') && !access.global) throw new ForbiddenError('Only a global administrator can delete approved or recorded leave');
   if (leave.employee_id !== access.employeeId) assertRecordAccess(access, { employeeId: leave.employee_id, branchId: leave.branchId }, { allowOwn: false });
 }
-function assertCanCreate(access: ModuleAccess, target: { id: string; branch_id: string | null }, status: 'pending' | 'approved') {
-  if (status === 'approved') {
-    if (!access.global) throw new ForbiddenError('Only a global administrator can create approved leave');
+function assertCanCreate(access: ModuleAccess, target: { id: string; branch_id: string | null }, status: 'pending' | 'approved' | 'recorded') {
+  if (status === 'approved' || status === 'recorded') {
+    if (!access.global) throw new ForbiddenError('Only a global administrator can create approved or recorded leave');
     if (target.id === access.employeeId) throw new ForbiddenError('Self-approval is not allowed');
     return;
   }
@@ -74,7 +74,9 @@ export class LeaveRequestMutationController {
         // Direct approval must still record who approved it, so the row shows an approver.
         await this.service.recordApprovalEvent(row.id, req.user.employeeId, 'direct-create', 'Created and approved');
       }
-      await this.service.audit(req, input.status === 'approved' ? 'approved' : 'created', row.id, `${input.status === 'approved' ? 'Created and approved' : 'Submitted'} ${input.leave_type} leave for ${row.days} day(s) (${input.start_date} to ${input.end_date})`, target.branch_id);
+      const auditAction = input.status === 'approved' ? 'approved' : 'created';
+      const auditVerbs = { recorded: 'Recorded', approved: 'Created and approved', pending: 'Submitted' } as const;
+      await this.service.audit(req, auditAction, row.id, `${auditVerbs[input.status]} ${input.leave_type} leave for ${row.days} day(s) (${input.start_date} to ${input.end_date})`, target.branch_id);
       invalidate();
       return res.status(201).json({ success: true, data: { ...row, start_date: input.start_date, end_date: input.end_date } });
     } catch (error) { next(error); }
@@ -122,7 +124,7 @@ export class LeaveRequestMutationController {
       const [leave] = await this.service.loadLeaves([(req.params.id as string)]);
       const access = await getModuleAccess(req, 'leave');
       if (leave.employee_id !== access.employeeId) assertRecordAccess(access, { employeeId: leave.employee_id, branchId: leave.branchId }, { allowOwn: false });
-      if (!['pending', 'approved'].includes(leave.status.toLowerCase())) throw new ConflictError(`Leave request is already ${leave.status}`);
+      if (!['pending', 'approved', 'recorded'].includes(leave.status.toLowerCase())) throw new ConflictError(`Leave request is already ${leave.status}`);
       const note = body.data.reason;
       const reason = note ? `${leave.reason || ''}\n\n[Cancelled by employee: ${note}]`.trim() : leave.reason;
       const { count } = await this.service.cancel(leave.id, leave.status, reason);

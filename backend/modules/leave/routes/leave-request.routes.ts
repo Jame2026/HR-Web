@@ -8,7 +8,7 @@ const router = Router();
 const uuid = z.uuid();
 const createSchema = z.object({
   employee_id: uuid, leave_type: z.string().trim().min(1).max(100), start_date: z.iso.date(), end_date: z.iso.date(),
-  days: z.number().positive().max(366), reason: z.string().max(20000).default(''), status: z.enum(['pending', 'approved']).default('pending'),
+  days: z.number().positive().max(366), reason: z.string().max(20000).default(''), status: z.enum(['pending', 'approved', 'recorded']).default('pending'),
   period: z.enum(['daily', 'hourly', 'half']).optional(),
   start_minute: z.number().int().min(0).max(1439).optional(), end_minute: z.number().int().min(0).max(1439).optional(),
 }).strict().refine((value) => value.start_date <= value.end_date, { message: 'start_date must not be after end_date', path: ['end_date'] });

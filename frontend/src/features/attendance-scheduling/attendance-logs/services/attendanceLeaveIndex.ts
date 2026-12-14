@@ -12,6 +12,7 @@ export interface AttendanceLeave {
   id: string;
   typeCode: string;
   typeName: string;
+  reason?: string | null;
   color: string;
   status: LeaveHighlightStatus;
   portion: LeavePortion;
@@ -33,6 +34,7 @@ export function buildLeaveIndex(days: LeaveDayEntry[] = []): Map<string, Attenda
     if (existingIsApproved) continue;
     index.set(key, {
       id: day.id, typeCode: day.typeCode, typeName: day.typeName,
+      reason: day.reason ?? null,
       color: day.color, status: day.status, portion: day.portion,
     });
   }
@@ -79,7 +81,8 @@ export function clockedInDuringLeave(leave: AttendanceLeave | null, hasPunch: bo
 }
 
 export function onLeaveLabel(leave: AttendanceLeave): string {
+  const code = leave.typeCode || leave.typeName;
   const suffix = leave.portion === "FULL" ? "" : ` (${leave.portion})`;
-  const prefix = leave.status === "approved" ? "On leave" : "Leave pending";
-  return `${prefix} – ${leave.typeName}${suffix}`;
+  const reason = leave.reason?.trim();
+  return reason ? `${code}${suffix}: ${reason}` : `${code}${suffix}`;
 }

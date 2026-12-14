@@ -1,5 +1,5 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
-import type { AttendanceLeave } from "../services/attendanceLeaveService";
+import { onLeaveLabel, type AttendanceLeave } from "../services/attendanceLeaveService";
 
 interface LeaveRowBadgeProps {
   leave: AttendanceLeave;
@@ -15,28 +15,26 @@ interface LeaveRowBadgeProps {
  */
 export function LeaveRowBadge({ leave, hasPunchDuringLeave, size = "sm" }: LeaveRowBadgeProps) {
   const $ui = useAppUiText();
-  const portion = leave.portion === "FULL" ? "" : ` (${leave.portion})`;
-  const label = leave.status === "approved"
-    ? $ui("On leave – {{value0}}", { value0: `${leave.typeName}${portion}` })
-    : $ui("Leave pending – {{value0}}", { value0: `${leave.typeName}${portion}` });
-
+  const label = onLeaveLabel(leave);
   const approved = leave.status === "approved";
+  const statusTooltip = approved
+    ? $ui("Approved {{value0}}", { value0: leave.typeName })
+    : $ui("{{value0}} is waiting for approval", { value0: leave.typeName });
+  const titleText = leave.reason ? `${label} (${statusTooltip})` : statusTooltip;
   const padding = size === "sm" ? "px-2 py-0.5 text-xs" : "px-2.5 py-1 text-xs font-medium";
 
   return (
     <>
       <span
-        className={`inline-flex items-center gap-1.5 rounded-sm border ${padding} ${
+        className={`inline-flex max-w-full items-center gap-1.5 rounded-sm border ${padding} ${
           approved
             ? "border-sky-300 bg-sky-100 text-sky-800 dark:border-sky-700 dark:bg-sky-900/50 dark:text-sky-200"
             : "border-dashed border-sky-300 bg-sky-50 text-sky-700 dark:border-sky-700 dark:bg-sky-950/40 dark:text-sky-300"
         }`}
-        title={leave.status === "approved"
-          ? $ui("Approved {{value0}}", { value0: leave.typeName })
-          : $ui("{{value0}} is waiting for approval", { value0: leave.typeName })}
+        title={titleText}
       >
-        <i className={approved ? "ri-calendar-check-line" : "ri-time-line"} aria-hidden="true" />
-        <span className="leading-normal">{label}</span>
+        <i className={`${approved ? "ri-calendar-check-line" : "ri-time-line"} shrink-0`} aria-hidden="true" />
+        <span className="max-w-[240px] truncate leading-normal">{label}</span>
       </span>
 
       {hasPunchDuringLeave && leave.portion === "FULL" && (

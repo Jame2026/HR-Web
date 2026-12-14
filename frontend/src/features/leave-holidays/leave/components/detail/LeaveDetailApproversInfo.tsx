@@ -86,11 +86,12 @@ export const LeaveDetailApproversInfo = memo(function LeaveDetailApproversInfo({
     return [...grouped.entries()].sort(([a], [b]) => a - b);
   }, [trail]);
 
-  const unavailableMessage = trail?.legacy
-    ? $ui("No approval chain was recorded for this request.")
-    : trail?.reason
-      ? $ui("Approval chain is unavailable because the configured flow could not be resolved.")
-      : $ui("This leave was created directly by an administrator and did not go through an approval step.");
+  let unavailableMessage = $ui("Approved by direct condition");
+  if (trail?.legacy) {
+    unavailableMessage = $ui("No approval chain was recorded for this request.");
+  } else if (trail?.reason) {
+    unavailableMessage = $ui("Approval chain is unavailable because the configured flow could not be resolved.");
+  }
 
   return (
     <LeaveSectionCard title={$ui("Approvers Info")}>

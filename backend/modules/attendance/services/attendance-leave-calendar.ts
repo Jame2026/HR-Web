@@ -4,6 +4,7 @@ import {
   type LeaveDay, type LeavePortion, type LeaveRequestLike,
 } from '../../leave/leave-calendar.js';
 import { loadLeaveTypeCatalog } from '../../leave/leave-type-catalog.js';
+import { cleanLeaveReason } from '../../leave/services/leave-text.js';
 import { loadHolidayDates, loadTemplateResolver } from './attendance-leave-roster.js';
 
 export { loadHolidayDates };
@@ -15,6 +16,7 @@ export interface LeaveOnRow {
   id: string;
   typeCode: string;
   typeName: string;
+  reason?: string | null;
   color: string;
   status: 'approved' | 'pending';
   portion: LeavePortion;
@@ -54,10 +56,10 @@ export async function loadLeaveIndex(options: LoadLeaveIndexOptions): Promise<Le
       // inside it still covers days the caller is looking at.
       start_date: { lte: new Date(`${to}T00:00:00.000Z`) },
       end_date: { gte: new Date(`${from}T00:00:00.000Z`) },
-      status: { in: ['pending', 'approved', 'PENDING', 'APPROVED'] },
+      status: { in: ['pending', 'approved', 'recorded', 'PENDING', 'APPROVED', 'RECORDED'] },
     },
     select: {
-      id: true, employee_id: true, leave_type: true,
+      id: true, employee_id: true, leave_type: true, reason: true,
       start_date: true, end_date: true, status: true,
       period: true, start_minute: true, end_minute: true,
     },
@@ -103,8 +105,9 @@ export async function loadLeaveIndex(options: LoadLeaveIndexOptions): Promise<Le
         id: request.id,
         typeCode: type?.shortCode || fallbackTypeCode(request.leave_type),
         typeName: type?.name || request.leave_type,
+        reason: cleanLeaveReason(request.reason),
         color: type?.color ?? '#3B82F6',
-        status: status === 'approved' ? 'approved' : 'pending',
+        status: status === 'approved' || status === 'recorded' ? 'approved' : 'pending',
         portion: day.portion,
       });
     }
