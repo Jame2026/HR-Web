@@ -199,8 +199,6 @@ export function parseAssetImport(
         const warrantyFrom = dateValue('warranty from'),
             warrantyTo = dateValue('warranty to');
         const warrantyYears = text('warranty year') ? Number(text('warranty year')) : null;
-        if (policy?.warranty && (warrantyYears === null || !warrantyFrom || !warrantyTo))
-            report('Warranty Period, From and To are required for this category.');
         if (warrantyYears !== null && (!Number.isInteger(warrantyYears) || warrantyYears < 0 || warrantyYears > 100))
             report('Warranty Period must be a whole number of years between 0 and 100.');
         const lifecycleYears = text('lifecycle') ? Number(text('lifecycle')) : null;

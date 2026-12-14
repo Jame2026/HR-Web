@@ -55,6 +55,19 @@ test('importer still reads legacy one-row files, both date formats and catalog s
     ]);
 });
 
+test('inventory import accepts blank warranties even for a category that tracks warranties', () => {
+    const categories = [{ id: 'laptop', name: 'Laptop', subType: 'Equipment', trackWarranty: true, trackingBadges: [], keywords: [] }];
+    const { assets, errors } = parseAssetImport([
+        ['Asset Model', 'Category', 'Type'],
+        ['Laptop A', 'Laptop', 'Equipment'],
+    ], [], false, categories);
+    assert.deepEqual(errors, []);
+    assert.equal(assets.length, 1);
+    assert.equal(assets[0].warranty_years, null);
+    assert.equal(assets[0].warranty_from, null);
+    assert.equal(assets[0].warranty_to, null);
+});
+
 test('importer rejects assigned assets and existing tags from a re-imported export', async () => {
     const assigned = { ...asset, status: 'active', employee_id: 'e1', employees: { first_name: 'Dara', last_name: 'Sok' } } as unknown as ITAsset;
     const file = await readAssetImportFile(buildAssetRegisterXlsx([assigned]));

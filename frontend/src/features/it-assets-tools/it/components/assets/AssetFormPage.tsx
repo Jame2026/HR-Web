@@ -11,8 +11,6 @@ import { AssetDocumentSubsection } from "../modals/AssetModalAttachmentSection";
 import { STANDARD_ASSET_CATEGORIES, type AssetCategoryCardConfig } from "../../constants";
 import { api } from "@/shared/lib/apiClient";
 import { AssetPhotoCard } from "./AssetPhotoCard";
-import { categoryPolicy } from "../../categoryPolicy";
-import { updateWarrantyDates } from "../../warrantyDates";
 import { assetCategoryId } from "../categories/tab/assetCategoryMembership";
 
 interface AssetFormPageProps {
@@ -87,36 +85,6 @@ export const AssetFormPage = memo(function AssetFormPage({
     useEffect(() => {
         if (!assetForm.branch_id && selectedBranchId) setAssetForm((previous) => ({ ...previous, branch_id: selectedBranchId }));
     }, [assetForm.branch_id, selectedBranchId, setAssetForm]);
-
-    // Apply the default once per category/rule change; never replace edited or saved warranty values.
-    type WarrantyValues = Pick<AssetFormState, 'warranty_months' | 'warranty_years' | 'warranty_from' | 'warranty_to'>;
-    const warrantyDefaults = useRef<{ key: string; values: WarrantyValues | null } | null>(null);
-    useEffect(() => {
-        if (editingAsset || loadingCategories) return;
-        const policy = categoryPolicy(currentCategories, assetForm.category, assetForm.type);
-        const enabled = !assetForm.category.trim() || (policy.configured && policy.warranty);
-        const key = `${selectedBranchId}:${assetCategoryId({ category: assetForm.category, type: assetForm.type }, currentCategories) || ''}:${enabled}`;
-        if (warrantyDefaults.current?.key === key) return;
-        const previousDefault = warrantyDefaults.current?.values;
-        const nextDefault = { key, values: null as WarrantyValues | null };
-        warrantyDefaults.current = nextDefault;
-        const now = new Date();
-        setAssetForm(previous => {
-            const untouchedDefault = previousDefault &&
-                (Object.keys(previousDefault) as Array<keyof WarrantyValues>).every(field => previous[field] === previousDefault[field]);
-            const next = untouchedDefault
-                ? { ...previous, warranty_months: '', warranty_years: '', warranty_from: '', warranty_to: '' }
-                : previous;
-            if (!enabled || next.warranty_months !== '' || next.warranty_years !== '' || next.warranty_from || next.warranty_to)
-                return next;
-            const defaulted = updateWarrantyDates(next, 'warranty_months', '12', now);
-            nextDefault.values = {
-                warranty_months: defaulted.warranty_months, warranty_years: defaulted.warranty_years,
-                warranty_from: defaulted.warranty_from, warranty_to: defaulted.warranty_to,
-            };
-            return defaulted;
-        });
-    }, [editingAsset, loadingCategories, currentCategories, selectedBranchId, assetForm.category, assetForm.type, setAssetForm]);
 
     const uploadPhoto = async (file: File) => {
         setUploadingPhoto(true);

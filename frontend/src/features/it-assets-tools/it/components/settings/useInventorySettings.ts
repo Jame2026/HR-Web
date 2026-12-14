@@ -42,11 +42,12 @@ export function useInventorySettings(
     initialTab: SettingsTabType = 'locations',
     assetBranchId?: string | null,
 ) {
-    const { targetBranch, isPartnerBranchBlocked, branches: branchEntries } = useBranchScope();
+    const { targetBranch, selectedBranchId, isPartnerBranchBlocked, branches: branchEntries } = useBranchScope();
     // The branch list also holds sites (is_site); only real business units belong in BU lists.
     const branches = useMemo(() => branchEntries.filter((branch) => !branch.is_site), [branchEntries]);
     const { can } = usePermissions();
     const branchId = isPartnerBranchBlocked ? null : assetBranchId ?? targetBranch;
+    const canBrowseLocations = Boolean(branchId) || selectedBranchId === 'all';
     const scope = useRef(branchId);
     scope.current = branchId;
     const requestNumber = useRef(0);
@@ -68,7 +69,7 @@ export function useInventorySettings(
     const [formBranchId, setFormBranchId] = useState('');
 
     const ready = !isPartnerBranchBlocked && !loading && !loadError && data?.branchId === branchId
-        && (activeTab !== 'locations' || Boolean(branchId));
+        && (activeTab !== 'locations' || canBrowseLocations);
     const catalogTab = activeTab === 'locations' ? null : activeTab;
     const currentSettings = (catalogTab ? data?.catalogs[catalogTab].items : undefined) ?? [];
 
@@ -82,7 +83,7 @@ export function useInventorySettings(
         const isCurrent = () => request === requestNumber.current && scope.current === branchId;
         try {
             const [sites, conditions, purposes, brands, statusTypes] = await Promise.all([
-                branchId ? api.get<InventorySite[]>(LOCATIONS_ENDPOINT) : Promise.resolve([]),
+                canBrowseLocations ? api.get<InventorySite[]>(LOCATIONS_ENDPOINT) : Promise.resolve([]),
                 loadCatalog('conditions'),
                 loadCatalog('purposes'),
                 loadCatalog('brands'),
@@ -100,7 +101,7 @@ export function useInventorySettings(
         } finally {
             if (isCurrent()) setLoading(false);
         }
-    }, [branchId, isPartnerBranchBlocked]);
+    }, [branchId, canBrowseLocations, isPartnerBranchBlocked]);
 
     const invalidateLoad = useCallback(() => { requestNumber.current++; }, []);
     useEffect(() => {

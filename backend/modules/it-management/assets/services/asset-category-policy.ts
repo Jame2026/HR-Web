@@ -41,7 +41,7 @@ export async function assetCategoriesFor(
 }
 
 /**
- * Applies category rules for quantity, serial numbers, tags and warranty fields.
+ * Applies category rules for quantity, serial numbers and tags.
  */
 export async function applyAssetCategoryPolicy(
     tx: Prisma.TransactionClient,
@@ -97,7 +97,6 @@ export async function applyAssetCategoryPolicy(
     if (String(merged.category ?? '').trim() && typeof category.subType === 'string')
         data.type = category.subType;
     const serial = categoryFlag(category, 'trackSerialNumber', 'Track Serial Number');
-    const warranty = categoryFlag(category, 'trackWarranty', 'Track Warranty');
     const tagging = categoryFlag(category, 'trackTagging', 'Track Tagging');
     const relevant = (keys: string[]) => changingCategory || keys.some((key) => Object.hasOwn(input, key));
     if (tagging && relevant(['asset_tag']) && String(merged.asset_tag ?? '').trim()) {
@@ -127,17 +126,8 @@ export async function applyAssetCategoryPolicy(
         if (duplicate) throw new ValidationError('Serial Number already exists in this business unit');
         if (Object.hasOwn(input, 'serial_number')) data.serial_number = String(input.serial_number).trim();
     }
-    if (
-        warranty &&
-        relevant(['warranty_years', 'warranty_from', 'warranty_to']) &&
-        (merged.warranty_years == null || !merged.warranty_from || !merged.warranty_to)
-    )
-        throw new ValidationError('Warranty Year, From and To are required for this category');
     for (const [enabled, keys] of [
         [serial, ['serial_number']],
-        /**
-         * Warranty is optional (never rejected) when the category does not track it; tracking only makes it required.
-         */
         [tagging, ['asset_tag']],
     ] as const) {
         if (!enabled)
