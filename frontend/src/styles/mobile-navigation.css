@@ -1,20 +1,15 @@
-/* ── Mobile bottom dock: iOS-style frosted glass ──────────────────────────── */
 
 .mobile-glass-dock {
   position: fixed;
   inset: auto 0 0;
   z-index: 50;
   display: flex;
+  align-items: center;
   justify-content: center;
-  /* The 12px gutter is a floor for the home-indicator clearance, not something to
-     add to it. DevTools emulation and devices without a home indicator report a
-     0px inset, while a real phone reports ~34px; `12px + inset` therefore painted
-     a strip ~34px taller on device than in emulation, which reads as a bar that is
-     too tall with excess spacing under the tabs. max() reserves that clearance
-     once, so the dock keeps one footprint everywhere. The shorthand keeps a plain
-     gutter as the fallback where max() is unsupported. */
-  padding: 0 calc(16px + env(safe-area-inset-right, 0px)) 12px calc(16px + env(safe-area-inset-left, 0px));
+  padding: 0 16px 12px;
   padding-bottom: max(12px, env(safe-area-inset-bottom, 0px));
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
   pointer-events: none;
   background: rgba(255, 255, 255, 0.95);
   -webkit-backdrop-filter: blur(12px);

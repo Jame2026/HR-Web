@@ -9,7 +9,6 @@ function readFrontend(relPath) {
   return fs.readFileSync(path.join(frontendRoot, relPath), "utf8");
 }
 
-/** Drops comments, so an assertion about CSS cannot be satisfied by prose. */
 function readCss(relPath) {
   return readFrontend(relPath).replace(/\/\*[\s\S]*?\*\//g, "");
 }
@@ -23,23 +22,38 @@ function cssRule(css, selector) {
 
 const dockCss = readCss("src/styles/mobile-navigation.css");
 
-test("the dock does not add the safe-area inset on top of its own gutter", () => {
+test("the dock does not add safe-area insets on top of its own gutters", () => {
   const dock = cssRule(dockCss, ".mobile-glass-dock");
 
   assert.doesNotMatch(
     dock,
-    /calc\(\s*\d+px\s*\+\s*env\(\s*safe-area-inset-bottom/,
-    "the bottom gutter must not be the sum of a fixed value and the safe-area inset",
+    /calc\(\s*\d+px\s*\+\s*env\(\s*safe-area-inset-(?:bottom|left|right)/,
+    "dock gutters must not add fixed padding on top of safe-area insets",
   );
 
-  // The inset still has to be reserved, so the dock clears the home indicator.
+  // Insets still have to be reserved, so the dock clears the home indicator and landscape notches.
   assert.match(
     dock,
     /padding-bottom:\s*max\(\s*\d+px\s*,\s*env\(\s*safe-area-inset-bottom\s*,\s*0px\s*\)\s*\)/,
   );
+  assert.match(
+    dock,
+    /padding-left:\s*max\(\s*\d+px\s*,\s*env\(\s*safe-area-inset-left\s*,\s*0px\s*\)\s*\)/,
+  );
+  assert.match(
+    dock,
+    /padding-right:\s*max\(\s*\d+px\s*,\s*env\(\s*safe-area-inset-right\s*,\s*0px\s*\)\s*\)/,
+  );
 
   // A plain gutter survives as the fallback where max() is unsupported.
   assert.match(dock, /padding:\s*[^;]*\b\d+px\b[^;]*;/);
+  assert.match(dock, /align-items:\s*center/);
+});
+
+test("mobile layout tracks 100dvh and sets scroll-padding-bottom for the fixed dock", () => {
+  const css = readCss("src/index.css");
+  assert.match(css, /\.app-viewport-shell[\s\S]*?\.app-content\s*\{[^}]*min-height:\s*100vh;\s*min-height:\s*100dvh;/);
+  assert.match(css, /scroll-padding-bottom:\s*calc\(\s*var\(--mobile-bottom-nav-height\)\s*\+\s*env\(\s*safe-area-inset-bottom\s*,\s*0px\s*\)\s*\)/);
 });
 
 test("the bottom reserve matches the dock, so content is not cut off behind it", () => {
