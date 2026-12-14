@@ -40,11 +40,12 @@ test('direct creation submits auto-approval without requiring an approver', asyn
   assert.match(f.notices.at(-1)[1], /record\(s\) and applied/);
 });
 
-test('ordinary creation still requires an approver', async () => {
+test('ordinary creation lets the server resolve the supervisor when no approver is supplied', async () => {
   const f = fixture(); await f.submit();
-  assert.equal(f.calls.length, 0);
-  assert.equal(f.succeeded(), false);
-  assert.equal(f.notices[0][0], 'Approver Required');
+  assert.equal(f.calls.length, 1);
+  assert.equal(f.calls[0].auto_approve, false);
+  assert.equal(f.calls[0].approver_id, null);
+  assert.equal(f.succeeded(), true);
 });
 
 test('ordinary creation with an approver retains pending workflow payload', async () => {

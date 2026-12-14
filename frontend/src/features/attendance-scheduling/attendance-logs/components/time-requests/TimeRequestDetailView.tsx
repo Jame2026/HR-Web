@@ -8,7 +8,6 @@ interface TimeRequestDetailViewProps {
   request: TimeRequest;
   onBack: () => void;
   employee?: Employee | null;
-  reviewerNames?: string[];
   onRequestUpdated?: (request: TimeRequest) => void;
   canApprove?: boolean;
   isSuperAdmin?: boolean;
@@ -25,7 +24,6 @@ export const TimeRequestDetailView = memo(function TimeRequestDetailView({
   request: r,
   onBack,
   employee,
-  reviewerNames,
   canApprove,
   isSuperAdmin,
   onApprove,
@@ -108,7 +106,7 @@ export const TimeRequestDetailView = memo(function TimeRequestDetailView({
         </div>
       } />
 
-      <TimeRequestDetailSections request={r} reviewerNames={reviewerNames} onRequestUpdated={onRequestUpdated} />
+      <TimeRequestDetailSections request={r} onRequestUpdated={onRequestUpdated} />
     </div>
   );
 });

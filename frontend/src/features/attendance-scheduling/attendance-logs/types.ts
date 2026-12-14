@@ -145,15 +145,6 @@ export interface MatrixDay {
   holidayLocalName?: string | null;
 }
 
-export interface TimeRequestApprovalStep {
-  id: string;
-  step: number;
-  title: string;
-  condition?: "AND" | "OR" | "CC";
-  reviewer_ids: string[];
-  approved_ids?: string[];
-}
-
 export interface TimeRequest {
   id: string;
   employee_id: string;
@@ -168,14 +159,6 @@ export interface TimeRequest {
   remark?: string | null;
   attachment_url?: string | null;
   attachment_name?: string | null;
-  time_request_approval_progress?: {
-    mode: "supervisor" | "and" | "or";
-    reviewer_ids: string[];
-    approved_ids: string[];
-    eligible_reviewer_ids?: string[];
-    current_step?: number | null;
-    steps?: TimeRequestApprovalStep[];
-  } | null;
   status: "pending" | "approved" | "rejected" | "cancelled" | "record";
   approved_by?: string | null;
   creator_name?: string | null;
