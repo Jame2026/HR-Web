@@ -38,6 +38,7 @@ export function useCheckInData({ employeeId, employeeName, autoStart, autoCheckO
     isCheckedIn: calcs.isCheckedIn,
     isCheckedOut: calcs.isCheckedOut,
     loadRecords: data.loadRecords,
+    refreshOutsideWork: data.refreshOutsideWork,
     reasonSchedule: {
       timezone: data.scheduleSettings.timezone,
       workStartTime: data.workStartTime,

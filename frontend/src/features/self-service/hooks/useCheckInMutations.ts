@@ -22,7 +22,36 @@ interface UseCheckInMutationsProps {
   isCheckedIn: boolean;
   isCheckedOut: boolean;
   loadRecords: () => Promise<void>;
+  refreshOutsideWork?: () => Promise<void>;
   reasonSchedule: AttendanceReasonSchedule;
+}
+
+function isOutsideCheckInBlocked(action: "in" | "out", todayOutsideWork: OutsideWorkTask | null): boolean {
+  if (action !== "in" || !todayOutsideWork) return false;
+  return todayOutsideWork.work_status !== "checked_out";
+}
+
+function computeAttendanceReasonNeeded(
+  action: "in" | "out",
+  shiftToday: ShiftToday | null,
+  reasonSchedule: AttendanceReasonSchedule,
+): { needed: boolean; message: string | null } {
+  if (!shiftToday) {
+    return { needed: needsAttendanceReason(action, reasonSchedule), message: null };
+  }
+  if (!shiftToday.hasShift) return { needed: false, message: null };
+  const state = action === "in" ? shiftToday.late : shiftToday.early;
+  return { needed: state.required, message: state.message };
+}
+
+function isAttendanceActionAllowed(
+  action: "in" | "out",
+  isCheckedIn: boolean,
+  isCheckedOut: boolean,
+  hasTodayRecord: boolean,
+): boolean {
+  if (action === "in") return !isCheckedIn && !isCheckedOut;
+  return hasTodayRecord && !isCheckedOut;
 }
 
 export function useCheckInMutations({
@@ -39,6 +68,7 @@ export function useCheckInMutations({
   isCheckedIn,
   isCheckedOut,
   loadRecords,
+  refreshOutsideWork,
   reasonSchedule,
 }: UseCheckInMutationsProps) {
   const [toast, setToast] = useState<{ type: string; message: string } | null>(null);
@@ -89,6 +119,7 @@ export function useCheckInMutations({
     resetCheckInFlow: () => geofence.resetCheckInFlow(),
     showToast,
     loadRecords,
+    refreshOutsideWork,
     onReasonRequired: (action, details, message) => {
       // The server disagreed with the client clock: reopen the modal with its message.
       openReason(action, message);
@@ -105,55 +136,44 @@ export function useCheckInMutations({
     showToast,
   });
 
-  /**
-   * Whether a reason is needed before this action. The server's answer wins when
-   * it is known; otherwise the local estimate is used so the flow still works.
-   */
-  const reasonNeeded = useCallback((action: "in" | "out"): { needed: boolean; message: string | null } => {
-    if (shiftToday) {
-      if (!shiftToday.hasShift) return { needed: false, message: null };
-      const state = action === "in" ? shiftToday.late : shiftToday.early;
-      return { needed: state.required, message: state.message };
-    }
-    return { needed: needsAttendanceReason(action, reasonSchedule), message: null };
-  }, [shiftToday, reasonSchedule]);
+  const promptReasonIfMissing = useCallback((action: "in" | "out", reason?: string): boolean => {
+    if (reason?.trim()) return false;
+    const { needed, message } = computeAttendanceReasonNeeded(action, shiftToday, reasonSchedule);
+    if (!needed) return false;
+    openReason(action === "in" ? "late-in" : "early-out", message);
+    return true;
+  }, [shiftToday, reasonSchedule, openReason]);
+
+  const submitVerifiedPunch = useCallback(async (
+    action: "in" | "out",
+    location: { distance: number | null; position?: GeolocationPosition },
+    reason?: string,
+  ) => {
+    if (promptReasonIfMissing(action, reason)) return;
+    const saved = action === "in"
+      ? await clockActions.handleClockIn(location.distance, reason, location.position)
+      : await clockActions.handleClockOut({ distance: location.distance, reason, position: location.position });
+    if (!saved) return;
+    setReasonAction(null);
+    setReasonPrompt(null);
+    void loadShiftToday();
+  }, [promptReasonIfMissing, clockActions, loadShiftToday]);
 
   const performAttendance = useCallback(async (action: "in" | "out", reason?: string) => {
     if (actionInFlight.current || loading || branchLoading) return;
-    if (todayOutsideWork && todayOutsideWork.work_status !== "checked_out") {
-      showToast("error", "You have an outside work assignment today. Please use Task Management to check in or out.");
+    if (isOutsideCheckInBlocked(action, todayOutsideWork)) {
+      showToast("error", "You have an outside work assignment today. Please use Task Management to check in.");
       return;
     }
-    if (action === "in" ? isCheckedIn || isCheckedOut : !todayRecord || isCheckedOut) return;
-    if (!reason?.trim()) {
-      const { needed, message } = reasonNeeded(action);
-      if (needed) {
-        openReason(action === "in" ? "late-in" : "early-out", message);
-        return;
-      }
-    }
+    if (!isAttendanceActionAllowed(action, isCheckedIn, isCheckedOut, Boolean(todayRecord))) return;
+    if (promptReasonIfMissing(action, reason)) return;
 
     actionInFlight.current = true;
     clockActions.setProcessing(true);
     try {
       const location = await geofence.verifyLocation(action === "in" ? "check in" : "check out");
-      if (!location.allowed) return;
-      // Recheck after the GPS lookup in case it crossed the late/early boundary.
-      if (!reason?.trim()) {
-        const { needed, message } = reasonNeeded(action);
-        if (needed) {
-          openReason(action === "in" ? "late-in" : "early-out", message);
-          return;
-        }
-      }
-      const saved = action === "in"
-        ? await clockActions.handleClockIn(location.distance, reason, location.position)
-        : await clockActions.handleClockOut({ distance: location.distance, reason, position: location.position });
-      if (saved) {
-        setReasonAction(null);
-        setReasonPrompt(null);
-        // The shift state moved; refresh so the next action is judged correctly.
-        void loadShiftToday();
+      if (location.allowed) {
+        await submitVerifiedPunch(action, location, reason);
       }
     } catch (error) {
       const required = readReasonRequired(error);
@@ -166,7 +186,20 @@ export function useCheckInMutations({
       actionInFlight.current = false;
       clockActions.setProcessing(false);
     }
-  }, [loading, branchLoading, todayOutsideWork, todayRecord, isCheckedIn, isCheckedOut, reasonNeeded, openReason, showToast, geofence, clockActions, loadShiftToday]);
+  }, [
+    loading,
+    branchLoading,
+    todayOutsideWork,
+    todayRecord,
+    isCheckedIn,
+    isCheckedOut,
+    promptReasonIfMissing,
+    submitVerifiedPunch,
+    openReason,
+    showToast,
+    geofence,
+    clockActions,
+  ]);
 
   const handleRequestClockIn = useCallback(() => performAttendance("in"), [performAttendance]);
   const handleConfirmClockIn = handleRequestClockIn;
@@ -191,7 +224,7 @@ export function useCheckInMutations({
   useEffect(() => {
     if (!autoStart || autoStartHandled.current || loading || branchLoading || isCheckedIn || isCheckedOut) return;
     autoStartHandled.current = true;
-    handleRequestClockIn();
+    void handleRequestClockIn().catch(() => undefined);
   }, [autoStart, loading, branchLoading, isCheckedIn, isCheckedOut, handleRequestClockIn]);
 
   // Auto check-out handler when query param triggers
@@ -199,7 +232,7 @@ export function useCheckInMutations({
   useEffect(() => {
     if (!autoCheckOut || autoOutHandled.current || loading || !isCheckedIn || isCheckedOut) return;
     autoOutHandled.current = true;
-    handleClockOut();
+    void handleClockOut().catch(() => undefined);
   }, [autoCheckOut, loading, isCheckedIn, isCheckedOut, handleClockOut]);
 
   return {

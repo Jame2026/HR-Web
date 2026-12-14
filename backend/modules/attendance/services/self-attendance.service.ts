@@ -206,8 +206,12 @@ async function persistCheckout(
 
 async function finishCheckout(employeeId: string, input: ClockInput, now: Date, outside?: OutsideCheckOutInput, actor?: ReasonPolicyActor) {
   const { ctx, clock } = await loadDay(employeeId, now);
-  const openOutside = await openOutsideWork(employeeId, ctx.date);
-  if (openOutside && openOutside.work_status !== 'checked_in') throw new ConflictError('You have Working Outside today. Please check out through Working Outside.');
+  if (outside) {
+    const openOutside = await openOutsideWork(employeeId, ctx.date);
+    if (openOutside && openOutside.work_status !== 'checked_in') {
+      throw new ConflictError('You have Working Outside today. Please check out through Working Outside.');
+    }
+  }
 
   const window = shiftWindowFor(ctx);
   const early = earlyCheckOut(window, clock.minutesOfDay);

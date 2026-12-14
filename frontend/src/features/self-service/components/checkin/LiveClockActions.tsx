@@ -15,7 +15,51 @@ interface Props {
   onClockOut: () => void; onResetCheckInFlow: () => void;
 }
 
-export const LiveClockActions = memo(function LiveClockActions(props: Props) {
+function renderCheckInButtonContent(
+  isLocatingOrBusy: boolean,
+  isDeniedOrError: boolean,
+  $ui: ReturnType<typeof useAppUiText>,
+) {
+  if (isLocatingOrBusy) {
+    return (
+      <>
+        <i className="ri-loader-4-line animate-spin text-base" />
+        <span>{$ui("Checking In...")}</span>
+      </>
+    );
+  }
+  if (isDeniedOrError) {
+    return (
+      <>
+        <i className="ri-refresh-line text-base" />
+        <span>{$ui("Retry Check In")}</span>
+      </>
+    );
+  }
+  return (
+    <>
+      <i className="ri-fingerprint-line text-base" />
+      <span>{$ui("Check In")}</span>
+    </>
+  );
+}
+
+function formatDayCompleteSummary(
+  todayRecord: AttendanceRecord | null,
+  $ui: ReturnType<typeof useAppUiText>,
+): string {
+  if (todayRecord?.clock_in) {
+    return $ui("{{value0}} logged", {
+      value0: fmtRecordHours(todayRecord.clock_in, todayRecord.clock_out, todayRecord.hours_worked),
+    });
+  }
+  if (todayRecord?.hours_worked) {
+    return $ui("{{value0}} logged", { value0: fmtHM(todayRecord.hours_worked) });
+  }
+  return $ui("Shift recorded");
+}
+
+export const LiveClockActions = memo(function LiveClockActions(props: Readonly<Props>) {
   const $ui = useAppUiText();
   const {
     activeOutsideWork, todayOutsideWork, isCheckedIn, isCheckedOut, checkInStep,
@@ -60,16 +104,10 @@ export const LiveClockActions = memo(function LiveClockActions(props: Props) {
             disabled={processing || branchLoading || checkInStep === "locating"}
             className="w-full flex items-center justify-center gap-2 bg-primary hover:bg-[#1E3066] active:bg-[#172554] text-primary-foreground font-bold py-2.5 px-4 rounded-lg text-xs transition-all disabled:opacity-60 cursor-pointer active:scale-98 shadow-sm"
           >
-            {processing || checkInStep === "locating" ? (
-              <><i className="ri-loader-4-line animate-spin text-base" /><span>{$ui("Checking In...")}</span></>
-            ) : isDeniedOrError ? (
-              <><i className="ri-refresh-line text-base" /><span>{$ui("Retry Check In")}</span></>
-            ) : (
-              <><i className="ri-fingerprint-line text-base" /><span>{$ui("Check In")}</span></>
-            )}
+            {renderCheckInButtonContent(processing || checkInStep === "locating", isDeniedOrError, $ui)}
           </button>
 
-          {branch?.latitude && (
+          {Boolean(branch?.latitude) && (
             <p className="text-muted-foreground text-[10.5px] text-center truncate flex items-center justify-center gap-1">
               <i className="ri-map-pin-line text-xs text-muted-foreground" />
               <span>{$ui("Within")}{" "}{branch.geofence_radius_m || 100}{$ui("m of")}{" "}{branch.name}</span>
@@ -78,7 +116,7 @@ export const LiveClockActions = memo(function LiveClockActions(props: Props) {
         </div>
       )}
 
-      {!hasOutsideToday && isCheckedIn && !isCheckedOut && (
+      {isCheckedIn && !isCheckedOut && (
         <div className="space-y-2">
           {isDeniedOrError && (
             <ClockGeofenceBanner
@@ -133,11 +171,7 @@ export const LiveClockActions = memo(function LiveClockActions(props: Props) {
           <div className="min-w-0">
             <p className="font-bold text-xs text-emerald-900 dark:text-white">{$ui("Day Complete")}</p>
             <p className="text-emerald-700 dark:text-slate-300 text-[11px]">
-              {todayRecord?.clock_in
-                ? $ui("{{value0}} logged", { value0: (fmtRecordHours(todayRecord.clock_in, todayRecord.clock_out, todayRecord.hours_worked)) })
-                : todayRecord?.hours_worked
-                ? $ui("{{value0}} logged", { value0: (fmtHM(todayRecord.hours_worked)) })
-                : $ui("Shift recorded")}
+              {formatDayCompleteSummary(todayRecord, $ui)}
             </p>
           </div>
         </div>

@@ -58,10 +58,7 @@ export const EmployeeDetailSidebar = memo(function EmployeeDetailSidebar({
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    const uploadResult = onUploadAvatar?.(file);
-    if (uploadResult) {
-      void Promise.resolve(uploadResult).catch(() => undefined);
-    }
+    void Promise.resolve(onUploadAvatar?.(file)).catch(() => undefined);
   };
 
   const photoLightbox =

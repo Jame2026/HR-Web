@@ -44,29 +44,26 @@ export function AttendanceDayReview({
   mapLoading = false,
   onBack,
   hideTimeline = false,
-}: AttendanceDayReviewProps) {
+}: Readonly<AttendanceDayReviewProps>) {
   const $ui = useUiText();
 
   return (
-    <div className="space-y-4">
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex min-w-0 items-center gap-3">
-          {onBack && (
-            <button
-              type="button"
-              onClick={onBack}
-              aria-label={$ui("Back")}
-              title={$ui("Back")}
-              className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-border bg-card text-foreground shadow-2xs transition-colors hover:bg-accent"
-            >
-              <i aria-hidden="true" className="ri-arrow-left-line text-sm" />
-            </button>
-          )}
-          <div className="min-w-0">
-            <p className="text-xs font-medium tracking-wide text-primary">{$ui("Review your day")}</p>
-            <h2 className="truncate text-lg font-semibold tracking-tight text-foreground sm:text-2xl">{formatDisplayDate(date)}</h2>
-          </div>
+    <div className="w-full space-y-4">
+      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
+        <div className="min-w-0">
+          <p className="text-xs font-medium tracking-wide text-primary">{$ui("Review your day")}</p>
+          <h2 className="truncate text-lg font-semibold tracking-tight text-foreground sm:text-2xl">{formatDisplayDate(date)}</h2>
         </div>
+        {onBack && (
+          <button
+            type="button"
+            onClick={onBack}
+            className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-border bg-white px-3 py-1.5 text-xs font-bold text-foreground shadow-2xs transition-colors hover:bg-accent dark:bg-card"
+          >
+            <i aria-hidden="true" className="ri-arrow-left-line text-sm" />
+            <span>{$ui("Back")}</span>
+          </button>
+        )}
       </header>
 
       {!hideTimeline && (
