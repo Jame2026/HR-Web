@@ -9,12 +9,12 @@ import { toast } from '@/components/Toast';
 import type { AssetBrandSettings, AssetConditionSettings, AssetPurposeSettings, AssetStatusTypeSettings } from '../../hooks/useAssetFormOptions';
 import type { SettingsTabType } from './types';
 
-export function useInventorySettings(canManage: boolean, initialTab: SettingsTabType = 'locations') {
+export function useInventorySettings(canManage: boolean, initialTab: SettingsTabType = 'locations', assetBranchId?: string | null) {
     const { targetBranch, isPartnerBranchBlocked, branches: branchEntries } = useBranchScope();
     // The branch list also holds sites (is_site); only real business units belong in BU lists.
     const branches = useMemo(() => branchEntries.filter((branch) => !branch.is_site), [branchEntries]);
     const { can } = usePermissions();
-    const branchId = !isPartnerBranchBlocked ? targetBranch : null;
+    const branchId = !isPartnerBranchBlocked ? assetBranchId ?? targetBranch : null;
     const scope = useRef(branchId);
     scope.current = branchId;
     const requestNumber = useRef(0);

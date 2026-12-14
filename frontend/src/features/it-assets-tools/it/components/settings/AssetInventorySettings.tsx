@@ -74,6 +74,7 @@ export const AssetInventorySettings: React.FC<AssetInventorySettingsProps> = mem
         INVENTORY_TABS.has(resolvedSection)
             ? (resolvedSection as SettingsTabType)
             : branchId ? 'locations' : 'conditions',
+        branchId,
     );
     // Keep the inventory list in step when the section changes through the URL (e.g. browser Back).
     useEffect(() => {
