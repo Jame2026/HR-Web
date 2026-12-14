@@ -1,4 +1,5 @@
 import type { AssetHistoryEvent, Employee, ITAsset } from '../../types';
+import { assetToday } from '../../assetDates';
 import { buildAssignmentRecords, personName, type AssignmentRecord } from '../assignments/assignmentRecords';
 
 export interface MovementCycle {
@@ -7,7 +8,7 @@ export interface MovementCycle {
     current: boolean;
 }
 
-export function buildAssetMovements(assets: ITAsset[], history: AssetHistoryEvent[], employees: Employee[]) {
+export function buildAssetMovements(assets: ITAsset[], history: AssetHistoryEvent[], employees: Employee[], today = assetToday()) {
     const records = buildAssignmentRecords(assets, history, employees);
     // Change Status records removed with Delete (an audit 'Record Deleted' change points at them).
     const deletedRecords = new Set(history.filter((event) => event.action === 'Record Deleted')
@@ -23,8 +24,7 @@ export function buildAssetMovements(assets: ITAsset[], history: AssetHistoryEven
         const pending = last?.action === 'Transfer Planned' ? last : undefined;
         // Asset Change Status entries (BU / site moves), newest first. Stored as 'Status Change' events
         // carrying a status type; plain status changes (e.g. maintenance) have none.
-        const statusChanges = events.filter((event) => event.action === 'Status Change' && !!event.metadata?.status_type &&
-            !deletedRecords.has(event.id)).map(event => {
+        const transfers = events.filter((event) => event.action === 'Status Change' && !!event.metadata?.status_type).map(event => {
                 let revision = event.id;
                 let metadata = { ...event.metadata };
                 const seen = new Set<string>();
@@ -38,6 +38,21 @@ export function buildAssetMovements(assets: ITAsset[], history: AssetHistoryEven
                 }
                 return { ...event, metadata, revision };
             }).reverse();
+        // Inventory immediately stores the destination. Walk back future moves that still account
+        // for that location, including hidden audit records whose deletion did not undo the move.
+        let currentLocation = { branchId: asset.branch_id, branchName: asset.branches?.name, site: asset.site };
+        for (const { metadata } of transfers) {
+            if (!metadata.effective_date || metadata.effective_date.slice(0, 10) <= today ||
+                !Object.hasOwn(metadata, 'from_branch_id') || !Object.hasOwn(metadata, 'from_site') ||
+                currentLocation.branchId !== metadata.to_branch_id ||
+                (currentLocation.site ?? '') !== (metadata.to_site ?? '')) break;
+            currentLocation = {
+                branchId: metadata.from_branch_id ?? null,
+                branchName: metadata.from_branch_name ?? undefined,
+                site: metadata.from_site,
+            };
+        }
+        const statusChanges = transfers.filter((event) => !deletedRecords.has(event.id));
         const eventIds = new Set(events.map(event => event.id));
         const activity = history.filter(event =>
             (event.entity_id === asset.id && (
@@ -67,7 +82,7 @@ export function buildAssetMovements(assets: ITAsset[], history: AssetHistoryEven
         if (current && asset.employee_id) current.current = true;
         // When each event happened, so older cards can show the BU/site the asset had at that time.
         const eventTimes = new Map(events.map((event) => [event.id, event.created_at]));
-        return { asset, registration, latestUpdate, pending, cycles, statusChanges, activity, eventTimes,
+        return { asset, currentLocation, registration, latestUpdate, pending, cycles, statusChanges, activity, eventTimes,
             unmatchedReturns: returns.filter((row) => !used.has(row.id)).sort((a, b) => a.date.localeCompare(b.date)) };
     });
 }

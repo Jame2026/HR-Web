@@ -184,6 +184,30 @@ test('transfer corrections hydrate saved fields and revision while preserving or
     assert.equal(buildAssetMovements([asset], [transfer, correction, deleted], [])[0].statusChanges.length, 0);
 });
 
+test('current location follows the effective date of the latest transfer', () => {
+    const movedToPinex = event('first-transfer', 'Status Change', '2026-12-14', {
+        status_type: 'Transfer', effective_date: '2026-12-14',
+        from_branch_id: 'ops', from_branch_name: 'OPS SOLUTIONS CO., LTD', from_site: 'OPS Site',
+        to_branch_id: 'pinex', to_branch_name: 'PINEX AGRO CO., LTD', to_site: 'KampongThom',
+    });
+    const movedToOps = event('second-transfer', 'Status Change', '2026-12-14', {
+        status_type: 'Transfer', effective_date: '2026-12-16',
+        from_branch_id: 'pinex', from_branch_name: 'PINEX AGRO CO., LTD', from_site: 'KampongThom',
+        to_branch_id: 'ops', to_branch_name: 'OPS SOLUTIONS CO., LTD', to_site: 'OPS Site',
+    });
+    const inventory = { ...asset, site: 'OPS Site' };
+    const movements = (today: string) => buildAssetMovements([inventory], [next, movedToPinex, movedToOps], [], today)[0];
+    const before = movements('2026-12-14');
+    assert.deepEqual(before.currentLocation, {
+        branchId: 'pinex', branchName: 'PINEX AGRO CO., LTD', site: 'KampongThom',
+    });
+    assert.equal(before.statusChanges[0].metadata.to_site, 'OPS Site');
+    assert.equal(before.cycles[0].current, true);
+    const effective = movements('2026-12-16');
+    assert.equal(effective.currentLocation.branchId, 'ops');
+    assert.equal(effective.currentLocation.site, 'OPS Site');
+});
+
 test('return records keep assignment attachments separate and respect cleared return attachments', () => {
     const assignFile = { name: 'handover.pdf', url: 'https://example.com/handover.pdf' };
     const returnFile = { name: 'return.pdf', url: 'https://example.com/return.pdf' };

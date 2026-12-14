@@ -21,7 +21,7 @@ function MovementRow({ movement, number, branches, employees, onView, selection 
     selection?: { ids: string[]; toggle: (id: string) => void; disabled: boolean };
 }) {
     const $ui = useUiText();
-    const { asset, cycles, unmatchedReturns } = movement;
+    const { asset, currentLocation, cycles, unmatchedReturns } = movement;
     const photo = useStorageImage(asset.photo_url);
     const model = asset.branch_model?.trim() || asset.name;
     const current = cycles.find((cycle) => cycle.current)?.assignment;
@@ -54,8 +54,8 @@ function MovementRow({ movement, number, branches, employees, onView, selection 
             </div>
         </td>
         <td className="whitespace-nowrap px-4 py-3" title={asset.type || undefined}>{asset.category || asset.type || '—'}</td>
-        <td className="px-4 py-3">{asset.branches?.name || branches.find((branch) => branch.id === asset.branch_id)?.name || '—'}</td>
-        <td className="px-4 py-3">{asset.site || '—'}</td>
+        <td className="px-4 py-3">{currentLocation.branchName || branches.find((branch) => branch.id === currentLocation.branchId)?.name || '—'}</td>
+        <td className="px-4 py-3">{currentLocation.site || '—'}</td>
         <td className="whitespace-nowrap px-4 py-3">{asset.serial_number || '—'}</td>
         <td className="whitespace-nowrap px-4 py-3"
             title={asset.employee_id && current?.date ? `${$ui('Assigned')}: ${formatRecordDate(current.date)}` : undefined}>

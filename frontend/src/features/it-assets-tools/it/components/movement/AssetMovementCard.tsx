@@ -27,7 +27,8 @@ export function AssetMovementCard({ movement, branchName, canManage, onCancelPla
     onEditStatusChange?: (event: AssetHistoryEvent) => void;
 }) {
     const $ui = useUiText();
-    const { asset, registration, latestUpdate, cycles, pending, unmatchedReturns, statusChanges, activity, eventTimes } = movement;
+    const { asset, currentLocation, registration, latestUpdate, cycles, pending, unmatchedReturns, statusChanges, activity, eventTimes } = movement;
+    const currentBranchName = currentLocation.branchName || (currentLocation.branchId === asset.branch_id ? asset.branches?.name || branchName : undefined);
     // Keep previous values: a card dated before a Change Status shows the BU/site the asset had then,
     // taken from the 'from' side of the first change after it. Values saved on the record still win.
     const changesOldestFirst = [...statusChanges].sort((a, b) => a.created_at.localeCompare(b.created_at));
@@ -38,13 +39,6 @@ export function AssetMovementCard({ movement, branchName, canManage, onCancelPla
             ...(meta?.from_branch_name ? { asset_branch_name: meta.from_branch_name } : {}),
             ...(meta?.from_site ? { site: meta.from_site } : {}),
         };
-    };
-    // The current holder's card shows where the asset is now (latest BU and site), not where it was assigned.
-    const currentValues = (snapshot: NonNullable<typeof registration>['metadata']) => {
-        const rest = { ...snapshot };
-        delete rest.site;
-        delete rest.asset_branch_name;
-        return rest;
     };
     const current = cycles.find((cycle) => cycle.current);
     const orderedCycles = [...cycles].sort((a, b) => Number(b.current) - Number(a.current) || b.assignment.date.localeCompare(a.assignment.date));
@@ -72,8 +66,8 @@ export function AssetMovementCard({ movement, branchName, canManage, onCancelPla
         <section aria-labelledby="movement-asset-info" className="rounded-lg border border-border bg-card p-4 sm:p-6">
             <h2 id="movement-asset-info" className="mb-4 !text-xs !font-bold uppercase tracking-wider text-primary">{$ui('ASSET INFO')}</h2>
             <AssetSummaryCard asset={asset} extraFields={[
-                ['Business Unit (BU)', asset.branches?.name || branchName],
-                ['Physical Location', asset.site],
+                ['Business Unit (BU)', currentBranchName],
+                ['Physical Location', currentLocation.site],
             ]} footer={
                 <p className="text-sm"><span className="text-muted-foreground">{$ui('Current holder')}: </span>
                     <span className="font-medium">{current?.assignment.employeeName || personName(asset.employees) || (asset.employee_id ? $ui('Unknown') : $ui('Unassigned'))}</span></p>
@@ -97,7 +91,7 @@ export function AssetMovementCard({ movement, branchName, canManage, onCancelPla
                     </div>
                     <div className="mt-4 border-t border-border">
                         <MovementAssetInfo asset={asset} branchName={branchName} fallbackStatus="active" showStatus={false}
-                            snapshot={current ? currentValues(assignment.assetSnapshot)
+                            snapshot={current ? { ...assignment.assetSnapshot, asset_branch_name: currentBranchName, site: currentLocation.site }
                                 : { ...valuesAt(eventTimes.get(assignment.sourceId ?? assignment.id)), ...assignment.assetSnapshot }} />
                     </div>
                     {/* Remarks section */}
