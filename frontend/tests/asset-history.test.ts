@@ -72,3 +72,45 @@ test('history retains each audit revision, resolves legacy note keys, and reject
     assert.deepEqual(row.attachments, []);
     assert.equal(row.date, '2026-12-06');
 });
+
+test('history compares the linked handover and return snapshots without borrowing from inventory', () => {
+    const returned = event('return', 'Returned', {
+        employee_id: 'employee', assignment_id: 'cycle', return_note: 'Minor wear', specs: null,
+    });
+    const [, row] = buildAssetHistoryRows([assignment, returned], [asset], []);
+    assert.deepEqual(row.comparison.find(([label]) => label === 'Assignment / Return Condition'), [
+        'Assignment / Return Condition', 'Good at assignment', 'Minor wear',
+    ]);
+    assert.deepEqual(row.comparison.find(([label]) => label === 'Specs'), ['Specs', 'Original specs', null]);
+    assert.deepEqual(row.comparison.find(([label]) => label === 'Physical Location / Branch'), [
+        'Physical Location / Branch', 'Original Site', undefined,
+    ]);
+});
+
+test('history compares a transfer with its source and a revision with the previous destination', () => {
+    const transfer = event('transfer', 'Status Change', { status_type: 'Transfer', from_site: 'OPS', to_site: 'PINEX' });
+    const edit = event('edit', 'Record Updated', { record_id: 'transfer', previous_revision: 'transfer', to_site: null });
+    const [original, revised] = buildAssetHistoryRows([transfer, edit], [asset], []);
+    const site = 'Physical Location / Branch';
+    assert.deepEqual(original.comparison.find(([label]) => label === site), [site, 'OPS', 'PINEX']);
+    assert.deepEqual(revised.comparison.find(([label]) => label === site), [site, 'PINEX', null]);
+});
+
+test('inventory updates use the preceding recorded snapshot in timestamp order', () => {
+    const created = { ...event('created', 'Created', { asset_name: 'Laptop', brand: 'Original brand' }), created_at: '2026-12-04T10:00:00Z' };
+    const updated = event('updated', 'Updated', { asset_name: 'Laptop', brand: 'New brand' });
+    const [row] = buildAssetHistoryRows([updated, created], [asset], []);
+    assert.deepEqual(row.comparison.find(([label]) => label === 'Brand'), ['Brand', 'Original brand', 'New brand']);
+});
+
+test('history compares employee and remark values from the previous record revision', () => {
+    const original = event('assigned', 'Assigned', { employee_name: 'Original employee', to_date_never: true, remark: 'Original remark' });
+    const edited = event('edited', 'Record Updated', {
+        record_id: 'assigned', previous_revision: 'assigned', employee_name: 'Updated employee',
+        to_date_never: false, to_date: '2026-12-15', remark: null,
+    });
+    const [, row] = buildAssetHistoryRows([original, edited], [], []);
+    assert.deepEqual(row.employeeComparison.find(([label]) => label === 'Employee Name'), ['Employee Name', 'Original employee', 'Updated employee']);
+    assert.deepEqual(row.employeeComparison.find(([label]) => label === 'Return Due'), ['Return Due', 'No end date', '2026-12-15']);
+    assert.deepEqual(row.remarkComparison, ['Remark', 'Original remark', null]);
+});
