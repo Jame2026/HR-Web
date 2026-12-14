@@ -103,7 +103,7 @@ export const EmployeeDetailSidebar = memo(function EmployeeDetailSidebar({
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
                 disabled={uploadingAvatar}
-                className="absolute inset-0 rounded-full bg-slate-900/60 opacity-0 group-hover:opacity-100 flex items-center justify-center text-white text-[11px] font-medium transition-opacity cursor-pointer"
+                className="absolute bottom-1.5 left-1/2 -translate-x-1/2 rounded-full bg-slate-900/80 px-3 py-1 text-white text-[11px] font-medium shadow-sm opacity-95 sm:opacity-0 sm:pointer-events-none sm:group-hover:opacity-100 sm:group-hover:pointer-events-auto focus:opacity-100 focus:pointer-events-auto flex items-center justify-center transition-opacity cursor-pointer whitespace-nowrap"
                 title={$ui("Change Photo")}
               >
                 {uploadingAvatar ? "..." : $ui("Change")}
