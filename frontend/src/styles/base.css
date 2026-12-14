@@ -1,13 +1,13 @@
 @layer base {
   html {
     color-scheme: light;
-    font-family: "Poppins", "Hanuman", "Noto Sans Khmer", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-family: var(--app-font-sans);
     overflow-x: hidden;
     max-width: 100%;
   }
 
   body {
-    font-family: "Poppins", "Hanuman", "Noto Sans Khmer", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-family: var(--app-font-sans);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     overflow-x: hidden;
@@ -19,11 +19,11 @@
   }
 
   h1, h2, h3 {
-    font-family: "Poppins", "Hanuman", "Noto Sans Khmer", sans-serif;
+    font-family: var(--app-font-sans);
   }
 
   .font-khmer {
-    font-family: "Hanuman", "Noto Sans Khmer", "Poppins", sans-serif;
+    font-family: var(--app-font-khmer);
   }
 
   html[lang^="km"] body,
@@ -31,7 +31,7 @@
   html[lang^="km"] h1,
   html[lang^="km"] h2,
   html[lang^="km"] h3 {
-    font-family: "Hanuman", "Noto Sans Khmer", "Poppins", sans-serif;
+    font-family: var(--app-font-khmer);
     letter-spacing: normal;
   }
 

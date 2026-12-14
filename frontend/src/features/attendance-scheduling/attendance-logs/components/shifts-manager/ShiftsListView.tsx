@@ -1,5 +1,6 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { useState, useMemo, memo } from "react";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/shared/components/ui/dropdown-menu";
 import type { ManagedShift } from "./types";
 
 interface ShiftsListViewProps {
@@ -22,7 +23,7 @@ export const ShiftsListView = memo(function ShiftsListView({
   const $ui = useAppUiText();
   const [search, setSearch] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
-  const [actionMenuId, setActionMenuId] = useState<string | null>(null);
+  const itemClass = "cursor-pointer gap-2.5 text-sm";
 
   const filtered = useMemo(() => {
     if (!search.trim()) return shifts;
@@ -184,58 +185,30 @@ export const ShiftsListView = memo(function ShiftsListView({
                     <td className="py-4 px-4 font-bold text-foreground">
                       {s.total_work_hours}{$ui("Hours")}</td>
 
-                    <td className="py-4 px-4 text-center relative">
-                      <div className="inline-block relative">
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setActionMenuId(actionMenuId === s.id ? null : s.id)
-                          }
-                          className="w-7 h-7 bg-white border border-border rounded-lg text-muted-foreground hover:text-primary dark:hover:text-sky-400 hover:border-primary flex items-center justify-center cursor-pointer shadow-2xs transition-colors"
-                          title={$ui("Actions")}
-                        >
-                          <i className="ri-settings-4-line text-sm" />
-                        </button>
-
-                        {actionMenuId === s.id && (
-                          <div className="absolute right-0 top-full mt-1 w-32 bg-white border border-border rounded-xl shadow-xl py-1 z-30 text-xs">
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setActionMenuId(null);
-                                onEdit(s);
-                              }}
-                              className="w-full text-left px-3 py-1.5 hover:bg-accent text-foreground flex items-center gap-2 cursor-pointer font-medium"
-                            >
-                              <i className="ri-edit-line text-blue-600" />
-                              <span>{$ui("Edit")}</span>
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setActionMenuId(null);
-                                onDuplicate(s);
-                              }}
-                              className="w-full text-left px-3 py-1.5 hover:bg-accent text-foreground flex items-center gap-2 cursor-pointer font-medium"
-                            >
-                              <i className="ri-file-copy-line text-indigo-600" />
-                              <span>{$ui("Duplicate")}</span>
-                            </button>
-                            <div className="my-1 border-t border-border" />
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setActionMenuId(null);
-                                onDelete(s.id);
-                              }}
-                              className="w-full text-left px-3 py-1.5 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-rose-600 flex items-center gap-2 cursor-pointer font-medium"
-                            >
-                              <i className="ri-delete-bin-line" />
-                              <span>{$ui("Delete")}</span>
-                            </button>
-                          </div>
-                        )}
-                      </div>
+                    <td className="py-4 px-4 text-center">
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <button type="button" title={$ui("Actions")} aria-label={$ui("Actions")}
+                            className="inline-flex size-10 cursor-pointer items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary data-[state=open]:bg-accent max-md:size-11">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                              <circle cx="12" cy="5" r="2" />
+                              <circle cx="12" cy="12" r="2" />
+                              <circle cx="12" cy="19" r="2" />
+                            </svg>
+                          </button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end" className="z-[60] min-w-56 rounded-lg bg-card shadow-lg">
+                          <DropdownMenuItem onSelect={() => onEdit(s)} className={itemClass}>
+                            <i className="ri-edit-line text-base" aria-hidden="true" />{$ui("Edit this shift")}
+                          </DropdownMenuItem>
+                          <DropdownMenuItem onSelect={() => onDuplicate(s)} className={itemClass}>
+                            <i className="ri-file-copy-line text-base" aria-hidden="true" />{$ui("Duplicate this shift")}
+                          </DropdownMenuItem>
+                          <DropdownMenuItem onSelect={() => onDelete(s.id)} className={itemClass}>
+                            <i className="ri-delete-bin-line text-base" aria-hidden="true" />{$ui("Delete this shift")}
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
                     </td>
                   </tr>
                 ))

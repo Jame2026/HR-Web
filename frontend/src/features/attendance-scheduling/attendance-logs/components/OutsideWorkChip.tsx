@@ -19,10 +19,10 @@ export function OutsideWorkChip({ record }: { record: AttendanceRecord }) {
   return (
     <span
       title={$ui("Checked in outside the office")}
-      className="inline-flex items-center gap-1 rounded-full border border-teal-200 bg-teal-50 px-2 py-0.5 text-[10px] font-semibold text-teal-800 dark:border-teal-800 dark:bg-teal-950/50 dark:text-teal-300"
+      className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700 dark:text-emerald-400"
     >
-      <i aria-hidden="true" className="ri-map-pin-user-line" />
-      {$ui("Outside Work")}
+      <i aria-hidden="true" className="ri-map-pin-line" />
+      {$ui("Outside")}
     </span>
   );
 }

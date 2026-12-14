@@ -54,7 +54,7 @@ export function DataTable<T extends { id?: string | number }>({
         style={maxHeight ? { maxHeight, overflowY: 'auto' } : undefined}
       >
         <table aria-busy={isLoading} className="w-full text-left text-sm">
-          <thead className={`border-b border-border bg-muted/60 text-xs font-medium text-muted-foreground ${stickyHeader ? 'sticky top-0 z-10' : ''}`}>
+          <thead className={`border-b border-border text-xs font-medium text-muted-foreground ${stickyHeader ? 'sticky top-0 z-10 bg-muted' : 'bg-muted/60'}`}>
             <tr>
               {columns.map((col, idx) => (
                 <th key={idx} scope="col" aria-sort={col.ariaSort} className={`px-4 py-3 ${col.className || ''}`}>

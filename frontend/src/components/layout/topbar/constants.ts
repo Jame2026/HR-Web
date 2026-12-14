@@ -77,7 +77,6 @@ const WORKFORCE_ITEMS: DrawerItem[] = [
       { path: "/attendance?tab=attendance-schedule", label: "Monthly Attendance & Schedule", icon: "ri-calendar-todo-line", module: "shifts" },
       { path: "/attendance?tab=schedule-templates", label: "Schedule Templates", icon: "ri-calendar-schedule-line", module: "shifts" },
       { path: "/attendance?tab=shifts", label: "Shifts", icon: "ri-time-line", module: "shifts" },
-      { path: "/attendance?tab=working-hours", label: "Working Hours", icon: "ri-time-zone-line", module: "shifts" },
       { path: "/leave", label: "Leaves", icon: "ri-calendar-event-line", module: "leave" },
       { path: "/attendance?view=time-requests", label: "Time Request", icon: "ri-time-line", module: "attendance" },
       { path: "/holidays", label: "Holidays", icon: "ri-sun-line", module: "leave-calendar" },

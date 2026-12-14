@@ -158,7 +158,7 @@ export const EmployeesTableView = memo(function EmployeesTableView({
 
     return [
     {
-      header: "#",
+      header: "No.",
       className: "w-10 text-center text-muted-foreground font-medium",
       cell: (_, idx) => rowOffset + idx + 1,
     },

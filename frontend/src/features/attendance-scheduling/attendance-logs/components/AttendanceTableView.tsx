@@ -1,4 +1,4 @@
-import { useState, memo, useMemo } from "react";
+import { memo, useMemo } from "react";
 import type { AttendanceRecord } from "../types";
 import type { Holiday } from "@/features/leave-holidays";
 import type { ManagedShift } from "./shifts-manager/types";
@@ -37,43 +37,17 @@ export const AttendanceTableView = memo(function AttendanceTableView({
   sortOrder,
   onSort,
 }: AttendanceTableViewProps) {
-  const [selectedIds, setSelectedIds] = useState<Set<number | string>>(new Set());
-
   const holidayMap = useMemo(() => {
     const map = new Map<string, Holiday>();
     holidays.forEach((h) => map.set(h.date, h));
     return map;
   }, [holidays]);
 
-  const allSelected = records.length > 0 && records.every((r) => selectedIds.has(r.id));
-
-  const handleToggleSelectAll = () => {
-    if (allSelected) {
-      setSelectedIds(new Set());
-    } else {
-      setSelectedIds(new Set(records.map((r) => r.id)));
-    }
-  };
-
-  const handleToggleSelect = (id: number | string) => {
-    setSelectedIds((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) {
-        next.delete(id);
-      } else {
-        next.add(id);
-      }
-      return next;
-    });
-  };
-
   return (
     <div className="bg-white rounded-2xl border border-border shadow-2xs overflow-hidden">
       <div className="overflow-x-auto">
         <table className="w-full table-fixed text-left text-xs border-collapse sm:table-auto">
           <AttendanceTableHeader
-            allSelected={allSelected}
-            onToggleSelectAll={handleToggleSelectAll}
             sortField={sortField}
             sortOrder={sortOrder}
             onSort={onSort}
@@ -84,8 +58,6 @@ export const AttendanceTableView = memo(function AttendanceTableView({
                 key={record.id}
                 record={record}
                 index={idx}
-                isSelected={selectedIds.has(record.id)}
-                onToggleSelect={handleToggleSelect}
                 todayYMD={todayYMD}
                 canManage={canManage}
                 holidayMap={holidayMap}

@@ -12,7 +12,7 @@
   border-radius: 0;
   background: hsl(var(--card));
   color: hsl(var(--foreground));
-  font-family: "Poppins", "Noto Sans Khmer", sans-serif;
+  font-family: var(--app-font-sans);
   box-shadow: 0 3px 18px hsl(220 25% 20% / 0.06);
   transition: width 300ms cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -99,7 +99,7 @@
 .dark .sidebar-nav-item.sidebar-sign-out { color: hsl(0 90% 75%); }
 .dark .sidebar-sign-out:hover { background: hsl(0 35% 17%); }
 .sidebar-sign-out:disabled { opacity: 0.5; cursor: wait; }
-.sidebar-footer-badge { display: flex; min-width: 22px; height: 22px; flex-shrink: 0; align-items: center; justify-content: center; padding-inline: 4px; border-radius: 50%; background: hsl(4 80% 48%); color: white; font-family: "Inter", sans-serif; font-size: 11px; font-weight: 500; }
+.sidebar-footer-badge { display: flex; min-width: 22px; height: 22px; flex-shrink: 0; align-items: center; justify-content: center; padding-inline: 4px; border-radius: 50%; background: hsl(4 80% 48%); color: white; font-family: var(--app-font-sans); font-size: 11px; font-weight: 500; }
 .workspace-sidebar[data-expanded="false"] .sidebar-footer { padding-inline: 10px; }
 .workspace-sidebar[data-expanded="false"] .sidebar-account-profile { justify-content: center; margin-inline: 0; }
 .workspace-sidebar[data-expanded="false"] .sidebar-account-avatar { height: 28px; width: 28px; }

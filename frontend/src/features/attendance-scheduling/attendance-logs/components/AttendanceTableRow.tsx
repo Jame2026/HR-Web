@@ -15,7 +15,6 @@ import { AttendanceRowPunchCell } from "./AttendanceRowPunchCell";
 import { AttendanceRowActions } from "./AttendanceRowActions";
 import { AttendanceRowEmployeeCell } from "./AttendanceRowEmployeeCell";
 import { LeaveRowBadge } from "./LeaveRowBadge";
-import { leaveRowAccent, leaveRowClassName } from "../utils/leaveRowStyle";
 import { clockedInDuringLeave as isClockedInDuringLeave } from "../services/attendanceLeaveIndex";
 import { attendanceRowBadges, type AttendanceRowBadge } from "../utils/attendanceRowBadges";
 import { outsideCheckoutDetails } from "../outsideCheckoutDetails";
@@ -26,8 +25,6 @@ type ScheduleWindow = ResolvedShiftSchedule["windows"][number];
 interface AttendanceTableRowProps {
   record: AttendanceRecord;
   index: number;
-  isSelected?: boolean;
-  onToggleSelect?: (id: number | string) => void;
   canManage: boolean;
   holidayMap?: Map<string, Holiday>;
   shifts?: ManagedShift[];
@@ -54,14 +51,22 @@ function resolveLocationName(r: AttendanceRecord, emp: Employee | undefined): st
   );
 }
 
+const PLAIN_STATUS_TEXT_CLASS: Record<string, string> = {
+  "No Clock in / No Clock Out": "text-red-600 dark:text-red-400",
+  "No Clock in": "text-red-600 dark:text-red-400",
+  "No Clock Out": "text-red-600 dark:text-red-400",
+  "Outside Checkout": "text-emerald-700 dark:text-emerald-400",
+};
+
+/** Holiday and Day Off keep a light bordered chip, with diagonal 6px corners. */
+const BORDERED_STATUS_CLASS: Record<string, string> = {
+  "Holiday": "border border-violet-500 bg-violet-500 text-white dark:border-violet-400 dark:bg-violet-600",
+  "Day Off": "border border-violet-800 bg-violet-800 text-white dark:border-violet-500 dark:bg-violet-900",
+};
+
 /** Leave takes priority; otherwise show attendance status badges. */
 function AttendanceStatusCell({
-  leave,
-  hasPunchDuringLeave,
-  date,
-  todayYMD,
-  badges,
-  $ui,
+  leave, hasPunchDuringLeave, date, todayYMD, badges, $ui,
 }: {
   readonly leave: AttendanceRecord["leave"];
   readonly hasPunchDuringLeave: boolean;
@@ -70,9 +75,7 @@ function AttendanceStatusCell({
   readonly badges: AttendanceRowBadge[];
   readonly $ui: UiText;
 }) {
-  if (leave) {
-    return <LeaveRowBadge leave={leave} hasPunchDuringLeave={hasPunchDuringLeave} />;
-  }
+  if (leave) return <LeaveRowBadge leave={leave} hasPunchDuringLeave={hasPunchDuringLeave} />;
   if (date <= todayYMD && badges.length > 0) {
     return (
       <>
@@ -81,8 +84,23 @@ function AttendanceStatusCell({
           if (timingLabel) {
             return (
               <span key={b.label} className="inline-flex items-center gap-1 whitespace-nowrap font-normal text-foreground">
-                <span className="inline-flex h-5 w-11 shrink-0 items-center justify-center bg-red-600 text-[11px] leading-none font-normal text-white">{$ui(timingLabel[1]).toUpperCase()}</span>
-                <span className="text-[13px] leading-5 font-normal tabular-nums">: {$ui(timingLabel[2])}</span>
+                <span className="inline-flex h-5 w-11 shrink-0 items-center justify-center rounded-bl-[4px] rounded-tr-[4px] bg-red-600 text-[11px] leading-none font-medium text-white">{$ui(timingLabel[1]).toUpperCase()}</span>
+                <span className="text-[13px] leading-5 font-medium tabular-nums">: {$ui(timingLabel[2])}</span>
+              </span>
+            );
+          }
+          const plainTextClass = PLAIN_STATUS_TEXT_CLASS[b.label];
+          if (plainTextClass) {
+            return <span key={b.label} className={`text-xs font-medium ${plainTextClass}`}>{$ui(b.label)}</span>;
+          }
+          const borderedClass = BORDERED_STATUS_CLASS[b.label];
+          if (borderedClass) {
+            return (
+              <span
+                key={b.label}
+                className={`inline-flex items-center rounded-bl-[6px] rounded-tr-[6px] px-2.5 py-1 text-xs font-medium ${borderedClass}`}
+              >
+                {$ui(b.label)}
               </span>
             );
           }
@@ -97,8 +115,6 @@ function AttendanceStatusCell({
 export const AttendanceTableRow = memo(function AttendanceTableRow({
   record: r,
   index,
-  isSelected,
-  onToggleSelect,
   canManage,
   holidayMap,
   shifts = [],
@@ -163,23 +179,14 @@ export const AttendanceTableRow = memo(function AttendanceTableRow({
   const locationName = resolveLocationName(r, emp);
 
   const sundayTint = isSunday ? " bg-blue-50/50 dark:bg-blue-950/15" : "";
-  const rowClassName = leave ? leaveRowClassName(leave) : `hover:bg-accent${sundayTint}`;
+  const rowClassName = `hover:bg-accent${sundayTint}`;
 
   return (
     <tr
       className={`transition-colors border-b border-border text-xs ${rowClassName}`}
-      style={{ ...(leave ? leaveRowAccent(leave) : {}), cursor: attendanceRowCursor }}
+      style={{ cursor: attendanceRowCursor }}
       data-leave={leave ? `${leave.typeCode}:${leave.status}:${leave.portion}` : undefined}
     >
-      <td className="hidden py-2.5 px-3 text-center sm:table-cell">
-        <input
-          type="checkbox"
-          checked={isSelected}
-          onChange={() => onToggleSelect?.(r.id)}
-          className="w-3.5 h-3.5 rounded border-input text-primary focus:ring-primary cursor-pointer"
-        />
-      </td>
-
       <td className="py-4 px-2 text-center font-medium text-muted-foreground sm:py-2.5 sm:px-2.5 sm:text-left sm:font-bold">
         {index + 1}
       </td>

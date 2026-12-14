@@ -7,7 +7,7 @@ export function OutsideCheckoutChip({ record }: { record: Parameters<typeof outs
   const info = outsideCheckoutDetails(record);
   if (!info) return null;
   return <Popover><PopoverTrigger asChild><button type="button" onClick={event => event.stopPropagation()} title={tx('Checked out outside')} aria-label={tx('Checked out outside')}
-    className="inline-flex min-h-6 items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300">
+    className="inline-flex min-h-6 cursor-pointer items-center gap-1 rounded text-[11px] font-medium text-emerald-700 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 dark:text-emerald-400">
     <i aria-hidden="true" className="ri-map-pin-line" />{tx('Outside')}
   </button></PopoverTrigger><PopoverContent onClick={event => event.stopPropagation()} className="w-72 max-w-[calc(100vw-2rem)] space-y-3 text-xs" align="start">
     <p className="font-semibold text-emerald-700 dark:text-emerald-300">{tx('Checked out outside')}</p>
