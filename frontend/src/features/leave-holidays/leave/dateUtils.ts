@@ -34,7 +34,11 @@ export function calculateDays(start: string, end: string): number {
 }
 
 export function rangesOverlap(aStart: string, aEnd: string, bStart: string, bEnd: string): boolean {
-  return aStart <= bEnd && bStart <= aEnd;
+  const a0 = aStart.slice(0, 10);
+  const a1 = aEnd.slice(0, 10);
+  const b0 = bStart.slice(0, 10);
+  const b1 = bEnd.slice(0, 10);
+  return a0 <= b1 && b0 <= a1;
 }
 
 export function pageWindow(current: number, total: number): (number | "...")[] {

@@ -11,7 +11,8 @@ export function useLeave() {
 
   useEffect(() => {
     if (toast) {
-      const t = setTimeout(() => setToast(null), 3500);
+      const durationMs = toast.type === "error" ? 5000 : 3500;
+      const t = setTimeout(() => setToast(null), durationMs);
       return () => clearTimeout(t);
     }
   }, [toast]);

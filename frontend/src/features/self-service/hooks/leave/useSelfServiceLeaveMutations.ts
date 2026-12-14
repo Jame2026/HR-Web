@@ -1,4 +1,4 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useRef } from "react";
 import { createInitialLeaveForm } from "@/features/leave-holidays";
 import { calculateDays, rangesOverlap } from "@/features/leave-holidays";
 import { uploadMediaToS3 } from "@/lib/s3-storage";
@@ -42,10 +42,12 @@ export function useSelfServiceLeaveMutations({
   isBranchAdmin = false,
 }: UseSelfServiceLeaveMutationsProps) {
   const [submitting, setSubmitting] = useState(false);
+  const submittingRef = useRef(false);
 
   const handleSubmit = useCallback(
     async (e: React.FormEvent, onSuccess: () => void) => {
       e.preventDefault();
+      if (submittingRef.current) return;
       if (!formData.start_date || !formData.end_date) {
         showToast("error", "Please select start and end dates.");
         return;
@@ -82,11 +84,12 @@ export function useSelfServiceLeaveMutations({
       if (conflict) {
         showToast(
           "error",
-          `Dates overlap an existing ${conflict.status} request (${conflict.start_date} → ${conflict.end_date}).`
+          `Dates overlap an existing ${conflict.status} request (${conflict.start_date.slice(0, 10)} → ${conflict.end_date.slice(0, 10)}).`
         );
         return;
       }
 
+      submittingRef.current = true;
       setSubmitting(true);
       try {
         const filesToUpload: File[] =
@@ -107,19 +110,24 @@ export function useSelfServiceLeaveMutations({
         }
 
         if (filesToUpload.length > 0) {
-          try {
-            const uploadResults = await Promise.allSettled(
-              filesToUpload.map((file) => uploadMediaToS3(file, "leave/attachments"))
-            );
-            for (const res of uploadResults) {
-              if (res.status === "fulfilled" && res.value?.url) {
-                uploadedUrls.push(res.value.url);
-              } else {
-                console.error("Leave attachment upload error:", res.status === "rejected" ? res.reason : "No URL");
-              }
+          let failedUploads = 0;
+          const uploadResults = await Promise.allSettled(
+            filesToUpload.map((file) => uploadMediaToS3(file, "leave/attachments"))
+          );
+          for (const res of uploadResults) {
+            if (res.status === "fulfilled" && res.value?.url) {
+              uploadedUrls.push(res.value.url);
+            } else {
+              failedUploads++;
+              console.error("Leave attachment upload error:", res.status === "rejected" ? res.reason : "No URL");
             }
-          } catch (uploadBatchErr) {
-            console.error("Leave batch upload error:", uploadBatchErr);
+          }
+          if (failedUploads > 0) {
+            showToast(
+              "error",
+              `Failed to upload ${failedUploads} attachment(s). Please try again or remove the failed file.`
+            );
+            return;
           }
         }
 
@@ -201,6 +209,7 @@ export function useSelfServiceLeaveMutations({
         console.error("Error submitting leave request:", err);
         showToast("error", err?.message || "Failed to submit leave request.");
       } finally {
+        submittingRef.current = false;
         setSubmitting(false);
       }
     },

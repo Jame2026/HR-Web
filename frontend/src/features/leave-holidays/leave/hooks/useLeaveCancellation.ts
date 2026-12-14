@@ -5,7 +5,7 @@ import type { LeaveRequest } from "../types";
 interface UseLeaveCancellationProps {
   actorName: string;
   actorRole: string;
-  loadData: () => Promise<void>;
+  loadData: (isSilent?: boolean) => Promise<void>;
   setToast: (toast: { type: "success" | "error" | "info"; message: string } | null) => void;
 }
 
@@ -29,7 +29,7 @@ export function useLeaveCancellation({
       setShowCancelModal(false);
       setCancelTargetRequest(null);
       setCancelReason("");
-      await loadData();
+      await loadData(true);
     } catch (err: any) {
       setToast({ type: "error", message: err.message || "Failed to cancel request" });
     } finally {

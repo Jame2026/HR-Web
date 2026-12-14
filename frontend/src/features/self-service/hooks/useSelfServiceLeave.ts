@@ -1,4 +1,4 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useRef, useEffect } from "react";
 import { createInitialLeaveForm } from "@/features/leave-holidays";
 import type { Employee, LeaveFormData } from "@/features/leave-holidays";
 import { useSelfServiceLeaveData } from "./leave/useSelfServiceLeaveData";
@@ -29,9 +29,18 @@ export function useSelfServiceLeave({
     employee_id: employeeId,
   }));
 
+  const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    };
+  }, []);
+
   const showToast = useCallback((type: "success" | "error" | "info", message: string) => {
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
     setToast({ type, message });
-    setTimeout(() => setToast(null), 3500);
+    toastTimerRef.current = setTimeout(() => setToast(null), type === "error" ? 5000 : 3500);
   }, []);
 
   // 1. Data Hook

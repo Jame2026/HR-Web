@@ -136,25 +136,42 @@ export async function uploadMediaToS3(
 
   let uploadFile: File;
   if (isImage) {
-    const compressedBlob = await compressImage(file);
-    uploadFile = new File([compressedBlob], file.name, { type: compressedBlob.type });
+    try {
+      const compressedBlob = await compressImage(file);
+      uploadFile = new File([compressedBlob], file.name, { type: compressedBlob.type });
+    } catch {
+      uploadFile = file;
+    }
   } else {
     uploadFile = file;
   }
 
   const originalExt = file.name.split(".").pop() || "";
   const ext = isVideo ? (originalExt || "mp4") : isImage ? (originalExt || "jpg") : (originalExt || "bin");
-  const key = `${getStorageFolder(uploadFile, folder)}/${createStorageId()}.${isImage ? "jpg" : ext}`;
+  const key = `${getStorageFolder(uploadFile, folder)}/${createStorageId()}.${uploadFile !== file ? "jpg" : ext}`;
 
   onProgress?.(10);
   const { uploadUrl, publicUrl, headers } = await getUploadUrl(key, uploadFile.type || "application/octet-stream");
   onProgress?.(40);
 
-  const res = await fetch(uploadUrl, {
-    method: "PUT",
-    body: uploadFile,
-    headers: { "Content-Type": uploadFile.type || "application/octet-stream", ...headers },
-  });
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 30_000);
+  let res: Response;
+  try {
+    res = await fetch(uploadUrl, {
+      method: "PUT",
+      body: uploadFile,
+      headers: { "Content-Type": uploadFile.type || "application/octet-stream", ...headers },
+      signal: controller.signal,
+    });
+  } catch (err) {
+    if ((err as Error)?.name === "AbortError") {
+      throw new Error("Attachment upload timed out. Please try again.");
+    }
+    throw err;
+  } finally {
+    clearTimeout(timeoutId);
+  }
   if (!res.ok) throw new Error("Failed to upload file to S3");
 
   onProgress?.(100);

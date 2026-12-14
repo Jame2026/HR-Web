@@ -49,7 +49,7 @@ export class LeaveRequestMutationService {
         days: period ? days : Math.max(1, Math.round(days)), reason, status,
         ...period,
       } as any });
-    });
+    }, { maxWait: 10_000, timeout: 15_000 });
   }
   bulkDelete(ids: string[], deletedBy: string) {
     return prisma.leave_requests.updateMany({ where: { id: { in: ids }, deleted_at: null }, data: { deleted_at: new Date(), deleted_by: deletedBy } });

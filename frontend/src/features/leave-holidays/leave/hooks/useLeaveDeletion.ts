@@ -11,7 +11,7 @@ interface UseLeaveDeletionProps {
   isSuperAdmin?: boolean;
   isBranchAdmin?: boolean;
   requests?: LeaveRequest[];
-  loadData: () => Promise<void>;
+  loadData: (isSilent?: boolean) => Promise<void>;
   setToast: (toast: { type: "success" | "error" | "info"; message: string } | null) => void;
 }
 
@@ -42,7 +42,7 @@ export function useLeaveDeletion({
         await deleteLeaveRequest(req.id);
 
         setToast({ type: "success", message: "Leave request deleted successfully." });
-        await loadData();
+        await loadData(true);
       } catch (err: any) {
         setToast({ type: "error", message: err.message || "Failed to delete request" });
       }
@@ -75,7 +75,7 @@ export function useLeaveDeletion({
         await bulkDeleteLeaveRequests(ids);
 
         setToast({ type: "success", message: `Deleted ${ids.length} leave request(s) successfully.` });
-        await loadData();
+        await loadData(true);
       } catch (err: any) {
         setToast({ type: "error", message: err.message || "Failed to bulk delete requests" });
       }
@@ -91,7 +91,7 @@ export function useLeaveDeletion({
         await bulkApproveLeaveRequests(ids);
 
         setToast({ type: "success", message: `Approved ${ids.length} leave request(s).` });
-        await loadData();
+        await loadData(true);
       } catch (err: any) {
         setToast({ type: "error", message: err.message || "Failed to bulk approve requests" });
       }
