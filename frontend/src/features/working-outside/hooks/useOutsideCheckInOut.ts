@@ -15,11 +15,21 @@ export interface OutsideCheckInPayload {
   reason: string;
   attachment: File;
   employeeCode?: string | null;
+  employeeId?: string | null;
 }
 
 export interface OutsideCheckOutPayload {
   location: CapturedLocation;
   recordId: string; reason?: string; attachment?: File;
+}
+
+function buildCheckInIdentity(
+  employeeCode?: string | null,
+  employeeId?: string | null,
+): { employee_code?: string; employee_id?: string } {
+  if (employeeCode) return { employee_code: employeeCode };
+  if (employeeId) return { employee_id: employeeId };
+  return {};
 }
 
 export function useOutsideCheckInOut() {
@@ -28,7 +38,7 @@ export function useOutsideCheckInOut() {
   const [error, setError] = useState<string | null>(null);
   const inFlight = useRef(false);
 
-  const checkIn = useCallback(async ({ location, reason, attachment, employeeCode }: OutsideCheckInPayload) => {
+  const checkIn = useCallback(async ({ location, reason, attachment, employeeCode, employeeId }: OutsideCheckInPayload) => {
     if (inFlight.current) return null;
     inFlight.current = true;
     setSubmitting(true);
@@ -38,7 +48,7 @@ export function useOutsideCheckInOut() {
       const uploaded = await uploadFileToS3(attachment, "working-outside/check-in");
       setUploadProgress("Recording check-in…");
       const record = await checkInOutsideWork({
-        ...(employeeCode ? { employee_code: employeeCode } : {}),
+        ...buildCheckInIdentity(employeeCode, employeeId),
         reason: normalizeReason(reason),
         attachment: { name: attachment.name, url: uploaded.url },
         latitude: location.lat,

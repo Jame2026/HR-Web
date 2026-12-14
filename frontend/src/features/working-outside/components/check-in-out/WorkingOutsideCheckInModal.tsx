@@ -22,6 +22,7 @@ interface Props {
   checkout?: boolean; checkoutRecordId?: string; checkoutContext?: OutsideCheckoutContext | null; checkedInAt?: string | null;
   /** Employee code lets the backend create the session atomically with the check-in. */
   employeeCode?: string | null;
+  employeeId?: string | null;
   onClose: () => void;
   onCheckedIn: () => void | Promise<void>;
   showToast: (type: "success" | "error", message: string) => void;
@@ -29,7 +30,47 @@ interface Props {
 
 const STEP_LABELS: [string, string, string] = ["Location", "Reason", "Confirm"];
 
-export function WorkingOutsideCheckInModal({ isOpen, employeeName, employeeCode, onClose, onCheckedIn, showToast, checkout = false, checkoutRecordId, checkoutContext, checkedInAt }: Props) {
+function getPrimaryButtonLabel(
+  finished: boolean,
+  step: CheckInStep,
+  submitting: boolean,
+  checkout: boolean,
+  $ui: ReturnType<typeof useAppUiText>,
+): string {
+  if (finished) return $ui("Done");
+  if (step !== 3) return $ui("Continue");
+  if (submitting) return checkout ? $ui("Checking out…") : $ui("Checking in…");
+  return checkout ? $ui("Check Out") : $ui("Check In");
+}
+
+function getSuccessToastMessage(checkout: boolean, directCheckout: boolean): string {
+  if (!checkout) return "Working Outside check-in recorded.";
+  if (directCheckout) return "Outside checkout recorded. Your workday is complete.";
+  return "Working Outside check-out recorded.";
+}
+
+function resolveDisplayCheckInTime(
+  directCheckout: boolean,
+  liveContext: OutsideCheckoutContext | null,
+  checkedInAt?: string | null,
+): string | undefined {
+  if (directCheckout) {
+    return liveContext?.clockIn ? `${liveContext.date} ${liveContext.clockIn}` : undefined;
+  }
+  return checkedInAt ? new Date(checkedInAt).toLocaleString() : undefined;
+}
+
+function getCheckoutDescription(directCheckout: boolean, hasClockIn: boolean): string {
+  if (!directCheckout) {
+    return "This ends your outside session and completes your workday for today.";
+  }
+  if (hasClockIn) {
+    return "This checkout completes your workday using your existing check-in.";
+  }
+  return "This checkout closes today and records the day as an outside checkout.";
+}
+
+export function WorkingOutsideCheckInModal({ isOpen, employeeName, employeeCode, employeeId, onClose, onCheckedIn, showToast, checkout = false, checkoutRecordId, checkoutContext, checkedInAt }: Readonly<Props>) {
   const $ui = useAppUiText();
   const [step, setStep] = useState<CheckInStep>(1);
   const [detail, setDetail] = useState("");
@@ -40,15 +81,41 @@ export function WorkingOutsideCheckInModal({ isOpen, employeeName, employeeCode,
   const [finished, setFinished] = useState(false);
 
   const [liveContext, setLiveContext] = useState(checkoutContext || null);
-  const [contextLoading, setContextLoading] = useState(false), [contextError, setContextError] = useState('');
+  const [contextLoading, setContextLoading] = useState(false);
+  const [contextError, setContextError] = useState('');
   useEffect(() => {
-    if (!isOpen || !checkout || checkoutRecordId) return;
-    let cancelled = false; setContextLoading(true); setContextError('');
-    fetchOutsideCheckoutContext().then(value => {
-      if (cancelled) return; setLiveContext(value);
-      if (!value.canCheckOut) setContextError(value.blockedReason || (value.clockOut ? 'You have already checked out today.' : 'End your active outside session before finishing the workday.'));
-    }).catch(error => { if (!cancelled) setContextError(error.message); }).finally(() => { if (!cancelled) setContextLoading(false); });
-    return () => { cancelled = true; };
+    if (!isOpen || !checkout || checkoutRecordId) {
+      return;
+    }
+    let cancelled = false;
+    setContextLoading(true);
+    setContextError('');
+    fetchOutsideCheckoutContext()
+      .then((value) => {
+        if (cancelled) {
+          return;
+        }
+        setLiveContext(value);
+        if (!value.canCheckOut) {
+          const fallbackMessage = value.clockOut
+            ? 'You have already checked out today.'
+            : 'End your active outside session before finishing the workday.';
+          setContextError(value.blockedReason || fallbackMessage);
+        }
+      })
+      .catch((error) => {
+        if (!cancelled) {
+          setContextError(error.message);
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setContextLoading(false);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [isOpen, checkout, checkoutRecordId]);
   const gps = useOutsideGpsCapture();
   const { submitting, uploadProgress, error: submitError, setError, checkIn, checkOut, finishDayOutside } = useOutsideCheckInOut();
@@ -66,11 +133,8 @@ export function WorkingOutsideCheckInModal({ isOpen, employeeName, employeeCode,
     setFinished(false);
     setError(null);
     gps.reset();
-    // gps.reset is stable; re-running on its identity would clear in-progress captures.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen]);
 
-  // Capture on open so the employee lands on a ready location instead of an empty box.
   const autoCapture = useRef(false);
   useEffect(() => {
     if (!isOpen) { autoCapture.current = false; return; }
@@ -125,6 +189,33 @@ export function WorkingOutsideCheckInModal({ isOpen, employeeName, employeeCode,
 
   if (!isOpen || typeof document === "undefined") return null;
 
+  const submitOutsideAction = async () => {
+    if (!gps.location || !attachment) return null;
+    const normalizedReason = normalizeReason(reason);
+    if (!checkout) {
+      return checkIn({
+        location: gps.location,
+        reason: normalizedReason,
+        attachment,
+        employeeCode,
+        employeeId,
+      });
+    }
+    if (checkoutRecordId) {
+      return checkOut({
+        location: gps.location,
+        recordId: checkoutRecordId,
+        reason: normalizedReason,
+        attachment,
+      });
+    }
+    return finishDayOutside({
+      location: gps.location,
+      reason: normalizedReason,
+      attachment,
+    });
+  };
+
   const submit = async () => {
     const reasonError = validateReason(reason);
     if (reasonError) {
@@ -134,28 +225,33 @@ export function WorkingOutsideCheckInModal({ isOpen, employeeName, employeeCode,
     }
     if (!gps.location || !attachment) return;
     if (directCheckout && (contextLoading || contextError || !liveContext?.canCheckOut)) return;
-    const record = checkout ? checkoutRecordId
-      ? await checkOut({ location: gps.location, recordId: checkoutRecordId, reason: normalizeReason(reason), attachment })
-      : await finishDayOutside({ location: gps.location, reason: normalizeReason(reason), attachment })
-      : await checkIn({
-      location: gps.location,
-      reason: normalizeReason(reason),
-      attachment,
-      employeeCode,
-    });
+    const record = await submitOutsideAction();
     if (!record) return;
-    showToast("success", checkout ? directCheckout ? "Outside checkout recorded. Your workday is complete." : "Working Outside check-out recorded." : "Working Outside check-in recorded.");
+    showToast("success", getSuccessToastMessage(checkout, directCheckout));
     await onCheckedIn();
     setFinished(true);
   };
 
-  const primaryLabel = finished
-    ? $ui("Done")
-    : step === 3
-      ? submitting
-        ? checkout ? $ui("Checking out…") : $ui("Checking in…")
-        : checkout ? $ui("Check Out") : $ui("Check In")
-      : $ui("Continue");
+  const primaryLabel = getPrimaryButtonLabel(finished, step, submitting, checkout, $ui);
+  const displayCheckInTime = resolveDisplayCheckInTime(directCheckout, liveContext, checkedInAt);
+  const checkoutDescription = getCheckoutDescription(directCheckout, Boolean(liveContext?.clockIn));
+  const isPrimaryDisabled =
+    !finished &&
+    (step < 3
+      ? submitting || contextLoading || Boolean(contextError) || (step === 1 && gps.capturing && !gps.location)
+      : submitting || !canContinue);
+
+  const handlePrimaryClick = () => {
+    if (finished) {
+      close();
+      return;
+    }
+    if (step < 3) {
+      goNext();
+      return;
+    }
+    void submit();
+  };
 
   const content = (
     <div
@@ -211,18 +307,13 @@ export function WorkingOutsideCheckInModal({ isOpen, employeeName, employeeCode,
             <>
               {checkout && <div className="mb-4 space-y-1 rounded-xl border border-border bg-muted/40 p-3 text-xs">
                 {directCheckout && !liveContext?.clockIn ? (
-                  // No check-in yet: this checkout is the only punch of the day.
                   <p className="font-semibold">{$ui('No check-in today. This checkout records your day.')}</p>
                 ) : (
-                  <p className="font-semibold">{$ui('Checked in at')}: {directCheckout ? liveContext?.clockIn ? `${liveContext.date} ${liveContext.clockIn}` : '—' : checkedInAt ? new Date(checkedInAt).toLocaleString() : '—'}</p>
+                  <p className="font-semibold">{$ui('Checked in at')}: {displayCheckInTime || '—'}</p>
                 )}
-                <p>{$ui(directCheckout
-                  ? liveContext?.clockIn
-                    ? 'This checkout completes your workday using your existing check-in.'
-                    : 'This checkout closes today and records the day as an outside checkout.'
-                  : 'This ends your outside session and completes your workday for today.')}</p>
+                <p>{$ui(checkoutDescription)}</p>
               </div>}
-              {contextLoading && <p role="status" className="mb-3 text-xs">{$ui('Loading attendance...')}</p>}
+              {contextLoading && <output className="mb-3 block text-xs">{$ui('Loading attendance...')}</output>}
               {contextError && <p role="alert" className="mb-3 text-xs text-destructive">{$ui(contextError)}</p>}
               {step === 1 && (
                 <GpsStep
@@ -255,7 +346,7 @@ export function WorkingOutsideCheckInModal({ isOpen, employeeName, employeeCode,
               {step === 3 && (
                 <ConfirmStep
                   checkout={checkout}
-                  checkInTime={directCheckout ? liveContext?.clockIn ? `${liveContext.date} ${liveContext.clockIn}` : undefined : checkedInAt ? new Date(checkedInAt).toLocaleString() : undefined}
+                  checkInTime={displayCheckInTime}
                   employeeName={employeeName}
                   location={gps.location}
                   reason={reason}
@@ -305,10 +396,8 @@ export function WorkingOutsideCheckInModal({ isOpen, employeeName, employeeCode,
             )}
             <button
               type="button"
-              onClick={finished ? close : step < 3 ? goNext : () => void submit()}
-              disabled={finished ? false : step < 3
-                ? submitting || contextLoading || !!contextError || (step === 1 && gps.capturing && !gps.location)
-                : submitting || !canContinue}
+              onClick={handlePrimaryClick}
+              disabled={isPrimaryDisabled}
               className="inline-flex h-12 flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl bg-primary text-[15px] font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-45"
             >
               {submitting && step === 3 && (

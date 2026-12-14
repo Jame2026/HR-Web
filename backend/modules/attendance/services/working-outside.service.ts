@@ -65,8 +65,26 @@ export function serializeWorkingOutside(row: any) {
   };
 }
 
+async function findEmployeeForOutsideAction(
+  db: Prisma.TransactionClient,
+  dto: { employee_code?: string; employee_id?: string },
+): Promise<{ id: string; branch_id: string | null }> {
+  const where = dto.employee_id
+    ? { id: dto.employee_id, deleted_at: null }
+    : { employee_code: dto.employee_code, deleted_at: null };
+  const emp = await db.employees.findFirst({
+    where,
+    select: { id: true, branch_id: true },
+  });
+  if (!emp) {
+    const label = dto.employee_code ? `with code '${dto.employee_code}' ` : '';
+    throw new NotFoundError(`Employee ${label}not found`);
+  }
+  return emp;
+}
+
 async function loadOutsideRecord(
-  dto: { record_id?: string; employee_code?: string; reason?: string | null },
+  dto: { record_id?: string; employee_code?: string; employee_id?: string; reason?: string | null },
   access: ModuleAccess,
   forStatus?: 'checked_in',
   db: Prisma.TransactionClient = prisma,
@@ -83,11 +101,7 @@ async function loadOutsideRecord(
     assertRecordAccess(access, owner);
     return { record, owner };
   }
-  const emp = await db.employees.findFirst({
-    where: { employee_code: dto.employee_code, deleted_at: null },
-    select: { id: true, branch_id: true },
-  });
-  if (!emp) throw new NotFoundError(`Employee with code '${dto.employee_code}' not found`);
+  const emp = await findEmployeeForOutsideAction(db, dto);
   const owner = { employeeId: emp.id, branchId: emp.branch_id };
   // Check branch/module scope before the legacy check-in flow can create a record.
   assertRecordAccess(access, owner);
@@ -200,14 +214,17 @@ export class WorkingOutsideService {
   async checkIn(req: Request, dto: CheckInDTO) {
     const access = await getModuleAccess(req, 'working-outside');
     return prisma.$transaction(async tx => {
-      const target = dto.record_id
-        ? await tx.working_outside.findFirst({ where: { id: dto.record_id, deleted_at: null }, select: { employee_id: true } })
-        : await tx.employees.findFirst({ where: { employee_code: dto.employee_code, deleted_at: null }, select: { id: true } });
-      if (!target) throw new NotFoundError('Working outside employee or record not found');
-      const employeeId = 'employee_id' in target ? target.employee_id : target.id;
-      // Serialize starts for one employee across browser tabs and assignment/direct entry points.
-      const lockKey = `working-outside-check-in:${employeeId}`;
-      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${lockKey}))`;
+      if (dto.record_id) {
+        const target = await tx.working_outside.findFirst({
+          where: { id: dto.record_id, deleted_at: null },
+          select: { employee_id: true },
+        });
+        if (!target) throw new NotFoundError('Working outside employee or record not found');
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`working-outside-check-in:${target.employee_id}`}))`;
+      } else {
+        const target = await findEmployeeForOutsideAction(tx, dto);
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`working-outside-check-in:${target.id}`}))`;
+      }
       const { record, owner } = await loadOutsideRecord(dto, access, undefined, tx);
       if (['blocked', 'pending', 'pending_approval', 'cancelled', 'rejected', 'done'].includes(record.status)) throw new ValidationError('This request is awaiting approval or is no longer available for check-in');
       const active = await tx.working_outside.findFirst({ where: { employee_id: owner.employeeId, deleted_at: null, work_status: 'checked_in' } });

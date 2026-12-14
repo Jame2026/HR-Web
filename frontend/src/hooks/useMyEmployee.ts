@@ -1,5 +1,11 @@
 import { useState, useEffect, useCallback } from "react";
 import { useAuth } from "@/features/auth";
+import {
+  getCurrentUserEmployee,
+  invalidateCurrentUserEmployeeCache,
+  getSynchronousCurrentUserEmployee,
+  type CurrentUserEmployee,
+} from "@/services/currentUserEmployee";
 
 export interface MyEmployee {
   id: string;
@@ -23,26 +29,15 @@ interface UseMyEmployeeReturn {
   loading: boolean;
 }
 
-// Module-level cache mirrors usePermissions' pattern: every layout component
-// (TopBar, Sidebar, ...) that mounts in the same session reuses one fetch
-// instead of each re-querying the employees table for the signed-in user.
 let cachedEmployee: MyEmployee | null = null;
 let cachedEmail: string | null = null;
 let pendingEmployeePromise: Promise<MyEmployee | null> | null = null;
 let hasResolvedEmployee = false;
 
-// Every mounted useMyEmployee() instance (TopBar, Sidebar, ...) registers a
-// refetch callback here. invalidateMyEmployeeCache() calls them all, so a
-// name/avatar edit on the Profile page shows up in the nav immediately
-// instead of only after the next mount/reload.
 type Listener = () => void;
 const listeners = new Set<Listener>();
 
-import { getCurrentUserEmployee, invalidateCurrentUserEmployeeCache, getSynchronousCurrentUserEmployee } from "@/services/currentUserEmployee";
-
-async function fetchEmployeeRecord(email: string): Promise<MyEmployee | null> {
-  const data = await getCurrentUserEmployee(email);
-  if (!data) return null;
+function toMyEmployee(data: CurrentUserEmployee): MyEmployee {
   return {
     id: data.id,
     first_name: data.first_name || "",
@@ -50,6 +45,7 @@ async function fetchEmployeeRecord(email: string): Promise<MyEmployee | null> {
     display_name: data.display_name,
     full_name: data.full_name,
     email: data.email,
+    employee_code: data.employee_code,
     role: data.role,
     department: data.department,
     avatar_url: data.avatar_url,
@@ -60,13 +56,11 @@ async function fetchEmployeeRecord(email: string): Promise<MyEmployee | null> {
   };
 }
 
-/**
- * Resolves the signed-in user's own employee record (real name, role,
- * department, avatar) by matching auth email against employees.email.
- * Layout chrome (TopBar, Sidebar) should use this instead of trusting
- * Auth session metadata, which can drift (e.g. a stale display_name or avatar_url
- * set at invite time).
- */
+async function fetchEmployeeRecord(email: string): Promise<MyEmployee | null> {
+  const data = await getCurrentUserEmployee(email);
+  return data ? toMyEmployee(data) : null;
+}
+
 export function useMyEmployee(): UseMyEmployeeReturn {
   const { user, loading: authLoading } = useAuth();
   const currentEmail = user?.email?.toLowerCase() || null;
@@ -76,22 +70,7 @@ export function useMyEmployee(): UseMyEmployeeReturn {
     if (cachedEmail === currentEmail && hasResolvedEmployee) return cachedEmployee;
     const sync = getSynchronousCurrentUserEmployee(currentEmail);
     if (sync) {
-      cachedEmployee = {
-        id: sync.id,
-        first_name: sync.first_name || "",
-        last_name: sync.last_name || "",
-        display_name: sync.display_name,
-        full_name: sync.full_name,
-        email: sync.email,
-        employee_code: sync.employee_code,
-        role: sync.role,
-        department: sync.department,
-        avatar_url: sync.avatar_url,
-        contract_type: sync.contract_type,
-        start_date: sync.start_date,
-        join_date: sync.join_date,
-        contract_effective_date: sync.contract_effective_date,
-      };
+      cachedEmployee = toMyEmployee(sync);
       cachedEmail = currentEmail;
       hasResolvedEmployee = true;
       return cachedEmployee;
@@ -135,15 +114,15 @@ export function useMyEmployee(): UseMyEmployeeReturn {
       return;
     }
 
-    fetchEmployee(email);
+    void fetchEmployee(email);
   }, [user?.email, authLoading, fetchEmployee]);
 
-  // Re-run the fetch whenever another part of the app (e.g. the Profile
-  // page after a save) invalidates the shared cache.
   useEffect(() => {
     const email = user?.email?.toLowerCase();
     if (!email) return;
-    const listener = () => fetchEmployee(email);
+    const listener = () => {
+      void fetchEmployee(email);
+    };
     listeners.add(listener);
     return () => {
       listeners.delete(listener);
@@ -153,9 +132,6 @@ export function useMyEmployee(): UseMyEmployeeReturn {
   return { employee, loading };
 }
 
-// Clears the cache and immediately refetches in every mounted consumer —
-// call after the signed-in employee edits their own name/avatar/etc so the
-// nav and any other live useMyEmployee() consumer update without a reload.
 export function invalidateMyEmployeeCache() {
   invalidateCurrentUserEmployeeCache();
   cachedEmployee = null;

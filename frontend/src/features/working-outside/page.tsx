@@ -95,6 +95,7 @@ export default function WorkingOutsidePage() {
           activeRecord={activeOutsideRecord}
           employeeName={myEmployee ? formatKhmerFullName(myEmployee) : ""}
           employeeCode={myEmployee?.employee_code ?? null}
+          employeeId={myEmployee?.id ?? null}
           onRefresh={loadData}
         />
         </div>
