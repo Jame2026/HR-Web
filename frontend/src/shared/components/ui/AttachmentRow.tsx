@@ -1,5 +1,6 @@
 import { memo } from "react";
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
+import { resolveStorageImage } from "@/hooks/useStorageImage";
 import {
   attachmentKind,
   attachmentName,
@@ -7,26 +8,20 @@ import {
   isOpenableUrl,
   isPreviewableKind,
   openAttachment,
+  setAttachmentUrlResolver,
   type AttachmentKind,
 } from "@/shared/lib/attachmentFile";
 
+setAttachmentUrlResolver(resolveStorageImage);
+
 export interface AttachmentRowProps {
-  /** Stored display name; falls back to the URL's last segment. */
   name?: string | null;
   url?: string | null;
-  /**
-   * Byte size when the uploader recorded one. Some older records saved an
-   * already-formatted string ("247 KB"), so both are accepted and passed
-   * through unchanged rather than shown as a bogus number.
-   */
+
   size?: number | string | null;
-  /** Pre-formatted size ("247 KB") for records that only saved text. */
   sizeLabel?: string | null;
-  /** MIME type, when known. Improves the icon for generic file names. */
   type?: string | null;
-  /** Override the view action (e.g. open an in-app lightbox for images). */
   onView?: () => void;
-  /** Omit to render a read-only row. */
   onRemove?: () => void;
   removeLabel?: string;
 }
@@ -84,11 +79,6 @@ const KIND_STYLES: Record<AttachmentKind, { icon: string; tone: string; label: s
   },
 };
 
-/**
- * One row per attachment, shared by every list in the app. The icon, label and
- * action adapt to the file kind so a PDF or a Word document is not rendered as
- * a broken image, which is what the image-only cards used to do.
- */
 export const AttachmentRow = memo(function AttachmentRow({
   name,
   url,
@@ -106,8 +96,7 @@ export const AttachmentRow = memo(function AttachmentRow({
   const sizeText =
     (sizeLabel || "").trim() ||
     (typeof size === "string" ? size.trim() : formatAttachmentSize(size));
-  // A previewable file says "View"; anything else tells the truth and offers a
-  // download, because the browser will not render it inline.
+
   const viewLabel = isPreviewableKind(kind) ? $ui("View") : $ui("Download");
   const canOpen = isOpenableUrl(url);
   const view = onView ?? (canOpen ? () => openAttachment(url) : undefined);

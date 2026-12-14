@@ -1,5 +1,6 @@
 import { getUiLocale } from "@/i18n/locale";
-import type { MissionRecord, DateSegments, MediaItemNormalized } from "./types";
+import type { MissionRecord, DateSegments } from "./types";
+export { extractAllMedia, resolveOutsideMediaName } from "./outsideMedia";
 
 export function formatDateDDMMYYYY(dateStr?: string | null): { date: string; weekday: string } {
   if (!dateStr) return { date: "--/--/----", weekday: "" };
@@ -44,37 +45,5 @@ export function formatDuration(inStr?: string | null, outStr?: string | null): s
 
 export function getWorkType(r: MissionRecord): string {
   return r.mission_type || r.title || "Remotely working";
-}
-
-export function extractAllMedia(record: MissionRecord): MediaItemNormalized[] {
-  const items: MediaItemNormalized[] = [];
-  const add = (url: unknown, name?: string, type?: string) => {
-    if (typeof url !== "string" || !url.trim()) return;
-    const cleanUrl = url.trim();
-    if (items.some((i) => i.url === cleanUrl)) return;
-    const isVid = type === "video" || /\.(mp4|mov|webm|avi|m4v)(\?.*)?$/i.test(cleanUrl);
-    items.push({ url: cleanUrl, name: name || "Media attachment", type: isVid ? "video" : "image" });
-  };
-
-  if (record.work_image_url) add(record.work_image_url, "Check-in Photo");
-  if (record.work_check_out_image_url) add(record.work_check_out_image_url, "Check-out Photo");
-
-  const parseMediaArray = (val: unknown) => {
-    if (!val) return;
-    let arr = val;
-    if (typeof arr === "string") {
-      try { arr = JSON.parse(arr); } catch { return; }
-    }
-    if (Array.isArray(arr)) {
-      for (const item of arr) {
-        if (typeof item === "string") add(item);
-        else if (item && typeof item === "object") add(item.url, item.name, item.type);
-      }
-    }
-  };
-
-  parseMediaArray(record.work_media_urls);
-  parseMediaArray(record.work_check_out_media_urls);
-  return items;
 }
 

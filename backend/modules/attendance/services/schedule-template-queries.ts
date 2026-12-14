@@ -2,6 +2,7 @@ import { prisma } from '../../../config/database.js';
 import { employeeScopeWhere, type ModuleAccess } from '../../../middleware/guards/module-access.middleware.js';
 import { activeRosters } from './schedule-template-assignments.service.js';
 import { exemptStoredRow } from './attendance-reason-policy.js';
+import { reconcileOpenTodayRecordWithOutsideWork } from './self-attendance-context.js';
 import {
   isActiveTemplate,
   uniqueEmployeeIds,
@@ -162,7 +163,8 @@ export async function findMyRecords(employeeId: string, from?: string, to?: stri
       orderBy: { date: 'desc' }, take: 1000,
     }),
   ]);
-  return rows.map((row) => exemptStoredRow(row, employee?.attendance_late_exempt === true));
+  const reconciled = await reconcileOpenTodayRecordWithOutsideWork(employeeId, rows);
+  return reconciled.map((row) => exemptStoredRow(row, employee?.attendance_late_exempt === true));
 }
 
 export function findMyShifts(employeeId: string) {

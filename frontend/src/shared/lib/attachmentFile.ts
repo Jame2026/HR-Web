@@ -99,19 +99,21 @@ export function attachmentName(url?: string | null, fallbackName?: string | null
   }
 }
 
-/** The lower-case extension of a name or URL, without the dot. */
-export function attachmentExtension(name?: string | null, url?: string | null): string {
-  const candidate = (name || "").trim() || attachmentName(url, null, "");
-  const pathOnly = candidate.split(/[?#]/)[0];
+function extensionOf(value: string): string {
+  const pathOnly = value.split(/[?#]/)[0].trim();
   const match = pathOnly.match(/\.([a-z0-9]+)$/i);
   return match ? match[1].toLowerCase() : "";
 }
 
-/**
- * Classify a file. The MIME type wins when it is specific, because a stored
- * name can be generic ("download") while the upload recorded a real type;
- * otherwise the extension decides.
- */
+export function attachmentExtension(name?: string | null, url?: string | null): string {
+  return extensionOf(name || "") || extensionOf(attachmentName(url, null, ""));
+}
+
+export function stripStorageIdPrefix(fileName: string): string {
+  const stripped = fileName.replace(/^[0-9a-f]{32}_/i, "");
+  return stripped || fileName;
+}
+
 export function attachmentKind(
   name?: string | null,
   type?: string | null,
@@ -128,36 +130,51 @@ export function attachmentKind(
   return EXTENSION_KINDS[ext] ?? "file";
 }
 
-/**
- * Whether a browser can render this file inline in a new tab. Anything false
- * still opens, but the browser downloads it instead of previewing it, so the
- * UI labels the action accordingly.
- */
 export function isPreviewableKind(kind: AttachmentKind): boolean {
   return kind === "image" || kind === "video" || kind === "audio" || kind === "pdf" || kind === "text";
 }
 
-/** True for URLs a new tab can actually open (an in-page "#" anchor cannot). */
 export function isOpenableUrl(url?: string | null): boolean {
   const value = (url || "").trim();
   if (!value || value === "#") return false;
   return /^(https?:|blob:|data:|file:|\/(?!\/))/i.test(value);
 }
 
-/**
- * Opens a stored file in a new tab. Every kind works: the browser previews what
- * it can render and downloads the rest, which is why the row labels the action
- * from `isPreviewableKind` rather than assuming a photo.
- */
-export function openAttachment(url?: string | null): void {
-  if (!isOpenableUrl(url)) return;
-  window.open(url as string, "_blank", "noopener,noreferrer");
+export type AttachmentUrlResolver = (url: string) => Promise<string>;
+
+let storageUrlResolver: AttachmentUrlResolver | null = null;
+
+export function setAttachmentUrlResolver(resolver: AttachmentUrlResolver | null): void {
+  storageUrlResolver = resolver;
 }
 
-/**
- * `bytes` → "247 KB". Returns "" for a missing or non-finite value so the row
- * simply omits the line instead of printing "0 B" for an unknown size.
- */
+export function isStorageAttachmentUrl(url?: string | null): boolean {
+  const value = (url || "").trim();
+  return /^https?:\/\//i.test(value) && /\/(?:avatars|documents|public|private)\//.test(value);
+}
+
+export function openAttachment(url?: string | null): void {
+  if (!isOpenableUrl(url)) return;
+  const raw = (url as string).trim();
+  if (!storageUrlResolver || !isStorageAttachmentUrl(raw)) {
+    window.open(raw, "_blank", "noopener,noreferrer");
+    return;
+  }
+
+  const tab = window.open("about:blank", "_blank");
+  if (tab) tab.opener = null;
+  void storageUrlResolver(raw)
+    .then((resolved) => {
+      const target = isOpenableUrl(resolved) ? resolved.trim() : raw;
+      if (tab) tab.location.replace(target);
+      else window.location.assign(target);
+    })
+    .catch(() => {
+      if (tab) tab.location.replace(raw);
+      else window.location.assign(raw);
+    });
+}
+
 export function formatAttachmentSize(bytes?: number | null): string {
   if (bytes == null || !Number.isFinite(bytes) || bytes <= 0) return "";
   if (bytes < 1024) return `${Math.round(bytes)} B`;

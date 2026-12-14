@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import test from "node:test";
+import { setTimeout as delay } from "node:timers/promises";
 
 import {
   attachmentExtension,
@@ -10,6 +11,10 @@ import {
   formatAttachmentSize,
   isOpenableUrl,
   isPreviewableKind,
+  isStorageAttachmentUrl,
+  openAttachment,
+  setAttachmentUrlResolver,
+  stripStorageIdPrefix,
 } from "../src/shared/lib/attachmentFile.ts";
 
 const frontendRoot = path.resolve(import.meta.dirname, "..");
@@ -98,4 +103,54 @@ test("the row labels a download as a download and offers both actions", () => {
 
 test("the remove button carries the file name for assistive tech", () => {
   assert.match(rowSrc, /aria-label=\{`\$\{removeLabel \|\| \$ui\("Remove"\)\}: \$\{fileName\}`\}/);
+});
+
+test("generic display labels without an extension fall back to the URL extension", () => {
+  assert.equal(attachmentExtension("Media attachment", "https://cdn/private/working-outside/abc_report.pdf"), "pdf");
+  assert.equal(attachmentKind("Media attachment", null, "https://cdn/private/working-outside/abc_report.pdf"), "pdf");
+  assert.equal(attachmentKind("Media attachment", null, "https://cdn/private/working-outside/abc_notes.docx"), "word");
+  assert.equal(attachmentKind("Media attachment", null, "https://cdn/private/working-outside/abc_sheet.xlsx"), "excel");
+  assert.equal(attachmentKind("Check-in Photo", null, "https://cdn/public/working-outside/abc_photo.jpg"), "image");
+  assert.equal(attachmentKind("Media attachment", null, "https://cdn/private/working-outside/abc.mp4"), "video");
+});
+
+test("stripStorageIdPrefix strips only the 32-hex storage prefix", () => {
+  const prefix = "0123456789abcdef0123456789abcdef";
+  assert.equal(stripStorageIdPrefix(`${prefix}_client_doc.pdf`), "client_doc.pdf");
+  assert.equal(stripStorageIdPrefix("247_Thong-Dararithy-NSSF.pdf"), "247_Thong-Dararithy-NSSF.pdf");
+});
+
+test("AttachmentRow registers storage URL resolution and openAttachment presigns private URLs", async () => {
+  assert.match(rowSrc, /setAttachmentUrlResolver\(resolveStorageImage\)/);
+  assert.equal(isStorageAttachmentUrl("https://s3.example/bucket/private/working-outside/doc.pdf"), true);
+  assert.equal(isStorageAttachmentUrl("https://cdn.example/other/doc.pdf"), false);
+
+  const originalWindow = globalThis.window;
+  const opened = [];
+  const replaced = [];
+  globalThis.window = {
+    open(url, target, features) {
+      opened.push({ url, target, features });
+      return {
+        opener: {},
+        location: { replace: (nextUrl) => replaced.push(nextUrl) },
+        close() {},
+      };
+    },
+    location: { assign: () => {} },
+  };
+
+  try {
+    setAttachmentUrlResolver(async (url) => `${url}?X-Amz-Signature=signed`);
+    openAttachment("https://s3.example/bucket/private/working-outside/doc.pdf");
+    await delay(0);
+    assert.equal(opened[0].url, "about:blank");
+    assert.equal(replaced[0], "https://s3.example/bucket/private/working-outside/doc.pdf?X-Amz-Signature=signed");
+
+    openAttachment("https://cdn.example/public-external/doc.pdf");
+    assert.equal(opened[1].url, "https://cdn.example/public-external/doc.pdf");
+  } finally {
+    setAttachmentUrlResolver(null);
+    globalThis.window = originalWindow;
+  }
 });

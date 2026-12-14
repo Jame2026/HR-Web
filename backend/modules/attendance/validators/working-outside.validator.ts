@@ -38,8 +38,7 @@ const gpsFields = {
 
 export const CheckInSchema  = z.object({
   ...gpsFields,
-  // Optional guided check-in reason. Stored on the record so the session shows why
-  // the employee was working outside; callers that omit it are unaffected.
+  attachment: OutsideCheckoutAttachmentSchema.optional(),
   reason: z.string().trim().max(2000).nullable().optional(),
 }).strict().refine(
   (d) => Boolean(d.record_id || d.employee_code),

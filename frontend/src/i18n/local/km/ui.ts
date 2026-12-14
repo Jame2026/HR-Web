@@ -9143,6 +9143,7 @@ export default {
   "ui.Outside checkout is unavailable": "ការចុះឈ្មោះចេញក្រៅការិយាល័យមិនអាចប្រើបានទេ",
   "ui.Check out here with your location, reason and evidence to finish your workday, whether or not you checked in this morning.": "ចុះឈ្មោះចេញនៅទីនេះ ជាមួយទីតាំង ហេតុផល និងភស្តុតាង ដើម្បីបញ្ចប់ថ្ងៃធ្វើការ ទោះបីអ្នកមិនបានចុះឈ្មោះចូលនៅព្រឹកនេះក៏ដោយ។",
   "ui.This checkout closes today and records the day as an outside checkout.": "ការចុះឈ្មោះចេញនេះបិទថ្ងៃនេះ ហើយកត់ត្រាថ្ងៃនេះជាការចុះឈ្មោះចេញក្រៅការិយាល័យ។",
+  "ui.This ends your outside session and completes your workday for today.": "ការចុះឈ្មោះចេញនេះបញ្ចប់វគ្គក្រៅការិយាល័យ និងបញ្ចប់ថ្ងៃធ្វើការរបស់អ្នកសម្រាប់ថ្ងៃនេះ។",
   "ui.No check-in today. This checkout records your day.": "ថ្ងៃនេះមិនបានចុះឈ្មោះចូលទេ។ ការចុះឈ្មោះចេញនេះជាកំណត់ត្រាថ្ងៃរបស់អ្នក។",
   "ui.Checked in at": "បានចុះឈ្មោះនៅ",
   "ui.Time to check out": "ដល់ពេលពិនិត្យចេញ",

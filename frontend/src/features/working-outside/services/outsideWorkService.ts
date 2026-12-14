@@ -11,6 +11,7 @@ export async function checkInOutsideWork(payload: {
   record_id?: string;
   employee_code?: string;
   reason?: string | null;
+  attachment?: { name: string; url: string };
   latitude: number;
   longitude: number;
   accuracy_m?: number | null;
@@ -31,6 +32,7 @@ export async function checkOutOutsideWork(payload: {
   address?: string | null;
   image_url?: string | null;
   media_urls?: string[] | null;
+  finish_day?: boolean;
 }): Promise<any> {
   return await api.post("/working-outside/check-out", payload);
 }

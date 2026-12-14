@@ -5,7 +5,8 @@ export type { MissionRecord };
 export interface MediaItemNormalized {
   url: string;
   name?: string;
-  type: "image" | "video";
+  type: "image" | "video" | "file";
+  mimeType?: string | null;
 }
 
 export interface DateSegments {

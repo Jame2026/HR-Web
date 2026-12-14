@@ -2,6 +2,7 @@ import { S3Client, PutObjectCommand, DeleteObjectCommand, GetObjectCommand, Head
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { env } from '../../config/env.js';
 import { AppError } from '../../utils/http-error.js';
+import { storageDownloadParams } from '../../utils/storage-key.js';
 
 export interface UploadUrlResult {
   uploadUrl: string;
@@ -36,7 +37,6 @@ export class StorageService {
     }
   }
 
-  /** Client for server-side operations (delete/head) over the internal endpoint. */
   private get internal(): S3Client {
     if (!this.internalClient) {
       this.internalClient = buildClient(env.S3_ENDPOINT);
@@ -44,7 +44,6 @@ export class StorageService {
     return this.internalClient;
   }
 
-  /** Client used only for presigning; its endpoint must be reachable by browsers. */
   private getSigningClient(endpointOverride?: string): S3Client {
     const endpoint = endpointOverride || env.S3_PUBLIC_ENDPOINT;
     let client = this.signingClients.get(endpoint);
@@ -118,7 +117,7 @@ export class StorageService {
 
   async createDownloadUrl(key: string, endpointOverride?: string): Promise<{ downloadUrl: string; key: string }> {
     this.assertConfigured();
-    const command = new GetObjectCommand({ Bucket: env.S3_BUCKET, Key: key });
+    const command = new GetObjectCommand({ Bucket: env.S3_BUCKET, Key: key, ...storageDownloadParams(key) });
     const downloadUrl = await getSignedUrl(this.getSigningClient(endpointOverride), command, {
       expiresIn: env.S3_DOWNLOAD_URL_TTL_SECONDS,
     });

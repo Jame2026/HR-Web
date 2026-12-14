@@ -9120,6 +9120,7 @@ export default {
   "ui.Outside checkout is unavailable": "Outside checkout is unavailable",
   "ui.Check out here with your location, reason and evidence to finish your workday, whether or not you checked in this morning.": "Check out here with your location, reason and evidence to finish your workday, whether or not you checked in this morning.",
   "ui.This checkout closes today and records the day as an outside checkout.": "This checkout closes today and records the day as an outside checkout.",
+  "ui.This ends your outside session and completes your workday for today.": "This ends your outside session and completes your workday for today.",
   "ui.No check-in today. This checkout records your day.": "No check-in today. This checkout records your day.",
   "ui.Checked in at": "Checked in at",
   "ui.Time to check out": "Time to check out",

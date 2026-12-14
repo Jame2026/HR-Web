@@ -21,16 +21,14 @@ export function DetailMediaCard({ mediaList, onOpenLightbox }: DetailMediaCardPr
         {mediaList.length > 0 ? (
           <div className="space-y-1.5">
             {mediaList.map((item) => {
-              // A stored attachment can be a PDF or a document, not only a photo,
-              // so every row stays clickable for whatever type was uploaded.
-              const kind = attachmentKind(item.name, null, item.url);
+              const kind = attachmentKind(item.name, item.mimeType ?? null, item.url);
               const isLightboxable = kind === "image" || kind === "video";
               return (
                 <AttachmentRow
                   key={item.url}
                   name={item.name}
                   url={item.url}
-                  type={isLightboxable ? `${kind}/` : null}
+                  type={item.mimeType ?? (isLightboxable ? `${kind}/` : null)}
                   onView={isLightboxable && onOpenLightbox ? () => onOpenLightbox(item.url, kind) : undefined}
                 />
               );
