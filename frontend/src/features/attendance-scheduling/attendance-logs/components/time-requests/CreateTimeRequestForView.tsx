@@ -12,6 +12,7 @@ import { useTimeRequestBrowseState } from "./useTimeRequestBrowseState";
 import { useTimeRequestBrowseData } from "./useTimeRequestBrowseData";
 import { useTimeRequestBrowseActions } from "./useTimeRequestBrowseActions";
 import { TimeRequestAttachmentSection } from "./TimeRequestAttachmentSection";
+import { TimeRequestApproverSection } from "./TimeRequestApproverSection";
 
 interface CreateTimeRequestForViewProps {
   autoApprove?: boolean;
@@ -131,6 +132,13 @@ export function CreateTimeRequestForView({
           <hr className="border-t border-border" />
 
           <TimeRequestFormInfo workLocations={workLocations} onSaveRow={handleSaveRow} formId={formId} rows={rows} selectedEmployeeId={selectedEmployeeId} selectedEmployee={selectedEmployee} onBrowse={handleOpenBrowse} handleUpdateRowTime={handleUpdateRowTime} handleRemoveRow={handleRemoveRow} generalRemark={generalRemark} setGeneralRemark={setGeneralRemark} />
+
+          {!autoApprove && selectedEmployee && (
+            <>
+              <hr className="border-t border-border" />
+              <TimeRequestApproverSection loading={loadingApprovers} approver={assignedApprover} />
+            </>
+          )}
 
           {/* Horizontal Section Divider */}
           <hr className="border-t border-border" />
