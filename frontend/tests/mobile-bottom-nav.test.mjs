@@ -67,13 +67,25 @@ test("the bottom reserve matches the dock, so content is not cut off behind it",
   assert.ok(height, "the dock height token must exist");
   const token = Number(height[1]) * 16;
 
-  // The token measures the dock above its bottom gutter: the compact tab (56px)
-  // plus the nav's own 6px padding and 1px borders, and the wide branch's 64px
-  // tab plus 10px padding and 1px borders. The gutter is added on top.
-  const compactNav = 56 + 6 * 2 + 1 * 2;
-  const wideNav = 64 + 10 * 2 + 1 * 2;
-  assert.ok(token >= compactNav + 12, `the ${token}px token must clear the compact dock`);
-  assert.ok(token >= wideNav, `the ${token}px token must clear the wide nav body`);
+  // The token measures the dock above its bottom safe-area inset: the compact tab (48px)
+  // plus the nav's own 4px padding and 1px borders, and the wide branch's 52px
+  // tab plus 6px padding and 1px borders, plus the 8px bottom floor.
+  const compactNav = 48 + 4 * 2 + 1 * 2;
+  const wideNav = 52 + 6 * 2 + 1 * 2;
+  assert.ok(token >= compactNav + 8, `the ${token}px token must clear the compact dock`);
+  assert.ok(token >= wideNav + 8, `the ${token}px token must clear the wide nav body`);
+});
+
+test("fixed detail panels stay bounded by top and bottom:0 so Attachment Info clears the bottom dock", () => {
+  const css = readCss("src/index.css");
+  const panel = cssRule(css, ".leave-detail-panel");
+  assert.doesNotMatch(panel, /height:\s*100(?:vh|dvh)/, "fixed detail panels must not override bottom:0 with 100vh/100dvh");
+  assert.match(panel, /height:\s*auto/);
+
+  const outsideDetail = readFrontend("src/features/working-outside/components/OutsideWorkDetailView.tsx");
+  assert.match(outsideDetail, /leave-detail-panel/);
+  assert.match(outsideDetail, /\bbottom-0\b/);
+  assert.match(outsideDetail, /pb-\[calc\(var\(--mobile-bottom-nav-height\)\+env\(safe-area-inset-bottom,0px\)\)\]/);
 });
 
 test("the dock keeps its own layer and stays mounted above content", () => {

@@ -16,7 +16,7 @@
 
 :root {
   /* Shared height of the mobile bottom navigation dock (used for bottom padding/clearance). */
-  --mobile-bottom-nav-height: 6rem;
+  --mobile-bottom-nav-height: 5.5rem;
   --bottom-nav-height: var(--mobile-bottom-nav-height);
   --bottom-nav-offset: 0px;
   --background: 220 20% 98%;
@@ -144,20 +144,14 @@ textarea {
   margin-left: 0;
 }
 
-/* Clears the labelled mobile dock (nav padding + 64px tab + dock padding). */
+/* Clears the compact mobile dock (nav padding + 52px tab + dock gutter). */
 .app-main-body {
   padding-bottom: calc(var(--mobile-bottom-nav-height) + env(safe-area-inset-bottom, 0px));
 }
 
-/* Leave detail panel: 100dvh with 100vh fallback on mobile; auto height on desktop (stretches between top/bottom offsets). */
+/* Detail panels use fixed top + bottom: 0; keeping height: auto prevents pushing content past the viewport bottom. */
 .leave-detail-panel {
-  height: 100vh;
-  height: 100dvh;
-}
-@media (min-width: 768px) {
-  .leave-detail-panel {
-    height: auto;
-  }
+  height: auto;
 }
 
 @media (min-width: 768px) {
@@ -183,6 +177,9 @@ textarea {
 
 @media (max-width: 767px) {
   html {
+    scroll-padding-bottom: calc(var(--mobile-bottom-nav-height) + env(safe-area-inset-bottom, 0px));
+  }
+  .leave-detail-panel {
     scroll-padding-bottom: calc(var(--mobile-bottom-nav-height) + env(safe-area-inset-bottom, 0px));
   }
   .desktop-sidebar {
