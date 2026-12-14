@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { buildAssetMovements } from '../src/features/it-assets-tools/it/components/movement/assetMovement';
-import { getAssignmentAssetLocation } from '../src/features/it-assets-tools/it/components/assignments/assignmentRecords';
+import { getInventoryAssetsForDisplay } from '../src/features/it-assets-tools/it/components/movement/assetTransferLocation';
+import { buildAssignmentRecords, getAssignmentAssetLocation } from '../src/features/it-assets-tools/it/components/assignments/assignmentRecords';
 import type { AssetHistoryEvent, ITAsset } from '../src/features/it-assets-tools/it/types';
 
 const asset: ITAsset = { id: 'asset', name: 'Laptop', asset_tag: 'OPS-001', type: 'Equipment',
@@ -187,7 +188,7 @@ test('transfer corrections hydrate saved fields and revision while preserving or
     assert.deepEqual(afterDeletion.activity, []);
 });
 
-test('current movement and assignment locations follow the transfer effective date', () => {
+test('movement, assignment and register locations follow the transfer effective date', () => {
     const movedToPinex = event('first-transfer', 'Status Change', '2026-12-14', {
         status_type: 'Transfer', effective_date: '2026-12-14',
         from_branch_id: 'ops', from_branch_name: 'OPS SOLUTIONS CO., LTD', from_site: 'OPS Site',
@@ -196,27 +197,34 @@ test('current movement and assignment locations follow the transfer effective da
     const movedToSalon = event('second-transfer', 'Status Change', '2026-12-14', {
         status_type: 'Transfer', effective_date: '2026-12-18',
         from_branch_id: 'pinex', from_branch_name: 'PINEX AGRO CO., LTD', from_site: 'KampongThom',
-        to_branch_id: 'salon', to_branch_name: 'PINEX SALON CO., LTD', to_site: 'OPS Site',
+        to_branch_id: 'salon', to_branch_name: 'PINEX SALON CO., LTD', to_site: 'Pinex Salon',
     });
-    const inventory = { ...asset, branch_id: 'salon', branches: { id: 'salon', name: 'PINEX SALON CO., LTD' }, site: 'OPS Site' };
+    const inventory = { ...asset, branch_id: 'salon', branches: { id: 'salon', name: 'PINEX SALON CO., LTD' }, site: 'Pinex Salon' };
     const history = [next, movedToPinex, movedToSalon];
     const movements = (today: string) => buildAssetMovements([inventory], history, [], today)[0];
     const before = movements('2026-12-14');
     assert.deepEqual(before.currentLocation, {
         branchId: 'pinex', branchName: 'PINEX AGRO CO., LTD', site: 'KampongThom',
     });
-    assert.equal(before.statusChanges[0].metadata.to_site, 'OPS Site');
+    assert.equal(before.statusChanges[0].metadata.to_site, 'Pinex Salon');
     assert.equal(before.cycles[0].current, true);
     const assignment = before.cycles[0].assignment;
     assert.deepEqual(getAssignmentAssetLocation(assignment, inventory, history, '2026-12-17'), {
         businessUnit: 'PINEX AGRO CO., LTD', location: 'KampongThom',
     });
+    const [registered] = getInventoryAssetsForDisplay([inventory], history, [], '2026-12-17');
+    assert.equal(registered.branch_id, 'pinex');
+    assert.equal(registered.branches?.name, 'PINEX AGRO CO., LTD');
+    assert.equal(registered.site, 'KampongThom');
+    assert.equal(inventory.branch_id, 'salon');
+    assert.equal(inventory.site, 'Pinex Salon');
     const effective = movements('2026-12-18');
     assert.equal(effective.currentLocation.branchId, 'salon');
-    assert.equal(effective.currentLocation.site, 'OPS Site');
+    assert.equal(effective.currentLocation.site, 'Pinex Salon');
     assert.deepEqual(getAssignmentAssetLocation(assignment, inventory, history, '2026-12-18'), {
-        businessUnit: 'PINEX SALON CO., LTD', location: 'OPS Site',
+        businessUnit: 'PINEX SALON CO., LTD', location: 'Pinex Salon',
     });
+    assert.equal(getInventoryAssetsForDisplay([inventory], history, [], '2026-12-18')[0], inventory);
 });
 
 test('return records keep assignment attachments separate and respect cleared return attachments', () => {
@@ -235,4 +243,27 @@ test('return records keep assignment attachments separate and respect cleared re
     const correctedCycle = corrected.cycles.find(item => item.assignment.assignmentId === 'cycle1')!;
     assert.deepEqual(correctedCycle.returned?.attachments, []);
     assert.deepEqual(correctedCycle.returned?.assignAttachments, [assignFile]);
+});
+
+test('return locations use the return date even when inventory already has the future destination', () => {
+    const inventory = {
+        ...asset, employee_id: null, status: 'inventory', branch_id: 'salon',
+        branches: { name: 'PINEX SALON CO., LTD' }, site: 'Pinex Salon',
+    };
+    const move = event('future-transfer', 'Status Change', '2026-12-14', {
+        status_type: 'Transfer', effective_date: '2026-12-18',
+        from_branch_id: 'pinex', from_branch_name: 'PINEX AGRO CO., LTD', from_site: 'KampongThom',
+        to_branch_id: 'salon', to_branch_name: 'PINEX SALON CO., LTD', to_site: 'Pinex Salon',
+    });
+    const handback = event('handback', 'Returned', '2026-12-14', {
+        employee_id: 'dara', effective_date: '2026-12-14', asset_branch_name: 'PINEX SALON CO., LTD', site: 'Pinex Salon',
+    });
+    const history = [move, handback];
+    const [record] = buildAssignmentRecords([inventory], history, []);
+    assert.deepEqual(getAssignmentAssetLocation(record, inventory, history, '2026-12-20'), {
+        businessUnit: 'PINEX AGRO CO., LTD', location: 'KampongThom',
+    });
+    assert.deepEqual(getAssignmentAssetLocation(record, undefined, history, '2026-12-20'), {
+        businessUnit: 'PINEX SALON CO., LTD', location: 'Pinex Salon',
+    });
 });

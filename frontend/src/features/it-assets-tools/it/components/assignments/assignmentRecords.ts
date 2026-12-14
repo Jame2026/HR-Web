@@ -43,18 +43,22 @@ export interface AssignmentRecord {
     deleted: boolean;
 }
 
-/** Active assignments display the asset's current location. Historical rows use their recorded location. */
+/** Use today's location for active assignments and the effective return-date location for returned assets. */
 export function getAssignmentAssetLocation(record: AssignmentRecord, asset: ITAsset | undefined, history: AssetHistoryEvent[], today: string) {
-    if (asset && record.status === 'Assigned') {
+    const isCurrent = record.status === 'Assigned';
+    const date = isCurrent ? today : record.kind === 'Returned' ? record.date.slice(0, 10) : '';
+    if (asset && date) {
         const transfers = getAssetTransfers(history.filter(event => event.entity_id === asset.id), history);
-        const location = getEffectiveAssetLocation(asset, transfers, today);
-        return {
-            businessUnit: location.branchName || (location.branchId === asset.branch_id ? asset.branches?.name : '') || '',
-            location: location.site || '',
-        };
+        const location = getEffectiveAssetLocation(asset, transfers, date);
+        if (isCurrent || location.branchId !== asset.branch_id || location.site !== asset.site) {
+            return {
+                businessUnit: location.branchName || (location.branchId === asset.branch_id ? asset.branches?.name : '') || '',
+                location: location.site || '',
+            };
+        }
     }
     return {
-        businessUnit: asset?.branches?.name || '',
+        businessUnit: record.assetSnapshot?.asset_branch_name || asset?.branches?.name || '',
         location: record.site || asset?.site || '',
     };
 }

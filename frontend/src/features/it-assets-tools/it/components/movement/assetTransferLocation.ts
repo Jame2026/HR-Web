@@ -1,4 +1,4 @@
-import type { AssetHistoryEvent, ITAsset } from '../../types';
+import type { AssetHistoryEvent, Branch, ITAsset } from '../../types';
 
 /** Load transfer snapshots, including corrections and records hidden from the movement timeline. */
 export function getAssetTransfers(events: AssetHistoryEvent[], history: AssetHistoryEvent[]) {
@@ -35,4 +35,29 @@ export function getEffectiveAssetLocation(asset: ITAsset, transfers: ReturnType<
         };
     }
     return location;
+}
+
+/** Project the register's display and export fields without changing assets used by actions. */
+export function getInventoryAssetsForDisplay(assets: ITAsset[], history: AssetHistoryEvent[], branches: Branch[], today: string) {
+    const transfersByAsset = new Map<string, AssetHistoryEvent[]>();
+    for (const event of history) {
+        if (!event.entity_id || event.action !== 'Status Change' || !event.metadata?.status_type) continue;
+        const transfers = transfersByAsset.get(event.entity_id) ?? [];
+        transfers.push(event);
+        transfersByAsset.set(event.entity_id, transfers);
+    }
+    return assets.map(asset => {
+        const events = transfersByAsset.get(asset.id);
+        if (!events) return asset;
+        const location = getEffectiveAssetLocation(asset, getAssetTransfers(events, history), today);
+        if (location.branchId === asset.branch_id && location.site === asset.site) return asset;
+        const branch = branches.find(item => item.id === location.branchId);
+        const name = location.branchName || branch?.name || (location.branchId === asset.branch_id ? asset.branches?.name : '');
+        return {
+            ...asset,
+            branch_id: location.branchId,
+            branches: name ? { id: location.branchId ?? undefined, name } : null,
+            site: location.site,
+        };
+    });
 }

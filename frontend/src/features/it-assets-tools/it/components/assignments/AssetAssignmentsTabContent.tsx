@@ -335,7 +335,8 @@ export function AssetAssignmentsTabContent({
         );
     if (detail) return (
         <div key={detail.id} className="asset-page-enter">
-            <AssignmentRecordDetail record={detail} employee={listEmployees.find(employee => employee.id === detail.employeeId)} onBack={closeDetail} />
+            <AssignmentRecordDetail record={detail} employee={listEmployees.find(employee => employee.id === detail.employeeId)}
+                returnLocation={detail.kind === 'Returned' ? locationByRecord.get(detail.id) : undefined} onBack={closeDetail} />
         </div>
     );
     const control =

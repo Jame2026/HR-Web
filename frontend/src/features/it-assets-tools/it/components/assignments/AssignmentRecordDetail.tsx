@@ -6,7 +6,9 @@ import { AssignmentEmployeeCard } from './assignmentFormLayout';
 import { AssignmentAttachmentList } from './AssignmentAttachmentsField';
 import type { Employee } from '../../types';
 
-export function AssignmentRecordDetail({ record, employee, onBack }: { record: AssignmentRecord; employee?: Employee; onBack: () => void }) {
+export function AssignmentRecordDetail({ record, employee, returnLocation, onBack }: {
+    record: AssignmentRecord; employee?: Employee; returnLocation?: { businessUnit: string; location: string }; onBack: () => void;
+}) {
     const t = useUiText();
     const returning = record.kind === 'Returned';
     const snapshot = record.assetSnapshot;
@@ -37,7 +39,8 @@ export function AssignmentRecordDetail({ record, employee, onBack }: { record: A
         ['Asset Tag ID', record.assetTag],
         ['Category', record.category],
         ['Condition', record.condition],
-        ['Location', record.site],
+        ...(returnLocation ? [['Business Unit (BU)', returnLocation.businessUnit]] : []),
+        ['Location', returnLocation?.location ?? record.site],
     ];
     const valueFields = (fields: Array<Array<string | undefined>>) => fields.map(([label, value]) => (
         <div key={label} className="min-w-0">
