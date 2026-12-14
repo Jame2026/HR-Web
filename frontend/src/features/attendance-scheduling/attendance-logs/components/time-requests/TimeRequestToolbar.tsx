@@ -1,12 +1,11 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { uiText as appUiText } from "@/i18n/ui-text";
-import { memo, useState } from "react";
+import { memo } from "react";
 import type { TimeRequest, WorkLocation } from "../../types";
 import { exportTimeRequestsXLSX } from "../../exports";
 import { toast } from "@/components/Toast";
 import { AppIcon } from "@/shared/components/ui/app-icon";
 import { Button } from "@/shared/components/ui/button";
-import { FilterToolbar } from "@/shared/components/ui/filter-toolbar";
 import { FilterFlyoutMenu } from "../filters/FilterFlyoutMenu";
 import { TimeRequestListFilters } from "./TimeRequestListFilters";
 import { useTimeRequestFilterOptions } from "./useTimeRequestFilterOptions";
@@ -36,6 +35,9 @@ interface TimeRequestToolbarProps {
   employeeLevels?: string[];
 }
 
+/**
+ * Render request filters and export all matching rows, including those on other pages.
+ */
 export const TimeRequestToolbar = memo(function TimeRequestToolbar({
   searchQuery,
   onSearchChange,
@@ -56,7 +58,6 @@ export const TimeRequestToolbar = memo(function TimeRequestToolbar({
   employeeLevels,
 }: TimeRequestToolbarProps) {
   const $ui = useAppUiText();
-  const [showFilters, setShowFilters] = useState(false);
   const options = useTimeRequestFilterOptions(requests, {
     branches,
     workLocations,
@@ -70,11 +71,17 @@ export const TimeRequestToolbar = memo(function TimeRequestToolbar({
   const activeFilterCount = countActiveTimeRequestFilters(listFilters);
   const isFiltered = Boolean(searchQuery) || activeFilterCount > 0;
 
+  /**
+   * Clear search and restore the default request filters.
+   */
   const clearFilters = () => {
     onSearchChange("");
     onFilterChange(INITIAL_TIME_REQUEST_FILTERS);
   };
 
+  /**
+   * Export matching requests with feedback; skip empty results.
+   */
   const handleExport = async () => {
     if (sortedRequests.length === 0) {
       return toast(appUiText("No Data"), appUiText("There are no time requests to export."), "info");
@@ -88,76 +95,28 @@ export const TimeRequestToolbar = memo(function TimeRequestToolbar({
   };
 
   return (
-    <section aria-label={$ui("Time Requests")} className="rounded-xl border border-border bg-card shadow-sm">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-4 sm:px-5">
-        <h2 className="text-sm font-semibold text-foreground">{$ui("Time Requests")}</h2>
-        <span className="text-xs font-medium text-muted-foreground tabular-nums">
-          {$ui(sortedRequests.length === 1 ? "{{value0}} request" : "{{value0}} requests", { value0: sortedRequests.length.toLocaleString() })}
-        </span>
-      </div>
-
-      <FilterToolbar
-        className="border-b-0"
-        searchValue={searchQuery}
-        onSearchChange={onSearchChange}
-        searchPlaceholder={$ui("Search employee or reason...")}
-        searchAriaLabel={$ui("Search employee or reason...")}
-        actions={<>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => setShowFilters((open) => !open)}
-            aria-expanded={showFilters}
-            aria-controls="time-request-filters"
-          >
-            <AppIcon className="ri-filter-3-line size-4" />
-            {$ui("Filters")}
-            {activeFilterCount > 0 && <span className="rounded bg-primary/10 px-1.5 text-primary tabular-nums">{activeFilterCount}</span>}
-          </Button>
-          <Button type="button" variant="outline" size="sm" onClick={handleExport}>
-            <i className="ri-download-line text-sm" aria-hidden="true" />
-            {$ui("Export")}
-          </Button>
-          {selectedCount > 0 && canDelete && (
-            <Button type="button" variant="destructive" size="sm" onClick={onBulkDelete} disabled={isActioningBulkDelete}>
-              <AppIcon className="ri-delete-bin-6-line size-4" />
-              {isActioningBulkDelete
-                ? $ui("Deleting...")
-                : $ui("Delete ({{value0}})", { value0: selectedCount })}
-            </Button>
-          )}
-        </>}
-        quickFilters={<>
-          <TimeRequestListFilters
-            value={listFilters}
-            onChange={onFilterChange}
-            statusOptions={options.statusOptions}
-          />
-          {isFiltered && (
-            <Button type="button" variant="ghost" size="sm" onClick={clearFilters} className="text-muted-foreground">
-              {$ui("Clear Filters")}
-            </Button>
-          )}
-        </>}
-        advancedOpen={showFilters}
-        advancedId="time-request-filters"
-        advancedFilters={
+    <section aria-label={$ui("Time Requests")} className="border-b border-border p-4">
+      <div className="flex flex-col gap-2.5 md:flex-row md:flex-wrap md:items-center md:gap-2">
+        <div className="relative w-full md:w-auto md:max-w-sm md:flex-1">
+          <i aria-hidden="true" className="ri-search-line pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-base text-muted-foreground" />
+          <input type="search" value={searchQuery} onChange={(event) => onSearchChange(event.target.value)}
+            aria-label={$ui("Search employee or reason...")} placeholder={$ui("Search employee or reason...")}
+            className="h-11 w-full rounded-lg border border-border bg-card pl-9 pr-3 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-primary md:h-10" />
+        </div>
+        <div className="flex flex-wrap items-center gap-2 md:ml-auto">
+          <TimeRequestListFilters value={listFilters} onChange={onFilterChange} statusOptions={options.statusOptions} />
           <FilterFlyoutMenu
+            buttonLabel="Filters"
+            align="end"
+            buttonClassName="h-9 rounded-full shadow-none md:h-10 md:rounded-lg"
+            onApplyFilters={(employee) => onFilterChange({ ...listFilters, employee: { ...listFilters.employee, ...employee } })}
             filterBranch={listFilters.employee?.branch || ""}
-            setFilterBranch={(branch) => onFilterChange({ ...listFilters, employee: { ...listFilters.employee, branch } })}
             filterWorkLocation={listFilters.employee?.workLocation || "all"}
-            setFilterWorkLocation={(workLocation) => onFilterChange({ ...listFilters, employee: { ...listFilters.employee, workLocation } })}
             filterDivision={listFilters.employee?.division || "all"}
-            setFilterDivision={(division) => onFilterChange({ ...listFilters, employee: { ...listFilters.employee, division } })}
             filterDepartment={listFilters.employee?.department || "all"}
-            setFilterDepartment={(department) => onFilterChange({ ...listFilters, employee: { ...listFilters.employee, department } })}
             filterRole={listFilters.employee?.role || "all"}
-            setFilterRole={(role) => onFilterChange({ ...listFilters, employee: { ...listFilters.employee, role } })}
             filterEmploymentType={listFilters.employee?.employmentType || "all"}
-            setFilterEmploymentType={(employmentType) => onFilterChange({ ...listFilters, employee: { ...listFilters.employee, employmentType } })}
             filterEmployeeLevel={listFilters.employee?.employeeLevel || ""}
-            setFilterEmployeeLevel={(employeeLevel) => onFilterChange({ ...listFilters, employee: { ...listFilters.employee, employeeLevel } })}
             branches={options.branches}
             workLocations={options.workLocations}
             divisions={options.divisions}
@@ -166,8 +125,18 @@ export const TimeRequestToolbar = memo(function TimeRequestToolbar({
             employeeTypes={options.employeeTypes}
             employeeLevels={options.employeeLevels}
           />
-        }
-      />
+          <Button type="button" variant="outline" size="sm" className="h-9 rounded-full shadow-none md:h-10 md:rounded-lg" onClick={handleExport}>
+            <i className="ri-download-line text-sm" aria-hidden="true" />{$ui("Export")}
+          </Button>
+          {selectedCount > 0 && canDelete && (
+            <Button type="button" variant="destructive" size="sm" onClick={onBulkDelete} disabled={isActioningBulkDelete}>
+              <AppIcon className="ri-delete-bin-6-line size-4" />
+              {isActioningBulkDelete ? $ui("Deleting...") : $ui("Delete ({{value0}})", { value0: selectedCount })}
+            </Button>
+          )}
+          {isFiltered && <Button type="button" variant="ghost" size="sm" onClick={clearFilters} className="h-10 text-muted-foreground">{$ui("Clear filters")}</Button>}
+        </div>
+      </div>
     </section>
   );
 });

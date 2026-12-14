@@ -16,6 +16,9 @@ interface TimeRequestDetailViewProps {
   onRequestDelete?: (r: TimeRequest) => void;
 }
 
+/**
+ * Show request details and permitted actions, delegating decisions to the parent.
+ */
 export const TimeRequestDetailView = memo(function TimeRequestDetailView({
   request: r,
   onBack,
@@ -28,6 +31,7 @@ export const TimeRequestDetailView = memo(function TimeRequestDetailView({
 }: TimeRequestDetailViewProps) {
   const $ui = useAppUiText();
   const statusStyles = {
+    record: { label: "Record", icon: "ri-file-list-line text-xs", colors: "bg-sky-50 dark:bg-sky-950/60 text-sky-700 dark:text-sky-300 border-sky-200 dark:border-sky-800" },
     approved: { label: "Approved", icon: "ri-checkbox-circle-fill text-emerald-600 text-xs", colors: "bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border-emerald-200/80 dark:border-emerald-800/80" },
     rejected: { label: "Rejected", icon: "ri-close-circle-fill text-rose-600 text-xs", colors: "bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border-rose-200/80 dark:border-rose-800/80" },
     cancelled: { label: "Cancelled", icon: "ri-close-line text-[11px]", colors: "bg-muted text-foreground border-border" },
@@ -100,6 +104,16 @@ export const TimeRequestDetailView = memo(function TimeRequestDetailView({
 
       {/* 5. Location, Remark & Media Cards */}
       <TimeRequestInfoCards request={r} />
+      <div className="grid grid-cols-1 gap-4 rounded-xl border border-border bg-card px-5 py-4 sm:grid-cols-2">
+        <div>
+          <p className="mb-1 text-xs text-muted-foreground">{$ui("Created by")}</p>
+          <p className="break-words text-sm font-semibold text-foreground">{r.creator_name || "—"}</p>
+        </div>
+        <div>
+          <p className="mb-1 text-xs text-muted-foreground">{$ui(r.status === "rejected" ? "Rejected by" : "Approved by")}</p>
+          <p className="break-words text-sm font-semibold text-foreground">{r.status === "pending" ? "—" : r.approved_by_name || "—"}</p>
+        </div>
+      </div>
     </div>
   );
 });

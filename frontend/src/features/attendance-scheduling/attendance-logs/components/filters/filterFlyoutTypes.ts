@@ -8,6 +8,10 @@ export interface FilterOptionItem {
 }
 
 export interface FilterFlyoutMenuProps {
+  buttonLabel?: string;
+  buttonClassName?: string;
+  align?: "start" | "end";
+  onApplyFilters?: (filters: { branch: string; workLocation: string; division: string; department: string; role: string; employmentType: string; employeeLevel: string }) => void;
   filterBranch?: string;
   setFilterBranch?: (branch: string) => void;
   filterWorkLocation?: string;

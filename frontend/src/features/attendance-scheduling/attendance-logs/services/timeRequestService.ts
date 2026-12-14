@@ -11,6 +11,9 @@ export interface FetchTimeRequestsParams {
   searchQuery?: string;
 }
 
+/**
+ * Fetch accessible requests with optional branch, status, and date filters.
+ */
 export async function fetchTimeRequests(
   params: FetchTimeRequestsParams = {}
 ): Promise<TimeRequest[]> {
@@ -23,10 +26,21 @@ export async function fetchTimeRequests(
   return api.get<TimeRequest[]>(`/attendance/time-requests${qs ? `?${qs}` : ""}`);
 }
 
+/**
+ * Submit one correction date; the server verifies whether direct approval is permitted.
+ */
 export async function createTimeRequest(
   payload: CreateTimeRequestPayload,
   _actorName?: string,
   _actorRole?: string
 ): Promise<TimeRequest> {
   return api.post<TimeRequest>("/attendance/time-requests", payload);
+}
+
+/**
+ * Fetch the employee's resolved schedule for an attendance date.
+ */
+export async function fetchTimeRequestSchedule(employeeId: string, date: string) {
+  const query = new URLSearchParams({ employeeId, date });
+  return api.get<import("../components/time-requests/timeRequestViewUtils").TimeRequestSchedule>(`/attendance/time-requests/schedule?${query}`);
 }

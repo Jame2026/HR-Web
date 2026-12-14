@@ -1,0 +1,34 @@
+import type { Prisma, time_requests } from '@prisma/client';
+import { loadAttendanceDay } from './self-attendance-context.js';
+import { adjustmentSchedule, calculateAdjustedAttendance } from './time-request-calculation.js';
+
+/**
+ * Lock the attendance day, merge corrected punches, and save recalculated totals in the approval
+ * transaction.
+ */
+export async function syncTimeRequestAttendance(tx: Prisma.TransactionClient, request: time_requests, approverName: string) {
+  const date = request.date.toISOString().slice(0, 10);
+  // Use the same lock as self-service attendance, including days without a record yet.
+  await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`check-in:${request.employee_id}:${date}`}))`;
+  await tx.$executeRaw`SELECT id FROM public.attendance_records WHERE employee_id = ${request.employee_id}::uuid AND date = ${request.date} FOR UPDATE`;
+  const existing = await tx.attendance_records.findUnique({ where: { employee_id_date: { employee_id: request.employee_id, date: request.date } } });
+  const active = existing?.deleted_at ? null : existing;
+  const locationId = request.work_location_id || active?.work_location_id;
+  const { ctx, assignmentRules, defaultWorkLocationId } = await loadAttendanceDay(request.employee_id, date, tx, locationId);
+  const punches = {
+    clock_in: request.request_type !== 'out' && request.requested_time_in ? request.requested_time_in : active?.clock_in ?? null,
+    clock_out: request.request_type !== 'in' && request.requested_time_out ? request.requested_time_out : active?.clock_out ?? null,
+    break_out: active?.break_out ?? null, break_in: active?.break_in ?? null,
+  };
+  const data = {
+    ...punches, ...calculateAdjustedAttendance(punches, adjustmentSchedule(ctx, assignmentRules)),
+    work_location_id: locationId || defaultWorkLocationId,
+    clock_in_branch_id: request.branch_id || active?.clock_in_branch_id || null,
+    notes: [active?.notes, `[Time Request] Approved by ${approverName} | Reason: ${request.reason}`].filter(Boolean).join(' | '),
+    deleted_at: null,
+  };
+  await tx.attendance_records.upsert({
+    where: { employee_id_date: { employee_id: request.employee_id, date: request.date } },
+    update: data, create: { ...data, employee_id: request.employee_id, date: request.date },
+  });
+}

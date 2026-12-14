@@ -1,5 +1,7 @@
 import type { AttendanceRecord } from "../types";
 import { formatTime, calcNetHours } from "../constants";
+import { attendancePunchReasons } from "../utils/attendancePunchReasons";
+import { outsideCheckoutDetails } from "../outsideCheckoutDetails";
 import { formatBiometricId } from "@/lib/biometricUtils";
 import { resolveRecordSchedule } from "../utils/scheduleDisplayUtils";
 import type { ManagedShift } from "@/features/attendance-scheduling/attendance-logs/components/shifts-manager/types";
@@ -24,10 +26,13 @@ export interface AttendanceExportRow {
   workedHours: string;
   status: string;
   notes: string;
+  reason: string;
+  punchLocation: string;
 }
 
 export function formatDMY(dateStr: string): { dmy: string; day: string } {
-  const d = new Date(dateStr + "T00:00:00");
+  const dateOnly = dateStr.split("T")[0];
+  const d = new Date(dateOnly + "T00:00:00");
   if (isNaN(d.getTime())) return { dmy: dateStr, day: "" };
   return {
     dmy: `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}/${d.getFullYear()}`,
@@ -101,5 +106,27 @@ export function mapRecordToExportRow(
     workedHours: netHours !== "—" ? netHours : "0h",
     status: getExportStatus(r),
     notes: r.notes || "—",
+    reason: (() => {
+      const parsed = attendancePunchReasons(r.notes);
+      const out = outsideCheckoutDetails(r)?.reason || "";
+      const inReason = parsed.clockIn || "";
+      const outReason = parsed.clockOut || out || "";
+      const parts = [inReason && `In: ${inReason}`, outReason && `Out: ${outReason}`].filter(Boolean);
+      return parts.length ? parts.join(" | ") : (r.notes || "—");
+    })(),
+    punchLocation: (() => {
+      const inLoc =
+        r.clock_in_latitude != null && r.clock_in_longitude != null
+          ? `${r.clock_in_latitude}, ${r.clock_in_longitude}`
+          : "";
+      const outDetails = outsideCheckoutDetails(r);
+      const outLoc =
+        outDetails?.location ||
+        (r.clock_out_latitude != null && r.clock_out_longitude != null
+          ? `${r.clock_out_latitude}, ${r.clock_out_longitude}`
+          : "");
+      const parts = [inLoc && `In: ${inLoc}`, outLoc && `Out: ${outLoc}`].filter(Boolean);
+      return parts.length ? parts.join(" | ") : "—";
+    })(),
   };
 }

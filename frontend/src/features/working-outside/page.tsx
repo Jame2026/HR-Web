@@ -4,7 +4,6 @@ import { useState } from "react";
 import { toast } from "@/components/Toast";
 import type { MissionRecord } from "./types";
 import { useWorkingOutsideData } from "./hooks/useWorkingOutsideData";
-import { fetchAllOutsideWork } from "./services/outsideWorkService";
 import { WorkingOutsideFilterBar } from "./components/WorkingOutsideFilterBar";
 import { OutsideWorkTableView } from "./components/OutsideWorkTableView";
 import { OutsideWorkDetailView } from "./components/OutsideWorkDetailView";
@@ -28,7 +27,6 @@ export default function WorkingOutsidePage() {
     filteredRecords,
     isSupervisorOnly,
     myEmployee,
-    setRecords,
     loadData,
     handleDelete,
   } = useWorkingOutsideData();
@@ -39,16 +37,7 @@ export default function WorkingOutsidePage() {
 
   const handleCheckInOutComplete = async () => {
     setCheckInOutTask(null);
-    try {
-      const data = await fetchAllOutsideWork();
-      setRecords(data);
-      if (selectedRecord) {
-        const refreshed = data.find((r) => r.id === selectedRecord.id);
-        if (refreshed) setSelectedRecord(refreshed);
-      }
-    } catch {
-      await loadData();
-    }
+    await loadData();
   };
 
   const checkInOutModal = checkInOutData && (

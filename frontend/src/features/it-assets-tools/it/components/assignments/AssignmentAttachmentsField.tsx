@@ -2,8 +2,8 @@ import { useId, useRef, useState } from 'react';
 import { useUiText } from '@/hooks/useUiText';
 import { uploadFileToS3 } from '@/lib/s3-storage';
 import type { AssetRecordAttachment } from '../../types';
-import { AssetAttachmentLink } from '../shared/AssetAttachmentLink';
 import { AssignmentFieldRow } from './assignmentFormLayout';
+import { AttachmentRow } from '@/shared/components/ui/AttachmentRow';
 
 const MAX_ATTACHMENTS = 10;
 const ACCEPTED_FILES = 'image/*,.jpg,.jpeg,.png,.webp,.gif,.pdf,.doc,.docx,.xls,.xlsx,.csv';
@@ -144,38 +144,17 @@ export function AssignmentAttachmentsField({
                 {attachments.length > 0 && (
                     <ul className="space-y-1.5">
                         {attachments.map((file, index) => (
-                            <li
-                                key={`${file.url}-${index}`}
-                                className="flex items-center justify-between gap-2 rounded border border-border bg-muted/50 px-3 py-1.5 text-xs"
-                            >
-                                <div className="flex min-w-0 items-center gap-2">
-                                    <i className="ri-file-text-line shrink-0 text-primary" aria-hidden="true" />
-                                    <AssetAttachmentLink
-                                        href={file.url}
-                                        title={file.name}
-                                        className="truncate font-medium text-foreground hover:text-primary hover:underline"
-                                    >
-                                        {file.name}
-                                    </AssetAttachmentLink>
-                                </div>
-                                <div className="flex shrink-0 items-center gap-2">
-                                    <AssetAttachmentLink
-                                        href={file.url}
-                                        aria-label={`${$ui('Open')}: ${file.name}`}
-                                        className="text-muted-foreground hover:text-foreground"
-                                    >
-                                        <i className="ri-external-link-line" aria-hidden="true" />
-                                    </AssetAttachmentLink>
-                                    <button
-                                        type="button"
-                                        disabled={disabled || uploading}
-                                        onClick={() => onChange(attachments.filter((_, itemIndex) => itemIndex !== index))}
-                                        aria-label={`${$ui('Remove')}: ${file.name}`}
-                                        className="cursor-pointer text-muted-foreground hover:text-rose-600 disabled:opacity-50"
-                                    >
-                                        <i className="ri-delete-bin-line" aria-hidden="true" />
-                                    </button>
-                                </div>
+                            <li key={`${file.url}-${index}`}>
+                                <AttachmentRow
+                                    name={file.name}
+                                    url={file.url}
+                                    removeLabel={$ui('Remove')}
+                                    onRemove={
+                                        disabled || uploading
+                                            ? undefined
+                                            : () => onChange(attachments.filter((_, itemIndex) => itemIndex !== index))
+                                    }
+                                />
                             </li>
                         ))}
                     </ul>
@@ -189,17 +168,10 @@ export function AssignmentAttachmentsField({
 export function AssignmentAttachmentList({ attachments }: { attachments?: AssetRecordAttachment[] }) {
     if (!attachments?.length) return <span>—</span>;
     return (
-        <ul className="flex flex-wrap gap-2">
+        <ul className="space-y-1.5">
             {attachments.map((file, index) => (
                 <li key={`${file.url}-${index}`}>
-                    <AssetAttachmentLink
-                        href={file.url}
-                        className="inline-flex max-w-full items-center gap-2 rounded-lg border border-border bg-muted/40 px-3 py-1.5 text-xs text-primary hover:bg-muted"
-                    >
-                        <i className="ri-attachment-line shrink-0" aria-hidden="true" />
-                        <span className="break-all">{file.name}</span>
-                        <i className="ri-external-link-line shrink-0" aria-hidden="true" />
-                    </AssetAttachmentLink>
+                    <AttachmentRow name={file.name} url={file.url} />
                 </li>
             ))}
         </ul>

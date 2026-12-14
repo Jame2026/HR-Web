@@ -3,6 +3,9 @@ import type { Employee } from "../../types";
 
 interface Props { loadingApprovers: boolean; assignedApprover: Employee | null }
 
+/**
+ * Show the selected supervisor or HR fallback and its loading state.
+ */
 export function TimeRequestApproverSection({ loadingApprovers, assignedApprover }: Readonly<Props>) {
   const $ui = useAppUiText();
   return (

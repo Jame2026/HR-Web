@@ -1,8 +1,9 @@
+import type { Prisma } from '@prisma/client';
 import { OutsideCheckOutSchema, type OutsideCheckOutInput } from '../validators/attendance.validator.js';
 import { prisma } from '../../../config/database.js';
 import { ConflictError, ReasonRequiredError, ValidationError } from '../../../utils/http-error.js';
 import {
-  dayTimes, hhmm, hoursWorked, toMin, zonedParts,
+  dayTimes, hhmm, hoursWorked, type DayContext,
 } from './web-attendance-rules.js';
 import {
   earlyCheckOut, earlyReasonMessage, lateCheckIn, lateReasonMessage, shiftWindowFor,
@@ -11,23 +12,15 @@ import {
 import { earlyReasonRequired as policyEarlyRequired, exemptLateness, lateReasonRequired as policyLateRequired } from './attendance-reason-policy.js';
 import { reasonPolicyForActor, type ReasonPolicyActor } from './attendance-reason-actor.js';
 import { saveReasonColumns } from './attendance-record-reasons.js';
-import { day0, loadDay, openOutsideWork } from './self-attendance-context.js';
+import { completedOutsideWorkToday, day0, loadDay, openOutsideWork } from './self-attendance-context.js';
 import { closeOutsideSession } from './outside-checkout-session.js';
 import { canCheckOutOutside, earlyLeaveForCheckout, outsideCheckoutBlockedReason } from './outside-checkout-rules.js';
+import {
+  buildCheckoutFields, buildCheckoutNotes, clockInSecondsForRecord, findActiveOutsideSession,
+  recordOutsideCheckoutSession, secondsOf, timeOfDay,
+} from './self-checkout-helpers.js';
 
 export { loadDay, openOutsideWork };
-
-const timeOfDay = (hhmmss: string) => new Date(`1970-01-01T${hhmmss}Z`);
-const secondsOf = (t: string) => { const [h, m, s] = t.split(':').map(Number); return (h || 0) * 3600 + (m || 0) * 60 + (s || 0); };
-
-/** The zoned instant for a calendar day plus a wall-clock time of day (e.g. an office clock-in). */
-function zonedInstant(ymd: string, time: string, timeZone: string): Date {
-  const [h = 0, m = 0, s = 0] = time.split(':').map(Number);
-  const asUtc = Date.UTC(Number(ymd.slice(0, 4)), Number(ymd.slice(5, 7)) - 1, Number(ymd.slice(8, 10)), h, m, s);
-  const parts = zonedParts(new Date(asUtc), timeZone);
-  const rendered = Date.UTC(Number(parts.ymd.slice(0, 4)), Number(parts.ymd.slice(5, 7)) - 1, Number(parts.ymd.slice(8, 10)), parts.hh, parts.mm, parts.ss);
-  return new Date(asUtc + (asUtc - rendered));
-}
 
 /** Today's shift plus whether a reason is already required — the endpoint the UI asks before submitting. */
 export async function myShiftToday(employeeId: string, now = new Date(), actor?: ReasonPolicyActor) {
@@ -104,19 +97,7 @@ export async function checkIn(employeeId: string, input: ClockInput, now = new D
     // One check-in at a time per employee and day.
     const lockKey = `check-in:${employeeId}:${ctx.date}`;
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${lockKey}))`;
-    const outsideStart = new Date(`${ctx.date}T00:00:00.000Z`);
-    const outsideEnd = new Date(outsideStart); outsideEnd.setUTCDate(outsideEnd.getUTCDate() + 1);
-    const activeOutside = await tx.working_outside.findFirst({
-      where: {
-        employee_id: employeeId, deleted_at: null, work_status: 'checked_in',
-        OR: [
-          { work_date: day0(ctx.date) },
-          { work_checked_in_at: { gte: outsideStart, lt: outsideEnd } },
-          { created_at: { gte: outsideStart, lt: outsideEnd } },
-        ],
-      },
-      select: { id: true },
-    });
+    const activeOutside = await findActiveOutsideSession(tx, employeeId, ctx.date);
     if (activeOutside) throw new ConflictError('You are working outside. End your outside session before using office attendance.');
     const existing = await tx.attendance_records.findFirst({ where: { employee_id: employeeId, date: day0(ctx.date), deleted_at: null }, select: { clock_in: true, clock_out: true } });
     if (existing?.clock_in) throw new ConflictError('You have already checked in today');
@@ -149,35 +130,26 @@ export async function checkOut(employeeId: string, input: ClockInput, now = new 
   return finishCheckout(employeeId, input, now, undefined, actor);
 }
 
-export async function outsideCheckoutContext(employeeId: string, actor?: ReasonPolicyActor) {
-  const { ctx, clock } = await loadDay(employeeId);
+export async function outsideCheckoutContext(employeeId: string, _actor?: ReasonPolicyActor) {
+  const { ctx } = await loadDay(employeeId);
   const window = shiftWindowFor(ctx);
-  const early = earlyCheckOut(window, clock.minutesOfDay);
-  const policy = await reasonPolicyForActor(actor);
-  const earlyNeeded = policyEarlyRequired(policy, early);
   const record = await prisma.attendance_records.findFirst({ where: { employee_id: employeeId, date: day0(ctx.date), deleted_at: null }, select: { clock_in: true, clock_out: true } });
-  const outsideStart = new Date(`${ctx.date}T00:00:00.000Z`);
-  const outsideEnd = new Date(outsideStart); outsideEnd.setUTCDate(outsideEnd.getUTCDate() + 1);
-  const active = await prisma.working_outside.findFirst({
-    where: {
-      employee_id: employeeId, deleted_at: null, work_status: 'checked_in',
-      OR: [
-        { work_date: day0(ctx.date) },
-        { work_checked_in_at: { gte: outsideStart, lt: outsideEnd } },
-        { created_at: { gte: outsideStart, lt: outsideEnd } },
-      ],
-    },
-    select: { id: true },
-  });
+  const active = await findActiveOutsideSession(prisma, employeeId, ctx.date);
   const taskBlocked = await openOutsideWork(employeeId, ctx.date);
+  let effectiveClockOut = record?.clock_out ?? null;
+  if (!effectiveClockOut && !active) {
+    const clockInTime = record?.clock_in ? record.clock_in.toISOString().slice(11, 19) : null;
+    const completed = await completedOutsideWorkToday(employeeId, ctx.date, ctx.settings.timezone, clockInTime);
+    if (completed) effectiveClockOut = timeOfDay(completed.clockOutTime);
+  }
   const gate = {
-    hasClockOut: !!record?.clock_out,
+    hasClockOut: !!effectiveClockOut,
     hasActiveOutsideSession: !!active,
     taskBlocked: !!taskBlocked,
   };
   const blockedReason = outsideCheckoutBlockedReason(gate);
   return {
-    date: ctx.date, clockIn: hhmm(record?.clock_in), clockOut: hhmm(record?.clock_out),
+    date: ctx.date, clockIn: hhmm(record?.clock_in), clockOut: hhmm(effectiveClockOut),
     shiftEnd: window.endTime || null,
     // A day with no punch can still be closed from outside, so hasClockIn is reported, not required.
     hasClockIn: !!record?.clock_in,
@@ -193,6 +165,45 @@ export async function outsideCheckOut(employeeId: string, input: OutsideCheckOut
   return finishCheckout(employeeId, validated, now, validated, actor);
 }
 
+async function persistCheckout(
+  tx: Prisma.TransactionClient,
+  params: { employeeId: string; ctx: DayContext; input: ClockInput; outside?: OutsideCheckOutInput; early: EarlyCheckOut; reason: string; now: Date; clockTime: string },
+) {
+  const { employeeId, ctx, input, outside, early, reason, now, clockTime } = params;
+  const lockKey = `check-in:${employeeId}:${ctx.date}`;
+  await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${lockKey}))`;
+  const activeOutside = await findActiveOutsideSession(tx, employeeId, ctx.date);
+  const today = await tx.attendance_records.findFirst({ where: { employee_id: employeeId, date: day0(ctx.date), deleted_at: null } });
+  // Office checkout needs a check-in. Outside checkout does not: ending the day away
+  // from the office is itself the day's record, so the row is created below.
+  if (!outside && !today?.clock_in) throw new ValidationError('Cannot check out without checking in first');
+  if (today?.clock_out) throw new ConflictError('You have already checked out today');
+  if (activeOutside) await closeOutsideSession(tx, { employeeId, ctx, input, outside, activeOutside, now });
+
+  const inTime = hhmm(today?.clock_in ?? null);
+  const inSeconds = clockInSecondsForRecord(today?.clock_in, inTime);
+  const times = dayTimes(ctx);
+  // Without a check-in there is no arrival instant, so no hours can be claimed.
+  const hours = inSeconds === null ? 0 : hoursWorked(inSeconds, secondsOf(clockTime), times.breakStart, times.breakEnd);
+  const earlyLeave = earlyLeaveForCheckout(Boolean(today?.clock_in), early);
+  const notes = buildCheckoutNotes({
+    existingNotes: today?.notes, activeOutsideId: activeOutside?.id ?? null, outside, checkoutTime: clockTime, earlyMinutes: earlyLeave.earlyMinutes, reason,
+  });
+  const checkoutFields = buildCheckoutFields({
+    checkoutTime: timeOfDay(clockTime), hours, earlyMinutes: earlyLeave.earlyMinutes, notes, input, activeOutsideId: activeOutside?.id ?? null, outside, reason,
+  });
+  const saved = today
+    ? await tx.attendance_records.update({ where: { id: today.id }, data: checkoutFields })
+    : await tx.attendance_records.create({
+      data: { employee_id: employeeId, date: day0(ctx.date), status: 'ontime', late_minutes: 0, ...checkoutFields, created_at: now, updated_at: now },
+    });
+  await saveReasonColumns(tx, saved.id, null, { minutes: earlyLeave.earlyMinutes, isEarly: earlyLeave.isEarly, reason: reason || null });
+  if (outside && !activeOutside) {
+    await recordOutsideCheckoutSession(tx, { employeeId, ctx, outside, today, inTime, now });
+  }
+  return { saved, earlyLeave };
+}
+
 async function finishCheckout(employeeId: string, input: ClockInput, now: Date, outside?: OutsideCheckOutInput, actor?: ReasonPolicyActor) {
   const { ctx, clock } = await loadDay(employeeId, now);
   const openOutside = await openOutsideWork(employeeId, ctx.date);
@@ -202,96 +213,16 @@ async function finishCheckout(employeeId: string, input: ClockInput, now: Date, 
   const early = earlyCheckOut(window, clock.minutesOfDay);
   const policy = await reasonPolicyForActor(actor);
   const reason = input.earlyReason?.trim() || '';
-  // Working-outside checkout never demands an early reason;
+  // Working-outside checkout never demands an early reason.
   const enforceEarlyReason = !outside;
   if (enforceEarlyReason && policyEarlyRequired(policy, early) && !reason) earlyReasonRequired(early);
 
-  let earlyLeave = { earlyMinutes: early.earlyMinutes, isEarly: early.isEarly };
-  const record = await prisma.$transaction(async (tx) => {
-    const lockKey = `check-in:${employeeId}:${ctx.date}`;
-    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${lockKey}))`;
-    const outsideStart = new Date(`${ctx.date}T00:00:00.000Z`);
-    const outsideEnd = new Date(outsideStart); outsideEnd.setUTCDate(outsideEnd.getUTCDate() + 1);
-    const activeOutside = await tx.working_outside.findFirst({
-      where: {
-        employee_id: employeeId, deleted_at: null, work_status: 'checked_in',
-        OR: [
-          { work_date: day0(ctx.date) },
-          { work_checked_in_at: { gte: outsideStart, lt: outsideEnd } },
-          { created_at: { gte: outsideStart, lt: outsideEnd } },
-        ],
-      },
-      select: { id: true, work_checked_in_at: true },
-    });
-
-    const today = await tx.attendance_records.findFirst({ where: { employee_id: employeeId, date: day0(ctx.date), deleted_at: null } });
-    // Office checkout needs a check-in. Outside checkout does not: ending the day away
-    // from the office is itself the day's record, so the row is created below.
-    if (!outside && !today?.clock_in) throw new ValidationError('Cannot check out without checking in first');
-    if (today?.clock_out) throw new ConflictError('You have already checked out today');
-    if (activeOutside) await closeOutsideSession(tx, { employeeId, ctx, input, outside, activeOutside, now });
-
-    const inTime = hhmm(today?.clock_in ?? null);
-    const inSeconds = today?.clock_in
-      ? (today.clock_in instanceof Date ? secondsOf(today.clock_in.toISOString().slice(11, 19)) : toMin(inTime!) * 60)
-      : null;
-    const times = dayTimes(ctx);
-    // Without a check-in there is no arrival instant, so no hours can be claimed.
-    const hours = inSeconds === null ? 0 : hoursWorked(inSeconds, secondsOf(clock.time), times.breakStart, times.breakEnd);
-    const outsideCoordinates = outside ? `${outside.latitude}, ${outside.longitude}` : '';
-    earlyLeave = earlyLeaveForCheckout(Boolean(today?.clock_in), early);
-    const notes = [today?.notes,
-      ...(activeOutside ? ['[Work location] Office + Outside', '[Checkout location] Office', `Outside session ${activeOutside.id} ended at office ${clock.time}`] : []),
-      ...(outside ? ['[Checkout location] Outside', `Outside checkout reason: ${outside.reason.replace(/\s+/g, ' ')}`,
-        `Outside checkout location: ${(outside.address || outsideCoordinates).replace(/\s+/g, ' ')}`,
-        `Outside checkout evidence: ${outside.attachment.url}`, `Outside checkout attachment: ${outside.attachment.name.replace(/\s+/g, ' ')}`] : []),
-      ...(earlyLeave.earlyMinutes > 0 && reason ? [`Early checkout reason: ${reason}`] : []),
-    ].filter(Boolean).join('\n') || null;
-    const checkoutFields = {
-      clock_out: timeOfDay(clock.time), hours_worked: hours, early_leave_minutes: earlyLeave.earlyMinutes, notes,
-      current_status: 'checked_out',
-      ...(activeOutside ? { clock_out_accuracy_m: input.accuracy, early_checkout_reason: reason || null } : {}),
-      ...(outside ? { clock_out_accuracy_m: outside.accuracy, clock_out_branch_id: null, early_checkout_reason: reason || null } : {}),
-      clock_out_latitude: input.latitude ?? null, clock_out_longitude: input.longitude ?? null,
-    };
-    const saved = today
-      ? await tx.attendance_records.update({ where: { id: today.id }, data: checkoutFields })
-      : await tx.attendance_records.create({ data: {
-        employee_id: employeeId, date: day0(ctx.date), status: 'ontime', late_minutes: 0,
-        ...checkoutFields, created_at: now, updated_at: now,
-      } });
-    await saveReasonColumns(tx, saved.id, null, { minutes: earlyLeave.earlyMinutes, isEarly: earlyLeave.isEarly, reason: reason || null });
-
-    if (outside && !activeOutside) {
-      const existingOutside = await tx.working_outside.findFirst({
-        where: { employee_id: employeeId, work_date: day0(ctx.date), deleted_at: null, work_status: 'checked_out' },
-        select: { id: true },
-      });
-      if (!existingOutside) {
-        const employee = await tx.employees.findFirst({ where: { id: employeeId, deleted_at: null }, select: { branch_id: true } });
-        if (!employee) throw new ValidationError('Employee record not found');
-        const checkInInstant = inTime && today?.clock_in ? zonedInstant(ctx.date, inTime, ctx.settings.timezone) : null;
-        await tx.working_outside.create({ data: {
-          employee_id: employeeId, assigned_by: employeeId, branch_id: employee.branch_id,
-          work_type: 'Outside Work',
-          title: outside.reason ? outside.reason.slice(0, 200) : 'Working Outside',
-          description: outside.reason || null,
-          work_date: day0(ctx.date), status: 'done', work_status: 'checked_out',
-          work_checked_in_at: checkInInstant, work_checked_out_at: now,
-          work_lat: today?.clock_in_latitude ?? null, work_lng: today?.clock_in_longitude ?? null,
-          work_accuracy_m: today?.clock_in_accuracy_m ?? null,
-          work_check_out_lat: outside.latitude, work_check_out_lng: outside.longitude,
-          work_check_out_accuracy_m: outside.accuracy, work_check_out_address: outside.address ?? null,
-          work_check_out_media_urls: [outside.attachment.url],
-          created_at: now, updated_at: now,
-        } });
-      }
-    }
-    return saved;
-  });
+  const { saved, earlyLeave } = await prisma.$transaction((tx) => persistCheckout(tx, {
+    employeeId, ctx, input, outside, early, reason, now, clockTime: clock.time,
+  }));
   return {
-    record, time: clock.time, date: ctx.date, earlyMinutes: earlyLeave.earlyMinutes, earlyLeave: earlyLeave.isEarly,
-    hoursWorked: record.hours_worked, shiftEnd: window.endTime, hasShift: window.hasShift, scheduleSource: window.source,
+    record: saved, time: clock.time, date: ctx.date, earlyMinutes: earlyLeave.earlyMinutes, earlyLeave: earlyLeave.isEarly,
+    hoursWorked: saved.hours_worked, shiftEnd: window.endTime, hasShift: window.hasShift, scheduleSource: window.source,
     reasonSaved: Boolean(reason),
   };
 }

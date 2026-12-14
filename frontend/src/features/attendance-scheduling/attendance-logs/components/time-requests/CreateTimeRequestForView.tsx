@@ -15,6 +15,7 @@ import { TimeRequestApproverSection } from "./TimeRequestApproverSection";
 import { TimeRequestAttachmentSection } from "./TimeRequestAttachmentSection";
 
 interface CreateTimeRequestForViewProps {
+  autoApprove?: boolean;
   mode?: "self" | "for-employee";
   currentEmployee?: Employee | null;
   employees: Employee[];
@@ -33,8 +34,12 @@ interface CreateTimeRequestForViewProps {
   allRecords?: AttendanceRecord[];
 }
 
+/**
+ * Compose the correction form and reset draft dates when the target employee changes.
+ */
 export function CreateTimeRequestForView({
   mode = "for-employee",
+  autoApprove = false,
   currentEmployee = null,
   employees,
   workLocations,
@@ -61,27 +66,36 @@ export function CreateTimeRequestForView({
   const [generalRemark, setGeneralRemark] = useState<string>("");
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  const { browseModalOpen, setBrowseModalOpen, browseSearchQuery, setBrowseSearchQuery, browseCurrentDate, setBrowseCurrentDate, browseFilters, setBrowseFilters, browseSelectedIds, setBrowseSelectedIds, customDateInput, setCustomDateInput, hasActiveBrowseFilters, datePickerInputRef, browseDateLabel, handlePrevDay, handleNextDay, handleOpenBrowse } = useTimeRequestBrowseState(selectedEmployeeId);
+  const { browseModalOpen, setBrowseModalOpen, browseSearchQuery, setBrowseSearchQuery, browseCurrentDate, setBrowseCurrentDate, browseFilters, setBrowseFilters, browseSelectedIds, setBrowseSelectedIds, customDateInput, setCustomDateInput, hasActiveBrowseFilters, browseEndDate, setBrowseEndDate, browseDateLabel, handlePrevDay, handleNextDay, handleOpenBrowse } = useTimeRequestBrowseState(selectedEmployeeId);
 
+  /**
+   * Skip entry animation when reduced motion is requested and monitor preference changes.
+   */
   useEffect(() => {
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    /**
+     * Finish form entry immediately when reduced motion is requested.
+     */
     const finishWithoutMotion = () => { if (reducedMotion.matches) setHasEntered(true); };
     finishWithoutMotion();
     reducedMotion.addEventListener("change", finishWithoutMotion);
     return () => reducedMotion.removeEventListener("change", finishWithoutMotion);
   }, []);
 
+  /**
+   * Clear draft rows and browse selection when the target employee changes.
+   */
   useEffect(() => {
     setRows([]);
     setBrowseSelectedIds({});
     setBrowseModalOpen(false);
   }, [selectedEmployeeId, setBrowseSelectedIds, setBrowseModalOpen]);
 
-  const { employeeAttendanceLogs } = useTimeRequestBrowseData({ selectedEmployeeId, browseCurrentDate, browseFilters, hasActiveBrowseFilters, isSelfRequest, currentEmployee, selectedEmployee, employees, allRecords, browseSearchQuery });
+  const { employeeAttendanceLogs, loading: browseLoading, loadError: browseLoadError } = useTimeRequestBrowseData({ selectedEmployeeId, browseCurrentDate, browseEndDate, browseModalOpen, browseFilters, hasActiveBrowseFilters, isSelfRequest, currentEmployee, selectedEmployee, employees, allRecords, browseSearchQuery });
 
-  const { isAllBrowseSelected, handleToggleSelectAllBrowse, handleConfirmBrowseSelection, handleAddCustomDate, handleRemoveRow, handleUpdateRowTime } = useTimeRequestBrowseActions({ employeeAttendanceLogs, browseSelectedIds, setBrowseSelectedIds, rows, setRows, selectedEmployeeId, setChosenEmployeeId, isSelfRequest, setBrowseModalOpen, customDateInput });
+  const { isAllBrowseSelected, handleToggleSelectAllBrowse, handleConfirmBrowseSelection, handleAddCustomDate, handleRemoveRow, handleUpdateRowTime, handleSaveRow } = useTimeRequestBrowseActions({ employeeAttendanceLogs, browseSelectedIds, setBrowseSelectedIds, rows, setRows, selectedEmployeeId, setChosenEmployeeId, isSelfRequest, setBrowseModalOpen, customDateInput });
 
-  const handleSubmit = createTimeRequestSubmit({ canCreateTimeRequest, selectedEmployeeId, selectedEmployee, isSelfRequest, rows, assignedApprover, selectedFile, generalRemark, currentUserId, actorName, actorRole, setSubmitting, onSuccess });
+  const handleSubmit = createTimeRequestSubmit({ autoApprove, canCreateTimeRequest, selectedEmployeeId, selectedEmployee, isSelfRequest, rows, assignedApprover, selectedFile, generalRemark, currentUserId, actorName, actorRole, setSubmitting, onSuccess });
 
   if (!canCreateTimeRequest) return null;
 
@@ -90,7 +104,7 @@ export function CreateTimeRequestForView({
       {/* Top Header Bar - Matches Corarl HR Screenshot */}
       <div className="flex items-center justify-between gap-4 pb-2">
         <h1 className="text-xl sm:text-2xl font-bold text-foreground tracking-tight">
-          {isSelfRequest ? $ui("Create Time Request") : $ui("Create Time Request For")}
+          {autoApprove ? $ui("Create new request") : isSelfRequest ? $ui("Create Time Request") : $ui("Create Time Request For")}
         </h1>
 
         <button
@@ -117,12 +131,12 @@ export function CreateTimeRequestForView({
           {/* Horizontal Section Divider */}
           <hr className="border-t border-border" />
 
-          <TimeRequestFormInfo formId={formId} rows={rows} selectedEmployeeId={selectedEmployeeId} selectedEmployee={selectedEmployee} onBrowse={handleOpenBrowse} handleUpdateRowTime={handleUpdateRowTime} handleRemoveRow={handleRemoveRow} generalRemark={generalRemark} setGeneralRemark={setGeneralRemark} />
+          <TimeRequestFormInfo workLocations={workLocations} onSaveRow={handleSaveRow} formId={formId} rows={rows} selectedEmployeeId={selectedEmployeeId} selectedEmployee={selectedEmployee} onBrowse={handleOpenBrowse} handleUpdateRowTime={handleUpdateRowTime} handleRemoveRow={handleRemoveRow} generalRemark={generalRemark} setGeneralRemark={setGeneralRemark} />
 
-          {/* Horizontal Section Divider */}
-          <hr className="border-t border-border" />
-
-          <TimeRequestApproverSection loadingApprovers={loadingApprovers} assignedApprover={assignedApprover} />
+          {!autoApprove && <>
+            <hr className="border-t border-border" />
+            <TimeRequestApproverSection loadingApprovers={loadingApprovers} assignedApprover={assignedApprover} />
+          </>}
 
           {/* Horizontal Section Divider */}
           <hr className="border-t border-border" />
@@ -136,7 +150,7 @@ export function CreateTimeRequestForView({
           <div className="flex items-center gap-2.5 pt-1">
             <button
               type="submit"
-              disabled={submitting || loadingApprovers || !selectedEmployee}
+              disabled={submitting || (!autoApprove && loadingApprovers) || !selectedEmployee}
               className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#0077b6] hover:bg-[#005a8c] text-white rounded text-xs font-semibold transition-all shadow-2xs cursor-pointer disabled:opacity-50"
             >
               {submitting ? (
@@ -165,7 +179,7 @@ export function CreateTimeRequestForView({
         </div>
       </form>
 
-      <TimeRequestBrowseModal browseModalOpen={browseModalOpen} setBrowseModalOpen={setBrowseModalOpen} browseSearchQuery={browseSearchQuery} setBrowseSearchQuery={setBrowseSearchQuery} browseCurrentDate={browseCurrentDate} setBrowseCurrentDate={setBrowseCurrentDate} browseDateLabel={browseDateLabel} handlePrevDay={handlePrevDay} handleNextDay={handleNextDay} datePickerInputRef={datePickerInputRef} browseFilters={browseFilters} setBrowseFilters={setBrowseFilters} branches={branches} workLocations={workLocations} divisions={divisions} departments={departments} positions={positions} employeeTypes={employeeTypes} employeeLevels={employeeLevels} hasActiveBrowseFilters={hasActiveBrowseFilters} employeeAttendanceLogs={employeeAttendanceLogs} selectedEmployee={selectedEmployee} browseSelectedIds={browseSelectedIds} setBrowseSelectedIds={setBrowseSelectedIds} isAllBrowseSelected={isAllBrowseSelected} handleToggleSelectAllBrowse={handleToggleSelectAllBrowse} customDateInput={customDateInput} setCustomDateInput={setCustomDateInput} handleAddCustomDate={handleAddCustomDate} handleConfirmBrowseSelection={handleConfirmBrowseSelection} />
+      <TimeRequestBrowseModal loading={browseLoading} loadError={browseLoadError} browseModalOpen={browseModalOpen} setBrowseModalOpen={setBrowseModalOpen} browseSearchQuery={browseSearchQuery} setBrowseSearchQuery={setBrowseSearchQuery} browseCurrentDate={browseCurrentDate} setBrowseCurrentDate={setBrowseCurrentDate} browseDateLabel={browseDateLabel} handlePrevDay={handlePrevDay} handleNextDay={handleNextDay} browseEndDate={browseEndDate} setBrowseEndDate={setBrowseEndDate} browseFilters={browseFilters} setBrowseFilters={setBrowseFilters} branches={branches} workLocations={workLocations} divisions={divisions} departments={departments} positions={positions} employeeTypes={employeeTypes} employeeLevels={employeeLevels} hasActiveBrowseFilters={hasActiveBrowseFilters} employeeAttendanceLogs={employeeAttendanceLogs} selectedEmployee={selectedEmployee} browseSelectedIds={browseSelectedIds} setBrowseSelectedIds={setBrowseSelectedIds} isAllBrowseSelected={isAllBrowseSelected} handleToggleSelectAllBrowse={handleToggleSelectAllBrowse} customDateInput={customDateInput} setCustomDateInput={setCustomDateInput} handleAddCustomDate={handleAddCustomDate} handleConfirmBrowseSelection={handleConfirmBrowseSelection} />
     </div>
   );
 }

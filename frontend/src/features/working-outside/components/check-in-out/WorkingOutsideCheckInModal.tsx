@@ -220,7 +220,7 @@ export function WorkingOutsideCheckInModal({ isOpen, employeeName, employeeCode,
                   ? liveContext?.clockIn
                     ? 'This checkout completes your workday using your existing check-in.'
                     : 'This checkout closes today and records the day as an outside checkout.'
-                  : 'This ends your outside session. Daily attendance checkout is handled separately.')}</p>
+                  : 'This ends your outside session and completes your workday for today.')}</p>
               </div>}
               {contextLoading && <p role="status" className="mb-3 text-xs">{$ui('Loading attendance...')}</p>}
               {contextError && <p role="alert" className="mb-3 text-xs text-destructive">{$ui(contextError)}</p>}

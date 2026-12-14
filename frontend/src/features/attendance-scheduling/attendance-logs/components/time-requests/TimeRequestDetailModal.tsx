@@ -22,6 +22,9 @@ interface TimeRequestDetailModalProps {
   scheduleTemplates?: any[];
 }
 
+/**
+ * Show the alternate detail drawer and delegate decisions to parent callbacks.
+ */
 export function TimeRequestDetailModal({
   isOpen,
   request: r,
@@ -35,8 +38,14 @@ export function TimeRequestDetailModal({
   scheduleTemplates = [],
 }: Readonly<TimeRequestDetailModalProps>) {
   const $ui = useAppUiText();
-  // Close on Escape key
+  /**
+   * Close on Escape key
+   * Register Escape handling while the drawer is open and clean up on close.
+   */
   useEffect(() => {
+    /**
+     * Close the detail drawer when Escape is pressed.
+     */
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
     };
@@ -79,6 +88,9 @@ export function TimeRequestDetailModal({
   const hasOut = Boolean(r.requested_time_out);
   const netHours = calcNetHours(r.requested_time_in || null, r.requested_time_out || null);
 
+  /**
+   * Format creation timestamps in browser-local time, preserving invalid input.
+   */
   const formatRequestedOn = (dateStr?: string | null) => {
     if (!dateStr) return "—";
     const d = new Date(dateStr);
@@ -101,8 +113,17 @@ export function TimeRequestDetailModal({
     (emp ? `${emp.first_name || ""} ${emp.last_name || ""}`.trim() : "") ||
     "Staff";
 
+  /**
+   * Render the stored status badge, defaulting to Pending styling.
+   */
   const getStatusBadge = () => {
     switch (r.status) {
+      case "record":
+        return (
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-sky-300 bg-sky-50 px-3 py-1 text-xs font-semibold text-sky-700 dark:border-sky-700 dark:bg-sky-950/40 dark:text-sky-400">
+            <i className="ri-file-list-line" aria-hidden="true" />{$ui("Record")}
+          </span>
+        );
       case "approved":
         return (
           <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50/80 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 border border-emerald-300 dark:border-emerald-700">

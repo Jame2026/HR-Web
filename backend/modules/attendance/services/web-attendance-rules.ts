@@ -1,3 +1,4 @@
+import { hhmm } from "./web-attendance-site.js";
 import type { SiteSchedule } from "./web-attendance-site.js";
 export { hhmm, siteSchedule } from "./web-attendance-site.js";
 export type { SiteSchedule } from "./web-attendance-site.js";
@@ -93,6 +94,8 @@ function formatWindowTime(t?: string | null): string {
 export interface ShiftRow {
   id: string; name?: string | null; code?: string | null; notes?: unknown; time_table?: unknown;
   late_grace_minutes?: number | null; early_leave_grace_minutes?: number | null;
+  start_time?: Date | string | null; end_time?: Date | string | null;
+  break_start?: Date | string | null; break_end?: Date | string | null;
 }
 type Extra = { code?: string; time_table?: unknown[]; late_grace_minutes?: number; early_leave_grace_minutes?: number; late_count_mode?: string };
 function shiftExtra(shift: ShiftRow): Extra {
@@ -108,21 +111,24 @@ export type ScheduleSource = 'assignment' | 'template' | 'site' | 'default';
 interface Resolved {
   startTime: string; endTime: string; isOff: boolean;
   lateGraceMinutes?: number; earlyLeaveGraceMinutes?: number; lateCountMode?: string;
+  breakStart?: string; breakEnd?: string;
   /** How this schedule was determined. 'default' means no shift, template, or site hours matched. */
   source: ScheduleSource;
 }
-function fromShift(shift: ShiftRow, source: ScheduleSource = 'template'): Resolved {
+export function scheduleFromShift(shift: ShiftRow, source: ScheduleSource = 'template'): Resolved {
   const extra = shiftExtra(shift);
   const own = Array.isArray(shift.time_table) && shift.time_table.length ? shift.time_table : null;
   const rawWindows = (own || (Array.isArray(extra.time_table) && extra.time_table.length ? extra.time_table : null)) as Array<{ time_in?: string; time_out?: string }> | null;
   let windows: Array<{ time_in: string; time_out: string }>;
   // (The browser also tried shift.time_display, a column the shifts table does not have.)
   if (rawWindows?.length) windows = rawWindows.map((w) => ({ time_in: formatWindowTime(w.time_in), time_out: formatWindowTime(w.time_out) }));
-  else windows = [{ time_in: '08:00 AM', time_out: '05:00 PM' }];
+  else windows = [{ time_in: hhmm(shift.start_time) || '08:00', time_out: hhmm(shift.end_time) || '17:00' }];
   return {
     startTime: time12To24(windows[0]?.time_in) || '08:00', endTime: time12To24(windows.at(-1)?.time_out) || '17:00', isOff: false,
     lateGraceMinutes: shift.late_grace_minutes ?? extra.late_grace_minutes ?? 15,
     earlyLeaveGraceMinutes: shift.early_leave_grace_minutes ?? extra.early_leave_grace_minutes ?? 0,
+    breakStart: hhmm(shift.break_start) || (rawWindows && rawWindows.length > 1 ? time12To24(rawWindows[0].time_out) || undefined : undefined),
+    breakEnd: hhmm(shift.break_end) || (rawWindows && rawWindows.length > 1 ? time12To24(rawWindows[1].time_in) || undefined : undefined),
     lateCountMode: extra.late_count_mode ?? 'from_start',
     source,
   };
@@ -165,10 +171,10 @@ export function resolveDailySchedule(input: {
   const dow = dayOfWeek(input.date);
   const val = template?.days?.[DAY_KEYS[dow]]?.trim();
   if (template?.days && val) {
-    if (val.toUpperCase() === 'OFF') return OFF;
+    if (val.toUpperCase() === 'OFF') return { ...OFF, source: 'template' };
     const lower = val.toLowerCase();
     const shift = input.shifts.find((s) => s.id === val || s.code?.toLowerCase() === lower || s.name?.toLowerCase() === lower || shiftExtra(s).code?.toLowerCase() === lower);
-    if (shift) return fromShift(shift, 'template');
+    if (shift) return scheduleFromShift(shift, 'template');
     const coded = fromCode(val);
     if (coded) return coded; // source already set to 'template' inside fromCode
     // Template entry exists but the shift code is unresolvable — do not fall back to defaults.
@@ -190,7 +196,7 @@ export function resolveDailySchedule(input: {
 
 export interface DayContext {
   employeeId: string; date: string; settings: WorkScheduleSettings; site: SiteSchedule | null;
-  assignedShift: { start_time: string; end_time: string } | null; shifts: ShiftRow[]; templates: TemplateRow[];
+  assignedShift: { start_time: string; end_time: string; late_grace_minutes?: number | null; early_leave_grace_minutes?: number | null } | null; shifts: ShiftRow[]; templates: TemplateRow[];
 }
 
 /** Start/end/break/grace the check-in screen uses for today (useCheckInScheduleAndData). */

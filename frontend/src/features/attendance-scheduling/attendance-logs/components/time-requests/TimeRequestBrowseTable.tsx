@@ -3,6 +3,8 @@ import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import type { Dispatch, SetStateAction } from "react";
 import type { AttendanceRecord, Employee } from "../../types";
 import { formatClockTimeString, getShiftDetailsForDate } from "./timeRequestViewUtils";
+import { formatKhmerFullName } from "@/shared/lib/employeeName";
+import { formatDMY } from "../../exports";
 
 interface Props {
   employeeAttendanceLogs: AttendanceRecord[]; selectedEmployee: Employee | null;
@@ -10,11 +12,22 @@ interface Props {
   isAllBrowseSelected: boolean; handleToggleSelectAllBrowse: () => void;
 }
 
+/**
+ * Show selectable attendance dates with original punches and resolved schedules.
+ */
 export function TimeRequestBrowseTable({ employeeAttendanceLogs, selectedEmployee, browseSelectedIds, setBrowseSelectedIds, isAllBrowseSelected, handleToggleSelectAllBrowse }: Readonly<Props>) {
   const $ui = useAppUiText();
   return (
             <div className="border border-border rounded-xl overflow-hidden max-h-96 overflow-y-auto">
-              <table className="w-full text-left border-collapse text-xs">
+              <table className="w-full min-w-[760px] table-fixed text-left border-collapse text-xs">
+                <colgroup>
+                  <col className="w-10" />
+                  <col className="w-12" />
+                  <col />
+                  <col />
+                  <col />
+                  <col />
+                </colgroup>
                 <thead className="sticky top-0 z-10 bg-muted border-b border-border">
                   <tr className="text-[11px] font-semibold text-foreground">
                     <th className="py-2.5 px-3 text-center w-10">
@@ -26,13 +39,13 @@ export function TimeRequestBrowseTable({ employeeAttendanceLogs, selectedEmploye
                       />
                     </th>
                     <th className="py-2.5 px-3 text-center w-12">{$ui("No.")}</th>
-                    <th className="py-2.5 px-4 w-32">
+                    <th className="py-2.5 px-4">
                       <div className="flex items-center gap-1">
                         <span>{$ui("Date")}</span>
                         <i className="ri-arrow-up-down-line text-[10px] text-muted-foreground" />
                       </div>
                     </th>
-                    <th className="py-2.5 px-4 w-44">
+                    <th className="py-2.5 px-4">
                       <div className="flex items-center gap-1">
                         <span>{$ui("Employee")}</span>
                         <i className="ri-arrow-up-down-line text-[10px] text-muted-foreground" />
@@ -44,7 +57,7 @@ export function TimeRequestBrowseTable({ employeeAttendanceLogs, selectedEmploye
                         <i className="ri-arrow-up-down-line text-[10px] text-muted-foreground" />
                       </div>
                     </th>
-                    <th className="py-2.5 px-4 w-36">
+                    <th className="py-2.5 px-4">
                       <div className="flex items-center gap-1">
                         <span>{$ui("Clock In-Out")}</span>
                         <i className="ri-arrow-up-down-line text-[10px] text-muted-foreground" />
@@ -60,15 +73,11 @@ export function TimeRequestBrowseTable({ employeeAttendanceLogs, selectedEmploye
                   ) : (
                     employeeAttendanceLogs.map((log, idx) => {
                       const d = new Date(log.date + "T00:00:00");
-                      const formattedDateStr = d.toLocaleDateString(getUiLocale("en-US"), {
-                        month: "short",
-                        day: "numeric",
-                        year: "numeric",
-                      });
+                      const formattedDateStr = formatDMY(log.date).dmy;
                       const dayOfWeekStr = d.toLocaleDateString(getUiLocale("en-US"), { weekday: "short" });
                       const isChecked = Boolean(browseSelectedIds[log.id.toString()]);
                       const emp = (log.employees as Employee) || selectedEmployee;
-                      const shiftInfo = getShiftDetailsForDate(log.date);
+                      const shiftInfo = (log as AttendanceRecord & { shift_info?: ReturnType<typeof getShiftDetailsForDate> }).shift_info || getShiftDetailsForDate(log.date);
 
                       return (
                         <tr
@@ -125,7 +134,7 @@ export function TimeRequestBrowseTable({ employeeAttendanceLogs, selectedEmploye
                               )}
                               <div>
                                 <p className="font-bold text-foreground leading-tight">
-                                  {emp?.first_name} {emp?.last_name}
+                                  {formatKhmerFullName(emp)}
                                 </p>
                                 <p className="text-[10px] text-muted-foreground leading-tight">{emp?.employee_code}</p>
                               </div>

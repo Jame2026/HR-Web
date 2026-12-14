@@ -7,14 +7,50 @@ export interface TimeRequestRowItem {
   newClockIn: string;
   newClockOut: string;
   remark: string;
+  workLocationId?: string;
+  clockInRemark?: string;
+  clockOutRemark?: string;
+  clockInEnabled?: boolean;
+  clockOutEnabled?: boolean;
+  resolvedSchedule?: TimeRequestSchedule | null;
 }
 
+/** Schedule defaults are suggestions; only existing punches or saved choices enable a section. */
+export function isRequestedPunchEnabled(row: TimeRequestRowItem, direction: "in" | "out"): boolean {
+  const enabled = direction === "in" ? row.clockInEnabled : row.clockOutEnabled;
+  const original = direction === "in" ? row.originalClockIn : row.originalClockOut;
+  return enabled ?? Boolean(original && original !== "N/A");
+}
+
+export function formatRequestedPunch(value: string): string {
+  if (!value) return "N/A";
+  const [hour, minute] = value.split(":");
+  const hours = Number(hour);
+  return `${hours % 12 || 12}:${minute} ${hours >= 12 ? "PM" : "AM"}`;
+}
+
+/** Keep punch-specific remarks in the existing request remark field. */
+export function getRequestedPunchRemarks(row: TimeRequestRowItem): string {
+  return [
+    row.remark.trim(),
+    row.newClockIn && row.clockInRemark?.trim() ? `Clock In: ${row.clockInRemark.trim()}` : "",
+    row.newClockOut && row.clockOutRemark?.trim() ? `Clock Out: ${row.clockOutRemark.trim()}` : "",
+  ].filter(Boolean).join("\n");
+}
+
+/**
+ * Match browse values against a case-insensitive CSV filter, optionally treating all as
+ * unrestricted.
+ */
 export function matchesBrowseFilter(filter: string, values: string[], allIsUnfiltered = true): boolean {
   if (!filter || (allIsUnfiltered && filter === "all")) return true;
   const allowed = filter.split(",").map((value) => value.trim().toLowerCase());
   return values.some((value) => allowed.includes(value.toLowerCase()));
 }
 
+/**
+ * Extract HH:mm from a clock or ISO string; use N/A for missing punches.
+ */
 export const formatClockTimeString = (raw: string | null | undefined): string => {
     if (!raw) return "N/A";
     let s = raw;
@@ -24,35 +60,67 @@ export const formatClockTimeString = (raw: string | null | undefined): string =>
     return s.slice(0, 5);
   };
 
-export const getShiftDetailsForDate = (dateStr: string) => {
-    const d = new Date(dateStr + "T00:00:00");
-    const isSaturday = d.getDay() === 6;
+export interface TimeRequestSchedule {
+  startTime: string; endTime: string; breakStart: string; breakEnd: string;
+  isOff: boolean; overnight: boolean;
+  lateGrace?: number;
+  lateCountMode?: string;
+}
 
-    if (isSaturday) {
-      // Saturday: Half day 8:00 AM to 12:00 PM (4.00 Hours)
-      return {
-        title: "FP - Shift 1 - 8:00AM - 12:00PM (Scan Breaks)",
-        badges: [
-          { label: "08:00 AM - 12:00 PM", color: "bg-[#00a896]" },
-          { label: "4.00 Hours", color: "bg-[#06b6d4]" },
-        ],
-        defaultIn: "08:00",
-        defaultOut: "12:00",
-        hours: 4.0,
-      };
-    }
+/** Preview the same grace threshold and overnight timeline used during approval. */
+export function getRequestedCheckInStatus(row: TimeRequestRowItem): "Present" | "Late" | null {
+  return getRequestedCheckInPreview(row)?.status ?? null;
+}
 
-    // Standard Shift 1: 8:00 AM to 5:00 PM (8.00 Hours)
-    return {
-      title: "FP - Shift 1 - 8:00AM - 5:00PM (Scan Breaks)",
-      badges: [
-        { label: "08:00 AM - 12:00 PM", color: "bg-[#eb5757]" },
-        { label: "01:00 PM - 05:00 PM", color: "bg-[#eb5757]" },
-        { label: "8.00 Hours", color: "bg-[#eb5757]" },
-      ],
-      defaultIn: "08:00",
-      defaultOut: "17:00",
-      hours: 8.0,
-    };
+export function getRequestedCheckInPreview(row: TimeRequestRowItem): { status: "Present" | "Late"; lateMinutes: number } | null {
+  const schedule = row.resolvedSchedule;
+  if (!row.newClockIn || !schedule?.startTime || schedule.isOff) return null;
+  const minutes = (time: string) => { const [hour, minute] = time.split(":").map(Number); return hour * 60 + minute; };
+  const start = minutes(schedule.startTime);
+  let actual = minutes(row.newClockIn);
+  if (schedule.overnight && actual < start - 720) actual += 1440;
+  const late = Math.max(0, Math.floor(actual - start));
+  const grace = schedule.lateGrace ?? 0;
+  const isLate = late > grace;
+  return {
+    status: isLate ? "Late" : "Present",
+    lateMinutes: isLate ? (schedule.lateCountMode === "after_grace" ? Math.max(0, late - grace) : late) : 0,
   };
+}
 
+/**
+ * Build defaults and net hours from the server schedule; leave OFF or unavailable times empty.
+ */
+export const getShiftDetailsForDate = (_dateStr: string, schedule?: TimeRequestSchedule | null) => {
+  const defaultIn = schedule && !schedule.isOff ? schedule.startTime : "";
+  const defaultOut = schedule && !schedule.isOff ? schedule.endTime : "";
+  /**
+   * Convert HH:mm to minutes for schedule arithmetic.
+   */
+  const minutes = (value: string) => { const [h, m] = value.split(":").map(Number); return h * 60 + m; };
+  let hours = 0;
+  if (defaultIn && defaultOut && schedule) {
+    const start = minutes(defaultIn);
+    const end = minutes(defaultOut) + (schedule.overnight ? 1440 : 0);
+    /**
+     * Move after-midnight breaks onto the overnight schedule timeline.
+     */
+    const normalizeBreak = (value: string) => {
+      const raw = minutes(value);
+      return schedule.overnight && raw < start ? raw + 1440 : raw;
+    };
+    const breakStart = normalizeBreak(schedule.breakStart);
+    let breakEnd = normalizeBreak(schedule.breakEnd);
+    if (schedule.overnight && breakEnd < breakStart) breakEnd += 1440;
+    hours = Number(((end - start - Math.max(0, Math.min(end, breakEnd) - Math.max(start, breakStart))) / 60).toFixed(2));
+  }
+  return {
+    resolvedSchedule: schedule || null,
+    title: !schedule ? "Schedule unavailable" : schedule.isOff ? "OFF" : `${defaultIn} - ${defaultOut}`,
+    defaultIn, defaultOut, hours,
+    badges: defaultIn && defaultOut ? [
+      { label: `${defaultIn} - ${defaultOut}`, color: "bg-[#00a896]" },
+      { label: `${hours.toFixed(2)} Hours`, color: "bg-[#06b6d4]" },
+    ] : [],
+  };
+};

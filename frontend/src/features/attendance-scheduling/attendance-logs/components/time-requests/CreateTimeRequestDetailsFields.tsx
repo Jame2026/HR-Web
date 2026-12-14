@@ -25,6 +25,9 @@ interface DetailsFieldsProps {
   setLocationId: (value: string) => void;
 }
 
+/**
+ * Render parent-controlled employee, approver, date, punch, and location inputs.
+ */
 export function CreateTimeRequestDetailsFields({
   id, employees, employeeId, setEmployeeId, potentialApprovers, approverId,
   setApproverId, date, setDate, requestType, setRequestType, timeIn, setTimeIn,

@@ -10,20 +10,35 @@ export const timeRequestInclude = {
 } as const;
 
 export class TimeRequestRepository {
+  /**
+   * Use the caller's transaction client, or fall back to shared Prisma.
+   */
   private client(tx?: TransactionClient) { return tx || prisma; }
 
+  /**
+   * Fetch matching requests with display relations, newest first; callers supply access filters.
+   */
   findMany(where: Prisma.time_requestsWhereInput) {
     return prisma.time_requests.findMany({ where, include: timeRequestInclude, orderBy: { created_at: 'desc' } });
   }
 
+  /**
+   * Find a non-deleted request, optionally within a transaction.
+   */
   findActive(id: string, tx?: TransactionClient) {
     return this.client(tx).time_requests.findFirst({ where: { id, deleted_at: null }, include: timeRequestInclude });
   }
 
+  /**
+   * Create a request from validated data and include its display relations.
+   */
   create(data: Prisma.time_requestsCreateInput) {
     return prisma.time_requests.create({ data, include: timeRequestInclude });
   }
 
+  /**
+   * Update by ID; callers enforce permissions and status rules.
+   */
   update(id: string, data: Prisma.time_requestsUpdateInput, tx?: TransactionClient) {
     return this.client(tx).time_requests.update({ where: { id }, data, include: timeRequestInclude });
   }

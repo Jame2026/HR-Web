@@ -2,6 +2,7 @@ import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React, { useRef, useState } from "react";
 import { updateMissionAttachment } from "../../services/missionService";
 import { uploadFileToS3, deleteS3File } from "@/lib/s3-storage";
+import { AttachmentRow } from "@/shared/components/ui/AttachmentRow";
 
 interface ViewMissionAttachmentInfoProps {
   missionId: string;
@@ -51,8 +52,8 @@ export const ViewMissionAttachmentInfo: React.FC<ViewMissionAttachmentInfoProps>
     }
   };
 
-  const handleRemove = async (e: React.MouseEvent) => {
-    e.stopPropagation();
+  const handleRemove = async (e?: React.MouseEvent) => {
+    e?.stopPropagation();
     try {
       setIsUploading(true);
       await updateMissionAttachment(missionId, {
@@ -78,37 +79,12 @@ export const ViewMissionAttachmentInfo: React.FC<ViewMissionAttachmentInfoProps>
 
         <div className="space-y-2 min-w-0">
           {currentUrl ? (
-            <div className="flex items-center justify-between gap-3 p-3 border border-border rounded-sm bg-muted">
-              <div className="flex min-w-0 flex-1 items-center gap-2.5 truncate">
-                <i className="ri-file-text-line text-lg text-[#0284c7]" />
-                <a
-                  href={currentUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="font-medium text-foreground hover:text-[#0284c7] dark:hover:text-[#38bdf8] underline truncate"
-                >
-                  {currentName || $ui("Attached Document")}
-                </a>
-              </div>
-              <div className="flex shrink-0 items-center gap-2">
-                <a
-                  href={currentUrl}
-                  download={currentName || "attachment"}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="px-2 py-1 text-[11px] font-medium text-[#0284c7] hover:bg-sky-50 dark:hover:bg-sky-950/40 rounded transition-colors"
-                >{$ui("Download")}</a>
-                <button
-                  type="button"
-                  onClick={handleRemove}
-                  disabled={isUploading}
-                  className="text-muted-foreground hover:text-rose-500 cursor-pointer p-1"
-                  title={$ui("Remove attachment")}
-                >
-                  <i className="ri-delete-bin-line text-sm" />
-                </button>
-              </div>
-            </div>
+            <AttachmentRow
+              name={currentName || $ui("Attached Document")}
+              url={currentUrl}
+              removeLabel={$ui("Remove attachment")}
+              onRemove={isUploading ? undefined : () => void handleRemove()}
+            />
           ) : (
             <div
               onClick={() => fileInputRef.current?.click()}

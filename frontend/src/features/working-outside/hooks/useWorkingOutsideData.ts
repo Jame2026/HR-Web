@@ -71,7 +71,11 @@ export function useWorkingOutsideData() {
   }, [records, permissionsLoading, isEmployee, isLineManager, myEmployee]);
 
   const filteredRecords = useMemo(
-    () => filterOutsideRecords(scopedRecords, searchQuery),
+    () => filterOutsideRecords(scopedRecords, searchQuery).slice().sort((a, b) => {
+      const ad = new Date(a.work_date || a.work_checked_in_at || a.from_date || a.created_at || 0).getTime();
+      const bd = new Date(b.work_date || b.work_checked_in_at || b.from_date || b.created_at || 0).getTime();
+      return ad - bd;
+    }),
     [scopedRecords, searchQuery]
   );
 
@@ -80,6 +84,12 @@ export function useWorkingOutsideData() {
       toast.info(appUiText("No records to export"));
       return;
     }
+
+    const sortedRecords = [...filteredRecords].sort((a, b) => {
+      const ad = new Date(a.work_date || a.work_checked_in_at || a.from_date || a.created_at || 0).getTime();
+      const bd = new Date(b.work_date || b.work_checked_in_at || b.from_date || b.created_at || 0).getTime();
+      return ad - bd;
+    });
 
     const headers = [
       "No",
@@ -94,9 +104,11 @@ export function useWorkingOutsideData() {
       "Check-out",
       "Duration",
       "Status",
+      "Reason",
+      "Location",
     ];
 
-    const rows = filteredRecords.map((r, idx) => {
+    const rows = sortedRecords.map((r, idx) => {
       const emp = r.employees as any;
       const empName = emp ? formatKhmerFullName(emp) : "";
       const empCode = emp?.employee_code || emp?.biometric_user_id || "";
@@ -107,11 +119,25 @@ export function useWorkingOutsideData() {
       const checkIn = r.work_checked_in_at ? new Date(r.work_checked_in_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "—";
       const checkOut = r.work_checked_out_at ? new Date(r.work_checked_out_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "—";
       const status = r.work_status === "checked_in" ? "Checked In" : r.work_status === "checked_out" ? "Checked Out" : r.status || "Pending";
+      const duration = r.work_checked_in_at && r.work_checked_out_at
+        ? (() => {
+            const ms = new Date(r.work_checked_out_at).getTime() - new Date(r.work_checked_in_at).getTime();
+            if (ms < 0) return "—";
+            const h = Math.floor(ms / 3600000);
+            const m = Math.floor((ms % 3600000) / 60000);
+            return `${h}h ${m}m`;
+          })()
+        : "—";
+      const reason = (r as any).description || r.title || "—";
+      const inLoc = (r as any).work_address || "";
+      const outLoc = (r as any).work_check_out_address || "";
+      const location = [inLoc && `In: ${inLoc}`, outLoc && `Out: ${outLoc}`].filter(Boolean).join(" | ") || "—";
 
       return [
         idx + 1,
         dateStr, empName, empCode, pos, div, dept,
-        r.work_type || "Outside Work", checkIn, checkOut, "", status,
+        r.work_type || "Outside Work", checkIn, checkOut, duration, status,
+        reason, location,
       ];
     });
 

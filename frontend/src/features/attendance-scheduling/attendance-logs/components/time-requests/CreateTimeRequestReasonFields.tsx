@@ -10,6 +10,9 @@ interface ReasonFieldsProps {
   setRemark: (value: string) => void;
 }
 
+/**
+ * Render parent-controlled preset/custom reasons and the optional remark.
+ */
 export function CreateTimeRequestReasonFields({
   id, reasons, selectedReasonPreset, setSelectedReasonPreset,
   customReason, setCustomReason, remark, setRemark,

@@ -1,5 +1,6 @@
 import { Request } from 'express';
 import { loadDay } from './self-attendance.service.js';
+import { outsideMediaEntry } from './outside-checkout-rules.js';
 import { syncSplitDayAttendance } from './split-day-attendance.service.js';
 import type { Prisma } from '@prisma/client';
 import { prisma } from '../../../config/database.js';
@@ -11,6 +12,21 @@ import type { ListOutsideQuery, CreateOutsideDTO, CheckInDTO, CheckOutDTO } from
 /** The acting account, so the early-out rule can read the role that owns it. */
 function reasonActor(req: Request) {
   return { userId: req.user?.id ?? null, email: req.user?.email ?? null };
+}
+
+function appendDescriptionLine(existing: string | null | undefined, line: string): string {
+  return existing ? `${existing}\n\n${line}` : line;
+}
+
+function checkInReasonPatch(reason: string | null, existingDescription: string | null, hasRecordId: boolean) {
+  if (!reason) return {};
+  if (!hasRecordId) return { title: reason, description: reason };
+  return { description: appendDescriptionLine(existingDescription, `Check-in reason: ${reason}`) };
+}
+
+function outsideMediaUrls(attachment?: { name: string; url: string }, mediaUrls?: string[]) {
+  if (attachment) return [outsideMediaEntry(attachment)];
+  return mediaUrls;
 }
 
 async function resolveEmployeeId(value: string): Promise<string> {
@@ -200,17 +216,16 @@ export class WorkingOutsideService {
       assertRecordAccess(access, owner);
       // A guided check-in reason overrides the placeholder auto-created title.
       const reason = dto.reason?.trim() || null;
+      const mediaUrls = outsideMediaUrls(dto.attachment, dto.media_urls);
       const result = await tx.working_outside.updateMany({
         where: { id: record.id, deleted_at: null, OR: [{ work_status: null }, { work_status: 'pending' }] },
         data: {
           work_status: 'checked_in', work_checked_in_at: new Date(),
-          ...(reason ? dto.record_id
-            ? { description: [record.description, `Check-in reason: ${reason}`].filter(Boolean).join('\n\n') }
-            : { title: reason, description: reason } : {}),
+          ...checkInReasonPatch(reason, record.description, Boolean(dto.record_id)),
           work_lat: dto.latitude, work_lng: dto.longitude,
           work_accuracy_m: dto.accuracy_m ?? null, work_address: dto.address ?? null,
           work_image_url: dto.image_url ?? null,
-          ...(dto.media_urls ? { work_media_urls: dto.media_urls } : {}),
+          ...(mediaUrls ? { work_media_urls: mediaUrls } : {}),
           updated_at: new Date(),
         },
       });
@@ -239,15 +254,19 @@ export class WorkingOutsideService {
       const { ctx } = await loadDay(owner.employeeId, now);
       const attendanceLock = `check-in:${owner.employeeId}:${ctx.date}`;
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${attendanceLock}))`;
+      const mediaUrls = outsideMediaUrls(dto.attachment, dto.media_urls);
+      const descriptionPatch = dto.reason
+        ? { description: appendDescriptionLine(record.description, `Checkout reason: ${dto.reason.replace(/\s+/g, ' ')}`) }
+        : {};
       const result = await tx.working_outside.updateMany({
         where: { id: record.id, deleted_at: null, work_status: 'checked_in' },
         data: {
           work_status: 'checked_out', work_checked_out_at: now,
-          ...(dto.reason ? { description: [record.description, `Checkout reason: ${dto.reason.replace(/\s+/g, ' ')}`].filter(Boolean).join('\n\n') } : {}),
+          ...descriptionPatch,
           work_check_out_lat: dto.latitude, work_check_out_lng: dto.longitude,
           work_check_out_accuracy_m: dto.accuracy_m ?? null, work_check_out_address: dto.address ?? null,
           work_check_out_image_url: dto.image_url ?? null,
-          ...(dto.attachment ? { work_check_out_media_urls: [dto.attachment.url] } : dto.media_urls ? { work_check_out_media_urls: dto.media_urls } : {}),
+          ...(mediaUrls ? { work_check_out_media_urls: mediaUrls } : {}),
           status: 'done', updated_at: now,
         },
       });

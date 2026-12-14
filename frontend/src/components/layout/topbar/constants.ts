@@ -79,6 +79,7 @@ const WORKFORCE_ITEMS: DrawerItem[] = [
       { path: "/attendance?tab=shifts", label: "Shifts", icon: "ri-time-line", module: "shifts" },
       { path: "/attendance?tab=working-hours", label: "Working Hours", icon: "ri-time-zone-line", module: "shifts" },
       { path: "/leave", label: "Leaves", icon: "ri-calendar-event-line", module: "leave" },
+      { path: "/attendance?view=time-requests", label: "Time Request", icon: "ri-time-line", module: "attendance" },
       { path: "/holidays", label: "Holidays", icon: "ri-sun-line", module: "leave-calendar" },
     ],
   },
@@ -119,7 +120,6 @@ const OPERATIONS_ITEMS: DrawerItem[] = [
     module: "finance",
     children: [
       { path: "/finance", label: "Finance", icon: "ri-bank-line", module: "finance" },
-      { path: "/assets", label: "Assets", icon: "ri-computer-line", module: "assets" },
       { path: "/benefits", label: "Benefits", icon: "ri-heart-pulse-line", module: "benefits" },
       { path: "/tools", label: "Tools", icon: "ri-tools-line", module: "tools" },
       { path: "/documents", label: "Documents", icon: "ri-folder-line", module: "documents" },

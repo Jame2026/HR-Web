@@ -8,6 +8,7 @@ import type { ManagedShift } from "./shifts-manager/types";
 import type { ScheduleTemplate } from "@/features/attendance-scheduling/schedule-templates/types";
 import { resolveRecordSchedule } from "../utils/scheduleDisplayUtils";
 import type { ResolvedShiftSchedule } from "../utils/scheduleTypes";
+import { attendanceTiming } from "../utils/attendanceTiming";
 import { parseTimeToMinutes } from "../constants";
 import { AttendanceRowPunchCell } from "./AttendanceRowPunchCell";
 import { AttendanceRowActions } from "./AttendanceRowActions";
@@ -43,68 +44,6 @@ function resolveWindowEdges(windows: ScheduleWindow[] | undefined) {
   return { firstWindow: windows[0], lastWindow: windows.at(-1) ?? null };
 }
 
-function resolveDynamicLateMinutes(
-  isDynamicLate: boolean,
-  lateCountMode: ResolvedShiftSchedule["lateCountMode"],
-  rawLateMinutes: number,
-  shiftLateGrace: number
-): number {
-  if (!isDynamicLate) return 0;
-  if (lateCountMode === "after_grace") return Math.max(0, rawLateMinutes - shiftLateGrace);
-  return rawLateMinutes;
-}
-
-interface LatenessInfo {
-  isLate: boolean;
-  lateMinutesToDisplay: number;
-}
-
-/** Lateness is measured against the resolved shift window, falling back to the stored status/minutes when no window time is available. */
-function resolveLateness(
-  r: AttendanceRecord,
-  scheduledStartMin: number | null,
-  clockInMin: number | null,
-  lateGraceMinutes: number | undefined,
-  lateCountMode: ResolvedShiftSchedule["lateCountMode"]
-): LatenessInfo {
-  // An exempt employee is never late, whatever the clock says. Checked before the
-  // dynamic recompute, which would otherwise re-derive lateness from clock_in.
-  if (r.late_exempt) return { isLate: false, lateMinutesToDisplay: 0 };
-  const shiftLateGrace = lateGraceMinutes ?? 15;
-  const rawLateMinutes = clockInMin != null && scheduledStartMin != null ? clockInMin - scheduledStartMin : 0;
-  const isDynamicLate = rawLateMinutes > shiftLateGrace;
-  const dynamicLateMinutes = resolveDynamicLateMinutes(isDynamicLate, lateCountMode, rawLateMinutes, shiftLateGrace);
-  const isLate = isDynamicLate || (r.status === "late" && (clockInMin == null || scheduledStartMin == null));
-  const lateMinutesToDisplay = isDynamicLate ? dynamicLateMinutes : (r.late_minutes || 0);
-  return { isLate, lateMinutesToDisplay };
-}
-
-function resolveIsEarlyLeave(
-  r: AttendanceRecord,
-  isClockOutAfterScheduledEnd: boolean,
-  clockOutMin: number | null,
-  scheduledEndMin: number | null
-): boolean {
-  if (r.status === "early") return true;
-  if (isClockOutAfterScheduledEnd) return false;
-  if (r.early_leave_minutes != null && r.early_leave_minutes > 0) return true;
-  return clockOutMin != null && scheduledEndMin != null && scheduledEndMin - clockOutMin > 0;
-}
-
-interface TimeRequestInfo {
-  isTimeRequest: boolean;
-  isRejected: boolean;
-}
-
-function resolveTimeRequestInfo(r: AttendanceRecord): TimeRequestInfo {
-  const isTimeRequest = Boolean(r.notes?.includes("[Time Request]"));
-  const isRejected = isTimeRequest && Boolean(
-    r.notes?.toLowerCase().includes("reject") ||
-    (r.status === "absent" && r.notes?.toLowerCase().includes("reject"))
-  );
-  return { isTimeRequest, isRejected };
-}
-
 function resolveLocationName(r: AttendanceRecord, emp: Employee | undefined): string {
   return (
     r.work_location?.name ||
@@ -115,58 +54,7 @@ function resolveLocationName(r: AttendanceRecord, emp: Employee | undefined): st
   );
 }
 
-function getTimeRequestBadgeColorClass(isRejected: boolean, isLate: boolean): string {
-  if (isRejected) return "bg-red-600 hover:bg-red-700";
-  if (isLate) return "bg-orange-500 hover:bg-orange-600";
-  return "bg-emerald-600 hover:bg-emerald-700";
-}
-
-function getTimeRequestStatusLabel(isRejected: boolean, isLate: boolean): "Rejected" | "Late" | "On Time" {
-  if (isRejected) return "Rejected";
-  if (isLate) return "Late";
-  return "On Time";
-}
-
-function navigateToTimeRequestsView() {
-  const url = new URL(window.location.href);
-  url.searchParams.set("view", "time-requests");
-  window.history.pushState({}, "", url.toString());
-  window.dispatchEvent(new CustomEvent("navigate-attendance-view", { detail: "time-requests" }));
-  window.dispatchEvent(new PopStateEvent("popstate"));
-}
-
-/** The clickable badge that jumps to the Time Requests view; also reachable by keyboard. */
-function TimeRequestBadge({
-  notes,
-  isRejected,
-  isLate,
-  $ui,
-}: {
-  readonly notes: string | null;
-  readonly isRejected: boolean;
-  readonly isLate: boolean;
-  readonly $ui: UiText;
-}) {
-  const handleClick = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    navigateToTimeRequestsView();
-  };
-  const statusLabel = getTimeRequestStatusLabel(isRejected, isLate);
-
-  return (
-    <button
-      type="button"
-      onClick={handleClick}
-      className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-bold text-white shadow-2xs shrink-0 select-none cursor-pointer transition-colors ${getTimeRequestBadgeColorClass(isRejected, isLate)}`}
-      title={notes || $ui("Adjusted via Time Request ({{value0}})", { value0: statusLabel })}
-    >
-      <i className={`${isRejected ? "ri-close-circle-line" : "ri-history-line"} text-[10px]`} />
-      <span>{isRejected ? $ui("Rejected") : $ui("Time Request")}</span>
-    </button>
-  );
-}
-
-/** Leave badge takes priority; otherwise the earliest-matching status badge, or a dash. */
+/** Leave takes priority; otherwise show attendance status badges. */
 function AttendanceStatusCell({
   leave,
   hasPunchDuringLeave,
@@ -216,7 +104,7 @@ export const AttendanceTableRow = memo(function AttendanceTableRow({
   const $ui = useAppUiText();
   const emp = r.employees;
   const { dmy, day } = formatDMY(r.date);
-  const { shiftTitle, windows, totalShiftHours, lateGraceMinutes, lateCountMode } = resolveRecordSchedule(r, emp, shifts, scheduleTemplates);
+  const { shiftTitle, windows, totalShiftHours, lateGraceMinutes, earlyLeaveGraceMinutes, lateCountMode } = resolveRecordSchedule(r, emp, shifts, scheduleTemplates);
   const hasClockIn = Boolean(r.clock_in);
   const hasClockOut = Boolean(r.clock_out);
   const isHoliday = holidayMap?.has(r.date);
@@ -225,16 +113,15 @@ export const AttendanceTableRow = memo(function AttendanceTableRow({
   const isOffScheduled = shiftTitle.includes("OFF") || totalShiftHours === 0;
 
   const { firstWindow, lastWindow } = resolveWindowEdges(windows);
-  const scheduledStartMin = firstWindow ? parseTimeToMinutes(firstWindow.time_in) : null;
-  const clockInMin = parseTimeToMinutes(r.clock_in);
-  const scheduledEndMin = lastWindow ? parseTimeToMinutes(lastWindow.time_out) : null;
-  const clockOutMin = parseTimeToMinutes(r.clock_out);
-  const isClockOutAfterScheduledEnd = clockOutMin != null && scheduledEndMin != null && clockOutMin >= scheduledEndMin;
-
-  const { isLate, lateMinutesToDisplay } = resolveLateness(r, scheduledStartMin, clockInMin, lateGraceMinutes, lateCountMode);
-  const isEarlyLeave = resolveIsEarlyLeave(r, isClockOutAfterScheduledEnd, clockOutMin, scheduledEndMin);
-
-  const { isTimeRequest, isRejected } = resolveTimeRequestInfo(r);
+  const { isLate, lateMinutes, isEarlyLeave, earlyMinutes, clockOutMin, scheduledEndMin } = attendanceTiming({
+    start: firstWindow ? parseTimeToMinutes(firstWindow.time_in) : null,
+    end: lastWindow ? parseTimeToMinutes(lastWindow.time_out) : null,
+    clockIn: parseTimeToMinutes(r.clock_in), clockOut: parseTimeToMinutes(r.clock_out),
+    lateGrace: lateGraceMinutes ?? (r.work_location as any)?.late_grace_minutes ?? (emp?.branches as any)?.late_grace_minutes,
+    earlyGrace: earlyLeaveGraceMinutes ?? (r.work_location as any)?.early_leave_grace_minutes ?? (emp?.branches as any)?.early_leave_grace_minutes,
+    lateCountMode, lateExempt: r.late_exempt,
+    storedLate: r.late_minutes, storedEarly: r.early_leave_minutes || 0, status: r.status, isOff: isOffScheduled,
+  });
 
   // Leave outranks the absence rules: a day cleared by approved leave is not absent
   // just because there is no punch, and a pending request stays provisional.
@@ -256,11 +143,12 @@ export const AttendanceTableRow = memo(function AttendanceTableRow({
     isOffScheduled,
     totalShiftHours,
     isLate,
-    lateMinutes: lateMinutesToDisplay,
+    lateMinutes,
     isEarlyLeave,
     clockOutMin,
     scheduledEndMin,
-    storedEarlyMinutes: r.early_leave_minutes || 0,
+    storedEarlyMinutes: earlyMinutes,
+    earlyMinutes,
     isOutsideCheckoutOnly: !hasClockIn && Boolean(outsideCheckoutDetails(r)),
   });
 
@@ -325,9 +213,6 @@ export const AttendanceTableRow = memo(function AttendanceTableRow({
             <i className="ri-calendar-schedule-line text-primary dark:text-sky-400 text-xs shrink-0" />
             <span className="truncate max-w-[200px]">{$ui(shiftTitle)}</span>
           </p>
-          {isTimeRequest && (
-            <TimeRequestBadge notes={r.notes} isRejected={isRejected} isLate={isLate} $ui={$ui} />
-          )}
         </div>
         <div className="space-y-0.5 mt-1 text-[11px] text-foreground">
           {windows.map((w, i) => (
@@ -350,7 +235,7 @@ export const AttendanceTableRow = memo(function AttendanceTableRow({
       />
 
       <td className="hidden py-2.5 px-3 whitespace-nowrap sm:table-cell">
-        <div className="flex items-center gap-1 flex-wrap">
+        <div className="flex flex-col items-start gap-1">
           <AttendanceStatusCell
             leave={leave}
             hasPunchDuringLeave={clockedInDuringLeave}

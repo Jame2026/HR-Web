@@ -1,4 +1,4 @@
-import { useUiText as useAppUiText } from "@/hooks/useUiText";
+import { useUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 
 interface TimeRequestTableHeaderProps {
@@ -7,72 +7,35 @@ interface TimeRequestTableHeaderProps {
   onSort?: (field: string) => void;
 }
 
-export const TimeRequestTableHeader = memo(function TimeRequestTableHeader({
-  sortField = "date",
-  sortOrder = "desc",
-  onSort,
-}: TimeRequestTableHeaderProps) {
-  const $ui = useAppUiText();
+const cell = "whitespace-nowrap px-3.5 py-3 text-left text-[11px] font-semibold uppercase tracking-wide text-muted-foreground";
+
+/**
+ * Render request columns and accessible employee, date, and status sort controls.
+ */
+export const TimeRequestTableHeader = memo(function TimeRequestTableHeader({ sortField = "date", sortOrder = "desc", onSort }: TimeRequestTableHeaderProps) {
+  const $ui = useUiText();
+  /**
+   * Build a keyboard-accessible sort header with its direction exposed through aria-sort.
+   */
+  const sortable = (field: string, label: string, width: string, centered = false) => (
+    <th className={`${cell} ${width} ${centered ? "text-center" : ""}`} aria-sort={sortField === field ? sortOrder === "asc" ? "ascending" : "descending" : "none"}>
+      <button type="button" onClick={() => onSort?.(field)} className="inline-flex cursor-pointer items-center gap-1 uppercase tracking-wide transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+        {$ui(label)}
+        <i aria-hidden="true" className={sortField === field ? `${sortOrder === "asc" ? "ri-arrow-up-line" : "ri-arrow-down-line"} text-primary` : "ri-arrow-up-down-line"} />
+      </button>
+    </th>
+  );
   return (
     <thead>
-      <tr className="border-b border-border bg-white text-[11px] font-semibold text-foreground select-none">
-        <th className="py-2.5 px-3 text-left w-12 font-semibold">{$ui("No.")}</th>
-        <th
-          onClick={() => onSort?.("employee")}
-          className="py-2.5 px-3 text-left cursor-pointer hover:text-primary dark:hover:text-sky-400 transition-colors font-semibold"
-          title={$ui("Click to sort by employee")}
-        >
-          <span className="inline-flex items-center gap-1">{$ui("Employee")}{sortField === "employee" ? (
-              <i
-                className={
-                  sortOrder === "asc"
-                    ? "ri-arrow-up-line text-[11px] text-primary dark:text-sky-400 font-bold"
-                    : "ri-arrow-down-line text-[11px] text-primary dark:text-sky-400 font-bold"
-                }
-              />
-            ) : (
-              <i className="ri-arrow-up-down-line text-[10px] text-muted-foreground" />
-            )}
-          </span>
-        </th>
-        <th
-          onClick={() => onSort?.("date")}
-          className="py-2.5 px-3 text-left cursor-pointer hover:text-primary dark:hover:text-sky-400 transition-colors font-semibold"
-          title={$ui("Click to sort by date")}
-        >
-          <span className="inline-flex items-center gap-1">{$ui("Adjustment Date")}{sortField === "date" ? (
-              <i
-                className={
-                  sortOrder === "asc"
-                    ? "ri-arrow-up-line text-[11px] text-primary dark:text-sky-400 font-bold"
-                    : "ri-arrow-down-line text-[11px] text-primary dark:text-sky-400 font-bold"
-                }
-              />
-            ) : (
-              <i className="ri-arrow-up-down-line text-[10px] text-muted-foreground" />
-            )}
-          </span>
-        </th>
-        <th className="py-2.5 px-3 text-left font-semibold">{$ui("Remark")}</th>
-        <th
-          onClick={() => onSort?.("status")}
-          className="py-2.5 px-3 text-left cursor-pointer hover:text-primary dark:hover:text-sky-400 transition-colors font-semibold"
-          title={$ui("Click to sort by status")}
-        >
-          <span className="inline-flex items-center gap-1">{$ui("Status")}{sortField === "status" ? (
-              <i
-                className={
-                  sortOrder === "asc"
-                    ? "ri-arrow-up-line text-[11px] text-primary dark:text-sky-400 font-bold"
-                    : "ri-arrow-down-line text-[11px] text-primary dark:text-sky-400 font-bold"
-                }
-              />
-            ) : (
-              <i className="ri-arrow-up-down-line text-[10px] text-muted-foreground" />
-            )}
-          </span>
-        </th>
-        <th className="py-2.5 px-3 text-right w-16"></th>
+      <tr className="border-b border-border bg-card">
+        <th className={`${cell} w-14`}>{$ui("No.")}</th>
+        {sortable("employee", "Employee", "min-w-[200px]")}
+        {sortable("date", "Adjustment Date", "min-w-[150px]")}
+        <th className={`${cell} min-w-[150px]`}>{$ui("Requested Time")}</th>
+        <th className={`${cell} min-w-[200px]`}>{$ui("Reason")}</th>
+        <th className={`${cell} min-w-[170px]`}>{$ui("Remark")}</th>
+        {sortable("status", "Status", "w-32", true)}
+        <th className="w-16 px-2 py-3"><span className="sr-only">{$ui("Actions")}</span></th>
       </tr>
     </thead>
   );

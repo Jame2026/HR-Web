@@ -2,12 +2,13 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { useState, useEffect } from "react";
 import { stripEmojis } from "@/shared/lib/stripEmojis";
+import { AlertCard, alertStackClasses } from "./alerts";
 
 interface Toast {
   id: string;
   title: string;
   message: string;
-  type: "info" | "success" | "warning" | "error";
+  type: "info" | "success" | "warning" | "error" | "notification";
 }
 
 let toastListeners: ((toasts: Toast[]) => void)[] = [];
@@ -71,6 +72,10 @@ toast.warning = (message: string, title: string = "") => {
   toast(title || message, title ? message : "warning", "warning");
 };
 
+toast.notification = (message: string, title: string = "") => {
+  toast(title || message, title ? message : "notification", "notification");
+};
+
 export function dismissToast(id: string) {
   toasts = toasts.filter((t) => t.id !== id);
   emit();
@@ -90,24 +95,6 @@ export function useToasts() {
   return state;
 }
 
-const typeConfig = {
-  info: {
-    iconColor: "text-[#0088cc]",
-    icon: "ri-information-fill",
-  },
-  success: {
-    iconColor: "text-emerald-600 dark:text-emerald-400",
-    icon: "ri-checkbox-circle-fill",
-  },
-  warning: {
-    iconColor: "text-amber-500",
-    icon: "ri-alert-fill",
-  },
-  error: {
-    iconColor: "text-rose-500",
-    icon: "ri-close-circle-fill",
-  },
-};
 
 export function ToastContainer() {
   const $ui = useAppUiText();
@@ -116,56 +103,31 @@ export function ToastContainer() {
   if (toasts.length === 0) return null;
 
   return (
-    <div
-      className="fixed left-3 right-3 sm:left-auto sm:right-5 z-[9999] flex flex-col gap-2 pointer-events-none items-center sm:items-end"
-      style={{
-        top: "calc(env(safe-area-inset-top, 0px) + 14px)",
-        maxWidth: "400px",
-        margin: "0 auto",
-      }}
-    >
+    <div className={alertStackClasses("top")}>
       {toasts.map((t) => {
-        const cfg = typeConfig[t.type];
-        const hasTitle = Boolean(t.title && t.title !== t.message && t.title !== "Notification" && t.title !== "Success" && t.title !== "Info" && t.title !== "Warning" && t.title !== "Error");
+        const hasTitle = Boolean(
+          t.title &&
+            t.title !== t.message &&
+            t.title !== "Notification" &&
+            t.title !== "Success" &&
+            t.title !== "Info" &&
+            t.title !== "Warning" &&
+            t.title !== "Error",
+        );
 
         return (
-          <div
+          <AlertCard
             key={t.id}
-            data-motion="toast"
-            className="pointer-events-auto w-full bg-card/95 backdrop-blur-md border border-border rounded-2xl shadow-lg py-3 px-3.5 flex items-start gap-2.5"
-          >
-            {/* Status Icon */}
-            <div className="w-6 h-6 rounded-full bg-muted flex items-center justify-center shrink-0 mt-0.5">
-              <i aria-hidden="true" className={`${cfg.icon} ${cfg.iconColor} text-sm`} />
-            </div>
-
-            {/* Content */}
-            <output className="flex-1 min-w-0 pr-1">
-              {hasTitle && (
-                <span className="block text-[13px] font-bold text-foreground leading-tight mb-0.5">
-                  {$ui(t.title)}
-                </span>
-              )}
-              <span className="block text-[12.5px] text-foreground leading-snug break-words">
-                {$ui(t.message || t.title)}
-              </span>
-            </output>
-
-            {/* Dismiss button */}
-            <button
-              type="button"
-              onClick={() => dismissToast(t.id)}
-              aria-label={$ui("Dismiss notification")}
-              className="text-muted-foreground hover:text-foreground dark:hover:text-slate-200 transition-colors p-1 -mr-1 shrink-0 cursor-pointer rounded-full hover:bg-accent"
-              title={$ui("Close")}
-            >
-              <i aria-hidden="true" className="ri-close-line text-base" />
-            </button>
-          </div>
+            motion="toast"
+            variant={t.type}
+            title={hasTitle ? $ui(t.title) : undefined}
+            message={$ui(t.message || t.title)}
+            onClose={() => dismissToast(t.id)}
+            closeLabel={$ui("Close")}
+            className="pointer-events-auto"
+          />
         );
       })}
-
-
     </div>
   );
 }

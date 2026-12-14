@@ -6,7 +6,7 @@ import type { AssetHistoryEvent, AssetStatusDefinition } from '../../types';
 import { formatRecordDate, personName } from '../assignments/assignmentRecords';
 import type { AssetMovement } from './assetMovement';
 import { ExpandableDetail, MovementAssetInfo } from './MovementAssetInfo';
-import { AssetAttachmentLink } from '../shared/AssetAttachmentLink';
+import { AttachmentRow } from '@/shared/components/ui/AttachmentRow';
 import { AssignmentAttachmentList } from '../assignments/AssignmentAttachmentsField';
 
 export type MovementAction = 'assign' | 'return' | 'plan' | 'cancel';
@@ -174,13 +174,9 @@ export function AssetMovementCard({ movement, branchName, canManage, onCancelPla
                                     <span className="font-semibold text-muted-foreground">{$ui('Attachments')}</span>
                                     <div className="flex items-start justify-between gap-4">
                                         {!!meta?.attachments?.length && (
-                                            <ul className="flex flex-1 flex-wrap gap-2">
+                                            <ul className="flex-1 space-y-1.5">
                                                 {meta.attachments.map((file, index) => <li key={`${file.url}-${index}`}>
-                                                    <AssetAttachmentLink href={file.url} className="inline-flex max-w-full items-center gap-2 rounded-lg border border-border bg-muted/40 px-3 py-2 text-sm text-primary hover:bg-muted">
-                                                        <i className="ri-attachment-line" aria-hidden="true" />
-                                                        <span className="break-all">{file.name}</span>
-                                                        <i className="ri-external-link-line" aria-hidden="true" />
-                                                    </AssetAttachmentLink>
+                                                    <AttachmentRow name={file.name} url={file.url} />
                                                 </li>)}
                                             </ul>
                                         )}
@@ -252,13 +248,9 @@ export function AssetMovementCard({ movement, branchName, canManage, onCancelPla
                         <section aria-label={$ui('Attachments')} className="mt-6 group-data-[expanded=false]/movement:hidden">
                             <div className="grid grid-cols-[120px_1fr] gap-4 text-sm">
                                 <span className="font-semibold text-muted-foreground">{$ui('Attachments')}</span>
-                                <ul className="flex flex-wrap gap-2">
+                                <ul className="space-y-1.5">
                                     {asset.attachments.map((file: any, index: number) => <li key={`${file.url}-${index}`}>
-                                        <AssetAttachmentLink href={file.url} className="inline-flex max-w-full items-center gap-2 rounded-lg border border-border bg-muted/40 px-3 py-2 text-sm text-primary hover:bg-muted">
-                                            <i className="ri-attachment-line" aria-hidden="true" />
-                                            <span className="break-all">{file.name}</span>
-                                            <i className="ri-external-link-line" aria-hidden="true" />
-                                        </AssetAttachmentLink>
+                                        <AttachmentRow name={file.name} url={file.url} />
                                     </li>)}
                                 </ul>
                             </div>

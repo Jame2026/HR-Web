@@ -7,6 +7,7 @@ import { attendanceOperationsService } from '../services/attendance-operations.s
 import { readReasonColumns } from '../services/attendance-record-reasons.js';
 import { attachLeaveToRecords, attachOutsideRemarkToRecords } from '../services/attendance-leave-calendar.js';
 import { employeeScopeFilter } from '../services/attendance-employee-scope.js';
+import { exemptStoredRow } from '../services/attendance-reason-policy.js';
 
 const router = Router();
 
@@ -152,27 +153,28 @@ router.get('/employees-with-records', async (req, res, next) => {
         // Days the employee did not punch at all have no row to attach to; the client
         // generates those rows, so the leave days come back as a flat list too.
         leaveDays: leaveIndex.entries(),
-        records: withOutsideRemark.map((r: any) => ({
-          ...r,
-          date: fmtDate2(r.date),
-          clock_in: fmtTime(r.clock_in),
-          clock_out: fmtTime(r.clock_out),
-          break_out: fmtTime(r.break_out),
-          break_in: fmtTime(r.break_in),
-          early_leave_minutes: r.early_leave_minutes != null ? Number(r.early_leave_minutes) : 0,
-          hours_worked: r.hours_worked != null ? Number(r.hours_worked) : null,
-          deleted_at: fmt(r.deleted_at),
-          work_location: r.work_locations ?? null,
-          late_exempt: exemptIds.has(r.employee_id),
-          status: exemptIds.has(r.employee_id) && r.status === 'late' ? 'ontime' : r.status,
-          late_minutes: exemptIds.has(r.employee_id) ? 0 : r.late_minutes,
-          is_late: exemptIds.has(r.employee_id) ? false : (r.is_late ?? (r.status === 'late' || (r.late_minutes ?? 0) > 0)),
-          is_early_checkout: r.is_early_checkout ?? ((r.early_leave_minutes ?? 0) > 0 || r.early_checkout_reason != null),
-          early_minutes: r.early_minutes ?? r.early_leave_minutes ?? 0,
-          late_reason: r.late_reason ?? null,
-          workingOutsideReason: r.workingOutsideReason ?? null,
-          leave: r.leave ?? null,
-        })),
+        records: withOutsideRemark.map((raw: any) => {
+          // One rule for the exemption, shared with the self-service read path.
+          const r: any = exemptStoredRow(raw, exemptIds.has(raw.employee_id));
+          return {
+            ...r,
+            date: fmtDate2(r.date),
+            clock_in: fmtTime(r.clock_in),
+            clock_out: fmtTime(r.clock_out),
+            break_out: fmtTime(r.break_out),
+            break_in: fmtTime(r.break_in),
+            early_leave_minutes: r.early_leave_minutes != null ? Number(r.early_leave_minutes) : 0,
+            hours_worked: r.hours_worked != null ? Number(r.hours_worked) : null,
+            deleted_at: fmt(r.deleted_at),
+            work_location: r.work_locations ?? null,
+            is_late: r.late_exempt ? false : (r.is_late ?? (r.status === 'late' || (r.late_minutes ?? 0) > 0)),
+            is_early_checkout: r.is_early_checkout ?? ((r.early_leave_minutes ?? 0) > 0 || r.early_checkout_reason != null),
+            early_minutes: r.early_minutes ?? r.early_leave_minutes ?? 0,
+            late_reason: r.late_reason ?? null,
+            workingOutsideReason: r.workingOutsideReason ?? null,
+            leave: r.leave ?? null,
+          };
+        }),
       },
     });
   } catch (error) { next(error); }

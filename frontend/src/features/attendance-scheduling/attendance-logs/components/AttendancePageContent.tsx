@@ -35,6 +35,7 @@ export function AttendancePageContent({
     return (
       <CreateTimeRequestForView
         key={activeSubView}
+        autoApprove={isSuperAdmin && activeSubView === "request-new"}
         mode={activeSubView === "request" ? "self" : "for-employee"}
         currentEmployee={data.myEmployee}
         employees={data.employees}
@@ -51,6 +52,7 @@ export function AttendancePageContent({
         onBack={() => handleSelectSubView("time-requests")}
         onSuccess={() => {
           loadTimeRequests();
+          if (activeSubView === "request-new") data.fetchData();
           handleSelectSubView("time-requests");
         }}
         allRecords={data.records}

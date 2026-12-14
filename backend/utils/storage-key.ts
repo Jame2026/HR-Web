@@ -1,16 +1,4 @@
-/**
- * Uploads arrive as logical keys grouped by file type (`avatars/` for images,
- * `documents/` for everything else) followed by the feature path, e.g.
- * `documents/missions/attachments/<file>`.
- *
- * On MinIO they are stored by module: documents under `private/<module>/`,
- * images under `public/<module>/` (e.g. `private/missions/attachments/<file>`).
- * Authorization always works on the feature path, so stored keys are mapped
- * back before guards inspect them. Legacy `avatars/` and `documents/` keys
- * remain readable.
- */
 
-/** Feature path prefix -> module folder, where they differ. Longest prefix wins. */
 const PRIVATE_MODULES: ReadonlyArray<readonly [string, string]> = [
   ['assets', 'it-assets-docs'],
   ['company-documents', 'company-docs'],
@@ -43,10 +31,6 @@ function toFeaturePath(modulePath: string[], modules: ReadonlyArray<readonly [st
   return match ? [...match[0].split('/'), ...modulePath.slice(1)] : modulePath;
 }
 
-/**
- * Physical object key for a logical upload key. Returns the key unchanged when
- * no prefixes are configured (non-MinIO storage) or the key is not grouped.
- */
 export function physicalStorageKey(key: string, prefixes: { privatePrefix: string; publicPrefix: string }): string {
   const [group, ...featurePath] = key.split('/');
   if (group === 'documents' && prefixes.privatePrefix && featurePath.length)
@@ -68,4 +52,33 @@ export function getStorageScopeSegments(key: string): string[] {
   }
   if (segments[0] === 'public') return toFeaturePath(segments.slice(1), PUBLIC_MODULES);
   return segments;
+}
+
+const DOWNLOAD_ONLY_EXTENSIONS = new Set([
+  'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'csv', 'zip', 'rar', '7z', 'tar', 'gz',
+]);
+
+function contentDispositionHeader(disposition: 'inline' | 'attachment', fileName: string): string {
+  const asciiName = fileName.replace(/[^\x20-\x7E]|["\\;]/g, '_') || 'download';
+  const encodedName = encodeURIComponent(fileName).replace(/['()*]/g, (ch) => `%${ch.charCodeAt(0).toString(16).toUpperCase()}`);
+  return `${disposition}; filename="${asciiName}"; filename*=UTF-8''${encodedName}`;
+}
+
+/** Response headers for presigned download URLs so PDFs preview inline and Office/archive docs download cleanly. */
+export function storageDownloadParams(key: string): { ResponseContentType?: string; ResponseContentDisposition?: string } {
+  const segment = key.split('/').pop() || 'download';
+  const cleanName = segment.replace(/^[0-9a-f]{32}_/i, '') || segment;
+  const ext = cleanName.split('.').pop()?.toLowerCase() || '';
+  if (ext === 'pdf') {
+    return {
+      ResponseContentType: 'application/pdf',
+      ResponseContentDisposition: contentDispositionHeader('inline', cleanName),
+    };
+  }
+  if (DOWNLOAD_ONLY_EXTENSIONS.has(ext)) {
+    return {
+      ResponseContentDisposition: contentDispositionHeader('attachment', cleanName),
+    };
+  }
+  return {};
 }

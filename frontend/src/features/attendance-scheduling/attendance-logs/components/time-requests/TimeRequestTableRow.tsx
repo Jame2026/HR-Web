@@ -1,5 +1,9 @@
-import { useUiText as useAppUiText } from "@/hooks/useUiText";
+import { useUiText } from "@/hooks/useUiText";
 import { memo } from "react";
+import { Avatar, AvatarImage, AvatarFallback } from "@/shared/components/ui/avatar";
+import { getUiLocale } from "@/i18n/locale";
+import { getAttendanceEmployeeName } from "../../utils/employeeNameUtils";
+import { formatYMDToDMY } from "../../hooks/attendanceDateRangeUtils";
 import type { TimeRequest } from "../../types";
 import { TimeRequestRowActionMenu } from "./TimeRequestRowActionMenu";
 
@@ -15,160 +19,129 @@ interface TimeRequestTableRowProps {
   onViewDetails?: (r: TimeRequest) => void;
 }
 
-export const TimeRequestTableRow = memo(function TimeRequestTableRow({
-  request: r,
-  index,
-  canApprove,
-  isSuperAdmin,
-  isActioning,
-  onApprove,
-  onRequestReject,
-  onRequestDelete,
-  onViewDetails,
-}: TimeRequestTableRowProps) {
-  const $ui = useAppUiText();
-  const emp = r.employees;
+const cell = "px-3.5 py-3 align-middle";
+const punchText = (value?: string | null) => value
+  ? value.trim().replace(/^\(([\s\S]*)\)$/, "$1").replace(/[ \t]*\n?[ \t]*(Clock Out:)/gi, "\n$1").trim()
+  : "—";
+const statuses = {
+  record: { label: "Record", dot: "bg-sky-500", text: "text-sky-700 dark:text-sky-400" },
+  pending: { label: "Pending", dot: "bg-amber-500", text: "text-amber-700 dark:text-amber-400" },
+  approved: { label: "Approved", dot: "bg-emerald-500", text: "text-emerald-700 dark:text-emerald-400" },
+  rejected: { label: "Rejected", dot: "bg-rose-500", text: "text-rose-700 dark:text-rose-400" },
+  cancelled: { label: "Cancelled", dot: "bg-slate-400", text: "text-muted-foreground" },
+};
 
-  const formatAdjustmentDate = (dateStr?: string | null) => {
-    if (!dateStr) return "—";
-    const parts = dateStr.split("-");
-    if (parts.length === 3) {
-      const [y, m, d] = parts;
-      return `${d}/${m}/${y}`;
-    }
-    return dateStr;
-  };
+/**
+ * Show the translated status dot and label, defaulting to Pending styling.
+ */
+function RequestStatus({ status }: Readonly<{ status: TimeRequest["status"] }>) {
+  const $ui = useUiText();
+  const style = statuses[status] || statuses.pending;
+  return <span className="inline-flex items-center gap-1.5 whitespace-nowrap"><span aria-hidden="true" className={`size-2 rounded-full ${style.dot}`} /><span className={`text-xs font-medium ${style.text}`}>{$ui(style.label)}</span></span>;
+}
 
-  const formatRequestedOn = (dateStr?: string | null) => {
-    if (!dateStr) return "—";
-    const d = new Date(dateStr);
-    if (Number.isNaN(d.getTime())) return String(dateStr);
-    const day = String(d.getDate()).padStart(2, "0");
-    const month = String(d.getMonth() + 1).padStart(2, "0");
-    const year = d.getFullYear();
-    let hours = d.getHours();
-    const minutes = String(d.getMinutes()).padStart(2, "0");
-    const ampm = hours >= 12 ? "PM" : "AM";
-    hours = hours % 12;
-    hours ||= 12;
-    const strHours = String(hours).padStart(2, "0");
-    return `${day}/${month}/${year} ${strHours}:${minutes} ${ampm}`;
-  };
-
-  const getStatusBadge = (status: TimeRequest["status"]) => {
-    switch (status) {
-      case "approved":
-        return (
-          <span className="inline-block px-2 py-0.5 rounded text-[10px] font-semibold text-white bg-[#26A69A] shadow-2xs leading-tight">{$ui("Approved")}</span>
-        );
-      case "rejected":
-        return (
-          <span className="inline-block px-2 py-0.5 rounded text-[10px] font-semibold text-white bg-[#EF5350] shadow-2xs leading-tight">{$ui("Rejected")}</span>
-        );
-      case "cancelled":
-        return (
-          <span className="inline-block px-2 py-0.5 rounded text-[10px] font-semibold text-white bg-gray-400 shadow-2xs leading-tight">{$ui("Cancelled")}</span>
-        );
-      default:
-        return (
-          <span className="inline-block px-2 py-0.5 rounded text-[10px] font-semibold text-white bg-[#FFA726] shadow-2xs leading-tight">{$ui("Pending")}</span>
-        );
-    }
-  };
-
-  const displayRemark = r.remark || r.reason || "";
-  const requestedByName =
-    r.requester_name ||
-    (emp ? `${emp.first_name || ""} ${emp.last_name || ""}`.trim() : "") ||
-    "Staff";
-  const employeeFullName = emp
-    ? `${emp.first_name || ""} ${emp.last_name || ""}`.trim() || emp.display_name || "Employee"
-    : "Employee";
-
+/**
+ * Show employee identity with avatar fallback and a link to details.
+ */
+function RequestEmployee({ request, onInspect }: Readonly<{ request: TimeRequest; onInspect?: () => void }>) {
+  const $ui = useUiText();
+  const name = getAttendanceEmployeeName(request.employees);
+  const initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join("");
   return (
-    <tr
-      onClick={() => onViewDetails?.(r)}
-      className="hover:bg-accent transition-colors border-b border-border cursor-pointer"
-    >
-      {/* 1. NO. */}
-      <td className="py-2.5 px-3 text-left font-medium text-muted-foreground text-[11px] w-12">
-        {index + 1}
-      </td>
+    <div className="flex min-w-0 items-center gap-2.5">
+      <Avatar className="size-[34px] ring-1 ring-inset ring-border">
+        <AvatarImage src={request.employees?.avatar_url || undefined} alt="" className="object-cover" />
+        <AvatarFallback className="bg-slate-100 text-slate-600">{initials}</AvatarFallback>
+      </Avatar>
+      <div className="min-w-0">
+        <button type="button" onClick={onInspect} className="block max-w-full cursor-pointer truncate text-left text-[13px] font-semibold text-foreground hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">{name}</button>
+        {request.employees?.employee_code && <div className="mt-0.5 text-[11px] tabular-nums text-muted-foreground">{$ui("ID")} {request.employees.employee_code}</div>}
+      </div>
+    </div>
+  );
+}
 
-      {/* 2. EMPLOYEE */}
-      <td className="py-2.5 px-3">
-        <div className="flex items-center gap-2.5">
-          {emp?.avatar_url ? (
-            <img
-              src={emp.avatar_url}
-              alt=""
-              className="w-8 h-8 rounded-full object-cover shrink-0 border border-border"
-            />
-          ) : (
-            <div className="w-8 h-8 rounded-full bg-slate-200 dark:bg-slate-700 text-muted-foreground flex items-center justify-center font-bold text-[10px] shrink-0">
-              <i className="ri-user-fill text-sm text-muted-foreground" />
-            </div>
-          )}
-          <div className="min-w-0">
-            <p className="font-semibold text-foreground text-[11.5px] leading-snug truncate">
-              {employeeFullName}
-            </p>
-            <span className="inline-block mt-0.5 px-1 py-0.1 border border-border bg-white rounded text-[9.5px] font-mono text-muted-foreground leading-tight">
-              {emp?.employee_code || "—"}
-            </span>
-          </div>
-        </div>
-      </td>
+/**
+ * Format request timestamps in Cambodia time and the current locale.
+ */
+function requestedAt(value: string) {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? "—" : new Intl.DateTimeFormat(getUiLocale("en-GB"), { timeZone: "Asia/Phnom_Penh", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: false }).format(date);
+}
+/**
+ * Display requested clock-in/out times, using an em dash for missing corrections.
+ */
+function requestTimes(request: TimeRequest) {
+  /**
+   * Extract HH:mm from a clock or ISO string, or return an em dash.
+   */
+  const time = (value?: string | null) => value ? (value.includes("T") ? value.split("T")[1] : value).slice(0, 5) : "—";
+  return `${time(request.requested_time_in)} – ${time(request.requested_time_out)}`;
+}
+/**
+ * Share the same permission-aware actions between table rows and cards.
+ */
+function RequestActions(props: Readonly<TimeRequestTableRowProps>) {
+  return <TimeRequestRowActionMenu request={props.request} canApprove={props.canApprove} isSuperAdmin={props.isSuperAdmin} isActioning={props.isActioning} onApprove={props.onApprove} onRequestReject={props.onRequestReject} onDelete={props.onRequestDelete} onViewDetails={props.onViewDetails} />;
+}
 
-      {/* 3. ADJUSTMENT DATE */}
-      <td className="py-2.5 px-3 whitespace-nowrap">
-        <span className="inline-block border border-border bg-white rounded px-2 py-0.5 text-[11px] text-foreground font-mono shadow-2xs">
-          {$ui(formatAdjustmentDate(r.date))}
-        </span>
+/**
+ * Render one desktop request row using its paginated row number.
+ */
+export const TimeRequestTableRow = memo(function TimeRequestTableRow(props: TimeRequestTableRowProps) {
+  const $ui = useUiText();
+  const { request: r, index, onViewDetails } = props;
+  const approver = r.approvers ? getAttendanceEmployeeName(r.approvers) : "—";
+  return (
+    <tr className="border-b border-border/60 transition-colors last:border-0 hover:bg-muted/40">
+      <td className={`${cell} text-xs tabular-nums text-muted-foreground`}>{index + 1}</td>
+      <td className={cell}><RequestEmployee request={r} onInspect={() => onViewDetails?.(r)} /></td>
+      <td className={`${cell} whitespace-nowrap`}>
+        <button type="button" onClick={() => onViewDetails?.(r)} className="cursor-pointer text-[13px] font-semibold tabular-nums text-foreground hover:text-primary">{formatYMDToDMY(r.date?.slice(0, 10))}</button>
       </td>
-
-      {/* 4. REMARK */}
-      <td className="py-2.5 px-3 min-w-[240px] max-w-md">
-        {displayRemark ? (
-          <p className="font-normal text-foreground text-[11px] line-clamp-1 leading-snug" title={displayRemark}>
-            {displayRemark}
-          </p>
-        ) : (
-          <span className="text-gray-300 dark:text-foreground italic text-[10px] block h-3.5">—</span>
-        )}
-        <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
-          <span className="inline-flex items-center px-1.5 py-0.5 border border-border bg-white rounded text-[9.5px] text-muted-foreground whitespace-nowrap shadow-2xs">
-            <span className="text-muted-foreground mr-1">{$ui("Requested on:")}</span>
-            <span className="font-medium text-foreground">{$ui(formatRequestedOn(r.created_at))}</span>
+      <td className={cell}>
+        <div className="whitespace-nowrap text-[13px] font-medium tabular-nums text-foreground">{requestTimes(r)}</div>
+        <div className="mt-0.5 text-[11px] text-muted-foreground">{$ui(r.request_type === "in" ? "Clock In" : r.request_type === "out" ? "Clock Out" : "Clock In / Out")}</div>
+      </td>
+      <td className={cell}>
+        <p className="max-w-[260px] break-words whitespace-pre-line text-[13px] leading-5 text-foreground" title={r.reason}>{punchText(r.reason)}</p>
+        <p className="mt-0.5 whitespace-nowrap text-[11px] tabular-nums text-muted-foreground">{$ui("Requested")} {requestedAt(r.created_at)}</p>
+      </td>
+      <td className={cell}>
+        <p className="max-w-[220px] break-words whitespace-pre-line text-[13px] leading-5 text-muted-foreground" title={r.remark || undefined}>{punchText(r.remark)}</p>
+        <p className="mt-0.5 max-w-[220px] truncate text-[11px] text-muted-foreground">
+          {$ui(r.status === "record" ? "Created by" : "Approver")}{" "}
+          <span className={(r.status === "record" ? r.creator_name : r.approvers) ? "font-medium text-blue-600 dark:text-blue-400" : undefined}
+            title={r.status === "record" ? r.creator_name || undefined : approver}>
+            {r.status === "record" ? r.creator_name || "—" : approver}
           </span>
-          <span className="inline-flex items-center px-1.5 py-0.5 border border-border bg-white rounded text-[9.5px] text-muted-foreground whitespace-nowrap shadow-2xs">
-            <span className="text-muted-foreground mr-1">{$ui("Requested by:")}</span>
-            <span className="font-medium text-foreground">{requestedByName}</span>
-          </span>
-        </div>
+        </p>
       </td>
-
-      {/* 5. STATUS */}
-      <td className="py-2.5 px-3 whitespace-nowrap">
-        {$ui(getStatusBadge(r.status))}
-      </td>
-
-      {/* 6. ACTION (Gear dropdown matching Corarl HR) */}
-      <td
-        className="py-2.5 px-3 text-right whitespace-nowrap w-16"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <TimeRequestRowActionMenu
-          request={r}
-          canApprove={canApprove}
-          isSuperAdmin={isSuperAdmin}
-          isActioning={isActioning}
-          onApprove={onApprove}
-          onRequestReject={onRequestReject}
-          onDelete={onRequestDelete}
-          onViewDetails={onViewDetails}
-        />
-      </td>
+      <td className={`${cell} text-center`}><RequestStatus status={r.status} /></td>
+      <td className="px-2 py-1 text-right"><RequestActions {...props} /></td>
     </tr>
+  );
+});
+
+/**
+ * Render one mobile request card with the same actions as the desktop table.
+ */
+export const TimeRequestCard = memo(function TimeRequestCard(props: TimeRequestTableRowProps) {
+  const $ui = useUiText();
+  const { request: r, onViewDetails } = props;
+  return (
+    <article className="rounded-xl border border-border bg-card p-4">
+      <div className="flex items-center justify-between gap-2">
+        <div className="min-w-0"><RequestEmployee request={r} onInspect={() => onViewDetails?.(r)} /></div>
+        <RequestActions {...props} />
+      </div>
+      <button type="button" onClick={() => onViewDetails?.(r)} className="mt-3 flex w-full cursor-pointer items-center justify-between gap-3 border-t border-border pt-3 text-left">
+        <span><span className="block text-[11px] text-muted-foreground">{$ui("Adjustment Date")}</span><span className="mt-1 block text-sm font-semibold tabular-nums">{formatYMDToDMY(r.date?.slice(0, 10))}</span></span>
+        <span className="text-right"><span className="block text-[11px] text-muted-foreground">{$ui("Requested Time")}</span><span className="mt-1 block text-sm font-medium tabular-nums">{requestTimes(r)}</span></span>
+      </button>
+      <p className="mt-3 break-words whitespace-pre-line text-[13px] text-foreground">{punchText(r.reason)}</p>
+      {r.remark && r.remark !== r.reason && <p className="mt-1 break-words whitespace-pre-line text-xs text-muted-foreground">{$ui("Remark")}: {punchText(r.remark)}</p>}
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-2"><span className="text-[11px] text-muted-foreground">{$ui("Requested")} {requestedAt(r.created_at)}</span><RequestStatus status={r.status} /></div>
+    </article>
   );
 });

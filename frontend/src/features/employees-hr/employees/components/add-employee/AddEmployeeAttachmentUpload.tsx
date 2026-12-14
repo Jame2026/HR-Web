@@ -3,6 +3,7 @@ import { uiText as appUiText } from "@/i18n/ui-text";
 import React, { useRef, useState, memo } from "react";
 import { uploadMultipleFilesToS3 } from "@/lib/s3-storage";
 import { toast } from "@/components/Toast";
+import { AttachmentRow } from "@/shared/components/ui/AttachmentRow";
 
 export interface EmployeeDocumentItem {
   name: string;
@@ -94,61 +95,18 @@ export const AddEmployeeAttachmentUpload: React.FC<AddEmployeeAttachmentUploadPr
         </div>
 
         {documents && documents.length > 0 ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
-            {documents.map((doc, idx) => {
-              const isPdf = doc.name.toLowerCase().endsWith(".pdf") || doc.type?.includes("pdf");
-              const isWord = doc.name.toLowerCase().endsWith(".doc") || doc.name.toLowerCase().endsWith(".docx");
-              const isImage = doc.type?.startsWith("image/") || /\.(jpg|jpeg|png|webp)$/i.test(doc.name);
-
-              return (
-                <div
-                  key={doc.url || idx}
-                  className="flex items-center justify-between p-2.5 rounded-xl bg-muted hover:bg-accent border border-border text-xs transition-colors group"
-                >
-                  <div className="flex items-center gap-2 min-w-0 flex-1 pr-2">
-                    <div className="w-7 h-7 rounded-lg bg-white border border-border flex items-center justify-center shrink-0">
-                      {isPdf ? (
-                        <i className="ri-file-pdf-fill text-rose-500 text-base" />
-                      ) : isWord ? (
-                        <i className="ri-file-word-fill text-blue-600 text-base" />
-                      ) : isImage ? (
-                        <i className="ri-image-2-fill text-emerald-600 text-base" />
-                      ) : (
-                        <i className="ri-file-text-fill text-muted-foreground text-base" />
-                      )}
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <p className="font-semibold text-foreground truncate" title={doc.name}>
-                        {doc.name}
-                      </p>
-                      <p className="text-[10px] text-muted-foreground">
-                        {doc.size ? $ui("{{value0}} KB", { value0: ((doc.size / 1024).toFixed(1)) }) : $ui("Attached file")}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-1 shrink-0">
-                    <a
-                      href={doc.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="w-7 h-7 flex items-center justify-center rounded-lg text-muted-foreground hover:text-primary hover:bg-white transition-colors"
-                      title={$ui("View / Download file")}
-                    >
-                      <i className="ri-external-link-line text-sm" />
-                    </a>
-                    <button
-                      type="button"
-                      onClick={() => handleDeleteDoc(doc.url)}
-                      className="w-7 h-7 flex items-center justify-center rounded-lg text-muted-foreground hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
-                      title={$ui("Remove attachment")}
-                    >
-                      <i className="ri-delete-bin-line text-sm" />
-                    </button>
-                  </div>
-                </div>
-              );
-            })}
+          <div className="space-y-1.5 pt-1">
+            {documents.map((doc, idx) => (
+              <AttachmentRow
+                key={doc.url || idx}
+                name={doc.name}
+                url={doc.url}
+                size={doc.size}
+                type={doc.type}
+                removeLabel={$ui("Remove attachment")}
+                onRemove={() => handleDeleteDoc(doc.url)}
+              />
+            ))}
           </div>
         ) : (
           <div className="p-4 rounded-xl border border-dashed border-border text-center bg-muted">

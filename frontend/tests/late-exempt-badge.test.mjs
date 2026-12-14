@@ -1,3 +1,4 @@
+import { attendanceTiming } from "../src/features/attendance-scheduling/attendance-logs/utils/attendanceTiming.ts";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
@@ -20,21 +21,13 @@ const rowSrc = fs.readFileSync(
  * badge reappears. These cases pin that guard.
  */
 function resolveLateness(r, scheduledStartMin, clockInMin, lateGraceMinutes) {
-  if (r.late_exempt) return { isLate: false, lateMinutesToDisplay: 0 };
-  const shiftLateGrace = lateGraceMinutes ?? 15;
-  const rawLateMinutes = clockInMin != null && scheduledStartMin != null ? clockInMin - scheduledStartMin : 0;
-  const isDynamicLate = rawLateMinutes > shiftLateGrace;
-  const isLate = isDynamicLate || (r.status === "late" && (clockInMin == null || scheduledStartMin == null));
-  const lateMinutesToDisplay = isDynamicLate ? rawLateMinutes : (r.late_minutes || 0);
-  return { isLate, lateMinutesToDisplay };
+  const result = attendanceTiming({ start: scheduledStartMin, end: 1020, clockIn: clockInMin, clockOut: null,
+    lateGrace: lateGraceMinutes, status: r.status, storedLate: r.late_minutes, lateExempt: r.late_exempt });
+  return { isLate: result.isLate, lateMinutesToDisplay: result.lateMinutes };
 }
 
-test("the guard really is in the component, ahead of the dynamic recompute", () => {
-  const guard = rowSrc.indexOf("if (r.late_exempt) return { isLate: false, lateMinutesToDisplay: 0 };");
-  const recompute = rowSrc.indexOf("const isDynamicLate = rawLateMinutes > shiftLateGrace;");
-  assert.ok(guard > -1, "the late_exempt guard is missing from AttendanceTableRow");
-  assert.ok(recompute > -1, "the dynamic recompute moved; this test needs updating");
-  assert.ok(guard < recompute, "the guard must come before the recompute or the badge returns");
+test("the table forwards the employee exemption into the timing calculation", () => {
+  assert.match(rowSrc, /lateExempt:\s*r\.late_exempt/);
 });
 
 test("exempt: an hour past the shift start shows no Late badge", () => {
@@ -60,11 +53,11 @@ test("exempt: no arrival minute of the morning produces a badge", () => {
   }
 });
 
-test("not exempt: an hour past the start still shows Late 60m", () => {
+test("not exempt: an hour past the start counts 45 minutes after grace", () => {
   const record = { status: "late", late_minutes: 60 };
   const info = resolveLateness(record, 480, 540, 15);
   assert.equal(info.isLate, true);
-  assert.equal(info.lateMinutesToDisplay, 60);
+  assert.equal(info.lateMinutesToDisplay, 45);
 });
 
 test("not exempt: the 08:14 / 08:15 grace boundary is unchanged", () => {

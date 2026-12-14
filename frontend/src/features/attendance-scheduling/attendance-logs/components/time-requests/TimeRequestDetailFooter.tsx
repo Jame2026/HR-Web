@@ -11,6 +11,9 @@ interface TimeRequestDetailFooterProps {
   readonly onRequestDelete?: (r: TimeRequest) => void;
 }
 
+/**
+ * Show permitted actions and close the drawer before delegating a decision.
+ */
 export function TimeRequestDetailFooter({
   request: r,
   onClose,

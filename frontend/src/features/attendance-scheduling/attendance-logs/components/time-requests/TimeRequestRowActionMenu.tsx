@@ -1,5 +1,6 @@
-import { useUiText as useAppUiText } from "@/hooks/useUiText";
-import { memo, useState, useRef, useEffect } from "react";
+import { useUiText } from "@/hooks/useUiText";
+import { memo } from "react";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/shared/components/ui/dropdown-menu";
 import type { TimeRequest } from "../../types";
 
 interface TimeRequestRowActionMenuProps {
@@ -13,103 +14,35 @@ interface TimeRequestRowActionMenuProps {
   onViewDetails?: (r: TimeRequest) => void;
 }
 
-export const TimeRequestRowActionMenu = memo(function TimeRequestRowActionMenu({
-  request: r,
-  canApprove,
-  isSuperAdmin,
-  isActioning,
-  onApprove,
-  onRequestReject,
-  onDelete,
-  onViewDetails,
-}: TimeRequestRowActionMenuProps) {
-  const $ui = useAppUiText();
-  const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const handleClickOutside = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) {
-        setOpen(false);
-      }
-    };
-    if (open) {
-      document.addEventListener("mousedown", handleClickOutside);
-    }
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, [open]);
-
+/**
+ * Show pending decisions when allowed and deletion for super admins with a delete callback.
+ */
+export const TimeRequestRowActionMenu = memo(function TimeRequestRowActionMenu({ request, canApprove, isSuperAdmin, isActioning, onApprove, onRequestReject, onDelete, onViewDetails }: TimeRequestRowActionMenuProps) {
+  const $ui = useUiText();
   return (
-    <div className="relative inline-block text-left" ref={ref}>
-      <button
-        type="button"
-        onClick={() => setOpen((p) => !p)}
-        className="inline-flex items-center gap-1 px-1.5 py-0.5 border border-sky-400 hover:border-sky-500 bg-white hover:bg-sky-50 dark:hover:bg-slate-700 text-sky-500 rounded text-[11px] font-medium shadow-2xs transition-colors cursor-pointer"
-        title={$ui("Actions")}
-      >
-        <i className="ri-settings-3-line text-xs" />
-        <i className={`ri-arrow-down-s-line text-[10px] transition-transform duration-100 ${open ? "rotate-180" : ""}`} />
-      </button>
-
-      {open && (
-        <div className="absolute right-0 top-full mt-1 w-40 bg-white rounded-xl shadow-xl border border-border py-1 z-50 text-[11px]">
-          <button
-            type="button"
-            onClick={() => {
-              setOpen(false);
-              onViewDetails?.(r);
-            }}
-            className="w-full px-2.5 py-1.5 text-left text-foreground hover:bg-accent flex items-center gap-2 cursor-pointer font-medium"
-          >
-            <i className="ri-eye-line text-sky-600 text-xs" />
-            <span>{$ui("View Details")}</span>
-          </button>
-
-          {r.status === "pending" && canApprove && (
-            <>
-              <button
-                type="button"
-                disabled={isActioning}
-                onClick={() => {
-                  setOpen(false);
-                  onApprove(r);
-                }}
-                className="w-full px-2.5 py-1.5 text-left text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 flex items-center gap-2 cursor-pointer font-semibold disabled:opacity-50"
-              >
-                <i className="ri-check-line text-emerald-600 text-xs" />
-                <span>{$ui("Approve")}</span>
-              </button>
-              <button
-                type="button"
-                disabled={isActioning}
-                onClick={() => {
-                  setOpen(false);
-                  onRequestReject(r);
-                }}
-                className="w-full px-2.5 py-1.5 text-left text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 flex items-center gap-2 cursor-pointer font-semibold disabled:opacity-50"
-              >
-                <i className="ri-close-line text-rose-600 text-xs" />
-                <span>{$ui("Reject")}</span>
-              </button>
-            </>
-          )}
-
-          {isSuperAdmin && (
-            <button
-              type="button"
-              disabled={isActioning}
-              onClick={() => {
-                setOpen(false);
-                onDelete?.(r);
-              }}
-              className="w-full px-2.5 py-1.5 text-left text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 flex items-center gap-2 cursor-pointer font-medium disabled:opacity-50 border-t border-border"
-            >
-              <i className="ri-delete-bin-line text-rose-500 text-xs" />
-              <span>{$ui("Delete")}</span>
-            </button>
-          )}
-        </div>
-      )}
-    </div>
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <button type="button" title={$ui("Actions")} aria-label={$ui("Actions")}
+          className="inline-flex size-10 cursor-pointer items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary data-[state=open]:bg-accent max-md:size-11">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2" /><circle cx="12" cy="12" r="2" /><circle cx="12" cy="19" r="2" /></svg>
+        </button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="z-[60] w-44 rounded-lg bg-card py-1.5 shadow-lg">
+        <DropdownMenuItem onSelect={() => onViewDetails?.(request)} className="cursor-pointer gap-2 text-xs">
+          <i className="ri-eye-line text-sm text-sky-600" aria-hidden="true" />{$ui("View Details")}
+        </DropdownMenuItem>
+        {request.status === "pending" && canApprove && <>
+          <DropdownMenuItem disabled={isActioning} onSelect={() => onApprove(request)} className="cursor-pointer gap-2 text-xs text-emerald-700 focus:bg-emerald-50 focus:text-emerald-700">
+            <i className="ri-checkbox-circle-line text-sm" aria-hidden="true" />{$ui("Approve")}
+          </DropdownMenuItem>
+          <DropdownMenuItem disabled={isActioning} onSelect={() => onRequestReject(request)} className="cursor-pointer gap-2 text-xs text-rose-700 focus:bg-rose-50 focus:text-rose-700">
+            <i className="ri-close-circle-line text-sm" aria-hidden="true" />{$ui("Reject")}
+          </DropdownMenuItem>
+        </>}
+        {isSuperAdmin && onDelete && <DropdownMenuItem disabled={isActioning} onSelect={() => onDelete(request)} className="cursor-pointer gap-2 border-t border-border text-xs text-rose-600 focus:bg-rose-50 focus:text-rose-600">
+          <i className="ri-delete-bin-line text-sm" aria-hidden="true" />{$ui("Delete")}
+        </DropdownMenuItem>}
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 });

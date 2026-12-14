@@ -2,6 +2,7 @@ import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo, useId } from "react";
 import "../personal/historyEntry.css";
 import type { EmployeeFormState } from "../../../types";
+import { AttachmentRow } from "@/shared/components/ui/AttachmentRow";
 
 interface OrgUserAccountAndAttachmentSectionProps {
   form: EmployeeFormState;
@@ -88,25 +89,20 @@ export const OrgUserAccountAndAttachmentSection = memo(
               </label>
 
               {form.documents && form.documents.length > 0 && (
-                <div className="mt-2 space-y-1">
+                <div className="mt-2 space-y-1.5">
                   {form.documents.map((doc, idx) => (
-                    <div
+                    <AttachmentRow
                       key={idx}
-                      className="flex min-w-0 items-center justify-between gap-2 px-3 py-1.5 rounded-none bg-white border border-border text-xs"
-                    >
-                      <span className="font-medium text-foreground truncate">{doc.name}</span>
-                      <button
-                        type="button"
-                        aria-label={$ui("Remove attachment {{value0}}", { value0: (doc.name) })}
-                        onClick={() => {
-                          const updated = form.documents?.filter((_, i) => i !== idx);
-                          onChange("documents", updated);
-                        }}
-                        className="text-muted-foreground hover:text-rose-600 ml-2"
-                      >
-                        <i className="ri-close-line text-xs" />
-                      </button>
-                    </div>
+                      name={doc.name}
+                      url={doc.url}
+                      size={doc.size}
+                      type={doc.type}
+                      removeLabel={$ui("Remove attachment {{value0}}", { value0: (doc.name) })}
+                      onRemove={() => {
+                        const updated = form.documents?.filter((_, i) => i !== idx);
+                        onChange("documents", updated);
+                      }}
+                    />
                   ))}
                 </div>
               )}

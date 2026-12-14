@@ -90,10 +90,6 @@ export default defineConfig(() => {
         ...(tunnelHost ? [tunnelHost] : []),
       ],
       proxy: {
-        "/api-docs": {
-          target: "http://localhost:4000",
-          changeOrigin: true,
-        },
         "/api": {
           target: "http://localhost:4000",
           changeOrigin: true,

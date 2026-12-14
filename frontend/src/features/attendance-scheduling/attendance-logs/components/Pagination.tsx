@@ -8,6 +8,8 @@ interface PaginationProps {
   page: number;
   setPage: React.Dispatch<React.SetStateAction<number>>;
   totalPages: number;
+  recordLabel?: string;
+  embedded?: boolean;
 }
 
 export const Pagination = memo(function Pagination({
@@ -17,6 +19,8 @@ export const Pagination = memo(function Pagination({
   page,
   setPage,
   totalPages,
+  recordLabel = "attendance records",
+  embedded = false,
 }: PaginationProps) {
   const $ui = useAppUiText();
   if (totalCount === 0) return null;
@@ -36,18 +40,19 @@ export const Pagination = memo(function Pagination({
   };
 
   return (
-    <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-5 py-3 mt-4 bg-white border border-border rounded-2xl">
-      <div className="hidden sm:flex items-center gap-3 flex-wrap">
+    <div className={`flex flex-col sm:flex-row items-center justify-between gap-3 px-5 py-3.5 bg-card ${embedded ? "border-t border-border rounded-b-xl" : "mt-4 border border-border rounded-2xl"}`}>
+      <div className={`${embedded ? "flex" : "hidden sm:flex"} items-center justify-center gap-3 flex-wrap`}>
         <p className="text-[11px] text-muted-foreground">
           {$ui("Showing")}{" "}
           <span className="font-semibold text-foreground">{pageStart}</span>–<span className="font-semibold text-foreground">{pageEnd}</span>{" "}
           {$ui("of")}{" "}
           <span className="font-semibold text-foreground">{totalCount}</span>{" "}
-          {$ui("attendance records")}
+          {$ui(recordLabel)}
         </p>
         <div className="flex items-center gap-1.5">
           <span className="text-[11px] text-muted-foreground">{$ui("Per page")}</span>
           <select
+            aria-label={$ui("Per page")}
             value={pageSize >= 999999 ? 999999 : pageSize}
             onChange={(e) => {
               setPageSize(Number(e.target.value));
@@ -73,7 +78,7 @@ export const Pagination = memo(function Pagination({
 
       <div className="flex items-center gap-1">
         <button
-          onClick={() => setPage((current) => Math.max(1, current - 1))}
+          onClick={() => setPage(Math.max(1, safePage - 1))}
           disabled={safePage === 1}
           aria-label={$ui("Previous page")}
           className="w-8 h-8 flex items-center justify-center rounded-lg border border-border bg-white text-foreground hover:bg-accent disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
@@ -100,7 +105,7 @@ export const Pagination = memo(function Pagination({
           )
         )}
         <button
-          onClick={() => setPage((current) => Math.min(totalPages, current + 1))}
+          onClick={() => setPage(Math.min(totalPages, safePage + 1))}
           disabled={safePage === totalPages}
           aria-label={$ui("Next page")}
           className="w-8 h-8 flex items-center justify-center rounded-lg border border-border bg-white text-foreground hover:bg-accent disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"

@@ -7,6 +7,7 @@ import { useBranchScope } from "@/context/BranchContext";
 import { isPhoneSyntheticEmail, syntheticEmailToPhone, formatDisplayPhone } from "@/lib/phoneUtils";
 import { isNavRouteActive } from "../sidebar/navigation";
 import { DRAWER_GROUPS, type DrawerGroup, type DrawerItem } from "./constants";
+import { assetNavigationItems } from "@/features/it-assets-tools/it/assetNavigationItems";
 
 interface MobileDrawerProps {
   open: boolean;
@@ -18,6 +19,7 @@ interface MobileDrawerProps {
   handleLogout: () => void;
   can: (module: string) => boolean;
   isBranchAdmin?: boolean;
+  isEmployee?: boolean;
   canOpenRecycleBin: boolean;
 }
 
@@ -55,7 +57,7 @@ function useSlideTransition(open: boolean, exitMs: number) {
 }
 
 /** Groups and items the current user may see, in menu order. */
-function getVisibleGroups(can: MobileDrawerProps["can"], canOpenRecycleBin: boolean): DrawerGroup[] {
+function getVisibleGroups(can: MobileDrawerProps["can"], isEmployee: boolean | undefined, canOpenRecycleBin: boolean): DrawerGroup[] {
   const groups = DRAWER_GROUPS.map((group) => ({
     ...group,
     items: group.items
@@ -79,8 +81,13 @@ function getVisibleGroups(can: MobileDrawerProps["can"], canOpenRecycleBin: bool
   // unique, since the drawer keys rows by path.
   if (can("settings")) {
     const systemGroup = groups.find((group) => group.label === "System");
-    const hasSettingsRow = systemGroup?.items.some((item) => item.path === "/settings") ?? false;
-    if (systemGroup && !hasSettingsRow) {
+    // The Administration row shares the /settings path but is a toggle with
+    // children, so it does not expose the general Settings page. Add a separate
+    // Settings leaf, matching the desktop sidebar.
+    const hasSettingsLeaf = systemGroup?.items.some(
+      (item) => item.path === "/settings" && (!item.children || item.children.length === 0),
+    ) ?? false;
+    if (systemGroup && !hasSettingsLeaf) {
       systemGroup.items.push({ path: "/settings", label: "Settings", icon: "ri-settings-3-line", module: "settings" });
     } else if (!systemGroup) {
       groups.push({
@@ -89,6 +96,38 @@ function getVisibleGroups(can: MobileDrawerProps["can"], canOpenRecycleBin: bool
       });
     }
   }
+  // Mirror the desktop sidebar: expose Assets as its own group (with its action
+  // children) for users who can manage assets, instead of nesting it under
+  // Operations.
+  if (!isEmployee && can("assets")) {
+    const children = assetNavigationItems
+      .filter((item) => can("assets") && (can("it-management") || !item.manageOnly))
+      .map((item) => ({
+        path: `/assets?tab=${item.key}${item.action ? `&action=${item.action}` : ""}`,
+        label: item.label,
+        icon: item.icon,
+        module: item.manageOnly ? "it-management" : "assets",
+      }));
+    const assetsGroup: DrawerGroup = {
+      label: "Assets",
+      items: [
+        {
+          path: "/assets",
+          label: "Assets",
+          icon: "ri-computer-line",
+          module: "assets",
+          children,
+        },
+      ],
+    };
+    const opsIndex = groups.findIndex((g) => g.label === "Operations");
+    if (opsIndex >= 0) {
+      groups.splice(opsIndex + 1, 0, assetsGroup);
+    } else {
+      groups.push(assetsGroup);
+    }
+  }
+
   return groups;
 }
 
@@ -153,7 +192,7 @@ function DrawerGroupRow({
           <div className="mobile-drawer-sublinks">
             {children.map((child) => (
               <Link
-                key={child.path}
+                key={`${child.path}:${child.label}`}
                 to={child.path}
                 onClick={onNavigate}
                 aria-current={isNavRouteActive(child.path, location, true) ? "page" : undefined}
@@ -261,6 +300,7 @@ const MobileDrawer = memo(function MobileDrawer({
   handleLogout,
   can,
   isBranchAdmin,
+  isEmployee,
   canOpenRecycleBin,
 }: MobileDrawerProps) {
   const tx = useUiText();
@@ -285,7 +325,7 @@ const MobileDrawer = memo(function MobileDrawer({
   const touchCurrentX = useRef(0);
   const isDragging = useRef(false);
 
-  const groups = useMemo(() => getVisibleGroups(can, canOpenRecycleBin), [can, canOpenRecycleBin]);
+  const groups = useMemo(() => getVisibleGroups(can, isEmployee, canOpenRecycleBin), [can, isEmployee, canOpenRecycleBin]);
   const canSwitchBranch = isSuperAdmin || isHrDivision || (Boolean(isBranchAdmin) && visibleBranches.length > 1);
   const branchLabel = effectiveBranchName || userBranchName || tx("No BU");
 
@@ -515,7 +555,7 @@ const MobileDrawer = memo(function MobileDrawer({
                 {group.items.map((item) =>
                   item.children && item.children.length > 1 ? (
                     <DrawerGroupRow
-                      key={item.path}
+                      key={`${item.path}:${item.label}`}
                       group={item}
                       location={location}
                       isParentActive={item.children.some((child) => isNavRouteActive(child.path, location, true))}
@@ -525,7 +565,7 @@ const MobileDrawer = memo(function MobileDrawer({
                     />
                   ) : (
                     <DrawerLeaf
-                      key={item.path}
+                      key={`${item.path}:${item.label}`}
                       item={
                         item.children?.length === 1
                           ? { ...item.children[0], module: item.children[0].module || item.module }

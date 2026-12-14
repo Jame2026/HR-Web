@@ -18,12 +18,15 @@ interface Props {
 }
 
 const chipClassName =
-  "flex h-9 items-center gap-1.5 rounded-md border px-3 text-xs font-medium shadow-sm transition-colors cursor-pointer";
+  "flex h-9 shrink-0 items-center justify-between gap-2 rounded-full border px-3 text-xs font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary md:h-10 md:min-w-[140px] md:rounded-lg md:text-[13px]";
 const chipActiveClassName = "border-primary bg-primary text-primary-foreground";
 const chipInactiveClassName = "border-input bg-card text-foreground hover:bg-accent hover:text-accent-foreground";
 const panelClass =
   "absolute right-0 top-full z-50 mt-1.5 overflow-y-auto rounded-xl border border-border bg-card shadow-xl text-xs text-foreground animate-in fade-in zoom-in-95 duration-100";
 
+/**
+ * Edit date/status drafts, apply confirmed choices, and manage popover dismissal.
+ */
 export function TimeRequestListFilters({ value, onChange, statusOptions }: Readonly<Props>) {
   const $ui = useAppUiText();
   const [open, setOpen] = useState<"date" | "status" | null>(null);
@@ -37,6 +40,9 @@ export function TimeRequestListFilters({ value, onChange, statusOptions }: Reado
 
   const allStatusesSelected = statusOptions.every((option) => draftStatuses.includes(option.value));
 
+  /**
+   * Label the date trigger from the applied range or preset.
+   */
   const dateLabel = useMemo(() => {
     if (value.dateRange) {
       return `${formatYMDToDMY(value.dateRange.start)} - ${formatYMDToDMY(value.dateRange.end)}`;
@@ -45,6 +51,9 @@ export function TimeRequestListFilters({ value, onChange, statusOptions }: Reado
     return foundPreset?.label || "All Date";
   }, [value.dateRange, value.datePreset]);
 
+  /**
+   * Summarize applied statuses, using Status when unrestricted.
+   */
   const statusLabel = useMemo(() => {
     if (!value.statuses || value.statuses.length === 0) return "Status";
     if (value.statuses.length === 1) {
@@ -57,8 +66,14 @@ export function TimeRequestListFilters({ value, onChange, statusOptions }: Reado
   const isDateActive = value.datePreset !== "all" || value.dateRange !== null;
   const isStatusActive = value.statuses !== null && value.statuses.length > 0;
 
+  /**
+   * Position the open panel within the viewport and update it on resize.
+   */
   useLayoutEffect(() => {
     if (!open) return;
+    /**
+     * Keep the filter panel within viewport bounds and available height.
+     */
     const positionPanel = () => {
       const panel = panelRef.current;
       if (!panel) return;
@@ -73,11 +88,20 @@ export function TimeRequestListFilters({ value, onChange, statusOptions }: Reado
     return () => window.removeEventListener("resize", positionPanel);
   }, [open]);
 
+  /**
+   * Attach dismissal listeners only while a filter editor is open.
+   */
   useEffect(() => {
     if (!open) return;
+    /**
+     * Close the filter editor on outside clicks without applying drafts.
+     */
     const onOutsideClick = (event: MouseEvent) => {
       if (!containerRef.current?.contains(event.target as Node)) setOpen(null);
     };
+    /**
+     * Close the filter editor on Escape without applying drafts.
+     */
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") setOpen(null);
     };
@@ -89,6 +113,9 @@ export function TimeRequestListFilters({ value, onChange, statusOptions }: Reado
     };
   }, [open]);
 
+  /**
+   * Toggle the editor and copy applied filters into its drafts when opening.
+   */
   const toggleMenu = (menu: NonNullable<typeof open>) => {
     if (open === menu) {
       setOpen(null);
@@ -102,6 +129,9 @@ export function TimeRequestListFilters({ value, onChange, statusOptions }: Reado
     setOpen(menu);
   };
 
+  /**
+   * Validate and apply the date range, keeping invalid drafts open with feedback.
+   */
   const applyDate = () => {
     try {
       const dateRange = getTimeRequestDateRange(draftPreset, undefined, draftStart, draftEnd);
@@ -124,7 +154,7 @@ export function TimeRequestListFilters({ value, onChange, statusOptions }: Reado
           className={`${chipClassName} ${open === "date" || isDateActive ? chipActiveClassName : chipInactiveClassName}`}
         >
           <AppIcon className="ri-calendar-line size-4" />
-          <span className="tabular-nums text-[11px]">{$ui(dateLabel)}</span>
+          <span className="tabular-nums text-xs md:text-[13px]">{$ui(dateLabel)}</span>
           <AppIcon className={`ri-arrow-down-s-line size-4 transition-transform duration-150 ${open === "date" ? "rotate-180" : ""}`} />
         </button>
 

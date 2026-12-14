@@ -10,6 +10,9 @@ export interface ApproveTimeRequestParams {
   graceMinutes?: number;
 }
 
+/**
+ * Request approval and attendance synchronization using the authenticated session.
+ */
 export async function approveTimeRequest(params: ApproveTimeRequestParams): Promise<void> {
   await api.post(`/attendance/time-requests/${params.request.id}/approve`, {});
 }
@@ -22,6 +25,9 @@ export interface RejectTimeRequestParams {
   actorRole: string;
 }
 
+/**
+ * Submit the required rejection reason; the API checks access and pending status.
+ */
 export async function rejectTimeRequest(params: RejectTimeRequestParams): Promise<void> {
   await api.post(`/attendance/time-requests/${params.requestId}/reject`, {
     reason: params.rejectionReason,
@@ -34,6 +40,9 @@ export interface DeleteTimeRequestParams {
   actorRole: string;
 }
 
+/**
+ * Soft-delete a request without reversing its approved attendance correction.
+ */
 export async function deleteTimeRequest(params: DeleteTimeRequestParams): Promise<void> {
   await api.delete(`/attendance/time-requests/${params.requestId}`);
 }

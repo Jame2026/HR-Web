@@ -34,6 +34,8 @@ export async function exportAttendanceRecordsXLSX(
             "Clocked Hours": row.workedHours,
             "Status": row.status,
             "Notes": row.notes,
+            "Reason": row.reason,
+            "Punch Location": row.punchLocation,
           };
         }
 
@@ -54,6 +56,8 @@ export async function exportAttendanceRecordsXLSX(
           "Clocked Hours": row.workedHours,
           "Status": row.status,
           "Notes": row.notes,
+          "Reason": row.reason,
+          "Punch Location": row.punchLocation,
         };
       })
     : [
@@ -75,6 +79,8 @@ export async function exportAttendanceRecordsXLSX(
           "Clocked Hours": "—",
           "Status": "—",
           "Notes": "—",
+          "Reason": "—",
+          "Punch Location": "—",
         },
       ];
 
@@ -99,6 +105,8 @@ export async function exportAttendanceRecordsXLSX(
     { wch: 14 },
     { wch: 18 },
     { wch: 25 },
+    { wch: 24 },
+    { wch: 28 },
   ];
 
   const wb = XLSX.utils.book_new();
