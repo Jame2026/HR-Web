@@ -2,6 +2,7 @@
 #
 # Targets:
 #   checks    lint, type-check, module smoke tests   (CI: --target checks)
+#   migrate   Prisma schema migrations               (compose: hrsystem-migrate)
 #   api       backend                                (compose: hrsystem-api)
 #   frontend  static UI server                       (compose: hrsystem-frontend)
 #   runtime   backend + UI in one image              (CI: --target runtime)
@@ -84,6 +85,15 @@ RUN --mount=type=cache,id=hrmsystem-npm,target=/root/.npm,sharing=locked \
 
 COPY --from=build /app/node_modules/.prisma ./node_modules/.prisma
 
+# --- migrate-dependencies: Prisma CLI + engines for schema migrations -------
+FROM base AS migrate-dependencies
+
+RUN --mount=type=cache,id=hrmsystem-npm,target=/root/.npm,sharing=locked \
+    sh /usr/local/bin/docker-npm-ci.sh --include=optional --ignore-scripts \
+       --workspace=backend --include-workspace-root --legacy-peer-deps \
+    && npm rebuild @prisma/engines \
+    && node ./node_modules/prisma/build/index.js --version
+
 # --- runner: hardened base for final images (patched, no npm, non-root) -----
 FROM ${NODE_IMAGE} AS runner
 
@@ -114,6 +124,22 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
   CMD node -e "fetch('http://127.0.0.1:3000/healthz').then(r => { if (!r.ok) process.exit(1) }).catch(() => process.exit(1))"
 
 CMD ["node", "server.mjs"]
+
+# --- migrate: one-shot Prisma schema migration runner -----------------------
+FROM runner AS migrate
+
+ENV CHECKPOINT_DISABLE=1 \
+    PRISMA_HIDE_UPDATE_MESSAGE=1 \
+    HOME=/tmp
+
+COPY --from=migrate-dependencies --chown=appuser:appuser /app/node_modules ./node_modules
+COPY --from=migrate-dependencies --chown=appuser:appuser /app/package.json ./package.json
+COPY --chown=appuser:appuser docker/prisma-migrate.mjs ./prisma-migrate.mjs
+COPY --chown=appuser:appuser backend/prisma ./backend/prisma
+
+USER 10001
+
+CMD ["node", "prisma-migrate.mjs"]
 
 # --- api -------------------------------------------------------------------
 FROM runner AS api

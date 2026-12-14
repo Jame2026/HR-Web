@@ -25,9 +25,11 @@ function proxy(req, res) {
   for (const name of Object.keys(headers)) {
     if (HOP_BY_HOP.has(name)) delete headers[name];
   }
+  const incomingHost = req.headers['x-forwarded-host'] || req.headers.host;
+  if (incomingHost) headers['x-forwarded-host'] = incomingHost;
   headers.host = UPSTREAM.host;
-  headers['x-forwarded-for'] = req.socket.remoteAddress ?? '';
-  headers['x-forwarded-proto'] = req.socket.encrypted ? 'https' : 'http';
+  headers['x-forwarded-for'] = req.headers['x-forwarded-for'] || req.socket.remoteAddress || '';
+  headers['x-forwarded-proto'] = req.headers['x-forwarded-proto'] || (req.socket.encrypted ? 'https' : 'http');
 
   const send = UPSTREAM.protocol === 'https:' ? httpsRequest : httpRequest;
   const upstream = send({

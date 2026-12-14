@@ -1,4 +1,5 @@
 # Build one by one, then start:
+#   docker compose build migrate
 #   docker compose build api
 #   docker compose build frontend
 #   docker compose up -d
@@ -30,6 +31,25 @@ x-hardening: &hardening
       max-file: "3"
 
 services:
+  migrate:
+    <<: *hardening
+    restart: "no"
+    image: hrsystem-migrate:${IMAGE_TAG:-latest}
+    container_name: Hrsystem-Migrate
+    build:
+      context: .
+      target: migrate
+    env_file: .env
+    volumes:
+      - ./backend/prisma:/app/backend/prisma:ro
+    networks:
+      - default
+      - hrsystem-network
+    deploy:
+      resources:
+        reservations: { cpus: "0.1", memory: 128M }
+        limits: { cpus: "1.0", memory: 512M }
+
   api:
     <<: *hardening
     image: hrsystem-api:${IMAGE_TAG:-latest}
@@ -37,6 +57,9 @@ services:
     build:
       <<: *build
       target: api
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
     env_file: .env
     # Override anything in .env that would break the container.
     environment:
