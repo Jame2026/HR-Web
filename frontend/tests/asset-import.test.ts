@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { parseZipEntries } from '../src/lib/xlsx-zip';
 import { buildAssetRegisterXlsx } from '../src/features/it-assets-tools/it/exports/exportITAssetsXLSX';
 import { readAssetImportFile } from '../src/features/it-assets-tools/it/readAssetImportFile';
 import { parseAssetImport } from '../src/features/it-assets-tools/it/importAssets';
 import type { ITAsset } from '../src/features/it-assets-tools/it/types';
+import { WARRANTY_MONTHS_HEADER, warrantyMonths } from '../src/features/it-assets-tools/it/warrantyDates';
 
 const asset = {
     id: 'a1', name: 'inspiron', branch_model: 'inspiron', brand: 'Dell', asset_tag: 'UNI-001', serial_number: '97ZRJ64',
@@ -40,6 +42,34 @@ test('the import template has the export headers plus Quantity and no rows', asy
     assert.equal(file.data[1][4], 'Asset Tag');
     assert.equal(file.data[1].at(-1), 'Quantity');
     assert.deepEqual(parseAssetImport(file.data).errors, ['The file contains no asset rows.']);
+});
+
+test('Register Excel exports one-month warranties as a number and preserves blank warranties', async () => {
+    const month = { ...asset, warranty_years: 0, warranty_from: '2026-12-14', warranty_to: '2027-01-13' };
+    const blank = { ...asset, asset_tag: 'UNI-002', warranty_years: null, warranty_from: null, warranty_to: null };
+    const bytes = buildAssetRegisterXlsx([month, blank]);
+    const file = await readAssetImportFile(bytes);
+    const column = file.data[1].indexOf(WARRANTY_MONTHS_HEADER);
+    assert.ok(column >= 0);
+    assert.equal(file.data[2][column], '1');
+    const zip = await parseZipEntries(bytes);
+    const worksheet = new TextDecoder().decode(zip['xl/worksheets/sheet1.xml']);
+    assert.match(worksheet, /<c r="AD3" s="3"><v>1<\/v><\/c>/);
+    const { assets, errors } = parseAssetImport(file.data, [], file.date1904);
+    assert.deepEqual(errors, []);
+    assert.deepEqual(assets.map(warrantyMonths), [1, '']);
+});
+
+test('inventory import preserves month-only durations and accepts legacy years headers', () => {
+    const { assets, errors } = parseAssetImport([
+        ['Asset Model', 'Purchase Date', WARRANTY_MONTHS_HEADER, 'Warranty Period (years)'],
+        ['Laptop A', '2026-12-14', 1, ''],
+        ['Laptop B', '', '', 2],
+    ]);
+    assert.deepEqual(errors, []);
+    assert.equal(assets[0].warranty_from, '2026-12-14');
+    assert.equal(assets[0].warranty_to, '2027-01-13');
+    assert.deepEqual(assets.map(warrantyMonths), [1, 24]);
 });
 
 test('importer still reads legacy one-row files, both date formats and catalog status names', () => {

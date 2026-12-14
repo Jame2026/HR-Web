@@ -2,6 +2,7 @@ import { formatExportDate } from '../../assetDates';
 import type { AssetHistoryEvent, Branch, Employee } from '../../types';
 import type { AssignmentRecord } from '../assignments/assignmentRecords';
 import type { AssetMovement } from './assetMovement';
+import { WARRANTY_MONTHS_HEADER, warrantyMonths } from '../../warrantyDates';
 
 /**
  * Asset Movement export: the Asset Assignment layout plus Movement, From, To and Category.
@@ -9,7 +10,7 @@ import type { AssetMovement } from './assetMovement';
  */
 export const MOVEMENT_EXPORT_COLUMNS = ['No.', 'Date', 'Movement', 'From', 'To', 'ID', 'Employee Name', 'Division',
     'Department', 'Business Unit', 'Location', 'Assign Date', 'Return Date', 'Asset Model', 'Specs',
-    'Category', 'Asset Tag', 'Use For', 'Serial Number', 'Asset Cost', 'Purchase Date', 'Condition', 'Remark', 'Condition Note'] as const;
+    'Category', 'Asset Tag', 'Use For', 'Serial Number', 'Asset Cost', 'Purchase Date', WARRANTY_MONTHS_HEADER, 'Condition', 'Remark', 'Condition Note'] as const;
 
 /** Event type of a row; the Excel export colours the Movement text by type. */
 export type MovementKind = 'register' | 'transfer' | 'assign' | 'return' | 'planned' | 'other';
@@ -217,6 +218,7 @@ export function movementExportRows(
                     'Serial Number': asset.serial_number || '',
                     'Asset Cost': asset.price == null ? '' : `${asset.price_currency || 'USD'} ${Number(asset.price).toFixed(2)}`,
                     'Purchase Date': formatExportDate(asset.purchase_date),
+                    [WARRANTY_MONTHS_HEADER]: warrantyMonths(asset),
                     Condition: event.condition,
                     Remark: event.remark,
                     'Condition Note': event.note,

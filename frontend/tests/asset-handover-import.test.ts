@@ -14,6 +14,7 @@ import { buildMovementXlsx } from '../src/features/it-assets-tools/it/components
 import { parseMovementImport } from '../src/features/it-assets-tools/it/components/movement/importMovements';
 import { readAssetImportFile } from '../src/features/it-assets-tools/it/readAssetImportFile';
 import type { AssetHistoryEvent, Branch, Employee, ITAsset } from '../src/features/it-assets-tools/it/types';
+import { WARRANTY_MONTHS_HEADER } from '../src/features/it-assets-tools/it/warrantyDates';
 
 const employees = [
     { id: 'e1', employee_code: 'EMP001', first_name: 'Dararithy', last_name: 'Thorng', department: 'HR & ADMIN' },
@@ -112,7 +113,9 @@ const exported = () => movementExportRows(buildAssetMovements([laptop], history,
 
 test('Movement export: one row per event, newest first, with the place and dates of that time', () => {
     const rows = exported();
-    assert.equal(MOVEMENT_EXPORT_COLUMNS.length, 24);
+    assert.equal(MOVEMENT_EXPORT_COLUMNS.length, 25);
+    assert.ok(ASSIGNMENT_COLUMNS.includes(WARRANTY_MONTHS_HEADER));
+    assert.ok(RETURN_COLUMNS.includes(WARRANTY_MONTHS_HEADER));
     for (const removed of ['Status', 'Recorded By', 'Item Count', 'Assign For', 'Return Due Date', 'Note'])
         assert.ok(!(MOVEMENT_EXPORT_COLUMNS as readonly string[]).includes(removed), `${removed} is not exported`);
     assert.deepEqual(rows.map(({ kind, row }) => [kind, row.Date, row.Movement, row.From, row.To, row.ID, row['Business Unit'], row.Location, row['Assign Date'], row['Return Date']]), [
@@ -130,10 +133,14 @@ test('Movement export: one row per event, newest first, with the place and dates
 });
 
 test('Movement Excel file: grey header, one-line rows, only the Movement text coloured', async () => {
-    const bytes = buildMovementXlsx(exported());
+    const covered = { ...laptop, warranty_years: 0, warranty_from: '2026-12-14', warranty_to: '2027-01-13' };
+    const rows = movementExportRows(buildAssetMovements([covered], history, employees), history, employees, branches);
+    const bytes = buildMovementXlsx(rows);
     const file = await readAssetImportFile(bytes);
     assert.deepEqual(file.data[0], [...MOVEMENT_EXPORT_COLUMNS]);
     assert.equal(file.data.length, 6);
+    assert.equal(rows[0].row[WARRANTY_MONTHS_HEADER], 1);
+    assert.equal(file.data[1][file.data[0].indexOf(WARRANTY_MONTHS_HEADER)], '1');
     const { parseZipEntries } = await import('../src/lib/xlsx-zip');
     const zip = await parseZipEntries(bytes);
     const styles = new TextDecoder().decode(zip['xl/styles.xml']);

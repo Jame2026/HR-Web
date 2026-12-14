@@ -1,6 +1,7 @@
 import { AssetExportMenu } from "../assets/AssetExportMenu";
 import { AssetBusinessUnitSelect } from '../shared/AssetBusinessUnitSelect';
 import { exportAssetRows } from "../../exportUtils";
+import { WARRANTY_MONTHS_HEADER, warrantyMonths } from '../../warrantyDates';
 import { AssetBulkActionMenu } from "../assets/AssetBulkActionMenu";
 import { Checkbox } from "@/shared/components/ui/checkbox";
 import { Skeleton } from '@/shared/components/ui/skeleton';
@@ -189,6 +190,7 @@ export function AssetRequests({
                                         Quantity: row.quantity,
                                         Budget: row.estimated_cost,
                                         Currency: row.currency,
+                                        [WARRANTY_MONTHS_HEADER]: warrantyMonths(row.asset_details ?? {}),
                                         Status: statusLabel(row.status),
                                     })),
                                     kind ? `asset_${kind}_requests` : 'asset_requests',
