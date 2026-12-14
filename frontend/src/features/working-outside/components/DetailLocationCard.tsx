@@ -1,35 +1,39 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
-import { useState } from "react";
 import { cn } from "@/lib/utils";
+import { hasValidCoordinates } from "../locationMap";
+import { LocationMapPreview } from "./LocationMapPreview";
 
 interface LocationCardItemProps {
   label: "Check-in Location" | "Check-out Location";
-  iconColor: string;
+  iconColor: "emerald" | "blue";
   pinIconClass: string;
   address?: string | null;
   lat: number | null;
   lng: number | null;
 }
 
+const MARKER_HEX: Record<"emerald" | "blue", string> = {
+  emerald: "#10b981",
+  blue: "#2563eb",
+};
+
 function LocationCardItem({
   label,
+  iconColor,
   pinIconClass,
   address,
   lat,
   lng,
-}: LocationCardItemProps) {
+}: Readonly<LocationCardItemProps>) {
   const $ui = useAppUiText();
-  const hasCoords =
-    lat != null && lng != null && Number.isFinite(lat) && Number.isFinite(lng);
-  const mapUrl = hasCoords
-    ? `https://www.openstreetmap.org/export/embed.html?bbox=${lng - 0.005}%2C${lat - 0.004}%2C${lng + 0.005}%2C${lat + 0.004}&layer=mapnik&marker=${lat}%2C${lng}`
-    : null;
-  const [loadedUrl, setLoadedUrl] = useState<string | null>(null);
-  const mapLoaded = mapUrl !== null && loadedUrl === mapUrl;
+  const hasCoords = hasValidCoordinates(lat, lng);
 
-  const addressText =
-    address?.trim() ||
-    (hasCoords ? $ui("{{value0}}, {{value1}}", { value0: (lat), value1: (lng) }) : $ui("Location unavailable"));
+  let addressText = $ui("Location unavailable");
+  if (address?.trim()) {
+    addressText = address.trim();
+  } else if (hasCoords) {
+    addressText = $ui("{{value0}}, {{value1}}", { value0: lat, value1: lng });
+  }
 
   return (
     <div className="min-w-0 border border-border bg-muted rounded-lg p-3 space-y-2">
@@ -52,33 +56,12 @@ function LocationCardItem({
       </div>
 
       {hasCoords ? (
-        <div className="relative h-32 rounded-md overflow-hidden border border-border bg-muted" aria-busy={!mapLoaded}>
-          <iframe
-            title={$ui(label)}
-            src={mapUrl}
-            onLoad={() => setLoadedUrl(mapUrl)}
-            className={cn(
-              "absolute inset-0 w-full h-full block border-0 transition-opacity duration-300",
-              mapLoaded ? "opacity-100" : "opacity-0",
-            )}
-          />
-          {!mapLoaded && (
-            <div
-              className="absolute inset-0 flex flex-col items-center justify-center gap-2 animate-pulse bg-muted"
-              aria-hidden="true"
-            >
-              <i className="ri-map-2-line text-lg text-muted-foreground/60" />
-              <span className="h-2 w-16 rounded-full bg-border" />
-            </div>
-          )}
-          <a
-            href={`https://www.google.com/maps?q=${lat},${lng}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="absolute bottom-1.5 right-1.5 bg-white/95 hover:bg-white text-[9px] font-semibold text-blue-600 dark:text-blue-400 px-2 py-0.5 rounded shadow-2xs border border-border flex items-center gap-1"
-          >
-            <i className="ri-external-link-line" />{$ui("Google Maps")}</a>
-        </div>
+        <LocationMapPreview
+          title={$ui(label)}
+          markerColor={MARKER_HEX[iconColor]}
+          lat={lat as number}
+          lng={lng as number}
+        />
       ) : (
         <div className="h-32 rounded-md border border-dashed border-border flex flex-col items-center justify-center gap-1 bg-muted px-3 text-center">
           <i className="ri-map-2-line text-xl text-slate-300 dark:text-foreground" aria-hidden="true" />
@@ -105,7 +88,7 @@ export function DetailLocationCard({
   checkOutAddress,
   checkOutLat,
   checkOutLng,
-}: DetailLocationCardProps) {
+}: Readonly<DetailLocationCardProps>) {
   const $ui = useAppUiText();
   return (
     <div className="bg-white border border-border rounded-lg shadow-2xs overflow-hidden">
@@ -136,4 +119,3 @@ export function DetailLocationCard({
     </div>
   );
 }
-

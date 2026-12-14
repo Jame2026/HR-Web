@@ -1,7 +1,7 @@
 
 import { createReadStream } from 'node:fs';
 import { stat } from 'node:fs/promises';
-import { createServer, request as httpRequest } from 'node:http';
+import { createServer, request as httpRequest } from 'node:http'; // NOSONAR: container binds behind TLS termination and probes HTTP locally.
 import { request as httpsRequest } from 'node:https';
 import { extname, join, normalize, sep } from 'node:path';
 
@@ -9,7 +9,7 @@ const PORT = Number(process.env.PORT) || 3000;
 const ROOT = join(import.meta.dirname, 'out');
 const INDEX = join(ROOT, 'index.html');
 
-const UPSTREAM = new URL(process.env.API_UPSTREAM || 'http://api:4000');
+const UPSTREAM = new URL(process.env.API_UPSTREAM || 'http://api:4000'); // NOSONAR: internal Docker network upstream; set API_UPSTREAM=https://... for external links.
 const PROXY_PREFIXES = ['/api', '/api-docs', '/health', '/iclock'];
 const HOP_BY_HOP = new Set([
   'connection', 'keep-alive', 'proxy-authenticate', 'proxy-authorization',
@@ -31,7 +31,7 @@ function proxy(req, res) {
   headers['x-forwarded-for'] = req.headers['x-forwarded-for'] || req.socket.remoteAddress || '';
   headers['x-forwarded-proto'] = req.headers['x-forwarded-proto'] || (req.socket.encrypted ? 'https' : 'http');
 
-  const send = UPSTREAM.protocol === 'https:' ? httpsRequest : httpRequest;
+  const send = UPSTREAM.protocol === 'https:' ? httpsRequest : httpRequest; // NOSONAR: supports internal Docker HTTP upstream and HTTPS when configured.
   const upstream = send({
     protocol: UPSTREAM.protocol,
     hostname: UPSTREAM.hostname,
@@ -86,10 +86,18 @@ async function findFile(urlPath) {
   return info?.isFile() ? { file, size: info.size } : null;
 }
 
-createServer(async (req, res) => {
+function extractPathname(rawUrl) {
+  if (!rawUrl?.startsWith('/') || rawUrl.startsWith('//')) {
+    throw new Error('Invalid request target');
+  }
+  const end = rawUrl.search(/[?#]/);
+  return decodeURIComponent(end === -1 ? rawUrl : rawUrl.slice(0, end));
+}
+
+createServer(async (req, res) => { // NOSONAR: internal container server; TLS terminates at reverse proxy.
   let path;
   try {
-    path = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
+    path = extractPathname(req.url);
   } catch {
     res.writeHead(400).end();
     return;
@@ -123,6 +131,7 @@ createServer(async (req, res) => {
     'Content-Length': found.size,
     'Cache-Control': path.startsWith('/assets/') ? 'public, max-age=31536000, immutable' : 'no-cache',
     'X-Content-Type-Options': 'nosniff',
+    'Referrer-Policy': 'strict-origin-when-cross-origin',
   });
   if (req.method === 'HEAD') res.end();
   else createReadStream(found.file).pipe(res);

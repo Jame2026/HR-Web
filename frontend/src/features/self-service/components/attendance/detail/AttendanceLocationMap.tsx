@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useUiText } from "@/hooks/useUiText";
-import { loadGoogleMaps } from "@/lib/geocode";
+import { loadGoogleMaps, onGoogleMapsAuthFailure } from "@/lib/geocode";
 
 export interface MapPoint {
   lat: number | null | undefined;
@@ -15,14 +15,14 @@ interface AttendanceLocationMapProps {
 }
 
 function hasPoint(point?: MapPoint | null): point is { lat: number; lng: number } {
-  return Boolean(point && point.lat != null && point.lng != null && Number.isFinite(point.lat) && Number.isFinite(point.lng));
+  return Number.isFinite(point?.lat) && Number.isFinite(point?.lng);
 }
 
-export function AttendanceLocationMap({ office, checkIn, checkOut, loading = false }: AttendanceLocationMapProps) {
+export function AttendanceLocationMap({ office, checkIn, checkOut, loading = false }: Readonly<AttendanceLocationMapProps>) {
   const $ui = useUiText();
   const mapRef = useRef<HTMLDivElement>(null);
   const [mapState, setMapState] = useState<"loading" | "ready" | "error">("loading");
-  const hasOffice = office.lat != null && office.lng != null && Number.isFinite(office.lat) && Number.isFinite(office.lng);
+  const hasOffice = hasPoint(office);
   const hasCheckIn = hasPoint(checkIn);
   const hasCheckOut = hasPoint(checkOut);
 
@@ -38,6 +38,9 @@ export function AttendanceLocationMap({ office, checkIn, checkOut, loading = fal
     }
 
     setMapState("loading");
+    const unsubscribeAuth = onGoogleMapsAuthFailure(() => {
+      if (!cancelled) setMapState("error");
+    });
     loadGoogleMaps()
       .then(() => {
         if (cancelled || !mapRef.current) return;
@@ -68,8 +71,7 @@ export function AttendanceLocationMap({ office, checkIn, checkOut, loading = fal
 
         const addMarker = (point: { lat: number; lng: number }, title: string, color: string) => {
           bounds.extend(point);
-          new maps.Marker({
-            map,
+          const marker = new maps.Marker({
             position: point,
             title: $ui(title),
             icon: {
@@ -81,6 +83,7 @@ export function AttendanceLocationMap({ office, checkIn, checkOut, loading = fal
               scale: 7,
             },
           });
+          marker.setMap(map);
         };
         if (hasPoint(checkIn)) addMarker(checkIn, "Check In", "#10b981");
         if (hasPoint(checkOut)) addMarker(checkOut, "Check Out", "#f97316");
@@ -93,6 +96,7 @@ export function AttendanceLocationMap({ office, checkIn, checkOut, loading = fal
 
     return () => {
       cancelled = true;
+      unsubscribeAuth();
     };
   }, [$ui, office.lat, office.lng, office.radius, checkIn, checkOut, hasOffice, loading]);
 
@@ -108,9 +112,10 @@ export function AttendanceLocationMap({ office, checkIn, checkOut, loading = fal
       <div className="relative h-56 overflow-hidden rounded-xl border border-border bg-muted sm:h-64" aria-busy={loading || mapState === "loading"}>
         <div ref={mapRef} className="h-full w-full" aria-label={$ui("Location Map")} />
         {(loading || mapState === "loading") && (
-          <div role="status" aria-label={$ui("Loading...")} className="absolute inset-0 animate-pulse bg-muted">
-            <div className="absolute left-1/2 top-1/2 h-24 w-24 -translate-x-1/2 -translate-y-1/2 rounded-full bg-sky-100 dark:bg-sky-950" />
-          </div>
+          <output className="absolute inset-0 block animate-pulse bg-muted">
+            <span className="sr-only">{$ui("Loading...")}</span>
+            <span aria-hidden="true" className="absolute left-1/2 top-1/2 block h-24 w-24 -translate-x-1/2 -translate-y-1/2 rounded-full bg-sky-100 dark:bg-sky-950" />
+          </output>
         )}
         {mapState === "error" && (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-muted px-4 text-center text-muted-foreground">

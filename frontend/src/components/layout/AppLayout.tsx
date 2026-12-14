@@ -42,8 +42,6 @@ function LayoutContent() {
 
   useFCM();
 
-  // Warm the Leave route's lazy chunk while the app is idle, so opening Leave
-  // goes straight to its data skeleton instead of waiting on a chunk download.
   useEffect(() => {
     if (permsLoading || location.pathname.startsWith("/leave")) return;
     const prefetch = () => {
@@ -66,7 +64,7 @@ function LayoutContent() {
   const showScrollToTop = location.pathname !== "/employees";
 
   return (
-    <div className="flex min-h-screen bg-background w-full max-w-full overflow-x-hidden">
+    <div className="app-viewport-shell flex min-h-screen bg-background w-full max-w-full overflow-x-hidden">
       <Sidebar />
       <div
         className="app-content flex-1 flex flex-col min-h-screen min-w-0 w-full max-w-full overflow-x-hidden transition-[margin] duration-300 ease-in-out motion-reduce:transition-none"
