@@ -2,6 +2,7 @@ import { formatAssetDate } from '../../assetDates';
 import { normalizeAssetNoteFields } from '../../assetRecordNotes';
 import type { AssetHistoryEvent, AssetRecordAttachment, Employee, ITAsset } from "../../types";
 import { parseRecordAttachments } from './assignmentAttachments';
+import { getAssetTransfers, getEffectiveAssetLocation } from '../movement/assetTransferLocation';
 
 export type AssignmentTab = "Assigned" | "Returned";
 export interface AssignmentRecord {
@@ -40,6 +41,22 @@ export interface AssignmentRecord {
     status: "Assigned" | "Returned" | "Unknown";
     currentAsset?: ITAsset;
     deleted: boolean;
+}
+
+/** Active assignments display the asset's current location. Historical rows use their recorded location. */
+export function getAssignmentAssetLocation(record: AssignmentRecord, asset: ITAsset | undefined, history: AssetHistoryEvent[], today: string) {
+    if (asset && record.status === 'Assigned') {
+        const transfers = getAssetTransfers(history.filter(event => event.entity_id === asset.id), history);
+        const location = getEffectiveAssetLocation(asset, transfers, today);
+        return {
+            businessUnit: location.branchName || (location.branchId === asset.branch_id ? asset.branches?.name : '') || '',
+            location: location.site || '',
+        };
+    }
+    return {
+        businessUnit: asset?.branches?.name || '',
+        location: record.site || asset?.site || '',
+    };
 }
 
 export function buildAssignmentRecords(

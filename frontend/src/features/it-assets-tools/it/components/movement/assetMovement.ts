@@ -1,6 +1,7 @@
 import type { AssetHistoryEvent, Employee, ITAsset } from '../../types';
 import { assetToday } from '../../assetDates';
 import { buildAssignmentRecords, personName, type AssignmentRecord } from '../assignments/assignmentRecords';
+import { getAssetTransfers, getEffectiveAssetLocation } from './assetTransferLocation';
 
 export interface MovementCycle {
     assignment: AssignmentRecord;
@@ -22,46 +23,13 @@ export function buildAssetMovements(assets: ITAsset[], history: AssetHistoryEven
         const lifecycle = events.filter((event) => ['Transfer Planned', 'Transfer Cancelled', 'Assigned'].includes(event.action));
         const last = lifecycle.at(-1);
         const pending = last?.action === 'Transfer Planned' ? last : undefined;
-        // Asset Change Status entries (BU / site moves), newest first. Stored as 'Status Change' events
-        // carrying a status type; plain status changes (e.g. maintenance) have none.
-        const transfers = events.filter((event) => event.action === 'Status Change' && !!event.metadata?.status_type).map(event => {
-                let revision = event.id;
-                let metadata = { ...event.metadata };
-                const seen = new Set<string>();
-                while (!seen.has(revision)) {
-                    seen.add(revision);
-                    const change = history.find(item => item.action === 'Record Updated' &&
-                        item.metadata?.record_id === event.id && item.metadata.previous_revision === revision);
-                    if (!change) break;
-                    metadata = { ...metadata, ...change.metadata };
-                    revision = change.id;
-                }
-                return { ...event, metadata, revision };
-            }).reverse();
-        // Inventory immediately stores the destination. Walk back future moves that still account
-        // for that location, including hidden audit records whose deletion did not undo the move.
-        let currentLocation = { branchId: asset.branch_id, branchName: asset.branches?.name, site: asset.site };
-        for (const { metadata } of transfers) {
-            if (!metadata.effective_date || metadata.effective_date.slice(0, 10) <= today ||
-                !Object.hasOwn(metadata, 'from_branch_id') || !Object.hasOwn(metadata, 'from_site') ||
-                currentLocation.branchId !== metadata.to_branch_id ||
-                (currentLocation.site ?? '') !== (metadata.to_site ?? '')) break;
-            currentLocation = {
-                branchId: metadata.from_branch_id ?? null,
-                branchName: metadata.from_branch_name ?? undefined,
-                site: metadata.from_site,
-            };
-        }
+        const transfers = getAssetTransfers(events, history);
+        const currentLocation = getEffectiveAssetLocation(asset, transfers, today);
         const statusChanges = transfers.filter((event) => !deletedRecords.has(event.id));
-        const eventIds = new Set(events.map(event => event.id));
-        const activity = history.filter(event =>
-            (event.entity_id === asset.id && (
-                ['Maintenance', 'Deleted', 'Transfer Cancelled', 'Transfer Planned'].includes(event.action) && event.id !== pending?.id ||
-                event.action === 'Status Change' && !event.metadata?.status_type
-            )) ||
-            (event.action === 'Record Deleted' &&
-                !!event.metadata?.record_id && eventIds.has(event.metadata.record_id))
-        ).sort((a, b) => b.created_at.localeCompare(a.created_at) || b.id.localeCompare(a.id));
+        const activity = events.filter(event =>
+            (event.id !== pending?.id && ['Maintenance', 'Deleted', 'Transfer Cancelled', 'Transfer Planned'].includes(event.action)) ||
+            (event.action === 'Status Change' && !event.metadata?.status_type)
+        ).reverse();
         const rows = records.filter((row) => row.assetId === asset.id);
         const assignments = rows.filter((row) => row.kind === 'Assigned')
             .sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id));

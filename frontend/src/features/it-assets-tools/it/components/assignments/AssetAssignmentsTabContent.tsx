@@ -1,4 +1,4 @@
-import { formatAssetDateRange, formatExportDate } from "../../assetDates";
+import { assetToday, formatAssetDateRange, formatExportDate } from "../../assetDates";
 import { DatePickerDMY } from '@/components/common/DatePickerDMY';
 import { AssetExportMenu } from "../assets/AssetExportMenu";
 import { AssetDateRangeFilter } from '../assets/AssetDateRangeFilter';
@@ -32,6 +32,7 @@ import { AssignmentRecordEditForm } from './AssignmentRecordEditForm';
 import {
     buildAssignmentRecords,
     formatRecordDate,
+    getAssignmentAssetLocation,
     type AssignmentRecord,
     type AssignmentTab,
 } from './assignmentRecords';
@@ -93,6 +94,10 @@ export function AssetAssignmentsTabContent({
         [recordAssets, listHistory, listEmployees],
     );
     const assetById = useMemo(() => new Map(recordAssets.map((asset) => [asset.id, asset])), [recordAssets]);
+    const today = assetToday();
+    const locationByRecord = useMemo(() => new Map(records.map(record =>
+        [record.id, getAssignmentAssetLocation(record, assetById.get(record.assetId), listHistory, today)]
+    )), [records, assetById, listHistory, today]);
     const employeeById = useMemo(() => new Map(listEmployees.map(employee => [employee.id, employee])), [listEmployees]);
     const photoUrls = useMemo(() => recordAssets.flatMap((asset) => (asset.photo_url ? [asset.photo_url] : [])), [recordAssets]);
     const imageUrls = useStorageImages(photoUrls);
@@ -104,12 +109,12 @@ export function AssetAssignmentsTabContent({
             model: brand ? `${model} (${brand})` : model,
             specs: asset?.specs || record.assetSnapshot?.specs || '',
             photo: asset?.photo_url ? imageUrls.get(asset.photo_url) : undefined,
-            businessUnit: asset?.branches?.name || '',
+            businessUnit: locationByRecord.get(record.id)?.businessUnit || '',
             useFor: asset?.use_for || '',
             serialNumber: asset?.serial_number || '',
             cost: asset?.price == null ? '' : `${asset.price_currency || 'USD'} ${Number(asset.price).toFixed(2)}`,
             purchaseDate: asset?.purchase_date?.slice(0, 10) || '',
-            location: record.site || asset?.site || '',
+            location: locationByRecord.get(record.id)?.location || '',
             condition: record.condition || asset?.condition || '',
         };
     };
