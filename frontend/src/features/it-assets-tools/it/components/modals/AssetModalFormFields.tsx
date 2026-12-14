@@ -1,6 +1,6 @@
 import { DatePickerDMY } from '@/components/common/DatePickerDMY';
 import { AssetSelect } from '@/features/it-assets-tools/it/components/shared/AssetSelect';
-import { updateWarrantyDates } from '../../warrantyDates';
+import { updateInventoryPurchaseDate, updateWarrantyDates } from '../../warrantyDates';
 import { categoryPolicy } from '../../categoryPolicy';
 import { assetCategoryId } from '../categories/tab/assetCategoryMembership';
 import { useUiText } from '@/hooks/useUiText';
@@ -67,11 +67,15 @@ export function AssetModalFormFields({
     const policy = categoryPolicy(categories, form.category, form.type);
     const warrantyDatesRequired = !inventory && form.warranty_months !== '';
     const set = (field: keyof AssetFormState, value: string) =>
-        setAssetForm((previous) =>
-            field === 'warranty_months' || field === 'warranty_from' || field === 'warranty_to'
-                ? updateWarrantyDates(previous, field, value)
-                : { ...previous, [field]: value },
-        );
+        setAssetForm((previous) => {
+            if (field === 'purchase_date' && inventory && !editing) {
+                return updateInventoryPurchaseDate(previous, value);
+            }
+            if (field === 'warranty_months' || field === 'warranty_from' || field === 'warranty_to') {
+                return updateWarrantyDates(previous, field, value);
+            }
+            return { ...previous, [field]: value };
+        });
     const field = (id: string, label: string, control: ReactNode, span: boolean | 'full' = false, required = false) => (
         <div className={`asset-inventory-field${span === 'full' ? ' asset-inventory-full' : span ? ' asset-inventory-wide' : ''}`}>
             <label htmlFor={id}>

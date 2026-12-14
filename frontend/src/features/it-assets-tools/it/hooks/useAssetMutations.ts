@@ -1,5 +1,5 @@
 import { assetToday } from "../assetDates";
-import { warrantyMonths, warrantyPayload } from "../warrantyDates";
+import { updateInventoryPurchaseDate, warrantyMonths, warrantyPayload } from "../warrantyDates";
 import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useCallback, useEffect, useRef } from "react";
 import { useSearchParams } from "react-router-dom";
@@ -24,6 +24,15 @@ interface UseAssetMutationsProps {
     actorRole: string;
     targetBranch?: string | null;
     loadData: () => Promise<void>;
+}
+
+function newInventoryForm(branchId?: string | null, category = ""): AssetFormState {
+    return updateInventoryPurchaseDate({
+        ...INITIAL_ASSET_FORM,
+        branch_id: branchId || "",
+        category,
+        warranty_months: 12,
+    }, assetToday());
 }
 
 function formFromAsset(asset: ITAsset, fallbackBranch?: string | null): AssetFormState {
@@ -76,7 +85,7 @@ export function useAssetMutations({
     const formAssetId = searchParams.get("assetId");
     const [editingAsset, setEditingAsset] = useState<ITAsset | null>(null);
     const [savingAsset, setSavingAsset] = useState(false);
-    const [assetForm, setAssetForm] = useState<AssetFormState>(() => ({ ...INITIAL_ASSET_FORM, purchase_date: assetToday() }));
+    const [assetForm, setAssetForm] = useState<AssetFormState>(() => newInventoryForm(targetBranch));
 
     const mutationPending = useRef(false);
     const prevBranchRef = useRef(targetBranch);
@@ -85,7 +94,7 @@ export function useAssetMutations({
         prevBranchRef.current = targetBranch;
         if (!previousBranch || previousBranch === targetBranch) return;
         setEditingAsset(null);
-        setAssetForm({ ...INITIAL_ASSET_FORM, purchase_date: assetToday(), branch_id: targetBranch || "" });
+        setAssetForm(newInventoryForm(targetBranch));
         setSearchParams((current) => {
             if (!current.has("form") && !current.has("assetId")) return current;
             const next = new URLSearchParams(current);
@@ -108,12 +117,8 @@ export function useAssetMutations({
             return;
         }
         if (editingAsset) setEditingAsset(null);
-        if (!formMode && previousMode) {
-            setAssetForm({
-                ...INITIAL_ASSET_FORM,
-                purchase_date: assetToday(),
-                branch_id: targetBranch || "",
-            });
+        if ((!formMode && previousMode) || (formMode === "create" && previousMode === "edit" && editingAsset)) {
+            setAssetForm(newInventoryForm(targetBranch));
         }
     }, [formMode, formAssetId, assets, editingAsset, targetBranch]);
 
@@ -121,7 +126,7 @@ export function useAssetMutations({
 
     const closeAssetForm = useCallback(() => {
         setEditingAsset(null);
-        setAssetForm({ ...INITIAL_ASSET_FORM, purchase_date: assetToday(), branch_id: targetBranch || "" });
+        setAssetForm(newInventoryForm(targetBranch));
         setSearchParams((current) => {
             if (!current.has("form") && !current.has("assetId")) return current;
             const next = new URLSearchParams(current);
@@ -142,12 +147,7 @@ export function useAssetMutations({
         (category = "") => {
             if (!canManage) return;
             setEditingAsset(null);
-            setAssetForm({
-                ...INITIAL_ASSET_FORM,
-                purchase_date: assetToday(),
-                branch_id: targetBranch || "",
-                category,
-            });
+            setAssetForm(newInventoryForm(targetBranch, category));
             setSearchParams((current) => {
                 const next = new URLSearchParams(current);
                 next.set("form", "create");

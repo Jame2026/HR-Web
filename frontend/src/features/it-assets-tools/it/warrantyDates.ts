@@ -80,6 +80,16 @@ export function warrantyPayload(form: WarrantyFields) {
     };
 }
 
+/** Keep a new asset's warranty anchored to the purchase date while a period is set. */
+export function updateInventoryPurchaseDate<T extends WarrantyFields & Pick<AssetFormState, 'purchase_date'>>(
+    previous: T,
+    purchaseDate: string,
+): T {
+    const next = { ...previous, purchase_date: purchaseDate };
+    if (!purchaseDate || previous.warranty_months === '') return next;
+    return updateWarrantyDates(next, 'warranty_from', purchaseDate);
+}
+
 /** Today's date (YYYY-MM-DD) in Cambodia, used as the default Warranty From. */
 export function warrantyToday(now = new Date()): string {
     const parts = new Intl.DateTimeFormat('en-CA', {
