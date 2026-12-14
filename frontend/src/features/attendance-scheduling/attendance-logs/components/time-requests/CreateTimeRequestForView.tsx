@@ -11,7 +11,6 @@ import { TimeRequestBrowseModal } from "./TimeRequestBrowseModal";
 import { useTimeRequestBrowseState } from "./useTimeRequestBrowseState";
 import { useTimeRequestBrowseData } from "./useTimeRequestBrowseData";
 import { useTimeRequestBrowseActions } from "./useTimeRequestBrowseActions";
-import { TimeRequestApproverSection } from "./TimeRequestApproverSection";
 import { TimeRequestAttachmentSection } from "./TimeRequestAttachmentSection";
 
 interface CreateTimeRequestForViewProps {
@@ -133,11 +132,6 @@ export function CreateTimeRequestForView({
 
           <TimeRequestFormInfo workLocations={workLocations} onSaveRow={handleSaveRow} formId={formId} rows={rows} selectedEmployeeId={selectedEmployeeId} selectedEmployee={selectedEmployee} onBrowse={handleOpenBrowse} handleUpdateRowTime={handleUpdateRowTime} handleRemoveRow={handleRemoveRow} generalRemark={generalRemark} setGeneralRemark={setGeneralRemark} />
 
-          {!autoApprove && <>
-            <hr className="border-t border-border" />
-            <TimeRequestApproverSection employeeId={selectedEmployeeId} loadingApprovers={loadingApprovers} assignedApprover={assignedApprover} />
-          </>}
-
           {/* Horizontal Section Divider */}
           <hr className="border-t border-border" />
 
@@ -151,11 +145,12 @@ export function CreateTimeRequestForView({
             <button
               type="submit"
               disabled={submitting || (!autoApprove && loadingApprovers) || !selectedEmployee}
+              aria-busy={submitting}
               className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#0077b6] hover:bg-[#005a8c] text-white rounded text-xs font-semibold transition-all shadow-2xs cursor-pointer disabled:opacity-50"
             >
               {submitting ? (
                 <>
-                  <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                  <span aria-hidden="true" className="size-3.5 animate-spin rounded-full border-2 border-current border-t-transparent motion-reduce:animate-none" />
                   <span>{$ui("Saving...")}</span>
                 </>
               ) : (

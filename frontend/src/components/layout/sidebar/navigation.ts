@@ -7,7 +7,7 @@ export function isNavRouteActive(target: string, location: { pathname: string; s
   if (location.pathname !== pathname && !location.pathname.startsWith(`${pathname}/`)) return false;
   const actual = new URLSearchParams(location.search);
   if (pathname === "/attendance") {
-    const isRequestView = ["time-requests", "request", "request-for"].includes(actual.get("view") || "");
+    const isRequestView = ["time-requests", "request", "request-for", "request-new", "request-settings"].includes(actual.get("view") || "");
     const isAttendanceTab = !actual.has("tab") || actual.get("tab") === "attendance";
     if (expected.get("view") === "time-requests") return isAttendanceTab && isRequestView;
     if (!query && defaultTabOnly) return isAttendanceTab && !isRequestView;

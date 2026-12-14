@@ -1,4 +1,4 @@
-import { TimeRequestSettingsView } from "./time-requests/TimeRequestSettingsView";
+import { ModuleComingSoon } from "@/shared/components/ui/ModuleComingSoon";
 import { CreateTimeRequestForView } from "./time-requests/CreateTimeRequestForView";
 import { TimeRequestsTableView } from "./time-requests/TimeRequestsTableView";
 import { AttendanceTabsRouter } from "./AttendanceTabsRouter";
@@ -32,7 +32,14 @@ export function AttendancePageContent({
   const { timeRequests, timeRequestsLoading, loadTimeRequests, handleApproveTimeRequest, handleRejectTimeRequest, handleDeleteTimeRequest, setFilteredTimeRequests } = requests;
 
   if (activeMainTab === "attendance" && activeSubView === "request-settings" && isSuperAdmin) {
-    return <TimeRequestSettingsView employees={data.employees} onBack={() => handleSelectSubView("time-requests")} />;
+    return (
+      <ModuleComingSoon
+        icon="ri-settings-3-line"
+        titleKey="Time Request Settings"
+        backTo="?view=time-requests"
+        backLabelKey="Back to Time Requests"
+      />
+    );
   }
 
   if (activeMainTab === "attendance" && isTimeRequestForm) {

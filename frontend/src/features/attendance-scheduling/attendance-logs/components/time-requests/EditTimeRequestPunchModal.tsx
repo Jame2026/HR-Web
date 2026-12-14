@@ -4,7 +4,7 @@ import { DatePickerDMY } from "@/components/common/DatePickerDMY";
 import { useUiText } from "@/hooks/useUiText";
 import { formatKhmerFullName } from "@/shared/lib/employeeName";
 import type { Employee, WorkLocation } from "../../types";
-import { isRequestedPunchEnabled, type TimeRequestRowItem } from "./timeRequestViewUtils";
+import { getDefaultLogSiteId, isRequestedPunchEnabled, type TimeRequestRowItem } from "./timeRequestViewUtils";
 import { RequestedPunchTimeInput } from "./RequestedPunchTimeInput";
 
 interface Props {
@@ -13,12 +13,13 @@ interface Props {
 }
 
 const inputClass = "h-10 w-full min-w-0 rounded border border-[#ccd2d8] bg-white px-3 text-sm text-foreground focus:border-[#3498db] focus:outline-none focus:ring-2 focus:ring-sky-100 disabled:bg-slate-100";
+const MIN_SAVING_DISPLAY_MS = 350;
 
 /** Edit the unsaved day's requested punches; the outer request remains unsubmitted. */
 export function EditTimeRequestPunchModal({ row, employee, workLocations, onSave, onClose }: Readonly<Props>) {
   const $ui = useUiText();
   const id = useId();
-  const [draft, setDraft] = useState(() => ({ ...row, workLocationId: row.workLocationId || employee?.default_work_location_id || workLocations.find((site) => site.name === employee?.site)?.id || "" }));
+  const [draft, setDraft] = useState(row);
   const [enabledIn, setEnabledIn] = useState(() => isRequestedPunchEnabled(row, "in"));
   const [enabledOut, setEnabledOut] = useState(() => isRequestedPunchEnabled(row, "out"));
   const [saving, setSaving] = useState(false);
@@ -27,6 +28,7 @@ export function EditTimeRequestPunchModal({ row, employee, workLocations, onSave
   const savingRef = useRef(false);
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
+  const workLocationId = draft.workLocationId || getDefaultLogSiteId(employee, workLocations);
   useEffect(() => {
     const previous = document.activeElement as HTMLElement | null;
     dialogRef.current?.focus();
@@ -59,7 +61,17 @@ export function EditTimeRequestPunchModal({ row, employee, workLocations, onSave
           if (!enabledIn && !enabledOut) { setError($ui("Select at least one punch.")); return; }
           setError(""); setSaving(true); savingRef.current = true;
           try {
-            await onSave({ ...draft, clockInEnabled: enabledIn, clockOutEnabled: enabledOut, newClockIn: enabledIn ? draft.newClockIn : "", newClockOut: enabledOut ? draft.newClockOut : "" });
+            await Promise.all([
+              onSave({
+                ...draft,
+                workLocationId,
+                clockInEnabled: enabledIn,
+                clockOutEnabled: enabledOut,
+                newClockIn: enabledIn ? draft.newClockIn : "",
+                newClockOut: enabledOut ? draft.newClockOut : "",
+              }),
+              new Promise<void>((resolve) => window.setTimeout(resolve, MIN_SAVING_DISPLAY_MS)),
+            ]);
             onClose();
           } catch (cause) {
             setError(cause instanceof Error ? cause.message : $ui("Failed to save changes."));
@@ -96,9 +108,9 @@ export function EditTimeRequestPunchModal({ row, employee, workLocations, onSave
                     </label>
                     {enabled && <div className="grid grid-cols-[90px_minmax(0,1fr)] items-center gap-x-4 gap-y-4 sm:grid-cols-[130px_minmax(0,1fr)]">
                       <label htmlFor={`${prefix}-site`} className="text-right">{$ui("Log Site")} <span className="text-rose-500">*</span></label>
-                      <select id={`${prefix}-site`} value={draft.workLocationId} onChange={(event) => setField("workLocationId", event.target.value)} required={workLocations.length > 0} className={inputClass}>
-                        <option value="">{employee?.site || $ui("Select site")}</option>
-                        {draft.workLocationId && !workLocations.some((site) => site.id === draft.workLocationId) && <option value={draft.workLocationId}>{employee?.site || draft.workLocationId}</option>}
+                      <select id={`${prefix}-site`} value={workLocationId} onChange={(event) => setField("workLocationId", event.target.value)} required={workLocations.length > 0} className={inputClass}>
+                        <option value="" disabled>{$ui("Select site")}</option>
+                        {workLocationId && !workLocations.some((site) => site.id === workLocationId) && <option value={workLocationId}>{employee?.site || workLocationId}</option>}
                         {workLocations.map((site) => <option key={site.id} value={site.id}>{site.name}</option>)}
                       </select>
                       <label htmlFor={`${prefix}-date`} className="text-right">{$ui("Date")} <span className="text-rose-500">*</span></label>
@@ -115,7 +127,17 @@ export function EditTimeRequestPunchModal({ row, employee, workLocations, onSave
             {error && <p role="alert" className="text-rose-600">{error}</p>}
           </fieldset>
           <div className="flex justify-end gap-2 border-t border-[#ededed] px-6 py-4">
-            <button type="submit" disabled={saving} className="flex items-center gap-2 rounded bg-[#3498db] px-4 py-2 text-white hover:bg-[#2988c9] disabled:opacity-50"><i className="ri-save-line" aria-hidden="true" />{$ui(saving ? "Saving..." : "Save")}</button>
+            <button
+              type="submit"
+              disabled={saving}
+              aria-busy={saving}
+              className="flex items-center gap-2 rounded bg-[#3498db] px-4 py-2 text-white hover:bg-[#2988c9] disabled:opacity-50"
+            >
+              {saving
+                ? <span aria-hidden="true" className="size-3.5 animate-spin rounded-full border-2 border-current border-t-transparent motion-reduce:animate-none" />
+                : <i className="ri-save-line" aria-hidden="true" />}
+              {$ui(saving ? "Saving..." : "Save")}
+            </button>
             <button type="button" disabled={saving} onClick={onClose} className="flex items-center gap-2 rounded border border-[#ccc] px-4 py-2 hover:bg-slate-50"><i className="ri-close-line" aria-hidden="true" />{$ui("Discard")}</button>
           </div>
         </form>
