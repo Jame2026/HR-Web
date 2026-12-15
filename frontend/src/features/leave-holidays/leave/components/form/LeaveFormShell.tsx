@@ -21,6 +21,8 @@ interface LeaveFormShellProps {
   detailHeader?: boolean;
   pageClassName?: string;
   hideMobileDrawerTab?: boolean;
+  formId?: string;
+  headerRight?: ReactNode;
 }
 
 export function LeaveFormShell({
@@ -36,6 +38,8 @@ export function LeaveFormShell({
   detailHeader = false,
   pageClassName,
   hideMobileDrawerTab = false,
+  formId,
+  headerRight,
 }: Readonly<LeaveFormShellProps>) {
   const titleId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
@@ -115,8 +119,8 @@ export function LeaveFormShell({
     return (
       <div className="w-full pb-6 font-sans">
         <div className="mx-auto w-full overflow-hidden border border-border bg-white dark:bg-card shadow-xs sm:my-5 sm:max-w-6xl sm:rounded-2xl">
-          <LeaveFormHeader title={title} mobileTitle={mobileTitle} detailHeader={detailHeader} titleId={titleId} onBack={onBack} isSuperAdmin={isSuperAdmin} formMode={formMode} />
-          <form aria-labelledby={titleId} onSubmit={onSubmit} className="w-full space-y-4 px-6 py-4 sm:px-8 sm:py-5">
+          <LeaveFormHeader title={title} mobileTitle={mobileTitle} detailHeader={detailHeader} titleId={titleId} onBack={onBack} isSuperAdmin={isSuperAdmin} formMode={formMode} headerRight={headerRight} />
+          <form id={formId} aria-labelledby={titleId} onSubmit={onSubmit} className="w-full space-y-4 px-6 py-4 sm:px-8 sm:py-5">
             {children}
           </form>
         </div>
@@ -142,8 +146,9 @@ export function LeaveFormShell({
         className={`change-status-form leave-form-panel fixed ${PANEL_TOP} right-0 z-[60] flex flex-col overflow-hidden border-l border-border bg-[#f3f5f7] dark:bg-slate-950 font-display text-xs outline-none ${transitionsOn ? "transition-[left] duration-300 ease-in-out" : ""} ${pageClassName || ""}`}
         style={{ left: leftOffset }}
       >
-        <LeaveFormHeader title={title} mobileTitle={mobileTitle} detailHeader={detailHeader} titleId={titleId} onBack={onBack} isSuperAdmin={isSuperAdmin} formMode={formMode} />
+        <LeaveFormHeader title={title} mobileTitle={mobileTitle} detailHeader={detailHeader} titleId={titleId} onBack={onBack} isSuperAdmin={isSuperAdmin} formMode={formMode} headerRight={headerRight} />
         <form
+          id={formId}
           ref={scrollRef}
           aria-labelledby={titleId}
           onSubmit={onSubmit}

@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+const allowanceSchema = z.array(z.object({ name: z.string().trim().min(1).max(200), amount: z.number().min(0).max(1_000_000_000) })).max(100);
+
 export const CreateOfferSchema = z.object({
   candidate_id: z.uuid(),
   hiring_request_id: z.uuid().nullable().optional(),
@@ -8,7 +10,7 @@ export const CreateOfferSchema = z.object({
   probation_salary: z.number().min(0).max(1_000_000_000).nullable().optional(),
   probation_months: z.number().int().min(0).max(60).optional(),
   target_start_date: z.iso.date(),
-  allowances: z.array(z.unknown()).max(100).optional(),
+  allowances: allowanceSchema.optional(),
   benefits_summary: z.string().max(10000).nullable().optional(),
   special_terms: z.string().max(10000).nullable().optional(),
   proposal_notes: z.string().max(5000).nullable().optional(),
@@ -23,7 +25,7 @@ export const UpdateOfferSchema = z.object({
   probation_salary: z.number().min(0).max(1_000_000_000).nullable().optional(),
   probation_months: z.number().int().min(0).max(60).optional(),
   target_start_date: z.iso.date().optional(),
-  allowances: z.array(z.unknown()).max(100).optional(),
+  allowances: allowanceSchema.optional(),
   benefits_summary: z.string().max(10000).nullable().optional(),
   special_terms: z.string().max(10000).nullable().optional(),
   proposal_notes: z.string().max(5000).nullable().optional(),

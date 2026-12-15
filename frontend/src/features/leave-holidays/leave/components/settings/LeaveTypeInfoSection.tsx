@@ -1,8 +1,19 @@
-import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React from "react";
-import { LeaveFormSection } from "../form/LeaveFormSection";
-import { FieldRow } from "@/features/employees-hr/employees/components/change-status/FieldRow";
-import { readableTextOn, safeLeaveColor, withAlpha } from "../../utils/leaveTypeStyle";
+import { useUiText as useAppUiText } from "@/hooks/useUiText";
+import {
+  DEFAULT_LEAVE_COLOR,
+  safeLeaveColor,
+} from "../../utils/leaveTypeStyle";
+
+const COLOR_PRESETS = ["#10B981", "#3B82F6", "#F43F5E", "#F59E0B", "#14B8A6", "#8B5CF6"];
+import {
+  FORM_INPUT_CLASS,
+  FORM_SELECT_CLASS,
+  FormFieldBlock,
+  LeaveTypeSectionCard,
+  SegmentedToggle,
+  ToggleField,
+} from "./LeaveTypeFormControls";
 
 interface LeaveTypeInfoSectionProps {
   periodType: "daily" | "hourly";
@@ -11,16 +22,18 @@ interface LeaveTypeInfoSectionProps {
   setCode: (val: string) => void;
   name: string;
   setName: (val: string) => void;
+  color: string;
+  setColor: (val: string) => void;
+  shortCode: string;
+  setShortCode: (val: string) => void;
   rate: number;
   setRate: (val: number) => void;
   allowCompensatory: boolean;
   setAllowCompensatory: (val: boolean) => void;
   isUnpaid: boolean;
   setIsUnpaid: (val: boolean) => void;
-  color: string;
-  setColor: (val: string) => void;
-  shortCode: string;
-  setShortCode: (val: string) => void;
+  eligibleFor: "both" | "male" | "female";
+  setEligibleFor: (val: "both" | "male" | "female") => void;
 }
 
 export const LeaveTypeInfoSection: React.FC<LeaveTypeInfoSectionProps> = ({
@@ -30,182 +43,164 @@ export const LeaveTypeInfoSection: React.FC<LeaveTypeInfoSectionProps> = ({
   setCode,
   name,
   setName,
+  color,
+  setColor,
+  shortCode,
+  setShortCode,
   rate,
   setRate,
   allowCompensatory,
   setAllowCompensatory,
   isUnpaid,
   setIsUnpaid,
-  color,
-  setColor,
-  shortCode,
-  setShortCode,
+  eligibleFor,
+  setEligibleFor,
 }) => {
   const $ui = useAppUiText();
-  const controlClassName = "h-[36px] w-full rounded-[6px] border border-slate-200 bg-white text-sm text-foreground shadow-xs focus:border-[#0284c7] focus:outline-none focus:ring-1 focus:ring-[#0284c7] dark:border-border dark:bg-background";
-  const previewColor = safeLeaveColor(color);
-  const previewCode = (shortCode || code || "LV").toUpperCase();
+  const resolvedColor = safeLeaveColor(color || DEFAULT_LEAVE_COLOR);
+  const eligibilityMode = eligibleFor === "both" ? "both" : "specific";
 
   return (
-    <LeaveFormSection title="Leave Type Info">
-      <div className="space-y-[14px]">
-        <FieldRow label="Period Type" required>
-          <div
-            role="radiogroup"
-            aria-label={$ui("Period Type")}
-            className="flex w-full overflow-hidden rounded-full border border-slate-200 bg-slate-100 p-1 dark:border-border dark:bg-slate-800"
-          >
-            {(["daily", "hourly"] as const).map((value) => {
-              const selected = periodType === value;
-              return (
-                <button
-                  key={value}
-                  type="button"
-                  role="radio"
-                  aria-checked={selected}
-                  onClick={() => setPeriodType(value)}
-                  className={`flex-1 rounded-full px-4 py-2 text-sm font-semibold transition-colors ${
-                    selected
-                      ? "bg-white text-[#0284c7] shadow-sm dark:bg-slate-700 dark:text-white"
-                      : "text-slate-500 hover:text-slate-700 dark:text-slate-300"
-                  }`}
-                >
-                  {$ui(value === "daily" ? "Daily" : "Hourly")}
-                </button>
-              );
-            })}
-          </div>
-        </FieldRow>
+    <LeaveTypeSectionCard
+      id="section-general"
+      title="General"
+      subtitle="Basic information and request rules"
+    >
+      <div className="space-y-4">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+          <SegmentedToggle
+            label="Period Type"
+            required
+            value={periodType}
+            onChange={setPeriodType}
+            options={[
+              { value: "daily", label: "Daily" },
+              { value: "hourly", label: "Hourly" },
+            ]}
+          />
 
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <FieldRow label="Leave Type Code" htmlFor="leave-type-code" required>
+          <FormFieldBlock label="Leave Type Code" required htmlFor="leave-type-code">
             <input
               id="leave-type-code"
               name="code"
               type="text"
               required
-              autoCorrect="off"
-              autoCapitalize="characters"
-              spellCheck={false}
-              placeholder={$ui("e.g. AL, SL, CL")}
+              placeholder="e.g. AL"
               value={code}
-              onChange={(e) => setCode(e.target.value.toUpperCase())}
-              className={`${controlClassName} font-mono uppercase`}
+              onChange={(e) => setCode(e.target.value)}
+              className={`${FORM_INPUT_CLASS} uppercase`}
             />
-            <p className="mt-1 text-[11px] text-muted-foreground">{$ui("Used in reports and records")}</p>
-          </FieldRow>
+          </FormFieldBlock>
 
-          <FieldRow label="Short Code" htmlFor="leave-type-short-code">
+          <FormFieldBlock label="Leave Type Name" required htmlFor="leave-type-name">
+            <input
+              id="leave-type-name"
+              name="name"
+              type="text"
+              required
+              placeholder="e.g. Annual Leave"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              className={FORM_INPUT_CLASS}
+            />
+          </FormFieldBlock>
+        </div>
+
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <FormFieldBlock label="Rate" required htmlFor="leave-type-rate">
+            <input
+              id="leave-type-rate"
+              name="rate"
+              type="number"
+              step="0.01"
+              min="0"
+              required
+              value={rate}
+              onChange={(e) => setRate(Number.parseFloat(e.target.value) || 0)}
+              className={FORM_INPUT_CLASS}
+            />
+          </FormFieldBlock>
+
+          <ToggleField
+            id="leave-type-compensatory"
+            label="Allow Compensatory Leave"
+            checked={allowCompensatory}
+            onChange={setAllowCompensatory}
+          />
+
+          <ToggleField
+            id="leave-type-unpaid"
+            label="Unpaid Leave"
+            checked={isUnpaid}
+            onChange={setIsUnpaid}
+          />
+
+          <FormFieldBlock label="Condition" htmlFor="leave-type-gender-condition">
+            <select
+              id="leave-type-gender-condition"
+              value={eligibleFor}
+              onChange={(e) => setEligibleFor(e.target.value as "both" | "male" | "female")}
+              className={FORM_SELECT_CLASS}
+            >
+              <option value="both">{$ui("— Select (All Employees) —")}</option>
+              <option value="male">{$ui("Male Only")}</option>
+              <option value="female">{$ui("Female Only")}</option>
+            </select>
+          </FormFieldBlock>
+        </div>
+
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <SegmentedToggle
+            label="Eligible For"
+            value={eligibilityMode}
+            onChange={(next) => setEligibleFor(next === "both" ? "both" : eligibleFor === "both" ? "female" : eligibleFor)}
+            options={[
+              { value: "both", label: "Both" },
+              { value: "specific", label: "Specific" },
+            ]}
+          />
+
+          <FormFieldBlock label="Short Code" htmlFor="leave-type-short-code">
             <input
               id="leave-type-short-code"
               name="short_code"
               type="text"
-              autoCorrect="off"
-              autoCapitalize="characters"
-              spellCheck={false}
               maxLength={10}
-              placeholder={$ui("e.g. AL, SL")}
+              placeholder="e.g. AL"
               value={shortCode}
               onChange={(e) => setShortCode(e.target.value.toUpperCase())}
-              className={`${controlClassName} font-mono uppercase`}
+              className={`${FORM_INPUT_CLASS} uppercase`}
             />
-            <p className="mt-1 text-[11px] text-muted-foreground">{$ui("Shown on badges")}</p>
-          </FieldRow>
-        </div>
+          </FormFieldBlock>
 
-        <FieldRow label="Leave Type Name" htmlFor="leave-type-name" required>
-          <input
-            id="leave-type-name"
-            name="name"
-            type="text"
-            required
-            placeholder={$ui("e.g. Annual Leave, Compensatory Leave")}
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            className={controlClassName}
-          />
-        </FieldRow>
-
-        <FieldRow label="Badge Colour" htmlFor="leave-type-color">
-          <div className="flex flex-wrap items-center gap-2">
-            <input
-              id="leave-type-color"
-              name="color"
-              type="color"
-              aria-label={$ui("Badge Colour")}
-              value={previewColor}
-              onChange={(e) => setColor(e.target.value.toUpperCase())}
-              className="h-[36px] w-12 cursor-pointer rounded-[6px] border border-slate-200 bg-white p-0.5 shadow-xs dark:border-border dark:bg-background"
-            />
-            <input
-              type="text"
-              aria-label={$ui("Badge Colour")}
-              value={color}
-              maxLength={7}
-              placeholder="#3B82F6"
-              onChange={(e) => setColor(e.target.value.toUpperCase())}
-              className={`${controlClassName} w-[110px] font-mono uppercase`}
-            />
-            <span className="inline-flex flex-wrap items-center gap-1.5">
-              <span
-                className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-semibold"
-                style={{ backgroundColor: previewColor, color: readableTextOn(previewColor) }}
-              >
-                <i className="ri-calendar-event-line text-[11px]" aria-hidden="true" />
-                <span>{previewCode}</span>
-              </span>
-              <span
-                className="inline-flex items-center gap-1 rounded-sm border px-2 py-1 text-[11px]"
-                style={{ backgroundColor: withAlpha(previewColor, 0.1), borderColor: previewColor, color: previewColor }}
-              >
-                {$ui("On leave")}
-              </span>
-            </span>
-          </div>
-        </FieldRow>
-
-        <FieldRow label="Rate" htmlFor="leave-type-rate" required>
-          <input
-            id="leave-type-rate"
-            name="rate"
-            type="number"
-            required
-            step="0.1"
-            min="0"
-            value={rate}
-            onChange={(e) => setRate(parseFloat(e.target.value) || 0)}
-            className={controlClassName}
-          />
-        </FieldRow>
-
-        <div className="flex gap-[6px]">
-          <div className="hidden sm:block sm:w-52 sm:shrink-0" aria-hidden="true" />
-          <div className="min-w-0 flex-1 space-y-2">
-            <label className="inline-flex min-h-9 cursor-pointer items-center gap-2 text-sm font-medium text-foreground sm:min-h-0">
+          <FormFieldBlock label="Badge Colour" htmlFor="leave-type-color">
+            <div className="flex h-9 items-center gap-2">
               <input
-                type="checkbox"
-                name="allow_compensatory"
-                checked={allowCompensatory}
-                onChange={(e) => setAllowCompensatory(e.target.checked)}
-                className="size-4 rounded accent-[#0284c7]"
+                id="leave-type-color"
+                type="color"
+                value={resolvedColor}
+                onChange={(e) => setColor(e.target.value.toUpperCase())}
+                aria-label={$ui("Badge Colour")}
+                className="h-9 w-11 shrink-0 cursor-pointer rounded-lg border border-slate-200 bg-white p-0.5 dark:border-border dark:bg-background"
               />
-              <span>{$ui("Allow compensatory leave")}</span>
-            </label>
-            <div>
-              <label className="inline-flex min-h-9 cursor-pointer items-center gap-2 text-sm font-medium text-foreground sm:min-h-0">
-                <input
-                  type="checkbox"
-                  name="is_unpaid"
-                  checked={isUnpaid}
-                  onChange={(e) => setIsUnpaid(e.target.checked)}
-                  className="size-4 rounded accent-[#0284c7]"
-                />
-                <span>{$ui("Unpaid Leave")}</span>
-              </label>
+              <div className="flex flex-wrap items-center gap-1">
+                {COLOR_PRESETS.map((preset) => (
+                  <button
+                    key={preset}
+                    type="button"
+                    onClick={() => setColor(preset)}
+                    aria-label={preset}
+                    className={`size-5 cursor-pointer rounded-full border transition-transform hover:scale-110 ${
+                      resolvedColor === preset ? "border-foreground ring-2 ring-[#1D64F2]/40" : "border-white/70"
+                    }`}
+                    style={{ backgroundColor: preset }}
+                  />
+                ))}
+              </div>
             </div>
-          </div>
+          </FormFieldBlock>
         </div>
       </div>
-    </LeaveFormSection>
+    </LeaveTypeSectionCard>
   );
 };

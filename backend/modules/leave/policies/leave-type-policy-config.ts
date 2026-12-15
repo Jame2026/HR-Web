@@ -125,8 +125,35 @@ export function normalizeLeaveTypePolicyConfig(codeOrName: string, raw: unknown)
   };
 }
 
-function isMissingColumn(error: unknown): boolean {
-  return typeof error === 'object' && error !== null && (error as { code?: string }).code === '42703';
+export const LEAVE_TYPE_BASE_SELECT = {
+  id: true,
+  code: true,
+  name: true,
+  period_type: true,
+  rate: true,
+  allow_compensatory: true,
+  is_unpaid: true,
+  eligible_for: true,
+  excluded_contract_types: true,
+  request_in_advance: true,
+  require_attachment: true,
+  is_active: true,
+  created_at: true,
+  updated_at: true,
+} as const;
+
+export function isMissingColumnError(error: unknown): boolean {
+  if (typeof error !== 'object' || error === null) return false;
+  const err = error as {
+    code?: unknown;
+    message?: unknown;
+    meta?: { code?: unknown; message?: unknown; driverAdapterError?: { cause?: { code?: unknown } } };
+  };
+  if (err.code === '42703' || err.code === 'P2022') return true;
+  if (err.meta?.code === '42703' || err.meta?.driverAdapterError?.cause?.code === '42703') return true;
+  const metaMsg = typeof err.meta?.message === 'string' ? err.meta.message : '';
+  const msg = typeof err.message === 'string' ? err.message : '';
+  return err.code === 'P2010' && (/42703/.test(metaMsg) || /does not exist/i.test(metaMsg) || /does not exist/i.test(msg));
 }
 
 async function readFallbackPolicyMap(): Promise<Record<string, unknown>> {
@@ -154,14 +181,14 @@ export async function readTypePolicyConfigs(
   let fallbackLoaded: Record<string, unknown> | null = null;
   try {
     const rows = await prisma.$queryRaw<Array<{ id: string; policy_config: unknown }>>`
-      SELECT id, policy_config FROM public.leave_types WHERE id = ANY(${ids}::uuid[])`;
+      SELECT id::text AS id, policy_config FROM public.leave_types WHERE id = ANY(${ids}::uuid[])`;
     const byId = new Map(rows.map((row) => [row.id, row.policy_config]));
     for (const type of types) {
       map.set(type.id, normalizeLeaveTypePolicyConfig(type.code, byId.get(type.id)));
     }
     return map;
   } catch (error) {
-    if (!isMissingColumn(error)) throw error;
+    if (!isMissingColumnError(error)) throw error;
     fallbackLoaded = await readFallbackPolicyMap();
   }
 
@@ -186,7 +213,7 @@ export async function writeTypePolicyConfig(
       SET policy_config = ${JSON.stringify(normalized)}::jsonb, updated_at = now()
       WHERE id = ${id}::uuid`;
   } catch (error) {
-    if (!isMissingColumn(error)) throw error;
+    if (!isMissingColumnError(error)) throw error;
     await writeFallbackPolicyMap(id, normalized);
   }
   return normalized;

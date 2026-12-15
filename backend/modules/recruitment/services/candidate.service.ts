@@ -145,19 +145,29 @@ export class CandidateService extends CandidateInterviewService {
     ]);
     return { request, job };
   }
-  async saveApproval(data: Prisma.candidate_approvalsUncheckedCreateInput) {
-    const saved = await prisma.candidate_approvals.upsert({ where: { id: data.id }, create: data, update: { ...data, updated_at: new Date() } });
-    return saved;
-  }
   async getHiringModalData(branchId?: string | null) {
     const branchWhere = branchId ? { branch_id: branchId } : {};
     const [branches, workLocations, employees, assignments] = await Promise.all([
       prisma.branches.findMany({ where: { deleted_at: null, ...(branchId ? { id: branchId } : {}) }, select: { id: true, name: true, location: true }, orderBy: { name: 'asc' } }),
       prisma.work_locations.findMany({ where: { deleted_at: null, ...branchWhere }, select: { id: true, name: true, description: true, branch_id: true }, orderBy: { name: 'asc' } }),
       prisma.employees.findMany({ where: { deleted_at: null, ...branchWhere }, select: { id: true, first_name: true, last_name: true, email: true, phone: true, department: true, role: true, position: true, branch_id: true, bu_full_name: true, code_bu: true }, orderBy: { first_name: 'asc' } }),
-      prisma.user_role_assignments.findMany({ where: { deleted_at: null, ...(branchId ? { app_roles: { branch_id: branchId } } : {}) }, select: { id: true, user_id: true, email: true, display_name: true, role_id: true, deleted_at: true, app_roles: { select: { id: true, name: true, is_admin: true, branch_id: true } } } }),
+      prisma.user_role_assignments.findMany({ where: { deleted_at: null, ...(branchId ? { app_roles: { branch_id: branchId } } : {}) }, select: { email: true, display_name: true, app_roles: { select: { name: true, is_admin: true, branch_id: true } } } }),
     ]);
-    return { branches, workLocations, employees, assignments };
+    const digits = (value: string | null | undefined) => (value || '').replace(/\D/g, '').replace(/^855/, '0');
+    const roleFor = (employee: typeof employees[number]) => {
+      const email = employee.email?.trim().toLowerCase();
+      const phone = digits(employee.phone);
+      const name = `${employee.last_name || ''} ${employee.first_name || ''}`.trim().toLowerCase();
+      return assignments.find((item) => email && item.email?.trim().toLowerCase() === email)
+        ?? assignments.find((item) => phone.length >= 6 && digits(item.email?.split('@')[0]) === phone)
+        ?? assignments.find((item) => item.display_name?.trim().toLowerCase() === name);
+    };
+    return {
+      branches,
+      workLocations,
+      employees: employees.map(({ phone: _phone, ...employee }) => ({ ...employee, role_name: roleFor({ ...employee, phone: _phone })?.app_roles?.name ?? null })),
+      assignments: assignments.map(({ display_name, app_roles }) => ({ display_name, app_roles })),
+    };
   }
   async resolveCandidateReference(referenceId: string): Promise<string | null> {
     const [offer, approval, interview] = await Promise.all([
@@ -173,27 +183,49 @@ export class CandidateService extends CandidateInterviewService {
     return row.job_postings?.branch_id ?? null;
   }
 
-  async findDocuments(candidateId?: string, email?: string) {
+  async findDocuments(candidateId?: string, email?: string, branchId?: string | null) {
     const row = await prisma.candidates.findFirst({
-      where: { deleted_at: null, ...(candidateId ? { id: candidateId } : { email: { equals: email, mode: 'insensitive' } }) },
-      select: { documents: true, job_postings: { select: { branch_id: true } } },
+      where: { deleted_at: null, ...(candidateId ? { id: candidateId } : { email: { equals: email, mode: 'insensitive' } }), ...(branchId ? { job_postings: { branch_id: branchId } } : {}) },
+      select: { documents: true },
     });
-    return { documents: Array.isArray(row?.documents) ? row.documents : [], branchId: row?.job_postings?.branch_id ?? null, found: Boolean(row) };
+    return { documents: Array.isArray(row?.documents) ? row.documents : [] };
   }
 
-  async updateResume(id: string, resumeUrl: string, resumeName: string) {
-    const result = await prisma.candidates.updateMany({ where: { id, deleted_at: null }, data: { resume_url: resumeUrl, resume_name: resumeName } });
-    if (!result.count) throw new NotFoundError('Candidate not found');
-    return prisma.candidates.findUniqueOrThrow({ where: { id }, select: { id: true, resume_url: true, resume_name: true } });
+  async getJobBranchId(jobId: string) {
+    const job = await prisma.job_postings.findFirst({ where: { id: jobId, deleted_at: null }, select: { branch_id: true } });
+    return job?.branch_id ?? null;
   }
 
-  async updateDocuments(id: string, documents: Prisma.InputJsonValue, resumeUrl?: string | null, resumeName?: string | null) {
-    const result = await prisma.candidates.updateMany({
-      where: { id, deleted_at: null },
-      data: { documents, ...(resumeUrl !== undefined ? { resume_url: resumeUrl } : {}), ...(resumeName !== undefined ? { resume_name: resumeName } : {}) },
+  async getCandidateFiles(id: string) {
+    const row = await prisma.candidates.findFirst({ where: { id, deleted_at: null }, select: { resume_url: true, documents: true } });
+    if (!row) throw new NotFoundError('Candidate not found');
+    return row;
+  }
+
+  private async auditCandidate(tx: Prisma.TransactionClient, id: string, description: string, actor: { name: string; role: string }) {
+    const row = await tx.candidates.findUnique({ where: { id }, select: { job_postings: { select: { branch_id: true } } } });
+    await tx.audit_logs.create({ data: { module: 'hire', entity_type: 'candidate', entity_id: id, action: 'updated', description, branch_id: row?.job_postings?.branch_id ?? null, actor_name: actor.name, actor_role: actor.role } });
+  }
+
+  async updateResume(id: string, resumeUrl: string, resumeName: string, actor: { name: string; role: string }) {
+    return prisma.$transaction(async (tx) => {
+      const result = await tx.candidates.updateMany({ where: { id, deleted_at: null }, data: { resume_url: resumeUrl, resume_name: resumeName } });
+      if (!result.count) throw new NotFoundError('Candidate not found');
+      await this.auditCandidate(tx, id, 'Replaced candidate resume', actor);
+      return tx.candidates.findUniqueOrThrow({ where: { id }, select: { id: true, resume_url: true, resume_name: true } });
     });
-    if (!result.count) throw new NotFoundError('Candidate not found');
-    return prisma.candidates.findUniqueOrThrow({ where: { id }, select: { id: true, documents: true, resume_url: true, resume_name: true } });
+  }
+
+  async updateDocuments(id: string, documents: Prisma.InputJsonValue, resumeUrl: string | null | undefined, resumeName: string | null | undefined, actor: { name: string; role: string }) {
+    return prisma.$transaction(async (tx) => {
+      const result = await tx.candidates.updateMany({
+        where: { id, deleted_at: null },
+        data: { documents, ...(resumeUrl !== undefined ? { resume_url: resumeUrl } : {}), ...(resumeName !== undefined ? { resume_name: resumeName } : {}) },
+      });
+      if (!result.count) throw new NotFoundError('Candidate not found');
+      await this.auditCandidate(tx, id, 'Updated candidate documents', actor);
+      return tx.candidates.findUniqueOrThrow({ where: { id }, select: { id: true, documents: true, resume_url: true, resume_name: true } });
+    });
   }
 
   async updateStage(id: string, stage: string, actorName: string, actorRole: string) {

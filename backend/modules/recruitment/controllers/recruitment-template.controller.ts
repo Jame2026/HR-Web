@@ -18,15 +18,20 @@ export class RecruitmentTemplateController extends BaseController {
     if (!req.user?.id) throw new UnauthorizedError();
     return this.service.actor({ userId: req.user.id, email: req.user.email, employeeId: req.user.employeeId });
   }
-  list = async (_req: Request, res: Response, next: NextFunction) => {
-    try { return this.ok(res, await this.service.list()); } catch (error) { next(error); }
+  private audit(req: Request, name: string | null) { return { name: name || req.user!.id, role: req.user?.role || 'Staff' }; }
+  list = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      if (!(await this.actor(req)).canView) throw new ForbiddenError('Recruitment access is required to view templates');
+      return this.ok(res, await this.service.list());
+    } catch (error) { next(error); }
   };
   create = async (req: Request, res: Response, next: NextFunction) => {
     try {
       const input = templateSchema.safeParse(req.body);
       if (!input.success) throw new ValidationError('Invalid job description template', z.flattenError(input.error));
-      const { name } = await this.actor(req);
-      return this.created(res, await this.service.create({ ...input.data, created_by_name: name, version: 1 }));
+      const { name, canManage } = await this.actor(req);
+      if (!canManage) throw new ForbiddenError('Recruitment access is required to create templates');
+      return this.created(res, await this.service.create({ ...input.data, created_by_name: name, version: 1 }, this.audit(req, name)));
     } catch (error) { next(error); }
   };
   update = async (req: Request, res: Response, next: NextFunction) => {
@@ -34,16 +39,18 @@ export class RecruitmentTemplateController extends BaseController {
       const id = idSchema.safeParse(req.params.id), input = templateSchema.safeParse(req.body);
       if (!id.success) throw new ValidationError('Invalid job description template ID');
       if (!input.success) throw new ValidationError('Invalid job description template', z.flattenError(input.error));
-      if (!(await this.actor(req)).canManage) throw new ForbiddenError('Recruitment access is required to edit templates');
-      return this.ok(res, await this.service.update(id.data, input.data));
+      const actor = await this.actor(req);
+      if (!actor.canManage) throw new ForbiddenError('Recruitment access is required to edit templates');
+      return this.ok(res, await this.service.update(id.data, input.data, this.audit(req, actor.name)));
     } catch (error) { next(error); }
   };
   remove = async (req: Request, res: Response, next: NextFunction) => {
     try {
       const id = idSchema.safeParse(req.params.id);
       if (!id.success) throw new ValidationError('Invalid job description template ID');
-      if (!(await this.actor(req)).canManage) throw new ForbiddenError('Recruitment access is required to delete templates');
-      await this.service.delete(id.data);
+      const actor = await this.actor(req);
+      if (!actor.canManage) throw new ForbiddenError('Recruitment access is required to delete templates');
+      await this.service.delete(id.data, this.audit(req, actor.name));
       return this.ok(res, { id: id.data });
     } catch (error) { next(error); }
   };

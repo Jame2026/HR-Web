@@ -4,6 +4,8 @@ import { prisma } from '../../../config/database.js';
 import { assertRecordAccess, getModuleAccess, requireModuleAccess } from '../../../middleware/guards/module-access.middleware.js';
 import { serializeModelRow } from '../../../services/model-fields.js';
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../../../utils/http-error.js';
+import { actorDisplayName } from '../../../services/actor-name.js';
+import { assertStorageUrl } from '../../documents-storage/services/storage-url-policy.js';
 import type { z } from 'zod';
 import type { CreateOfferSchema, OfferDecisionSchema, UpdateOfferSchema } from '../validators/offer-letter.validator.js';
 
@@ -11,6 +13,14 @@ type CreateOffer = z.infer<typeof CreateOfferSchema>;
 type UpdateOffer = z.infer<typeof UpdateOfferSchema>;
 type Decision = z.infer<typeof OfferDecisionSchema>;
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const SIGNED_STATUSES = ['pending_hr_manager', 'pending_hr_director', 'pending_chairwoman'];
+const PAY_FIELDS = ['base_salary', 'probation_salary', 'probation_months', 'allowances', 'target_start_date'] as const;
+const FINAL_STATUSES = ['approved', 'issued', 'accepted'];
+
+function resetSignatories(value: unknown) {
+  const sigs = value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, Record<string, unknown>> : {};
+  return Object.fromEntries(Object.entries(sigs).map(([key, sig]) => [key, { ...sig, name: null, status: 'pending', comment: null, signed_at: null, user_id: null }]));
+}
 
 function buildOfferDocument(offer: Prisma.offer_lettersGetPayload<{}>, input: Decision, actorName: string, now: Date) {
   let stageKey = 'rejected';
@@ -89,9 +99,12 @@ export class OfferLetterService {
     });
     if (!candidate) throw new NotFoundError('Candidate not found');
     const hiringRequest = input.hiring_request_id
-      ? await prisma.hiring_requests.findFirst({ where: { id: input.hiring_request_id, deleted_at: null }, select: { id: true, branch_id: true, title: true, department: true, business_unit: true, division: true, jd_reporting_line: true, job_posting_id: true } })
+      ? await prisma.hiring_requests.findFirst({ where: { id: input.hiring_request_id, deleted_at: null }, select: { id: true, branch_id: true, title: true, department: true, business_unit: true, division: true, jd_reporting_line: true, job_posting_id: true, status: true, salary_min: true, salary_max: true } })
       : null;
     if (input.hiring_request_id && !hiringRequest) throw new NotFoundError('Hiring requisition not found');
+    if (hiringRequest && hiringRequest.status !== 'approved') throw new ConflictError('The hiring requisition must be fully approved before an offer is proposed');
+    if (hiringRequest?.salary_min != null && input.base_salary < Number(hiringRequest.salary_min)) throw new ValidationError('Base salary is below the approved requisition range');
+    if (hiringRequest?.salary_max != null && input.base_salary > Number(hiringRequest.salary_max)) throw new ValidationError('Base salary is above the approved requisition range');
     const job = input.job_posting_id
       ? await prisma.job_postings.findFirst({ where: { id: input.job_posting_id, deleted_at: null }, select: { id: true, title: true, department: true, branch_id: true, branches: { select: { name: true } } } })
       : candidate.job_postings;
@@ -100,8 +113,7 @@ export class OfferLetterService {
     assertRecordAccess(access, { branchId }, { allowOwn: false });
     if (hiringRequest?.branch_id && job?.branch_id && hiringRequest.branch_id !== job.branch_id) throw new ValidationError('Job posting and hiring requisition belong to different branches');
 
-    const currentUser = req.user?.employeeId ? await prisma.employees.findFirst({ where: { id: req.user.employeeId, deleted_at: null }, select: { display_name: true, full_name: true, first_name: true, last_name: true } }) : null;
-    const actorName = currentUser?.display_name || currentUser?.full_name || `${currentUser?.first_name || ''} ${currentUser?.last_name || ''}`.trim() || req.user?.email || 'HR User';
+    const actorName = await actorDisplayName(req);
     const prefix = `OFF-${new Date().getFullYear()}-`;
     return prisma.$transaction(async (tx) => {
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${prefix}, 0))`;
@@ -130,7 +142,7 @@ export class OfferLetterService {
         status: 'pending_bu_ceo', proposed_by_id: req.user?.employeeId ?? null, proposed_by_name: actorName,
         proposed_at: new Date(), proposal_notes: input.proposal_notes ?? null, signatories,
       } });
-      await tx.audit_logs.create({ data: { module: 'hire', action: 'created', entity_type: 'offer_letter', entity_id: created.id, branch_id: branchId, actor_name: actorName, actor_role: req.user?.role || 'Staff', description: `Created salary proposal ${offer_number} for ${candidate.full_name}` } });
+      await tx.audit_logs.create({ data: { module: 'hire', action: 'created', entity_type: 'offer_letter', entity_id: created.id, branch_id: branchId, actor_name: actorName, actor_role: req.user?.role || 'Staff', description: `Created salary proposal ${offer_number} for ${candidate.full_name}`, metadata: { actor_id: req.user!.id } } });
       return serializeModelRow('offer_letters', created);
     });
   }
@@ -142,9 +154,27 @@ export class OfferLetterService {
     if (!['salary_proposal', 'pending_bu_ceo', 'pending_hr_manager', 'pending_hr_director', 'pending_chairwoman', 'draft_letter', 'hr_review', 'management_approval'].includes(offer.status)) {
       throw new ConflictError('This offer can no longer be edited');
     }
-    const data = { ...input, ...(input.target_start_date ? { target_start_date: new Date(`${input.target_start_date}T00:00:00.000Z`) } : {}), updated_at: new Date() } as unknown as Prisma.offer_lettersUpdateManyMutationInput;
-    const changed = await prisma.offer_letters.updateMany({ where: { id, status: offer.status, deleted_at: null }, data });
-    if (changed.count !== 1) throw new ConflictError('The offer changed; reload and try again');
+    const { salary_approval_notes: _salaryNotes, hr_review_notes: _hrNotes, management_approval_notes: _managementNotes, ...fields } = input;
+    const current: Record<string, unknown> = { ...offer, base_salary: Number(offer.base_salary), probation_salary: offer.probation_salary == null ? null : Number(offer.probation_salary), target_start_date: offer.target_start_date.toISOString().slice(0, 10) };
+    const payChanged = PAY_FIELDS.some((field) => fields[field] !== undefined && JSON.stringify(fields[field]) !== JSON.stringify(current[field] ?? null));
+    const reset = payChanged && SIGNED_STATUSES.includes(offer.status);
+    const data = {
+      ...fields,
+      ...(fields.target_start_date ? { target_start_date: new Date(`${fields.target_start_date}T00:00:00.000Z`) } : {}),
+      ...(reset ? {
+        status: 'pending_bu_ceo', signatories: resetSignatories(offer.signatories),
+        salary_approved_by: null, salary_approved_at: null, salary_approval_notes: null,
+        hr_reviewed_by: null, hr_reviewed_at: null, hr_review_notes: null,
+        management_approved_by: null, management_approved_at: null, management_approval_notes: null,
+      } : {}),
+      updated_at: new Date(),
+    } as unknown as Prisma.offer_lettersUpdateManyMutationInput;
+    const actorName = await actorDisplayName(req);
+    await prisma.$transaction(async (tx) => {
+      const changed = await tx.offer_letters.updateMany({ where: { id, status: offer.status, deleted_at: null }, data });
+      if (changed.count !== 1) throw new ConflictError('The offer changed; reload and try again');
+      await tx.audit_logs.create({ data: { module: 'hire', action: 'updated', entity_type: 'offer_letter', entity_id: id, branch_id: branchId, actor_name: actorName, actor_role: req.user?.role || 'Staff', description: reset ? `Changed pay terms of offer ${offer.offer_number}; approvals restarted` : `Updated offer ${offer.offer_number}` } });
+    });
     return this.get(req, id);
   }
 
@@ -178,10 +208,10 @@ export class OfferLetterService {
     if (!step) throw new ConflictError('This offer is not awaiting approval');
     const permission = access.global || roles.is_admin || step.ok;
     if (!permission) throw new ForbiddenError('You are not authorized to approve this offer stage');
+    if (offer.proposed_by_id && offer.proposed_by_id === req.user?.employeeId) throw new ForbiddenError('You cannot approve an offer you proposed');
+    if (Object.values(sigs).some((sig) => sig?.user_id === req.user!.id)) throw new ForbiddenError('You already signed another stage of this offer');
     const nextStatus = step.next;
-    const actor = req.user?.employeeId ? await prisma.employees.findFirst({ where: { id: req.user.employeeId }, select: { display_name: true, full_name: true, first_name: true, last_name: true } }) : null;
-    actorName = actor?.display_name || actor?.full_name || `${actor?.first_name || ''} ${actor?.last_name || ''}`.trim() || actorName;
-    updatedSignatories[step.key] = { ...sigs[step.key], name: actorName, status: 'approved', comment: input.notes ?? null, signed_at: now.toISOString() };
+    updatedSignatories[step.key] = { ...sigs[step.key], name: actorName, status: 'approved', comment: input.notes ?? null, signed_at: now.toISOString(), user_id: req.user!.id };
     update.signatories = updatedSignatories;
     if (offer.status === 'salary_proposal' || offer.status === 'pending_bu_ceo') Object.assign(update, { salary_approved_by: actorName, salary_approved_at: now, salary_approval_notes: input.notes ?? null });
     if (offer.status === 'pending_hr_manager') Object.assign(update, { hr_reviewed_by: actorName, hr_reviewed_at: now, hr_review_notes: input.notes ?? null });
@@ -192,7 +222,7 @@ export class OfferLetterService {
 
   private async prepareDecision(req: Request, input: Decision, offer: Prisma.offer_lettersGetPayload<{}>, access: Awaited<ReturnType<typeof getModuleAccess>>, roles: NonNullable<Awaited<ReturnType<OfferLetterService['actorRole']>>>) {
     let nextStatus: string;
-    let actorName = req.user?.email || req.user!.id;
+    let actorName = await actorDisplayName(req);
     const now = new Date();
     const sigs = offer.signatories && typeof offer.signatories === 'object' && !Array.isArray(offer.signatories) ? offer.signatories as Record<string, any> : {};
     const update: Record<string, unknown> = { updated_at: now };
@@ -210,6 +240,7 @@ export class OfferLetterService {
 
   async decide(req: Request, id: string, input: Decision) {
     const { offer, branchId, access } = await this.scopedOffer(req, id);
+    assertStorageUrl(req, 'signedDoc.url', input.signedDoc?.url);
     const roles = await this.actorRole(req);
     if (!roles) throw new ForbiddenError('A recruitment role is required');
     const { update, nextStatus, actorName, now } = await this.prepareDecision(req, input, offer, access, roles);
@@ -222,7 +253,7 @@ export class OfferLetterService {
         await updateCandidateOfferDocuments(tx, offer, input, actorName, now);
       }
       const updated = await tx.offer_letters.findUniqueOrThrow({ where: { id } });
-      await tx.audit_logs.create({ data: { module: 'hire', action: auditAction, entity_type: 'offer_letter', entity_id: id, branch_id: branchId, actor_name: actorName, actor_role: req.user?.role || 'Staff', description: `${input.action} offer ${offer.offer_number}`, metadata: { workflow_action: input.action, from_status: offer.status, to_status: nextStatus, notes: input.notes ?? null } } });
+      await tx.audit_logs.create({ data: { module: 'hire', action: auditAction, entity_type: 'offer_letter', entity_id: id, branch_id: branchId, actor_name: actorName, actor_role: req.user?.role || 'Staff', description: `${input.action} offer ${offer.offer_number}`, metadata: { actor_id: req.user!.id, workflow_action: input.action, from_status: offer.status, to_status: nextStatus, notes: input.notes ?? null } } });
       return serializeModelRow('offer_letters', updated);
     });
   }
@@ -230,9 +261,13 @@ export class OfferLetterService {
   async softDelete(req: Request, id: string) {
     const { offer, branchId } = await this.scopedOffer(req, id);
     await requireModuleAccess(req, 'hire');
-    const result = await prisma.offer_letters.updateMany({ where: { id, deleted_at: null }, data: { deleted_at: new Date(), deleted_by: req.user?.email || req.user!.id } });
-    if (result.count !== 1) throw new ConflictError('Offer letter was already deleted');
-    await prisma.audit_logs.create({ data: { module: 'hire', action: 'deleted', entity_type: 'offer_letter', entity_id: id, branch_id: branchId, actor_name: req.user?.email || req.user!.id, actor_role: req.user?.role || 'Staff', description: `Soft-deleted offer ${offer.offer_number}` } });
+    if (FINAL_STATUSES.includes(offer.status)) throw new ConflictError('An approved, issued or accepted offer cannot be deleted');
+    const actorName = await actorDisplayName(req);
+    await prisma.$transaction(async (tx) => {
+      const result = await tx.offer_letters.updateMany({ where: { id, deleted_at: null }, data: { deleted_at: new Date(), deleted_by: actorName } });
+      if (result.count !== 1) throw new ConflictError('Offer letter was already deleted');
+      await tx.audit_logs.create({ data: { module: 'hire', action: 'deleted', entity_type: 'offer_letter', entity_id: id, branch_id: branchId, actor_name: actorName, actor_role: req.user?.role || 'Staff', description: `Soft-deleted offer ${offer.offer_number}` } });
+    });
     return { id, deleted: true };
   }
 
@@ -241,7 +276,12 @@ export class OfferLetterService {
     const access = await requireModuleAccess(req, 'hire');
     assertRecordAccess(access, { branchId }, { allowOwn: false });
     if (!offer.deleted_at) throw new ConflictError('Offer letter is already active');
-    const updated = await prisma.offer_letters.update({ where: { id }, data: { deleted_at: null, deleted_by: null, updated_at: new Date() } });
+    const actorName = await actorDisplayName(req);
+    const updated = await prisma.$transaction(async (tx) => {
+      const row = await tx.offer_letters.update({ where: { id }, data: { deleted_at: null, deleted_by: null, updated_at: new Date() } });
+      await tx.audit_logs.create({ data: { module: 'hire', action: 'updated', entity_type: 'offer_letter', entity_id: id, branch_id: branchId, actor_name: actorName, actor_role: req.user?.role || 'Staff', description: `Restored offer ${offer.offer_number}` } });
+      return row;
+    });
     return serializeModelRow('offer_letters', updated);
   }
 }

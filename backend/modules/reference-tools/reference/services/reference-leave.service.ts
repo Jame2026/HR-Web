@@ -1,6 +1,7 @@
 import { prisma } from '../../../../config/database.js';
 import { cacheService } from '../../../../services/cache.service.js';
-import { readTypePolicyConfigs } from '../../../leave/policies/leave-type-policy-config.js';
+import { LEAVE_TYPE_BASE_SELECT, readTypePolicyConfigs } from '../../../leave/policies/leave-type-policy-config.js';
+import { readTypeColors } from '../../../leave/services/leave-settings-data.service.js';
 
 export async function getLeaveTypes() {
     return cacheService.getOrSet(
@@ -8,19 +9,27 @@ export async function getLeaveTypes() {
       async () => {
         const rows = await prisma.leave_types.findMany({
           where: { is_active: true },
+          select: LEAVE_TYPE_BASE_SELECT,
           orderBy: { name: 'asc' },
         });
-        const configs = await readTypePolicyConfigs(rows.map((row) => ({ id: row.id, code: row.code })));
+        const [colors, configs] = await Promise.all([
+          readTypeColors(rows.map((row) => row.id)),
+          readTypePolicyConfigs(rows.map((row) => ({ id: row.id, code: row.code }))),
+        ]);
         return rows.map((row) => ({
           ...row,
           rate: Number(row.rate),
+          color: colors.get(row.id)?.color ?? null,
+          short_code: colors.get(row.id)?.short_code ?? null,
           policy_config: configs.get(row.id),
         }));
       },
       86400
     );
   }
-export async function deleteLeaveType(id: string) { return prisma.leave_types.update({ where: { id }, data: { is_active: false } }); }
+export async function deleteLeaveType(id: string) {
+  return prisma.leave_types.update({ where: { id }, data: { is_active: false }, select: LEAVE_TYPE_BASE_SELECT });
+}
 export async function getLeaveApprovalFlows(unitId?: string) {
     if (unitId) return prisma.$queryRaw`SELECT * FROM public.leave_approval_flows WHERE unit_id = ${unitId} ORDER BY unit_name`;
     return prisma.$queryRaw`SELECT * FROM public.leave_approval_flows ORDER BY unit_name`;

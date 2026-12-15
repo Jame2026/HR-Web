@@ -6,7 +6,6 @@ import {
   type LeaveTypeSetting,
 } from "../../services/leaveSettingsService";
 import { LeaveTypeInfoSection } from "./LeaveTypeInfoSection";
-import { LeaveTypeConditionSection } from "./LeaveTypeConditionSection";
 import { LeaveTypeContractRulesSection } from "./LeaveTypeContractRulesSection";
 import { LeaveTypeProrateSection } from "./LeaveTypeProrateSection";
 import { LeaveTypeCarryOverSection } from "./LeaveTypeCarryOverSection";
@@ -22,15 +21,15 @@ interface LeaveTypeFormProps {
   saving: boolean;
 }
 
-type LeaveTypeFormSectionTab = "all" | "info" | "request" | "prorate" | "carry_over";
+type NavSectionId = "section-general" | "section-prorate" | "section-carry-over";
 
-const FORM_TABS: Array<{ id: LeaveTypeFormSectionTab; label: string }> = [
-  { id: "all", label: "All Sections" },
-  { id: "info", label: "Leave Type Info" },
-  { id: "request", label: "Leave Request Info" },
-  { id: "prorate", label: "Leave Pro-Rate Info" },
-  { id: "carry_over", label: "Leave Carry-Over Info" },
+const NAV_ITEMS: Array<{ id: NavSectionId; label: string }> = [
+  { id: "section-general", label: "General" },
+  { id: "section-prorate", label: "Pro-Rate" },
+  { id: "section-carry-over", label: "Carry-Over" },
 ];
+
+const FORM_ID = "leave-type-policy-form";
 
 export const LeaveTypeForm: React.FC<LeaveTypeFormProps> = ({
   initialData,
@@ -39,7 +38,7 @@ export const LeaveTypeForm: React.FC<LeaveTypeFormProps> = ({
   saving,
 }) => {
   const $ui = useAppUiText();
-  const [activeTab, setActiveTab] = useState<LeaveTypeFormSectionTab>("all");
+  const [activeNav, setActiveNav] = useState<NavSectionId>("section-general");
   const [periodType, setPeriodType] = useState<"daily" | "hourly">(
     initialData?.period_type || "daily"
   );
@@ -72,6 +71,11 @@ export const LeaveTypeForm: React.FC<LeaveTypeFormProps> = ({
     setPolicyConfig((prev) => ({ ...prev, ...patch }));
   };
 
+  const jumpToSection = (sectionId: NavSectionId) => {
+    setActiveNav(sectionId);
+    document.getElementById(sectionId)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
   const handleSubmit = async (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!code.trim() || !name.trim()) return;
@@ -79,7 +83,6 @@ export const LeaveTypeForm: React.FC<LeaveTypeFormProps> = ({
       id: initialData?.id,
       code,
       name,
-      // `short_code` falls back to the code so a badge always has a label.
       color,
       short_code: (shortCode || code).toUpperCase(),
       period_type: periodType,
@@ -97,32 +100,68 @@ export const LeaveTypeForm: React.FC<LeaveTypeFormProps> = ({
 
   return (
     <LeaveFormShell
+      formId={FORM_ID}
       title={initialData ? "Edit Leave Type" : "Create Leave Type"}
       onBack={onBack}
       onSubmit={handleSubmit}
       isSuperAdmin={false}
       pageClassName="create-leave-page"
       hideMobileDrawerTab
-    >
-      <div className="flex flex-wrap items-center gap-2 rounded-xl border border-border bg-white p-2 shadow-xs dark:bg-card">
-        {FORM_TABS.map((tab) => (
-          <button
-            key={tab.id}
-            type="button"
-            onClick={() => setActiveTab(tab.id)}
-            className={`cursor-pointer rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
-              activeTab === tab.id
-                ? "bg-[#0284c7] text-white shadow-xs"
-                : "text-muted-foreground hover:bg-muted hover:text-foreground"
-            }`}
-          >
-            {$ui(tab.label)}
-          </button>
-        ))}
-      </div>
-
-      {(activeTab === "all" || activeTab === "info") && (
+      headerRight={(
         <>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={onBack}
+            disabled={saving}
+            className="text-xs font-semibold"
+          >
+            {$ui("Cancel")}
+          </Button>
+          <Button
+            type="submit"
+            form={FORM_ID}
+            disabled={saving}
+            size="sm"
+            className="gap-1.5 bg-[#1D64F2] text-xs font-semibold text-white hover:bg-[#1554D4]"
+          >
+            <AppIcon className={saving ? "ri-loader-4-line animate-spin size-3.5" : "ri-save-3-line size-3.5"} />
+            <span>{$ui(saving ? "Saving..." : "Save Changes")}</span>
+          </Button>
+        </>
+      )}
+    >
+      <div className="flex flex-col gap-5 md:flex-row md:items-start">
+        <nav
+          aria-label={$ui("Leave Type Sections")}
+          className="flex shrink-0 gap-1 overflow-x-auto pb-1 md:sticky md:top-2 md:w-44 md:flex-col md:pb-0"
+        >
+          {NAV_ITEMS.map((item) => {
+            const active = activeNav === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => jumpToSection(item.id)}
+                className={`flex shrink-0 cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-semibold transition-colors ${
+                  active
+                    ? "border-l-2 border-[#1D64F2] bg-blue-50/70 text-[#1D64F2] dark:bg-blue-950/30"
+                    : "text-muted-foreground hover:bg-white hover:text-foreground dark:hover:bg-card"
+                }`}
+              >
+                <span
+                  className={`size-2 rounded-full ${
+                    active ? "bg-[#1D64F2]" : "bg-slate-300 dark:bg-slate-600"
+                  }`}
+                />
+                <span>{$ui(item.label)}</span>
+              </button>
+            );
+          })}
+        </nav>
+
+        <div className="min-w-0 flex-1 space-y-4">
           <LeaveTypeInfoSection
             periodType={periodType}
             setPeriodType={setPeriodType}
@@ -140,63 +179,27 @@ export const LeaveTypeForm: React.FC<LeaveTypeFormProps> = ({
             setAllowCompensatory={setAllowCompensatory}
             isUnpaid={isUnpaid}
             setIsUnpaid={setIsUnpaid}
-          />
-
-          <LeaveTypeConditionSection
             eligibleFor={eligibleFor}
             setEligibleFor={setEligibleFor}
           />
-        </>
-      )}
 
-      {(activeTab === "all" || activeTab === "request") && (
-        <LeaveTypeContractRulesSection
-          excludedContractTypes={excludedContractTypes}
-          setExcludedContractTypes={setExcludedContractTypes}
-          requestInAdvance={requestInAdvance}
-          setRequestInAdvance={setRequestInAdvance}
-          requireAttachment={requireAttachment}
-          setRequireAttachment={setRequireAttachment}
-          allowNegativeBalance={policyConfig.allow_negative_balance}
-          setAllowNegativeBalance={(val) => updatePolicy({ allow_negative_balance: val })}
-          balanceType={policyConfig.balance_type}
-          setBalanceType={(val) => updatePolicy({ balance_type: val })}
-        />
-      )}
+          <LeaveTypeContractRulesSection
+            excludedContractTypes={excludedContractTypes}
+            setExcludedContractTypes={setExcludedContractTypes}
+            requestInAdvance={requestInAdvance}
+            setRequestInAdvance={setRequestInAdvance}
+            requireAttachment={requireAttachment}
+            setRequireAttachment={setRequireAttachment}
+            allowNegativeBalance={policyConfig.allow_negative_balance}
+            setAllowNegativeBalance={(val) => updatePolicy({ allow_negative_balance: val })}
+            balanceType={policyConfig.balance_type}
+            setBalanceType={(val) => updatePolicy({ balance_type: val })}
+          />
 
-      {(activeTab === "all" || activeTab === "prorate") && (
-        <LeaveTypeProrateSection policyConfig={policyConfig} updatePolicy={updatePolicy} />
-      )}
+          <LeaveTypeProrateSection policyConfig={policyConfig} updatePolicy={updatePolicy} />
 
-      {(activeTab === "all" || activeTab === "carry_over") && (
-        <LeaveTypeCarryOverSection policyConfig={policyConfig} updatePolicy={updatePolicy} />
-      )}
-
-      <div className="sticky bottom-0 z-20 mt-4 flex flex-col gap-2 border-t border-border bg-white/95 px-6 py-3 backdrop-blur sm:flex-row sm:items-center sm:justify-end sm:bg-transparent sm:backdrop-blur-none md:static">
-        <Button
-          type="submit"
-          disabled={saving}
-          size="lg"
-          className="w-full text-sm font-semibold shadow-sm sm:w-auto sm:min-w-[12.5rem]"
-        >
-          {saving ? (
-            <AppIcon className="ri-loader-4-line animate-spin size-4" />
-          ) : (
-            <AppIcon className="ri-save-3-line size-4" />
-          )}
-          <span>{$ui(saving ? "Saving..." : "Save Leave Type")}</span>
-        </Button>
-        <Button
-          type="button"
-          variant="outline"
-          size="lg"
-          onClick={onBack}
-          disabled={saving}
-          className="w-full bg-muted text-sm font-semibold shadow-sm hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 sm:w-auto sm:min-w-[12.5rem]"
-        >
-          <AppIcon className="ri-close-line size-4" />
-          <span>{$ui("Discard")}</span>
-        </Button>
+          <LeaveTypeCarryOverSection policyConfig={policyConfig} updatePolicy={updatePolicy} />
+        </div>
       </div>
     </LeaveFormShell>
   );

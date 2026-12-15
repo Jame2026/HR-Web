@@ -9,9 +9,10 @@ interface LeaveFormHeaderProps {
   mobileTitle?: string;
   /** Use the same header treatment as View Leave Detail on mobile. */
   detailHeader?: boolean;
+  headerRight?: React.ReactNode;
 }
 
-export function LeaveFormHeader({ onBack, formMode = "self", titleId, title: titleProp, mobileTitle, detailHeader = false }: LeaveFormHeaderProps) {
+export function LeaveFormHeader({ onBack, formMode = "self", titleId, title: titleProp, mobileTitle, detailHeader = false, headerRight }: LeaveFormHeaderProps) {
   const $ui = useAppUiText();
   const title = titleProp ?? (
     formMode === "direct_create"
@@ -50,6 +51,12 @@ export function LeaveFormHeader({ onBack, formMode = "self", titleId, title: tit
           $ui(title)
         )}
       </h1>
+
+      {headerRight && (
+        <div className="ml-auto flex shrink-0 items-center gap-2">
+          {headerRight}
+        </div>
+      )}
     </div>
   );
 }

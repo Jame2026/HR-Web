@@ -5,6 +5,7 @@ import { BaseController } from '../../../controllers/base.controller.js';
 import { assertRecordAccess, requireModuleAccess } from '../../../middleware/guards/module-access.middleware.js';
 import { recruitmentJobService, RecruitmentJobService } from '../services/recruitment-job.service.js';
 import { ValidationError } from '../../../utils/http-error.js';
+import { actorDisplayName } from '../../../services/actor-name.js';
 
 const uuid = z.uuid();
 const statusSchema = z.object({ status: z.enum(['active', 'closed']) }).strict();
@@ -24,7 +25,7 @@ const jobPatchSchema = jobFieldsSchema.partial().refine((value) => Object.keys(v
 
 export class RecruitmentJobController extends BaseController {
   constructor(private readonly service: RecruitmentJobService = recruitmentJobService) { super(); }
-  private actor(req: Request) { return { id: req.user!.id, name: req.user?.email || req.user!.id, role: req.user?.role || 'Staff' }; }
+  private async actor(req: Request) { return { id: req.user!.id, name: await actorDisplayName(req), role: req.user?.role || 'Staff' }; }
   private async access(req: Request) { return requireModuleAccess(req, 'hire'); }
 
   list = async (req: Request, res: Response, next: NextFunction) => {
@@ -47,7 +48,7 @@ export class RecruitmentJobController extends BaseController {
       const digest = createHash('sha256').update(`${req.user!.id}:job:${key.data.toLowerCase()}`).digest('hex');
       const id = `${digest.slice(0, 8)}-${digest.slice(8, 12)}-4${digest.slice(13, 16)}-8${digest.slice(17, 20)}-${digest.slice(20, 32)}`;
       const requestHash = createHash('sha256').update(JSON.stringify(parsed.data)).digest('hex');
-      const result = await this.service.create(parsed.data, id, requestHash, this.actor(req), access);
+      const result = await this.service.create(parsed.data, id, requestHash, await this.actor(req), access);
       return res.status(result.created ? 201 : 200).json({ success: true, data: result });
     } catch (error) { next(error); }
   };
@@ -56,7 +57,7 @@ export class RecruitmentJobController extends BaseController {
       const id = uuid.safeParse(req.params.id), parsed = jobPatchSchema.safeParse(req.body);
       if (!id.success) throw new ValidationError('Invalid job posting ID');
       if (!parsed.success) throw new ValidationError('Invalid job posting update', z.flattenError(parsed.error));
-      await this.service.update(id.data, parsed.data, await this.access(req), this.actor(req));
+      await this.service.update(id.data, parsed.data, await this.access(req), await this.actor(req));
       return this.ok(res, { id: id.data });
     } catch (error) { next(error); }
   };
@@ -65,7 +66,7 @@ export class RecruitmentJobController extends BaseController {
       const id = uuid.safeParse(req.params.id), parsed = statusSchema.safeParse(req.body);
       if (!id.success) throw new ValidationError('Invalid job posting ID');
       if (!parsed.success) throw new ValidationError('Invalid job status', z.flattenError(parsed.error));
-      await this.service.setStatus(id.data, parsed.data.status, await this.access(req), this.actor(req));
+      await this.service.setStatus(id.data, parsed.data.status, await this.access(req), await this.actor(req));
       return this.ok(res, { id: id.data, status: parsed.data.status });
     } catch (error) { next(error); }
   };
@@ -73,7 +74,7 @@ export class RecruitmentJobController extends BaseController {
     try {
       const id = uuid.safeParse(req.params.id);
       if (!id.success) throw new ValidationError('Invalid job posting ID');
-      await this.service.delete(id.data, await this.access(req), this.actor(req));
+      await this.service.delete(id.data, await this.access(req), await this.actor(req));
       return this.ok(res, { id: id.data });
     } catch (error) { next(error); }
   };

@@ -24,7 +24,16 @@ function parseFilterValue(value: string): string | boolean {
  * The branch comes from `branch_id` on the row, or from a parent row (`parent`). Rows without a branch need a
  * company-wide role. `fieldModules` lets specific fields require another module (e.g. status → approval).
  */
+export interface BranchWriteContext {
+  req: Request;
+  action: 'create' | 'update' | 'delete';
+  data: Record<string, unknown>;
+  row?: Record<string, any>;
+  branchId: string | null;
+}
+
 export interface BranchRecordConfig {
+  beforeWrite?: (context: BranchWriteContext) => void | Promise<void>;
   model: string;
   module: string;
   parent?: { column: string; model: string };
@@ -138,6 +147,7 @@ export function branchRecordRouter(config: BranchRecordConfig): Router {
       const branchId = config.parent ? await parentBranch(data[config.parent.column]) : ((data.branch_id as string | null) ?? null);
       const gated = Object.keys(data).filter((key) => !(config.createAllowed?.[key] || []).includes(data[key]));
       await assertWrite(req, branchId, gated);
+      await config.beforeWrite?.({ req, action: 'create', data, branchId });
       const row = await recordRouterService.create(config.model, { data });
       await recordRouterService.audit(req, config.module, config.model, 'created', row.id, branchId);
       res.status(201).json({ success: true, data: serialize(row) });
@@ -153,6 +163,7 @@ export function branchRecordRouter(config: BranchRecordConfig): Router {
       await assertWrite(req, branchId, Object.keys(data));
       if (!config.parent && 'branch_id' in data && data.branch_id !== row.branch_id) await assertWrite(req, (data.branch_id as string | null) ?? null, []);
       if (config.parent && config.parent.column in data) await assertWrite(req, await parentBranch(data[config.parent.column]), []);
+      await config.beforeWrite?.({ req, action: 'update', data, row, branchId });
       const touched = hasModelField(config.model, 'updated_at') ? { updated_at: new Date() } : {};
       const updated = await recordRouterService.update(config.model, { where: { id: row.id }, data: { ...data, ...touched } });
       await recordRouterService.audit(req, config.module, config.model, 'updated', row.id, branchId);
@@ -166,6 +177,7 @@ export function branchRecordRouter(config: BranchRecordConfig): Router {
       const row = await load(req.params.id);
       const branchId = ownBranchOf(row);
       await assertWrite(req, branchId, []);
+      await config.beforeWrite?.({ req, action: 'delete', data: {}, row, branchId });
       if (config.softDelete) await recordRouterService.update(config.model, { where: { id: row.id }, data: {
         deleted_at: new Date(),
         ...(hasModelField(config.model, 'deleted_by') ? { deleted_by: req.user?.email || req.user?.id || null } : {}),

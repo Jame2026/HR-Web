@@ -1,6 +1,10 @@
 import type { Request } from 'express';
 import { prisma } from '../../../config/database.js';
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../../../utils/http-error.js';
+import { actorDisplayName } from '../../../services/actor-name.js';
+import { assertNotPriorSigner } from '../policies/recruitment-policy.js';
+
+const EDITABLE_STATUSES = ['pending', 'pending_branch_review'];
 
 type StagePermission = 'hiring_requests_branch_approve' | 'hiring_requests_hr_review' | 'hiring_requests_hr_admin_approve' | 'hiring_requests_chairman_approve';
 type HiringInput = {
@@ -97,7 +101,6 @@ export class HiringRequestService {
       : null;
     const actorName = employee?.display_name || employee?.full_name || `${employee?.first_name || ''} ${employee?.last_name || ''}`.trim() || req.user?.email || 'Authenticated user';
     const prefix = `REQ-${new Date().getFullYear()}-`;
-    const branchApproved = context.role.is_admin || context.role.hiring_requests_branch_approve;
     return prisma.$transaction(async (tx) => {
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${prefix}, 0))`;
       const last = await tx.hiring_requests.findFirst({ where: { requisition_id: { startsWith: prefix } }, orderBy: { requisition_id: 'desc' }, select: { requisition_id: true } });
@@ -113,13 +116,13 @@ export class HiringRequestService {
         requested_by_name: actorName,
         requested_by_email: req.user?.email ?? employee?.email ?? null,
         requisition_id,
-        status: branchApproved ? 'pending_hr_review' : 'pending',
-        branch_approved_by: branchApproved ? actorName : null,
-        branch_approved_at: branchApproved ? new Date() : null,
+        status: 'pending',
+        branch_approved_by: null,
+        branch_approved_at: null,
         stage_entered_at: new Date(),
       };
       const created = await tx.hiring_requests.create({ data, include: { branches: { select: { id: true, name: true } } } });
-      await tx.audit_logs.create({ data: { module: 'hire', action: 'created', entity_type: 'hiring_request', entity_id: created.id, branch_id: branchId, actor_name: actorName, actor_role: req.user?.role || 'Staff', description: `Created hiring requisition ${requisition_id}` } });
+      await tx.audit_logs.create({ data: { module: 'hire', action: 'created', entity_type: 'hiring_request', entity_id: created.id, branch_id: branchId, actor_name: actorName, actor_role: req.user?.role || 'Staff', description: `Created hiring requisition ${requisition_id}`, metadata: { actor_id: req.user!.id, signed: true } } });
       return created;
     });
   }
@@ -129,7 +132,7 @@ export class HiringRequestService {
     const existing = await this.get(req, id);
     const owns = Boolean(req.user?.employeeId && existing.requested_by_id === req.user.employeeId);
     if (!owns && !this.canManage(context)) throw new ForbiddenError('Only the requester or hiring administrator can edit this requisition');
-    if (!['pending', 'pending_branch_review'].includes(existing.status) && !this.canManage(context)) throw new ConflictError('This requisition can no longer be edited');
+    if (!EDITABLE_STATUSES.includes(existing.status)) throw new ConflictError('This requisition can no longer be edited once review has started');
     const nextBranch = input.branch_id === undefined ? existing.branch_id : input.branch_id;
     this.assertBranch(context, nextBranch);
     input = await this.validateEmployeeReferences(context, nextBranch, input);
@@ -143,7 +146,7 @@ export class HiringRequestService {
           salary_min: input.salary_min, salary_max: input.salary_max, type: input.employment_type,
         } });
       }
-      await tx.audit_logs.create({ data: { module: 'hire', action: 'updated', entity_type: 'hiring_request', entity_id: id, branch_id: existing.branch_id, actor_name: req.user?.email || req.user!.id, actor_role: req.user?.role || 'Staff', description: `Updated hiring requisition ${existing.requisition_id || id}` } });
+      await tx.audit_logs.create({ data: { module: 'hire', action: 'updated', entity_type: 'hiring_request', entity_id: id, branch_id: existing.branch_id, actor_name: await actorDisplayName(req), actor_role: req.user?.role || 'Staff', description: `Updated hiring requisition ${existing.requisition_id || id}` } });
       return tx.hiring_requests.findUniqueOrThrow({ where: { id }, include: { branches: { select: { id: true, name: true } } } });
     });
   }
@@ -151,15 +154,20 @@ export class HiringRequestService {
   async assignRecruiter(req: Request, id: string, employeeId: string | null) {
     const context = await this.context(req);
     if (!context.global && !context.role.hiring_requests_hr_review && !context.role.hiring_requests_hr_admin_approve && !this.canManage(context)) throw new ForbiddenError('HR assignment permission is required');
-    await this.get(req, id);
+    const existing = await this.get(req, id);
+    let name: string | null = null;
     if (employeeId) {
       const employee = await prisma.employees.findFirst({ where: { id: employeeId, deleted_at: null }, select: { id: true, display_name: true, full_name: true, first_name: true, last_name: true, branch_id: true } });
       if (!employee) throw new ValidationError('Assigned recruiter was not found');
       this.assertBranch(context, employee.branch_id);
-      const name = employee.display_name || employee.full_name || `${employee.first_name} ${employee.last_name}`.trim();
-      return prisma.hiring_requests.update({ where: { id }, data: { hr_assigned_to_id: employeeId, hr_assigned_to_name: name, assigned_recruiter_id: employeeId, assigned_recruiter_name: name } });
+      name = employee.display_name || employee.full_name || `${employee.first_name} ${employee.last_name}`.trim();
     }
-    return prisma.hiring_requests.update({ where: { id }, data: { hr_assigned_to_id: null, hr_assigned_to_name: null, assigned_recruiter_id: null, assigned_recruiter_name: null } });
+    const actorName = await actorDisplayName(req);
+    return prisma.$transaction(async (tx) => {
+      const row = await tx.hiring_requests.update({ where: { id }, data: { hr_assigned_to_id: employeeId, hr_assigned_to_name: name, assigned_recruiter_id: employeeId, assigned_recruiter_name: name } });
+      await tx.audit_logs.create({ data: { module: 'hire', action: 'updated', entity_type: 'hiring_request', entity_id: id, branch_id: existing.branch_id, actor_name: actorName, actor_role: req.user?.role || 'Staff', description: name ? `Assigned recruiter ${name} to hiring requisition ${existing.requisition_id || id}` : `Removed recruiter from hiring requisition ${existing.requisition_id || id}` } });
+      return row;
+    });
   }
 
   async decide(req: Request, id: string, action: 'approve' | 'reject', reason?: string) {
@@ -175,7 +183,9 @@ export class HiringRequestService {
     const current = stage[existing.status];
     if (!current) throw new ConflictError('This requisition is not awaiting a decision');
     if (!context.global && !context.role[current.permission]) throw new ForbiddenError('You are not authorized to decide this approval stage');
-    const actor = req.user?.email || req.user!.id;
+    if (existing.requested_by_id && existing.requested_by_id === req.user?.employeeId) throw new ForbiddenError('You cannot decide a requisition you requested');
+    await assertNotPriorSigner('hiring_request', id, req.user!.id);
+    const actor = await actorDisplayName(req);
     const timestamp = new Date();
     return prisma.$transaction(async (tx) => {
       const update: Record<string, unknown> = { status: action === 'reject' ? 'rejected' : current.next, stage_entered_at: timestamp };
@@ -205,7 +215,7 @@ export class HiringRequestService {
         await tx.hiring_requests.update({ where: { id }, data: { job_posting_id: job.id } });
       }
       const finalRow = await tx.hiring_requests.findUniqueOrThrow({ where: { id }, include: { branches: { select: { id: true, name: true } } } });
-      await tx.audit_logs.create({ data: { module: 'hire', action: action === 'approve' ? 'approved' : 'rejected', entity_type: 'hiring_request', entity_id: id, branch_id: existing.branch_id, actor_name: actor, actor_role: req.user?.role || 'Staff', description: `${action === 'approve' ? 'Approved' : 'Rejected'} ${existing.status} hiring requisition ${existing.requisition_id || id}`, metadata: action === 'reject' ? { reason: reason?.trim() } : undefined } });
+      await tx.audit_logs.create({ data: { module: 'hire', action: action === 'approve' ? 'approved' : 'rejected', entity_type: 'hiring_request', entity_id: id, branch_id: existing.branch_id, actor_name: actor, actor_role: req.user?.role || 'Staff', description: `${action === 'approve' ? 'Approved' : 'Rejected'} ${existing.status} hiring requisition ${existing.requisition_id || id}`, metadata: { actor_id: req.user!.id, signed: true, ...(action === 'reject' ? { reason: reason?.trim() } : {}) } } });
       return { request: finalRow, job };
     });
   }
@@ -215,8 +225,13 @@ export class HiringRequestService {
     const existing = await this.get(req, id);
     const owns = Boolean(req.user?.employeeId && existing.requested_by_id === req.user.employeeId);
     if (!owns && !context.global) throw new ForbiddenError('Only the requester or a global administrator can delete this requisition');
-    const changed = await prisma.hiring_requests.updateMany({ where: { id, deleted_at: null }, data: { deleted_at: new Date(), deleted_by: req.user?.email || req.user!.id } });
-    if (changed.count !== 1) throw new ConflictError('This requisition was already deleted');
+    if (existing.job_posting_id || existing.status === 'approved') throw new ConflictError('An approved requisition with a job posting cannot be deleted');
+    const actorName = await actorDisplayName(req);
+    await prisma.$transaction(async (tx) => {
+      const changed = await tx.hiring_requests.updateMany({ where: { id, deleted_at: null }, data: { deleted_at: new Date(), deleted_by: actorName } });
+      if (changed.count !== 1) throw new ConflictError('This requisition was already deleted');
+      await tx.audit_logs.create({ data: { module: 'hire', action: 'deleted', entity_type: 'hiring_request', entity_id: id, branch_id: existing.branch_id, actor_name: actorName, actor_role: req.user?.role || 'Staff', description: `Deleted hiring requisition ${existing.requisition_id || id}` } });
+    });
     return { id, deleted: true };
   }
 }

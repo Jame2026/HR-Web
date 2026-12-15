@@ -18,6 +18,7 @@ export interface RecordConfig {
   ownerModelPath: string[];
   selfFields?: string[];
   selfCreate?: boolean;
+  selfDelete?: boolean;
   selfCreateFields?: string[];
   selfValues?: Record<string, readonly unknown[]>;
   selfRowAllowed?: (row: Record<string, any>, employeeId: string) => boolean;
@@ -266,7 +267,8 @@ export function recordRouter(config: RecordConfig): Router {
       if (config.allowDelete === false) throw new AppError('Deleting these records is not supported', 405);
       const { row, owner } = await load(req.params.id);
       const access = await getModuleAccess(req, config.module);
-      if (!canManage(access, owner)) throw new ForbiddenError(`Access to ${config.module} is not permitted for this employee`);
+      const ownDelete = Boolean(config.selfDelete && owner && access.employeeId && owner.employeeId === access.employeeId);
+      if (!ownDelete && !canManage(access, owner)) throw new ForbiddenError(`Access to ${config.module} is not permitted for this employee`);
       if (config.softDelete) await recordRouterService.update(config.model, { where: { id: row.id }, data: {
         deleted_at: new Date(),
         ...(hasModelField(config.model, 'deleted_by') ? { deleted_by: req.user?.email || req.user?.id || null } : {}),

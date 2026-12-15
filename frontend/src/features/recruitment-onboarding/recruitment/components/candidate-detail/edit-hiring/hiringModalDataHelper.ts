@@ -99,20 +99,6 @@ export function enrichModalEmployees(rawEmployees: any[], assignments: any[]): M
           (a) => a.email && a.email.toLowerCase().trim() === empEmail
         );
       }
-      if (!matchedAssignment && emp.phone) {
-        const empPhoneDigits = emp.phone.replace(/\D/g, "");
-        if (empPhoneDigits.length >= 6) {
-          matchedAssignment = assignments.find((a) => {
-            if (!a.email) return false;
-            const aDigits = a.email.split("@")[0].replace(/\D/g, "");
-            return (
-              aDigits === empPhoneDigits ||
-              (empPhoneDigits.startsWith("0") && aDigits === "855" + empPhoneDigits.slice(1)) ||
-              (empPhoneDigits.startsWith("855") && aDigits === "0" + empPhoneDigits.slice(3))
-            );
-          });
-        }
-      }
       if (!matchedAssignment) {
         const fullName = `${emp.last_name || ""} ${emp.first_name || ""}`.trim().toLowerCase();
         matchedAssignment = assignments.find(
@@ -120,7 +106,7 @@ export function enrichModalEmployees(rawEmployees: any[], assignments: any[]): M
         );
       }
 
-      const assignedRoleName = matchedAssignment?.app_roles?.name || null;
+      const assignedRoleName = emp.role_name || matchedAssignment?.app_roles?.name || null;
       const realRole = assignedRoleName || emp.position || emp.role || "Staff";
       const lowerRole = realRole.toLowerCase();
       const isSuperAdmin = lowerRole.includes("super admin") || lowerRole === "super admin";

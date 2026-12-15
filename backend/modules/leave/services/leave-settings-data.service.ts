@@ -3,6 +3,8 @@ import type { Prisma } from '@prisma/client';
 import { NotFoundError } from '../../../utils/http-error.js';
 import { cacheService } from '../../../services/cache.service.js';
 import {
+  isMissingColumnError,
+  LEAVE_TYPE_BASE_SELECT,
   readTypePolicyConfigs,
   writeTypePolicyConfig,
   type LeaveTypePolicyConfig,
@@ -22,18 +24,14 @@ export type LeaveRuleInput = {
 
 type TypeStyle = { color: string | null; short_code: string | null };
 
-function isMissingColumn(error: unknown): boolean {
-  return typeof error === 'object' && error !== null && (error as { code?: string }).code === '42703';
-}
-
-async function readTypeColors(ids: string[]): Promise<Map<string, TypeStyle>> {
+export async function readTypeColors(ids: string[]): Promise<Map<string, TypeStyle>> {
   if (!ids.length) return new Map();
   try {
     const rows = await prisma.$queryRaw<Array<{ id: string; color: string | null; short_code: string | null }>>`
-      SELECT id, color, short_code FROM public.leave_types WHERE id = ANY(${ids}::uuid[])`;
+      SELECT id::text AS id, color, short_code FROM public.leave_types WHERE id = ANY(${ids}::uuid[])`;
     return new Map(rows.map((row) => [row.id, { color: row.color, short_code: row.short_code }]));
   } catch (error) {
-    if (!isMissingColumn(error)) throw error;
+    if (!isMissingColumnError(error)) throw error;
     return new Map();
   }
 }
@@ -51,14 +49,17 @@ async function writeTypeStyle(id: string, color?: string | null, short_code?: st
       RETURNING color, short_code`;
     return rows[0] ?? null;
   } catch (error) {
-    if (isMissingColumn(error)) return null;
+    if (isMissingColumnError(error)) return null;
     throw error;
   }
 }
 
 export class LeaveSettingsDataService {
   async listTypes() {
-    const rows = await prisma.leave_types.findMany({ orderBy: { created_at: 'asc' } });
+    const rows = await prisma.leave_types.findMany({
+      select: LEAVE_TYPE_BASE_SELECT,
+      orderBy: { created_at: 'asc' },
+    });
     const [colors, configs] = await Promise.all([
       readTypeColors(rows.map((row) => row.id)),
       readTypePolicyConfigs(rows.map((row) => ({ id: row.id, code: row.code }))),
@@ -83,8 +84,13 @@ export class LeaveSettingsDataService {
       ...data
     } = input;
     const row = id
-      ? await prisma.leave_types.upsert({ where: { id }, create: { id, ...data }, update: { ...data, updated_at: new Date() } })
-      : await prisma.leave_types.create({ data });
+      ? await prisma.leave_types.upsert({
+          where: { id },
+          create: { id, ...data },
+          update: { ...data, updated_at: new Date() },
+          select: LEAVE_TYPE_BASE_SELECT,
+        })
+      : await prisma.leave_types.create({ data, select: LEAVE_TYPE_BASE_SELECT });
     const [styled, savedConfig] = await Promise.all([
       writeTypeStyle(row.id, color, short_code),
       writeTypePolicyConfig(row.id, row.code, policy_config),

@@ -23,8 +23,15 @@ function extractPanelIds(notes: string): string[] {
   return [];
 }
 
+type Actor = { name: string; role: string };
+
+async function auditInterview(tx: Prisma.TransactionClient, candidateId: string, interviewId: string, action: string, description: string, actor: Actor) {
+  const candidate = await tx.candidates.findUnique({ where: { id: candidateId }, select: { job_postings: { select: { branch_id: true } } } });
+  await tx.audit_logs.create({ data: { module: 'hire', entity_type: 'interview', entity_id: interviewId, action, description, branch_id: candidate?.job_postings?.branch_id ?? null, actor_name: actor.name, actor_role: actor.role, metadata: { candidate_id: candidateId } } });
+}
+
 export class CandidateInterviewService {
-  async recordEvaluation(candidateId: string, input: { interviewId?: string; interviewerId: string | null; date: Date; score: number; feedback: string; notes: string; documents?: unknown[]; evidence?: Record<string, unknown> }) {
+  async recordEvaluation(candidateId: string, input: { interviewId?: string; interviewerId: string | null; date: Date; score: number; feedback: string; notes: string; documents?: unknown[]; evidence?: Record<string, unknown> }, actor: Actor) {
     return prisma.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT id FROM public.candidates WHERE id = ${candidateId}::uuid FOR UPDATE`;
       const candidate = await tx.candidates.findFirst({ where: { id: candidateId, deleted_at: null }, select: { id: true, documents: true } });
@@ -44,6 +51,7 @@ export class CandidateInterviewService {
           })()
         : await tx.interviews.create({ data: { candidate_id: candidateId, interviewer_id: input.interviewerId, scheduled_at: input.date, duration_minutes: 60, type: 'video', score: input.score, feedback: input.feedback, status: 'completed', notes: input.notes } });
       await tx.candidates.update({ where: { id: candidateId }, data: { documents } });
+      await auditInterview(tx, candidateId, interview.id, 'updated', 'Recorded candidate interview evaluation', actor);
       return { interview, documents };
     });
   }
@@ -59,22 +67,40 @@ export class CandidateInterviewService {
     const panelIds = interview.notes ? extractPanelIds(interview.notes) : [];
     return panelIds.includes(employeeId);
   }
-  async isAssignedInterviewer(interviewId: string, employeeId?: string | null) {
-    if (!employeeId) return false;
+  async getInterviewForPanel(candidateId: string, interviewId: string, employeeId?: string | null) {
+    if (!await this.isAssignedInterviewPanelMember(candidateId, interviewId, employeeId)) return null;
+    return prisma.interviews.findFirst({ where: { id: interviewId, candidate_id: candidateId, deleted_at: null }, select: { status: true } });
+  }
+  async getAssignedInterview(interviewId: string, employeeId?: string | null) {
+    if (!employeeId) return null;
     const interview = await prisma.interviews.findFirst({ where: { id: interviewId, deleted_at: null }, select: { candidate_id: true } });
-    return interview ? this.isAssignedInterviewPanelMember(interview.candidate_id, interviewId, employeeId) : false;
+    return interview ? this.getInterviewForPanel(interview.candidate_id, interviewId, employeeId) : null;
+  }
+  async isActiveEmployee(employeeId: string) {
+    return Boolean(await prisma.employees.findFirst({ where: { id: employeeId, deleted_at: null, status: { notIn: ['exited', 'inactive', 'terminated', 'resigned'] } }, select: { id: true } }));
   }
 
-  async createInterview(candidateId: string, input: { interviewer_id: string | null; scheduled_at: Date; duration_minutes: number; type: string; notes: string | null }) {
-    const interview = await prisma.interviews.create({ data: { candidate_id: candidateId, ...input, status: 'scheduled' } });
-    const candidate = await prisma.candidates.findUnique({ where: { id: candidateId }, select: { full_name: true, assigned_recruiter_id: true, job_postings: { select: { title: true } } } });
-    return { interview, candidate };
+  async createInterview(candidateId: string, input: { interviewer_id: string | null; scheduled_at: Date; duration_minutes: number; type: string; notes: string | null }, actor: Actor) {
+    return prisma.$transaction(async (tx) => {
+      const interview = await tx.interviews.create({ data: { candidate_id: candidateId, ...input, status: 'scheduled' } });
+      await auditInterview(tx, candidateId, interview.id, 'created', 'Scheduled candidate interview', actor);
+      const candidate = await tx.candidates.findUnique({ where: { id: candidateId }, select: { full_name: true, assigned_recruiter_id: true, job_postings: { select: { title: true } } } });
+      return { interview, candidate };
+    });
   }
-  async updateInterview(interviewId: string, input: { candidate_id: string; interviewer_id: string | null; scheduled_at: Date; duration_minutes: number; type: string; notes: string | null }) {
-    return prisma.interviews.update({ where: { id: interviewId }, data: input });
+  async updateInterview(interviewId: string, input: { candidate_id: string; interviewer_id: string | null; scheduled_at: Date; duration_minutes: number; type: string; notes: string | null }, actor: Actor) {
+    return prisma.$transaction(async (tx) => {
+      const interview = await tx.interviews.update({ where: { id: interviewId }, data: input });
+      await auditInterview(tx, input.candidate_id, interviewId, 'updated', 'Updated candidate interview', actor);
+      return interview;
+    });
   }
-  async saveInterviewFeedback(interviewId: string, score: number, feedback: string | null) {
-    return prisma.interviews.update({ where: { id: interviewId }, data: { score, feedback, status: 'completed' }, include: { candidates: { select: { id: true, full_name: true, assigned_recruiter_id: true, job_postings: { select: { title: true } } } }, employees: { select: { first_name: true, last_name: true } } } });
+  async saveInterviewFeedback(interviewId: string, score: number, feedback: string | null, actor: Actor) {
+    return prisma.$transaction(async (tx) => {
+      const interview = await tx.interviews.update({ where: { id: interviewId }, data: { score, feedback, status: 'completed' }, include: { candidates: { select: { id: true, full_name: true, assigned_recruiter_id: true, job_postings: { select: { title: true } } } }, employees: { select: { first_name: true, last_name: true } } } });
+      await auditInterview(tx, interview.candidate_id, interviewId, 'updated', 'Saved interview feedback', actor);
+      return interview;
+    });
   }
   async getInterviewBranchId(interviewId: string) {
     return (await prisma.interviews.findFirst({ where: { id: interviewId, deleted_at: null }, select: { candidates: { select: { job_postings: { select: { branch_id: true } } } } } }))?.candidates.job_postings?.branch_id ?? null;
@@ -86,8 +112,14 @@ export class CandidateInterviewService {
       orderBy: [{ scheduled_at: 'desc' }, { id: 'asc' }],
     });
   }
-  async deleteInterview(interviewId: string) {
-    return prisma.interviews.update({ where: { id: interviewId }, data: { deleted_at: new Date() } });
+  async deleteInterview(interviewId: string, actor: Actor) {
+    return prisma.$transaction(async (tx) => {
+      const result = await tx.interviews.updateMany({ where: { id: interviewId, deleted_at: null }, data: { deleted_at: new Date() } });
+      if (!result.count) throw new NotFoundError('Interview not found');
+      const interview = await tx.interviews.findUniqueOrThrow({ where: { id: interviewId } });
+      await auditInterview(tx, interview.candidate_id, interviewId, 'deleted', 'Deleted candidate interview', actor);
+      return interview;
+    });
   }
 
 }
