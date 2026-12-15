@@ -1,8 +1,8 @@
 import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState } from "react";
 import { toast } from "@/components/Toast";
-import { api } from "@/shared/lib/apiClient";
-import { recordEmployeeMovement } from "../../services/movementService";
+import { api, ApiClientError } from "@/shared/lib/apiClient";
+import { buildMovementCreateRequest, persistMovementRecordsBulk, type BulkRowRequest } from "../../services/movementService";
 import type { EmployeeMovement } from "../../types";
 import type { ParsedMovementRow } from "./importChangeStatusParser";
 import { matchImportEmployeeByName, type ImportEmployeeReference } from "./importEmployeeReferences";
@@ -24,7 +24,7 @@ function findByNameOrId<T extends { id: string; name: string }>(items: T[], targ
   return items.find((entry) => entry.name.toLowerCase() === lower || entry.id === target);
 }
 
-async function loadFreshEmployeesById(): Promise<Map<string, any>> {
+export async function loadFreshEmployeesById(): Promise<Map<string, any>> {
   try {
     const freshEmployees = await api.get<any[]>("/employees/directory");
     return new Map(freshEmployees.map((e) => [e.id, e]));
@@ -58,7 +58,9 @@ function buildMovementFormPayload(
     remarks: item.remarks || `Recorded status change: ${item.statusType}`,
     bu: item.bu,
     bu_full_name: item.bu,
-    site: item.site,
+    // Send the matched location's own canonical name (never the raw sheet/fallback text) so the
+    // server never has to re-resolve a site name it didn't already confirm against an id.
+    site: matchedLoc?.name ?? item.site,
     target_branch_id: matchedBranch?.id || emp.branch_id,
     target_work_location_id: matchedLoc?.id || emp.default_work_location_id,
     target_reports_to: supervisorId,
@@ -80,6 +82,31 @@ function buildMovementFormPayload(
   };
 }
 
+export interface ImportRowBuildContext {
+  branches: { id: string; name: string }[];
+  workLocations?: { id: string; name: string; branch_id?: string }[];
+  employees?: ImportEmployeeReference[];
+  movements?: EmployeeMovement[];
+  freshById?: Map<string, any>;
+}
+
+/** Builds the exact bulk-row payloads commitImport would send, reusable by the Review step's validate pass. */
+export function buildImportBulkRows(rows: ParsedMovementRow[], context: ImportRowBuildContext): BulkRowRequest[] {
+  const { branches, workLocations = [], employees = [], movements = [], freshById = new Map() } = context;
+  const currentRows = currentImportRowNumbers(rows, movements);
+  return rows.map((item) => {
+    const emp = freshById.get(item.matchedEmployee.id) ?? item.matchedEmployee;
+    return {
+      rowNumber: item.rowNumber,
+      request: buildMovementCreateRequest({
+        form: buildMovementFormPayload(item, emp, branches, workLocations, employees),
+        employee: emp,
+        applyToEmployee: currentRows.has(item.rowNumber),
+      }),
+    };
+  });
+}
+
 function formatErrorMessage(err: unknown): string {
   if (err instanceof Error) return err.message;
   if (typeof err === "string") return err;
@@ -97,31 +124,28 @@ function notifyImportOutcome(
   onSuccess?: () => void,
   onClose?: () => void
 ) {
-  if (successCount > 0) {
-    const failSuffix = failCount > 0 ? ` (${failCount} failed)` : "";
-    const summary = appUiText("Successfully imported {{value0}} change status records.{{value1}}", {
-      value0: successCount,
-      value1: failSuffix,
-    });
-    toast(appUiText("Import Complete"), firstError ? `${summary} ${firstError}` : summary, "success");
+  if (successCount > 0 && failCount === 0) {
+    const summary = appUiText("Successfully imported {{value0}} change status records.", { value0: successCount });
+    toast(appUiText("Import Complete"), summary, "success");
     onSuccess?.();
     onClose?.();
     return;
   }
 
+  if (successCount > 0) {
+    const summary = appUiText("Imported {{value0}} record(s); {{value1}} row(s) failed and are marked below.", {
+      value0: successCount,
+      value1: failCount,
+    });
+    toast(appUiText("Import Partially Complete"), summary, "warning");
+    // Some rows did land: refresh the parent's data, but keep the modal open so the user can
+    // see and retry the rows that failed instead of losing that context.
+    onSuccess?.();
+    return;
+  }
+
   const summary = appUiText("Failed to create change status records.");
   toast(appUiText("Import Failed"), firstError ? `${summary} ${firstError}` : summary, "error");
-}
-
-function groupRowsByEmployee(rows: ParsedMovementRow[]): ParsedMovementRow[][] {
-  const groups = new Map<string, ParsedMovementRow[]>();
-  for (const row of rows) {
-    const id = row.matchedEmployee.id;
-    const list = groups.get(id) ?? [];
-    list.push(row);
-    groups.set(id, list);
-  }
-  return Array.from(groups.values());
 }
 
 export function useImportChangeStatus({
@@ -133,6 +157,7 @@ export function useImportChangeStatus({
   onClose,
 }: UseImportChangeStatusParams) {
   const [isImporting, setIsImporting] = useState(false);
+  const [failedRows, setFailedRows] = useState<Map<number, string>>(new Map());
 
   const commitImport = async (parsedRows: ParsedMovementRow[]) => {
     const valid = parsedRows.filter((r) => r.isValid && r.matchedEmployee && !r.isDuplicate);
@@ -144,43 +169,43 @@ export function useImportChangeStatus({
     const sorted = [...valid].sort(
       (a, b) => new Date(a.effectiveDate).getTime() - new Date(b.effectiveDate).getTime()
     );
-    const currentRows = currentImportRowNumbers(sorted, movements);
     const freshById = await loadFreshEmployeesById();
 
     setIsImporting(true);
+    setFailedRows(new Map());
+
+    let remaining = sorted;
     let successCount = 0;
-    let failCount = 0;
-    let firstError = "";
+    let lastError = "";
+    const failed = new Map<number, string>();
 
-    const runSingleRow = async (item: ParsedMovementRow) => {
+    // Each bulk call is all-or-nothing (one request, one transaction). On a rejected row, drop
+    // just that row and retry the rest, instead of losing the whole batch or stopping outright.
+    while (remaining.length > 0) {
+      const rows = buildImportBulkRows(remaining, { branches, workLocations, employees, movements, freshById });
       try {
-        const emp = freshById.get(item.matchedEmployee.id) ?? item.matchedEmployee;
-        await recordEmployeeMovement({
-          form: buildMovementFormPayload(item, emp, branches, workLocations, employees),
-          employee: emp,
-          currentUser: { displayName: "HR Admin" },
-          applyToEmployee: currentRows.has(item.rowNumber),
-        });
-        successCount++;
+        const result = await persistMovementRecordsBulk(rows);
+        successCount += result.count;
+        remaining = [];
       } catch (err) {
-        console.error("Error importing change status row:", item.rowNumber, err);
-        firstError ||= formatErrorMessage(err);
-        failCount++;
+        const message = formatErrorMessage(err);
+        lastError ||= message;
+        const rowNumber = err instanceof ApiClientError ? (err.details?.rowNumber as number | undefined) : undefined;
+        if (rowNumber == null || !remaining.some((item) => item.rowNumber === rowNumber)) {
+          // Can't tell which row caused it: mark the whole remaining batch failed rather than loop forever.
+          remaining.forEach((item) => failed.set(item.rowNumber, message));
+          remaining = [];
+          break;
+        }
+        failed.set(rowNumber, message);
+        remaining = remaining.filter((item) => item.rowNumber !== rowNumber);
       }
-    };
-
-    await Promise.all(
-      groupRowsByEmployee(sorted).map((employeeRows) =>
-        employeeRows.reduce<Promise<void>>(
-          (chain, item) => chain.then(() => runSingleRow(item)),
-          Promise.resolve()
-        )
-      )
-    );
+    }
 
     setIsImporting(false);
-    notifyImportOutcome(successCount, failCount, firstError, onSuccess, onClose);
+    setFailedRows(failed);
+    notifyImportOutcome(successCount, failed.size, lastError, onSuccess, onClose);
   };
 
-  return { isImporting, commitImport };
+  return { isImporting, commitImport, failedRows };
 }

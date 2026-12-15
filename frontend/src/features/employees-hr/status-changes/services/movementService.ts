@@ -7,8 +7,8 @@ import {
   deleteLocalMovements,
 } from "./movementStorage";
 import { buildMovementChanges, type MovementEmployeeInput } from "./movementPayloadBuilder";
-import { persistMovementRecord, recordInitialJoiningMovement } from "./movementDbSync";
-export { movementSaveMessage } from "./movementDbSync";
+import { persistMovementRecord, recordInitialJoiningMovement, type MovementCreateRequest } from "./movementDbSync";
+export { movementSaveMessage, validateMovementRecordsBulk, persistMovementRecordsBulk, type BulkRowRequest, type BulkRowResult } from "./movementDbSync";
 import { recordTable } from "@/shared/api/recordTable";
 import { asResult } from "@/shared/api/recordLookups";
 import { api, ApiClientError } from "@/shared/lib/apiClient";
@@ -151,6 +151,25 @@ interface CreateMovementParams {
   applyToEmployee?: boolean;
 }
 
+export function buildMovementCreateRequest({
+  form, employee, applyToEmployee = true, documentUrl = null, documentName = null,
+}: CreateMovementParams & { documentUrl?: string | null; documentName?: string | null }): MovementCreateRequest {
+  const { title, prev, next, employeeUpdates } = buildMovementChanges(form, employee);
+  return {
+    employee_id: employee.id,
+    movement_type: form.movement_type,
+    title,
+    effective_date: form.effective_date,
+    previous_values: prev,
+    new_values: next,
+    remarks: form.remarks,
+    document_url: documentUrl,
+    document_name: documentName,
+    branch_id: form.target_branch_id !== undefined ? form.target_branch_id : employee.branch_id,
+    employee_changes: applyToEmployee ? employeeUpdates : {},
+  };
+}
+
 export async function recordEmployeeMovement({
   form, employee, applyToEmployee = true,
 }: CreateMovementParams): Promise<EmployeeMovement> {
@@ -163,19 +182,6 @@ export async function recordEmployeeMovement({
     documentName = form.document_file.name;
   }
 
-  const { title, prev, next, employeeUpdates } = buildMovementChanges(form, employee);
-  return persistMovementRecord({
-    employee_id: employee.id,
-    movement_type: form.movement_type,
-    title,
-    effective_date: form.effective_date,
-    previous_values: prev,
-    new_values: next,
-    remarks: form.remarks,
-    document_url: documentUrl,
-    document_name: documentName,
-    branch_id: form.target_branch_id !== undefined ? form.target_branch_id : employee.branch_id,
-    employee_changes: applyToEmployee ? employeeUpdates : {},
-  });
+  return persistMovementRecord(buildMovementCreateRequest({ form, employee, applyToEmployee, documentUrl, documentName }));
 }
 

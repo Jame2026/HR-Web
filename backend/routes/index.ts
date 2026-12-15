@@ -11,6 +11,7 @@ import { referenceRoutes, toolsRoutes } from '../modules/reference-tools/index.j
 import { storageRoutes, documentFolderRoutes, documentRoutes } from '../modules/documents-storage/index.js';
 import { telegramRoutes, notificationsRoutes, announcementsRoutes } from '../modules/notifications/index.js';
 import { generalApiLimiter } from '../middleware/rate-limit.middleware.js';
+import { authenticate } from '../shared/middleware/auth.middleware.js';
 import { dashboardRoutes, analyticsRoutes } from '../modules/dashboard-analytics/index.js';
 import { onboardingRoutes, offboardingRoutes } from '../modules/employee-lifecycle/index.js';
 import { benefitsRoutes, financeRoutes, payrollRoutes, workLogRoutes } from '../modules/payroll-finance/index.js';
@@ -24,66 +25,65 @@ import { shellRoutes } from './shell.js';
 
 const apiRouter = Router();
 
-// Apply general rate limiting across API
-apiRouter.use(generalApiLimiter);
-
-apiRouter.use('/shell', shellRoutes);
-
-// Health check endpoints (/api/v1/health & /api/v1/health/ready)
 apiRouter.use('/health', healthRoutes);
 
-// Public Endpoints
-apiRouter.use('/public', publicRoutes);
-
-// Auth & Access Management
-apiRouter.use('/auth', authRoutes);
-
-// Master & Reference Data (Cached)
-apiRouter.use('/reference', referenceRoutes);
-
-// Domain REST API v1 routes
-apiRouter.use('/employees', employeeRoutes);
-apiRouter.use('/attendance', attendanceRoutes);
-apiRouter.use('/leaves', leaveRoutes);
-apiRouter.use('/leave-rollover', leaveCarryForwardRoutes);
-apiRouter.use('/holidays', holidaysRoutes);
-apiRouter.use('/storage', storageRoutes);
-apiRouter.use('/notifications/telegram', telegramRoutes);
-apiRouter.use('/notifications', notificationsRoutes);
-apiRouter.use('/announcements', announcementsRoutes);
-apiRouter.use('/tools', toolsRoutes);
-apiRouter.use('/it/tickets', itTicketRoutes);
-apiRouter.use('/it/assets/assignments', assetAssignmentRoutes);
-apiRouter.use('/it/assets/returns', assetReturnRoutes);
-apiRouter.use('/it/assets/transfers', assetTransferRoutes);
-apiRouter.use('/it/assets/overview', itManagementDataRoutes);
-apiRouter.use('/it/assets', itAssetRoutes);
-apiRouter.use('/document-folders', documentFolderRoutes);
-apiRouter.use('/documents', documentRoutes);
-apiRouter.use('/dashboard', dashboardRoutes);
-apiRouter.use('/analytics', analyticsRoutes);
-apiRouter.use('/onboarding', onboardingRoutes);
-apiRouter.use('/offboarding', offboardingRoutes);
-apiRouter.use('/payroll', payrollRoutes);
-apiRouter.use('/finance', financeRoutes);
-apiRouter.use('/benefits', benefitsRoutes);
-apiRouter.use('/work-logs', workLogRoutes);
-apiRouter.use('/hr', employeeRelationsRoutes);
-apiRouter.use('/audit-logs', auditRoutes);
-apiRouter.use('/recycle-bin', recycleBinRoutes);
-apiRouter.use('/system', businessDataExportRoutes);
-apiRouter.use('/recruitment', recruitmentRoutes);
-apiRouter.use('/organization', organizationRoutes);
-apiRouter.use('/terminal', terminalRoutes);
-apiRouter.use('/missions', missionsRoutes);
-apiRouter.use('/working-outside', workingOutsideRoutes);
-apiRouter.use(meetingsTrainingRoutes);
-
-// Hardware device routes
+// ZKTeco ADMS hardware endpoints: devices cannot present a JWT. The router verifies the
 apiRouter.use('/iclock', biometricRoutes);
 
-// System settings (SMTP test, etc.)
-apiRouter.use('/settings/system', systemSettingsRoutes);
-apiRouter.use('/settings', settingsRoutes);
+// Apply general rate limiting across the remaining API surface.
+apiRouter.use(generalApiLimiter);
+
+// Public / self-authenticating endpoints. Anything not listed here belongs in protectedRouter.
+apiRouter.use('/public', publicRoutes);
+apiRouter.use('/auth', authRoutes);
+// Telegram's webhook is public by design (verified via Telegram's secret-token header);
+apiRouter.use('/notifications/telegram', telegramRoutes);
+
+// Default-deny: every route mounted on this router requires authentication once, here.
+const protectedRouter = Router();
+protectedRouter.use(authenticate);
+
+protectedRouter.use('/shell', shellRoutes);
+protectedRouter.use('/reference', referenceRoutes);
+protectedRouter.use('/employees', employeeRoutes);
+protectedRouter.use('/organization', organizationRoutes);
+protectedRouter.use('/onboarding', onboardingRoutes);
+protectedRouter.use('/offboarding', offboardingRoutes);
+protectedRouter.use('/hr', employeeRelationsRoutes);
+protectedRouter.use('/recruitment', recruitmentRoutes);
+protectedRouter.use('/attendance', attendanceRoutes);
+protectedRouter.use('/terminal', terminalRoutes);
+protectedRouter.use('/working-outside', workingOutsideRoutes);
+protectedRouter.use('/holidays', holidaysRoutes);
+protectedRouter.use('/leaves', leaveRoutes);
+protectedRouter.use('/leave-rollover', leaveCarryForwardRoutes);
+protectedRouter.use('/missions', missionsRoutes);
+protectedRouter.use('/payroll', payrollRoutes);
+protectedRouter.use('/finance', financeRoutes);
+protectedRouter.use('/benefits', benefitsRoutes);
+protectedRouter.use('/work-logs', workLogRoutes);
+protectedRouter.use('/storage', storageRoutes);
+protectedRouter.use('/document-folders', documentFolderRoutes);
+protectedRouter.use('/documents', documentRoutes);
+protectedRouter.use('/notifications', notificationsRoutes);
+protectedRouter.use('/announcements', announcementsRoutes);
+protectedRouter.use('/it/tickets', itTicketRoutes);
+protectedRouter.use('/it/assets/assignments', assetAssignmentRoutes);
+protectedRouter.use('/it/assets/returns', assetReturnRoutes);
+protectedRouter.use('/it/assets/transfers', assetTransferRoutes);
+protectedRouter.use('/it/assets/overview', itManagementDataRoutes);
+protectedRouter.use('/it/assets', itAssetRoutes);
+protectedRouter.use('/dashboard', dashboardRoutes);
+protectedRouter.use('/analytics', analyticsRoutes);
+protectedRouter.use('/tools', toolsRoutes);
+protectedRouter.use('/audit-logs', auditRoutes);
+protectedRouter.use('/recycle-bin', recycleBinRoutes);
+protectedRouter.use('/system', businessDataExportRoutes);
+protectedRouter.use('/settings/system', systemSettingsRoutes);
+protectedRouter.use('/settings', settingsRoutes);
+// Meeting rooms and training are served only under this prefix.
+protectedRouter.use('/meetings-training', meetingsTrainingRoutes);
+
+apiRouter.use(protectedRouter);
 
 export const routes = apiRouter;

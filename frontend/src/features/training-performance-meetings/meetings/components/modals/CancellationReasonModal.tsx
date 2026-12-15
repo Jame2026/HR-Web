@@ -43,7 +43,7 @@ export const CancellationReasonModal = memo(function CancellationReasonModal({
     const isSynthetic = booking.id.startsWith("training-");
     let targetBookingId = booking.id;
     try {
-      const response = await api.post<{ booking_id?: string; id?: string }>(`/hr/meeting-rooms/bookings/${encodeURIComponent(booking.id)}/decision`, {
+      const response = await api.post<{ booking_id?: string; id?: string }>(`/meetings-training/meeting-rooms/bookings/${encodeURIComponent(booking.id)}/decision`, {
         status: isReject ? "rejected" : "cancelled", reason: finalReason,
         ...(isSynthetic ? { synthetic: {
           room_id: booking.room_id, date: booking.date, start_time: booking.start_time.slice(0, 5), end_time: booking.end_time.slice(0, 5),

@@ -46,6 +46,19 @@ export function parseMovementBody(body: unknown, mode: 'create' | 'update') {
   return result.data;
 }
 
+const bulkItemSchema = metadata.extend({ employee_id: z.uuid(), employee_changes: jsonObject.optional(), employee_before: jsonObject.optional(), rowNumber: z.number().int().positive() }).strict();
+const bulkSchema = z.array(bulkItemSchema).min(1).max(500);
+
+/** One create() input per row, for the bulk-commit and validate-only endpoints alike. */
+export function parseMovementBulkBody(body: unknown): { rowNumber: number; input: MovementCreate }[] {
+  const result = bulkSchema.safeParse(body);
+  if (!result.success) throw new ValidationError('Invalid movement batch', { errors: result.error.issues.map((issue) => `${issue.path.join('.')}: ${issue.message}`) });
+  return result.data.map(({ rowNumber, ...input }) => {
+    if (input.employee_changes !== undefined) parseMovementPatch(input.employee_changes);
+    return { rowNumber, input: input as MovementCreate };
+  });
+}
+
 /**
  * Date-only part of a date value. This parser returns dates as full ISO timestamps, and callers
  * (employeeWrite, applyScheduled, movement delete) re-parse that output, so it must accept them.

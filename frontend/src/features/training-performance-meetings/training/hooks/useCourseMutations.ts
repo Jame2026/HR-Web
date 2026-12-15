@@ -218,7 +218,7 @@ export function useCourseMutations({
       }
 
       // Also release the course's room booking (soft delete, audited, on the server)
-      const { error: releaseErr } = await asResult(api.delete(`/hr/training/courses/${course.id}/room-booking`));
+      const { error: releaseErr } = await asResult(api.delete(`/meetings-training/training/courses/${course.id}/room-booking`));
       if (releaseErr) console.warn("Could not release the room booking for the deleted course:", releaseErr);
 
       toast(appUiText("Success"), appUiText("Course moved to recycle bin"), "success");

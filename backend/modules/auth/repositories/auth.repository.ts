@@ -14,9 +14,6 @@ export class AuthRepository extends BaseRepository<
     super('password_reset_requests');
   }
 
-  /**
-   * Find employee by email or user ID
-   */
   async findEmployeeByEmail(email: string, tx?: TransactionClient): Promise<employees | null> {
     const client = tx || prisma;
     return client.employees.findFirst({

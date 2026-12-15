@@ -1,6 +1,6 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { uiText as appUiText } from "@/i18n/ui-text";
-import { memo, useState } from "react";
+import { memo, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { toast } from "@/components/Toast";
 import { utils as xlsxUtils, writeFile as xlsxWriteFile } from "xlsx";
@@ -8,7 +8,8 @@ import { scanSpreadsheetFile } from "@/features/employees-hr/employees/component
 import { ImportDropzone } from "@/features/employees-hr/employees/components/import/ImportDropzone";
 import { parseMovementRows, type ParsedMovementRow } from "./import/importChangeStatusParser";
 import { ImportChangeStatusPreview } from "./import/ImportChangeStatusPreview";
-import { useImportChangeStatus } from "./import/useImportChangeStatus";
+import { buildImportBulkRows, loadFreshEmployeesById, useImportChangeStatus } from "./import/useImportChangeStatus";
+import { validateMovementRecordsBulk } from "../services/movementService";
 import type { EmployeeMovement } from "../types";
 
 interface ImportChangeStatusModalProps {
@@ -19,6 +20,23 @@ interface ImportChangeStatusModalProps {
   movements?: EmployeeMovement[];
   onClose: () => void;
   onSuccess?: () => void;
+}
+
+// Bulk validate/commit round-trips scale with row count (each row does several DB checks), so a
+// large import can legitimately take tens of seconds. Ticking this counter up keeps the wait from
+// reading as a frozen/stuck UI, since the spinner alone gives no sense that progress is happening.
+function useElapsedSeconds(active: boolean): number {
+  const [seconds, setSeconds] = useState(0);
+  useEffect(() => {
+    if (!active) {
+      setSeconds(0);
+      return;
+    }
+    const start = Date.now();
+    const id = window.setInterval(() => setSeconds(Math.floor((Date.now() - start) / 1000)), 1000);
+    return () => window.clearInterval(id);
+  }, [active]);
+  return seconds;
 }
 
 export const ImportChangeStatusModal = memo(function ImportChangeStatusModal({
@@ -34,9 +52,10 @@ export const ImportChangeStatusModal = memo(function ImportChangeStatusModal({
   const [file, setFile] = useState<File | null>(null);
   const [parsedRows, setParsedRows] = useState<ParsedMovementRow[]>([]);
   const [isScanning, setIsScanning] = useState(false);
+  const [isValidating, setIsValidating] = useState(false);
   const [step, setStep] = useState<"upload" | "preview">("upload");
 
-  const { isImporting, commitImport } = useImportChangeStatus({
+  const { isImporting, commitImport, failedRows } = useImportChangeStatus({
     branches,
     workLocations,
     employees,
@@ -44,6 +63,9 @@ export const ImportChangeStatusModal = memo(function ImportChangeStatusModal({
     onSuccess,
     onClose,
   });
+
+  const validatingSeconds = useElapsedSeconds(isValidating);
+  const importingSeconds = useElapsedSeconds(isImporting);
 
   if (!isOpen) return null;
 
@@ -87,6 +109,31 @@ export const ImportChangeStatusModal = memo(function ImportChangeStatusModal({
     toast(appUiText("Template Downloaded"), appUiText("Sample import template downloaded."), "success");
   };
 
+  // Runs the same reference-resolution the server will run at commit, so a row that would
+  // actually be rejected (e.g. an ambiguous or unresolvable work location) is caught here and
+  // moved to Needs Review instead of silently staying "Ready" until the user clicks Import.
+  const validateAgainstServer = async (parsed: ParsedMovementRow[]) => {
+    const candidates = parsed.filter((r) => r.isValid && r.matchedEmployee && !r.isDuplicate);
+    if (candidates.length === 0) return;
+    setIsValidating(true);
+    try {
+      const freshById = await loadFreshEmployeesById();
+      const rows = buildImportBulkRows(candidates, { branches, workLocations, employees, movements, freshById });
+      const results = await validateMovementRecordsBulk(rows);
+      const failures = new Map(results.filter((r) => !r.ok).map((r) => [r.rowNumber, r.message || "This row cannot be imported as-is"]));
+      if (failures.size === 0) return;
+      setParsedRows((current) =>
+        current.map((row) => (failures.has(row.rowNumber)
+          ? { ...row, isValid: false, errors: [failures.get(row.rowNumber)!, ...row.errors] }
+          : row))
+      );
+    } catch (err) {
+      console.error("Change status pre-import validation failed:", err);
+    } finally {
+      setIsValidating(false);
+    }
+  };
+
   const processSpreadsheet = async (uploadedFile: File) => {
     setFile(uploadedFile);
     setIsScanning(true);
@@ -107,6 +154,7 @@ export const ImportChangeStatusModal = memo(function ImportChangeStatusModal({
         appUiText("Parsed {{value0}} rows ({{value1}} ready to import{{value2}}).", { value0: (parsed.length), value1: (valid), value2: (dupes > 0 ? `, ${dupes} existing skipped` : "") }),
         "info"
       );
+      void validateAgainstServer(parsed);
     } catch (err) {
       console.error("Spreadsheet scan error:", err);
       toast(appUiText("Read Failed"), appUiText("Failed to parse the uploaded file."), "error");
@@ -123,6 +171,7 @@ export const ImportChangeStatusModal = memo(function ImportChangeStatusModal({
 
   const validCount = parsedRows.filter((r) => r.isValid && !r.isDuplicate).length;
   const invalidCount = parsedRows.length - validCount;
+  const failedRowList = parsedRows.filter((r) => failedRows.has(r.rowNumber));
 
   return createPortal(
     <div className="fixed inset-0 z-[80] flex items-center justify-center overflow-y-auto bg-slate-900/60 p-3 backdrop-blur-xs animate-in fade-in duration-150 sm:p-4">
@@ -170,6 +219,12 @@ export const ImportChangeStatusModal = memo(function ImportChangeStatusModal({
             <span className="w-4 h-4 rounded-full bg-slate-200 dark:bg-slate-700 text-[10px] flex items-center justify-center">2</span>
             <span className="sm:hidden">{$ui("Review")}</span><span className="hidden sm:inline">{$ui("Preview & Confirm")}</span>
           </span>
+          {isValidating && (
+            <span className="flex items-center gap-1.5 text-muted-foreground">
+              <div className="w-3 h-3 border-2 border-muted-foreground border-t-transparent rounded-full animate-spin" />
+              {$ui("Checking rows against the server...")}{" "}({validatingSeconds}s)
+            </span>
+          )}
         </div>
 
         <div className="p-5 overflow-y-auto flex-1 min-h-0 space-y-4">
@@ -195,6 +250,7 @@ export const ImportChangeStatusModal = memo(function ImportChangeStatusModal({
               parsedRows={parsedRows}
               validCount={validCount}
               invalidCount={invalidCount}
+              failedRows={failedRows}
             />
           )}
         </div>
@@ -217,6 +273,17 @@ export const ImportChangeStatusModal = memo(function ImportChangeStatusModal({
           </div>
 
           <div className="flex items-center gap-2">
+            {step === "preview" && failedRows.size > 0 && (
+              <button
+                type="button"
+                onClick={() => commitImport(failedRowList)}
+                disabled={isImporting}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white border border-rose-300 hover:border-rose-400 text-rose-700 text-xs font-medium rounded shadow-2xs transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                <i className="ri-refresh-line text-xs" />
+                <span>{$ui("Retry Failed Rows (")}{failedRows.size}{")"}</span>
+              </button>
+            )}
             {step === "preview" && (
               <button
                 type="button"
@@ -227,7 +294,7 @@ export const ImportChangeStatusModal = memo(function ImportChangeStatusModal({
                 {isImporting ? (
                   <>
                     <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                    <span>{$ui("Importing...")}</span>
+                    <span>{$ui("Importing...")}{" "}({importingSeconds}s)</span>
                   </>
                 ) : (
                   <>

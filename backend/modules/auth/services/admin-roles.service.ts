@@ -1,102 +1,100 @@
 import { Prisma } from '@prisma/client';
 import { prisma } from '../../../config/database.js';
 import { isGlobalAdmin, type GrantRole } from '../policies/role-grant-policy.js';
-import { ForbiddenError, NotFoundError, ValidationError } from '../../../utils/http-error.js';
+import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../../../utils/http-error.js';
+import { withRbacCaller, type RbacActor } from './rbac-rls.js';
 
-/** One stored (role, permission) pair from public.role_permissions. */
 interface RolePermissionRow {
   role_id: bigint | number;
   permission: string;
 }
 
-/** The saved state a permission write returns to the caller. */
 export interface SavedRolePermissions {
   allowed_modules: string[];
   permissions: string[];
 }
 
+type RoleRow = { id: bigint; name: string; is_admin: boolean | null; branch_id: string | null; allowed_modules: string[] };
+
+const plainJson = (value: unknown) => JSON.parse(JSON.stringify(value, (_key, item) => typeof item === 'bigint' ? Number(item) : item));
+
+/** Super Admin (admin, no branch) is locked; update_role_permissions() and the RLS policies refuse it too. */
+const isLockedRole = (role: Pick<RoleRow, 'is_admin' | 'branch_id'>) => Boolean(role.is_admin) && role.branch_id === null;
+
+async function auditRole(
+  tx: Prisma.TransactionClient,
+  actor: RbacActor,
+  action: 'created' | 'updated' | 'deleted',
+  roleId: bigint | number,
+  description: string,
+  before: unknown,
+  after: unknown,
+) {
+  await tx.audit_logs.create({
+    data: {
+      module: 'roles',
+      action,
+      entity_type: 'app_role',
+      actor_name: actor.email || actor.id,
+      actor_role: actor.role || null,
+      description,
+      metadata: plainJson({ role_id: roleId, actor_user_id: actor.id, before, after }),
+    },
+  });
+}
+
 export class AdminRolesService {
-  async callerRole(userId: string, email: string | undefined, fallbackRole: string | undefined): Promise<GrantRole | null> {
+  /** Only a live role assignment grants admin access; the employee's job title never does. */
+  async callerRole(userId: string, email: string | undefined): Promise<GrantRole | null> {
     const assignment = await prisma.user_role_assignments.findFirst({
       where: { deleted_at: null, OR: [{ user_id: userId }, ...(email ? [{ email: { equals: email, mode: 'insensitive' as const } }] : [])] },
       include: { app_roles: true }, orderBy: { updated_at: 'desc' },
     });
-    if (assignment?.app_roles) return assignment.app_roles as unknown as GrantRole;
-    if (fallbackRole && /super\s*admin|admin/i.test(fallbackRole)) return { name: fallbackRole, is_admin: true, branch_id: null, allowed_modules: ['*'] };
-    return null;
+    return (assignment?.app_roles as unknown as GrantRole | undefined) ?? null;
   }
 
-  /**
-   * Every role plus its permission rows.
-   *
-   * `permissions` is the granular list the matrix edits; `allowed_modules` stays
-   * the derived module list every other resolver reads. A role that has no rows
-   * yet (table not migrated, or written by an older code path) falls back to its
-   * allowed_modules so no access is invented or lost.
-   */
-  async listRoles() {
-    const roles = await prisma.app_roles.findMany({ orderBy: { id: 'asc' } });
-    let rows: RolePermissionRow[] = [];
-    try {
-      rows = await prisma.$queryRaw<RolePermissionRow[]>`
-        SELECT role_id, permission FROM public.role_permissions
-      `;
-    } catch (error) {
-      // 42P01 = table does not exist yet (migration not applied).
-      if ((error as { meta?: { code?: string } })?.meta?.code !== '42P01') throw error;
-    }
+  listRoles(actor: RbacActor) {
+    return withRbacCaller(actor, async (tx) => {
+      const roles = await tx.app_roles.findMany({ orderBy: { id: 'asc' } });
+      const rows = await tx.$queryRaw<RolePermissionRow[]>`SELECT role_id, permission FROM public.role_permissions`;
 
-    const byRole = new Map<number, string[]>();
-    for (const row of rows) {
-      const roleId = Number(row.role_id);
-      const list = byRole.get(roleId);
-      if (list) list.push(row.permission);
-      else byRole.set(roleId, [row.permission]);
-    }
+      const byRole = new Map<number, string[]>();
+      for (const row of rows) {
+        const roleId = Number(row.role_id);
+        const list = byRole.get(roleId);
+        if (list) list.push(row.permission);
+        else byRole.set(roleId, [row.permission]);
+      }
 
-    return roles.map((role) => ({
-      ...role,
-      permissions: (byRole.get(Number(role.id)) ?? role.allowed_modules ?? []).slice().sort(),
-    }));
+      return roles.map((role) => ({
+        ...role,
+        permissions: (byRole.get(Number(role.id)) ?? role.allowed_modules ?? []).slice().sort((a, b) => a.localeCompare(b)),
+      }));
+    });
   }
 
-  /**
-   * Applies a grant/revoke diff for one role through update_role_permissions(),
-   * which deletes the revokes, inserts the grants and recomputes
-   * allowed_modules in a single transaction.
-   */
-  async updatePermissions(
-    id: number,
-    grants: string[],
-    revokes: string[],
-    actor: { userId?: string | null; email?: string | null },
-  ): Promise<SavedRolePermissions> {
+  async updatePermissions(id: number, grants: string[], revokes: string[], actor: RbacActor): Promise<SavedRolePermissions> {
     try {
-      const rows = await prisma.$queryRaw<SavedRolePermissions[]>`
-        SELECT allowed_modules, permissions
-        FROM public.update_role_permissions(
-          ${BigInt(id)},
-          ${JSON.stringify(grants ?? [])}::jsonb,
-          ${JSON.stringify(revokes ?? [])}::jsonb,
-          ${actor.userId ?? null},
-          ${actor.email ?? null}
-        )
-      `;
-      const saved = rows[0];
-      if (!saved) throw new ValidationError('The permission change was not saved');
-      return {
-        allowed_modules: saved.allowed_modules ?? [],
-        permissions: saved.permissions ?? [],
-      };
+      return await withRbacCaller(actor, async (tx) => {
+        const rows = await tx.$queryRaw<SavedRolePermissions[]>`
+          SELECT allowed_modules, permissions
+          FROM public.update_role_permissions(
+            ${BigInt(id)},
+            ${JSON.stringify(grants ?? [])}::jsonb,
+            ${JSON.stringify(revokes ?? [])}::jsonb,
+            ${actor.id},
+            ${actor.email ?? null}
+          )
+        `;
+        const saved = rows[0];
+        if (!saved) throw new ValidationError('The permission change was not saved');
+        return { allowed_modules: saved.allowed_modules ?? [], permissions: saved.permissions ?? [] };
+      });
     } catch (error) {
       throw mapPermissionWriteError(error);
     }
   }
 
-  /**
-   * Keeps role_permissions aligned when a role is created or edited through the
-   * role form, which still speaks the module-level allowed_modules contract.
-   */
   private async replacePermissionRows(tx: Prisma.TransactionClient, roleId: number, modules: string[]) {
     const clean = Array.from(new Set((modules ?? []).map((entry) => String(entry).trim()).filter(Boolean)));
     await tx.$executeRaw`DELETE FROM public.role_permissions WHERE role_id = ${BigInt(roleId)}`;
@@ -108,54 +106,68 @@ export class AdminRolesService {
       ON CONFLICT (role_id, permission) DO NOTHING
     `;
   }
-  createRole(data: Record<string, unknown>) {
-    return prisma.$transaction(async (tx) => {
+
+  createRole(data: Record<string, unknown>, actor: RbacActor) {
+    return withRbacCaller(actor, async (tx) => {
       const role = await tx.app_roles.create({ data: data as never });
       await this.replacePermissionRows(tx, Number(role.id), role.allowed_modules ?? []);
+      await auditRole(tx, actor, 'created', role.id, `Created role "${role.name}"`, null, role);
       return role;
     });
   }
-  async updateRole(id: number, data: Record<string, unknown>) {
-    if (!await prisma.app_roles.findUnique({ where: { id }, select: { id: true } })) throw new NotFoundError('Role not found');
-    return prisma.$transaction(async (tx) => {
+
+  updateRole(id: number, data: Record<string, unknown>, actor: RbacActor) {
+    return withRbacCaller(actor, async (tx) => {
+      const before = await tx.app_roles.findUnique({ where: { id } });
+      if (!before) throw new NotFoundError('Role not found');
+      if (isLockedRole(before)) throw new ForbiddenError('The Super Admin role is locked');
       const role = await tx.app_roles.update({ where: { id }, data: { ...data, updated_at: new Date() } as never });
-      // Only rewrite the permission rows when the caller actually sent modules,
-      // so a rename cannot wipe the granular matrix behind the role.
       if (Array.isArray(data.allowed_modules)) {
         await this.replacePermissionRows(tx, id, role.allowed_modules ?? []);
       }
+      await auditRole(tx, actor, 'updated', id, `Updated role "${role.name}"`, before, role);
       return role;
     });
   }
-  async deleteRole(id: number) {
-    const inUse = await prisma.user_role_assignments.count({ where: { role_id: id, deleted_at: null } });
-    if (inUse) throw new ValidationError(`Role is assigned to ${inUse} user(s); reassign them first`);
-    await prisma.app_roles.delete({ where: { id } });
-  }
 
-  async listAssignments(role: GrantRole) {
-    const global = isGlobalAdmin(role);
-    const branchEmails = global ? [] : (await prisma.employees.findMany({ where: { branch_id: role.branch_id, deleted_at: null, email: { not: null } }, select: { email: true } })).map((employee) => employee.email!);
-    return prisma.user_role_assignments.findMany({
-      where: global ? {} : { OR: [{ app_roles: { branch_id: role.branch_id } }, { email: { in: branchEmails, mode: 'insensitive' } }] },
-      include: { app_roles: { select: { id: true, name: true, color: true, is_admin: true, branch_id: true, work_location_id: true } } },
-      orderBy: { created_at: 'desc' }, take: 5000,
+  deleteRole(id: number, actor: RbacActor) {
+    return withRbacCaller(actor, async (tx) => {
+      const before = await tx.app_roles.findUnique({ where: { id } });
+      if (!before) throw new NotFoundError('Role not found');
+      if (isLockedRole(before)) throw new ForbiddenError('The Super Admin role is locked');
+      const inUse = await tx.user_role_assignments.count({ where: { role_id: id, deleted_at: null } });
+      if (inUse) throw new ConflictError(`Role is assigned to ${inUse} user(s); reassign them first`);
+      await tx.app_roles.delete({ where: { id } });
+      await auditRole(tx, actor, 'deleted', id, `Deleted role "${before.name}"`, before, null);
     });
   }
 
-  listPasswordResetRequests() {
-    return prisma.password_reset_requests.findMany({ where: { deleted_at: null }, orderBy: { requested_at: 'desc' }, take: 50,
-      select: { id: true, email: true, status: true, requested_at: true, acted_at: true } });
+  async listAssignments(role: GrantRole, actor: RbacActor) {
+    const global = isGlobalAdmin(role);
+    const branchEmails = global ? [] : (await prisma.employees.findMany({ where: { branch_id: role.branch_id, deleted_at: null, email: { not: null } }, select: { email: true } })).map((employee) => employee.email!);
+    return withRbacCaller(actor, (tx) => tx.user_role_assignments.findMany({
+      where: global ? {} : { OR: [{ app_roles: { branch_id: role.branch_id } }, { email: { in: branchEmails, mode: 'insensitive' } }] },
+      include: { app_roles: { select: { id: true, name: true, color: true, is_admin: true, branch_id: true, work_location_id: true } } },
+      orderBy: { created_at: 'desc' }, take: 5000,
+    }));
   }
 
-  async deletePasswordResetRequest(id: string, deletedBy: string | null) {
-    const result = await prisma.password_reset_requests.updateMany({ where: { id, deleted_at: null }, data: { deleted_at: new Date(), deleted_by: deletedBy } });
-    if (!result.count) throw new NotFoundError('Request not found');
+  listPasswordResetRequests(actor: RbacActor) {
+    return withRbacCaller(actor, (tx) => tx.password_reset_requests.findMany({ where: { deleted_at: null }, orderBy: { requested_at: 'desc' }, take: 50,
+      select: { id: true, email: true, status: true, requested_at: true, acted_at: true } }));
+  }
+
+  deletePasswordResetRequest(id: string, actor: RbacActor) {
+    return withRbacCaller(actor, async (tx) => {
+      const result = await tx.password_reset_requests.updateMany({ where: { id, deleted_at: null }, data: { deleted_at: new Date(), deleted_by: actor.email || actor.id } });
+      if (!result.count) throw new NotFoundError('Request not found');
+    });
   }
 }
 
 /** Turns the RPC's SQLSTATEs into the API's typed errors. */
 function mapPermissionWriteError(error: unknown): Error {
+  if (error instanceof ForbiddenError || error instanceof NotFoundError || error instanceof ValidationError) return error;
   const meta = (error as { meta?: { code?: string; message?: string } })?.meta;
   const code = meta?.code ?? '';
   const message = meta?.message || (error as Error)?.message || 'Failed to save permissions';

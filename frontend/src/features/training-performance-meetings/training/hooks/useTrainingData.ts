@@ -37,7 +37,7 @@ export function useTrainingData() {
 
       // 1.1 Query active meeting rooms for training location picker
       const { data: mrData } = await asResult(
-        api.get<MeetingRoomOption[]>(`/hr/training/rooms${targetBranch ? `?branchId=${encodeURIComponent(targetBranch)}` : ""}`)
+        api.get<MeetingRoomOption[]>(`/meetings-training/training/rooms${targetBranch ? `?branchId=${encodeURIComponent(targetBranch)}` : ""}`)
       );
       setMeetingRooms((mrData as MeetingRoomOption[]) || []);
 

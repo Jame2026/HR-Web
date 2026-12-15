@@ -1,10 +1,4 @@
-/**
- * Who may grant, change or remove role assignments. Pure; callers load the roles and employee branches.
- * - Global admins (no branch, is_admin or '*') may grant any role.
- * - Branch admins may grant only non-admin roles bound to their own branch, to people in their own branch,
- *   and may only touch assignments whose current role they could grant themselves.
- * - Nobody may change their own assignment.
- */
+
 export interface GrantRole {
   id?: number | bigint;
   name?: string | null;

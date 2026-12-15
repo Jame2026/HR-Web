@@ -104,7 +104,7 @@ export const EditRoomModal = memo(function EditRoomModal({
         amenities: selectedAmenities, branch_id: finalBranchId, image_url: s3ImageUrl,
       };
 
-      await api.put(`/hr/meeting-rooms/rooms/${encodeURIComponent(room.id)}`, payload);
+      await api.put(`/meetings-training/meeting-rooms/rooms/${encodeURIComponent(room.id)}`, payload);
       
       showToast("success", `Room "${name.trim()}" updated successfully!`);
       onUpdated();

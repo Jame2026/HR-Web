@@ -32,7 +32,7 @@ export function useRoomSchedule(
     const loadRoomSchedule = async () => {
       // Bookings and scheduled courses for this room and day (server checks training access and branch).
       const rb = await api
-        .get<RoomBookingItem[]>(`/hr/training/rooms/${selectedRoom.id}/schedule?date=${encodeURIComponent(scheduledDate)}`)
+        .get<RoomBookingItem[]>(`/meetings-training/training/rooms/${selectedRoom.id}/schedule?date=${encodeURIComponent(scheduledDate)}`)
         .catch(() => [] as RoomBookingItem[]);
 
       const { data: tc } = await recordTable("training_courses")

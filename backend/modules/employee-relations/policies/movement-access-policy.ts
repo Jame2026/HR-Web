@@ -1,6 +1,6 @@
 import type { Prisma, employees } from '@prisma/client';
 import type { AuthenticatedUser } from '../../../shared/middleware/auth.middleware.js';
-import { assertRecordAccess, getModuleAccessForUser } from '../../../middleware/guards/module-access.middleware.js';
+import { assertRecordAccess, getModuleAccessForUser, type ModuleAccess } from '../../../middleware/guards/module-access.middleware.js';
 import { PAYROLL_FIELDS } from '../../employees/policies/employee-update-policy.js';
 import { ForbiddenError, ValidationError } from '../../../utils/http-error.js';
 import { sameFieldValue } from './movement-patch-policy.js';
@@ -16,14 +16,26 @@ const PERSON_REFERENCES: readonly PersonReference[] = [
   { idField: 'head_of_department_id', nameField: 'head_of_department' },
 ];
 
-export async function assertMovementAccess(tx: Prisma.TransactionClient, user: AuthenticatedUser, employee: Pick<employees, 'id' | 'branch_id'>, patch: Record<string, unknown>) {
-  const access = await getModuleAccessForUser(user, 'employees', tx);
+/** Lets a bulk caller fetch a user's module access once and reuse it for every row, instead of re-querying per row. */
+export type MovementAccessCache = Map<string, ModuleAccess>;
+
+async function cachedModuleAccess(tx: Prisma.TransactionClient, user: AuthenticatedUser, module: string, cache?: MovementAccessCache): Promise<ModuleAccess> {
+  if (!cache) return getModuleAccessForUser(user, module, tx);
+  const cached = cache.get(module);
+  if (cached) return cached;
+  const access = await getModuleAccessForUser(user, module, tx);
+  cache.set(module, access);
+  return access;
+}
+
+export async function assertMovementAccess(tx: Prisma.TransactionClient, user: AuthenticatedUser, employee: Pick<employees, 'id' | 'branch_id'>, patch: Record<string, unknown>, cache?: MovementAccessCache) {
+  const access = await cachedModuleAccess(tx, user, 'employees', cache);
   const target = { employeeId: employee.id, branchId: employee.branch_id };
   assertRecordAccess(access, target, { allowOwn: false });
   const destination = 'branch_id' in patch ? patch.branch_id as string | null : employee.branch_id;
   if (destination !== employee.branch_id) assertRecordAccess(access, { branchId: destination }, { allowOwn: false });
   if (Object.keys(patch).some((key) => PAYROLL_FIELDS.has(key))) {
-    const payroll = await getModuleAccessForUser(user, 'payroll', tx);
+    const payroll = await cachedModuleAccess(tx, user, 'payroll', cache);
     assertRecordAccess(payroll, target, { allowOwn: false });
     if (destination !== employee.branch_id) assertRecordAccess(payroll, { branchId: destination }, { allowOwn: false });
   }
@@ -35,10 +47,6 @@ export async function resolveMovementReferences(tx: Prisma.TransactionClient, em
   return patch;
 }
 
-/**
- * Reference resolution without the contract-date rule: a join correction may legitimately touch
- * historical contract dates, and it must not be blocked by today's date pair.
- */
 export async function resolveJoinReferences(tx: Prisma.TransactionClient, employee: employees, patch: Record<string, unknown>) {
   const branchId = movementBranchId(employee, patch);
   await resolveBusinessUnit(tx, patch, branchId);
@@ -64,7 +72,7 @@ export async function resolveMovementAuthorizer(tx: Prisma.TransactionClient, id
 }
 
 function movementBranchId(employee: MovementEmployee, patch: MovementPatch): string | null {
-  if ('branch_id' in patch) return patch.branch_id as string | null;
+  if ('branch_id' in patch) return (patch.branch_id as string | null | undefined) ?? null;
   return employee.branch_id;
 }
 
@@ -85,8 +93,9 @@ async function resolveSiteLocation(tx: Prisma.TransactionClient, employee: Movem
   }
   if (!branchId) throw new ValidationError('Select a business unit for the work location');
   const siteName = String(patch.site as string);
-  const locations = await tx.work_locations.findMany({ where: { name: siteName, branch_id: branchId, deleted_at: null }, select: { id: true }, take: 2 });
-  if (locations.length !== 1) throw new ValidationError('Select an unambiguous work location');
+  const locations = await tx.work_locations.findMany({ where: { name: { equals: siteName, mode: 'insensitive' }, branch_id: branchId, deleted_at: null }, select: { id: true, name: true } });
+  if (locations.length === 0) throw new ValidationError(`No work location named "${siteName}" exists for this business unit`, { code: 'WORK_LOCATION_NOT_FOUND', site: siteName, branchId });
+  if (locations.length > 1) throw new ValidationError(`More than one work location is named "${siteName}" in this business unit`, { code: 'AMBIGUOUS_WORK_LOCATION', site: siteName, branchId, candidates: locations.map((l) => ({ id: l.id, name: l.name })) });
   patch.default_work_location_id = locations[0].id;
 }
 
@@ -94,7 +103,7 @@ async function resolveWorkLocationSite(tx: Prisma.TransactionClient, employee: M
   if (!('default_work_location_id' in patch) && !('branch_id' in patch)) return;
   const locationId = 'default_work_location_id' in patch ? patch.default_work_location_id as string | null : employee.default_work_location_id;
   const location = locationId ? await tx.work_locations.findFirst({ where: { id: locationId, deleted_at: null }, select: { name: true, branch_id: true } }) : null;
-  if (locationId && (!location || location.branch_id !== branchId)) throw new ValidationError('Work location must belong to the selected business unit');
+  if (locationId && location?.branch_id !== branchId) throw new ValidationError('Work location must belong to the selected business unit');
   patch.site = location?.name ?? null;
 }
 
@@ -142,7 +151,8 @@ function personDisplayName(person: PersonRow | null): string | null {
 export function assertContractDates(employee: MovementEmployee, patch: MovementPatch): void {
   const start = contractDate(employee, patch, 'contract_effective_date');
   const end = contractDate(employee, patch, 'contract_end_date');
-  if (start && end && end.getTime() < start.getTime()) throw new ValidationError('Contract end date cannot precede its start date');
+  if (!start || !end) return;
+  if (end.getTime() < start.getTime()) throw new ValidationError('Contract end date cannot precede its start date');
 }
 
 function contractDate(employee: MovementEmployee, patch: MovementPatch, field: ContractDateField): Date | null {

@@ -64,6 +64,7 @@ export async function dynamicOtpLimiter(req: Request, res: Response, next: NextF
   const cfg = await getDynamicRateLimitConfig();
 
   const identifier = (
+    req.body?.identifier ||
     req.body?.email ||
     req.body?.phone ||
     req.headers['x-forwarded-for'] ||
@@ -127,6 +128,7 @@ export async function dynamicPasswordResetLimiter(req: Request, res: Response, n
   const cfg = await getDynamicRateLimitConfig();
 
   const identifier = (
+    req.body?.identifier ||
     req.body?.email ||
     req.headers['x-forwarded-for'] ||
     req.ip ||

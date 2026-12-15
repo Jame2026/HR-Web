@@ -7,6 +7,7 @@ interface ImportChangeStatusPreviewProps {
   parsedRows: ParsedMovementRow[];
   validCount: number;
   invalidCount: number;
+  failedRows?: Map<number, string>;
 }
 
 interface ReviewEmployee {
@@ -24,7 +25,8 @@ function reviewReasonFor(row: ParsedMovementRow): string {
   return row.errors[0] || "Needs review";
 }
 
-function previewRowClass(row: ParsedMovementRow): string {
+function previewRowClass(row: ParsedMovementRow, failReason?: string): string {
+  if (failReason) return "bg-rose-50/70 dark:bg-rose-950/30";
   if (row.isValid) return "hover:bg-accent";
   if (row.isDuplicate) return "bg-amber-50/40 hover:bg-amber-50/60";
   return "bg-rose-50/40 dark:bg-rose-950/20";
@@ -34,7 +36,19 @@ function PreviewValidationBadge({
   row,
   readyLabel,
   existsLabel,
-}: Readonly<{ row: ParsedMovementRow; readyLabel: string; existsLabel: string }>) {
+  failedLabel,
+  failReason,
+}: Readonly<{ row: ParsedMovementRow; readyLabel: string; existsLabel: string; failedLabel: string; failReason?: string }>) {
+  if (failReason) {
+    return (
+      <span
+        className="px-1.5 py-0.5 rounded text-[9px] font-medium bg-rose-100 text-rose-800 border border-rose-300"
+        title={failReason}
+      >
+        {failedLabel}
+      </span>
+    );
+  }
   if (row.isValid) {
     return (
       <span className="px-1.5 py-0.5 rounded text-[9px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
@@ -67,6 +81,7 @@ export const ImportChangeStatusPreview: React.FC<ImportChangeStatusPreviewProps>
   parsedRows,
   validCount,
   invalidCount,
+  failedRows,
 }) => {
   const $ui = useAppUiText();
   const [showReviewOnly, setShowReviewOnly] = useState(false);
@@ -174,53 +189,63 @@ export const ImportChangeStatusPreview: React.FC<ImportChangeStatusPreviewProps>
               </tr>
             </thead>
             <tbody className="divide-y divide-border bg-white">
-              {visibleRows.map((r) => (
-                <tr key={r.rowNumber} className={previewRowClass(r)}>
-                  <td className="p-2 text-center text-muted-foreground font-mono">#{r.rowNumber}</td>
-                  <td className="p-2">
-                    <PreviewValidationBadge
-                      row={r}
-                      readyLabel={$ui("Ready")}
-                      existsLabel={$ui("Already Exists")}
-                    />
-                  </td>
-                  <td className="p-2">{r.effectiveDate}</td>
-                  <td className="p-2 font-medium">{r.statusType}</td>
-                  <td className="p-2 font-mono text-[11px]">{r.employeeCode}</td>
-                  <td className="p-2 font-semibold text-foreground">
-                    {r.employeeName}
-                    {r.conflict && (
-                      <div className="font-normal text-[10px] text-amber-700 dark:text-amber-400 whitespace-normal max-w-[220px]">
-                        <i className="ri-eye-line" />{" "}
-                        {$ui("Existing: \"{{value0}}\" on {{value1}}{{value2}}", {
-                          value0: (r.conflict.title),
-                          value1: (r.conflict.effectiveDate),
-                          value2: (r.conflict.recordedBy !== "—" ? ` — ${r.conflict.recordedBy}` : ""),
-                        })}
-                      </div>
-                    )}
-                  </td>
-                  <td className="p-2">{r.division}</td>
-                  <td className="p-2 font-medium">{r.department}</td>
-                  <td className="p-2">{r.position}</td>
-                  <td className="p-2">{r.bu}</td>
-                  <td className="p-2">{r.site}</td>
-                  <td className="p-2">{r.contractType}</td>
-                  <td className="p-2">{r.contractDate}</td>
-                  <td className="p-2">{r.employeeLevel}</td>
-                  <td className="p-2">{r.employeeType}</td>
-                  <td className="p-2">{r.supervisor}</td>
-                  <td className="p-2">{r.headOfDepartment}</td>
-                  <td className="p-2 font-mono">{r.salary}</td>
-                  <td className="p-2 font-mono">{r.salaryAfterProbation}</td>
-                  <td className="p-2 max-w-[150px] truncate" title={r.remarks}>{r.remarks || "—"}</td>
-                  <td className="p-2">
-                    <span className="px-1.5 py-0.5 rounded text-[9px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
-                      {r.status || $ui("Recorded")}
-                    </span>
-                  </td>
-                </tr>
-              ))}
+              {visibleRows.map((r) => {
+                const failReason = failedRows?.get(r.rowNumber);
+                return (
+                  <tr key={r.rowNumber} className={previewRowClass(r, failReason)}>
+                    <td className="p-2 text-center text-muted-foreground font-mono">#{r.rowNumber}</td>
+                    <td className="p-2">
+                      <PreviewValidationBadge
+                        row={r}
+                        readyLabel={$ui("Ready")}
+                        existsLabel={$ui("Already Exists")}
+                        failedLabel={$ui("Failed")}
+                        failReason={failReason}
+                      />
+                    </td>
+                    <td className="p-2">{r.effectiveDate}</td>
+                    <td className="p-2 font-medium">{r.statusType}</td>
+                    <td className="p-2 font-mono text-[11px]">{r.employeeCode}</td>
+                    <td className="p-2 font-semibold text-foreground">
+                      {r.employeeName}
+                      {failReason && (
+                        <div className="font-normal text-[10px] text-rose-700 dark:text-rose-400 whitespace-normal max-w-[220px]">
+                          <i className="ri-error-warning-line" />{" "}{failReason}
+                        </div>
+                      )}
+                      {r.conflict && (
+                        <div className="font-normal text-[10px] text-amber-700 dark:text-amber-400 whitespace-normal max-w-[220px]">
+                          <i className="ri-eye-line" />{" "}
+                          {$ui("Existing: \"{{value0}}\" on {{value1}}{{value2}}", {
+                            value0: (r.conflict.title),
+                            value1: (r.conflict.effectiveDate),
+                            value2: (r.conflict.recordedBy !== "—" ? ` — ${r.conflict.recordedBy}` : ""),
+                          })}
+                        </div>
+                      )}
+                    </td>
+                    <td className="p-2">{r.division}</td>
+                    <td className="p-2 font-medium">{r.department}</td>
+                    <td className="p-2">{r.position}</td>
+                    <td className="p-2">{r.bu}</td>
+                    <td className="p-2">{r.site}</td>
+                    <td className="p-2">{r.contractType}</td>
+                    <td className="p-2">{r.contractDate}</td>
+                    <td className="p-2">{r.employeeLevel}</td>
+                    <td className="p-2">{r.employeeType}</td>
+                    <td className="p-2">{r.supervisor}</td>
+                    <td className="p-2">{r.headOfDepartment}</td>
+                    <td className="p-2 font-mono">{r.salary}</td>
+                    <td className="p-2 font-mono">{r.salaryAfterProbation}</td>
+                    <td className="p-2 max-w-[150px] truncate" title={r.remarks}>{r.remarks || "—"}</td>
+                    <td className="p-2">
+                      <span className="px-1.5 py-0.5 rounded text-[9px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
+                        {r.status || $ui("Recorded")}
+                      </span>
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </section>
