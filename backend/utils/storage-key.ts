@@ -1,3 +1,4 @@
+import { ValidationError } from './http-error.js';
 
 const PRIVATE_MODULES: ReadonlyArray<readonly [string, string]> = [
   ['assets', 'it-assets-docs'],
@@ -31,13 +32,32 @@ function toFeaturePath(modulePath: string[], modules: ReadonlyArray<readonly [st
   return match ? [...match[0].split('/'), ...modulePath.slice(1)] : modulePath;
 }
 
+/** The only bucket root folders uploads may be written to. */
+export const UPLOAD_ROOT_FOLDERS = ['private', 'public'] as const;
+
+/**
+ * Final gate for every upload: the stored key must sit inside private/ or public/,
+ * with a file name and no empty, "." or ".." segments that could resolve elsewhere.
+ */
+export function assertUploadRootKey(key: string): void {
+  const [root, ...rest] = key.split('/');
+  const valid = (UPLOAD_ROOT_FOLDERS as readonly string[]).includes(root) &&
+    rest.length > 0 && rest.every((segment) => segment !== '' && segment !== '.' && segment !== '..');
+  if (!valid) throw new ValidationError('Uploads may only be stored in the private/ or public/ folder');
+}
+
+/** Every upload lands under the private/ or public/ root folder; nothing is written at the bucket root. */
 export function physicalStorageKey(key: string, prefixes: { privatePrefix: string; publicPrefix: string }): string {
   const [group, ...featurePath] = key.split('/');
-  if (group === 'documents' && prefixes.privatePrefix && featurePath.length)
-    return `${prefixes.privatePrefix}${toModulePath(featurePath, PRIVATE_MODULES).join('/')}`;
-  if (group === 'avatars' && prefixes.publicPrefix && featurePath.length)
-    return `${prefixes.publicPrefix}${toModulePath(featurePath, PUBLIC_MODULES).join('/')}`;
-  return key;
+  if (!featurePath.some(Boolean)) throw new ValidationError('Upload key must include a folder and file name');
+  let stored: string;
+  if (group === 'documents')
+    stored = `${prefixes.privatePrefix || 'private/'}${toModulePath(featurePath, PRIVATE_MODULES).join('/')}`;
+  else if (group === 'avatars')
+    stored = `${prefixes.publicPrefix || 'public/'}${toModulePath(featurePath, PUBLIC_MODULES).join('/')}`;
+  else throw new ValidationError('Uploads must be stored under documents/ or avatars/');
+  assertUploadRootKey(stored);
+  return stored;
 }
 
 /** Feature path segments used for authorization, for logical, stored and legacy keys. */

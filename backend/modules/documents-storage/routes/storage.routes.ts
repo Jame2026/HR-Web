@@ -21,9 +21,6 @@ const resolveStoredDownloadUrl: RequestHandler = (req, _res, next) => {
   next();
 };
 
-// Object storage endpoints replacing the legacy upload/delete edge functions.
-// Any authenticated user may request presigned URLs
-// or delete objects in other prefixes until those workflows are migrated.
 router.post('/upload-url', authenticate, validate(StorageUploadUrlSchema), storageEmployeeAccess, storageCandidateAccess, storageAvatarWriteAccess, storageWorkingOutsideAccess, storageOnboardingAccess, storageContractAccess, storageController.uploadUrl);
 router.post('/download-url', authenticate, resolveStoredDownloadUrl, validate(StorageKeySchema), storageEmployeeAccess, storageCandidateAccess, storageWorkingOutsideAccess, storageOnboardingAccess, storageContractAccess, storageController.downloadUrl);
 router.post('/delete', authenticate, validate(StorageKeySchema), storageEmployeeAccess, storageCandidateAccess, storageAvatarWriteAccess, storageWorkingOutsideAccess, storageOnboardingAccess, storageContractAccess, storageController.deleteObject);

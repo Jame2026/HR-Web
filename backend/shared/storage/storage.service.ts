@@ -2,7 +2,7 @@ import { S3Client, PutObjectCommand, DeleteObjectCommand, GetObjectCommand, Head
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { env } from '../../config/env.js';
 import { AppError } from '../../utils/http-error.js';
-import { storageDownloadParams } from '../../utils/storage-key.js';
+import { assertUploadRootKey, storageDownloadParams } from '../../utils/storage-key.js';
 
 export interface UploadUrlResult {
   uploadUrl: string;
@@ -88,6 +88,7 @@ export class StorageService {
     endpointOverride?: string,
   ): Promise<UploadUrlResult> {
     this.assertConfigured();
+    assertUploadRootKey(key);
     const command = new PutObjectCommand({
       Bucket: env.S3_BUCKET,
       Key: key,

@@ -54,8 +54,8 @@ export class StorageController extends BaseController {
         uploadKey = `${env.S3_AVATAR_PREFIX}${await avatarOwnerFolder(user)}/${file}`;
         return this.ok(res, await this.service.createUploadUrl(uploadKey, contentType, { 'avatar-owner': user.id }, publicEndpoint));
       }
+      if (isAssetPhoto) await requireAssetManagement(req);
       if (env.S3_ASSET_PHOTO_PREFIX && isAssetPhoto) {
-        await requireAssetManagement(req);
         uploadKey = `${env.S3_ASSET_PHOTO_PREFIX}${file}`;
       } else {
         // Store by module: documents -> private/<module>/, images -> public/<module>/ (folders are created on first upload).
