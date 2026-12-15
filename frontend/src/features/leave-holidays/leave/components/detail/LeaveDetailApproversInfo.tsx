@@ -4,6 +4,7 @@ import { memo, useEffect, useMemo, useState, type ReactNode } from "react";
 import type { LeaveRequest } from "../../types";
 import {
   fetchLeaveDecisionTrail,
+  getCachedLeaveDecisionTrail,
   type LeaveDecisionTrail,
   type LeaveDecisionTrailParticipant,
   type LeaveDecisionTrailStep,
@@ -46,21 +47,31 @@ export const LeaveDetailApproversInfo = memo(function LeaveDetailApproversInfo({
   request: r,
 }: LeaveDetailApproversInfoProps) {
   const $ui = useAppUiText();
-  const [trail, setTrail] = useState<LeaveDecisionTrail | null>(null);
-  const [loading, setLoading] = useState(true);
+  const cachedTrail = getCachedLeaveDecisionTrail(r.id, r.status);
+  const [trail, setTrail] = useState<LeaveDecisionTrail | null>(() => cachedTrail ?? null);
+  const [loading, setLoading] = useState(() => !cachedTrail);
 
   // The server owns this answer: it reads the frozen policy snapshot and the
   // immutable decision log. Resolving a flow in the browser would show a chain
   // for requests that never went through approval.
   useEffect(() => {
+    const existing = getCachedLeaveDecisionTrail(r.id, r.status);
+    if (existing) {
+      setTrail(existing);
+      setLoading(false);
+      // Finalized requests do not change; pending ones revalidate silently in the background.
+      if (r.status.toLowerCase() !== "pending") return;
+    } else {
+      setLoading(true);
+    }
+
     let active = true;
-    setLoading(true);
-    fetchLeaveDecisionTrail(r.id)
+    fetchLeaveDecisionTrail(r.id, r.status)
       .then((data) => {
         if (active) setTrail(data);
       })
       .catch(() => {
-        if (active) setTrail({ available: false, steps: [] });
+        if (active && !existing) setTrail({ available: false, steps: [] });
       })
       .finally(() => {
         if (active) setLoading(false);

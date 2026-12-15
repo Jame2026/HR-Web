@@ -93,5 +93,35 @@ export interface LeaveDecisionTrail {
   steps: LeaveDecisionTrailStep[];
 }
 
-export const fetchLeaveDecisionTrail = (id: string) =>
-  api.get<LeaveDecisionTrail>(`/leaves/${encodeURIComponent(id)}/decision-trail`);
+const TRAIL_CACHE_LIMIT = 100;
+const decisionTrailCache = new Map<string, LeaveDecisionTrail>();
+
+function trailCacheKey(id: string, status?: string): string {
+  return `${id}:${(status || "").toLowerCase()}`;
+}
+
+export function getCachedLeaveDecisionTrail(id: string, status?: string): LeaveDecisionTrail | undefined {
+  return decisionTrailCache.get(trailCacheKey(id, status));
+}
+
+export function invalidateLeaveDecisionTrail(id?: string): void {
+  if (!id) {
+    decisionTrailCache.clear();
+    return;
+  }
+  const prefix = `${id}:`;
+  for (const key of decisionTrailCache.keys()) {
+    if (key.startsWith(prefix)) decisionTrailCache.delete(key);
+  }
+}
+
+export async function fetchLeaveDecisionTrail(id: string, status?: string): Promise<LeaveDecisionTrail> {
+  const data = await api.get<LeaveDecisionTrail>(`/leaves/${encodeURIComponent(id)}/decision-trail`);
+  const key = trailCacheKey(id, status);
+  if (decisionTrailCache.size >= TRAIL_CACHE_LIMIT) {
+    const oldest = decisionTrailCache.keys().next().value;
+    if (oldest) decisionTrailCache.delete(oldest);
+  }
+  decisionTrailCache.set(key, data);
+  return data;
+}

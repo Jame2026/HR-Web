@@ -8,6 +8,7 @@ import { ForbiddenError, NotFoundError, ValidationError } from '../../../utils/h
 import { cacheService } from '../../../services/cache.service.js';
 import { buildInitialItems, candidateDocs, employeeFromCandidate, fillFromCandidate, type CandidateLike } from '../services/onboarding-start.service.js';
 import { getOnboardingRequirements, saveOnboardingRequirements } from '../services/onboarding-requirements.service.js';
+import { actorDisplayName } from '../../../services/actor-name.js';
 
 async function authorizeOnboardingRequest(req: Request, requestId: string, opts: { allowOwn: boolean }) {
   if (!z.uuid().safeParse(requestId).success) throw new ValidationError('Invalid onboarding request ID');
@@ -59,14 +60,6 @@ const candidateSelect = {
   id: true, full_name: true, email: true, phone: true, candidate_code: true, location: true, education: true, work_experience: true,
   skills: true, languages: true, expected_salary: true, notice_period: true, resume_url: true, resume_name: true, documents: true,
 } as const;
-
-async function actorDisplayName(req: Request): Promise<string> {
-  const employee = req.user?.employeeId
-    ? await prisma.employees.findFirst({ where: { id: req.user.employeeId }, select: { display_name: true, full_name: true, first_name: true, last_name: true } })
-    : null;
-  return employee?.display_name?.trim() || employee?.full_name?.trim()
-    || `${employee?.first_name || ''} ${employee?.last_name || ''}`.trim() || req.user?.email || req.user!.id;
-}
 
 
 type StartBody = z.infer<typeof startSchema>;

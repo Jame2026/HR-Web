@@ -5,13 +5,13 @@ import { employeeScopeWhere, getModuleAccess, assertRecordAccess } from '../../.
 import { canAccessRecord } from '../../../services/module-access-policy.js';
 import { serializeModelRow } from '../../../services/model-fields.js';
 import { projectEmployee } from '../../employees/mappers/employee-projection.js';
-import { PAYROLL_FIELDS } from '../../employees/policies/employee-update-policy.js';
+import { withoutPayFields } from '../policies/movement-pay-fields.js';
+import { assertStorageUrl } from '../../documents-storage/services/storage-url-policy.js';
 import { NotFoundError, ValidationError } from '../../../utils/http-error.js';
 import { parseMovementBody, parseMovementBulkBody } from '../policies/movement-patch-policy.js';
 import { movementMutationService } from '../services/movement-mutation.service.js';
 import { previewMovementCorrections } from '../services/movement-correction-preview.service.js';
 
-const privateSnapshotFields = new Set([...PAYROLL_FIELDS, 'salary', 'new_salary', 'salary_after', 'salary_type', 'salary_freq', 'salary_currency', 'salary_after_freq', 'salary_after_currency', 'contract_rate_type']);
 const parseId = (value: unknown) => {
   const result = z.uuid().safeParse(value);
   if (!result.success) throw new ValidationError('Invalid movement or employee ID');
@@ -27,10 +27,7 @@ function projectMovement(row: Record<string, unknown>, pay: boolean, include: bo
   const out = serializeModelRow('employee_movements', row);
   delete out.employee_delta;
   delete out.authorized_by;
-  if (!pay) for (const name of ['previous_values', 'new_values']) {
-    const snapshot = out[name];
-    if (snapshot && typeof snapshot === 'object' && !Array.isArray(snapshot)) out[name] = Object.fromEntries(Object.entries(snapshot).filter(([key]) => !privateSnapshotFields.has(key)));
-  }
+  if (!pay) for (const name of ['previous_values', 'new_values']) out[name] = withoutPayFields(out[name]);
   if (include && out.employees) out.employees = projectEmployee(out.employees as Record<string, unknown>, false);
   else delete out.employees;
   return out;
@@ -79,7 +76,9 @@ export const movementMutationController = {
   create: async (req: Request, res: Response, next: NextFunction) => {
     try {
       const payroll = await getModuleAccess(req, 'payroll');
-      const row = await movementMutationService.create(req.user!, parseMovementBody(req.body, 'create'));
+      const input = parseMovementBody(req.body, 'create');
+      assertStorageUrl(req, 'document_url', input.document_url);
+      const row = await movementMutationService.create(req.user!, input);
       res.status(201).json({ success: true, data: projectMovement(row, canAccessRecord(payroll, { employeeId: row.employee_id, branchId: row.branch_id }), false) });
     } catch (error) { next(error); }
   },
@@ -87,6 +86,7 @@ export const movementMutationController = {
   validateBulk: async (req: Request, res: Response, next: NextFunction) => {
     try {
       const rows = parseMovementBulkBody(req.body);
+      rows.forEach(({ input }) => assertStorageUrl(req, 'document_url', input.document_url));
       const results = await movementMutationService.previewMany(req.user!, rows);
       res.json({ success: true, data: { results } });
     } catch (error) { next(error); }
@@ -96,6 +96,7 @@ export const movementMutationController = {
     try {
       const payroll = await getModuleAccess(req, 'payroll');
       const rows = parseMovementBulkBody(req.body);
+      rows.forEach(({ input }) => assertStorageUrl(req, 'document_url', input.document_url));
       const created = await movementMutationService.createMany(req.user!, rows);
       res.status(201).json({
         success: true,
@@ -106,7 +107,13 @@ export const movementMutationController = {
   update: async (req: Request, res: Response, next: NextFunction) => {
     try {
       const payroll = await getModuleAccess(req, 'payroll');
-      const row = await movementMutationService.update(req.user!, parseId(req.params.id), parseMovementBody(req.body, 'update'));
+      const id = parseId(req.params.id);
+      const input = parseMovementBody(req.body, 'update');
+      if (input.document_url) {
+        const current = await prisma.employee_movements.findFirst({ where: { id }, select: { document_url: true } });
+        assertStorageUrl(req, 'document_url', input.document_url, current?.document_url);
+      }
+      const row = await movementMutationService.update(req.user!, id, input);
       res.json({ success: true, data: projectMovement(row, canAccessRecord(payroll, { employeeId: row.employee_id, branchId: row.branch_id }), false) });
     } catch (error) { next(error); }
   },

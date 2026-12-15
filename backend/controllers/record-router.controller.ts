@@ -6,8 +6,7 @@ import { hasModelField, parseModelData, serializeModelRow } from '../services/mo
 import { projectEmployee } from '../modules/employees/mappers/employee-projection.js';
 import { AppError, ForbiddenError, NotFoundError, ValidationError } from '../utils/http-error.js';
 import { recordRouterService } from '../services/record-router.service.js';
-import { storageService } from '../shared/storage/storage.service.js';
-import { getHttpsStorageProxyOrigin } from '../modules/documents-storage/controllers/storage.controller.js';
+import { assertStorageUrl } from '../modules/documents-storage/services/storage-url-policy.js';
 
 export interface RecordConfig {
   model: string;
@@ -25,6 +24,9 @@ export interface RecordConfig {
   selfActorField?: string;
   sameOwnerLinks?: Array<{ column: string; model: string; employeeColumn: string }>;
   storageUrlFields?: string[];
+  selfCreateCheck?: (data: Record<string, unknown>, owner: { employeeId: string; branchId: string | null }) => Promise<void>;
+  selfHiddenFields?: string[];
+  selfVisible?: (row: Record<string, any>) => boolean;
   softDelete?: boolean;
   allowDelete?: boolean;
   filters: string[];
@@ -107,14 +109,19 @@ export function recordRouter(config: RecordConfig): Router {
     });
   }
 
-  function assertStorageUrls(req: Request, data: Record<string, unknown>) {
-    for (const field of config.storageUrlFields || []) {
-      const value = data[field];
-      if (value === undefined || value === null || value === '') continue;
-      if (typeof value !== 'string' || !storageService.keyFromPublicUrl(value, getHttpsStorageProxyOrigin(req))) {
-        throw new ValidationError(`${field} must be a file uploaded to this system`);
-      }
-    }
+  function assertStorageUrls(req: Request, data: Record<string, unknown>, current?: Record<string, unknown>) {
+    for (const field of config.storageUrlFields || []) assertStorageUrl(req, field, data[field], current?.[field]);
+  }
+
+  const rowOwnerId = (row: Record<string, any>) =>
+    (config.ownerModel === 'employees' ? row[config.ownerColumn] : pick(row, config.ownerPath)?.employeeId) ?? null;
+  const ownOnly = (access: ModuleAccess, row: Record<string, any>) =>
+    !access.global && !access.hasModule && Boolean(access.employeeId) && rowOwnerId(row) === access.employeeId;
+  const visibleTo = (access: ModuleAccess, row: Record<string, any>) =>
+    !config.selfVisible || !ownOnly(access, row) || config.selfVisible(row);
+  function present(access: ModuleAccess, row: Record<string, any>, out: Record<string, unknown>) {
+    if (config.selfHiddenFields && ownOnly(access, row)) for (const field of config.selfHiddenFields) delete out[field];
+    return out;
   }
 
   const relation = config.ownerPath.length === 1 ? config.ownerPath[0] : null;
@@ -177,7 +184,9 @@ export function recordRouter(config: RecordConfig): Router {
         orderBy: config.orderBy, take: 2000,
         ...(relations ? { include: relations } : {}),
       });
-      res.json({ success: true, data: rows.map((row: Record<string, unknown>) => (relations ? attachEmployee(access, row) : serialize(row))) });
+      res.json({ success: true, data: rows
+        .filter((row: Record<string, unknown>) => visibleTo(access, row))
+        .map((row: Record<string, unknown>) => present(access, row, relations ? attachEmployee(access, row) : serialize(row))) });
     } catch (error) { next(error); }
   });
 
@@ -186,12 +195,13 @@ export function recordRouter(config: RecordConfig): Router {
       const { row, owner } = await load(req.params.id);
       const access = await getModuleAccess(req, config.module);
       if (!(owner && canAccessRecord(access, owner))) throw new ForbiddenError();
+      if (!visibleTo(access, row)) throw new NotFoundError('Record not found');
       const relations = includeFor(req.query.include);
       if (relations) {
         const full = await recordRouterService.findFirst(config.model, { where: { id: row.id }, include: relations });
-        return res.json({ success: true, data: attachEmployee(access, full) });
+        return res.json({ success: true, data: present(access, full, attachEmployee(access, full)) });
       }
-      res.json({ success: true, data: serialize(row) });
+      res.json({ success: true, data: present(access, row, serialize(row)) });
     } catch (error) { next(error); }
   });
 
@@ -211,12 +221,13 @@ export function recordRouter(config: RecordConfig): Router {
           if (extra.length) throw new ForbiddenError(`You cannot set these fields on your own record: ${extra.join(', ')}`);
         }
         assertSelfValues(data);
+        await config.selfCreateCheck?.(data, owner);
       }
       await assertSameOwnerLinks(data, owner.employeeId);
       assertStorageUrls(req, data);
       const row = await recordRouterService.create(config.model, { data });
       await recordRouterService.audit(req, config.auditModule ?? config.module, config.model, 'created', row.id, owner?.branchId ?? null);
-      res.status(201).json({ success: true, data: serialize(row) });
+      res.status(201).json({ success: true, data: present(access, row, serialize(row)) });
     } catch (error) { next(error); }
   });
 
@@ -239,14 +250,14 @@ export function recordRouter(config: RecordConfig): Router {
         const merged = Object.fromEntries((config.sameOwnerLinks || []).map((link) => [link.column, link.column in data ? data[link.column] : row[link.column]]));
         await assertSameOwnerLinks(merged, nextOwner.employeeId);
       }
-      assertStorageUrls(req, data);
+      assertStorageUrls(req, data, row);
       if (config.ownerColumn in data && data[config.ownerColumn] !== row[config.ownerColumn]) {
         if (!canManage(access, await ownerOf(data[config.ownerColumn]))) throw new ForbiddenError('Moving this record to that employee is not permitted');
       }
       const touched = hasModelField(config.model, 'updated_at') ? { updated_at: new Date() } : {};
       const updated = await recordRouterService.update(config.model, { where: { id: row.id }, data: { ...data, ...touched } });
       await recordRouterService.audit(req, config.auditModule ?? config.module, config.model, 'updated', row.id, owner?.branchId ?? null);
-      res.json({ success: true, data: serialize(updated) });
+      res.json({ success: true, data: present(access, updated, serialize(updated)) });
     } catch (error) { next(error); }
   });
 

@@ -147,6 +147,7 @@ export class TelegramService {
       const res = await fetch(url, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        signal: AbortSignal.timeout(8000),
         body: JSON.stringify({
           chat_id: targetChatId,
           text: message,

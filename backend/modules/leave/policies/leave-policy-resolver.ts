@@ -104,16 +104,18 @@ async function resolveStageParticipants(
 }
 
 export async function resolveLeavePolicy(tx: Prisma.TransactionClient, leaveId: string): Promise<ResolvedLeavePolicy> {
-  const leave = await tx.leave_requests.findFirst({
-    where: { id: leaveId, deleted_at: null },
-    select: {
-      days: true,
-      employees: { select: { id: true, deleted_at: true, branch_id: true, bu_full_name: true, site: true, department: true, position: true, employment_type: true, reports_to: true } },
-    },
-  });
+  const [leave, groups] = await Promise.all([
+    tx.leave_requests.findFirst({
+      where: { id: leaveId, deleted_at: null },
+      select: {
+        days: true,
+        employees: { select: { id: true, deleted_at: true, branch_id: true, bu_full_name: true, site: true, department: true, position: true, employment_type: true, reports_to: true } },
+      },
+    }),
+    tx.$queryRaw<LeavePolicyGroup[]>`SELECT id, sort_order, business_units, sites, departments, positions, employee_types, steps FROM public.leave_approval_groups`,
+  ]);
   if (!leave || leave.employees.deleted_at) throw new NotFoundError('Leave employee not found');
   const employee = leave.employees;
-  const groups = await tx.$queryRaw<LeavePolicyGroup[]>`SELECT id, sort_order, business_units, sites, departments, positions, employee_types, steps FROM public.leave_approval_groups`;
   const selected = selectLeavePolicy(groups, employee);
   if (selected.state === 'invalid') throw new ConflictError(selected.reason);
   const parsed = stepsSchema.safeParse(selected.group.steps);

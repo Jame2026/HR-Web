@@ -20,9 +20,10 @@ export class LeaveRequestMutationService {
     const employee = req.user?.employeeId ? await prisma.employees.findFirst({ where: { id: req.user.employeeId }, select: { display_name: true, full_name: true, first_name: true, last_name: true } }) : null;
     return employee?.display_name || employee?.full_name || `${employee?.first_name || ''} ${employee?.last_name || ''}`.trim() || req.user?.email || 'Unknown';
   }
-  async audit(req: Request, action: string, entityId: string | null, description: string, branchId: string | null) {
+  async audit(req: Request, action: string, entityId: string | null, description: string, branchId: string | null, actorNameOverride?: string) {
     try {
-      await prisma.audit_logs.create({ data: { module: 'leave', action, entity_type: 'leave_request', entity_id: entityId, branch_id: branchId, actor_name: await this.actorName(req), actor_role: req.user?.role || 'Staff', description } });
+      const actor = actorNameOverride ?? await this.actorName(req);
+      await prisma.audit_logs.create({ data: { module: 'leave', action, entity_type: 'leave_request', entity_id: entityId, branch_id: branchId, actor_name: actor, actor_role: req.user?.role || 'Staff', description } });
     } catch { /* Audit must never fail the mutation itself. */ }
   }
   create({ employeeId, leaveType, startDate, endDate, days, reason, status, period }: {

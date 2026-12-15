@@ -43,6 +43,7 @@ export function useLeave() {
   // 3. Mutations hook
   const mutations = useLeaveMutations({
     requests: data.requests,
+    setRequests: data.setRequests,
     employees: data.employees,
     myEmployee: data.myEmployee,
     actorName,

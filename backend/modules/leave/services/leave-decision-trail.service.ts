@@ -62,11 +62,13 @@ export async function loadLeaveDecisionTrail(
     return { available: false, steps: [] };
   }
 
-  const stored = await client.$queryRaw<Array<{ policy_snapshot: unknown }>>`
-    SELECT policy_snapshot FROM public.leave_decision_policies WHERE leave_request_id = ${leave.id}::uuid`;
-  const events = await client.$queryRaw<Array<{ step_id: string; actor_employee_id: string; action: TrailDecisionAction; note: string; created_at: Date }>>`
-    SELECT step_id, actor_employee_id, action, note, created_at FROM public.leave_decision_events
-    WHERE leave_request_id = ${leave.id}::uuid ORDER BY created_at, id`;
+  const [stored, events] = await Promise.all([
+    client.$queryRaw<Array<{ policy_snapshot: unknown }>>`
+      SELECT policy_snapshot FROM public.leave_decision_policies WHERE leave_request_id = ${leave.id}::uuid`,
+    client.$queryRaw<Array<{ step_id: string; actor_employee_id: string; action: TrailDecisionAction; note: string; created_at: Date }>>`
+      SELECT step_id, actor_employee_id, action, note, created_at FROM public.leave_decision_events
+      WHERE leave_request_id = ${leave.id}::uuid ORDER BY created_at, id`,
+  ]);
 
   const pending = leave.status.toLowerCase() === 'pending';
   if (!stored.length && !events.length && !pending) {

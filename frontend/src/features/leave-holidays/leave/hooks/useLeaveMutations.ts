@@ -10,6 +10,7 @@ import { useLeaveApprovalDecision } from "./useLeaveApprovalDecision";
 
 interface UseLeaveMutationsProps {
   requests: LeaveRequest[];
+  setRequests?: React.Dispatch<React.SetStateAction<LeaveRequest[]>>;
   employees: Employee[];
   myEmployee: Employee | null;
   actorName: string;
@@ -154,6 +155,7 @@ function isApplicantDirectHr(requester: Employee | null | undefined, isSuperAdmi
 
 export function useLeaveMutations({
   requests,
+  setRequests,
   employees,
   myEmployee,
   actorName,
@@ -195,6 +197,7 @@ export function useLeaveMutations({
     hasBuAdminEndorseAccess,
     isHrReviewer,
     requests,
+    setRequests,
     loadData,
     setToast,
   });

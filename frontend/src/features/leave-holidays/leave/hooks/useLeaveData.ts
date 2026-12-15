@@ -40,6 +40,7 @@ export function useLeaveData() {
   const [loading, setLoading] = useState(true);
 
   const inFlightRef = useRef(false);
+  const loadedTeamRef = useRef<{ branch: string | null | undefined; canAll: boolean; team: Employee[]; me: Employee | null } | null>(null);
 
   // Reactively track HR Reviewer updates
   useEffect(() => {
@@ -131,45 +132,66 @@ export function useLeaveData() {
         // Global leave administrators see every request, including ones they
         // created on behalf of employees outside the topbar-selected branch.
         const leavesQuery = canAll ? "" : branchQuery;
-        const [teamRes, lrRes, currentEmployee, directory] = await Promise.all([
-          api.get<{ employees: Employee[]; manager: Employee | null }>(`/leaves/team${branchQuery}`),
-          api.get<any[]>(`/leaves${leavesQuery}`),
-          getCurrentUserEmployee(user.email),
-          // Global leave access reads the same employee directory as the Employees and
-          // Change Status pages, so the picker lists every employee, not just the branch
-          // chosen in the topbar. Falls back to the leave-scoped team when the caller has
-          // no 'employees' module access.
-          canAll ? api.get<Employee[]>("/employees/directory").catch(() => null) : Promise.resolve(null),
-        ]);
-        const allTeam = directory && directory.length > 0 ? directory : teamRes.employees;
+        const cachedTeam =
+          isSilent &&
+          loadedTeamRef.current &&
+          loadedTeamRef.current.branch === curBranch &&
+          loadedTeamRef.current.canAll === canAll
+            ? loadedTeamRef.current
+            : null;
 
-        // In-memory resolution of 'me'
-        const me =
-          (currentEmployee as unknown as Employee | null) ||
-          currentMe ||
-          allTeam.find((r: any) =>
-            isPhoneSyntheticEmail(user.email!)
-              ? !r.email || isPhoneSyntheticEmail(r.email)
-              : r.email?.toLowerCase() === user.email!.toLowerCase()
-          ) ||
-          null;
-        setMyEmployee(me);
+        let allTeam: Employee[];
+        let lrRes: any[];
+        let me: Employee | null;
 
-        // In-memory resolution of manager
-        if (me?.reports_to) {
-          const mgr = allTeam.find((e) => e.id === me.reports_to) || teamRes.manager;
-          setMyApproverName(mgr ? getLeaveEmployeeName(mgr) : "");
+        if (cachedTeam) {
+          lrRes = await api.get<any[]>(`/leaves${leavesQuery}`);
+          allTeam = cachedTeam.team;
+          me = cachedTeam.me;
         } else {
-          setMyApproverName("");
-        }
+          const [teamRes, fetchedLeaves, currentEmployee, directory] = await Promise.all([
+            api.get<{ employees: Employee[]; manager: Employee | null }>(`/leaves/team${branchQuery}`),
+            api.get<any[]>(`/leaves${leavesQuery}`),
+            getCurrentUserEmployee(user.email),
+            // Global leave access reads the same employee directory as the Employees and
+            // Change Status pages, so the picker lists every employee, not just the branch
+            // chosen in the topbar. Falls back to the leave-scoped team when the caller has
+            // no 'employees' module access.
+            canAll ? api.get<Employee[]>("/employees/directory").catch(() => null) : Promise.resolve(null),
+          ]);
+          lrRes = fetchedLeaves;
+          allTeam = directory && directory.length > 0 ? directory : teamRes.employees;
 
-        // In-memory resolution of HR Staff
-        const hrStaff = allTeam.filter((e) => {
-          const dept = (e.department || "").toLowerCase();
-          const empRole = (e.role || "").toLowerCase();
-          return dept.includes("hr") || empRole.includes("hr");
-        });
-        setHrApprovers(hrStaff);
+          me =
+            (currentEmployee as unknown as Employee | null) ||
+            currentMe ||
+            allTeam.find((r: any) =>
+              isPhoneSyntheticEmail(user.email!)
+                ? !r.email || isPhoneSyntheticEmail(r.email)
+                : r.email?.toLowerCase() === user.email!.toLowerCase()
+            ) ||
+            null;
+          setMyEmployee(me);
+          if (allTeam.length > 0) {
+            loadedTeamRef.current = { branch: curBranch, canAll, team: allTeam, me };
+          }
+
+          // In-memory resolution of manager
+          if (me?.reports_to) {
+            const mgr = allTeam.find((e) => e.id === me.reports_to) || teamRes.manager;
+            setMyApproverName(mgr ? getLeaveEmployeeName(mgr) : "");
+          } else {
+            setMyApproverName("");
+          }
+
+          // In-memory resolution of HR Staff
+          const hrStaff = allTeam.filter((e) => {
+            const dept = (e.department || "").toLowerCase();
+            const empRole = (e.role || "").toLowerCase();
+            return dept.includes("hr") || empRole.includes("hr");
+          });
+          setHrApprovers(hrStaff);
+        }
 
         let scopedTeam = allTeam;
         const isSupervisorOnly = Boolean((isLineManagerRole || isLineManager) && !isSuper && !isAdmin && !isUserHrReviewer);
