@@ -12,23 +12,7 @@ import { loadLeaveDecisionTrail } from '../services/leave-decision-trail.service
 import { recordLeaveDecisionSideEffects } from '../services/leave-decision-notifier.js';
 import { resolveLeavePolicy } from '../policies/leave-policy-resolver.js';
 import { evaluateApprovalStages, type ApprovalPolicyStep } from '../policies/leave-approval-policy.js';
-
-async function leaveScope(req: Request) {
-  if (!req.user?.id) throw new UnauthorizedError();
-  const [assignment, setting, employee] = await Promise.all([
-    prisma.user_role_assignments.findFirst({ where: { deleted_at: null, OR: [{ user_id: req.user.id }, ...(req.user.email ? [{ email: { equals: req.user.email, mode: 'insensitive' as const } }] : [])] }, include: { app_roles: true }, orderBy: { updated_at: 'desc' } }),
-    prisma.system_settings.findUnique({ where: { key: 'leave_hr_reviewer_ids' }, select: { value: true } }),
-    req.user.employeeId ? prisma.employees.findFirst({ where: { id: req.user.employeeId, deleted_at: null }, select: { id: true, employee_code: true, reports_to: true } }) : null,
-  ]);
-  let reviewers: unknown = [];
-  try { reviewers = JSON.parse(setting?.value || '[]'); } catch { reviewers = (setting?.value || '').split(',').map((id) => id.trim()); }
-  const reviewer = Array.isArray(reviewers) && Boolean(employee && reviewers.some((id) => id === employee.id || id === employee.employee_code));
-  const role = assignment?.app_roles;
-  const global = reviewer || Boolean(role && !role.branch_id && (role.is_admin || role.allowed_modules.includes('*') || role.leave_view_all_employees));
-  const branchId = role?.branch_id || req.user.branchId;
-  const branchAccess = Boolean(role && (role.is_admin || role.leave_view_own_branch));
-  return { employee, global, branchId, branchAccess, role };
-}
+import { leaveScope } from '../policies/leave-scope.js';
 
 async function canViewPendingDecision(leaveId: string, actorId: string, days: number) {
   try {
@@ -54,8 +38,9 @@ export class LeaveController extends BaseController {
 
   apply = async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const employeeId = req.user?.employeeId || req.user?.id;
-      if (!employeeId) throw new UnauthorizedError();
+      if (!req.user?.id) throw new UnauthorizedError();
+      const employeeId = req.user.employeeId;
+      if (!employeeId) throw new ForbiddenError('An employee account is required to apply for leave');
 
       const result = await this.service.applyLeave(employeeId, req.body);
       cacheService.invalidatePrefix('leaves:');
@@ -211,6 +196,7 @@ export class LeaveController extends BaseController {
     try {
       const { employee, global, branchId, branchAccess } = await leaveScope(req);
       const requestedBranch = typeof req.query.branchId === 'string' ? req.query.branchId : '';
+      if (requestedBranch && !z.uuid().safeParse(requestedBranch).success) throw new ValidationError('Invalid branch ID');
       let scope: Prisma.employeesWhereInput;
       if (global) {
         scope = requestedBranch ? { branch_id: requestedBranch } : {};

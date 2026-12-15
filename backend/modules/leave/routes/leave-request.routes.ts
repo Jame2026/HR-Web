@@ -3,7 +3,6 @@ import { z } from 'zod';
 import { validateBody } from '../../../middleware/validation.middleware.js';
 import { leaveRequestMutationController } from '../controllers/leave-request-mutation.controller.js';
 
-/** Leave-request create, cancel, delete, and bulk actions, mounted on /leaves. */
 const router = Router();
 const uuid = z.uuid();
 const createSchema = z.object({

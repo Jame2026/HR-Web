@@ -2,7 +2,8 @@ import type { Request, Response, NextFunction } from 'express';
 import { z } from 'zod';
 import { BaseController } from '../../../controllers/base.controller.js';
 import { ForbiddenError, ValidationError } from '../../../utils/http-error.js';
-import { requireModuleAccess, employeeScopeWhere } from '../../../middleware/guards/module-access.middleware.js';
+import { requireModuleAccess } from '../../../middleware/guards/module-access.middleware.js';
+import { leaveEmployeeScopeWhere, leaveScope } from '../policies/leave-scope.js';
 import { prisma } from '../../../config/database.js';
 import { annualLeaveRolloverService, toDays } from '../services/annual-leave-rollover.service.js';
 import { currentLeaveYear } from './../services/annual-leave-carry-forward.js';
@@ -29,6 +30,7 @@ export class LeaveCarryForwardController extends BaseController {
 
       const access = await requireModuleAccess(req, 'leave');
       if (!access.global && !access.hasModule) throw new ForbiddenError('Leave access is required');
+      const scope = await leaveScope(req);
 
       const year = parsed.data.year ?? currentLeaveYear();
       const requested = (parsed.data.employeeIds ?? '')
@@ -40,7 +42,7 @@ export class LeaveCarryForwardController extends BaseController {
         where: {
           deleted_at: null,
           ...(requested.length ? { id: { in: requested } } : {}),
-          ...employeeScopeWhere(access),
+          ...leaveEmployeeScopeWhere(scope),
         },
         select: { id: true },
       });

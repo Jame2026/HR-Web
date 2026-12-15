@@ -17,11 +17,6 @@ const rolloverSchema = z.object({
   employeeId: z.uuid().optional(),
 }).strict();
 
-/**
- * Re-running a year end rewrites every employee's carried days, so it is restricted to a
- * global administrator of the leave module. The per-employee form exists for the late-approval
- * case: an HR admin unlocks one employee instead of the whole company.
- */
 router.post('/rollover', validateBody(rolloverSchema), async (req: Request, res: Response, next: NextFunction) => {
   try {
     const access = await requireModuleAccess(req, 'leave');

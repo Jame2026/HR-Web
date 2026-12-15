@@ -5,16 +5,16 @@ import { ConflictError, NotFoundError } from '../../../utils/http-error.js';
 import { leaveRepository } from '../repositories/leave.repository.js';
 import { assertLeaveYearOpen } from './annual-leave-year-lock.js';
 
-export type LeaveMutationRow = { id: string; employee_id: string; status: string; reason: string | null; branchId: string | null };
+export type LeaveMutationRow = { id: string; employee_id: string; status: string; reason: string | null; branchId: string | null; reportsTo: string | null; lineManager: string | null };
 
 export class LeaveRequestMutationService {
   findEmployee(id: string) {
-    return prisma.employees.findFirst({ where: { id, deleted_at: null }, select: { id: true, branch_id: true } });
+    return prisma.employees.findFirst({ where: { id, deleted_at: null }, select: { id: true, branch_id: true, reports_to: true, line_manager: true, gender: true, contract_type: true } });
   }
   async loadLeaves(ids: string[]): Promise<LeaveMutationRow[]> {
-    const rows = await prisma.leave_requests.findMany({ where: { id: { in: ids }, deleted_at: null }, select: { id: true, employee_id: true, status: true, reason: true, start_date: true, end_date: true, employees: { select: { branch_id: true } } } });
+    const rows = await prisma.leave_requests.findMany({ where: { id: { in: ids }, deleted_at: null }, select: { id: true, employee_id: true, status: true, reason: true, start_date: true, end_date: true, employees: { select: { branch_id: true, reports_to: true, line_manager: true } } } });
     if (rows.length !== new Set(ids).size) throw new NotFoundError('Leave request not found');
-    return rows.map(({ employees, ...row }) => ({ ...row, branchId: employees.branch_id }));
+    return rows.map(({ employees, ...row }) => ({ ...row, branchId: employees.branch_id, reportsTo: employees.reports_to, lineManager: employees.line_manager }));
   }
   async actorName(req: Request) {
     const employee = req.user?.employeeId ? await prisma.employees.findFirst({ where: { id: req.user.employeeId }, select: { display_name: true, full_name: true, first_name: true, last_name: true } }) : null;

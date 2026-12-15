@@ -1,0 +1,57 @@
+import { prisma } from '../../../config/database.js';
+import { ForbiddenError, ValidationError } from '../../../utils/http-error.js';
+
+const SLUG_CODES: Record<string, string[]> = {
+  annual: ['AL'], sick: ['SL'], unpaid: ['UL', 'UP'], compensatory: ['CL'], maternity: ['ML'],
+  special: ['SP'], paternity: ['PL'], bereavement: ['BL'], study: ['STL'],
+};
+const RESERVED_REASON_MARKERS = /\[(?:Stage:|Voided by|Cancelled by)[^\]]*\]/gi;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+type LeaveTypeRow = { code: string; name: string; is_active: boolean; eligible_for: string; excluded_contract_types: string[]; request_in_advance: boolean };
+type LeaveEmployee = { gender: string | null; contract_type: string | null };
+
+export function codesForLeaveType(value: string) {
+  const key = value.trim().toLowerCase();
+  return SLUG_CODES[key] ?? [value.trim().toUpperCase()];
+}
+
+export async function findConfiguredLeaveType(value: string) {
+  const codes = codesForLeaveType(value);
+  const types = await prisma.leave_types.findMany({
+    where: { code: { in: codes, mode: 'insensitive' } },
+    select: { code: true, name: true, is_active: true, eligible_for: true, excluded_contract_types: true, request_in_advance: true },
+  });
+  return types.find((type) => type.is_active) ?? types[0] ?? null;
+}
+
+export function todayInPhnomPenh() {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Phnom_Penh' }).format(new Date());
+}
+
+export function assertLeaveTypeAllowed(type: LeaveTypeRow | null, employee: LeaveEmployee, options: { ownRequest: boolean; startDate: string }) {
+  if (!type) throw new ValidationError('Unknown leave type');
+  if (!type.is_active) throw new ValidationError(`${type.name} is not available`);
+  const gender = employee.gender?.trim().toLowerCase();
+  if (type.eligible_for !== 'both' && gender && ['male', 'female'].includes(gender) && gender !== type.eligible_for) {
+    throw new ForbiddenError(`${type.name} is only available to ${type.eligible_for} employees`);
+  }
+  const contract = employee.contract_type?.trim().toLowerCase();
+  if (contract && type.excluded_contract_types.some((excluded) => excluded.trim().toLowerCase() === contract)) {
+    throw new ForbiddenError(`${type.name} is not available for this contract type`);
+  }
+  if (type.request_in_advance && options.ownRequest && options.startDate.slice(0, 10) < todayInPhnomPenh()) {
+    throw new ForbiddenError(`${type.name} must be requested in advance`);
+  }
+}
+
+export function inclusiveCalendarDays(startDate: string, endDate: string) {
+  const start = Date.parse(`${startDate.slice(0, 10)}T00:00:00Z`);
+  const end = Date.parse(`${endDate.slice(0, 10)}T00:00:00Z`);
+  if (Number.isNaN(start) || Number.isNaN(end) || end < start) throw new ValidationError('Invalid leave dates');
+  return Math.round((end - start) / DAY_MS) + 1;
+}
+
+export function cleanLeaveReason(reason: string | null | undefined) {
+  return (reason ?? '').replace(RESERVED_REASON_MARKERS, '').trim();
+}

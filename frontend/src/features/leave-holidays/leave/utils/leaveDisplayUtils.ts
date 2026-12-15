@@ -1,9 +1,4 @@
-/**
- * Display helpers for the leave records screen.
- *
- * Dates and times are formatted in Asia/Phnom_Penh with `Intl` so the table, the
- * cards and exports never depend on the browser timezone.
- */
+
 const TIME_ZONE = "Asia/Phnom_Penh";
 
 const dateFormatter = new Intl.DateTimeFormat("en-GB", {
@@ -24,23 +19,12 @@ function parseDateInput(value?: string | null): Date | null {
   if (!value) return null;
   const text = String(value).trim();
   if (!text) return null;
-  // A bare database date has no time; anchor it to UTC midnight so the
-  // Phnom Penh conversion still lands on the same calendar day.
   const isoDateOnly = /^\d{4}-\d{2}-\d{2}$/.test(text);
   const parsed = new Date(isoDateOnly ? `${text}T00:00:00Z` : text);
   return Number.isNaN(parsed.getTime()) ? null : parsed;
 }
-
-/**
- * Removes Khmer-script parentheticals from a leave type name, e.g.
- * "Annual Leave (ការឈប់សម្រាកប្រចាំឆ្នាំ)" -> "Annual Leave".
- */
 const KHMER_CHAR = /[ក-៿᧠-᧿]/;
 
-/**
- * Positions of every "(…)" group, found by scanning instead of matching: the
- * optional-space + group regexes backtrack super-linearly on long labels.
- */
 function parentheticalGroups(value: string): Array<{ start: number; end: number; content: string }> {
   const groups: Array<{ start: number; end: number; content: string }> = [];
   let index = 0;
@@ -55,30 +39,28 @@ function parentheticalGroups(value: string): Array<{ start: number; end: number;
   return groups;
 }
 
-export function stripKhmerParenthetical(name: string): string {
-  const value = name || "";
+export function stripKhmerParenthetical(name = ""): string {
   let result = "";
   let cursor = 0;
-  for (const group of parentheticalGroups(value)) {
+  for (const group of parentheticalGroups(name)) {
     if (!KHMER_CHAR.test(group.content)) continue;
-    result += value.slice(cursor, group.start).trimEnd();
+    result += name.slice(cursor, group.start).trimEnd();
     cursor = group.end;
   }
-  return (result + value.slice(cursor)).trim();
+  return (result + name.slice(cursor)).trim();
 }
 
-/** The Khmer name stored inside the type label, e.g. "... (ការឈប់សម្រសម្រាកប្រចាំឆ្នាំ)". */
 export function extractKhmerName(name?: string | null): string {
   const khmer = parentheticalGroups(name || "").find((group) => KHMER_CHAR.test(group.content));
   return khmer ? khmer.content.trim() : "";
 }
 
-export function getLeaveTypeDisplay(leaveType: string): {
+export function getLeaveTypeDisplay(leaveType = ""): {
   fullName: string;
   code: string;
   periodType: string;
 } {
-  const norm = (leaveType || "").toLowerCase().trim();
+  const norm = leaveType.toLowerCase().trim();
   if (norm.includes("unpaid") || norm === "ul") {
     return { fullName: "Unpaid Leave", code: "UP", periodType: "Daily" };
   }
@@ -110,13 +92,11 @@ export function getLeaveTypeDisplay(leaveType: string): {
   };
 }
 
-/** DD/MM/YYYY in Asia/Phnom_Penh. */
 export function formatDMY(dateStr?: string | null): string {
   const date = parseDateInput(dateStr);
   return date ? dateFormatter.format(date) : "";
 }
 
-/** Minutes from midnight as a clock label, e.g. 480 -> "08:00". */
 export function formatMinutesOfDay(minutes?: number | null): string {
   if (minutes == null || !Number.isFinite(minutes)) return "";
   const clamped = Math.max(0, Math.min(24 * 60, Math.round(minutes)));
@@ -125,14 +105,12 @@ export function formatMinutesOfDay(minutes?: number | null): string {
   return `${hours}:${mins}`;
 }
 
-/** DD/MM/YYYY HH:mm in Asia/Phnom_Penh, e.g. "09/12/2026 10:47". */
 export function formatDateTime(dateStr?: string | null): string {
   const date = parseDateInput(dateStr);
   if (!date) return "";
   return `${dateFormatter.format(date)} ${timeFormatter.format(date)}`;
 }
 
-/** "1 day", "2 days", "0.5 day" — never "1 Days". */
 export function formatLeaveDays(days?: number | string | null): string {
   const value = Number(days);
   if (!Number.isFinite(value)) return "";
@@ -146,7 +124,6 @@ export interface LeavePeriodLike {
   end_minute?: number | null;
 }
 
-/** "Full day", "Morning", "Afternoon" or the hourly window. */
 export function formatLeavePeriod(request: LeavePeriodLike): string {
   if (request.period === "hourly") {
     const start = formatMinutesOfDay(request.start_minute);
@@ -159,7 +136,6 @@ export function formatLeavePeriod(request: LeavePeriodLike): string {
   return "Full day";
 }
 
-/** "1 day · Full day" — the duration line under a date. */
 export function formatLeaveDurationLine(request: LeavePeriodLike & { days?: number | string | null }): string {
   const duration = formatLeaveDays(request.days);
   return duration ? `${duration} · ${formatLeavePeriod(request)}` : formatLeavePeriod(request);
@@ -209,10 +185,6 @@ const HTML_ENTITIES: Record<string, string> = {
   hellip: "\u2026",
 };
 
-/**
- * Some older rows stored their reason after a second HTML-escape pass, so the
- * list showed "&ldquo;test&rdquo;" instead of test. Decode once on read.
- */
 export function decodeHtmlEntities(value?: string | null): string {
   if (!value) return value ?? "";
   return value.replace(/&(#x?[0-9a-fA-F]+|[a-zA-Z]+);/g, (match, entity: string) => {
@@ -227,22 +199,16 @@ export function decodeHtmlEntities(value?: string | null): string {
 }
 
 const REMARK_TAG_PREFIX = "[Remark:";
-/** Single greedy character class keeps this linear; `\s*` before `[^\]]+` backtracked quadratically. */
 const REMARK_TAG = /\[Remark:[^\]]*\]/i;
 
-/**
- * Extracts clean reason text and remark text separately.
- * Strips [Remark: ...], [Attachment: ...], [Stage: ...], and [Endorsed ...] tags
- * so remark data is cleanly isolated from the reason column.
- */
 export function extractReasonAndRemark(
-  reasonStr?: string | null,
+  reasonStr: string | null = "",
   remarkField?: string | null
 ): {
   cleanReason: string;
   cleanRemark: string;
 } {
-  const raw = reasonStr || "";
+  const raw = reasonStr ?? "";
 
   let extractedRemark = remarkField?.trim() || "";
   const remarkMatch = REMARK_TAG.exec(raw);
@@ -252,6 +218,7 @@ export function extractReasonAndRemark(
 
   const cleanReason = decodeHtmlEntities(
     raw
+      .replace(/\[Approval Condition:[^\]]+\]/gi, "")
       .replace(/\[Remark:[^\]]+\]/gi, "")
       .replace(/\[Attachment:[^\]]+\]/gi, "")
       .replace(/\[Stage:[^\]]+\]/gi, "")
@@ -271,7 +238,6 @@ export interface LeaveStatusStyle {
   label: string;
 }
 
-/** Status is always the dot plus its text — never colour alone. */
 export const LEAVE_STATUS_STYLE: Record<string, LeaveStatusStyle> = {
   approved: { dot: "bg-[#16A34A]", text: "text-[#15803D]", label: "Approved" },
   recorded: { dot: "bg-[#0284C7]", text: "text-[#0369A1]", label: "Recorded" },
@@ -284,8 +250,7 @@ export function leaveStatusStyle(status?: string | null): LeaveStatusStyle {
   return LEAVE_STATUS_STYLE[(status || "").toLowerCase()] ?? LEAVE_STATUS_STYLE.pending;
 }
 
-/** True for active, non-pending leave statuses that deduct balances and show on calendars. */
-export function isConfirmedLeaveStatus(status?: string | null): boolean {
-  const normalized = (status || "").toLowerCase();
+export function isConfirmedLeaveStatus(status: string | null = ""): boolean {
+  const normalized = (status ?? "").toLowerCase();
   return normalized === "approved" || normalized === "recorded";
 }

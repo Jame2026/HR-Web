@@ -57,6 +57,7 @@ function cleanReason(reason?: string | null): string {
   if (!reason) return "";
   return stripEmojis(
     reason
+      .replace(/\[Approval Condition:[^\]]+\]/gi, "")
       .replace(/\[Stage:[^\]]+\]/g, "")
       .replace(/\[Attachment:[^\]]+\]/g, "")
       .replace(/\[Category:[^\]]+\]/g, "")

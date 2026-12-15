@@ -84,9 +84,6 @@ async function uploadLeaveAttachments(
 
 function buildFullReason(cleanReason: string, formData: LeaveFormData, uploadedUrls: string[]): string {
   let fullReason = cleanReason;
-  if (formData.approval_condition) {
-    fullReason = `[Approval Condition: ${formData.approval_condition}]\n${fullReason}`;
-  }
   if (formData.category_law) fullReason = `[Category: ${formData.category_law}]\n${fullReason}`;
   if (formData.remark?.trim()) fullReason = `${fullReason}\n\n[Remark: ${formData.remark.trim()}]`;
   if (uploadedUrls.length > 0) {

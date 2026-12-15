@@ -1,7 +1,6 @@
 import { Router } from 'express';
 import { leaveSettingsDataController } from '../controllers/leave-settings-data.controller.js';
 
-/** Leave type settings and entitlement rules, mounted under the authenticated reference router. */
 const router = Router();
 router.get('/leave-types/settings', leaveSettingsDataController.listTypes);
 router.put('/leave-types', leaveSettingsDataController.saveType);

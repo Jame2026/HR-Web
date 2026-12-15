@@ -1,6 +1,8 @@
 import type { Request, Response, NextFunction } from 'express';
 import { z } from 'zod';
-import { assertRecordAccess, getModuleAccess, type ModuleAccess } from '../../../middleware/guards/module-access.middleware.js';
+import { getModuleAccess, type ModuleAccess } from '../../../middleware/guards/module-access.middleware.js';
+import { canActForEmployee, isOwnLeave, leaveScope, type LeaveScope, type LeaveTarget } from '../policies/leave-scope.js';
+import { assertLeaveTypeAllowed, cleanLeaveReason, findConfiguredLeaveType, inclusiveCalendarDays } from '../policies/leave-type-rules.js';
 import { cacheService } from '../../../services/cache.service.js';
 import { leaveRequestMutationService, LeaveRequestMutationService, type LeaveMutationRow } from '../services/leave-request-mutation.service.js';
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../../../utils/http-error.js';
@@ -24,17 +26,27 @@ function invalidate() {
   cacheService.invalidatePrefix('attendance:');
   cacheService.invalidatePrefix('http:');
 }
-function assertCanDelete(access: ModuleAccess, leave: LeaveMutationRow) {
-  if ((leave.status === 'approved' || leave.status === 'recorded') && !access.global) throw new ForbiddenError('Only a global administrator can delete approved or recorded leave');
-  if (leave.employee_id !== access.employeeId) assertRecordAccess(access, { employeeId: leave.employee_id, branchId: leave.branchId }, { allowOwn: false });
+type LeaveEmployee = { id: string; branch_id: string | null; reports_to: string | null; line_manager: string | null };
+
+const employeeTarget = (employee: LeaveEmployee): LeaveTarget =>
+  ({ employeeId: employee.id, branchId: employee.branch_id, reportsTo: employee.reports_to, lineManager: employee.line_manager });
+const leaveTarget = (leave: LeaveMutationRow): LeaveTarget =>
+  ({ employeeId: leave.employee_id, branchId: leave.branchId, reportsTo: leave.reportsTo, lineManager: leave.lineManager });
+
+function assertOwnOrManaged(scope: LeaveScope, target: LeaveTarget, message: string) {
+  if (!isOwnLeave(scope, target.employeeId) && !canActForEmployee(scope, target)) throw new ForbiddenError(message);
 }
-function assertCanCreate(access: ModuleAccess, target: { id: string; branch_id: string | null }, status: 'pending' | 'approved' | 'recorded') {
+function assertCanDelete(access: ModuleAccess, scope: LeaveScope, leave: LeaveMutationRow) {
+  if ((leave.status === 'approved' || leave.status === 'recorded') && !access.global) throw new ForbiddenError('Only a global administrator can delete approved or recorded leave');
+  assertOwnOrManaged(scope, leaveTarget(leave), 'You cannot delete leave for this employee');
+}
+function assertCanCreate(access: ModuleAccess, scope: LeaveScope, target: LeaveEmployee, status: 'pending' | 'approved' | 'recorded') {
   if (status === 'approved' || status === 'recorded') {
     if (!access.global) throw new ForbiddenError('Only a global administrator can create approved or recorded leave');
     if (target.id === access.employeeId) throw new ForbiddenError('Self-approval is not allowed');
     return;
   }
-  if (target.id !== access.employeeId) assertRecordAccess(access, { employeeId: target.id, branchId: target.branch_id }, { allowOwn: false });
+  assertOwnOrManaged(scope, employeeTarget(target), 'You cannot request leave for this employee');
 }
 
 export class LeaveRequestMutationController {
@@ -46,8 +58,7 @@ export class LeaveRequestMutationController {
       if (!parsed.success) throw new ValidationError('Invalid annual leave calculation', z.flattenError(parsed.error));
       const target = await this.service.findEmployee(parsed.data.employee_id);
       if (!target) throw new NotFoundError('Employee not found');
-      const access = await getModuleAccess(req, 'leave');
-      if (target.id !== access.employeeId) assertRecordAccess(access, { employeeId: target.id, branchId: target.branch_id }, { allowOwn: false });
+      assertOwnOrManaged(await leaveScope(req), employeeTarget(target), 'You cannot calculate leave for this employee');
       return res.json({ success: true, data: await calculateScheduledAnnualLeave(parsed.data) });
     } catch (error) { next(error); }
   };
@@ -59,15 +70,16 @@ export class LeaveRequestMutationController {
       const input = parsed.data;
       const target = await this.service.findEmployee(input.employee_id);
       if (!target) throw new NotFoundError('Employee not found');
-      const access = await getModuleAccess(req, 'leave');
-      assertCanCreate(access, target, input.status);
+      const [access, scope, leaveType] = await Promise.all([getModuleAccess(req, 'leave'), leaveScope(req), findConfiguredLeaveType(input.leave_type)]);
+      assertCanCreate(access, scope, target, input.status);
+      assertLeaveTypeAllowed(leaveType, target, { ownRequest: isOwnLeave(scope, target.id), startDate: input.start_date });
       const isAnnual = ['annual', 'annual leave', 'al'].includes(input.leave_type.trim().toLowerCase());
       if (input.period && !isAnnual) throw new ValidationError('Leave periods are supported for annual leave only');
       const period = isAnnual ? input.period ?? 'daily' : undefined;
       const calculated = period ? await calculateScheduledAnnualLeave({ employee_id: target.id, start_date: input.start_date, end_date: input.end_date, period, start_minute: input.start_minute, end_minute: input.end_minute }) : null;
       const row = await this.service.create({
         employeeId: target.id, leaveType: input.leave_type, startDate: input.start_date, endDate: input.end_date,
-        days: calculated?.days ?? input.days, reason: input.reason, status: input.status,
+        days: calculated?.days ?? inclusiveCalendarDays(input.start_date, input.end_date), reason: cleanLeaveReason(input.reason), status: input.status,
         period: period ? { period, start_minute: period === 'daily' ? null : input.start_minute ?? null, end_minute: period === 'daily' ? null : input.end_minute ?? null } : undefined,
       });
       if (input.status === 'approved' && req.user?.employeeId) {
@@ -87,9 +99,8 @@ export class LeaveRequestMutationController {
       const parsed = idsSchema.safeParse(req.body);
       if (!parsed.success) throw new ValidationError('Invalid leave request IDs', z.flattenError(parsed.error));
       const ids = [...new Set(parsed.data.ids)];
-      const access = await getModuleAccess(req, 'leave');
-      const leaves = await this.service.loadLeaves(ids);
-      for (const leave of leaves) assertCanDelete(access, leave);
+      const [access, scope, leaves] = await Promise.all([getModuleAccess(req, 'leave'), leaveScope(req), this.service.loadLeaves(ids)]);
+      for (const leave of leaves) assertCanDelete(access, scope, leave);
       const { count } = await this.service.bulkDelete(ids, await this.service.actorName(req));
       await this.service.audit(req, 'deleted', null, `Bulk deleted ${count} leave requests`, access.branchId);
       invalidate();
@@ -122,15 +133,15 @@ export class LeaveRequestMutationController {
       const body = z.object({ reason: z.string().trim().max(2000).default('') }).strict().safeParse(req.body);
       if (!body.success) throw new ValidationError('Invalid cancellation reason', z.flattenError(body.error));
       const leaveId = req.params.id as string;
-      const [[leave], access] = await Promise.all([
+      const [[leave], scope] = await Promise.all([
         this.service.loadLeaves([leaveId]),
-        getModuleAccess(req, 'leave'),
+        leaveScope(req),
       ]);
-      if (leave.employee_id !== access.employeeId) assertRecordAccess(access, { employeeId: leave.employee_id, branchId: leave.branchId }, { allowOwn: false });
+      const voidedByOther = !isOwnLeave(scope, leave.employee_id);
+      if (voidedByOther) assertOwnOrManaged(scope, leaveTarget(leave), 'You cannot void leave for this employee');
       if (!['pending', 'approved', 'recorded'].includes(leave.status.toLowerCase())) throw new ConflictError(`Leave request is already ${leave.status}`);
+      if (!voidedByOther && leave.status.toLowerCase() !== 'pending') throw new ForbiddenError('Approved or recorded leave can only be voided by your manager or HR');
       const note = body.data.reason;
-      // Someone other than the employee is voiding it (an approver or admin): a reason is required and the note names them.
-      const voidedByOther = leave.employee_id !== access.employeeId;
       if (voidedByOther && !note) throw new ValidationError('A reason is required to void a leave request');
       const actorName = voidedByOther ? await this.service.actorName(req) : undefined;
       const label = voidedByOther ? `Voided by ${actorName}` : 'Cancelled by employee';
@@ -147,9 +158,12 @@ export class LeaveRequestMutationController {
   delete = async (req: Request, res: Response, next: NextFunction) => {
     try {
       if (!uuid.safeParse((req.params.id as string)).success) throw new ValidationError('Invalid leave request ID');
-      const [leave] = await this.service.loadLeaves([(req.params.id as string)]);
-      const access = await getModuleAccess(req, 'leave');
-      assertCanDelete(access, leave);
+      const [[leave], access, scope] = await Promise.all([
+        this.service.loadLeaves([(req.params.id as string)]),
+        getModuleAccess(req, 'leave'),
+        leaveScope(req),
+      ]);
+      assertCanDelete(access, scope, leave);
       await this.service.delete(leave.id, await this.service.actorName(req));
       await this.service.audit(req, 'deleted', leave.id, 'Deleted leave request', leave.branchId);
       invalidate();

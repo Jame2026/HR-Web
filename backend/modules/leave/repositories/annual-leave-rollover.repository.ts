@@ -42,13 +42,7 @@ export interface CarryForwardWriteRow {
   forfeited: number;
 }
 
-/**
- * SQL boundary for the annual-leave rollover. Everything that needs a join against
- * employee_exits or an aggregate over leave_requests lives here so the service stays pure
- * calculation plus one transaction.
- */
 export class AnnualLeaveRolloverRepository {
-  /** Year-end facts for every employee who could carry, with the year's used days already summed. */
   yearEndEmployees(fromYear: number, employeeId?: string): Promise<EmployeeYearEndRow[]> {
     const employeeFilter = employeeId ? Prisma.sql`AND e.id = ${employeeId}::uuid` : Prisma.empty;
     return prisma.$queryRaw<EmployeeYearEndRow[]>`
@@ -91,7 +85,6 @@ export class AnnualLeaveRolloverRepository {
        WHERE e.id = ANY(${employeeIds}::uuid[])`;
   }
 
-  /** Approved annual leave whose dates fall inside `year`, summed per employee. */
   approvedDaysInYear(year: number, employeeIds: string[]): Promise<Array<{ employee_id: string; used_days: string }>> {
     return prisma.$queryRaw<Array<{ employee_id: string; used_days: string }>>`
       SELECT lr.employee_id, COALESCE(SUM(lr.days), 0) AS used_days
@@ -116,9 +109,10 @@ export class AnnualLeaveRolloverRepository {
   }
 
   async saveAll(rows: CarryForwardWriteRow[], processedBy: string | null): Promise<void> {
+    if (!rows.length) return;
     await prisma.$transaction(async (tx) => {
-      for (const row of rows) {
-        await tx.$executeRaw`
+      await Promise.all(
+        rows.map((row) => tx.$executeRaw`
           INSERT INTO public.al_carry_forwards
             (employee_id, from_year, to_year, year_end_balance, carried_days, forfeited_days, processed_at, processed_by)
           VALUES (${row.employeeId}::uuid, ${row.fromYear}, ${row.toYear},
@@ -129,8 +123,8 @@ export class AnnualLeaveRolloverRepository {
             carried_days     = EXCLUDED.carried_days,
             forfeited_days   = EXCLUDED.forfeited_days,
             processed_at     = EXCLUDED.processed_at,
-            processed_by     = EXCLUDED.processed_by`;
-      }
+            processed_by     = EXCLUDED.processed_by`),
+      );
     });
   }
 

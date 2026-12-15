@@ -42,12 +42,12 @@ export function groupApprovalStages<T extends ApprovalPolicyStep>(active: T[]): 
     const bucket = active.filter((step) => step.step === number);
     const leadingOp = readStepOperator(bucket[0]);
     const innerOps = bucket.slice(1).map(readStepOperator);
-    if (!leadingOp || innerOps.some((op) => op === null) || new Set(innerOps).size > 1) {
+    if (!leadingOp || innerOps.includes(null) || new Set(innerOps).size > 1) {
       return { state: 'invalid', reason: 'Mixed or unsupported stage conditions' };
     }
     const bucketOp = (innerOps[0] as ApprovalStageOperator | undefined) ?? null;
-    if (stages.length > 0 && leadingOp === 'OR') {
-      const prev = stages[stages.length - 1];
+    const prev = stages.at(-1);
+    if (prev && leadingOp === 'OR') {
       if ((prev.steps.length > 1 && prev.operator !== 'OR') || (bucketOp !== null && bucketOp !== 'OR')) {
         return { state: 'invalid', reason: 'Mixed or unsupported stage conditions' };
       }
