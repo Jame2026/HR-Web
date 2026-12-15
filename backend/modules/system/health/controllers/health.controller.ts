@@ -1,9 +1,10 @@
 import { Request, Response } from 'express';
 import { BaseController } from '../../../../controllers/base.controller.js';
 import { prisma } from '../../../../config/database.js';
+import { logger } from '../../../../config/logger.js';
 
 export class HealthController extends BaseController {
-  check = async (_req: Request, res: Response) => {
+  check = (_req: Request, res: Response) => {
     return this.ok(res, {
       status: 'healthy',
       uptime: process.uptime(),
@@ -19,12 +20,12 @@ export class HealthController extends BaseController {
         database: 'connected',
         timestamp: new Date().toISOString(),
       }, 'Server is ready');
-    } catch (err: any) {
+    } catch (err) {
+      logger.error('[Health] Database ping failed:', err);
       return res.status(503).json({
         success: false,
         status: 'unhealthy',
         database: 'disconnected',
-        error: err.message || 'Database ping failed',
       });
     }
   };

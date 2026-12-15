@@ -88,7 +88,6 @@ function positiveLimit(value: string | undefined, fallback: number) {
   return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : fallback;
 }
 
-/** Allow navigation and polling without pooling all signed-in users behind one IP. */
 export function createGeneralApiLimiter({
   windowMs = 60 * 1000,
   authenticatedMax = positiveLimit(process.env.API_AUTHENTICATED_RATE_LIMIT, 600),
@@ -124,7 +123,7 @@ export const generalApiLimiter = createGeneralApiLimiter();
 
 export const businessDataExportLimiter = createRateLimiter({
   windowMs: 60 * 60 * 1000,
-  max: 10,
+  max: 2,
   message: 'Business data export limit reached. Please try again later.',
   keyGenerator: (req: Request) => `export:${req.user?.id || req.ip || 'unknown'}`,
 });
@@ -142,9 +141,6 @@ export const authLoginLimiter = createRateLimiter({
   },
 });
 
-/**
- * Password reset / OTP rate limiter: 3 requests per 15 minutes per IP + Email
- */
 export const passwordResetLimiter = createRateLimiter({
   windowMs: 15 * 60 * 1000,
   max: 3,
@@ -156,5 +152,4 @@ export const passwordResetLimiter = createRateLimiter({
   },
 });
 
-// ─── Dynamic Config Cache ──────────────────────────────────────────────────
 export { dynamicOtpLimiter, dynamicPasswordResetLimiter } from './dynamic-rate-limit.middleware.js';

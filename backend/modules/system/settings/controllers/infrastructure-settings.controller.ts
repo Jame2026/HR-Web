@@ -1,30 +1,24 @@
 import type { Request, Response } from 'express';
-import { sendTestEmail, sendUserInviteEmail } from '../../../../services/smtp.service.js';
+import { sendTestEmail } from '../../../../services/smtp.service.js';
+import { logger } from '../../../../config/logger.js';
 
-function errorMessage(error: unknown, fallback: string) { return (error as { message?: string })?.message || fallback; }
+function requestedRecipient(body: { to?: unknown; email?: unknown } | undefined): string {
+  if (typeof body?.to === 'string') return body.to.trim().toLowerCase();
+  return typeof body?.email === 'string' ? body.email.trim().toLowerCase() : '';
+}
 
 export const infrastructureSettingsController = {
   testSmtp: async (req: Request, res: Response) => {
+    const own = req.user?.email?.trim().toLowerCase();
+    const requested = requestedRecipient(req.body);
+    if (!own || own.endsWith('@phone.hrmsystem.local')) return res.status(400).json({ message: 'Your account has no email address to receive the test email.' });
+    if (requested && requested !== own) return res.status(400).json({ message: 'Test emails can only be sent to your own email address.' });
     try {
-      const recipient = req.body?.to || req.body?.email || req.user?.email;
-      if (!recipient) return res.status(400).json({ message: 'Could not determine recipient email address. Please ensure your user has an email or provide one in the request.' });
-      await sendTestEmail(recipient);
-      return res.json({ ok: true, message: `Test email sent successfully to ${recipient}` });
+      await sendTestEmail(own);
+      return res.json({ ok: true, message: `Test email sent successfully to ${own}` });
     } catch (error) {
-      console.error('[SMTP Test]', errorMessage(error, 'Failed to send test email.'));
-      return res.status(500).json({ message: errorMessage(error, 'Failed to send test email.') });
-    }
-  },
-
-  sendInvite: async (req: Request, res: Response) => {
-    try {
-      const { email, name, invite_link } = req.body;
-      if (!email || !invite_link) return res.status(400).json({ message: 'Email and invite_link are required.' });
-      await sendUserInviteEmail(email, name || email.split('@')[0], invite_link);
-      return res.json({ ok: true, message: `Invitation email sent successfully to ${email}` });
-    } catch (error) {
-      console.error('[SMTP Invite]', errorMessage(error, 'Failed to send invitation email.'));
-      return res.status(500).json({ message: errorMessage(error, 'Failed to send invitation email.') });
+      logger.error('[SMTP Test]', (error as { message?: string })?.message || error);
+      return res.status(502).json({ message: 'The mail server did not accept the test email. Check the SMTP settings.' });
     }
   },
 };

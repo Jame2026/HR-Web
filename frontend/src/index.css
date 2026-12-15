@@ -490,3 +490,43 @@ html.leave-form-open body {
     display: none !important;
   }
 }
+
+/* Leave Type settings form: match the reference layout and use Poppins. */
+.leave-type-form-page {
+  font-family: "Poppins", var(--app-font-sans);
+  background: #eef2f7 !important;
+}
+
+.leave-type-form-page .create-leave-header {
+  background: transparent;
+  border-bottom: none;
+  padding: 14px 24px 6px;
+}
+
+.leave-type-form-page .create-leave-header-title {
+  order: 1;
+  font-size: 24px;
+  font-weight: 500;
+  color: #64748b;
+}
+
+.leave-type-form-page .create-leave-header-back {
+  order: 2;
+  margin-left: auto;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  background: #f8fafc;
+  color: #475569;
+  font-weight: 500;
+  padding: 6px 12px;
+}
+
+.leave-type-form-page .create-leave-header > div {
+  order: 3;
+}
+
+@media (max-width: 767.98px) {
+  .leave-type-form-page .create-leave-header-title {
+    font-size: 20px;
+  }
+}

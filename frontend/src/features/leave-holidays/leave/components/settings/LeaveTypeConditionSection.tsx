@@ -1,11 +1,15 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React from "react";
-import { LeaveFormSection } from "../form/LeaveFormSection";
-import { FieldRow } from "@/features/employees-hr/employees/components/change-status/FieldRow";
+import {
+  FORM_SELECT_CLASS,
+  FormRow,
+  LeaveTypeSectionCard,
+} from "./LeaveTypeFormControls";
+import type { LeaveEligibility } from "../../services/leaveSettingsService";
 
 interface LeaveTypeConditionSectionProps {
-  eligibleFor: "both" | "male" | "female";
-  setEligibleFor: (val: "both" | "male" | "female") => void;
+  eligibleFor: LeaveEligibility;
+  setEligibleFor: (val: LeaveEligibility) => void;
 }
 
 export const LeaveTypeConditionSection: React.FC<LeaveTypeConditionSectionProps> = ({
@@ -14,20 +18,20 @@ export const LeaveTypeConditionSection: React.FC<LeaveTypeConditionSectionProps>
 }) => {
   const $ui = useAppUiText();
   return (
-    <LeaveFormSection title="Condition">
-      <FieldRow label="Eligible For (Entitlement Balance)" htmlFor="leave-type-eligible-for">
+    <LeaveTypeSectionCard id="section-condition" title="CONDITION">
+      <FormRow label="Eligible For (Entitlement Balance)" htmlFor="leave-type-eligible-for">
         <select
           id="leave-type-eligible-for"
           name="eligible_for"
           value={eligibleFor}
-          onChange={(e) => setEligibleFor(e.target.value as "both" | "male" | "female")}
-          className="h-[36px] w-full cursor-pointer rounded-[6px] border border-slate-200 bg-white text-sm text-foreground shadow-xs focus:border-[#0284c7] focus:outline-none focus:ring-1 focus:ring-[#0284c7] dark:border-border dark:bg-background"
+          onChange={(e) => setEligibleFor(e.target.value as LeaveEligibility)}
+          className={FORM_SELECT_CLASS}
         >
           <option value="both">{$ui("Both (All Employees)")}</option>
           <option value="male">{$ui("Male Only")}</option>
           <option value="female">{$ui("Female Only")}</option>
         </select>
-      </FieldRow>
-    </LeaveFormSection>
+      </FormRow>
+    </LeaveTypeSectionCard>
   );
 };

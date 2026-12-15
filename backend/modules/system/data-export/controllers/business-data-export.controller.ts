@@ -2,6 +2,11 @@ import { Request, Response, NextFunction } from 'express';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { logger } from '../../../../config/logger.js';
+import { prisma } from '../../../../config/database.js';
+import { actorDisplayName } from '../../../../services/actor-name.js';
+import { ForbiddenError } from '../../../../utils/http-error.js';
+
+const RECENT_SIGN_IN_MS = 15 * 60 * 1000;
 import { auditService, AuditService } from '../../audit/services/audit.service.js';
 import { businessDataExportService, BusinessDataExportService } from '../services/business-data-export.service.js';
 
@@ -13,12 +18,18 @@ export class BusinessDataExportController {
 
   download = async (req: Request, res: Response, next: NextFunction) => {
     try {
+      const session = req.user?.sessionId
+        ? await prisma.user_sessions.findFirst({ where: { id: req.user.sessionId, user_id: req.user.id, revoked_at: null }, select: { created_at: true } })
+        : null;
+      if (!session || Date.now() - session.created_at.getTime() > RECENT_SIGN_IN_MS) {
+        throw new ForbiddenError('Sign in again to export business data; exports need a sign-in from the last 15 minutes');
+      }
       const exportedAt = new Date();
       await this.audits.create({
         module: 'settings',
         action: 'processed',
         entity_type: 'business_data_export',
-        actor_name: req.user?.email || req.user?.id || 'Unknown',
+        actor_name: await actorDisplayName(req),
         actor_role: req.user?.role || 'SUPER_ADMIN',
         branch_id: null,
         description: 'Exported all HRMS business data as JSON',

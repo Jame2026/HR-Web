@@ -5,6 +5,9 @@ import { BaseController } from '../../../../controllers/base.controller.js';
 import { getModuleAccess } from '../../../../middleware/guards/module-access.middleware.js';
 import { ValidationError } from '../../../../utils/http-error.js';
 import { auditService, AuditService } from '../services/audit.service.js';
+import { actorDisplayName } from '../../../../services/actor-name.js';
+
+const SERVER_METADATA_KEYS = new Set(['actor_id', 'signed', 'request_hash', 'step', 'workflow_action', 'from_status', 'to_status']);
 
 export class AuditController extends BaseController {
   constructor(private readonly service: AuditService = auditService) { super(); }
@@ -23,10 +26,11 @@ export class AuditController extends BaseController {
       if (!access.global && (!access.hasModule || (access.branchId && branchId && branchId !== access.branchId))) {
         return this.ok(res, null);
       }
+      const metadata = Object.fromEntries(Object.entries(body.data.metadata ?? {}).filter(([key]) => !SERVER_METADATA_KEYS.has(key)));
       const row = await this.service.create({
         ...body.data,
-        metadata: body.data.metadata as Prisma.InputJsonValue | undefined,
-        actor_name: req.user?.email || req.user?.id || 'Unknown',
+        metadata: { ...metadata, source: 'client' } as Prisma.InputJsonValue,
+        actor_name: await actorDisplayName(req),
         actor_role: req.user?.role || 'Staff',
         branch_id: branchId,
       });

@@ -4,6 +4,7 @@ export type LeaveBalanceType = "annual" | "monthly";
 export type ProrateTemplate = "actual_shift" | "actual_calendar" | "manual";
 export type MonthlyProrateEarning = "monthly_entitle" | "use_actual" | "use_manual";
 export type CarryOverExpireType = "specific_month" | "never";
+export type LeaveEligibility = "both" | "male" | "female";
 
 export interface LeaveTypePolicyConfig {
   allow_negative_balance: boolean;
@@ -62,7 +63,7 @@ export interface LeaveTypeSetting {
   rate: number;
   allow_compensatory: boolean;
   is_unpaid: boolean;
-  eligible_for: "both" | "male" | "female";
+  eligible_for: LeaveEligibility;
   excluded_contract_types: string[];
   request_in_advance: boolean;
   require_attachment: boolean;
@@ -173,45 +174,41 @@ export const DEFAULT_LEAVE_TYPES: LeaveTypeSetting[] = [
  */
 export function getLeaveTypeSlug(item: { code?: string; name?: string } | string | null | undefined): string {
   if (!item) return "annual";
-  const code = (typeof item === "string" ? item : item?.code || "").trim().toUpperCase();
-
-  switch (code) {
-    case "AL":
-      return "annual";
-    case "SL":
-      return "sick";
-    case "UL":
-    case "UP":
-      return "unpaid";
-    case "CL":
-      return "compensatory";
-    case "ML":
-      return "maternity";
-    case "SP":
-      return "special";
-    case "PL":
-      return "paternity";
-    case "BL":
-      return "bereavement";
-    case "STL":
-      return "study";
-    default: {
-      if (typeof item === "string") {
-        const lower = item.toLowerCase();
-        if (lower.includes("annual")) return "annual";
-        if (lower.includes("sick")) return "sick";
-        if (lower.includes("unpaid")) return "unpaid";
-        if (lower.includes("compensat")) return "compensatory";
-        if (lower.includes("maternity")) return "maternity";
-        if (lower.includes("special")) return "special";
-        if (lower.includes("paternity")) return "paternity";
-        if (lower.includes("bereavement")) return "bereavement";
-        if (lower.includes("study")) return "study";
-        return lower;
-      }
-      return (item.code || "annual").toLowerCase();
-    }
+  if (typeof item === "string") {
+    return SLUG_BY_CODE.get(item.trim().toUpperCase()) ?? slugFromText(item);
   }
+  const code = (item.code || "").trim().toUpperCase();
+  return SLUG_BY_CODE.get(code) ?? (item.code || "annual").toLowerCase();
+}
+
+const SLUG_BY_CODE = new Map<string, string>([
+  ["AL", "annual"],
+  ["SL", "sick"],
+  ["UL", "unpaid"],
+  ["UP", "unpaid"],
+  ["CL", "compensatory"],
+  ["ML", "maternity"],
+  ["SP", "special"],
+  ["PL", "paternity"],
+  ["BL", "bereavement"],
+  ["STL", "study"],
+]);
+
+const SLUG_KEYWORDS: ReadonlyArray<readonly [keyword: string, slug: string]> = [
+  ["annual", "annual"],
+  ["sick", "sick"],
+  ["unpaid", "unpaid"],
+  ["compensat", "compensatory"],
+  ["maternity", "maternity"],
+  ["special", "special"],
+  ["paternity", "paternity"],
+  ["bereavement", "bereavement"],
+  ["study", "study"],
+];
+
+function slugFromText(text: string): string {
+  const lower = text.toLowerCase();
+  return SLUG_KEYWORDS.find(([keyword]) => lower.includes(keyword))?.[1] ?? lower;
 }
 
 /**
@@ -322,23 +319,23 @@ export async function fetchLeaveSettings(force = false): Promise<LeaveTypeSettin
     return cachedLeaveSettings.data;
   }
 
-  if (inflightLeaveSettings) return inflightLeaveSettings;
-
-  inflightLeaveSettings = (async () => {
-    try {
-      const data = await api.get<LeaveTypeSetting[]>("/reference/leave-types/settings");
-
-      cachedLeaveSettings = { data: data as LeaveTypeSetting[], timestamp: Date.now() };
-      return data as LeaveTypeSetting[];
-    } catch (err) {
-      console.error("Failed to fetch leave types from API:", err);
-    }
-    return [];
-  })().finally(() => {
-    inflightLeaveSettings = null;
-  });
-
+  if (!inflightLeaveSettings) {
+    inflightLeaveSettings = loadLeaveSettings().finally(() => {
+      inflightLeaveSettings = null;
+    });
+  }
   return inflightLeaveSettings;
+}
+
+async function loadLeaveSettings(): Promise<LeaveTypeSetting[]> {
+  try {
+    const data = await api.get<LeaveTypeSetting[]>("/reference/leave-types/settings");
+    cachedLeaveSettings = { data, timestamp: Date.now() };
+    return data;
+  } catch (err) {
+    console.error("Failed to fetch leave types from API:", err);
+    return [];
+  }
 }
 
 export async function upsertLeaveSetting(

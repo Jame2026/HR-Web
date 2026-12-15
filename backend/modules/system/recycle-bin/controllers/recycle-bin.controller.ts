@@ -66,6 +66,7 @@ export class RecycleBinController {
         return res.json({ success: true, data: { id: Number(target.id) } });
       }
       const item = await this.loadTarget(req);
+      if (!canPurge(item.access, item.config, isBranchAdmin(item.role))) throw new ForbiddenError('Only an administrator can restore items');
       await this.service.restore(req, item.table, item.id, item.deletedAt);
       return res.json({ success: true, data: { id: item.id } });
     } catch (error) { next(error); }
@@ -82,8 +83,6 @@ export class RecycleBinController {
       if (!canPurge(item.access, item.config, isBranchAdmin(item.role))) throw new ForbiddenError('Only an administrator can permanently delete items');
       try { await this.service.purge(req, item.table, item.id); }
       catch (error) {
-        // Prisma can surface an adapter error from a separate generated client copy, so
-        // instanceof is not reliable here. Match the stable Prisma/PostgreSQL codes too.
         if (isForeignKeyConstraintError(error)) throw new ConflictError('Other records still point to this item; restore it or remove those records first');
         throw error;
       }

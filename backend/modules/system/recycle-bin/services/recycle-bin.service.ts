@@ -1,7 +1,9 @@
 import { Prisma } from '@prisma/client';
 import type { Request } from 'express';
 import { prisma } from '../../../../config/database.js';
-import { BIN_TABLES, binScopeWhere } from './recycle-bin-registry.js';
+import { BIN_TABLES, binScopeWhere, canPurge } from './recycle-bin-registry.js';
+import { isBranchAdmin } from '../../../auth/policies/role-grant-policy.js';
+import { actorDisplayName } from '../../../../services/actor-name.js';
 import { resolveModuleAccess, type ModuleRole } from '../../../../services/module-access-policy.js';
 
 type Delegate = {
@@ -33,14 +35,27 @@ export class RecycleBinService {
   }
 
   async list(role: CallerRole | null, employeeId?: string, userBranchId?: string, requestedBranch?: string) {
-    const data: Record<string, unknown[]> = {};
-    await Promise.all(Object.entries(BIN_TABLES).map(async ([table, config]) => {
+    const branchAdmin = isBranchAdmin(role);
+    const queries = Object.entries(BIN_TABLES).flatMap(([table, config]) => {
       const access = resolveModuleAccess(role, config.module, { employeeId, branchId: userBranchId });
+      if (!canPurge(access, config, branchAdmin)) return [];
       const where = binScopeWhere(config, access, requestedBranch);
-      if (!where) return;
-      data[table] = await delegate(prisma, table).findMany({ where, select: config.select, orderBy: { deleted_at: 'desc' }, take: 500 });
-    }));
-    return data;
+      if (!where) return [];
+      return [{ table, config, where }];
+    });
+
+    const entries = await Promise.all(
+      queries.map(async ({ table, config, where }) => [
+        table,
+        await delegate(prisma, table).findMany({
+          where,
+          select: config.select,
+          orderBy: { deleted_at: 'desc' },
+          take: 500,
+        }),
+      ] as const),
+    );
+    return Object.fromEntries(entries);
   }
 
   findTarget(table: string, id: BinId, where: object) {
@@ -50,8 +65,7 @@ export class RecycleBinService {
   private async audit(tx: Tx, req: Request, action: string, table: string, id: BinId) {
     const module = BIN_TABLES[table]?.module ?? 'settings';
     await tx.audit_logs.create({ data: {
-      // audit_logs checks allow product module names and standard actions only.
-      module: AUDIT_MODULE_ALIASES[module] ?? module, action: action === 'restored' ? 'updated' : 'deleted', entity_type: table, entity_id: String(id), actor_name: req.user?.email || req.user?.id || 'Unknown',
+      module: AUDIT_MODULE_ALIASES[module] ?? module, action: action === 'restored' ? 'updated' : 'deleted', entity_type: table, entity_id: String(id), actor_name: await actorDisplayName(req),
       actor_role: req.user?.role || 'Staff', description: `${action === 'restored' ? 'Restored' : 'Permanently deleted'} ${table} ${id}`,
     } });
   }

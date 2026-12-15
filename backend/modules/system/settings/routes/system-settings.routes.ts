@@ -1,22 +1,28 @@
 import { Router, type NextFunction, type Request, type Response } from 'express';
 import { authenticate } from '../../../../shared/middleware/auth.middleware.js';
+import { prisma } from '../../../../config/database.js';
 import { getModuleAccess } from '../../../../middleware/guards/module-access.middleware.js';
 import { ForbiddenError } from '../../../../utils/http-error.js';
 import { systemSettingsController } from '../controllers/system-settings.controller.js';
 
-/**
- * system_settings key/value store, mounted at /settings/system.
- * - Secrets (passwords, tokens, keys) are write-only: reads return value "" with is_set.
- * - Writing needs a company-wide 'settings' role or a global admin (settings are company-wide).
- */
 const router = Router();
 router.use(authenticate);
 
-/** Company-wide 'settings' role or a global admin; settings and infrastructure config are company-wide. */
+export async function hasCompanySettings(req: Request) {
+  const access = await getModuleAccess(req, 'settings');
+  if (access.global) return true;
+  if (!access.hasModule) return false;
+  const assignment = await prisma.user_role_assignments.findFirst({
+    where: { deleted_at: null, OR: [{ user_id: req.user!.id }, ...(req.user?.email ? [{ email: { equals: req.user.email, mode: 'insensitive' as const } }] : [])] },
+    select: { app_roles: { select: { branch_id: true } } },
+    orderBy: { updated_at: 'desc' },
+  });
+  return Boolean(assignment?.app_roles && !assignment.app_roles.branch_id);
+}
+
 export async function requireCompanySettings(req: Request, _res: Response, next: NextFunction) {
   try {
-    const access = await getModuleAccess(req, 'settings');
-    if (!access.global && !(access.hasModule && !access.branchId)) throw new ForbiddenError('Company-wide settings access is required');
+    if (!await hasCompanySettings(req)) throw new ForbiddenError('Company-wide settings access is required');
     next();
   } catch (error) { next(error); }
 }

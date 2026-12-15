@@ -5,11 +5,11 @@ import type {
   LeaveTypePolicyConfig,
 } from "../../services/leaveSettingsService";
 import {
-  FORM_INPUT_CLASS,
+  CheckboxField,
+  FORM_INPUT_SM_CLASS,
   FORM_SELECT_CLASS,
-  FormFieldBlock,
+  FormRow,
   LeaveTypeSectionCard,
-  ToggleField,
 } from "./LeaveTypeFormControls";
 
 interface LeaveTypeCarryOverSectionProps {
@@ -25,20 +25,16 @@ export const LeaveTypeCarryOverSection: React.FC<LeaveTypeCarryOverSectionProps>
   const disabled = !policyConfig.allow_carry_over;
 
   return (
-    <LeaveTypeSectionCard
-      id="section-carry-over"
-      title="Leave Carry-Over Info"
-      subtitle="Carry over unused leave to next period"
-    >
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
-        <ToggleField
+    <LeaveTypeSectionCard id="section-carry-over" title="LEAVE CARRY-OVER INFO">
+      <div className="space-y-4">
+        <CheckboxField
           id="leave-type-allow-carry-over"
           label="Allowed to Carry Over"
           checked={policyConfig.allow_carry_over}
           onChange={(val) => updatePolicy({ allow_carry_over: val })}
         />
 
-        <FormFieldBlock label="Maximum Carried-Over Balance" htmlFor="max-carry-over-days">
+        <FormRow label="Maximum Carried-Over Balance" htmlFor="max-carry-over-days">
           <input
             id="max-carry-over-days"
             name="max_carry_over_days"
@@ -49,11 +45,11 @@ export const LeaveTypeCarryOverSection: React.FC<LeaveTypeCarryOverSectionProps>
             disabled={disabled}
             value={policyConfig.max_carry_over_days}
             onChange={(e) => updatePolicy({ max_carry_over_days: Math.max(0, Number(e.target.value) || 0) })}
-            className={`${FORM_INPUT_CLASS} disabled:opacity-50`}
+            className={FORM_INPUT_SM_CLASS}
           />
-        </FormFieldBlock>
+        </FormRow>
 
-        <FormFieldBlock label="If Annual Balance >=" htmlFor="carry-over-min-balance">
+        <FormRow label="If Annual Balance >=" htmlFor="carry-over-min-balance">
           <input
             id="carry-over-min-balance"
             name="carry_over_min_balance"
@@ -64,26 +60,26 @@ export const LeaveTypeCarryOverSection: React.FC<LeaveTypeCarryOverSectionProps>
             disabled={disabled}
             value={policyConfig.carry_over_min_balance}
             onChange={(e) => updatePolicy({ carry_over_min_balance: Math.max(0, Number(e.target.value) || 0) })}
-            className={`${FORM_INPUT_CLASS} disabled:opacity-50`}
+            className={FORM_INPUT_SM_CLASS}
           />
-        </FormFieldBlock>
+        </FormRow>
 
-        <FormFieldBlock label="Expire Type" htmlFor="carry-over-expire-type">
+        <FormRow label="Expire Type" required htmlFor="carry-over-expire-type">
           <select
             id="carry-over-expire-type"
             name="carry_over_expire_type"
             disabled={disabled}
             value={policyConfig.carry_over_expire_type}
             onChange={(e) => updatePolicy({ carry_over_expire_type: e.target.value as CarryOverExpireType })}
-            className={`${FORM_SELECT_CLASS} disabled:opacity-50`}
+            className={`${FORM_SELECT_CLASS} max-w-[220px]`}
           >
             <option value="specific_month">{$ui("Specific Month")}</option>
             <option value="never">{$ui("No Expiration")}</option>
           </select>
-        </FormFieldBlock>
+        </FormRow>
 
-        <FormFieldBlock label="Expired" htmlFor="carry-over-expire-months">
-          <div className="flex items-center gap-2">
+        <FormRow label="and expired" htmlFor="carry-over-expire-months">
+          <div className="flex items-center gap-2.5">
             <input
               id="carry-over-expire-months"
               name="carry_over_expire_months"
@@ -93,11 +89,13 @@ export const LeaveTypeCarryOverSection: React.FC<LeaveTypeCarryOverSectionProps>
               disabled={disabled || policyConfig.carry_over_expire_type === "never"}
               value={policyConfig.carry_over_expire_months}
               onChange={(e) => updatePolicy({ carry_over_expire_months: Math.max(1, Number(e.target.value) || 3) })}
-              className={`${FORM_INPUT_CLASS} disabled:opacity-50`}
+              className={FORM_INPUT_SM_CLASS}
             />
-            <span className="shrink-0 text-xs text-muted-foreground">{$ui("month(s)")}</span>
+            <span className="text-[13px] text-slate-700 dark:text-slate-300">
+              {$ui("month (s) from the beginning of the new leave entitlement period")}
+            </span>
           </div>
-        </FormFieldBlock>
+        </FormRow>
       </div>
     </LeaveTypeSectionCard>
   );

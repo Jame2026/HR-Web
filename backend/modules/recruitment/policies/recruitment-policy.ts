@@ -115,7 +115,7 @@ export function stripHiddenCandidateWrites<T extends Record<string, unknown>>(da
 export async function assertNotPriorSigner(entityType: string, entityId: string, userId: string) {
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(entityId)) return;
   const prior = await prisma.audit_logs.findFirst({
-    where: { entity_type: entityType, entity_id: entityId, AND: [{ metadata: { path: ['actor_id'], equals: userId } }, { metadata: { path: ['signed'], equals: true } }] },
+    where: { module: 'hire', entity_type: entityType, entity_id: entityId, AND: [{ metadata: { path: ['actor_id'], equals: userId } }, { metadata: { path: ['signed'], equals: true } }] },
     select: { id: true },
   });
   if (prior) throw new ForbiddenError('You already created or signed this record; another person must decide this stage');

@@ -2,15 +2,16 @@ import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React, { useState } from "react";
 import {
   resolveLeaveTypePolicyConfig,
+  type LeaveEligibility,
   type LeaveTypePolicyConfig,
   type LeaveTypeSetting,
 } from "../../services/leaveSettingsService";
 import { LeaveTypeInfoSection } from "./LeaveTypeInfoSection";
+import { LeaveTypeConditionSection } from "./LeaveTypeConditionSection";
 import { LeaveTypeContractRulesSection } from "./LeaveTypeContractRulesSection";
 import { LeaveTypeProrateSection } from "./LeaveTypeProrateSection";
 import { LeaveTypeCarryOverSection } from "./LeaveTypeCarryOverSection";
 import { LeaveFormShell } from "../form/LeaveFormShell";
-import { Button } from "@/shared/components/ui/button";
 import { AppIcon } from "@/shared/components/ui/app-icon";
 import { DEFAULT_LEAVE_COLOR } from "../../utils/leaveTypeStyle";
 
@@ -21,14 +22,6 @@ interface LeaveTypeFormProps {
   saving: boolean;
 }
 
-type NavSectionId = "section-general" | "section-prorate" | "section-carry-over";
-
-const NAV_ITEMS: Array<{ id: NavSectionId; label: string }> = [
-  { id: "section-general", label: "General" },
-  { id: "section-prorate", label: "Pro-Rate" },
-  { id: "section-carry-over", label: "Carry-Over" },
-];
-
 const FORM_ID = "leave-type-policy-form";
 
 export const LeaveTypeForm: React.FC<LeaveTypeFormProps> = ({
@@ -38,7 +31,6 @@ export const LeaveTypeForm: React.FC<LeaveTypeFormProps> = ({
   saving,
 }) => {
   const $ui = useAppUiText();
-  const [activeNav, setActiveNav] = useState<NavSectionId>("section-general");
   const [periodType, setPeriodType] = useState<"daily" | "hourly">(
     initialData?.period_type || "daily"
   );
@@ -51,7 +43,7 @@ export const LeaveTypeForm: React.FC<LeaveTypeFormProps> = ({
     initialData?.allow_compensatory ?? false
   );
   const [isUnpaid, setIsUnpaid] = useState<boolean>(initialData?.is_unpaid ?? false);
-  const [eligibleFor, setEligibleFor] = useState<"both" | "male" | "female">(
+  const [eligibleFor, setEligibleFor] = useState<LeaveEligibility>(
     initialData?.eligible_for || "both"
   );
   const [excludedContractTypes, setExcludedContractTypes] = useState<string[]>(
@@ -69,11 +61,6 @@ export const LeaveTypeForm: React.FC<LeaveTypeFormProps> = ({
 
   const updatePolicy = (patch: Partial<LeaveTypePolicyConfig>) => {
     setPolicyConfig((prev) => ({ ...prev, ...patch }));
-  };
-
-  const jumpToSection = (sectionId: NavSectionId) => {
-    setActiveNav(sectionId);
-    document.getElementById(sectionId)?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
   const handleSubmit = async (e: React.SubmitEvent<HTMLFormElement>) => {
@@ -105,63 +92,14 @@ export const LeaveTypeForm: React.FC<LeaveTypeFormProps> = ({
       onBack={onBack}
       onSubmit={handleSubmit}
       isSuperAdmin={false}
-      pageClassName="create-leave-page"
+      pageClassName="leave-type-form-page"
       hideMobileDrawerTab
-      headerRight={(
-        <>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={onBack}
-            disabled={saving}
-            className="text-xs font-semibold"
-          >
-            {$ui("Cancel")}
-          </Button>
-          <Button
-            type="submit"
-            form={FORM_ID}
-            disabled={saving}
-            size="sm"
-            className="gap-1.5 bg-[#1D64F2] text-xs font-semibold text-white hover:bg-[#1554D4]"
-          >
-            <AppIcon className={saving ? "ri-loader-4-line animate-spin size-3.5" : "ri-save-3-line size-3.5"} />
-            <span>{$ui(saving ? "Saving..." : "Save Changes")}</span>
-          </Button>
-        </>
-      )}
     >
-      <div className="flex flex-col gap-5 md:flex-row md:items-start">
-        <nav
-          aria-label={$ui("Leave Type Sections")}
-          className="flex shrink-0 gap-1 overflow-x-auto pb-1 md:sticky md:top-2 md:w-44 md:flex-col md:pb-0"
-        >
-          {NAV_ITEMS.map((item) => {
-            const active = activeNav === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => jumpToSection(item.id)}
-                className={`flex shrink-0 cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-semibold transition-colors ${
-                  active
-                    ? "border-l-2 border-[#1D64F2] bg-blue-50/70 text-[#1D64F2] dark:bg-blue-950/30"
-                    : "text-muted-foreground hover:bg-white hover:text-foreground dark:hover:bg-card"
-                }`}
-              >
-                <span
-                  className={`size-2 rounded-full ${
-                    active ? "bg-[#1D64F2]" : "bg-slate-300 dark:bg-slate-600"
-                  }`}
-                />
-                <span>{$ui(item.label)}</span>
-              </button>
-            );
-          })}
-        </nav>
-
-        <div className="min-w-0 flex-1 space-y-4">
+      <div
+        className="mx-auto w-full max-w-[1400px] pb-4"
+        style={{ fontFamily: "'Poppins', var(--app-font-sans)" }}
+      >
+        <div className="space-y-8 rounded-xl border border-slate-200 bg-white px-5 py-6 shadow-[0_1px_2px_rgba(15,23,42,0.04)] dark:border-border dark:bg-card sm:px-8 sm:py-8">
           <LeaveTypeInfoSection
             periodType={periodType}
             setPeriodType={setPeriodType}
@@ -179,6 +117,9 @@ export const LeaveTypeForm: React.FC<LeaveTypeFormProps> = ({
             setAllowCompensatory={setAllowCompensatory}
             isUnpaid={isUnpaid}
             setIsUnpaid={setIsUnpaid}
+          />
+
+          <LeaveTypeConditionSection
             eligibleFor={eligibleFor}
             setEligibleFor={setEligibleFor}
           />
@@ -199,6 +140,26 @@ export const LeaveTypeForm: React.FC<LeaveTypeFormProps> = ({
           <LeaveTypeProrateSection policyConfig={policyConfig} updatePolicy={updatePolicy} />
 
           <LeaveTypeCarryOverSection policyConfig={policyConfig} updatePolicy={updatePolicy} />
+
+          <div className="flex items-center gap-2.5 pt-1">
+            <button
+              type="submit"
+              disabled={saving}
+              className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-lg bg-[#2F80C8] px-4 text-xs font-medium text-white transition-colors hover:bg-[#266eb0] disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              <AppIcon className={saving ? "ri-loader-4-line animate-spin text-sm" : "ri-save-line text-sm"} />
+              <span>{$ui(saving ? "Saving..." : "Save")}</span>
+            </button>
+            <button
+              type="button"
+              onClick={onBack}
+              disabled={saving}
+              className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-lg bg-slate-200 px-4 text-xs font-medium text-slate-500 transition-colors hover:bg-slate-300 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-slate-700 dark:text-slate-300"
+            >
+              <AppIcon className="ri-close-line text-sm" />
+              <span>{$ui("Discard")}</span>
+            </button>
+          </div>
         </div>
       </div>
     </LeaveFormShell>

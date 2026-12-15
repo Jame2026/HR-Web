@@ -16,16 +16,14 @@ type CarriedByEmployee = Map<string, number>;
 
 const EMPTY: CarriedByEmployee = new Map();
 
-/**
- * The persisted `carried_in` for the current leave year, written by the year-end rollover.
- * The client adds it to entitlement instead of recomputing last year's balance, so both the
- * Leave module and Self Service read the same numbers.
- */
 export function usePersistedCarryForward(year: number, employeeIds: string[]) {
   const [carried, setCarried] = useState<CarriedByEmployee>(EMPTY);
   const [loaded, setLoaded] = useState(false);
 
-  const key = employeeIds.filter(Boolean).sort().join(",");
+  const key = employeeIds
+    .filter(Boolean)
+    .sort((a, b) => a.localeCompare(b))
+    .join(",");
 
   useEffect(() => {
     if (!key) {
@@ -35,16 +33,20 @@ export function usePersistedCarryForward(year: number, employeeIds: string[]) {
     }
 
     let active = true;
-    const params = new URLSearchParams({ year: String(year), employeeIds: key });
+    const params = new URLSearchParams({ year: String(year) });
     api
       .get<CarryForwardResponse>(`/leave-rollover/carry-forward?${params}`)
       .then((response) => {
         if (!active) return;
-        setCarried(new Map(response.entries.map((entry) => [entry.employeeId, entry.carriedForward])));
+        const wanted = new Set(key.split(","));
+        setCarried(new Map(
+          response.entries
+            .filter((entry) => wanted.has(entry.employeeId))
+            .map((entry) => [entry.employeeId, entry.carriedForward]),
+        ));
         setLoaded(true);
       })
       .catch(() => {
-        // A missing rollover must not block leave balances; treat carried days as zero.
         if (!active) return;
         setCarried(EMPTY);
         setLoaded(true);

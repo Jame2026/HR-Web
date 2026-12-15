@@ -1,15 +1,14 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { uiText as appUiText } from "@/i18n/ui-text";
 import React, { useState, useMemo } from "react";
-import {
-  resolveLeaveTypePolicyConfig,
-  type LeaveTypeSetting,
-} from "../../services/leaveSettingsService";
+import { type LeaveTypeSetting } from "../../services/leaveSettingsService";
 import { LeaveEntitlementRulesTabContent } from "./LeaveEntitlementRulesTabContent";
 import { LeaveApprovalFlowTabContent } from "./approval-flow/LeaveApprovalFlowTabContent";
 import { LeaveHrReviewerSetting } from "./LeaveHrReviewerSetting";
+import { LeaveTypeRuleModal } from "./LeaveTypeRuleModal";
 import { Button } from "@/shared/components/ui/button";
 import { AppIcon } from "@/shared/components/ui/app-icon";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/shared/components/ui/dropdown-menu";
 
 interface LeaveSettingsViewProps {
   leaveTypes: LeaveTypeSetting[];
@@ -35,7 +34,7 @@ type LeaveSystemTab =
   | "approval_flow"
   | "settings";
 
-const VALID_SETTINGS_TABS: LeaveSystemTab[] = [
+const VALID_SETTINGS_TABS = new Set<LeaveSystemTab>([
   "leave_type",
   "entitlement_rule",
   "blackout_date",
@@ -43,17 +42,41 @@ const VALID_SETTINGS_TABS: LeaveSystemTab[] = [
   "leave_hourly",
   "approval_flow",
   "settings",
+]);
+
+const LEAVE_SETTINGS_TABS: { id: LeaveSystemTab; label: string }[] = [
+  { id: "leave_type", label: "Leave Type" },
+  { id: "entitlement_rule", label: "Leave Entitlement Rule" },
+  { id: "blackout_date", label: "Blackout Date Rule" },
+  { id: "compensatory_rule", label: "Compensatory Rule" },
+  { id: "leave_hourly", label: "Leave Hourly Rule" },
+  { id: "approval_flow", label: "Approval Flow" },
+  { id: "settings", label: "Settings" },
 ];
+
+function matchesLeaveTypeSearch(item: LeaveTypeSetting, query: string): boolean {
+  const q = query.toLowerCase();
+  return item.name.toLowerCase().includes(q) || item.code.toLowerCase().includes(q);
+}
+
+function matchesLeaveTypeStatus(
+  item: LeaveTypeSetting,
+  statusFilter: "all" | "active" | "disabled",
+): boolean {
+  if (statusFilter === "all") return true;
+  if (statusFilter === "active") return item.is_active;
+  return !item.is_active;
+}
 
 function getInitialSettingsTab(): LeaveSystemTab {
   try {
     const params = new URLSearchParams(window.location.search);
-    const tabParam = params.get("tab")?.replace(/-/g, "_") as LeaveSystemTab;
-    if (tabParam && VALID_SETTINGS_TABS.includes(tabParam)) {
+    const tabParam = params.get("tab")?.replaceAll("-", "_") as LeaveSystemTab;
+    if (tabParam && VALID_SETTINGS_TABS.has(tabParam)) {
       return tabParam;
     }
-    const hash = window.location.hash?.replace(/^#/, "").replace(/-/g, "_") as LeaveSystemTab;
-    if (hash && VALID_SETTINGS_TABS.includes(hash)) {
+    const hash = window.location.hash?.replace(/^#/, "").replaceAll("-", "_") as LeaveSystemTab;
+    if (hash && VALID_SETTINGS_TABS.has(hash)) {
       return hash;
     }
   } catch {
@@ -77,10 +100,10 @@ export const LeaveSettingsView: React.FC<LeaveSettingsViewProps> = ({
   onBack,
 }) => {
   const $ui = useAppUiText();
-  const [activeTab, setActiveTabState] = useState<LeaveSystemTab>(getInitialSettingsTab);
+  const [activeTab, setActiveTab] = useState<LeaveSystemTab>(getInitialSettingsTab);
 
   const handleSelectTab = (tab: LeaveSystemTab) => {
-    setActiveTabState(tab);
+    setActiveTab(tab);
     try {
       const url = new URL(window.location.href);
       url.searchParams.set("tab", tab);
@@ -103,7 +126,7 @@ export const LeaveSettingsView: React.FC<LeaveSettingsViewProps> = ({
   }, [activeTab]);
   React.useEffect(() => {
     const handlePopState = () => {
-      setActiveTabState(getInitialSettingsTab());
+      setActiveTab(getInitialSettingsTab());
     };
     window.addEventListener("popstate", handlePopState);
     return () => window.removeEventListener("popstate", handlePopState);
@@ -113,25 +136,12 @@ export const LeaveSettingsView: React.FC<LeaveSettingsViewProps> = ({
   const [periodFilter, setPeriodFilter] = useState<"all" | "daily" | "hourly">("all");
   const [showPeriodDropdown, setShowPeriodDropdown] = useState(false);
   const [showStatusDropdown, setShowStatusDropdown] = useState(false);
-  const [activeActionItem, setActiveActionItem] = useState<LeaveTypeSetting | null>(null);
-  const [menuCoords, setMenuCoords] = useState<{
-    top: number;
-    left: number;
-    openUpward: boolean;
-  } | null>(null);
   const [viewRuleType, setViewRuleType] = useState<LeaveTypeSetting | null>(null);
 
   // Close menus on outside click or scroll
   React.useEffect(() => {
     const handleOutsideClick = (e: MouseEvent) => {
       const target = e.target as HTMLElement;
-      if (
-        !target.closest("#leave-type-action-menu") &&
-        !target.closest(".leave-type-settings-btn")
-      ) {
-        setActiveActionItem(null);
-        setMenuCoords(null);
-      }
       if (
         !target.closest("#period-dropdown-menu") &&
         !target.closest(".period-dropdown-btn")
@@ -147,8 +157,6 @@ export const LeaveSettingsView: React.FC<LeaveSettingsViewProps> = ({
     };
 
     const handleWindowScroll = () => {
-      setActiveActionItem(null);
-      setMenuCoords(null);
       setShowPeriodDropdown(false);
       setShowStatusDropdown(false);
     };
@@ -161,52 +169,13 @@ export const LeaveSettingsView: React.FC<LeaveSettingsViewProps> = ({
     };
   }, []);
 
-  // Open Settings action dropdown with viewport safety & upward flipping
-  const handleOpenSettingsMenu = (
-    e: React.MouseEvent<HTMLButtonElement>,
-    item: LeaveTypeSetting
-  ) => {
-    e.stopPropagation();
-    if (activeActionItem?.id === item.id) {
-      setActiveActionItem(null);
-      setMenuCoords(null);
-      return;
-    }
-
-    const rect = e.currentTarget.getBoundingClientRect();
-    const spaceBelow = window.innerHeight - rect.bottom;
-    const menuHeight = 240;
-    const openUpward = spaceBelow < menuHeight;
-    const menuWidth = 280;
-    const left = Math.max(
-      12,
-      Math.min(window.innerWidth - menuWidth - 16, rect.right - menuWidth)
-    );
-
-    setActiveActionItem(item);
-    setMenuCoords({
-      top: openUpward ? rect.top - 8 : rect.bottom + 8,
-      left,
-      openUpward,
-    });
-  };
-
-  // Filter list
   const filteredTypes = useMemo(() => {
-    return leaveTypes.filter((t) => {
-      const matchSearch =
-        t.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        t.code.toLowerCase().includes(searchQuery.toLowerCase());
-      const matchStatus =
-        statusFilter === "all"
-          ? true
-          : statusFilter === "active"
-          ? t.is_active
-          : !t.is_active;
-      const matchPeriod =
-        periodFilter === "all" ? true : t.period_type === periodFilter;
-      return matchSearch && matchStatus && matchPeriod;
-    });
+    return leaveTypes.filter(
+      (t) =>
+        matchesLeaveTypeSearch(t, searchQuery) &&
+        matchesLeaveTypeStatus(t, statusFilter) &&
+        (periodFilter === "all" || t.period_type === periodFilter),
+    );
   }, [leaveTypes, searchQuery, statusFilter, periodFilter]);
 
   return (
@@ -225,77 +194,22 @@ export const LeaveSettingsView: React.FC<LeaveSettingsViewProps> = ({
         </Button>
       </div>
 
-      {/* 7 System Tabs */}
+      {/* System Tabs */}
       <div className="w-full border-b border-border flex items-center gap-6 sm:gap-8 overflow-x-auto text-sm sm:text-base font-normal">
-        <button
-          type="button"
-          onClick={() => handleSelectTab("leave_type")}
-          className={`pb-2.5 pt-0.5 whitespace-nowrap transition-colors cursor-pointer ${
-            activeTab === "leave_type"
-              ? "text-foreground font-bold border-b-2 border-primary -mb-px"
-              : "text-muted-foreground hover:text-foreground font-medium"
-          }`}
-        >{$ui("Leave Type")}</button>
-
-        <button
-          type="button"
-          onClick={() => handleSelectTab("entitlement_rule")}
-          className={`pb-2.5 pt-0.5 whitespace-nowrap transition-colors cursor-pointer ${
-            activeTab === "entitlement_rule"
-              ? "text-foreground font-bold border-b-2 border-primary -mb-px"
-              : "text-muted-foreground hover:text-foreground font-medium"
-          }`}
-        >{$ui("Leave Entitlement Rule")}</button>
-
-        <button
-          type="button"
-          onClick={() => handleSelectTab("blackout_date")}
-          className={`pb-2.5 pt-0.5 whitespace-nowrap transition-colors cursor-pointer ${
-            activeTab === "blackout_date"
-              ? "text-foreground font-bold border-b-2 border-primary -mb-px"
-              : "text-muted-foreground hover:text-foreground font-medium"
-          }`}
-        >{$ui("Blackout Date Rule")}</button>
-
-        <button
-          type="button"
-          onClick={() => handleSelectTab("compensatory_rule")}
-          className={`pb-2.5 pt-0.5 whitespace-nowrap transition-colors cursor-pointer ${
-            activeTab === "compensatory_rule"
-              ? "text-foreground font-bold border-b-2 border-primary -mb-px"
-              : "text-muted-foreground hover:text-foreground font-medium"
-          }`}
-        >{$ui("Compensatory Rule")}</button>
-
-        <button
-          type="button"
-          onClick={() => handleSelectTab("leave_hourly")}
-          className={`pb-2.5 pt-0.5 whitespace-nowrap transition-colors cursor-pointer ${
-            activeTab === "leave_hourly"
-              ? "text-foreground font-bold border-b-2 border-primary -mb-px"
-              : "text-muted-foreground hover:text-foreground font-medium"
-          }`}
-        >{$ui("Leave Hourly Rule")}</button>
-
-        <button
-          type="button"
-          onClick={() => handleSelectTab("approval_flow")}
-          className={`pb-2.5 pt-0.5 whitespace-nowrap transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 rounded-sm ${
-            activeTab === "approval_flow"
-              ? "text-foreground font-bold border-b-2 border-primary -mb-px"
-              : "text-muted-foreground hover:text-foreground font-medium"
-          }`}
-        >{$ui("Approval Flow")}</button>
-
-        <button
-          type="button"
-          onClick={() => handleSelectTab("settings")}
-          className={`pb-2.5 pt-0.5 whitespace-nowrap transition-colors cursor-pointer ${
-            activeTab === "settings"
-              ? "text-foreground font-bold border-b-2 border-primary -mb-px"
-              : "text-muted-foreground hover:text-foreground font-medium"
-          }`}
-        >{$ui("Settings")}</button>
+        {LEAVE_SETTINGS_TABS.map((tab) => (
+          <button
+            key={tab.id}
+            type="button"
+            onClick={() => handleSelectTab(tab.id)}
+            className={`pb-2.5 pt-0.5 whitespace-nowrap transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 rounded-sm ${
+              activeTab === tab.id
+                ? "text-foreground font-bold"
+                : "text-muted-foreground hover:text-foreground font-medium"
+            }`}
+          >
+            {$ui(tab.label)}
+          </button>
+        ))}
       </div>
 
       {/* TAB 1: LEAVE TYPE (Mockup Main View) */}
@@ -542,13 +456,20 @@ export const LeaveSettingsView: React.FC<LeaveSettingsViewProps> = ({
 
           {/* Table Matching Mockup */}
           <div className="bg-white rounded-xl border border-border shadow-xs overflow-visible">
-            {loading ? (
-              <div className="p-8 text-center text-muted-foreground text-xs">
-                <i className="ri-loader-4-line animate-spin text-base inline-block mr-1" />{$ui("Loading leave types...")}</div>
-            ) : filteredTypes.length === 0 ? (
-              <div className="p-8 text-center text-muted-foreground text-xs">{$ui("No leave types found.")}</div>
-            ) : (
-              <div className="overflow-x-auto">
+            {(() => {
+              if (loading) {
+                return (
+                  <div className="p-8 text-center text-muted-foreground text-xs">
+                    <i className="ri-loader-4-line animate-spin text-base inline-block mr-1" />{$ui("Loading leave types...")}</div>
+                );
+              }
+              if (filteredTypes.length === 0) {
+                return (
+                  <div className="p-8 text-center text-muted-foreground text-xs">{$ui("No leave types found.")}</div>
+                );
+              }
+              return (
+                <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs sm:text-sm border-collapse">
                   <thead className="bg-muted/60 border-b border-border text-foreground font-bold text-xs sm:text-[13px]">
                     <tr>
@@ -610,261 +531,92 @@ export const LeaveSettingsView: React.FC<LeaveSettingsViewProps> = ({
 
                         {/* Status */}
                         <td className="py-2.5 px-3.5 text-center">
-                          <span
-                            className={`px-2.5 py-0.5 rounded-full text-[10.5px] font-bold ${
-                              item.is_active
-                                ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200/80"
-                                : "bg-muted text-muted-foreground dark:bg-slate-800 dark:text-muted-foreground border border-border"
-                            }`}
-                          >
-                            {item.is_active ? $ui("Active") : $ui("Disabled")}
+                          <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+                            <span
+                              aria-hidden="true"
+                              className={`size-2 rounded-full ${
+                                item.is_active ? "bg-emerald-500" : "bg-slate-400"
+                              }`}
+                            />
+                            <span
+                              className={`text-xs font-medium ${
+                                item.is_active
+                                  ? "text-emerald-700 dark:text-emerald-400"
+                                  : "text-muted-foreground"
+                              }`}
+                            >
+                              {item.is_active ? $ui("Active") : $ui("Disabled")}
+                            </span>
                           </span>
                         </td>
 
                         {/* Settings Action Button */}
-                        <td className="py-2.5 px-3.5 text-center">
-                          <Button
-                            type="button"
-                            variant={activeActionItem?.id === item.id ? "default" : "outline"}
-                            size="sm"
-                            onClick={(e) => handleOpenSettingsMenu(e, item)}
-                            className="leave-type-settings-btn h-7 px-2.5 text-xs font-semibold gap-1"
-                            title={$ui("Settings")}
-                          >
-                            <AppIcon
-                              className={`ri-equalizer-line size-3.5 ${
-                                activeActionItem?.id === item.id
-                                  ? "text-primary-foreground"
-                                  : "text-primary dark:text-blue-400"
-                              }`}
-                            />
-                            <AppIcon
-                              className={`ri-arrow-down-s-line size-3.5 transition-transform duration-150 ${
-                                activeActionItem?.id === item.id ? "rotate-180" : ""
-                              }`}
-                            />
-                          </Button>
+                        <td className="px-2 py-1 text-right">
+                          <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                              <button
+                                type="button"
+                                title={$ui("Actions")}
+                                aria-label={$ui("Actions")}
+                                className="inline-flex size-10 cursor-pointer items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary data-[state=open]:bg-accent"
+                              >
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                                  <circle cx="12" cy="5" r="2" />
+                                  <circle cx="12" cy="12" r="2" />
+                                  <circle cx="12" cy="19" r="2" />
+                                </svg>
+                              </button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end" className="z-[60] min-w-56 rounded-lg bg-card shadow-lg">
+                              <DropdownMenuItem
+                                onSelect={() => setViewRuleType(item)}
+                                className="cursor-pointer gap-2.5 text-sm"
+                              >
+                                <i className="ri-eye-line text-base" aria-hidden="true" />
+                                {$ui("view this leave entitlement rule")}
+                              </DropdownMenuItem>
+                              <DropdownMenuItem
+                                onSelect={() => onEdit(item)}
+                                className="cursor-pointer gap-2.5 text-sm"
+                              >
+                                <i className="ri-edit-line text-base" aria-hidden="true" />
+                                {$ui("edit this leave entitlement rule")}
+                              </DropdownMenuItem>
+                              <DropdownMenuItem
+                                onSelect={() => onToggleActive(item)}
+                                className="cursor-pointer gap-2.5 text-sm"
+                              >
+                                <i
+                                  className={`${
+                                    item.is_active ? "ri-toggle-line" : "ri-toggle-fill"
+                                  } text-base`}
+                                  aria-hidden="true"
+                                />
+                                {item.is_active ? $ui("inactive") : $ui("active")}
+                                {$ui("this leave entitlement rule")}
+                              </DropdownMenuItem>
+                              <DropdownMenuItem
+                                onSelect={() => onDelete(item.id, item.name)}
+                                className="cursor-pointer gap-2.5 text-sm text-rose-600 dark:text-rose-400"
+                              >
+                                <i className="ri-delete-bin-line text-base" aria-hidden="true" />
+                                {$ui("delete this leave entitlement rule")}
+                              </DropdownMenuItem>
+                            </DropdownMenuContent>
+                          </DropdownMenu>
                         </td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
               </div>
-            )}
+              );
+            })()}
           </div>
 
-          {/* FIXED VIEWPORT ACTION MENU FOR TAB 1 (Immune to table clipping) */}
-          {activeActionItem && menuCoords && (
-            <div
-              id="leave-type-action-menu"
-              style={{
-                position: "fixed",
-                top: menuCoords.openUpward ? "auto" : `${menuCoords.top}px`,
-                bottom: menuCoords.openUpward
-                  ? `${window.innerHeight - menuCoords.top}px`
-                  : "auto",
-                left: `${menuCoords.left}px`,
-                width: "280px",
-              }}
-              className="z-[9999] bg-white border border-border rounded-2xl shadow-2xl p-1.5 animate-in fade-in zoom-in-95 duration-150 text-left select-none ring-1 ring-black/10 dark:ring-white/10"
-            >
-              {/* Header indicator */}
-              <div className="px-3 py-2 border-b border-border flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <span className="font-extrabold text-xs text-foreground">
-                    {activeActionItem.code}
-                  </span>
-                  <span
-                    className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                      activeActionItem.is_active
-                        ? "bg-emerald-50 text-emerald-700 border border-emerald-200/80"
-                        : "bg-muted text-muted-foreground border border-border"
-                    }`}
-                  >
-                    {activeActionItem.is_active ? $ui("Active") : $ui("Disabled")}
-                  </span>
-                </div>
-                <span className="text-[10px] text-muted-foreground font-semibold uppercase tracking-wider">{$ui("Leave Type")}</span>
-              </div>
 
-              <div className="p-1 space-y-0.5">
-                {/* Action 1: View */}
-                <button
-                  type="button"
-                  onClick={() => {
-                    setViewRuleType(activeActionItem);
-                    setActiveActionItem(null);
-                    setMenuCoords(null);
-                  }}
-                  className="w-full px-2.5 py-2 text-left text-foreground hover:bg-accent rounded-xl flex items-center gap-2.5 cursor-pointer font-medium text-xs group transition-colors"
-                >
-                  <div className="w-7 h-7 rounded-lg bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
-                    <i className="ri-eye-line text-sm" />
-                  </div>
-                  <span className="whitespace-nowrap font-medium text-foreground">{$ui("view this leave entitlement rule")}</span>
-                </button>
-
-                {/* Action 2: Edit */}
-                <button
-                  type="button"
-                  onClick={() => {
-                    const item = activeActionItem;
-                    setActiveActionItem(null);
-                    setMenuCoords(null);
-                    onEdit(item);
-                  }}
-                  className="w-full px-2.5 py-2 text-left text-foreground hover:bg-accent rounded-xl flex items-center gap-2.5 cursor-pointer font-medium text-xs group transition-colors"
-                >
-                  <div className="w-7 h-7 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
-                    <i className="ri-edit-line text-sm" />
-                  </div>
-                  <span className="whitespace-nowrap font-medium text-foreground">{$ui("edit this leave entitlement rule")}</span>
-                </button>
-
-                {/* Action 3: Inactive / Active */}
-                <button
-                  type="button"
-                  onClick={() => {
-                    const item = activeActionItem;
-                    setActiveActionItem(null);
-                    setMenuCoords(null);
-                    onToggleActive(item);
-                  }}
-                  className="w-full px-2.5 py-2 text-left text-foreground hover:bg-accent rounded-xl flex items-center gap-2.5 cursor-pointer font-medium text-xs group transition-colors"
-                >
-                  <div
-                    className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform ${
-                      activeActionItem.is_active
-                        ? "bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400"
-                        : "bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400"
-                    }`}
-                  >
-                    <i
-                      className={
-                        activeActionItem.is_active
-                          ? "ri-toggle-line text-sm"
-                          : "ri-toggle-fill text-sm"
-                      }
-                    />
-                  </div>
-                  <span className="whitespace-nowrap font-medium text-foreground">
-                    {activeActionItem.is_active ? $ui("inactive") : $ui("active")}{$ui("this leave entitlement rule")}</span>
-                </button>
-
-                <div className="my-1 border-t border-border" />
-
-                {/* Action 4: Delete */}
-                <button
-                  type="button"
-                  onClick={() => {
-                    const item = activeActionItem;
-                    setActiveActionItem(null);
-                    setMenuCoords(null);
-                    onDelete(item.id, item.name);
-                  }}
-                  className="w-full px-2.5 py-2 text-left text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-xl flex items-center gap-2.5 cursor-pointer font-medium text-xs group transition-colors"
-                >
-                  <div className="w-7 h-7 rounded-lg bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
-                    <i className="ri-delete-bin-line text-sm" />
-                  </div>
-                  <span className="whitespace-nowrap font-semibold text-rose-600 dark:text-rose-400">{$ui("delete this leave entitlement rule")}</span>
-                </button>
-              </div>
-            </div>
-          )}
-
-          {/* AL System Section — Exactly Matching the Mockup's 3 Rule Boxes */}
-          <div className="pt-2">
-            <div className="flex items-center gap-2 mb-2">
-              <span className="font-extrabold text-sm text-foreground uppercase tracking-wider">{$ui("AL System")}</span>
-              <div className="h-0.5 flex-1 bg-slate-200 dark:bg-slate-800" />
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-12 gap-3 text-xs">
-              {/* Box 1: Core AL Rules */}
-              <div className="md:col-span-4 p-3.5 bg-white border border-border rounded-xl space-y-2 shadow-2xs">
-                <div className="font-bold text-primary dark:text-blue-300 flex items-center gap-1.5">
-                  <i className="ri-shield-check-line text-sm" />
-                  <span>{$ui("Annual Leave Policies")}</span>
-                </div>
-                <ul className="space-y-1.5 text-foreground font-medium leading-relaxed">
-                  <li className="flex items-start gap-1.5">
-                    <span className="text-muted-foreground font-bold">•</span>
-                    <span><strong>{$ui("prorate")}</strong>{$ui(": based on joining and exit dates.")}</span>
-                  </li>
-                  <li className="flex items-start gap-1.5">
-                    <span className="text-muted-foreground font-bold">•</span>
-                    <span><strong>{$ui("not allow for these contract types")}</strong>{" "}{$ui("(Probation, Internship...)")}</span>
-                  </li>
-                  <li className="flex items-start gap-1.5">
-                    <span className="text-muted-foreground font-bold">•</span>
-                    <span>{$ui("when update")}<strong>{$ui("pass probation")}</strong>{" "}{$ui("staff have AL balance from start month to current month estimate")}{" "}<strong>{$ui("4.5 days")}</strong>
-                    </span>
-                  </li>
-                  <li className="flex items-start gap-1.5">
-                    <span className="text-muted-foreground font-bold">•</span>
-                    <span><strong>{$ui("not allowance negative balance")}</strong></span>
-                  </li>
-                  <li className="flex items-start gap-1.5">
-                    <span className="text-muted-foreground font-bold">•</span>
-                    <span><strong>{$ui("use monthly balance")}</strong>{" "}{$ui("accumulation")}</span>
-                  </li>
-                </ul>
-              </div>
-
-              {/* Box 2: Prorate Calculation & Join/Exit Examples */}
-              <div className="md:col-span-5 p-3.5 bg-white border border-border rounded-xl space-y-2 shadow-2xs">
-                <div className="font-bold text-primary dark:text-blue-300 flex items-center gap-1.5">
-                  <i className="ri-calculator-line text-sm" />
-                  <span>{$ui("Prorate Calculation & Examples")}</span>
-                </div>
-                <div className="space-y-2 text-foreground leading-relaxed">
-                  <p>
-                    <strong>{$ui("Compensable days from probation to end of month")}</strong>{$ui(": 1 month = 1.5 days, counted directly from joining date with auto-confirmation.")}</p>
-                  <div className="p-2 rounded-lg bg-blue-50/60 dark:bg-slate-800/80 border border-blue-100 dark:border-slate-700 font-mono text-[11px] space-y-1">
-                    <p className="font-semibold text-foreground">
-                      <strong>{$ui("Compensable days formula")}</strong>:
-                    </p>
-                    <p className="text-foreground">{$ui("• < 15 days =")}<strong>{$ui("0 days")}</strong>
-                    </p>
-                    <p className="text-foreground">{$ui("• 15 to 20 days =")}<strong>{$ui("1 day")}</strong>
-                    </p>
-                    <p className="text-foreground">{$ui("• &ge; 21 days =")}<strong>{$ui("1.5 days")}</strong>
-                    </p>
-                  </div>
-                  <p className="text-[11.5px] text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40 p-1.5 rounded border border-amber-200/80">
-                    <strong>{$ui("Exit")}</strong>{$ui(": AL prorate too — if last day on 15th, they get only")}{" "}<strong>{$ui("1 day")}</strong>{$ui("of AL.")}</p>
-                </div>
-              </div>
-
-              {/* Box 3: Formula of Prorate AL */}
-              <div className="md:col-span-3 p-3.5 bg-white border border-border rounded-xl space-y-2 shadow-2xs">
-                <div className="font-bold text-primary dark:text-blue-300 flex items-center gap-1.5">
-                  <i className="ri-function-line text-sm" />
-                  <span>{$ui("Formula of Prorate AL")}</span>
-                </div>
-                <div className="space-y-2 pt-1 font-mono text-xs">
-                  <div className="p-2 bg-muted rounded-lg border border-border space-y-1.5">
-                    <div className="flex justify-between items-center text-foreground">
-                      <span>{$ui("• &ge; 21 days:")}</span>
-                      <span className="font-bold text-emerald-600">{$ui("1.5 days")}</span>
-                    </div>
-                    <div className="flex justify-between items-center text-foreground">
-                      <span>{$ui("• 15 to 20 days:")}</span>
-                      <span className="font-bold text-blue-600">{$ui("1.0 day")}</span>
-                    </div>
-                    <div className="flex justify-between items-center text-foreground">
-                      <span>{$ui("• < 15 days:")}</span>
-                      <span className="font-bold text-muted-foreground">{$ui("0 days")}</span>
-                    </div>
-                  </div>
-                  <p className="text-[10.5px] font-sans text-muted-foreground">{$ui("Accumulation: 1.5 days/month counted from joining date (auto-confirmed).")}</p>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
+      </div>
+    )}
 
       {/* TAB 2: LEAVE ENTITLEMENT RULE */}
       {activeTab === "entitlement_rule" && (
@@ -1041,113 +793,7 @@ export const LeaveSettingsView: React.FC<LeaveSettingsViewProps> = ({
 
       {/* View Rule Modal */}
       {viewRuleType && (
-        <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in duration-100">
-          <div className="bg-white border border-border rounded-2xl max-w-lg w-full p-5 space-y-4 shadow-2xl">
-            <div className="flex items-center justify-between pb-3 border-b border-border">
-              <div className="flex items-center gap-2">
-                <span className="px-2 py-0.5 rounded bg-primary text-primary-foreground font-mono font-bold text-xs">
-                  {viewRuleType.code}
-                </span>
-                <h3 className="font-bold text-sm text-foreground">{$ui("Leave Entitlement Rule")}</h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setViewRuleType(null)}
-                className="w-7 h-7 rounded-lg hover:bg-accent flex items-center justify-center text-muted-foreground cursor-pointer"
-              >
-                <i className="ri-close-line text-lg" />
-              </button>
-            </div>
-
-            <div className="space-y-3 text-xs">
-              <div>
-                <span className="font-medium text-muted-foreground">{$ui("Leave Type Name:")}</span>
-                <p className="font-bold text-sm text-foreground mt-0.5">
-                  {viewRuleType.name}
-                </p>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div className="p-2.5 rounded-xl bg-muted border border-border">
-                  <span className="text-[10.5px] text-muted-foreground font-medium">{$ui("Period Type")}</span>
-                  <p className="font-bold text-foreground capitalize mt-0.5">
-                    {viewRuleType.period_type}
-                  </p>
-                </div>
-                <div className="p-2.5 rounded-xl bg-muted border border-border">
-                  <span className="text-[10.5px] text-muted-foreground font-medium">{$ui("Rate Multiplier")}</span>
-                  <p className="font-bold text-foreground mt-0.5">
-                    {viewRuleType.rate}x
-                  </p>
-                </div>
-              </div>
-
-              <div className="p-3 rounded-xl bg-muted border border-border space-y-1.5">
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">{$ui("Gender Eligibility:")}</span>
-                  <span className="font-bold capitalize text-foreground">
-                    {viewRuleType.eligible_for === "both" ? $ui("All Genders") : $ui("{{value0}} Only", { value0: (viewRuleType.eligible_for) })}
-                  </span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">{$ui("Medical Attachment Required:")}</span>
-                  <span className="font-bold text-foreground">
-                    {viewRuleType.require_attachment ? $ui("Yes (Mandatory)") : $ui("Optional")}
-                  </span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">{$ui("Advance Notice Required:")}</span>
-                  <span className="font-bold text-foreground">
-                    {viewRuleType.request_in_advance ? $ui("Yes") : $ui("No")}
-                  </span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">{$ui("Restricted Contracts:")}</span>
-                  <span className="font-bold text-foreground">
-                    {viewRuleType.excluded_contract_types?.length
-                      ? viewRuleType.excluded_contract_types.join(", ")
-                      : $ui("None (All Allowed)")}
-                  </span>
-                </div>
-                {(() => {
-                  const cfg = resolveLeaveTypePolicyConfig(viewRuleType);
-                  return (
-                    <>
-                      <div className="flex justify-between">
-                        <span className="text-muted-foreground">{$ui("Balance / Negative:")}</span>
-                        <span className="font-bold text-foreground capitalize">
-                          {cfg.balance_type} · {cfg.allow_negative_balance ? $ui("Negative Allowed") : $ui("No Negative")}
-                        </span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span className="text-muted-foreground">{$ui("Pro-rate:")}</span>
-                        <span className="font-bold text-foreground">
-                          {cfg.allow_prorate ? `${cfg.prorate_template.replace("_", " ")} (${cfg.monthly_prorate_from_day}-${cfg.monthly_prorate_to_day})` : $ui("Disabled")}
-                        </span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span className="text-muted-foreground">{$ui("Carry-Over:")}</span>
-                        <span className="font-bold text-foreground">
-                          {cfg.allow_carry_over
-                            ? `${cfg.max_carry_over_days}d · ${cfg.carry_over_expire_type === "specific_month" ? `${cfg.carry_over_expire_months}m expiry` : $ui("No expiry")}`
-                            : $ui("Disabled")}
-                        </span>
-                      </div>
-                    </>
-                  );
-                })()}
-              </div>
-            </div>
-
-            <div className="pt-2 flex justify-end">
-              <button
-                type="button"
-                onClick={() => setViewRuleType(null)}
-                className="px-4 py-2 bg-primary text-primary-foreground text-xs font-bold rounded-xl shadow-xs cursor-pointer"
-              >{$ui("Close")}</button>
-            </div>
-          </div>
-        </div>
+        <LeaveTypeRuleModal type={viewRuleType} onClose={() => setViewRuleType(null)} />
       )}
     </div>
   );

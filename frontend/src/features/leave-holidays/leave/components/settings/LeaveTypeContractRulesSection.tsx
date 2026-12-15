@@ -1,10 +1,10 @@
 import React from "react";
 import type { LeaveBalanceType } from "../../services/leaveSettingsService";
 import {
-  ContractChipPicker,
+  CheckboxField,
+  ContractTypeTable,
   LeaveTypeSectionCard,
-  SegmentedToggle,
-  ToggleField,
+  RadioGroupField,
 } from "./LeaveTypeFormControls";
 
 interface LeaveTypeContractRulesSectionProps {
@@ -33,46 +33,44 @@ export const LeaveTypeContractRulesSection: React.FC<LeaveTypeContractRulesSecti
   setBalanceType,
 }) => {
   return (
-    <LeaveTypeSectionCard
-      title="Leave Request Info"
-      subtitle="Request settings and restrictions"
-    >
-      <div className="space-y-4">
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <ContractChipPicker
-            label="Not Allow for These Contract Types"
-            selectId="leave-type-excluded-contract"
-            contracts={excludedContractTypes}
-            onChange={setExcludedContractTypes}
-          />
+    <LeaveTypeSectionCard id="section-contract-rules" title="LEAVE REQUEST INFO">
+      <div className="space-y-5">
+        <ContractTypeTable
+          label="Not Allow for These Contract Types"
+          selectId="leave-type-excluded-contract"
+          contracts={excludedContractTypes}
+          onChange={setExcludedContractTypes}
+        />
 
-          <ToggleField
+        <div className="space-y-4">
+          <CheckboxField
             id="leave-type-allow-negative"
             label="Allow for Negative Balance"
             checked={allowNegativeBalance}
             onChange={setAllowNegativeBalance}
           />
 
-          <SegmentedToggle
-            label="Balance Type"
-            value={balanceType}
-            onChange={setBalanceType}
-            options={[
-              { value: "annual", label: "Annual Balance" },
-              { value: "monthly", label: "Monthly Balance" },
-            ]}
-          />
+          <div className="flex flex-col gap-1.5 md:flex-row md:items-center md:gap-5">
+            <span aria-hidden="true" className="hidden shrink-0 md:block md:w-[210px]" />
+            <RadioGroupField
+              name="leave-type-balance-type"
+              value={balanceType}
+              onChange={setBalanceType}
+              options={[
+                { value: "monthly", label: "Use Monthly Balance" },
+                { value: "annual", label: "Use Annual Balance" },
+              ]}
+            />
+          </div>
 
-          <ToggleField
+          <CheckboxField
             id="leave-type-request-in-advance"
             label="Request in Advance"
             checked={requestInAdvance}
             onChange={setRequestInAdvance}
           />
-        </div>
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <ToggleField
+          <CheckboxField
             id="leave-type-require-attachment"
             label="Require Attachment"
             checked={requireAttachment}
