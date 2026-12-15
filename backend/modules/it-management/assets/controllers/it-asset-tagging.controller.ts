@@ -14,7 +14,7 @@ import {
 } from '../services/asset-tagging.js';
 
 const readSchema = z.object({ branchId: z.uuid(), category: z.string().max(255).optional() }).strict();
-const writeSchema = z
+export const assetTaggingWriteSchema = z
     .object({
         branch_id: z.uuid(),
         version: z.string().nullable(),
@@ -28,7 +28,7 @@ const writeSchema = z
 export async function assetTagging(req: Request, res: Response, next: NextFunction) {
     try {
         const write = req.method === 'PUT';
-        const input = write ? writeSchema.parse(req.body) : readSchema.parse(req.query);
+        const input = write ? assetTaggingWriteSchema.parse(req.body) : readSchema.parse(req.query);
         const branchId = 'branch_id' in input ? input.branch_id : input.branchId;
         const access = write ? await requireAssetSettingsWrite(req) : await requireAssetRead(req);
         if (!canAccessRecord(access, { branchId }, { allowOwn: false })) throw new ForbiddenError();

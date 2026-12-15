@@ -24,6 +24,8 @@ export interface AttachmentRowProps {
   onView?: () => void;
   onRemove?: () => void;
   removeLabel?: string;
+  /** Opt-in: clicking anywhere on the card opens the file. */
+  clickable?: boolean;
 }
 
 const KIND_STYLES: Record<AttachmentKind, { icon: string; tone: string; label: string }> = {
@@ -88,6 +90,7 @@ export const AttachmentRow = memo(function AttachmentRow({
   onView,
   onRemove,
   removeLabel,
+  clickable = false,
 }: Readonly<AttachmentRowProps>) {
   const $ui = useAppUiText();
   const fileName = attachmentName(url, name);
@@ -101,8 +104,13 @@ export const AttachmentRow = memo(function AttachmentRow({
   const canOpen = isOpenableUrl(url);
   const view = onView ?? (canOpen ? () => openAttachment(url) : undefined);
 
+  const cardOpens = clickable && !!view;
+
   return (
-    <div className="flex items-center gap-2.5 rounded-lg border border-border bg-muted px-2.5 py-2 text-xs transition-colors hover:border-input dark:hover:border-slate-600">
+    <div
+      onClick={cardOpens ? view : undefined}
+      className={`flex items-center gap-2.5 rounded-lg border border-border bg-muted px-2.5 py-2 text-xs transition-colors hover:border-input dark:hover:border-slate-600 ${cardOpens ? "cursor-pointer hover:bg-accent" : ""}`}
+    >
       <span
         aria-hidden="true"
         className={`flex size-8 shrink-0 items-center justify-center rounded border ${style.tone}`}
@@ -114,7 +122,7 @@ export const AttachmentRow = memo(function AttachmentRow({
         {view ? (
           <button
             type="button"
-            onClick={view}
+            onClick={(event) => { event.stopPropagation(); view(); }}
             title={fileName}
             className="block w-full cursor-pointer truncate text-left font-medium text-foreground hover:text-primary hover:underline"
           >
@@ -135,7 +143,7 @@ export const AttachmentRow = memo(function AttachmentRow({
         {view ? (
           <button
             type="button"
-            onClick={view}
+            onClick={(event) => { event.stopPropagation(); view(); }}
             title={viewLabel}
             aria-label={`${viewLabel}: ${fileName}`}
             className="inline-flex cursor-pointer items-center gap-1 rounded border border-sky-300 bg-white px-2 py-1 text-[11px] font-bold text-sky-600 transition-colors hover:bg-sky-50 dark:border-sky-700 dark:bg-slate-900 dark:text-sky-400 dark:hover:bg-sky-950/40"
@@ -148,7 +156,7 @@ export const AttachmentRow = memo(function AttachmentRow({
         {onRemove ? (
           <button
             type="button"
-            onClick={onRemove}
+            onClick={(event) => { event.stopPropagation(); onRemove(); }}
             title={removeLabel || $ui("Remove file")}
             aria-label={`${removeLabel || $ui("Remove")}: ${fileName}`}
             className="cursor-pointer rounded border border-transparent p-1 text-rose-600 transition-colors hover:border-rose-200 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-950/40"

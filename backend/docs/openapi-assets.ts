@@ -1,10 +1,17 @@
 import { updateAssetRecordSchema, deleteAssetRecordSchema } from '../modules/it-management/assets/controllers/it-asset-record.controller.js';
 import { z } from 'zod';
 import type { Route } from './openapi-route-types.js';
-import { itAssetSchema, assetImportSchema, createAssetTransferSchema, patchAssetTransferSchema, assetAttachmentsSchema } from '../modules/it-management/validators/it-asset.validator.js';
+import { itAssetSchema, assetImportSchema, createAssetTransferSchema, patchAssetTransferSchema } from '../modules/it-management/validators/it-asset.validator.js';
 import { batchAssignmentSchema, batchReturnSchema, assignmentByTagsSchema, returnAssignmentSchema } from '../modules/it-management/validators/asset-assignment.validator.js';
-import { taggingSettingsSchema } from '../modules/it-management/assets/services/asset-tagging.js';
-import { AssetRequestAction } from '../modules/it-management/assets/constants/asset-request.enums.js';
+import { assetRequestInputSchema, assetRequestDecisionSchema } from '../modules/it-management/assets/controllers/it-asset-requests.controller.js';
+import { assetApprovalSettingsWriteSchema } from '../modules/it-management/assets/controllers/it-asset-approval-settings.controller.js';
+import { assetMovementPlanSchema } from '../modules/it-management/assets/controllers/it-asset-movement.controller.js';
+import { assetStatusInput, assetStatusUpdateInput } from '../modules/it-management/assets/controllers/it-asset-statuses.controller.js';
+import { assetTaggingWriteSchema } from '../modules/it-management/assets/controllers/it-asset-tagging.controller.js';
+import { assetCategoriesWriteSchema } from '../modules/it-management/assets/controllers/it-asset-categories.controller.js';
+import { assetConditionsWriteSchema } from '../modules/it-management/assets/controllers/it-asset-conditions.controller.js';
+import { assetCategoryTypesWriteSchema } from '../modules/it-management/assets/controllers/it-asset-category-types.controller.js';
+import { assetOptionsWriteSchemas } from '../modules/it-management/assets/controllers/it-asset-purposes.controller.js';
 
 const tag = 'IT assets';
 const common = 'Bearer authentication is required. Module, business-unit and organization access are enforced by the server.';
@@ -33,10 +40,10 @@ export const assetRoutes: Route[] = [
   route('delete', '/it/assets/transfers/{id}', 'Delete a transfer record from display', 'Appends audit deletion; this does not undo the stored inventory location'),
   route('put', '/{id}/movement-plan', 'Plan the next asset recipient', 'Records a planned handover without changing custody. expected_revision is null when there is no active plan'),
   route('delete', '/{id}/movement-plan', 'Cancel the next recipient plan'),
-  route('get', '/requests/options', 'Get categories and approval context for a BU'),
-  route('get', '/requests', 'List authorized purchase or repair requests'),
-  route('post', '/requests', 'Submit a purchase or repair request', 'Purchase requires category_id, asset_name and specifications. Repair requires one existing asset and quantity 1; inventory details are loaded by the server. Allow Request must be enabled. Submission alone does not change inventory'),
-  route('post', '/requests/{id}/decisions', 'Act on a purchase or repair request', 'Actions: approve, reject, cancel, mark_purchased, receive, start_repair, complete_repair. Allowed actions depend on permissions, current stage and approval mode. Start Repair requires an unassigned asset; Complete Repair requires actual_cost and condition. Receive requires exactly the approved quantity of inventory entries. Costs may not exceed the approved budget. expected_revision prevents stale decisions'),
+  route('get', '/requests/options', 'Get categories and approval context for a BU', 'global_approvals.purchase and global_approvals.repair are true when an Approval Flow assignment matches the requester and BU; such requests use that flow instead of the BU and Finance approvers'),
+  route('get', '/requests', 'List authorized purchase or repair requests', 'Also includes requests where the user is a reviewer, CC or requester in their Approval Flow. Requests on an Approval Flow have status pending_approval and an approval_instance_id while under review; transitions and actions show what the caller can do at the current step, and can_view_approval tells whether GET /approval-flows/reviews/{id} is available'),
+  route('post', '/requests', 'Submit a purchase or repair request', 'Purchase requires category_id, asset_name and specifications. Repair requires one existing asset and quantity 1; inventory details are loaded by the server. Allow Request must be enabled. When an Approval Flow assignment matches the requester and BU, the request starts in pending_approval on that flow and its first reviewers are notified; otherwise it uses the BU and Finance approval settings. Submission alone does not change inventory'),
+  route('post', '/requests/{id}/decisions', 'Act on a purchase or repair request', 'Actions: approve, reject, cancel, mark_purchased, receive, start_repair, complete_repair. Allowed actions depend on permissions, current stage and approval mode. Start Repair requires an unassigned asset; Complete Repair requires actual_cost and condition. Receive requires exactly the approved quantity of inventory entries. Costs may not exceed the approved budget. expected_revision prevents stale decisions. For a request in pending_approval on an Approval Flow, approve and reject are recorded on that flow for the current step; the request becomes approved after the last approval step or rejected on any rejection'),
   route('get', '/approval-settings', 'Get BU and Finance approval settings'),
   route('put', '/approval-settings', 'Save BU and Finance approvers', 'Administrators only. Approvers must be independent active accounts; AND requires BU then Finance, OR allows either approver to approve'),
   route('get', '/statuses', 'List asset status definitions'),
@@ -49,30 +56,8 @@ export const assetRoutes: Route[] = [
   ]),
 ];
 
-const uuid = z.uuid();
-const note = z.string().trim().max(2000);
-const date = z.iso.date();
-const attachments = assetAttachmentsSchema;
-const option = z.object({ id: z.string().min(1).max(100), name: z.string().trim().min(1).max(255), remark: z.string().max(1000).optional(), status: z.enum(['Active', 'Inactive']) }).strict();
-const catalog = (key: string, item: z.ZodType = option) => z.object({ branch_id: uuid.nullable().optional(), version: z.string().nullable(), [key]: z.array(item).max(500) }).strict();
-const receivedAsset = itAssetSchema.omit({ branch_id: true, employee_id: true, quantity: true, status: true }).extend({
-  price: z.number().min(0).max(9999999999.99).multipleOf(0.01), price_currency: z.string().regex(/^[A-Z]{3}$/),
-  condition: z.string().trim().min(1).max(100), site: z.string().trim().min(1).max(255),
-});
-const status = z.object({ name: z.string().trim().min(1).max(100), system_state: z.enum(['inventory', 'active', 'maintenance', 'retired']),
-  color: z.union([z.enum(['blue', 'green', 'amber', 'red', 'purple', 'slate']), z.string().regex(/^#[0-9a-fA-F]{6}$/)]), is_active: z.boolean() }).strict();
-const category = z.object({
-  id: z.string().min(1).max(100), name: z.string().trim().min(1).max(255), subType: z.string().max(255), trackingBadges: z.array(z.string().max(100)).max(20), keywords: z.array(z.string().max(255)).max(50),
-  color: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(), tag: z.string().max(100).optional(), status: z.enum(['Active', 'Inactive']).optional(),
-  manageQuantity: z.boolean().optional(), allowRequest: z.boolean().optional(), trackSerialNumber: z.boolean().optional(),
-  trackWarranty: z.boolean().optional(), trackTagging: z.boolean().optional(), serialNumbersList: z.array(z.string().max(255)).max(1000).optional(),
-  serialNumber: z.string().max(255).optional(), sellerName: z.string().max(255).optional(), invoiceRef: z.string().max(255).optional(),
-  imageUrl: z.string().nullable().optional(), attachments: z.array(z.object({ name: z.string(), url: z.string(), size: z.number().optional(), type: z.string().optional() })).max(100).optional(),
-}).strict();
-const purchaseDetails = itAssetSchema.omit({ branch_id: true, employee_id: true, status: true, quantity: true, attachments: true }).extend({
-  description: note.nullable().optional(), price: z.number().min(0).max(9999999999.99).multipleOf(0.01),
-  price_currency: z.string().regex(/^[A-Z]{3}$/), photo_url: z.url().nullable().optional(),
-});
+// Request bodies are the controllers' own validation schemas, so the docs cannot drift from the API.
+const sharedOptions = assetOptionsWriteSchemas(true);
 const schemas: Record<string, z.ZodType> = {
   'post /it/assets': itAssetSchema,
   'patch /it/assets/{id}': itAssetSchema.partial(),
@@ -84,20 +69,22 @@ const schemas: Record<string, z.ZodType> = {
   'delete /it/assets/assignments/{id}': deleteAssetRecordSchema,
   'post /it/assets/transfers': createAssetTransferSchema,
   'patch /it/assets/transfers/{id}': patchAssetTransferSchema,
-  'put /it/assets/{id}/movement-plan': z.object({ expected_revision: uuid.nullable(), employee_id: uuid, date, remark: note }).strict(),
-  'delete /it/assets/{id}/movement-plan': z.object({ expected_revision: uuid.nullable() }).strict(),
-  'post /it/assets/requests': z.object({ kind: z.enum(['purchase', 'repair']), branch_id: uuid, category_id: z.string().min(1).max(100).optional(), asset_id: uuid.optional(), quantity: z.number().int().min(1).max(100), reason: note.min(1), estimated_cost: z.number().min(0).max(9999999999.99).multipleOf(0.01), currency: z.string().regex(/^[A-Z]{3}$/), required_date: date.nullable(), attachments: attachments.default([]), asset_name: z.string().min(1).max(255).optional(), specifications: note.min(1).optional(), requested_for: z.string().max(255).nullable().optional(), vendor_supplier: z.string().max(255).nullable().optional(), repair_work: note.nullable().optional().describe('Legacy API field; no longer shown on the repair form'), repair_accessories: z.string().max(1000).nullable().optional(), asset_details: purchaseDetails.optional().describe('Purchase inventory preview; model, description, vendor, currency and unit price must match the request') }).strict(),
-  'post /it/assets/requests/{id}/decisions': z.object({ expected_revision: uuid, action: z.enum(AssetRequestAction), remark: note.min(1), actual_cost: z.number().min(0).max(9999999999.99).multipleOf(0.01).optional(), condition: z.string().trim().min(1).max(100).optional(), assets: z.array(receivedAsset).min(1).max(100).optional() }).strict(),
-  'put /it/assets/approval-settings': z.object({ branch_id: uuid, expected_revision: uuid.nullable(), bu_user_id: uuid, finance_user_id: uuid, approval_mode: z.enum(['AND', 'OR']).optional() }).strict(),
-  'post /it/assets/statuses': status,
-  'put /it/assets/statuses/{id}': status.extend({ version: z.number().int().positive() }),
-  'put /it/assets/tagging': z.object({ branch_id: uuid, version: z.string().nullable(), settings: taggingSettingsSchema }).strict(),
-  'put /it/assets/categories': catalog('categories', category).extend({ tagging: z.object({ version: z.string().nullable(), settings: taggingSettingsSchema }).optional() }),
+  'put /it/assets/{id}/movement-plan': assetMovementPlanSchema,
+  'delete /it/assets/{id}/movement-plan': assetMovementPlanSchema.pick({ expected_revision: true }),
+  'post /it/assets/requests': assetRequestInputSchema,
+  'post /it/assets/requests/{id}/decisions': assetRequestDecisionSchema,
+  'put /it/assets/approval-settings': assetApprovalSettingsWriteSchema,
+  'post /it/assets/statuses': assetStatusInput,
+  'put /it/assets/statuses/{id}': assetStatusUpdateInput,
+  'put /it/assets/tagging': assetTaggingWriteSchema,
+  'put /it/assets/categories': assetCategoriesWriteSchema,
+  'put /it/assets/conditions': assetConditionsWriteSchema,
+  'put /it/assets/category-types': assetCategoryTypesWriteSchema,
+  'put /it/assets/purposes': sharedOptions.purposes,
+  'put /it/assets/brands': sharedOptions.brands,
+  'put /it/assets/status-types': sharedOptions.statusTypes,
+  'put /it/assets/branch-models': assetOptionsWriteSchemas(false).models,
 };
-for (const [path, key] of [['conditions', 'conditions'], ['category-types', 'types'], ['purposes', 'purposes'], ['brands', 'brands'], ['status-types', 'statusTypes'], ['branch-models', 'models']]) {
-  const item = ['conditions', 'category-types'].includes(path) ? option.extend({ name: z.string().trim().min(1).max(100) }) : option;
-  schemas[`put /it/assets/${path}`] = path === 'branch-models' ? catalog(key, item).extend({ branch_id: uuid }) : catalog(key, item);
-}
 export const assetRequestSchemas = Object.fromEntries(Object.entries(schemas).map(([key, schema]) => [key, z.toJSONSchema(schema, { target: 'openapi-3.0', io: 'input' })]));
 const branchQuery = (required = false) => ({ name: 'branchId', in: 'query', required, schema: { type: 'string', format: 'uuid' } });
 const partQuery = { name: 'part', in: 'query', schema: { type: 'string', enum: ['assignment', 'return'], default: 'assignment' } };
@@ -112,6 +99,7 @@ export const assetQueryParameters: Record<string, Array<Record<string, unknown>>
   'get /it/assets/requests': [branchQuery(), { name: 'scope', in: 'query', schema: { type: 'string', enum: ['management', 'approvals'] } }, { name: 'all', in: 'query', schema: { type: 'string', enum: ['true'] }, description: 'All business units; super administrators only.' }],
   'delete /it/assets/statuses/{id}': [{ name: 'version', in: 'query', required: true, schema: { type: 'integer', minimum: 1 } }],
   'get /it/assets/overview': [branchQuery(), { name: 'all', in: 'query', schema: { type: 'string', enum: ['true'] } }],
+  'get /it/assets/catalog': [branchQuery()],
 };
 for (const name of ['categories', 'conditions', 'category-types', 'purposes', 'brands', 'status-types']) {
   assetQueryParameters[`get /it/assets/${name}`] = [branchQuery()];

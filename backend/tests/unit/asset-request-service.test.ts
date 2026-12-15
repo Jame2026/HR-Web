@@ -40,6 +40,7 @@ function fixture(t: TestContext, status = Status.PendingBU, kind: 'repair' | 'pu
     const notifications: any[] = [];
     const category = { id: 'laptop', name: 'Laptop', status: 'Active', allowRequest: true };
     const tx: any = {
+        approval_flow_assignments: { findMany: async () => [] },
         it_asset_requests: {
             findUnique: async () => ({ id: row.id, value: JSON.stringify(row) }),
             findMany: async () => [],
@@ -217,6 +218,56 @@ test('repair submission snapshots inventory and rejects another open request', a
     await assert.rejects(createAssetRequest(input, f.access, { id: 'requester' }), /open repair request/);
     assert.equal(f.writes.length, 1);
 });
+
+for (const kind of ['purchase', 'repair'] as const) {
+    test(`matched asset ${kind} uses its existing decision endpoint with Global Approval`, async t => {
+        const f = fixture(t);
+        const reviewer = { id: '11111111-1111-4111-8111-111111111112', email: 'reviewer@example.com', display_name: 'Reviewer' };
+        const userId = 'reviewer';
+        f.tx.approval_flow_assignments.findMany = async ({ where }: any) => {
+            assert.equal(where.module, `asset_${kind}`);
+            return [{ flow_id: 'flow', flow: { name: 'Asset flow', steps: [
+                { mode: 'AND', reviewers: [{ type: 'employee', target: reviewer.id }] },
+            ] } }];
+        };
+        f.tx.it_asset_approval_settings.findUnique = async () => { throw new Error('Legacy settings should not be loaded'); };
+        f.tx.employees.findFirst = async () => reviewer;
+        f.tx.employees.findMany = async () => [reviewer];
+        f.tx.user_role_assignments.findMany = async () => [{ user_id: userId, email: reviewer.email }];
+        f.tx.notifications.createMany = async ({ data }: any) => f.notifications.push(...data);
+        let instance: any;
+        f.tx.approval_instances = {
+            create: async ({ data }: any) => instance = { ...data, id: 'instance', version: 0, status: 'pending', decisions: [] },
+            findUnique: async () => instance,
+            updateMany: async ({ data }: any) => {
+                instance = { ...instance, ...data, version: instance.version + 1 };
+                return { count: 1 };
+            },
+        };
+        const input = {
+            kind, branch_id: 'branch', category_id: 'laptop', quantity: 1, reason: 'Office laptop',
+            estimated_cost: 100, currency: 'USD', required_date: null, attachments: [],
+            ...(kind === 'repair' ? { asset_id: 'asset' } : { asset_name: 'Laptop', specifications: '16GB RAM' }),
+        };
+        const request = await createAssetRequest(input, f.access, { id: 'requester' });
+        assert.equal(request.approval_instance_id, instance.id);
+        assert.equal(request.status, Status.PendingApproval);
+        assert.deepEqual(request.actions, []);
+        assert.deepEqual(f.notifications.map(item => item.recipient_user_id), [userId]);
+        f.tx.it_asset_requests.findUnique = async () => ({ id: request.id, value: f.writes[0].value });
+        const action = kind === 'purchase' ? Action.Approve : Action.Reject;
+        const decision = { expected_revision: request.revision, action, remark: 'Checked' };
+        await assert.rejects(applyAssetRequestDecision(request.id, decision, f.access, { id: 'requester' }), /cannot decide/);
+        assert.equal(f.writes.length, 1);
+        const reviewerAccess = { ...f.access, employeeOnly: true };
+        const response = await applyAssetRequestDecision(request.id, decision, reviewerAccess, { id: userId, employeeId: reviewer.id });
+        const updated = JSON.parse(f.writes[1].data.value);
+        assert.equal(response.status, kind === 'purchase' ? Status.Approved : Status.Rejected);
+        assert.equal(updated.status, response.status);
+        assert.equal(updated.history.at(-1).action, action);
+        assert.deepEqual(f.notifications.map(item => item.recipient_user_id), [userId, 'requester']);
+    });
+}
 
 /**
  * Purchase submission preserves the organization default, approval mode and snapshot fields.

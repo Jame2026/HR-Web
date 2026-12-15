@@ -56,7 +56,7 @@ function resolveLocationName(r: AttendanceRecord, emp: Employee | undefined): st
 }
 
 /** Leave takes priority; otherwise show attendance status badges. */
-function AttendanceStatusCell({
+export function AttendanceStatusCell({
   leave,
   hasPunchDuringLeave,
   date,

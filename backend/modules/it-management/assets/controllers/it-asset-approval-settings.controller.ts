@@ -12,6 +12,16 @@ import {
     syncPendingAssetApprovalRules,
 } from '../services/asset-approval-settings.js';
 
+export const assetApprovalSettingsWriteSchema = z
+    .object({
+        branch_id: z.uuid(),
+        expected_revision: z.uuid().nullable(),
+        bu_user_id: z.uuid(),
+        finance_user_id: z.uuid(),
+        approval_mode: z.enum(['AND', 'OR']).optional(),
+    })
+    .strict();
+
 /**
  * Reads or saves business-unit approvers with administrator and revision checks.
  */
@@ -19,16 +29,7 @@ export async function assetApprovalSettings(req: Request, res: Response, next: N
     try {
         const write = req.method === 'PUT';
         const input = write
-            ? z
-                  .object({
-                      branch_id: z.uuid(),
-                      expected_revision: z.uuid().nullable(),
-                      bu_user_id: z.uuid(),
-                      finance_user_id: z.uuid(),
-                      approval_mode: z.enum(['AND', 'OR']).optional(),
-                  })
-                  .strict()
-                  .parse(req.body)
+            ? assetApprovalSettingsWriteSchema.parse(req.body)
             : z.object({ branchId: z.uuid() }).strict().parse(req.query);
         const branchId = 'branch_id' in input ? input.branch_id : input.branchId;
         const access = await requireAssetManagement(req);

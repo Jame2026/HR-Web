@@ -29,7 +29,7 @@ export default function Sidebar() {
   const { employee } = useMyEmployee();
   const avatarUrl = useStorageImage(employee?.avatar_url);
   const navigate = useNavigate();
-  const { can, isAdmin, isBranchAdmin, isChairperson, isEmployee, loading: permissionsLoading } = usePermissions();
+  const { can, isAdmin, isBranchAdmin, isSuperAdmin, isChairperson, isEmployee, loading: permissionsLoading } = usePermissions();
   const canOpenRecycleBin = isAdmin || isBranchAdmin || isBootstrapAdminEmail(user?.email);
   const [signingOut, setSigningOut] = useState(false);
   const { hovered, ...hoverHandlers } = useSidebarHover();
@@ -46,6 +46,7 @@ export default function Sidebar() {
           if (i.children) {
             const allowed = i.children.filter((c) => {
               if (showAssetGroup && c.path === "/assets") return false;
+              if (c.path === "/admin/approval-flows") return isSuperAdmin;
               return c.path === "/recycle-bin" ? canOpenRecycleBin : can(c.module || i.module);
             });
             // If only 1 child has permission, do not display dropdown — flatten to that single item

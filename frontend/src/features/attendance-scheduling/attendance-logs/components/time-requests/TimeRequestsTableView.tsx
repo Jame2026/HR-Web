@@ -1,7 +1,8 @@
+import { useSearchParams, useLocation } from "react-router-dom";
 import { confirmAction } from '@/shared/components/ui/confirmation';
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { uiText as appUiText } from "@/i18n/ui-text";
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, useCallback, useRef } from "react";
 import type { TimeRequest, Employee, WorkLocation } from "../../types";
 import { TimeRequestDecisionDialog, type TimeRequestDecision } from "./TimeRequestDecisionDialog";
 import { voidTimeRequest } from "../../services/timeRequestApprovalService";
@@ -19,7 +20,7 @@ interface TimeRequestsTableViewProps {
   requests: TimeRequest[]; loading: boolean; currentEmployee: Employee | null;
   isSuperAdmin: boolean;
   onApprove: (request: TimeRequest, remark: string) => Promise<TimeRequest>;
-  onReject: (requestId: string, reason: string) => Promise<void>;
+  onReject: (request: TimeRequest, reason: string) => Promise<void>;
   onDelete?: (requestId: string) => Promise<void>;
   onRefresh: () => void; onCreateNewRequest: () => void; canCreateTimeRequest: boolean;
   onDetailViewChange?: (isOpen: boolean) => void;
@@ -34,6 +35,8 @@ interface TimeRequestsTableViewProps {
  */
 export function TimeRequestsTableView(props: Readonly<TimeRequestsTableViewProps>) {
   const $ui = useAppUiText();
+  const [urlParams, setUrlParams] = useSearchParams();
+  const highlightedRequestId = urlParams.get("highlight");
   const {
     requests, loading, currentEmployee, isSuperAdmin, onApprove, onReject, onDelete,
     onRefresh,
@@ -70,10 +73,10 @@ export function TimeRequestsTableView(props: Readonly<TimeRequestsTableViewProps
   /**
    * Fill missing avatars from the employee directory without changing the source request.
    */
-  const enrich = (r: TimeRequest) => {
+  const enrich = useCallback((r: TimeRequest) => {
     const avatar = r.employees?.avatar_url || empMap.get(r.employee_id)?.avatar_url;
     return avatar && !r.employees?.avatar_url ? { ...r, employees: { ...r.employees, avatar_url: avatar } as any } : r;
-  };
+  }, [empMap]);
 
   /**
    * Filter all requests before sorting, pagination, and export.
@@ -119,6 +122,7 @@ export function TimeRequestsTableView(props: Readonly<TimeRequestsTableViewProps
    * Show decisions to Super Admins and to assigned reviewers for other employees.
    */
   const canReviewRequest = (r: TimeRequest) => {
+    if (r.approval_instance_id) return r.approval_decision_version !== undefined;
     const isTarget = currentEmployee?.id === r.employee_id;
     const isAssigned = Boolean(currentEmployee && (
       r.approver_id === currentEmployee.id || r.employees?.reports_to === currentEmployee.id
@@ -134,16 +138,46 @@ export function TimeRequestsTableView(props: Readonly<TimeRequestsTableViewProps
     onDetailViewChange?.(Boolean(req));
   };
 
+  // Clicking "Time Request" in the sidebar navigates to this same URL: go back to the list.
+  const location = useLocation();
+  const lastLocationKeyRef = useRef(location.key);
+  const ignoreNextLocationRef = useRef(false);
+  useEffect(() => {
+    if (lastLocationKeyRef.current === location.key) return;
+    lastLocationKeyRef.current = location.key;
+    if (ignoreNextLocationRef.current) {
+      ignoreNextLocationRef.current = false;
+      return;
+    }
+    if (new URLSearchParams(location.search).has("highlight")) return;
+    setSelectedDetailRequest(null);
+    onDetailViewChange?.(false);
+  }, [location.key, location.search, onDetailViewChange]);
+
+  useEffect(() => {
+    if (!highlightedRequestId || loading) return;
+    const request = requests.find(row => row.id === highlightedRequestId);
+    if (!request) return;
+    setSelectedDetailRequest(enrich(request));
+    onDetailViewChange?.(true);
+    ignoreNextLocationRef.current = true;
+    setUrlParams(current => {
+      const next = new URLSearchParams(current);
+      next.delete("highlight");
+      return next;
+    }, { replace: true });
+  }, [highlightedRequestId, loading, requests, enrich, onDetailViewChange, setUrlParams]);
+
   const openDecision = (request: TimeRequest, action: TimeRequestDecision) => setDecision({ request, action });
 
   const submitDecision = async (request: TimeRequest, action: TimeRequestDecision, remark: string) => {
     setActioningId(request.id);
     try {
       const updated = action === "approve" ? await onApprove(request, remark) : null;
-      if (action === "reject") await onReject(request.id, remark);
+      if (action === "reject") await onReject(request, remark);
       if (action === "void") await voidTimeRequest(request.id, remark);
       const titles = { approve: "Request Approved", reject: "Request Rejected", void: "Request Voided" };
-      toast(appUiText(titles[action]), "", "success");
+      toast(appUiText(updated?.status === "pending" ? "Approval step completed" : titles[action]), "", "success");
       if (!updated) onRefresh();
       if (selectedDetailRequest?.id === request.id) setDetail(null);
     } finally {

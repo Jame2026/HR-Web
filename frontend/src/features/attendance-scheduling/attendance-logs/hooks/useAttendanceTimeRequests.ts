@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { uiText as appUiText } from "@/i18n/ui-text";
 import { toast } from "@/components/Toast";
+import { approvalApi } from "@/features/system-admin-audit/approval-flows/api";
 import { approveTimeRequest, deleteTimeRequest, fetchTimeRequests, rejectTimeRequest } from "../services/timeRequestService";
 import type { TimeRequest } from "../types";
 import type { useAttendance } from "./useAttendance";
@@ -90,10 +91,30 @@ export function useAttendanceTimeRequests({
    */
   const pendingTimeRequestsCount = useMemo(() => timeRequests.filter((request) => request.status === "pending").length, [timeRequests]);
 
+  const decideGlobalTimeRequest = useCallback(async (request: TimeRequest, action: "approve" | "reject", remark: string) => {
+    try {
+      if (!request.approval_instance_id || request.approval_decision_version === undefined) {
+        throw new Error(appUiText("The approval changed. Refresh and try again."));
+      }
+      const { status } = await approvalApi.submitDecision(request.approval_instance_id, action, remark, request.approval_decision_version);
+      setTimeRequests(previous => previous.map(row => row.id === request.id
+        ? { ...row, status, approval_decision_version: undefined }
+        : row));
+      return { ...request, status, approval_decision_version: undefined };
+    } finally {
+      await loadTimeRequests();
+    }
+  }, [loadTimeRequests]);
+
   /**
    * Approve the request, then reload requests and attendance.
    */
   const handleApproveTimeRequest = useCallback(async (request: TimeRequest, remark: string) => {
+    if (request.approval_instance_id) {
+      const updated = await decideGlobalTimeRequest(request, "approve", remark);
+      if (updated.status === "approved") await fetchData();
+      return updated;
+    }
     const approverName = myEmployee ? (myEmployee.display_name || `${myEmployee.first_name} ${myEmployee.last_name}`) : "Administrator";
     const approverId = myEmployee?.id || "system-admin";
     const actorRole = getTimeRequestApprovalRole({ isSuperAdmin, isAdmin, isLineManager });
@@ -101,18 +122,22 @@ export function useAttendanceTimeRequests({
     await loadTimeRequests();
     if (updated.status === "approved") await fetchData();
     return updated;
-  }, [myEmployee, isSuperAdmin, isAdmin, isLineManager, loadTimeRequests, fetchData]);
+  }, [myEmployee, isSuperAdmin, isAdmin, isLineManager, loadTimeRequests, fetchData, decideGlobalTimeRequest]);
 
   /**
    * Submit a rejection reason and reload requests on success.
    */
-  const handleRejectTimeRequest = useCallback(async (requestId: string, reason: string) => {
+  const handleRejectTimeRequest = useCallback(async (request: TimeRequest, reason: string) => {
+    if (request.approval_instance_id) {
+      await decideGlobalTimeRequest(request, "reject", reason);
+      return;
+    }
     const approverName = myEmployee ? (myEmployee.display_name || `${myEmployee.first_name} ${myEmployee.last_name}`) : "Administrator";
     const approverId = myEmployee?.id || "system-admin";
     const actorRole = getTimeRequestApprovalRole({ isSuperAdmin, isAdmin, isLineManager });
-    await rejectTimeRequest({ requestId, approverEmployeeId: approverId, rejectionReason: reason, approverName, actorRole });
+    await rejectTimeRequest({ requestId: request.id, approverEmployeeId: approverId, rejectionReason: reason, approverName, actorRole });
     await loadTimeRequests();
-  }, [myEmployee, isSuperAdmin, isAdmin, isLineManager, loadTimeRequests]);
+  }, [myEmployee, isSuperAdmin, isAdmin, isLineManager, loadTimeRequests, decideGlobalTimeRequest]);
 
   /**
    * Remove the row optimistically; let the view refresh it if deletion fails.

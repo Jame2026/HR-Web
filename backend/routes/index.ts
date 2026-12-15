@@ -1,3 +1,4 @@
+import { approvalFlowRoutes } from '../modules/approval-flows/approval-flow.routes.js';
 import { assetAssignmentRoutes } from '../modules/it-management/assets/routes/asset-assignments.routes.js';
 import { assetReturnRoutes } from '../modules/it-management/assets/routes/asset-returns.routes.js';
 import { assetTransferRoutes } from '../modules/it-management/assets/routes/asset-transfers.routes.js';
@@ -28,6 +29,7 @@ const apiRouter = Router();
 apiRouter.use(generalApiLimiter);
 
 apiRouter.use('/shell', shellRoutes);
+apiRouter.use('/approval-flows', approvalFlowRoutes);
 
 // Health check endpoints (/api/v1/health & /api/v1/health/ready)
 apiRouter.use('/health', healthRoutes);

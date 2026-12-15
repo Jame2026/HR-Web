@@ -155,6 +155,7 @@ const SYSTEM_ITEMS: DrawerItem[] = [
     children: [
       { path: "/admin?tab=users", label: "Admin Portal", icon: "ri-user-settings-line", module: "admin" },
       { path: "/branches", label: "Organization", icon: "ri-building-line", module: "branches" },
+      { path: "/admin/approval-flows", label: "Approval Flows", icon: "ri-git-branch-line", module: "admin" },
       { path: "/recycle-bin", label: "Recycle Bin", icon: "ri-delete-bin-6-line", module: "admin" },
     ],
   },

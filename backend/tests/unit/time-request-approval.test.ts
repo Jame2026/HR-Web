@@ -4,12 +4,16 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import { createRequire } from 'node:module';
 import ts from 'typescript';
+import { readApprovalState, getApprovalDecisionRole } from '../../modules/approval-flows/approval-flow.service.js';
 
 const require = createRequire(import.meta.url);
 const id = '11111111-1111-4111-8111-111111111111';
 
 /** Exercise the actual HTTP handlers with isolated authentication and transactional storage. */
-function fixture(access = { global: true, employeeId: null as string | null, isSuperAdmin: false }) {
+function fixture(
+  access = { global: true, employeeId: null as string | null, isSuperAdmin: false },
+  flowReviewer?: { employeeId: string; userId: string },
+) {
   const routes = new Map<string, Function>();
   const row = { updated_at: new Date(), approver_id: null as string | null, id, employee_id: id, branch_id: null, status: 'pending', date: new Date('2026-12-09'), employees_time_requests_employee_idToemployees: { reports_to: null as string | null } };
   let failSync = false;
@@ -31,7 +35,16 @@ function fixture(access = { global: true, employeeId: null as string | null, isS
     },
   };
   const prisma = {
-    time_requests: { findFirst: async () => ({ ...row }) },
+    time_requests: { findFirst: async () => ({ ...row }), findMany: async () => [{ ...row }] },
+    approval_instances: {
+      findMany: async () => flowReviewer ? [{
+        id: 'approval', request_id: row.id, status: 'pending', version: 0, decisions: [],
+        flow_snapshot: { name: 'Time Request', stages: [{
+          number: 1, mode: 'OR',
+          groups: [[{ employeeId: flowReviewer.employeeId, userIds: [flowReviewer.userId], name: 'Reviewer' }]],
+        }] },
+      }] : [],
+    },
     system_settings: {
       findUnique: async ({ where }: { where: { key: string } }) => {
         assert.equal(where.key, 'time_request_hr_reviewer_ids');
@@ -60,6 +73,9 @@ function fixture(access = { global: true, employeeId: null as string | null, isS
     exports: {}, Date, require: (name: string) => {
       if (name === 'express') return { Router: () => ({ use() {}, get(path: string, fn: Function) { routes.set(`GET ${path}`, fn); }, post(path: string, fn: Function) { routes.set(`POST ${path}`, fn); }, put(path: string, fn: Function) { routes.set(`PUT ${path}`, fn); }, delete() {} }) };
       if (name === 'zod') return require('zod');
+      if (name.includes('approval-module-actions')) return { applyApprovalDecisionToModule: async () => { throw Error('approval flow not expected'); } };
+      if (name.includes('attendance-leave-calendar')) return { attachLeaveToRecords: async (rows: unknown[]) => ({ rows: rows.map(row => ({ ...(row as object), leave: null })) }), loadHolidayDates: async () => new Set<string>() };
+      if (name.includes('approval-flow.service')) return { readApprovalState, getApprovalDecisionRole, findRequestApproval: async () => null, prepareRequestApproval: async () => null };
       if (name.includes('database')) return { prisma };
       if (name.includes('time-request-attendance')) return { syncTimeRequestAttendance: async (client: unknown) => { assert.equal(client, tx); if (failSync) throw Error('Attendance write failed'); syncCount++; } };
       if (name.includes('self-attendance-context') || name.includes('time-request-calculation')) return {};
@@ -74,11 +90,25 @@ function fixture(access = { global: true, employeeId: null as string | null, isS
     call: async (path = '/:id/approve', body = { remark: 'Verified punches' } as Record<string, unknown>, method = 'POST') => {
       let error: Error | undefined;
       let response: any;
-      await routes.get(`${method} ${path}`)!({ params: { id }, body, user: { email: 'review@example.test', id: 'actor' } }, { json(value: any) { response = value; } }, (value: Error) => { error = value; });
+      await routes.get(`${method} ${path}`)!({ params: { id }, query: {}, body, user: { email: 'review@example.test', id: 'actor', employeeId: access.employeeId } }, { json(value: any) { response = value; } }, (value: Error) => { error = value; });
       return { error, response };
     },
   };
 }
+
+test('the Time Request list exposes a decision version to the current reviewer only', async () => {
+  const reviewerId = '11111111-1111-4111-8111-111111111112';
+  for (const userId of ['actor', 'other-reviewer']) {
+    const f = fixture(
+      { global: true, employeeId: reviewerId, isSuperAdmin: true },
+      { employeeId: reviewerId, userId },
+    );
+    const { response, error } = await f.call('/', {}, 'GET');
+    assert.equal(error, undefined);
+    assert.equal(response.data[0].approval_instance_id, 'approval');
+    assert.equal(response.data[0].approval_decision_version, userId === 'actor' ? 0 : undefined);
+  }
+});
 
 test('Time Request reviewer settings are private and persist independently from Leave', async () => {
   const admin = fixture({ global: true, employeeId: null, isSuperAdmin: true });

@@ -1,3 +1,4 @@
+import { ApprovalPreview } from "@/features/system-admin-audit/approval-flows/ApprovalPreview";
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { useId, useState, useEffect } from "react";
 import type { Employee, WorkLocation, AttendanceRecord } from "../../types";
@@ -136,7 +137,9 @@ export function CreateTimeRequestForView({
           {!autoApprove && selectedEmployee && (
             <>
               <hr className="border-t border-border" />
-              <TimeRequestApproverSection loading={loadingApprovers} approver={assignedApprover} />
+              <ApprovalPreview module="time_request" employeeId={selectedEmployeeId}>
+                <TimeRequestApproverSection loading={loadingApprovers} approver={assignedApprover} />
+              </ApprovalPreview>
             </>
           )}
 

@@ -10,6 +10,7 @@ interface Props {
   onQuery: (query: string) => void; onOpen: (open: boolean) => void; onSelect: (id: string) => void;
 }
 
+/** Avatar and name of an employee in the picker. */
 function EmployeeIdentity({ employee }: { employee: Employee }) {
   const name = formatKhmerFullName(employee);
   return <>

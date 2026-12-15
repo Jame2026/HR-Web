@@ -18,7 +18,7 @@ const categoryType = z
         status: z.enum(['Active', 'Inactive']),
     })
     .strict();
-const writeSchema = z
+export const assetCategoryTypesWriteSchema = z
     .object({
         branch_id: z.uuid().nullable().optional(),
         version: z.string().nullable(),
@@ -40,7 +40,7 @@ export async function assetCategoryTypes(req: Request, res: Response, next: Next
     try {
         const write = req.method === 'PUT';
         const parsed = write
-            ? writeSchema.safeParse(req.body)
+            ? assetCategoryTypesWriteSchema.safeParse(req.body)
             : z.object({ branchId: z.uuid().optional() }).strict().safeParse(req.query);
         if (!parsed.success)
             throw new ValidationError('Invalid asset category types request', parsed.error.flatten());

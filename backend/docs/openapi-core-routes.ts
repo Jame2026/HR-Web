@@ -78,6 +78,7 @@ export const routes: Route[] = [
     ['post', '/attendance/time-requests', 'Create a time request'],
     ['post', '/attendance/time-requests/{id}/approve', 'Approve a pending request and synchronize attendance'],
     ['post', '/attendance/time-requests/{id}/reject', 'Reject a pending time request'],
+    ['post', '/attendance/time-requests/{id}/void', 'Void a time request with a reason; for Global Approval requests, a waiting-step approver or CC may void, which cancels the approval'],
     ['delete', '/attendance/time-requests/{id}', 'Soft-delete a time request'],
   ].map(([method, path, summary]) => ({ method: method as Method, path, summary, tag: 'Attendance', body: method === 'post' })),
   ...[

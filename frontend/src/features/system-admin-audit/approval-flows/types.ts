@@ -1,0 +1,32 @@
+/** Shared types for Approval Flows: modules, flows and their steps, assignments, settings and reviews. */
+export type ApprovalModule = "time_request" | "leave" | "mission" | "asset_purchase" | "asset_repair";
+export type ApprovalModuleEntry = { code: string; name: string; connected: boolean; needsDatabaseUpdate?: boolean };
+export type ReviewerType = "supervisor" | "department_head" | "employee" | "role";
+export type ApprovalReviewer = { type: ReviewerType; target?: string; title?: string; minimumLeaveDays?: number; displayInPrint?: boolean };
+export type ApprovalStep = { number?: number; mode: "AND" | "OR" | "CC"; reviewers: ApprovalReviewer[] };
+export type NumberedApprovalStep = ApprovalStep & { number: number };
+export type ApprovalFlow = { id?: string; name: string; steps: ApprovalStep[]; is_active: boolean };
+export type AssignmentScope = "business_units" | "sites" | "departments" | "positions" | "employee_types";
+export type ApprovalAssignment = {
+  id?: string; flow_id: string; module: ApprovalModule; priority: number; is_active: boolean;
+} & Record<AssignmentScope, string[]>;
+export type ApprovalSettings = {
+  flows: ApprovalFlow[]; assignments: ApprovalAssignment[]; roles: { id: string; name: string }[]; modules: Partial<Record<ApprovalModule, string>>;
+  approvalModules: ApprovalModuleEntry[];
+  moduleChoices: { code: ApprovalModule; name: string; needsDatabaseUpdate?: boolean }[];
+  employeeNames: Record<string, string>;
+};
+export type ReviewApprovalStep = { number: number; mode: ApprovalStep["mode"]; reviewers: string[]; groups?: string[][] };
+export type ApprovalPreviewData = Pick<ApprovalReview, "name" | "stages"> & {
+  reviewerRows?: { number: number; mode: ApprovalStep["mode"]; type: ReviewerType; title?: string; people: { name: string; position?: string | null }[] }[];
+};
+export type DisplayApprovalStep = { step: number; stageNumber: number; mode: ApprovalStep["mode"]; reviewers: string[] };
+export type ApprovalStatus = "pending" | "approved" | "rejected" | "cancelled";
+export type ApprovalReview = {
+  id: string; module: ApprovalModule; requestId: string; status: ApprovalStatus; name: string;
+  summary: { title: string; employeeName?: string; fields: { label: string; value: string }[]; attachments?: { name: string; url: string }[] };
+  currentStep: number | null;
+  stages: ReviewApprovalStep[];
+  decisions: { step: number | null; action: string; remark: string; at: string; reviewer: string }[];
+  canDecide: boolean; canCancel: boolean; version: number;
+};

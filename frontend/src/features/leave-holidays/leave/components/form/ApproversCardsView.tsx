@@ -3,10 +3,11 @@ import React from "react";
 import type { LeaveApprovalFlowStep } from "../../services/leaveApprovalGroupService";
 
 interface Props {
-  steps: LeaveApprovalFlowStep[];
-  hasBoth: boolean;
-  activeCondition: "OR" | "AND";
-  onConditionChange: (cond: "OR" | "AND") => void;
+  steps: Pick<LeaveApprovalFlowStep, "id" | "conditionPrefix" | "approvalCondition" | "flowType" | "description" | "avatarUrl" | "position">[];
+  hasBoth?: boolean;
+  activeCondition?: "OR" | "AND";
+  onConditionChange?: (cond: "OR" | "AND") => void;
+  notificationPreview?: boolean;
 }
 
 function getInitials(name: string) {
@@ -20,13 +21,14 @@ export function ApproversCardsView({
   hasBoth,
   activeCondition,
   onConditionChange,
+  notificationPreview = false,
 }: Props) {
   const $ui = useAppUiText();
   return (
     <div className="space-y-1.5">
       {steps.map((st, idx) => {
         const condition = idx === 0 ? "" : (st.conditionPrefix || st.approvalCondition || "AND");
-        const isCC = condition.toUpperCase() === "CC";
+        const isCC = notificationPreview ? st.approvalCondition === "CC" : condition.toUpperCase() === "CC";
         const initials = getInitials(st.description);
 
         return (
@@ -39,7 +41,7 @@ export function ApproversCardsView({
                 {hasBoth && (condition === "OR" || condition === "AND") ? (
                   <button
                     type="button"
-                    onClick={() => onConditionChange(activeCondition === "OR" ? "AND" : "OR")}
+                    onClick={() => onConditionChange?.(activeCondition === "OR" ? "AND" : "OR")}
                     className={`relative px-2.5 py-0.5 rounded-full border text-[9.5px] font-bold uppercase tracking-widest shadow-2xs transition-all cursor-pointer flex items-center gap-1 ${
                       condition === "OR"
                         ? "bg-amber-50 dark:bg-amber-950 border-amber-300 dark:border-amber-800 text-amber-700 dark:text-amber-300 hover:bg-amber-100"
@@ -66,7 +68,7 @@ export function ApproversCardsView({
               </div>
             )}
 
-            <div className="rounded-xl border border-border bg-white p-2 sm:p-2.5 flex items-center justify-between gap-2 shadow-2xs hover:border-input dark:hover:border-slate-700 transition-all">
+            <div className="rounded-xl border border-border bg-card p-2 sm:p-2.5 flex items-center justify-between gap-2 shadow-2xs hover:border-input dark:hover:border-slate-700 transition-all">
               <div className="flex items-center gap-2.5 min-w-0">
                 {st.avatarUrl ? (
                   <img
@@ -83,7 +85,7 @@ export function ApproversCardsView({
                 )}
 
                 <div className="min-w-0">
-                  <div className="font-bold text-xs text-foreground truncate">
+                  <div className={`font-bold text-xs text-foreground ${notificationPreview ? "break-words" : "truncate"}`}>
                     {st.description}
                   </div>
                   <div className="text-[11px] font-medium text-[#0284c7] dark:text-[#38bdf8] truncate leading-tight">
@@ -96,7 +98,7 @@ export function ApproversCardsView({
                 {isCC ? (
                   <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-sky-50 text-sky-800 dark:bg-sky-950/60 dark:text-sky-300 border border-sky-200 dark:border-sky-800/80 flex items-center gap-1 shadow-2xs">
                     <i className="ri-notification-3-line text-[11px] text-sky-600 dark:text-sky-400" />
-                    <span>{$ui("CC / Reviewed")}</span>
+                    <span>{$ui(notificationPreview ? "CC · Notify only" : "CC / Reviewed")}</span>
                   </span>
                 ) : hasBoth && activeCondition === "OR" ? (
                   <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-50 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-200 dark:border-amber-800/80 flex items-center gap-1 shadow-2xs">

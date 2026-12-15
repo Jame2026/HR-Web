@@ -2,8 +2,9 @@ import { routes as coreRoutes } from './openapi-core-routes.js';
 import { routes as featureRoutes } from './openapi-feature-routes.js';
 import { requestSchemas } from './openapi-request-schemas.js';
 import { queryParameters } from './openapi-query-parameters.js';
+import { approvalFlowErrorResponses, approvalFlowRoutes } from './openapi-approval-flows.js';
 
-const routes = [...coreRoutes, ...featureRoutes];
+const routes = [...coreRoutes, ...featureRoutes, ...approvalFlowRoutes];
 
 function addMissingOperations(existing: Record<string, unknown>) {
   const paths: Record<string, Record<string, unknown>> = { ...existing } as Record<string, Record<string, unknown>>;
@@ -40,7 +41,8 @@ function addMissingOperations(existing: Record<string, unknown>) {
             '404': { description: 'Requested asset, request or history record was not found' },
             '409': { description: 'Stale version/revision, duplicate identifiers or conflicting lifecycle state; refresh before retrying' },
             ...(route.method === 'post' && ['/it/assets', '/it/assets/requests', '/it/assets/statuses'].includes(route.path) ? { '201': { description: 'Created successfully' } } : {}),
-          } : {}), ...(route.public ? {} : { '401': { description: 'Authentication required' } }) },
+          } : {}), ...(route.tag === 'Approval flows' ? approvalFlowErrorResponses : {}),
+          ...(route.public ? {} : { '401': { description: 'Authentication required' } }) },
       },
     };
   }

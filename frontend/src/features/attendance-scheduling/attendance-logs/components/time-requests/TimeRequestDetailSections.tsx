@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useUiText } from "@/hooks/useUiText";
+import { ApprovalFlowSummary } from "@/features/system-admin-audit/approval-flows/ApprovalFlowSummary";
 import { getUiLocale } from "@/i18n/locale";
 import type { TimeRequest } from "../../types";
 import { formatDMY } from "../../exports";
@@ -19,11 +20,13 @@ const statusColors = {
 };
 const statusLabels = { pending: "Pending", approved: "Approved", record: "Record", rejected: "Rejected", cancelled: "Cancelled" };
 
+/** Coloured status label for the request. */
 function DetailStatus({ status }: { status: TimeRequest["status"] }) {
   const $ui = useUiText();
   return <span className={`inline-flex px-2 py-0.5 text-[11px] font-medium ${statusColors[status] || statusColors.pending}`}>{$ui(statusLabels[status] || "Pending")}</span>;
 }
 
+/** "HH:mm" as 12-hour time, or N/A. */
 function clock(value?: string | null) {
   const minute = parseTimeToMinutes(value);
   if (minute === null) return "N/A";
@@ -31,11 +34,13 @@ function clock(value?: string | null) {
   return `${hour % 12 || 12}:${String(minute % 60).padStart(2, "0")} ${hour >= 12 ? "PM" : "AM"}`;
 }
 
+/** Date and time in Cambodia time, or a dash. */
 function timestamp(value?: string | null) {
   if (!value || Number.isNaN(new Date(value).getTime())) return "—";
   return new Intl.DateTimeFormat(getUiLocale("en-GB"), { timeZone: "Asia/Phnom_Penh", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: true }).format(new Date(value));
 }
 
+/** Remarks split into Clock In / Clock Out lines. */
 function DetailRemarks({ value }: { value?: string | null }) {
   const $ui = useUiText();
   const lines = value?.trim().replace(/^\(([\s\S]*)\)$/, "$1").replace(/\s*(Clock Out:)/gi, "\n$1").split("\n").filter(Boolean) || [];
@@ -64,7 +69,8 @@ export function TimeRequestDetailSections({ request: r, onRequestUpdated }: { re
   const shift = getShiftDetailsForDate(r.date, schedule);
   const approver = r.approvers;
   const approverName = approver ? getAttendanceEmployeeName(approver) : "";
-  const approvedName = r.approved_by_name || (r.status === "approved" || r.status === "rejected" ? approverName : "");
+  const flowDeciders = r.status === "approved" || r.status === "rejected" ? r.approval_approver_names?.join(", ") : "";
+  const approvedName = flowDeciders || r.approved_by_name || (r.status === "approved" || r.status === "rejected" ? approverName : "");
 
   return <div className="space-y-7 rounded-xl border border-border bg-card p-4 text-xs text-foreground sm:p-6">
     <section aria-labelledby="detail-time-heading" className="space-y-4">
@@ -95,7 +101,9 @@ export function TimeRequestDetailSections({ request: r, onRequestUpdated }: { re
 
     <section aria-labelledby="detail-approvers-heading" className="space-y-4">
       <h2 id="detail-approvers-heading" className={headingClass}>{$ui("Approvers Info")}</h2>
-      {approver ? <div className="border border-border">
+      {r.approval_instance_id ? (r.can_view_approval === false
+        ? <p className="py-2 text-muted-foreground">{$ui("This request uses Global Approval.")}</p>
+        : <ApprovalFlowSummary id={r.approval_instance_id} refreshKey={`${r.status}:${r.updated_at ?? ""}`} />) : approver ? <div className="border border-border">
         <div className="bg-[#5b9bd5] px-4 py-1.5 text-center text-xs font-medium text-white">{$ui("Step 1")}</div>
         <div className="flex items-center justify-between gap-4 border-l-2 border-l-[#5b9bd5] bg-muted/20 px-4 py-3">
           <div className="flex min-w-0 items-center gap-3"><div className="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border bg-muted">{approver.avatar_url ? <img src={approver.avatar_url} alt="" className="size-full object-cover" /> : <span className="text-primary">{approverName.charAt(0)}</span>}</div><div className="min-w-0"><p className="font-semibold">{approverName}</p><p className="mt-0.5 text-[11px] text-muted-foreground">{approver.position || approver.role || $ui("Approver")}</p></div></div>

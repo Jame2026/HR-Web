@@ -2,10 +2,11 @@ import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import type { LeaveApprovalFlowStep } from "../../services/leaveApprovalGroupService";
 
 interface Props {
-  steps: LeaveApprovalFlowStep[];
-  hasBoth: boolean;
-  activeCondition: "OR" | "AND";
-  onConditionChange: (cond: "OR" | "AND") => void;
+  steps: Pick<LeaveApprovalFlowStep, "id" | "conditionPrefix" | "approvalCondition" | "flowTitle" | "flowType" | "description" | "avatarUrl" | "position">[];
+  hasBoth?: boolean;
+  activeCondition?: "OR" | "AND";
+  onConditionChange?: (cond: "OR" | "AND") => void;
+  showFirstCondition?: boolean;
   buName?: string;
 }
 
@@ -20,22 +21,23 @@ export function ApproversTableView({
   hasBoth,
   activeCondition,
   onConditionChange,
+  showFirstCondition = false,
   buName,
 }: Props) {
   const $ui = useAppUiText();
   return (
-    <div className="w-full overflow-x-auto rounded-xl border border-border bg-white shadow-2xs">
+    <div className="w-full overflow-x-auto rounded-xl border border-border bg-card shadow-2xs">
       <table className="w-full text-left text-xs border-collapse">
         <thead className="bg-muted border-b border-border text-foreground font-bold">
           <tr>
-            <th className="py-2.5 px-3 w-12 text-center">{$ui("No.")}</th>
+            <th className="py-2.5 px-3 w-12 text-center">{$ui("No.", { context: "row_number" })}</th>
             <th className="py-2.5 px-3 w-36">{$ui("Approval condition")}</th>
             <th className="py-2.5 px-3 w-32">{$ui("Flow title")}</th>
             <th className="py-2.5 px-3 w-48">{$ui("Flow Type")}</th>
             <th className="py-2.5 px-3">{$ui("Description")}</th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-border bg-white">
+        <tbody className="divide-y divide-border bg-card">
           {steps.length === 0 ? (
             <tr>
               <td colSpan={5} className="py-6 text-center text-muted-foreground text-xs italic">{$ui("No approval steps configured for")}{buName || $ui("this Business Unit")}.
@@ -43,7 +45,7 @@ export function ApproversTableView({
             </tr>
           ) : (
             steps.map((st, idx) => {
-              const condition = idx === 0 ? "" : (st.conditionPrefix || st.approvalCondition || "AND");
+              const condition = idx === 0 && !showFirstCondition ? "" : (st.conditionPrefix || st.approvalCondition || "AND");
               const isCC = condition.toUpperCase() === "CC";
               const isToggleable = hasBoth && (condition === "OR" || condition === "AND");
 
@@ -60,7 +62,7 @@ export function ApproversTableView({
                       isToggleable ? (
                         <button
                           type="button"
-                          onClick={() => onConditionChange(activeCondition === "OR" ? "AND" : "OR")}
+                          onClick={() => onConditionChange?.(activeCondition === "OR" ? "AND" : "OR")}
                           className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-bold transition-all cursor-pointer border ${
                             condition === "OR"
                               ? "bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border-amber-300 dark:border-amber-800 hover:bg-amber-100"
@@ -106,7 +108,7 @@ export function ApproversTableView({
                         </div>
                       )}
                       <div className="flex flex-col min-w-0">
-                        <span className="font-semibold text-xs text-foreground truncate leading-tight">
+                        <span className={`font-semibold text-xs text-foreground leading-tight ${showFirstCondition ? "break-words" : "truncate"}`}>
                           {st.description}
                         </span>
                         {st.position && (

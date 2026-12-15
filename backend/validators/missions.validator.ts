@@ -10,7 +10,7 @@ const priorityEnum        = z.enum(['low', 'medium', 'high', 'urgent']);
 // ── Query schemas ─────────────────────────────────────────────────────────────
 export const ListMissionsSchema = z.object({
   employeeId:      z.string().optional(),
-  status:          statusEnum.optional(),
+  status:          z.enum([...statusEnum.options, 'pending_approval', 'rejected']).optional(),
   is_outside_work: z.enum(['true', 'false', 'any']).optional(),
 }).strict();
 

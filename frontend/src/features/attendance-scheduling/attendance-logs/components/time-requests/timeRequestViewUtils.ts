@@ -17,6 +17,7 @@ export interface TimeRequestRowItem {
   resolvedSchedule?: TimeRequestSchedule | null;
 }
 
+/** Default site for logging: the employee's default location, else the one site matching their site name (preferring their branch). */
 export function getDefaultLogSiteId(employee: Employee | null, sites: WorkLocation[]): string {
   if (employee?.default_work_location_id) return employee.default_work_location_id;
 
@@ -36,6 +37,7 @@ export function isRequestedPunchEnabled(row: TimeRequestRowItem, direction: "in"
   return enabled ?? Boolean(original && original !== "N/A");
 }
 
+/** "HH:mm" as 12-hour time, or N/A. */
 export function formatRequestedPunch(value: string): string {
   if (!value) return "N/A";
   const [hour, minute] = value.split(":");
@@ -79,6 +81,9 @@ export interface TimeRequestSchedule {
   isOff: boolean; overnight: boolean;
   lateGrace?: number;
   lateCountMode?: string;
+  /** Leave on that day, when the schedule comes from the Time Request schedule endpoint. */
+  leave?: import("../../types").AttendanceRecord["leave"];
+  isHoliday?: boolean;
 }
 
 /** Preview the same grace threshold and overnight timeline used during approval. */
@@ -86,6 +91,7 @@ export function getRequestedCheckInStatus(row: TimeRequestRowItem): "Present" | 
   return getRequestedCheckInPreview(row)?.status ?? null;
 }
 
+/** Present or Late preview for a requested clock-in against the schedule, handling overnight shifts. */
 export function getRequestedCheckInPreview(row: TimeRequestRowItem): { status: "Present" | "Late"; lateMinutes: number } | null {
   const schedule = row.resolvedSchedule;
   if (!row.newClockIn || !schedule?.startTime || schedule.isOff) return null;

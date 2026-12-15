@@ -9,6 +9,7 @@ interface Props {
   onApply: (start: string, end: string) => void;
 }
 
+/** Date range picker with presets for the Browse attendance log dialog. */
 export function TimeRequestBrowseDateRange({ startDate, endDate, label, onApply }: Readonly<Props>) {
   const $ui = useUiText();
   const [open, setOpen] = useState(false);

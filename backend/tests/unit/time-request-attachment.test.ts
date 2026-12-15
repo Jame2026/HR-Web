@@ -41,6 +41,9 @@ function fixture(denied = false) {
     exports: {}, Date, require: (name: string) => {
       if (name === 'express') return { Router: () => ({ use() {}, get(path: string, fn: Function) { routes.set(`GET ${path}`, fn); }, post(path: string, fn: Function) { routes.set(`POST ${path}`, fn); }, put() {}, delete() {} }) };
       if (name === 'zod') return require('zod');
+      if (name.includes('approval-module-actions')) return { applyApprovalDecisionToModule: async () => { throw Error('approval flow not expected'); } };
+      if (name.includes('attendance-leave-calendar')) return { attachLeaveToRecords: async (rows: unknown[]) => ({ rows: rows.map(row => ({ ...(row as object), leave: null })) }), loadHolidayDates: async () => new Set<string>() };
+      if (name.includes('approval-flow.service')) return { findRequestApproval: async () => null, prepareRequestApproval: async () => null };
       if (name.includes('database')) return { prisma };
       if (name.includes('time-request-attendance')) return { syncTimeRequestAttendance: async (client: unknown) => { assert.equal(client, tx); if (failSync) throw Error('Attendance write failed'); syncCount++; } };
       if (name.includes('self-attendance-context') || name.includes('time-request-calculation')) return {};

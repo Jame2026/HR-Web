@@ -50,7 +50,7 @@ const category = z
             .optional(),
     })
     .strict();
-const writeSchema = z
+export const assetCategoriesWriteSchema = z
     .object({
         branch_id: z.uuid().nullable().optional(),
         version: z.string().nullable(),
@@ -77,7 +77,7 @@ const writeSchema = z
 async function saveCategoryTagging(
     tx: Prisma.TransactionClient,
     branchId: string,
-    input: z.infer<typeof writeSchema>
+    input: z.infer<typeof assetCategoriesWriteSchema>
 ) {
     if (!input.tagging) return;
     const tagging = await readTaggingSettings(tx, branchId!);
@@ -130,7 +130,7 @@ export async function assetCategories(req: Request, res: Response, next: NextFun
     try {
         const write = req.method === 'PUT';
         const parsed = write
-            ? writeSchema.safeParse(req.body)
+            ? assetCategoriesWriteSchema.safeParse(req.body)
             : z.object({ branchId: z.uuid().optional() }).strict().safeParse(req.query);
         if (!parsed.success)
             throw new ValidationError('Invalid asset categories request', parsed.error.flatten());

@@ -11,6 +11,7 @@ interface Props extends FilterOptions {
   setFilters: Dispatch<SetStateAction<BrowseFilters>>;
 }
 
+/** Selected ids from a comma-separated filter value; empty for "all". */
 const selectedValues = (value: string) => new Set(value === "all" ? [] : value.split(",").filter(Boolean));
 const statuses = [
   { id: "ontime", label: "On Time" }, { id: "present", label: "Present" },

@@ -1,10 +1,12 @@
 import { assetQueryParameters } from './openapi-assets.js';
+import { approvalFlowQueryParameters } from './openapi-approval-flows.js';
 const string = { type: 'string' };
 const uuid = { type: 'string', format: 'uuid' };
 const date = { type: 'string', format: 'date' };
 
 export const queryParameters: Record<string, Array<Record<string, unknown>>> = {
   ...assetQueryParameters,
+  ...approvalFlowQueryParameters,
   'post /hr/meeting-rooms/bookings': [
     { name: 'Idempotency-Key', in: 'header', required: true, description: 'Generate a fresh UUID for a new booking. Reuse it only when retrying that same request.', schema: { ...uuid, example: '6f01503d-0ec6-45a0-9e6b-150164fbb804' } },
   ],

@@ -16,6 +16,7 @@ const baseOpenApiDocument = {
     { name: 'Employees', description: 'Employee data' },
     { name: 'Leave', description: 'Leave requests and staged decisions' },
     { name: 'Attendance', description: 'Attendance and time logs' },
+    { name: 'Approval flows', description: 'Global approval flows: flows, assignments, modules and reviews' },
     { name: 'Dashboard', description: 'Dashboard data' },
     { name: 'Settings', description: 'System settings' },
     { name: 'Public', description: 'Public endpoints' },

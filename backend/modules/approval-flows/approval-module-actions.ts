@@ -1,0 +1,53 @@
+import type { Prisma, approval_instances } from '@prisma/client';
+import { ConflictError } from '../../utils/http-error.js';
+import { syncTimeRequestAttendance } from '../attendance/services/time-request-attendance.js';
+import { applyLeaveApproval } from '../leave/services/leave-global-approval.js';
+import { applyAssetApproval } from '../it-management/assets/services/asset-global-approval.js';
+import { applyMissionApproval } from '../missions/missions/services/mission-global-approval.js';
+import { moduleSchema } from './approval-policy.js';
+import { recordApprovalDecision, type Actor } from './approval-flow.service.js';
+
+type Tx = Prisma.TransactionClient;
+type Action = 'approve' | 'reject' | 'cancel';
+
+/**
+ * Records the decision on the approval, then applies the result to the owning module's request
+ * (leave, mission, asset or time request).
+ */
+export async function applyApprovalDecisionToModule(
+  tx: Tx, instance: approval_instances, actor: Actor, action: Action, remark: string, actorName: string, allowCancel = false,
+) {
+  const module = moduleSchema.parse(instance.module);
+  const result = await recordApprovalDecision(tx, instance, actor, action, remark, allowCancel);
+  if (module === 'leave') {
+    await applyLeaveApproval(tx, instance, result, actor, remark, actorName);
+    return result;
+  }
+  if (module === 'mission') {
+    await applyMissionApproval(tx, instance.request_id, result);
+    return result;
+  }
+  if (module === 'asset_purchase' || module === 'asset_repair') {
+    await applyAssetApproval(tx, instance, result, actor, action, remark, actorName);
+    return result;
+  }
+  const id = instance.request_id;
+  const { status, at } = result;
+  const row = await tx.time_requests.findFirst({ where: { id, status: 'pending', deleted_at: null } });
+  if (!row) throw new ConflictError('Time Request is no longer pending');
+  if (status !== 'pending') {
+    const saved = await tx.time_requests.updateMany({ where: { id, status: 'pending', deleted_at: null }, data: {
+      status, updated_at: at,
+      ...(status !== 'cancelled' && { approved_by: actor.employeeId, approved_at: at }),
+      ...(status === 'rejected' && { rejection_reason: remark }),
+    } });
+    if (!saved.count) throw new ConflictError('Time Request changed. Refresh and try again.');
+    if (status === 'approved') await syncTimeRequestAttendance(tx, row, actorName);
+  }
+  await tx.audit_logs.create({ data: {
+    module: 'attendance', action: 'updated', entity_type: 'time_request', entity_id: id,
+    actor_name: actorName, description: `Approval flow: ${action}${result.byCc ? ' by CC (final decision)' : ''} (step ${result.step}, status ${status})`,
+    branch_id: instance.branch_id,
+  } });
+  return result;
+}

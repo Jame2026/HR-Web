@@ -11,12 +11,13 @@ const actorId = '22222222-2222-4222-8222-222222222222';
 const userId = '33333333-3333-4333-8333-333333333333';
 const body = { employee_id: employeeId, date: '2026-12-11', request_type: 'both', requested_time_in: '08:00', requested_time_out: '17:00', reason: 'Correct missed punches' };
 
-function fixture({ global = true, failSync = false, actorEmployeeId = actorId, supervisorId = actorId as string | null } = {}) {
+function fixture({ global = true, failSync = false, actorEmployeeId = actorId, supervisorId = actorId as string | null, assignedFlow = false } = {}) {
   const routes = new Map<string, Function>();
   const saved: any[] = [];
   const synced: any[] = [];
   const audits: any[] = [];
-  let directWrites = 0;
+  const approvals: string[] = [];
+  let transactions = 0;
   const create = async ({ data }: any) => {
     assert.equal('auto_approve' in data, false, 'transport flag must not enter Prisma data');
     const record = { ...data, id: employeeId, employees_time_requests_employee_idToemployees: { first_name: 'Test', last_name: 'Employee' },
@@ -31,9 +32,9 @@ function fixture({ global = true, failSync = false, actorEmployeeId = actorId, s
     employees: {
       findFirst: async () => ({ branch_id: null, reports_to: supervisorId }),
     },
-    time_requests: { create: async (args: any) => { directWrites++; return create(args); } },
     audit_logs: { create: async (args: any) => { audits.push(args.data); } },
     $transaction: async (callback: Function) => {
+      transactions++;
       const beforeSaved = saved.length; const beforeSynced = synced.length;
       try { return await callback(tx); }
       catch (error) { saved.length = beforeSaved; synced.length = beforeSynced; throw error; }
@@ -45,6 +46,16 @@ function fixture({ global = true, failSync = false, actorEmployeeId = actorId, s
     require: (name: string) => {
       if (name === 'express') return { Router: () => ({ use() {}, get() {}, post(path: string, handler: Function) { routes.set(path, handler); }, put() {}, delete() {} }) };
       if (name === 'zod') return require('zod');
+      if (name.includes('approval-module-actions')) return { applyApprovalDecisionToModule: async () => { throw Error('approval flow not expected'); } };
+      if (name.includes('attendance-leave-calendar')) return { attachLeaveToRecords: async (rows: unknown[]) => ({ rows: rows.map(row => ({ ...(row as object), leave: null })) }), loadHolidayDates: async () => new Set<string>() };
+      if (name.includes('approval-flow.service')) return {
+        prepareRequestApproval: async (client: unknown) => { assert.equal(client, tx); return assignedFlow ? { flowId: 'configured-flow' } : null; },
+        startRequestApproval: async (client: unknown, _flow: unknown, requestId: string) => {
+          assert.equal(client, tx);
+          approvals.push(requestId);
+          return { id: 'approval-instance' };
+        },
+      };
       if (name.includes('database')) return { prisma };
       if (name.includes('time-request-attendance')) return { syncTimeRequestAttendance: async (client: unknown, request: any) => {
         assert.equal(client, tx); synced.push(request);
@@ -58,7 +69,7 @@ function fixture({ global = true, failSync = false, actorEmployeeId = actorId, s
     },
   });
   return {
-    saved, synced, audits, directWrites: () => directWrites,
+    saved, synced, audits, approvals, transactions: () => transactions,
     call: async (extra: Record<string, unknown> = {}) => {
       let error: Error | undefined; let response: any; let status = 0;
       const res = { status(code: number) { status = code; return res; }, json(value: any) { response = value; } };
@@ -81,7 +92,7 @@ test('direct entry creates a Record request and syncs attendance in one transact
   assert.ok(f.saved[0].approved_at instanceof Date);
   assert.equal(f.saved[0].created_by, userId);
   assert.equal(f.synced.length, 1);
-  assert.equal(f.directWrites(), 0);
+  assert.equal(f.transactions(), 1);
   assert.match(f.audits[0].description, /automatically approved and synced/);
 });
 
@@ -93,7 +104,7 @@ test('ordinary request creation stays pending and never syncs attendance', async
   assert.equal(result.response.data.approved_by_name, null);
   assert.equal(f.saved[0].approved_at, undefined);
   assert.equal(f.synced.length, 0);
-  assert.equal(f.directWrites(), 1);
+  assert.equal(f.transactions(), 1);
 });
 
 test('non-global callers cannot bypass approval by submitting the direct-entry flag', async () => {
@@ -132,4 +143,25 @@ test('ordinary requests require a selected approver or assigned supervisor', asy
   const result = await f.call();
   assert.match(result.error?.message ?? '', /No supervisor or approver found/);
   assert.equal(f.saved.length, 0);
+});
+
+
+test('a configured flow starts in the same transaction even if the employee has no fallback supervisor', async () => {
+  const f = fixture({ supervisorId: null, assignedFlow: true });
+  const result = await f.call();
+  assert.equal(result.error, undefined);
+  assert.equal(result.response.data.status, 'pending');
+  assert.equal(result.response.data.approval_instance_id, 'approval-instance');
+  assert.equal(result.response.data.approver_id, null);
+  assert.deepEqual(f.approvals, [employeeId]);
+  assert.equal(f.synced.length, 0);
+});
+
+test('direct records bypass configured approval flows', async () => {
+  const f = fixture({ assignedFlow: true });
+  const result = await f.call({ auto_approve: true });
+  assert.equal(result.response.data.status, 'record');
+  assert.equal(result.response.data.approval_instance_id, null);
+  assert.deepEqual(f.approvals, []);
+  assert.equal(f.synced.length, 1);
 });

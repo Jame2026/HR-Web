@@ -96,7 +96,7 @@ export default function AttendancePage() {
 
   return (
     <div className="attendance-hub min-h-screen bg-background p-4 sm:p-7 lg:p-8 font-sans">
-      {activeMainTab === "attendance" && !isTimeRequestForm && !isTimeRequestDetailOpen && activeSubView !== "request-settings" && (
+      {activeMainTab === "attendance" && !isTimeRequestForm && !isTimeRequestDetailOpen && (
         <AttendanceHeader
           activeTab={filters.activeTab}
           dateRangeBounds={filters.dateRangeBounds}
@@ -113,7 +113,6 @@ export default function AttendancePage() {
           onSelectSubView={handleSelectSubView}
           onOpenCreateTimeRequest={() => handleSelectSubView("request")}
           onOpenCreateTimeRequestFor={() => handleSelectSubView("request-for")}
-          onOpenTimeRequestSetting={() => handleSelectSubView("request-settings")}
           onOpenCreateNewTimeRequest={() => handleSelectSubView("request-new")}
           pendingTimeRequestsCount={requests.pendingTimeRequestsCount}
           canManageTimeRequests={canCreateTimeRequest}

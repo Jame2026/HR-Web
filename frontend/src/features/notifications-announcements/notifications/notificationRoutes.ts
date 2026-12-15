@@ -12,6 +12,9 @@ export function getNotificationTarget(
   title?: string | null,
   message?: string | null
 ): { path: string; module: string } | null {
+  if (source === "system" && title?.startsWith("Approval Flow: ")) {
+    return entityId ? { path: `/approval-request/${encodeURIComponent(entityId)}`, module: "approval_flow" } : null;
+  }
   if (source === 'system' && title?.toLowerCase().startsWith('asset request:')) return { path: `/assets?view=approvals${entityId ? `&highlight=${encodeURIComponent(entityId)}` : ''}`, module: 'asset-requests' };
   const highlight = entityId ? `?highlight=${entityId}` : "";
   const text = `${title || ""} ${message || ""}`.toLowerCase();
@@ -143,7 +146,7 @@ export function canSeeNotification(
   source: string,
   can: (module: string) => boolean
 ): boolean {
-  if (source === "system") return true;
+  if (source === "system" || source === "approval_flow") return true;
   const target = getNotificationTarget(source);
   if (!target) return true;
   return can(target.module);

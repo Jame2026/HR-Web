@@ -3457,3 +3457,70 @@ model al_carry_forwards {
   @@index([to_year, employee_id], map: "al_carry_forwards_to_year_idx")
   @@schema("public")
 }
+
+/// Database-enforced module code format and RLS are defined in migration SQL.
+model approval_modules {
+  code          String  @id
+  name          String
+  is_registered Boolean @default(true)
+
+  @@schema("public")
+}
+
+model approval_flows {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name        String
+  steps       Json
+  is_active   Boolean  @default(true)
+  created_by  String   @db.Uuid
+  created_at  DateTime @default(now()) @db.Timestamptz(6)
+  updated_at  DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+  assignments approval_flow_assignments[]
+  instances   approval_instances[]
+
+  @@schema("public")
+}
+
+model approval_flow_assignments {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  flow_id        String   @db.Uuid
+  module         String
+  priority       Int
+  business_units String[] @default([])
+  sites          String[] @default([])
+  departments    String[] @default([])
+  positions           String[] @default([])
+  employee_types      String[] @default([])
+  approval_conditions String[] @default([])
+  is_active           Boolean  @default(true)
+  created_at     DateTime @default(now()) @db.Timestamptz(6)
+  updated_at     DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+  flow           approval_flows @relation(fields: [flow_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
+
+  @@unique([module, priority])
+  @@schema("public")
+}
+
+model approval_instances {
+  id                   String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  flow_id              String    @db.Uuid
+  module               String
+  request_id           String    @db.Uuid
+  employee_id          String?   @db.Uuid
+  requester_user_ids   String[]  @default([])
+  participant_user_ids String[]  @default([])
+  branch_id            String?   @db.Uuid
+  request_summary      Json
+  flow_snapshot        Json
+  current_step         Int?
+  status               String    @default("pending")
+  decisions            Json      @default("[]")
+  version              Int       @default(0)
+  created_at           DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at           DateTime  @default(now()) @updatedAt @db.Timestamptz(6)
+  completed_at         DateTime? @db.Timestamptz(6)
+  flow                 approval_flows @relation(fields: [flow_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
+
+  @@unique([module, request_id])
+  @@schema("public")
+}

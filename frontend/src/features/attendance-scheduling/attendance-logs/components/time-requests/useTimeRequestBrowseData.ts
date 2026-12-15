@@ -97,7 +97,7 @@ export function useTimeRequestBrowseData({ selectedEmployeeId, browseCurrentDate
   const employeeAttendanceLogs = useMemo(() => {
     if (candidateEmployees.length === 0 || result?.employeeId !== selectedEmployeeId || result.start !== browseCurrentDate || result.end !== browseEndDate) return [];
 
-    const logs: Array<AttendanceRecord & { shift_info?: any }> = [];
+    const logs: Array<AttendanceRecord & { shift_info?: any; browse_schedule?: TimeRequestSchedule }> = [];
 
     result.days.forEach(({ date: dateStr, schedule, record: liveRecord }) => {
       candidateEmployees.forEach((emp) => {
@@ -125,6 +125,7 @@ export function useTimeRequestBrowseData({ selectedEmployeeId, browseCurrentDate
             employees: match.employees || emp,
             shift_name: match.shift_name || shiftInfo.title,
             shift_info: shiftInfo,
+            browse_schedule: schedule,
           });
         } else {
           logs.push({
@@ -138,6 +139,7 @@ export function useTimeRequestBrowseData({ selectedEmployeeId, browseCurrentDate
             total_hours: shiftInfo.hours,
             employees: emp,
             shift_info: shiftInfo,
+            browse_schedule: schedule,
           } as any);
         }
       });

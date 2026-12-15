@@ -22,6 +22,7 @@ interface History {
 }
 export interface AssetWorkflowRequest {
     id: string;
+    approval_instance_id?: string;
     kind: 'purchase' | 'repair';
     branch_id: string;
     employee_id: string | null;
@@ -89,7 +90,7 @@ const assetDetailsSchema = itAssetSchema
     );
 const inputSchema = z
     .object({
-        asset_details: assetDetailsSchema.optional(),
+        asset_details: assetDetailsSchema.optional().describe('Purchase inventory preview; model, description, vendor, currency and unit price must match the request'),
         kind: z.enum(['purchase', 'repair']),
         branch_id: z.uuid(),
         category_id: z.string().min(1).max(100).optional(),
@@ -97,7 +98,7 @@ const inputSchema = z
         quantity: z.number().int().min(1).max(100),
         reason: z.string().trim().min(1).max(2000),
         estimated_cost: z.number().min(0).max(9999999999.99).multipleOf(0.01),
-        repair_work: z.string().trim().max(2000).nullable().optional(),
+        repair_work: z.string().trim().max(2000).nullable().optional().describe('Legacy API field; no longer shown on the repair form'),
         repair_accessories: z.string().trim().max(1000).nullable().optional(),
         asset_name: z.string().trim().min(1).max(255).optional(),
         specifications: z.string().trim().min(1).max(2000).optional(),
@@ -190,6 +191,7 @@ const decisionSchema = z
     })
     .strict();
 
+export { inputSchema as assetRequestInputSchema, decisionSchema as assetRequestDecisionSchema };
 export type AssetRequestInput = z.infer<typeof inputSchema>;
 export type AssetRequestDecisionInput = z.infer<typeof decisionSchema>;
 

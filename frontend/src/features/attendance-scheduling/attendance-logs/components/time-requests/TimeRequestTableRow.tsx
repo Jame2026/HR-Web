@@ -18,10 +18,12 @@ interface TimeRequestTableRowProps {
 }
 
 const cell = "px-3.5 py-3 align-middle";
+/** Punch remark text without wrapping brackets, with Clock Out on its own line. */
 const punchText = (value?: string | null) => value
   ? value.trim().replace(/^\(([\s\S]*)\)$/, "$1").replace(/[ \t]*\n?[ \t]*(Clock Out:)/gi, "\n$1").trim()
   : "—";
 
+/** Punch remarks as aligned Clock In / Clock Out rows. */
 function PunchRemarks({ value }: { value?: string | null }) {
   const $ui = useUiText();
   return <div className="space-y-0.5">
@@ -105,7 +107,8 @@ function RequestActions(props: Readonly<TimeRequestTableRowProps>) {
 export const TimeRequestTableRow = memo(function TimeRequestTableRow(props: TimeRequestTableRowProps) {
   const $ui = useUiText();
   const { request: r, index, onViewDetails } = props;
-  const approver = r.approvers ? getAttendanceEmployeeName(r.approvers) : "—";
+  const flowApprovers = r.approval_approver_names?.join(", ");
+  const approver = flowApprovers || r.approved_by_name || (r.approvers ? getAttendanceEmployeeName(r.approvers) : "—");
   return (
     <tr className="border-b border-border/60 transition-colors last:border-0 hover:bg-muted/40">
       <td className={`${cell} text-xs tabular-nums text-muted-foreground`}>{index + 1}</td>
@@ -119,9 +122,8 @@ export const TimeRequestTableRow = memo(function TimeRequestTableRow(props: Time
       </td>
       <td className={cell}>
         <div className="max-w-[220px] text-[13px] leading-5 text-muted-foreground" title={r.remark || undefined}><PunchRemarks value={r.remark} /></div>
-        <p className="mt-0.5 max-w-[220px] truncate text-[11px] text-muted-foreground">
-          {$ui(r.status === "record" ? "Created by" : "Approver")}{" "}
-          <span className={(r.status === "record" ? r.creator_name : r.approvers) ? "font-medium text-blue-600 dark:text-blue-400" : undefined}
+        <p className="mt-0.5 max-w-[320px] break-words text-[11px] leading-4 text-muted-foreground">
+          <span className={(r.status === "record" ? r.creator_name : approver !== "—") ? "font-medium text-blue-600 dark:text-blue-400" : undefined}
             title={r.status === "record" ? r.creator_name || undefined : approver}>
             {r.status === "record" ? r.creator_name || "—" : approver}
           </span>
