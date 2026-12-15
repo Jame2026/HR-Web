@@ -58,7 +58,7 @@ export function useDisciplinaryMutations({
 
         if (record.document_file) {
           try {
-            const s3Item = await uploadFileToS3(record.document_file, "disciplinary/warnings");
+            const s3Item = await uploadFileToS3(record.document_file, { purpose: "warning", ownerId: record.employee_id || null });
             uploadedDocUrl = s3Item.url;
             uploadedDocName = s3Item.name;
           } catch (uploadErr) {

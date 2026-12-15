@@ -65,7 +65,7 @@ export function useProfileAvatarMutations({ employee, setEmployee }: UseProfileA
       setSavingCrop(true);
       try {
         const s3File = new File([blob], "avatar.jpg", { type: "image/jpeg" });
-        const s3Item = await uploadMediaToS3(s3File, `avatars/${user.id}`);
+        const s3Item = await uploadMediaToS3(s3File, { purpose: "employee-photo" });
         const publicUrl = s3Item.url;
 
         await updateProfile({ avatar_url: publicUrl });

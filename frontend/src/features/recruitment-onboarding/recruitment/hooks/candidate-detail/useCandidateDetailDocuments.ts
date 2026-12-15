@@ -24,7 +24,7 @@ export function useCandidateDetailDocuments({
       if (!id || files.length === 0) return;
       setUploadingResume(true);
       try {
-        const s3Items = await uploadMultipleFilesToS3(files, `candidates/${id}/documents`);
+        const s3Items = await uploadMultipleFilesToS3(files, { purpose: "candidate", ownerId: id });
         const newDocs: CandidateDocument[] = s3Items.map((item) => ({
           name: item.name,
           url: item.url,
@@ -82,7 +82,7 @@ export function useCandidateDetailDocuments({
       if (!id) return;
       setUploadingResume(true);
       try {
-        const s3Items = await uploadMultipleFilesToS3([file], `candidates/${id}/evidence/${stageKey}`);
+        const s3Items = await uploadMultipleFilesToS3([file], { purpose: "candidate", ownerId: id });
         const uploadedItem = s3Items[0];
         if (!uploadedItem) throw new Error("File upload returned no data");
 

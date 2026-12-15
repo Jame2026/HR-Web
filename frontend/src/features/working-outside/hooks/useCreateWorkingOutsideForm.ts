@@ -139,7 +139,7 @@ export function useCreateWorkingOutsideForm() {
     setSaving(true);
     try {
       let attachmentUrl: string | null = null;
-      if (attachment) attachmentUrl = (await uploadFileToS3(attachment, "tasks/attachments")).url;
+      if (attachment) attachmentUrl = (await uploadFileToS3(attachment, { purpose: "working-outside", ownerId: assigneeId || undefined })).url;
       let taskDescription = formatSubtasksToDescription(description, subtasks, "Outside Work / Mission", startDate);
       if (isRequest) taskDescription = `[Outside Work Request — Pending Supervisor & Head of Department Approval]\n\n${taskDescription}`;
       if (attachmentUrl) taskDescription += `\n\nAttachment: ${attachmentUrl}`;

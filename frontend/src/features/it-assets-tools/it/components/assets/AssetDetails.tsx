@@ -59,9 +59,7 @@ export function AssetDetails({ asset, onClose, personal = false, employee, onAtt
         try {
             for (const file of files) {
                 try {
-                    uploaded.push(await uploadFileToS3(file, 'assets/inventory-documents', undefined, {
-                        objectBaseName: asset.branch_model || asset.name,
-                    }));
+                    uploaded.push(await uploadFileToS3(file, { purpose: 'asset-document', ownerId: asset.id }));
                 } catch {
                     failed.push(file.name);
                 }

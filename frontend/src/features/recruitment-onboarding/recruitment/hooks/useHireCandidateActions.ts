@@ -40,7 +40,7 @@ export function useHireCandidateActions({
     async (file: File): Promise<string | null> => {
       setUploadingResume(true);
       try {
-        const item = await uploadFileToS3(file, "candidates/resumes");
+        const item = await uploadFileToS3(file, { purpose: "candidate", ownerId: null });
         return item.url;
       } catch (err: any) {
         toast(appUiText("AWS S3 Upload Error"), err.message || appUiText("Failed to upload resume to AWS S3."), "error");

@@ -304,6 +304,7 @@ export function AssignmentRecordEditForm({ record, records, assets: scopedAssets
                                 onChange={setAttachments}
                                 disabled={saving}
                                 onUploadingChange={setUploadingAttachments}
+                                assetId={assetId || null}
                             />
                         </div>
                     </AssignmentFormSection>

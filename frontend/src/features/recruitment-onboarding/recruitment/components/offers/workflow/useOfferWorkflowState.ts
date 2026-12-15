@@ -140,7 +140,7 @@ export function useOfferWorkflowState(props: UseOfferWorkflowStateProps) {
         if (decision === "accepted" && signedFile) {
           setUploadingSignedFile(true);
           try {
-            const uploaded = await uploadFileToS3(signedFile, "candidates/offers/signed");
+            const uploaded = await uploadFileToS3(signedFile, { purpose: "candidate", ownerId: offer.candidate_id || null });
             signedDoc = {
               name: signedFile.name,
               url: uploaded.url,

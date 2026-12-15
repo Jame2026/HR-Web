@@ -28,7 +28,7 @@ export const EmployeeDocumentPortalCard = memo(function EmployeeDocumentPortalCa
   const handleSlotUpload = useCallback(
     async (slot: DocumentSlotConfig, file: File) => {
       try {
-        const s3Item = await uploadFileToS3(file, `candidates/${candidate.id}/portal/${slot.key}`);
+        const s3Item = await uploadFileToS3(file, { purpose: "candidate", ownerId: candidate.id });
         const newDoc: CandidateDocument = {
           name: `${slot.title} (${file.name})`,
           url: s3Item.url,

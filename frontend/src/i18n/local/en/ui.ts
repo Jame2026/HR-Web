@@ -657,6 +657,7 @@ export default {
   "ui.Remark:": "Remark:",
   "ui.Requested on:": "Requested on:",
   "ui.Requested by:": "Requested by:",
+  "ui.Recorded by:": "Recorded by:",
   "ui.View File": "View File",
   "ui.Reject": "Reject",
   "ui.Approve": "Approve",

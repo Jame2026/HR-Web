@@ -287,7 +287,7 @@ export function useEmployeeProfile(id: string | undefined) {
       if (!id || !canEdit) return;
       setUploadingAvatar(true);
       try {
-        const media = await uploadMediaToS3(file, `employees/${id}/avatars`);
+        const media = await uploadMediaToS3(file, { purpose: "employee-photo", ownerId: id });
         const url = media.url;
         await updateEmployee(id, { avatar_url: url });
         setEmployee((prev) => (prev ? { ...prev, avatar_url: url } : prev));

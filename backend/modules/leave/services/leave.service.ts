@@ -4,7 +4,7 @@ import { AppError, NotFoundError } from '../../../utils/http-error.js';
 import { UnitOfWork, unitOfWork } from '../../../models/unit-of-work.js';
 import { prisma } from '../../../config/database.js';
 import { calculateScheduledAnnualLeave } from './annual-leave-schedule.js';
-import { attachApprovers } from './leave-approver-lookup.js';
+import { attachApprovers, attachRecorders } from './leave-approver-lookup.js';
 import { decodeLeaveText } from './leave-text.js';
 
 export class LeaveService {
@@ -66,7 +66,7 @@ export class LeaveService {
     });
     // Decode legacy double-escaped reasons once on read; the stored value is untouched.
     const decoded = rows.map((row) => ({ ...row, reason: decodeLeaveText(row.reason) }));
-    return attachApprovers(decoded);
+    return attachApprovers(await attachRecorders(decoded));
   }
 }
 

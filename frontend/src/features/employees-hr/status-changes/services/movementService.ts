@@ -177,7 +177,7 @@ export async function recordEmployeeMovement({
   let documentName: string | null = null;
 
   if (form.document_file) {
-    const s3Item = await uploadFileToS3(form.document_file, `employees/${employee.id}/movements`);
+    const s3Item = await uploadFileToS3(form.document_file, { purpose: "employee-profile", ownerId: employee.id });
     documentUrl = s3Item.url;
     documentName = form.document_file.name;
   }

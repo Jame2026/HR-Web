@@ -65,7 +65,7 @@ export function useOnboardingDocMutations({
 
     if (file) {
       try {
-        fileUrl = await uploadFile("onboarding-documents", `${selectedRequest.id}/${Date.now()}_${file.name}`, file);
+        fileUrl = await uploadFile({ purpose: "onboarding", ownerId: selectedRequest.employee_id }, file);
         fileName = file.name;
       } catch (err) {
         toast(appUiText("Upload Error"), err instanceof Error ? err.message : appUiText("File upload failed"), "error");

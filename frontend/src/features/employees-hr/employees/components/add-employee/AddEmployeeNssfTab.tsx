@@ -3,6 +3,7 @@ import { uiText as appUiText } from "@/i18n/ui-text";
 import { memo, useRef, useState, useCallback, useMemo } from "react";
 import type { EmployeeFormState, EmployeeNssfInfo } from "../../types";
 import { uploadMediaToS3 } from "@/lib/s3-storage";
+import { useEmployeeUploadOwner } from "./uploadOwnerContext";
 import { toast } from "@/components/Toast";
 import { DatePickerDMY } from "@/components/common/DatePickerDMY";
 import { AttachmentRow } from "@/shared/components/ui/AttachmentRow";
@@ -17,6 +18,7 @@ export const AddEmployeeNssfTab = memo(function AddEmployeeNssfTab({
   onChange,
 }: AddEmployeeNssfTabProps) {
   const $ui = useAppUiText();
+  const uploadOwner = useEmployeeUploadOwner();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
 
@@ -60,7 +62,7 @@ export const AddEmployeeNssfTab = memo(function AddEmployeeNssfTab({
     if (!file) return;
     setUploading(true);
     try {
-      const media = await uploadMediaToS3(file, "employees/nssf");
+      const media = await uploadMediaToS3(file, { purpose: "employee-profile", ownerId: uploadOwner });
       const current = form.payroll_attachments || [];
       const newAtt = {
         id: `att_${Date.now()}`,

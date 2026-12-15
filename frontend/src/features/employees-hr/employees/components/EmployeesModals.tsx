@@ -88,6 +88,7 @@ export const EmployeesModals: React.FC<EmployeesModalsProps> = ({
       <AddEmployeeModal
         isOpen={showAddModal}
         isEdit={Boolean(editingEmployeeId)}
+        employeeId={editingEmployeeId || null}
         form={form}
         setForm={setForm}
         branches={branches}

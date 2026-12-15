@@ -3,13 +3,10 @@ import { BaseController } from '../../../controllers/base.controller.js';
 import { StorageService, storageService } from '../../../shared/storage/storage.service.js';
 import { env } from '../../../config/env.js';
 import { requireAssetManagement } from '../../it-management/assets/services/it-asset-access.js';
-import { avatarOwnerFolder } from '../services/avatar-folder.js';
-import { physicalStorageKey } from '../../../utils/storage-key.js';
+import { prepareLayoutUpload } from '../services/storage-layout-access.js';
+import type { StorageUploadUrlDTO } from '../validators/storage.validator.js';
 
 export function getHttpsStorageProxyOrigin(req: Request): string | undefined {
-  // When .env configures a plain HTTP MinIO IP/endpoint, browsers on an HTTPS
-  // origin block direct HTTP uploads as Mixed Content. Sign against the HTTPS
-  // origin instead so the reverse proxy can forward /<bucket>/* to MinIO.
   if (!env.S3_PUBLIC_ENDPOINT.toLowerCase().startsWith('http://')) {
     return undefined;
   }
@@ -39,30 +36,11 @@ export class StorageController extends BaseController {
 
   uploadUrl = async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const { key, contentType } = req.body;
-      const publicEndpoint = getHttpsStorageProxyOrigin(req);
-      const [group, feature, owner, file, extra] = (key as string).split('/');
-      const isRaster = /^image\/(?:jpeg|png|webp|gif|avif)$/i.test(contentType ?? '');
-      const user = req.user;
-      const isProfilePhoto = group === 'avatars' && feature === 'avatars' &&
-        owner !== undefined && owner === user?.id &&
-        /^[a-z0-9_.-]+$/i.test(file ?? '') && extra === undefined && isRaster;
-      const isAssetPhoto = group === 'avatars' && feature === 'assets' && owner === 'inventory-photos' &&
-        /^[a-z0-9_.-]+$/i.test(file ?? '') && extra === undefined && isRaster;
-      let uploadKey = key;
-      if (env.S3_AVATAR_PREFIX && isProfilePhoto && user) {
-        uploadKey = `${env.S3_AVATAR_PREFIX}${await avatarOwnerFolder(user)}/${file}`;
-        return this.ok(res, await this.service.createUploadUrl(uploadKey, contentType, { 'avatar-owner': user.id }, publicEndpoint));
-      }
-      if (isAssetPhoto) await requireAssetManagement(req);
-      if (env.S3_ASSET_PHOTO_PREFIX && isAssetPhoto) {
-        uploadKey = `${env.S3_ASSET_PHOTO_PREFIX}${file}`;
-      } else {
-        // Store by module: documents -> private/<module>/, images -> public/<module>/ (folders are created on first upload).
-        uploadKey = physicalStorageKey(key, { privatePrefix: env.S3_PRIVATE_PREFIX, publicPrefix: env.S3_PUBLIC_PREFIX });
-      }
-      const result = await this.service.createUploadUrl(uploadKey, contentType, undefined, publicEndpoint);
-      return this.ok(res, result);
+      const body = req.body as StorageUploadUrlDTO;
+      const { key, metadata, fixedName } = await prepareLayoutUpload(req, body);
+      const result = await this.service.createUploadUrl(key, body.contentType ?? '', metadata, getHttpsStorageProxyOrigin(req));
+      // Photos and logos keep one name per record; a version stops browsers showing the old image.
+      return this.ok(res, fixedName ? { ...result, publicUrl: `${result.publicUrl}?v=${Date.now()}` } : result);
     } catch (err) {
       next(err);
     }
@@ -79,7 +57,8 @@ export class StorageController extends BaseController {
 
   deleteObject = async (req: Request, res: Response, next: NextFunction) => {
     try {
-      if (req.body.key.startsWith('public/it-assets/') ||
+      // Older IT-asset files; files in the new layout were checked by storageLayoutAccess.
+      if (req.body.key.startsWith('public/it-assets/') || req.body.key.startsWith('private/it-assets-docs/') ||
           (env.S3_ASSET_PHOTO_PREFIX && req.body.key.startsWith(env.S3_ASSET_PHOTO_PREFIX))) {
         await requireAssetManagement(req);
       }

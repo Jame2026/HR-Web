@@ -59,7 +59,7 @@ export const ProfileAchievementsSection = memo(function ProfileAchievementsSecti
     try {
       const s3Item = await uploadFileToS3(
         file,
-        `employees/${employee.id || "general"}/achievements`
+        { purpose: "employee-profile", ownerId: employee.id || null }
       );
       const updated = [...achievements];
       updated[idx] = { ...updated[idx], attachment: s3Item.url };

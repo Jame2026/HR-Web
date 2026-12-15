@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { UPLOAD_PURPOSE_NAMES } from '../../../utils/storage-layout.js';
 
 // Object keys must be relative paths inside the bucket: no traversal, no
 // absolute paths, no backslashes or control characters.
@@ -10,20 +11,13 @@ const objectKey = z
   .refine((key) => !key.includes('..'), 'Key must not contain path traversal')
   .refine((key) => !/[\\\x00-\x1f]/.test(key), 'Key contains invalid characters');
 
+/** Uploads name what the file is and whose it is; the server chooses the path. */
 export const StorageUploadUrlSchema = z.object({
-  key: objectKey,
+  purpose: z.enum(UPLOAD_PURPOSE_NAMES),
+  ownerId: z.uuid().nullable().optional(),
+  fileName: z.string().trim().min(1).max(255),
   contentType: z.string().max(255).optional(),
-}).superRefine(({ key, contentType }, ctx) => {
-  const category = key.split('/')[0];
-  const expectedCategory = contentType?.toLowerCase().startsWith('image/') ? 'avatars' : 'documents';
-  if (category !== expectedCategory) {
-    ctx.addIssue({
-      code: 'custom',
-      path: ['key'],
-      message: `Uploads with this content type must be stored under ${expectedCategory}/`,
-    });
-  }
-});
+}).strict();
 
 export type StorageUploadUrlDTO = z.infer<typeof StorageUploadUrlSchema>;
 

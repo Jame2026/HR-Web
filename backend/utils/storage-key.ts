@@ -16,17 +16,7 @@ const PUBLIC_MODULES: ReadonlyArray<readonly [string, string]> = [
   ['candidates', 'recruitment'],
 ];
 
-const byLength = (entries: ReadonlyArray<readonly [string, string]>) =>
-  [...entries].sort((a, b) => b[0].split('/').length - a[0].split('/').length);
-
-function toModulePath(featurePath: string[], modules: ReadonlyArray<readonly [string, string]>): string[] {
-  for (const [prefix, module] of byLength(modules)) {
-    const parts = prefix.split('/');
-    if (parts.every((part, index) => featurePath[index] === part)) return [module, ...featurePath.slice(parts.length)];
-  }
-  return featurePath;
-}
-
+// Older uploads stored module folders under private/ and public/; these maps let their guards read them.
 function toFeaturePath(modulePath: string[], modules: ReadonlyArray<readonly [string, string]>): string[] {
   const match = modules.find(([, module]) => module === modulePath[0]);
   return match ? [...match[0].split('/'), ...modulePath.slice(1)] : modulePath;
@@ -44,20 +34,6 @@ export function assertUploadRootKey(key: string): void {
   const valid = (UPLOAD_ROOT_FOLDERS as readonly string[]).includes(root) &&
     rest.length > 0 && rest.every((segment) => segment !== '' && segment !== '.' && segment !== '..');
   if (!valid) throw new ValidationError('Uploads may only be stored in the private/ or public/ folder');
-}
-
-/** Every upload lands under the private/ or public/ root folder; nothing is written at the bucket root. */
-export function physicalStorageKey(key: string, prefixes: { privatePrefix: string; publicPrefix: string }): string {
-  const [group, ...featurePath] = key.split('/');
-  if (!featurePath.some(Boolean)) throw new ValidationError('Upload key must include a folder and file name');
-  let stored: string;
-  if (group === 'documents')
-    stored = `${prefixes.privatePrefix || 'private/'}${toModulePath(featurePath, PRIVATE_MODULES).join('/')}`;
-  else if (group === 'avatars')
-    stored = `${prefixes.publicPrefix || 'public/'}${toModulePath(featurePath, PUBLIC_MODULES).join('/')}`;
-  else throw new ValidationError('Uploads must be stored under documents/ or avatars/');
-  assertUploadRootKey(stored);
-  return stored;
 }
 
 /** Feature path segments used for authorization, for logical, stored and legacy keys. */

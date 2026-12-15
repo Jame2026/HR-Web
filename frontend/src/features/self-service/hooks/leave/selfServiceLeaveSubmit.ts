@@ -126,7 +126,7 @@ export async function resolveSelfServiceLeaveAttachments(
   }
 
   const uploadResults = await Promise.allSettled(
-    filesToUpload.map((file) => uploadMediaToS3(file, "leave/attachments"))
+    filesToUpload.map((file) => uploadMediaToS3(file, { purpose: "leave", ownerId: formData.employee_id || undefined }))
   );
   let failedUploads = 0;
   for (const res of uploadResults) {

@@ -77,6 +77,9 @@ export const LeaveDetailTypeInfo = memo(function LeaveDetailTypeInfo({
         </LeaveInfoRow>
         <LeaveInfoRow label={$ui("Requested on:")}>{$ui(formatDateTime(r.created_at))}</LeaveInfoRow>
         <LeaveInfoRow label={$ui("Requested by:")}>{requestedBy}</LeaveInfoRow>
+        {r.status === "recorded" && (
+          <LeaveInfoRow label={$ui("Recorded by:")}>{r.recorded_by || "—"}</LeaveInfoRow>
+        )}
         <LeaveInfoRow label={$ui("Remark")}>
           <span className="whitespace-pre-wrap">{cleanRemark}</span>
         </LeaveInfoRow>

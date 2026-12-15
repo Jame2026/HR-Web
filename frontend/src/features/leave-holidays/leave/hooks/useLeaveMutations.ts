@@ -46,7 +46,8 @@ function collectExistingUrls(formData: LeaveFormData): string[] {
 }
 
 async function uploadLeaveAttachments(
-  formData: LeaveFormData
+  formData: LeaveFormData,
+  employeeId: string | undefined
 ): Promise<{ urls: string[]; failed: number }> {
   const urls = collectExistingUrls(formData);
   let files: File[] = [];
@@ -61,7 +62,7 @@ async function uploadLeaveAttachments(
   let failed = 0;
   try {
     const results = await Promise.allSettled(
-      files.map((file) => uploadMediaToS3(file, "leave/attachments"))
+      files.map((file) => uploadMediaToS3(file, { purpose: "leave", ownerId: employeeId }))
     );
     for (const result of results) {
       if (result.status === "fulfilled" && result.value?.url) {
@@ -236,7 +237,7 @@ export function useLeaveMutations({
         }
         const days = dayResult.days;
 
-        const { urls, failed } = await uploadLeaveAttachments(formData);
+        const { urls, failed } = await uploadLeaveAttachments(formData, targetEmpId || undefined);
         if (failed > 0) {
           setToast({
             type: "error",

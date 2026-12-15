@@ -95,7 +95,7 @@ export const EditRoomModal = memo(function EditRoomModal({
       let s3ImageUrl: string | null = room.image_url || null;
       if (imageFile) {
         setUploadProgress(10);
-        const uploaded = await uploadMediaToS3(imageFile, "meeting-rooms", (pct) => setUploadProgress(pct));
+        const uploaded = await uploadMediaToS3(imageFile, { purpose: "meeting-room-photo", ownerId: room.id }, (pct) => setUploadProgress(pct));
         s3ImageUrl = uploaded.url;
       }
 

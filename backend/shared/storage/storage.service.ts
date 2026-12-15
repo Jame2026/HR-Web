@@ -105,6 +105,17 @@ export class StorageService {
     return { uploadUrl, publicUrl: this.getPublicUrl(key, endpointOverride), key, ...(headers && { headers }) };
   }
 
+  async objectExists(key: string): Promise<boolean> {
+    this.assertConfigured();
+    try {
+      await this.internal.send(new HeadObjectCommand({ Bucket: env.S3_BUCKET, Key: key }));
+      return true;
+    } catch (error) {
+      if (error instanceof Error && (error.name === 'NotFound' || error.name === 'NoSuchKey')) return false;
+      throw error;
+    }
+  }
+
   async getObjectMetadata(key: string): Promise<Record<string, string> | undefined> {
     this.assertConfigured();
     try {

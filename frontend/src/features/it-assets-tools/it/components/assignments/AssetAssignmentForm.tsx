@@ -348,6 +348,7 @@ export function AssetAssignmentForm({
                                 onChange={setAttachments}
                                 disabled={saving}
                                 onUploadingChange={setUploadingAttachments}
+                                assetId={selectedIds.length === 1 ? selectedIds[0] : null}
                             />
                         </div>
                     </AssignmentFormSection>

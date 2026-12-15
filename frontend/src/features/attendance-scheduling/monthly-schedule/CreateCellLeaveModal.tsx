@@ -93,7 +93,7 @@ export const CreateCellLeaveModal = memo(function CreateCellLeaveModal({
       let uploadedUrl: string | null = null;
       if (attachmentFile) {
         try {
-          const s3Item = await uploadFileToS3(attachmentFile, "leave/attachments");
+          const s3Item = await uploadFileToS3(attachmentFile, { purpose: "leave", ownerId: selectedEmpId });
           uploadedUrl = s3Item.url;
         } catch (uploadErr) {
           console.warn("Failed to upload leave attachment to AWS S3:", uploadErr);

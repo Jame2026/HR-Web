@@ -42,7 +42,7 @@ export async function createOvertimeRecord(params: {
     if (file) {
       attachmentName = file.name;
       try {
-        attachmentUrl = await uploadFile("overtime-attachments", file.name, file);
+        attachmentUrl = await uploadFile({ purpose: "attendance", ownerId: form.employee_id || undefined }, file);
       } catch (upErr: any) {
         console.warn("Upload fallback warning:", upErr);
       }

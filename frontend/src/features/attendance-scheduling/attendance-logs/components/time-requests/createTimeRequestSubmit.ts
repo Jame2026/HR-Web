@@ -9,10 +9,10 @@ import { getRequestedPunchRemarks, type TimeRequestRowItem } from "./timeRequest
 /**
  * Upload an optional attachment; upload failure currently allows submission without a URL.
  */
-async function uploadRequestAttachment(file: File | null): Promise<{ attachmentUrl: string | null; attachmentName: string | null }> {
+async function uploadRequestAttachment(file: File | null, employeeId: string | undefined): Promise<{ attachmentUrl: string | null; attachmentName: string | null }> {
   if (!file) return { attachmentUrl: null, attachmentName: null };
   try {
-    const uploaded = await uploadFileToS3(file, "time-requests");
+    const uploaded = await uploadFileToS3(file, { purpose: "attendance", ownerId: employeeId });
     return { attachmentUrl: uploaded.url, attachmentName: file.name };
   } catch (error) {
     console.warn("Attachment upload notice:", error);
@@ -129,7 +129,7 @@ async function submitTimeRequest(props: SubmitProps): Promise<void> {
 
   props.setSubmitting(true);
   try {
-    const { attachmentUrl, attachmentName } = await uploadRequestAttachment(props.selectedFile);
+    const { attachmentUrl, attachmentName } = await uploadRequestAttachment(props.selectedFile, props.selectedEmployeeId || undefined);
     await submitRows(props, validated.approverId, attachmentUrl, attachmentName);
 
     toast(

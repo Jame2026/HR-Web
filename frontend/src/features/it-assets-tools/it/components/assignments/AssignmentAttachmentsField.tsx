@@ -20,6 +20,8 @@ interface UploadFieldProps {
     onChange: (next: AssetRecordAttachment[]) => void;
     disabled?: boolean;
     onUploadingChange?: (uploading: boolean) => void;
+    /** The asset the files belong to; null files them under assets/pending. */
+    assetId?: string | null;
 }
 
 /** Drag-and-drop attachment uploader aligned with AssignmentFieldRow controls. */
@@ -28,6 +30,7 @@ export function AssignmentAttachmentsField({
     onChange,
     disabled = false,
     onUploadingChange,
+    assetId = null,
 }: UploadFieldProps) {
     const $ui = useUiText();
     const inputRef = useRef<HTMLInputElement>(null);
@@ -61,7 +64,7 @@ export function AssignmentAttachmentsField({
         try {
             for (const file of files) {
                 try {
-                    const saved = await uploadFileToS3(file, 'assets/assignment-attachments');
+                    const saved = await uploadFileToS3(file, { purpose: 'asset-assignment', ownerId: assetId });
                     uploaded.push({ name: saved.name, url: saved.url });
                 } catch {
                     failed.push(file.name);

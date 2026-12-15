@@ -124,6 +124,7 @@ export default function ViewMissionDetailPage({
       {/* 5. Attachment Info */}
       <ViewMissionAttachmentInfo
         missionId={mission.id}
+        employeeId={mission.assigned_to || null}
         attachmentUrl={mission.attachment_url}
         attachmentName={mission.attachment_name}
         onAttachmentUpdated={(url, name) => {

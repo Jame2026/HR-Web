@@ -89,7 +89,7 @@ export const AssetFormPage = memo(function AssetFormPage({
     const uploadPhoto = async (file: File) => {
         setUploadingPhoto(true);
         try {
-            const s3Item = await uploadFileToS3(file, "assets/inventory-photos", undefined, { objectBaseName: assetForm.branch_model });
+            const s3Item = await uploadFileToS3(file, { purpose: "asset-photo", ownerId: editingAsset?.id ?? null });
             setAssetForm((prev) => ({
                 ...prev,
                 photo_url: s3Item.url,
@@ -111,9 +111,7 @@ export const AssetFormPage = memo(function AssetFormPage({
         try {
             for (const file of files) {
                 try {
-                    uploaded.push(await uploadFileToS3(file, "assets/inventory-documents", undefined, {
-                        objectBaseName: assetForm.branch_model,
-                    }));
+                    uploaded.push(await uploadFileToS3(file, { purpose: "asset-document", ownerId: editingAsset?.id ?? null }));
                 } catch {
                     failed.push(file.name);
                 }

@@ -16,10 +16,13 @@ import { AddEmployeeNavTabs } from "./add-employee/AddEmployeeNavTabs";
 import { AddEmployeeTabRouter } from "./add-employee/AddEmployeeTabRouter";
 import { AddEmployeeFormFooter } from "./add-employee/AddEmployeeFormFooter";
 import { AddEmployeeExportMenu } from "./add-employee/AddEmployeeExportMenu";
+import { EmployeeUploadOwnerContext } from "./add-employee/uploadOwnerContext";
 
 interface AddEmployeeModalProps {
   isOpen: boolean;
   isEdit?: boolean;
+  /** The employee being edited; uploads are filed under them. Null for a new employee. */
+  employeeId?: string | null;
   form: EmployeeFormState;
   setForm: React.Dispatch<React.SetStateAction<EmployeeFormState>>;
   branches: Branch[];
@@ -36,6 +39,7 @@ interface AddEmployeeModalProps {
 export const AddEmployeeModal = memo(function AddEmployeeModal({
   isOpen,
   isEdit = false,
+  employeeId = null,
   form,
   setForm,
   submitting,
@@ -158,7 +162,7 @@ export const AddEmployeeModal = memo(function AddEmployeeModal({
   const leftOffset = isMobile ? 0 : (collapsed ? SIDEBAR_WIDTH.collapsed : SIDEBAR_WIDTH.expanded);
 
   const modalContent = (
-    <>
+    <EmployeeUploadOwnerContext.Provider value={employeeId}>
       {/* Covers the whole page area below the global bar, so no page content can show through. */}
       <div
         aria-hidden="true"
@@ -260,7 +264,7 @@ export const AddEmployeeModal = memo(function AddEmployeeModal({
       </form>
         <ScrollToTopButton scrollContainerRef={formScrollRef} position="absolute" />
       </div>
-    </>
+    </EmployeeUploadOwnerContext.Provider>
   );
 
   return typeof document !== "undefined" ? createPortal(modalContent, document.body) : null;

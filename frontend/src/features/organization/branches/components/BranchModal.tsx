@@ -56,7 +56,7 @@ export const BranchModal = memo(function BranchModal({
     }
     setUploadingLogo(true);
     try {
-      const s3Item = await uploadFileToS3(file, "branches/logos");
+      const s3Item = await uploadFileToS3(file, { purpose: "logo", ownerId: editingBranchId });
       setForm((prev) => ({ ...prev, logo_url: s3Item.url }));
       toast(appUiText("Logo Uploaded"), appUiText("Logo saved securely to AWS S3."), "success");
     } catch {

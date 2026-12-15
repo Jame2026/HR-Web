@@ -2,6 +2,7 @@ import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { uiText as appUiText } from "@/i18n/ui-text";
 import { memo, useState } from "react";
 import { uploadFileToS3 } from "@/lib/s3-storage";
+import { useEmployeeUploadOwner } from "../uploadOwnerContext";
 import { toast } from "@/components/Toast";
 import type { PersonalSectionProps } from "./types";
 import type { EmployeeAchievementItem } from "../../../types";
@@ -12,12 +13,13 @@ export const PersonalAchievementSection = memo(function PersonalAchievementSecti
   onChange,
 }: PersonalSectionProps) {
   const $ui = useAppUiText();
+  const uploadOwner = useEmployeeUploadOwner();
   const [uploadingIdx, setUploadingIdx] = useState<number | null>(null);
 
   const handleFileUpload = async (file: File, idx: number) => {
     setUploadingIdx(idx);
     try {
-      const s3Item = await uploadFileToS3(file, "employees/achievements");
+      const s3Item = await uploadFileToS3(file, { purpose: "employee-profile", ownerId: uploadOwner });
       const updated = [...(form.achievement_history || [])];
       updated[idx] = { ...updated[idx], attachment: s3Item.url };
       onChange("achievement_history", updated);

@@ -27,6 +27,30 @@ function displayName(employee: {
   );
 }
 
+/**
+ * Name of the person who recorded each leave directly (status "recorded"), taken from the
+ * audit entry written when it was created, so leaves recorded earlier show it too.
+ */
+export async function attachRecorders<T extends { id: string; status: string }>(rows: T[]): Promise<Array<T & { recorded_by: string | null }>> {
+  const recordedIds = rows.filter((row) => row.status.toLowerCase() === 'recorded').map((row) => row.id);
+  if (!recordedIds.length) return rows.map((row) => ({ ...row, recorded_by: null }));
+  let entries: { entity_id: string | null; actor_name: string | null }[] = [];
+  try {
+    entries = await prisma.audit_logs.findMany({
+      where: { module: 'leave', entity_type: 'leave_request', entity_id: { in: recordedIds }, description: { startsWith: 'Recorded ' } },
+      select: { entity_id: true, actor_name: true },
+      orderBy: { created_at: 'asc' },
+    });
+  } catch {
+    /* The recorder name is display-only; a failed lookup must not break the leave list. */
+  }
+  const recorders = new Map<string, string>();
+  for (const entry of entries) {
+    if (entry.entity_id && entry.actor_name && !recorders.has(entry.entity_id)) recorders.set(entry.entity_id, entry.actor_name);
+  }
+  return rows.map((row) => ({ ...row, recorded_by: recorders.get(row.id) ?? null }));
+}
+
 export async function attachApprovers<T extends { id: string }>(rows: T[]): Promise<Array<T & { approvers: LeaveApprover[] }>> {
   if (!rows.length) return rows.map((row) => ({ ...row, approvers: [] }));
 

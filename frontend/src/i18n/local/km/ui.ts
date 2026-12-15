@@ -657,6 +657,7 @@ export default {
   "ui.Remark:": "ចំណាំ៖",
   "ui.Requested on:": "បានស្នើសុំនៅលើ៖",
   "ui.Requested by:": "ស្នើសុំដោយ៖",
+  "ui.Recorded by:": "កត់ត្រាដោយ៖",
   "ui.View File": "មើលឯកសារ",
   "ui.Reject": "បដិសេធ",
   "ui.Approve": "អនុម័ត",

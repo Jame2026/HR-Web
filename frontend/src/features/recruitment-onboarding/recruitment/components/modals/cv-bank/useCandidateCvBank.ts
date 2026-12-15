@@ -61,7 +61,7 @@ export function useCandidateCvBank(
   const handleReuploadCv = async (candidateId: string, file: File) => {
     try {
       toast(appUiText("Uploading"), appUiText("Uploading {{value0}} to AWS S3 storage...", { value0: (file.name) }), "info");
-      const uploaded = await uploadFileToS3(file, `resumes/${candidateId}`);
+      const uploaded = await uploadFileToS3(file, { purpose: "candidate", ownerId: candidateId });
       const publicUrl = uploaded.url;
       await api.put(`/recruitment/candidates/${candidateId}/resume`, { resume_url: publicUrl, resume_name: file.name });
 

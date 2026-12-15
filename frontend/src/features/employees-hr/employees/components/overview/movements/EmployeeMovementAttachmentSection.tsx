@@ -121,8 +121,7 @@ export const EmployeeMovementAttachmentSection = memo(function EmployeeMovementA
     async (file: File) => {
       setUploading(true);
       try {
-        const folder = `employees/${employeeId}/documents`;
-        const s3 = await uploadFileToS3(file, folder);
+        const s3 = await uploadFileToS3(file, { purpose: "employee-profile", ownerId: employeeId });
         const item: MovementAttachmentItem = {
           id: `att-${Date.now()}`,
           name: file.name,

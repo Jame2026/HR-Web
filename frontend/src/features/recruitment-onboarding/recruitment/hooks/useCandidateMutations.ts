@@ -108,7 +108,7 @@ export function useCandidateMutations({
       try {
         // Check candidate access before uploading; storage also authorizes this candidate-owned prefix.
         await api.get(`/recruitment/candidates/${candidateId}`);
-        const item = await uploadFileToS3(file, `candidates/${candidateId}/resumes`);
+        const item = await uploadFileToS3(file, { purpose: "candidate", ownerId: candidateId });
         await api.post(`/recruitment/candidates/${candidateId}/documents`, {
           name: item.name, url: item.url, size: item.size, type: item.type,
         });
