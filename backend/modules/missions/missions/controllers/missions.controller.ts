@@ -5,6 +5,7 @@ import { MissionsService, missionsService } from '../services/missions.service.j
 import { z } from 'zod';
 import { getModuleAccess, assertRecordAccess } from '../../../../middleware/guards/module-access.middleware.js';
 import { ValidationError } from '../../../../utils/http-error.js';
+import { assertStorageUrl } from '../../../documents-storage/services/storage-url-policy.js';
 import { MissionCommentSchema } from '../../../../validators/missions.validator.js';
 import type {
   ListMissionsQuery,
@@ -24,6 +25,7 @@ export class MissionsController extends BaseController {
       const module = body.data.outsideWork ? 'attendance' : 'missions';
       const access = await getModuleAccess(req, module);
       assertRecordAccess(access, { branchId: body.data.branchId }, { allowOwn: false });
+      assertStorageUrl(req, 'attachmentUrl', body.data.attachmentUrl);
       return this.created(res, await this.service.submitScheduledTask(access, { ...body.data, assignedBy: req.user?.employeeId || null, fromTime: body.data.fromTime, toTime: body.data.toTime }));
     } catch (error) { next(error); }
   };

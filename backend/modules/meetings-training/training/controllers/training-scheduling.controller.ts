@@ -7,6 +7,10 @@ import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '.
 import { projectEmployee } from '../../../employees/mappers/employee-projection.js';
 import { bookingAudit, bookingTitle, dateOnly, minutes, syncSchema, timeDate, timeString, uuid } from '../../shared/booking-helpers.js';
 const roomLookupRouter = Router();
+
+function courseBookingWhere(title: string, branchId: string | null) {
+  return { title, deleted_at: null, ...(branchId ? { meeting_rooms: { OR: [{ branch_id: null }, { branch_id: branchId }] } } : {}) };
+}
 roomLookupRouter.get('/training/rooms', async (req, res, next) => {
   try {
     const query = z.object({ branchId: uuid.optional() }).strict().safeParse(req.query);
@@ -135,7 +139,7 @@ router.put('/training/courses/:courseId/room-booking', async (req, res, next) =>
     const title = bookingTitle(course.title);
     const result = await trainingRoomDataService.transaction(async (tx) => {
       await tx.$queryRaw`SELECT id FROM public.training_courses WHERE id = ${course.id}::uuid FOR UPDATE`;
-      const existing = await tx.room_bookings.findMany({ where: { title, deleted_at: null }, orderBy: { created_at: 'asc' } });
+      const existing = await tx.room_bookings.findMany({ where: courseBookingWhere(title, course.branch_id), orderBy: { created_at: 'asc' } });
       if (!parsed.data.room_id || !course.scheduled_date || !course.start_time || !course.end_time) {
         await removeTrainingBookings(tx, req, existing, course.branch_id);
         return { booking: null, created: false };
@@ -187,7 +191,7 @@ router.delete('/training/courses/:courseId/room-booking', async (req, res, next)
     const title = bookingTitle(course.title);
     await trainingRoomDataService.transaction(async (tx) => {
       await tx.$queryRaw`SELECT id FROM public.training_courses WHERE id = ${course.id}::uuid FOR UPDATE`;
-      const rows = await tx.room_bookings.findMany({ where: { title, deleted_at: null }, select: { id: true } });
+      const rows = await tx.room_bookings.findMany({ where: courseBookingWhere(title, course.branch_id), select: { id: true } });
       if (!rows.length) return;
       const ids = rows.map((row) => row.id);
       await tx.room_bookings.updateMany({ where: { id: { in: ids }, deleted_at: null }, data: { deleted_at: new Date(), deleted_by: req.user?.email || req.user!.id } });

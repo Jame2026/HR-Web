@@ -7,9 +7,9 @@ import { prisma } from '../../../config/database.js';
 import { getModuleAccess, requireModuleAccess, assertRecordAccess, employeeScopeWhere, type ModuleAccess } from '../../../middleware/guards/module-access.middleware.js';
 import { ValidationError, NotFoundError, ForbiddenError } from '../../../utils/http-error.js';
 import { uuidSchema, EMPLOYEE_SELECT } from '../../../validators/missions.validator.js';
+import { redactEmployeePay } from '../../missions/missions/policies/mission-pay.js';
 import type { ListOutsideQuery, CreateOutsideDTO, CheckInDTO, CheckOutDTO } from '../validators/working-outside.validator.js';
 
-/** The acting account, so the early-out rule can read the role that owns it. */
 function reasonActor(req: Request) {
   return { userId: req.user?.id ?? null, email: req.user?.email ?? null };
 }
@@ -103,7 +103,6 @@ async function loadOutsideRecord(
   }
   const emp = await findEmployeeForOutsideAction(db, dto);
   const owner = { employeeId: emp.id, branchId: emp.branch_id };
-  // Check branch/module scope before the legacy check-in flow can create a record.
   assertRecordAccess(access, owner);
   const record = await db.working_outside.findFirst({
     where: {
@@ -117,8 +116,7 @@ async function loadOutsideRecord(
   if (forStatus === 'checked_in') {
     throw new NotFoundError(`No checked-in outside work record found for '${dto.employee_code}'. Please check in first.`);
   }
-  // A guided check-in supplies its reason; it becomes the session title so the record and
-  // its details show why the employee was outside. Without one, keep the legacy title.
+
   const reason = dto.reason?.trim() || null;
   const created = await db.working_outside.create({
     data: {
@@ -208,7 +206,7 @@ export class WorkingOutsideService {
         employees_working_outside_assigned_byToemployees: { select: { id: true, first_name: true, last_name: true, display_name: true } },
       },
     });
-    return rows.map(serializeWorkingOutside);
+    return redactEmployeePay(req, rows.map(serializeWorkingOutside));
   }
 
   async checkIn(req: Request, dto: CheckInDTO) {
@@ -231,7 +229,6 @@ export class WorkingOutsideService {
       if (active) throw new ValidationError('You are already checked in. Check out before starting another session.');
       if (record.work_status && record.work_status !== 'pending') throw new ValidationError('This outside-work record can no longer be checked in');
       assertRecordAccess(access, owner);
-      // A guided check-in reason overrides the placeholder auto-created title.
       const reason = dto.reason?.trim() || null;
       const mediaUrls = outsideMediaUrls(dto.attachment, dto.media_urls);
       const result = await tx.working_outside.updateMany({
@@ -266,7 +263,6 @@ export class WorkingOutsideService {
       const { record, owner } = await loadOutsideRecord(dto, access, 'checked_in', tx);
       if (record.work_status !== 'checked_in') throw new ValidationError('Must check in first');
       assertRecordAccess(access, owner);
-      // Match office checkout lock order before locking the outside session row.
       const now = new Date();
       const { ctx } = await loadDay(owner.employeeId, now);
       const attendanceLock = `check-in:${owner.employeeId}:${ctx.date}`;

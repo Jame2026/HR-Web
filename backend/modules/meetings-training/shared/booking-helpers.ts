@@ -1,6 +1,6 @@
 import type { Request } from 'express';
 import { z } from 'zod';
-import { ValidationError } from '../../../utils/http-error.js';
+import { ForbiddenError, ValidationError } from '../../../utils/http-error.js';
 import { trainingRoomDataService } from './services/training-room-data.service.js';
 export const uuid = z.uuid();
 export const dateOnly = z.string().trim().regex(/^\d{4}-\d{2}-\d{2}$/).refine((value) => {
@@ -39,7 +39,20 @@ export function timeDate(value: string) {
   const time = value.length === 5 ? `${value}:00` : value;
   return new Date(`1970-01-01T${time}.000Z`);
 }
-export function bookingTitle(title: string) { return `🎓 Training: ${title}`; }
+const TRAINING_TITLE_PREFIX = '🎓 Training:';
+export function bookingTitle(title: string) { return `${TRAINING_TITLE_PREFIX} ${title}`; }
+export function assertRegularBookingTitle(title: string) {
+  if (title.trim().startsWith(TRAINING_TITLE_PREFIX)) throw new ForbiddenError('Training room bookings are managed from the training course');
+}
+export function todayInPhnomPenh() {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Phnom_Penh' }).format(new Date());
+}
+export function assertNotPastDate(date: string) {
+  if (date < todayInPhnomPenh()) throw new ValidationError('Bookings cannot be made for a past date');
+}
+export async function canManageRooms(req: Request, access: { global: boolean }) {
+  return access.global || canApproveBookings(req);
+}
 export function bookingAudit(req: Request, id: string, action: string, description: string, branchId: string | null) {
   return {
     module: 'meeting_rooms', entity_type: 'room_booking', entity_id: id, action, description, branch_id: branchId,

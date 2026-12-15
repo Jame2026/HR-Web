@@ -5,6 +5,17 @@ import { prisma } from '../../../../config/database.js';
 import { getModuleAccess, assertRecordAccess, employeeScopeWhere, type ModuleAccess } from '../../../../middleware/guards/module-access.middleware.js';
 import { canAccessRecord } from '../../../../services/module-access-policy.js';
 import { ForbiddenError, NotFoundError } from '../../../../utils/http-error.js';
+import { assertStorageUrl } from '../../../documents-storage/services/storage-url-policy.js';
+import { redactEmployeePay, redactOneEmployeePay } from '../policies/mission-pay.js';
+
+const ASSIGNEE_STATUSES = new Set(['in_progress', 'done']);
+
+function assertAssigneeUpdate(dto: MissionUpdateDTO) {
+  const changed = Object.entries(dto).filter(([, value]) => value !== undefined).map(([key]) => key);
+  if (changed.some((key) => key !== 'status') || !dto.status || !ASSIGNEE_STATUSES.has(dto.status)) {
+    throw new ForbiddenError('You can only mark your own mission as in progress or done');
+  }
+}
 import {
   EMPLOYEE_SELECT, serializeMission, loadMission, parseDate, uuidSchema,
   type ListMissionsQuery,
@@ -140,7 +151,7 @@ export class MissionsService {
         employees_missions_assigned_byToemployees: { select: { id: true, first_name: true, last_name: true, display_name: true } },
       },
     });
-    return rows.map(serializeMission);
+    return redactEmployeePay(req, rows.map(serializeMission));
   }
 
   getMission = getMission;
@@ -155,8 +166,9 @@ export class MissionsService {
       select: { branch_id: true, id: true },
     });
     if (!targetOwner) throw new NotFoundError('Mission assignee not found');
-    assertRecordAccess(access, { employeeId: targetOwner.id, branchId: targetOwner.branch_id });
+    assertRecordAccess(access, { employeeId: targetOwner.id, branchId: targetOwner.branch_id }, { allowOwn: false });
     await this.validateTeamMembers(access, targetOwner.branch_id, dto.team_employee_ids);
+    assertStorageUrl(req, 'attachment_url', dto.attachment_url);
     // Actor identity comes from the authenticated session; never trust a caller-supplied assigned_by value.
     const assignedBy = access.employeeId ?? assignedTo;
 
@@ -187,13 +199,17 @@ export class MissionsService {
         employees_missions_assigned_byToemployees: { select: { id: true, first_name: true, last_name: true, display_name: true } },
       },
     });
-    return serializeMission(created);
+    return redactOneEmployeePay(req, serializeMission(created));
   }
 
   async updateMission(req: Request, id: string, dto: MissionUpdateDTO) {
     const { mission, owner } = await loadMission(id);
     const access = await getModuleAccess(req, 'missions');
-    assertRecordAccess(access, owner);
+    if (!canAccessRecord(access, owner, { allowOwn: false })) {
+      assertRecordAccess(access, owner);
+      assertAssigneeUpdate(dto);
+    }
+    assertStorageUrl(req, 'attachment_url', dto.attachment_url, mission.attachment_url);
     if (dto.team_employee_ids !== undefined) await this.validateTeamMembers(access, owner.branchId, dto.team_employee_ids);
     const updated = await prisma.missions.update({
       where: { id: mission.id },
@@ -203,17 +219,20 @@ export class MissionsService {
         employees_missions_assigned_byToemployees: { select: { id: true, first_name: true, last_name: true, display_name: true } },
       },
     });
-    return serializeMission(updated);
+    return redactOneEmployeePay(req, serializeMission(updated));
   }
 
   async deleteMission(req: Request, id: string) {
     const { mission, owner } = await loadMission(id);
     const access = await getModuleAccess(req, 'missions');
-    assertRecordAccess(access, owner);
-    await prisma.missions.update({
-      where: { id: mission.id },
-      data: { deleted_at: new Date(), deleted_by: req.user?.email ?? req.user?.id ?? null, updated_at: new Date() },
-    });
+    assertRecordAccess(access, owner, { allowOwn: false });
+    await prisma.$transaction([
+      prisma.missions.update({
+        where: { id: mission.id },
+        data: { deleted_at: new Date(), deleted_by: req.user?.email ?? req.user?.id ?? null, updated_at: new Date() },
+      }),
+      prisma.system_settings.deleteMany({ where: { key: `mission_comments:${mission.id}` } }),
+    ]);
     return { id: mission.id };
   }
 }

@@ -42,7 +42,7 @@ export const ViewMissionEmployeeInfo: React.FC<ViewMissionEmployeeInfoProps> = (
 
   const currency = emp?.contract_rate_currency || "USD";
   const frequency = emp?.contract_rate_frequency || "Monthly";
-  const rateVal = emp?.contract_rate != null ? Number(emp.contract_rate).toLocaleString(getUiLocale("en-US"), { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "1,200.00";
+  const rateVal = emp?.contract_rate != null ? Number(emp.contract_rate).toLocaleString(getUiLocale("en-US"), { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "—";
   const maskedRate = `${currency} ${showRate ? rateVal : "*****"}`;
 
   const joiningDate = formatDMY(emp?.join_date) || "13/10/2025";

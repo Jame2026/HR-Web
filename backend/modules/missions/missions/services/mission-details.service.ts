@@ -4,6 +4,7 @@ import { getModuleAccess } from '../../../../middleware/guards/module-access.mid
 import { canAccessRecord } from '../../../../services/module-access-policy.js';
 import { ForbiddenError, ValidationError } from '../../../../utils/http-error.js';
 import { EMPLOYEE_SELECT, serializeMission, loadMission } from '../../../../validators/missions.validator.js';
+import { redactOneEmployeePay } from '../policies/mission-pay.js';
 
 export async function getMission(req: Request, id: string) {
     const { mission, owner } = await loadMission(id);
@@ -81,7 +82,7 @@ export async function getMission(req: Request, id: string) {
       }
     }
 
-    return {
+    return redactOneEmployeePay(req, {
       ...serialized,
       team_employees: teamEmployees,
       comments,
@@ -97,7 +98,7 @@ export async function getMission(req: Request, id: string) {
           position: hodPosition,
         },
       },
-    };
+    });
   }
 
 export async function getComments(req: Request, id: string) {
