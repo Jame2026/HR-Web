@@ -4,6 +4,7 @@ import { prisma } from '../../../config/database.js';
 import { ConflictError, NotFoundError } from '../../../utils/http-error.js';
 import { leaveRepository } from '../repositories/leave.repository.js';
 import { assertLeaveYearOpen } from './annual-leave-year-lock.js';
+import { assertLeaveBalanceAllowed } from '../policies/leave-balance-policy.js';
 
 export type LeaveMutationRow = { id: string; employee_id: string; status: string; reason: string | null; branchId: string | null; reportsTo: string | null; lineManager: string | null };
 
@@ -44,10 +45,18 @@ export class LeaveRequestMutationService {
           `This employee already has a pending or approved leave from ${conflict.start_date.toISOString().slice(0, 10)} to ${conflict.end_date.toISOString().slice(0, 10)}`,
         );
       }
+      const effectiveDays = period ? days : Math.max(1, Math.round(days));
+      await assertLeaveBalanceAllowed(tx, {
+        employeeId,
+        leaveTypeInput: leaveType,
+        startDate,
+        endDate,
+        days: effectiveDays,
+      });
       return tx.leave_requests.create({ data: {
         employee_id: employeeId, leave_type: leaveType,
         start_date: start, end_date: end,
-        days: period ? days : Math.max(1, Math.round(days)), reason, status,
+        days: effectiveDays, reason, status,
         ...period,
       } as any });
     }, { maxWait: 10_000, timeout: 15_000 });

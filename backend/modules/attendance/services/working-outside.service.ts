@@ -212,17 +212,20 @@ export class WorkingOutsideService {
   async checkIn(req: Request, dto: CheckInDTO) {
     const access = await getModuleAccess(req, 'working-outside');
     return prisma.$transaction(async tx => {
+      let targetEmployeeId: string;
       if (dto.record_id) {
         const target = await tx.working_outside.findFirst({
           where: { id: dto.record_id, deleted_at: null },
           select: { employee_id: true },
         });
         if (!target) throw new NotFoundError('Working outside employee or record not found');
-        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`working-outside-check-in:${target.employee_id}`}))`;
+        targetEmployeeId = target.employee_id;
       } else {
         const target = await findEmployeeForOutsideAction(tx, dto);
-        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`working-outside-check-in:${target.id}`}))`;
+        targetEmployeeId = target.id;
       }
+      const lockKey = `working-outside-check-in:${targetEmployeeId}`;
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${lockKey}))`;
       const { record, owner } = await loadOutsideRecord(dto, access, undefined, tx);
       if (['blocked', 'pending', 'pending_approval', 'cancelled', 'rejected', 'done'].includes(record.status)) throw new ValidationError('This request is awaiting approval or is no longer available for check-in');
       const active = await tx.working_outside.findFirst({ where: { employee_id: owner.employeeId, deleted_at: null, work_status: 'checked_in' } });

@@ -68,15 +68,48 @@ export function roundDays(value: number): number {
   return Object.is(rounded, -0) ? 0 : rounded;
 }
 
+export interface AnnualLeaveAccrualPolicy {
+  allow_prorate?: boolean;
+  excluded_entitlement_contract_types?: string[];
+  prorate_template?: 'actual_shift' | 'actual_calendar' | 'manual';
+  monthly_prorate_from_day?: number;
+  monthly_prorate_to_day?: number;
+  monthly_prorate_earning?: 'monthly_entitle' | 'use_actual' | 'use_manual';
+  monthly_entitlement_days?: number;
+}
+
 export function proratedMonthDays(daysWorked: number): number {
   if (daysWorked < 15) return 0;
   if (daysWorked <= 20) return 1;
   return AL_MONTHLY_DAYS;
 }
 
-export function isContractEligibleForAnnualLeave(contractType?: string | null): boolean {
+export function proratedMonthByPolicy(
+  daysWorked: number,
+  monthDays: number,
+  monthlyRate: number,
+  policy?: AnnualLeaveAccrualPolicy,
+): number {
+  if (policy?.allow_prorate === false) return roundDays(monthlyRate);
+  if (policy?.prorate_template === 'manual' || policy?.monthly_prorate_earning === 'use_manual') {
+    return proratedMonthDays(daysWorked);
+  }
+  if (monthDays <= 0 || daysWorked <= 0) return 0;
+  return roundDays((monthlyRate / monthDays) * daysWorked);
+}
+
+export function isContractEligibleForAnnualLeave(
+  contractType?: string | null,
+  excludedContractTypes?: string[],
+): boolean {
   if (!contractType?.trim()) return false;
   const normalized = contractType.trim().toLowerCase();
+  if (excludedContractTypes !== undefined) {
+    return !excludedContractTypes.some((excluded) => {
+      const target = excluded.trim().toLowerCase();
+      return target.length > 0 && (normalized === target || normalized.includes(target));
+    });
+  }
   return !AL_EXCLUDED_CONTRACT_TYPES.some((excluded) => normalized.includes(excluded));
 }
 
@@ -100,6 +133,7 @@ export interface AnnualLeaveAccrualInput {
   contractType?: string | null;
   confirmedAt?: OptionalDateLike;
   asOf?: OptionalDateLike;
+  policy?: AnnualLeaveAccrualPolicy;
 }
 
 interface AccrualContext {
@@ -108,16 +142,20 @@ interface AccrualContext {
   exitDate: string | null;
   exitCalendar: CalendarDate | null;
   cutoff: string;
+  policy?: AnnualLeaveAccrualPolicy;
 }
 
 function monthlyAccrualEntry(year: number, month: number, context: AccrualContext): AccrualMonth | null {
-  const { join, joinDate, exitDate, exitCalendar, cutoff } = context;
-  const monthStart = `${year}-${String(month).padStart(2, '0')}-01`;
-  const monthEnd = `${year}-${String(month).padStart(2, '0')}-${String(daysInMonth(year, month)).padStart(2, '0')}`;
+  const { join, joinDate, exitDate, exitCalendar, cutoff, policy } = context;
+  const totalMonthDays = daysInMonth(year, month);
+  const fromDay = Math.max(1, Math.min(totalMonthDays, policy?.monthly_prorate_from_day ?? 1));
+  const toDay = Math.max(fromDay, Math.min(totalMonthDays, policy?.monthly_prorate_to_day ?? 31));
+  const monthStart = `${year}-${String(month).padStart(2, '0')}-${String(fromDay).padStart(2, '0')}`;
+  const monthEnd = `${year}-${String(month).padStart(2, '0')}-${String(toDay).padStart(2, '0')}`;
 
   const isJoinMonth = join.year === year && join.month === month;
   const isExitMonth = exitCalendar?.year === year && exitCalendar.month === month;
-  const effectiveStart = isJoinMonth ? joinDate : monthStart;
+  const effectiveStart = isJoinMonth && joinDate > monthStart ? joinDate : monthStart;
   const effectiveEnd = isExitMonth && exitDate! < monthEnd ? exitDate! : monthEnd;
 
   const monthStillOpen = effectiveEnd > cutoff;
@@ -125,12 +163,12 @@ function monthlyAccrualEntry(year: number, month: number, context: AccrualContex
   if (effectiveEnd < effectiveStart) return null;
 
   const daysWorked = daysBetween(effectiveStart, effectiveEnd) + 1;
-  const isProratedMonth = isJoinMonth || isExitMonth;
-  return {
-    month,
-    days: isProratedMonth ? proratedMonthDays(daysWorked) : AL_MONTHLY_DAYS,
-    isProratedMonth,
-  };
+  const monthlyRate = policy?.monthly_entitlement_days ?? AL_MONTHLY_DAYS;
+  const isProratedMonth = (isJoinMonth || isExitMonth) && policy?.allow_prorate !== false;
+  const days = isProratedMonth
+    ? (policy ? proratedMonthByPolicy(daysWorked, totalMonthDays, monthlyRate, policy) : proratedMonthDays(daysWorked))
+    : roundDays(monthlyRate);
+  return { month, days, isProratedMonth };
 }
 
 function accrualMonthsInRange(year: number, startMonth: number, endMonth: number, context: AccrualContext): AccrualMonth[] {
@@ -144,7 +182,10 @@ function accrualMonthsInRange(year: number, startMonth: number, endMonth: number
 }
 
 export function calculateAnnualLeaveAccrual(input: AnnualLeaveAccrualInput): AnnualLeaveAccrual {
-  const eligible = isContractEligibleForAnnualLeave(input.contractType);
+  const eligible = isContractEligibleForAnnualLeave(
+    input.contractType,
+    input.policy?.excluded_entitlement_contract_types,
+  );
   if (!eligible) return { eligible: false, confirmed: false, days: 0, months: [] };
 
   const join = parseDateOnly(input.joinDate);
@@ -168,7 +209,14 @@ export function calculateAnnualLeaveAccrual(input: AnnualLeaveAccrualInput): Ann
   const exitCalendar = exitDate ? parseDateOnly(exitDate) : null;
   const endMonth = exitCalendar?.year === input.year ? exitCalendar.month : 12;
 
-  const months = accrualMonthsInRange(input.year, startMonth, endMonth, { join, joinDate, exitDate, exitCalendar, cutoff });
+  const months = accrualMonthsInRange(input.year, startMonth, endMonth, {
+    join,
+    joinDate,
+    exitDate,
+    exitCalendar,
+    cutoff,
+    policy: input.policy,
+  });
 
   return {
     eligible: true,
@@ -183,6 +231,8 @@ export interface CarryForwardInput {
   accrued: number;
   used: number;
   canCarryForward: boolean;
+  maxCarryOver?: number;
+  minBalance?: number;
 }
 
 export interface CarryForwardResult {
@@ -191,12 +241,20 @@ export interface CarryForwardResult {
   forfeited: number;
 }
 
-export function calculateCarryForward({ carriedIn, accrued, used, canCarryForward }: CarryForwardInput): CarryForwardResult {
+export function calculateCarryForward({
+  carriedIn,
+  accrued,
+  used,
+  canCarryForward,
+  maxCarryOver = AL_CARRY_FORWARD_CAP,
+  minBalance = 0,
+}: CarryForwardInput): CarryForwardResult {
   const yearEndBalance = roundDays((Number.isFinite(carriedIn) ? carriedIn : 0) + (Number.isFinite(accrued) ? accrued : 0) - (Number.isFinite(used) ? used : 0));
-  if (!canCarryForward) {
+  if (!canCarryForward || yearEndBalance < minBalance) {
     return { yearEndBalance, carried: 0, forfeited: roundDays(Math.max(0, yearEndBalance)) };
   }
-  const carried = roundDays(Math.min(Math.max(yearEndBalance, 0), AL_CARRY_FORWARD_CAP));
+  const cap = Number.isFinite(maxCarryOver) ? Math.max(0, maxCarryOver) : AL_CARRY_FORWARD_CAP;
+  const carried = roundDays(Math.min(Math.max(yearEndBalance, 0), cap));
   return { yearEndBalance, carried, forfeited: roundDays(Math.max(0, yearEndBalance - carried)) };
 }
 

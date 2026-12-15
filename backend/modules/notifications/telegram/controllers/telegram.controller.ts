@@ -5,6 +5,7 @@ import { BaseController } from '../../../../controllers/base.controller.js';
 import { env } from '../../../../config/env.js';
 import { telegramService, TelegramService } from '../services/telegram.service.js';
 import { ForbiddenError, ValidationError } from '../../../../utils/http-error.js';
+import { getModuleAccess } from '../../../../middleware/guards/module-access.middleware.js';
 
 const messageSchema = z.object({
   message: z.string().trim().min(1).max(4096),
@@ -26,6 +27,8 @@ export class TelegramController extends BaseController {
       const input = messageSchema.safeParse(req.body);
       if (!input.success) throw new ValidationError('Invalid Telegram message', z.flattenError(input.error));
       if (!req.user?.id) throw new ForbiddenError('Authenticated user is required');
+      const access = await getModuleAccess(req, 'notifications');
+      if (!access.global && !access.hasModule) throw new ForbiddenError('Notification management access is required to post to Telegram');
       await this.service.sendActionNotification(input.data, { id: req.user.id, email: req.user.email });
       return this.ok(res, { sent: true });
     } catch (error) { next(error); }

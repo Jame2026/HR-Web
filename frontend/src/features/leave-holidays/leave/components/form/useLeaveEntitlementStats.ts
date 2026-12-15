@@ -13,7 +13,7 @@ interface EntitlementStatsParams {
   getLeaveTypeStats: (empId: string, type: string) => LeaveTypeBalanceStats;
   requestedDays: number;
   isSuperAdmin: boolean;
-  activeTypeCfg: { isUnpaid?: boolean };
+  activeTypeCfg: { isUnpaid?: boolean; allowNegativeBalance?: boolean; rate?: number };
 }
 
 export function useLeaveEntitlementStats({
@@ -38,13 +38,20 @@ export function useLeaveEntitlementStats({
     currentStats.available === "Unlimited"
   );
   const numAvailable = typeof currentStats.available === "number" ? currentStats.available : 0;
+  const deductedDays = Math.round(requestedDays * (activeTypeCfg.rate ?? 1) * 10) / 10;
+  const allowNegative = Boolean(activeTypeCfg.allowNegativeBalance);
+  const rawAfter = Math.round((numAvailable - deductedDays) * 10) / 10;
   const remainingAfterLeave: number | string = isNoLimit
     ? "Unlimited"
-    : Math.max(0, numAvailable - requestedDays);
+    : allowNegative
+      ? rawAfter
+      : Math.max(0, rawAfter);
+  const hasFiniteLimit = slug === "annual" || Number(currentStats.balance) > 0;
   const isOverBalance =
     !isNoLimit &&
-    (slug === "annual" || slug === "sick" || slug === "special") &&
-    requestedDays > numAvailable &&
+    !allowNegative &&
+    hasFiniteLimit &&
+    deductedDays > numAvailable &&
     !isSuperAdmin;
 
   const handleSelectSpecialCategory = (catId: string) => {

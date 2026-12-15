@@ -1,9 +1,15 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React, { useState } from "react";
-import type { LeaveTypeSetting } from "../../services/leaveSettingsService";
+import {
+  resolveLeaveTypePolicyConfig,
+  type LeaveTypePolicyConfig,
+  type LeaveTypeSetting,
+} from "../../services/leaveSettingsService";
 import { LeaveTypeInfoSection } from "./LeaveTypeInfoSection";
 import { LeaveTypeConditionSection } from "./LeaveTypeConditionSection";
 import { LeaveTypeContractRulesSection } from "./LeaveTypeContractRulesSection";
+import { LeaveTypeProrateSection } from "./LeaveTypeProrateSection";
+import { LeaveTypeCarryOverSection } from "./LeaveTypeCarryOverSection";
 import { LeaveFormShell } from "../form/LeaveFormShell";
 import { Button } from "@/shared/components/ui/button";
 import { AppIcon } from "@/shared/components/ui/app-icon";
@@ -16,6 +22,16 @@ interface LeaveTypeFormProps {
   saving: boolean;
 }
 
+type LeaveTypeFormSectionTab = "all" | "info" | "request" | "prorate" | "carry_over";
+
+const FORM_TABS: Array<{ id: LeaveTypeFormSectionTab; label: string }> = [
+  { id: "all", label: "All Sections" },
+  { id: "info", label: "Leave Type Info" },
+  { id: "request", label: "Leave Request Info" },
+  { id: "prorate", label: "Leave Pro-Rate Info" },
+  { id: "carry_over", label: "Leave Carry-Over Info" },
+];
+
 export const LeaveTypeForm: React.FC<LeaveTypeFormProps> = ({
   initialData,
   onSave,
@@ -23,6 +39,7 @@ export const LeaveTypeForm: React.FC<LeaveTypeFormProps> = ({
   saving,
 }) => {
   const $ui = useAppUiText();
+  const [activeTab, setActiveTab] = useState<LeaveTypeFormSectionTab>("all");
   const [periodType, setPeriodType] = useState<"daily" | "hourly">(
     initialData?.period_type || "daily"
   );
@@ -47,6 +64,13 @@ export const LeaveTypeForm: React.FC<LeaveTypeFormProps> = ({
   const [requireAttachment, setRequireAttachment] = useState<boolean>(
     initialData?.require_attachment ?? false
   );
+  const [policyConfig, setPolicyConfig] = useState<LeaveTypePolicyConfig>(() =>
+    resolveLeaveTypePolicyConfig(initialData)
+  );
+
+  const updatePolicy = (patch: Partial<LeaveTypePolicyConfig>) => {
+    setPolicyConfig((prev) => ({ ...prev, ...patch }));
+  };
 
   const handleSubmit = async (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -66,6 +90,7 @@ export const LeaveTypeForm: React.FC<LeaveTypeFormProps> = ({
       excluded_contract_types: excludedContractTypes,
       request_in_advance: requestInAdvance,
       require_attachment: requireAttachment,
+      policy_config: policyConfig,
       is_active: initialData?.is_active ?? true,
     });
   };
@@ -79,38 +104,73 @@ export const LeaveTypeForm: React.FC<LeaveTypeFormProps> = ({
       pageClassName="create-leave-page"
       hideMobileDrawerTab
     >
-      <LeaveTypeInfoSection
-        periodType={periodType}
-        setPeriodType={setPeriodType}
-        code={code}
-        setCode={setCode}
-        name={name}
-        setName={setName}
-        color={color}
-        setColor={setColor}
-        shortCode={shortCode}
-        setShortCode={setShortCode}
-        rate={rate}
-        setRate={setRate}
-        allowCompensatory={allowCompensatory}
-        setAllowCompensatory={setAllowCompensatory}
-        isUnpaid={isUnpaid}
-        setIsUnpaid={setIsUnpaid}
-      />
+      <div className="flex flex-wrap items-center gap-2 rounded-xl border border-border bg-white p-2 shadow-xs dark:bg-card">
+        {FORM_TABS.map((tab) => (
+          <button
+            key={tab.id}
+            type="button"
+            onClick={() => setActiveTab(tab.id)}
+            className={`cursor-pointer rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
+              activeTab === tab.id
+                ? "bg-[#0284c7] text-white shadow-xs"
+                : "text-muted-foreground hover:bg-muted hover:text-foreground"
+            }`}
+          >
+            {$ui(tab.label)}
+          </button>
+        ))}
+      </div>
 
-      <LeaveTypeConditionSection
-        eligibleFor={eligibleFor}
-        setEligibleFor={setEligibleFor}
-      />
+      {(activeTab === "all" || activeTab === "info") && (
+        <>
+          <LeaveTypeInfoSection
+            periodType={periodType}
+            setPeriodType={setPeriodType}
+            code={code}
+            setCode={setCode}
+            name={name}
+            setName={setName}
+            color={color}
+            setColor={setColor}
+            shortCode={shortCode}
+            setShortCode={setShortCode}
+            rate={rate}
+            setRate={setRate}
+            allowCompensatory={allowCompensatory}
+            setAllowCompensatory={setAllowCompensatory}
+            isUnpaid={isUnpaid}
+            setIsUnpaid={setIsUnpaid}
+          />
 
-      <LeaveTypeContractRulesSection
-        excludedContractTypes={excludedContractTypes}
-        setExcludedContractTypes={setExcludedContractTypes}
-        requestInAdvance={requestInAdvance}
-        setRequestInAdvance={setRequestInAdvance}
-        requireAttachment={requireAttachment}
-        setRequireAttachment={setRequireAttachment}
-      />
+          <LeaveTypeConditionSection
+            eligibleFor={eligibleFor}
+            setEligibleFor={setEligibleFor}
+          />
+        </>
+      )}
+
+      {(activeTab === "all" || activeTab === "request") && (
+        <LeaveTypeContractRulesSection
+          excludedContractTypes={excludedContractTypes}
+          setExcludedContractTypes={setExcludedContractTypes}
+          requestInAdvance={requestInAdvance}
+          setRequestInAdvance={setRequestInAdvance}
+          requireAttachment={requireAttachment}
+          setRequireAttachment={setRequireAttachment}
+          allowNegativeBalance={policyConfig.allow_negative_balance}
+          setAllowNegativeBalance={(val) => updatePolicy({ allow_negative_balance: val })}
+          balanceType={policyConfig.balance_type}
+          setBalanceType={(val) => updatePolicy({ balance_type: val })}
+        />
+      )}
+
+      {(activeTab === "all" || activeTab === "prorate") && (
+        <LeaveTypeProrateSection policyConfig={policyConfig} updatePolicy={updatePolicy} />
+      )}
+
+      {(activeTab === "all" || activeTab === "carry_over") && (
+        <LeaveTypeCarryOverSection policyConfig={policyConfig} updatePolicy={updatePolicy} />
+      )}
 
       <div className="sticky bottom-0 z-20 mt-4 flex flex-col gap-2 border-t border-border bg-white/95 px-6 py-3 backdrop-blur sm:flex-row sm:items-center sm:justify-end sm:bg-transparent sm:backdrop-blur-none md:static">
         <Button

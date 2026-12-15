@@ -1,15 +1,15 @@
 import { createHash } from 'node:crypto';
-import { Router, type Request, type RequestHandler } from 'express';
+import type { Request, RequestHandler } from 'express';
 import type { Prisma } from '@prisma/client';
 import { z } from 'zod';
 import { prisma } from '../../../config/database.js';
-import { requireModuleAccess, assertRecordAccess } from '../../../middleware/guards/module-access.middleware.js';
+import { requireModuleAccess } from '../../../middleware/guards/module-access.middleware.js';
+import { assertStorageUrl } from '../../documents-storage/services/storage-url-policy.js';
 import { cacheService } from '../../../services/cache.service.js';
 import { serializeModelRow } from '../../../services/model-fields.js';
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../../../utils/http-error.js';
 
 // Authentication is inherited from organization.routes.ts.
-const router = Router();
 const uuid = z.uuid();
 const text = (max = 200) => z.string().trim().max(max).nullable().optional();
 const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?$/, 'Use HH:MM or HH:MM:SS');
@@ -45,19 +45,13 @@ const branchSchema = z.object({
 }).strict();
 const branchPatch = branchSchema.partial().refine((value) => Object.keys(value).length > 0, 'Provide a field to update');
 const scheduleSchema = z.object({ ...scheduleShape, ...autoShape }).strict().refine((value) => Object.keys(value).length > 0, 'Provide a schedule field');
-const jobSchema = z.object({
-  name: z.string().trim().min(1).max(200), description: text(2000), code: z.string().trim().min(1).max(100),
-  color: z.string().regex(/^#[0-9a-fA-F]{6}$/), status: z.enum(['active', 'disabled']), sort_order: z.number().int().min(0).max(100000),
-}).strict();
-const jobPatch = jobSchema.partial().refine((value) => Object.keys(value).length > 0, 'Provide a field to update');
-const jobMetaSchema = jobSchema.pick({ code: true, color: true, status: true }).partial();
 
 function parse<T>(schema: z.ZodType<T>, input: unknown): T {
   const result = schema.safeParse(input);
   if (!result.success) throw new ValidationError('Invalid organization input', z.flattenError(result.error));
   return result.data;
 }
-async function companyAccess(req: Request) {
+export async function companyAccess(req: Request) {
   const access = await requireModuleAccess(req, 'branches');
   if (!access.global) {
     const assignment = await prisma.user_role_assignments.findFirst({
@@ -72,6 +66,17 @@ async function branch(tx: Prisma.TransactionClient, branchId: string) {
   const row = await tx.branches.findFirst({ where: { id: branchId, deleted_at: null } });
   if (!row) throw new NotFoundError('Branch not found');
   return row;
+}
+async function assertBranchEmpty(tx: Prisma.TransactionClient, branchId: string) {
+  const [employees, sites, rooms, devices] = await Promise.all([
+    tx.employees.count({ where: { branch_id: branchId, deleted_at: null } }),
+    tx.work_locations.count({ where: { branch_id: branchId, deleted_at: null } }),
+    tx.meeting_rooms.count({ where: { branch_id: branchId, deleted_at: null } }),
+    tx.biometric_devices.count({ where: { branch_id: branchId } }),
+  ]);
+  const remaining = [[employees, 'employees'], [sites, 'work sites'], [rooms, 'meeting rooms'], [devices, 'devices']]
+    .filter(([count]) => Number(count) > 0).map(([count, label]) => `${count} ${label}`);
+  if (remaining.length) throw new ConflictError(`Move or remove this branch's ${remaining.join(', ')} before deleting it`);
 }
 function invalidate() {
   for (const prefix of ['ref:branches', 'ref:work_locations', 'ref:system_settings', 'ref:job_statuses', 'http:']) cacheService.invalidatePrefix(prefix);
@@ -129,8 +134,12 @@ async function mutate(req: Request, operation: string, input: object, action: st
   invalidate();
   return result;
 }
-async function writeBranch(tx: Prisma.TransactionClient, input: Partial<z.infer<typeof branchSchema>>, branchId?: string) {
+async function writeBranch(tx: Prisma.TransactionClient, req: Request, input: Partial<z.infer<typeof branchSchema>>, branchId?: string) {
   const { is_biometrics_enabled, ...body } = input;
+  if (input.logo_url) {
+    const current = branchId ? (await readObject(tx, `bu_profile_${branchId}`)).logo_url : undefined;
+    assertStorageUrl(req, 'logo_url', input.logo_url, current);
+  }
   // Validated schedule strings must be converted to PostgreSQL time values.
   const data = { ...body, ...timeData(body) };
   const row = branchId
@@ -144,113 +153,25 @@ async function writeBranch(tx: Prisma.TransactionClient, input: Partial<z.infer<
 export const createOrganizationBranch: RequestHandler = async (req, res, next) => {
   try {
     const input = parse(branchSchema, req.body);
-    res.status(201).json({ success: true, data: await mutate(req, 'Create branch', input, 'created', (tx) => writeBranch(tx, input)) });
+    res.status(201).json({ success: true, data: await mutate(req, 'Create branch', input, 'created', (tx) => writeBranch(tx, req, input)) });
   } catch (error) { next(error); }
 };
-router.post('/branches', createOrganizationBranch);
 export const updateOrganizationBranch: RequestHandler = async (req, res, next) => {
   try {
     const id = parse(uuid, req.params.id); const input = parse(branchPatch, req.body);
-    const result = await mutate(req, `Update branch ${id}`, input, 'updated', async (tx) => { await branch(tx, id); return writeBranch(tx, input, id); });
+    const result = await mutate(req, `Update branch ${id}`, input, 'updated', async (tx) => { await branch(tx, id); return writeBranch(tx, req, input, id); });
     res.json({ success: true, data: result });
   } catch (error) { next(error); }
 };
-router.put('/branches/:id', updateOrganizationBranch);
 export const deleteOrganizationBranch: RequestHandler = async (req, res, next) => {
   try {
     const id = parse(uuid, req.params.id);
     const result = await mutate(req, `Delete branch ${id}`, {}, 'deleted', async (tx) => {
       await branch(tx, id);
+      await assertBranchEmpty(tx, id);
       await tx.branches.update({ where: { id }, data: { deleted_at: new Date(), deleted_by: req.user!.id, updated_at: new Date() } });
       return { entityId: id, branchId: id, data: { id } };
     });
     res.json({ success: true, data: result });
   } catch (error) { next(error); }
 };
-router.delete('/branches/:id', deleteOrganizationBranch);
-router.get('/branches/:id/schedule', async (req, res, next) => {
-  try {
-    const id = parse(uuid, req.params.id); const access = await requireModuleAccess(req, 'branches');
-    assertRecordAccess(access, { branchId: id }, { allowOwn: false });
-    const row = await branch(prisma, id);
-    const settings = await prisma.system_settings.findMany({ where: { key: { in: [`bu_auto_checkout_time_${id}`, `bu_auto_checkout_enabled_${id}`] } }, select: { key: true, value: true } });
-    const values = new Map(settings.map((value) => [value.key, value.value]));
-    res.json({ success: true, data: { ...serializeModelRow('branches', row), auto_checkout_time: values.get(`bu_auto_checkout_time_${id}`) || '18:00:00', is_auto_checkout_enabled: values.get(`bu_auto_checkout_enabled_${id}`) !== 'false' } });
-  } catch (error) { next(error); }
-});
-router.put('/branches/:id/schedule', async (req, res, next) => {
-  try {
-    const id = parse(uuid, req.params.id); const input = parse(scheduleSchema, req.body);
-    const result = await mutate(req, `Update branch schedule ${id}`, input, 'updated', async (tx) => {
-      await branch(tx, id);
-      const data = timeData(input);
-      await tx.branches.update({ where: { id }, data: { ...data, updated_at: new Date() } });
-      const sites = await tx.work_locations.findMany({ where: { branch_id: id, deleted_at: null }, select: { id: true } });
-      await tx.work_locations.updateMany({ where: { id: { in: sites.map((site) => site.id) } }, data });
-      const values = [
-        ...(input.auto_checkout_time === undefined ? [] : [['auto_checkout_time', input.auto_checkout_time.length === 5 ? `${input.auto_checkout_time}:00` : input.auto_checkout_time]]),
-        ...(input.is_auto_checkout_enabled === undefined ? [] : [['auto_checkout_enabled', String(input.is_auto_checkout_enabled)]]),
-      ];
-      for (const [suffix, value] of values) {
-        await setting(tx, `bu_${suffix}_${id}`, value);
-        for (const site of sites) await setting(tx, `site_${suffix}_${site.id}`, value);
-      }
-      if (input.is_four_punch_enabled !== undefined) await setting(tx, `bu_four_punch_${id}`, String(input.is_four_punch_enabled));
-      return { entityId: id, branchId: id, data: { id } };
-    });
-    res.json({ success: true, data: result });
-  } catch (error) { next(error); }
-});
-async function jobResult(tx: Prisma.TransactionClient, row: Awaited<ReturnType<typeof prisma.job_statuses.findFirstOrThrow>>) {
-  const parsed = jobMetaSchema.safeParse(await readObject(tx, `job_status_${row.id}`));
-  const meta = parsed.success ? parsed.data : {};
-  return { ...serializeModelRow('job_statuses', row), code: meta.code ?? row.name.toLowerCase().replace(/\s+/g, '_'), color: meta.color ?? '#64748b', status: meta.status ?? 'active' };
-}
-router.get('/job-statuses', async (req, res, next) => {
-  try {
-    const access = await requireModuleAccess(req, 'branches');
-    const rows = await prisma.job_statuses.findMany({ where: { deleted_at: null, ...(!access.global && access.branchId ? { OR: [{ branch_id: null }, { branch_id: access.branchId }] } : {}) }, orderBy: [{ sort_order: 'asc' }, { name: 'asc' }] });
-    res.json({ success: true, data: await Promise.all(rows.map((row) => jobResult(prisma, row))) });
-  } catch (error) { next(error); }
-});
-router.post('/job-statuses', async (req, res, next) => {
-  try {
-    const input = parse(jobSchema, req.body);
-    const result = await mutate(req, 'Create job status', input, 'created', async (tx) => {
-      const { code, color, status, ...data } = input;
-      const row = await tx.job_statuses.create({ data: { ...data, branch_id: null } });
-      await setting(tx, `job_status_${row.id}`, JSON.stringify({ code, color, status }));
-      return { entityId: row.id, branchId: null, data: await jobResult(tx, row) };
-    });
-    res.status(201).json({ success: true, data: result });
-  } catch (error) { next(error); }
-});
-router.put('/job-statuses/:id', async (req, res, next) => {
-  try {
-    const id = parse(uuid, req.params.id); const input = parse(jobPatch, req.body);
-    const result = await mutate(req, `Update job status ${id}`, input, 'updated', async (tx) => {
-      const existing = await tx.job_statuses.findFirst({ where: { id, deleted_at: null } });
-      if (!existing) throw new NotFoundError('Job status not found');
-      const { code, color, status, ...data } = input;
-      const row = await tx.job_statuses.update({ where: { id }, data: { ...data, updated_at: new Date() } });
-      const previous = jobMetaSchema.safeParse(await readObject(tx, `job_status_${id}`));
-      await setting(tx, `job_status_${id}`, JSON.stringify({ ...(previous.success ? previous.data : {}),
-        ...(code === undefined ? {} : { code }), ...(color === undefined ? {} : { color }), ...(status === undefined ? {} : { status }) }));
-      return { entityId: id, branchId: row.branch_id, data: await jobResult(tx, row) };
-    });
-    res.json({ success: true, data: result });
-  } catch (error) { next(error); }
-});
-router.delete('/job-statuses/:id', async (req, res, next) => {
-  try {
-    const id = parse(uuid, req.params.id);
-    const result = await mutate(req, `Delete job status ${id}`, {}, 'deleted', async (tx) => {
-      const existing = await tx.job_statuses.findFirst({ where: { id, deleted_at: null } });
-      if (!existing) throw new NotFoundError('Job status not found');
-      await tx.job_statuses.update({ where: { id }, data: { deleted_at: new Date(), updated_at: new Date() } });
-      return { entityId: id, branchId: existing.branch_id, data: { id } };
-    });
-    res.json({ success: true, data: result });
-  } catch (error) { next(error); }
-});
-export const organizationConfigurationRoutes = router;

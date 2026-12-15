@@ -71,10 +71,10 @@ export class AnnouncementService {
     return prisma.announcements.update({ where: { id: announcementId }, data: { pinned }, select: { id: true, pinned: true } });
   }
 
-  async getUrgentForUser(userId: string, branchId?: string | null) {
+  async getUrgentForUser(userId: string, branchId: string | null | undefined, canManage: boolean) {
     const [announcements, acknowledgements] = await Promise.all([
       prisma.announcements.findMany({
-        where: { priority: 'urgent', deleted_at: null, OR: [...(branchId ? [{ branch_id: branchId }] : []), { branch_id: null }] },
+        where: { priority: 'urgent', deleted_at: null, OR: [...(branchId ? [{ branch_id: branchId }] : []), { branch_id: null }], ...(canManage ? {} : { visible_to: { in: ['all', 'hq'] } }) },
         orderBy: { published_at: 'desc' },
         select: { id: true, title: true, content: true, category: true, published_at: true, urgent_alert_hours: true, author_name: true },
       }),

@@ -2224,6 +2224,7 @@ model leave_types {
   excluded_contract_types String[] @default([])
   request_in_advance      Boolean  @default(false)
   require_attachment      Boolean  @default(false)
+  policy_config           Json     @default("{}")
   is_active               Boolean  @default(true)
   created_at              DateTime @default(now()) @db.Timestamptz(6)
   updated_at              DateTime @default(now()) @db.Timestamptz(6)

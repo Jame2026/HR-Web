@@ -1,7 +1,10 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { uiText as appUiText } from "@/i18n/ui-text";
 import React, { useState, useMemo } from "react";
-import type { LeaveTypeSetting } from "../../services/leaveSettingsService";
+import {
+  resolveLeaveTypePolicyConfig,
+  type LeaveTypeSetting,
+} from "../../services/leaveSettingsService";
 import { LeaveEntitlementRulesTabContent } from "./LeaveEntitlementRulesTabContent";
 import { LeaveApprovalFlowTabContent } from "./approval-flow/LeaveApprovalFlowTabContent";
 import { LeaveHrReviewerSetting } from "./LeaveHrReviewerSetting";
@@ -1106,6 +1109,33 @@ export const LeaveSettingsView: React.FC<LeaveSettingsViewProps> = ({
                       : $ui("None (All Allowed)")}
                   </span>
                 </div>
+                {(() => {
+                  const cfg = resolveLeaveTypePolicyConfig(viewRuleType);
+                  return (
+                    <>
+                      <div className="flex justify-between">
+                        <span className="text-muted-foreground">{$ui("Balance / Negative:")}</span>
+                        <span className="font-bold text-foreground capitalize">
+                          {cfg.balance_type} · {cfg.allow_negative_balance ? $ui("Negative Allowed") : $ui("No Negative")}
+                        </span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-muted-foreground">{$ui("Pro-rate:")}</span>
+                        <span className="font-bold text-foreground">
+                          {cfg.allow_prorate ? `${cfg.prorate_template.replace("_", " ")} (${cfg.monthly_prorate_from_day}-${cfg.monthly_prorate_to_day})` : $ui("Disabled")}
+                        </span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-muted-foreground">{$ui("Carry-Over:")}</span>
+                        <span className="font-bold text-foreground">
+                          {cfg.allow_carry_over
+                            ? `${cfg.max_carry_over_days}d · ${cfg.carry_over_expire_type === "specific_month" ? `${cfg.carry_over_expire_months}m expiry` : $ui("No expiry")}`
+                            : $ui("Disabled")}
+                        </span>
+                      </div>
+                    </>
+                  );
+                })()}
               </div>
             </div>
 

@@ -1,5 +1,55 @@
 import { api } from "@/shared/lib/apiClient";
 
+export type LeaveBalanceType = "annual" | "monthly";
+export type ProrateTemplate = "actual_shift" | "actual_calendar" | "manual";
+export type MonthlyProrateEarning = "monthly_entitle" | "use_actual" | "use_manual";
+export type CarryOverExpireType = "specific_month" | "never";
+
+export interface LeaveTypePolicyConfig {
+  allow_negative_balance: boolean;
+  balance_type: LeaveBalanceType;
+  allow_prorate: boolean;
+  excluded_entitlement_contract_types: string[];
+  is_yearly_entitlement: boolean;
+  prorate_template: ProrateTemplate;
+  monthly_prorate_from_day: number;
+  monthly_prorate_to_day: number;
+  monthly_prorate_earning: MonthlyProrateEarning;
+  allow_carry_over: boolean;
+  max_carry_over_days: number;
+  carry_over_min_balance: number;
+  carry_over_expire_type: CarryOverExpireType;
+  carry_over_expire_months: number;
+}
+
+export function defaultLeaveTypePolicyConfig(codeOrName = ""): LeaveTypePolicyConfig {
+  const normalized = codeOrName.trim().toLowerCase();
+  const isAnnual = normalized === "al" || normalized === "annual" || normalized.includes("annual leave");
+  return {
+    allow_negative_balance: false,
+    balance_type: "annual",
+    allow_prorate: isAnnual,
+    excluded_entitlement_contract_types: [],
+    is_yearly_entitlement: true,
+    prorate_template: "actual_calendar",
+    monthly_prorate_from_day: 1,
+    monthly_prorate_to_day: 31,
+    monthly_prorate_earning: "monthly_entitle",
+    allow_carry_over: isAnnual,
+    max_carry_over_days: isAnnual ? 6 : 0,
+    carry_over_min_balance: 0,
+    carry_over_expire_type: isAnnual ? "specific_month" : "never",
+    carry_over_expire_months: isAnnual ? 3 : 0,
+  };
+}
+
+export function resolveLeaveTypePolicyConfig(
+  item?: Partial<Pick<LeaveTypeSetting, "code" | "name" | "policy_config">> | null
+): LeaveTypePolicyConfig {
+  const base = defaultLeaveTypePolicyConfig(item?.code || item?.name || "");
+  return { ...base, ...item?.policy_config };
+}
+
 export interface LeaveTypeSetting {
   id: string;
   code: string;
@@ -16,6 +66,7 @@ export interface LeaveTypeSetting {
   excluded_contract_types: string[];
   request_in_advance: boolean;
   require_attachment: boolean;
+  policy_config?: Partial<LeaveTypePolicyConfig>;
   is_active: boolean;
   default_days?: number;
   created_at?: string;
@@ -35,6 +86,7 @@ export const DEFAULT_LEAVE_TYPES: LeaveTypeSetting[] = [
     excluded_contract_types: ["Internship", "Probation"],
     request_in_advance: false,
     require_attachment: false,
+    policy_config: defaultLeaveTypePolicyConfig("AL"),
     is_active: true,
     default_days: 18,
   },

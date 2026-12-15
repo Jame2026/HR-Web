@@ -8,6 +8,7 @@ import { attachApprovers, attachRecorders } from './leave-approver-lookup.js';
 import { decodeLeaveText } from './leave-text.js';
 import { assertLeaveYearOpen } from './annual-leave-year-lock.js';
 import { assertLeaveTypeAllowed, cleanLeaveReason, inclusiveCalendarDays } from '../policies/leave-type-rules.js';
+import { assertLeaveBalanceAllowed } from '../policies/leave-balance-policy.js';
 
 export class LeaveService {
   constructor(
@@ -46,12 +47,20 @@ export class LeaveService {
       }
       const leaveType = await tx.leave_types.findFirst({ where: { id: dto.leaveTypeId, is_active: true }, select: { name: true } });
       if (!leaveType) throw new NotFoundError('Leave type not found');
+      const effectiveDays = fractionalDays ?? inclusiveCalendarDays(dto.startDate, dto.endDate);
+      await assertLeaveBalanceAllowed(tx, {
+        employeeId,
+        leaveTypeInput: dto.leaveTypeId,
+        startDate: dto.startDate,
+        endDate: dto.endDate,
+        days: effectiveDays,
+      });
       return this.leaveRepo.create({
         employee_id: employeeId,
         leave_type: leaveType.name,
         start_date: startDate,
         end_date: endDate,
-        days: fractionalDays ?? inclusiveCalendarDays(dto.startDate, dto.endDate),
+        days: effectiveDays,
         ...(period ? { period, start_minute: period === 'hourly' ? dto.start_minute : null, end_minute: period === 'hourly' ? dto.end_minute : null } : {}),
         reason: cleanLeaveReason(dto.reason),
         status: 'pending',

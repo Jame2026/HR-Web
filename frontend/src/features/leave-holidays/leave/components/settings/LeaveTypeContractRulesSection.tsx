@@ -1,10 +1,11 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React, { useState } from "react";
-import { AVAILABLE_CONTRACT_TYPES } from "../../hooks/useLeaveSettings";
+import type { LeaveBalanceType } from "../../services/leaveSettingsService";
 import { LeaveFormSection } from "../form/LeaveFormSection";
 import { FieldRow } from "@/features/employees-hr/employees/components/change-status/FieldRow";
 import { Button } from "@/shared/components/ui/button";
 import { AppIcon } from "@/shared/components/ui/app-icon";
+import { ContractTypeListEditor } from "./ContractTypeListEditor";
 
 interface LeaveTypeContractRulesSectionProps {
   excludedContractTypes: string[];
@@ -13,6 +14,10 @@ interface LeaveTypeContractRulesSectionProps {
   setRequestInAdvance: (val: boolean) => void;
   requireAttachment: boolean;
   setRequireAttachment: (val: boolean) => void;
+  allowNegativeBalance: boolean;
+  setAllowNegativeBalance: (val: boolean) => void;
+  balanceType: LeaveBalanceType;
+  setBalanceType: (val: LeaveBalanceType) => void;
 }
 
 export const LeaveTypeContractRulesSection: React.FC<LeaveTypeContractRulesSectionProps> = ({
@@ -22,21 +27,13 @@ export const LeaveTypeContractRulesSection: React.FC<LeaveTypeContractRulesSecti
   setRequestInAdvance,
   requireAttachment,
   setRequireAttachment,
+  allowNegativeBalance,
+  setAllowNegativeBalance,
+  balanceType,
+  setBalanceType,
 }) => {
   const $ui = useAppUiText();
-  const [selectedContract, setSelectedContract] = useState("");
   const [showContractPicker, setShowContractPicker] = useState(false);
-
-  const handleAddContract = () => {
-    if (!selectedContract || excludedContractTypes.includes(selectedContract)) return;
-    setExcludedContractTypes((prev) => [...prev, selectedContract]);
-    setSelectedContract("");
-    setShowContractPicker(false);
-  };
-
-  const handleRemoveContract = (name: string) => {
-    setExcludedContractTypes((prev) => prev.filter((c) => c !== name));
-  };
 
   return (
     <LeaveFormSection
@@ -56,79 +53,54 @@ export const LeaveTypeContractRulesSection: React.FC<LeaveTypeContractRulesSecti
         </Button>
       )}
     >
-      <div className="space-y-[14px]">
-        {showContractPicker && (
-          <div id="leave-type-contract-picker" className="rounded-lg border border-border bg-muted/40 p-3">
-            <FieldRow label="Contract Type" htmlFor="leave-type-excluded-contract">
-              <div className="flex min-w-0 flex-col gap-2 sm:flex-row">
-                <select
-                  id="leave-type-excluded-contract"
-                  name="excluded_contract_type"
-                  value={selectedContract}
-                  onChange={(e) => setSelectedContract(e.target.value)}
-                  className="h-[36px] min-w-0 flex-1 cursor-pointer rounded-[6px] border border-slate-200 bg-white text-sm text-foreground shadow-xs focus:border-[#0284c7] focus:outline-none focus:ring-1 focus:ring-[#0284c7] dark:border-border dark:bg-background"
-                >
-                  <option value="">{$ui("Select contract type...")}</option>
-                  {AVAILABLE_CONTRACT_TYPES.filter((c) => !excludedContractTypes.includes(c)).map((c) => (
-                    <option key={c} value={c}>
-                      {c}
-                    </option>
-                  ))}
-                </select>
-                <Button
-                  type="button"
-                  size="sm"
-                  onClick={handleAddContract}
-                  disabled={!selectedContract}
-                  className="text-xs font-semibold"
-                >
-                  {$ui("Add")}
-                </Button>
-              </div>
-            </FieldRow>
+      <div className="space-y-4">
+        <ContractTypeListEditor
+          label="Not allow for these contract types:"
+          pickerId="leave-type-contract-picker"
+          selectId="leave-type-excluded-contract"
+          contracts={excludedContractTypes}
+          onChange={setExcludedContractTypes}
+          showPicker={showContractPicker}
+          onTogglePicker={setShowContractPicker}
+        />
+
+        <FieldRow label="Balance Calculation" htmlFor="leave-type-balance-type">
+          <div className="flex flex-wrap gap-4 py-1">
+            {(
+              [
+                { value: "annual", label: "Use Annual Balance" },
+                { value: "monthly", label: "Use Monthly Balance" },
+              ] as const
+            ).map((opt) => (
+              <label
+                key={opt.value}
+                className="inline-flex min-h-9 cursor-pointer items-center gap-2 text-sm font-medium text-foreground sm:min-h-0"
+              >
+                <input
+                  type="radio"
+                  name="balance_type"
+                  value={opt.value}
+                  checked={balanceType === opt.value}
+                  onChange={() => setBalanceType(opt.value)}
+                  className="size-4 accent-[#0284c7]"
+                />
+                <span>{$ui(opt.label)}</span>
+              </label>
+            ))}
           </div>
-        )}
+        </FieldRow>
 
-        <p className="text-sm text-muted-foreground">{$ui("Not allow for these contract types:")}</p>
-        <div className="overflow-hidden rounded-lg border border-border">
-          <table className="w-full text-left text-sm">
-            <thead className="border-b border-border bg-muted/50 text-xs font-semibold text-foreground">
-              <tr>
-                <th className="w-16 px-3.5 py-2.5 font-semibold text-muted-foreground">{$ui("No.")}</th>
-                <th className="px-3.5 py-2.5 font-semibold text-muted-foreground">{$ui("Contract Type")}</th>
-                <th className="w-20 px-3.5 py-2.5 text-right font-semibold text-muted-foreground">{$ui("Action")}</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              {excludedContractTypes.length === 0 ? (
-                <tr>
-                  <td colSpan={3} className="p-4 text-center text-muted-foreground">{$ui("No records found")}</td>
-                </tr>
-              ) : (
-                excludedContractTypes.map((type, idx) => (
-                  <tr key={type} className="transition-colors hover:bg-muted/40">
-                    <td className="px-3.5 py-2 font-semibold text-muted-foreground">{idx + 1}</td>
-                    <td className="px-3.5 py-2 font-medium text-foreground">{type}</td>
-                    <td className="px-3.5 py-2 text-right">
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon-sm"
-                        onClick={() => handleRemoveContract(type)}
-                        className="text-rose-500 hover:bg-rose-50 hover:text-rose-700 dark:hover:bg-rose-950/40"
-                      >
-                        <AppIcon className="ri-delete-bin-line size-4" />
-                        <span className="sr-only">{$ui("Delete")}</span>
-                      </Button>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-
-        <div className="space-y-2 pt-2">
+        <div className="grid grid-cols-1 gap-2 pt-1 sm:grid-cols-3">
+          <label className="inline-flex min-h-9 cursor-pointer items-center gap-2 text-sm font-medium text-foreground sm:min-h-0">
+            <input
+              type="checkbox"
+              name="allow_negative_balance"
+              checked={allowNegativeBalance}
+              onChange={(e) => setAllowNegativeBalance(e.target.checked)}
+              className="size-4 rounded accent-[#0284c7]"
+            />
+            <span>{$ui("Allow for Negative Balance")}</span>
+          </label>
           <label className="inline-flex min-h-9 cursor-pointer items-center gap-2 text-sm font-medium text-foreground sm:min-h-0">
             <input
               type="checkbox"
@@ -139,18 +111,16 @@ export const LeaveTypeContractRulesSection: React.FC<LeaveTypeContractRulesSecti
             />
             <span>{$ui("Request In Advance")}</span>
           </label>
-          <div>
-            <label className="inline-flex min-h-9 cursor-pointer items-center gap-2 text-sm font-medium text-foreground sm:min-h-0">
-              <input
-                type="checkbox"
-                name="require_attachment"
-                checked={requireAttachment}
-                onChange={(e) => setRequireAttachment(e.target.checked)}
-                className="size-4 rounded accent-[#0284c7]"
-              />
-              <span>{$ui("Require Attachment")}</span>
-            </label>
-          </div>
+          <label className="inline-flex min-h-9 cursor-pointer items-center gap-2 text-sm font-medium text-foreground sm:min-h-0">
+            <input
+              type="checkbox"
+              name="require_attachment"
+              checked={requireAttachment}
+              onChange={(e) => setRequireAttachment(e.target.checked)}
+              className="size-4 rounded accent-[#0284c7]"
+            />
+            <span>{$ui("Require Attachment")}</span>
+          </label>
         </div>
       </div>
     </LeaveFormSection>

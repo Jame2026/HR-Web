@@ -82,10 +82,14 @@ export interface Employee {
   } | any;
 }
 
+import type { LeaveTypePolicyConfig } from "./services/leaveSettingsService";
+
 export interface LeaveTypePolicy {
   type: string;
   default_days: number | null;
   is_unpaid?: boolean;
+  rate?: number;
+  policy_config?: LeaveTypePolicyConfig;
 }
 
 export interface LeaveFormData {

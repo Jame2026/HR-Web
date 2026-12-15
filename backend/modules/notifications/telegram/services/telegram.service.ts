@@ -65,7 +65,7 @@ export class TelegramService {
   async linkEmployeeFromTelegram(username: string, chatId: string) {
     const employees = await prisma.employees.findMany({
       where: { deleted_at: null, telegram_username: { equals: username.replace(/^@+/, ''), mode: 'insensitive' } },
-      select: { id: true }, take: 2,
+      select: { id: true, telegram_chat_id: true }, take: 2,
     });
     if (employees.length !== 1) {
       return employees.length > 1
@@ -73,6 +73,8 @@ export class TelegramService {
         : 'I could not find this Telegram username in HR. Please ask HR to add your username, then send /start again.';
     }
     const employee = employees[0];
+    if (employee.telegram_chat_id === chatId) return 'Your Telegram account is already linked to your employee record.';
+    if (employee.telegram_chat_id) return 'This employee record is already linked to another Telegram account. Please contact HR to change it.';
     const conflict = await prisma.employees.findFirst({ where: { telegram_chat_id: chatId, deleted_at: null, id: { not: employee.id } }, select: { id: true } });
     if (conflict) return 'This Telegram account is already linked to another employee. Please contact HR.';
     await prisma.employees.update({ where: { id: employee.id }, data: { telegram_chat_id: chatId } });

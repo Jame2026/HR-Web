@@ -7,7 +7,7 @@ export interface ModuleRole {
   name?: string | null;
 }
 
-const SELF_SERVICE_MODULES = new Set(['working-outside', 'training', 'attendance', 'payroll', 'missions']);
+const SELF_SERVICE_MODULES = new Set(['working-outside', 'training', 'attendance', 'payroll', 'missions', 'announcements', 'notifications']);
 const ROLE_CATEGORIES = new Set(['super_admin', 'admin', 'chairperson', 'line_manager', 'employee']);
 
 export function isEmployeeCategoryRole(role: Pick<ModuleRole, 'category' | 'name' | 'is_admin'> | null | undefined): boolean {

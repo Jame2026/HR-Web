@@ -5,6 +5,9 @@ import { ForbiddenError, NotFoundError, ValidationError } from '../../../../util
 import { z } from 'zod';
 import { getModuleAccess } from '../../../../middleware/guards/module-access.middleware.js';
 import { canAccessRecord } from '../../../../services/module-access-policy.js';
+import { actorDisplayName } from '../../../../services/actor-name.js';
+
+const announcementId = z.uuid();
 
 export class AnnouncementController extends BaseController {
   constructor(private readonly service: AnnouncementService = announcementService) { super(); }
@@ -42,26 +45,30 @@ export class AnnouncementController extends BaseController {
 
   save = async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const schema = z.object({ title: z.string().trim().min(1).max(300), content: z.string(), category: z.string(), priority: z.enum(['urgent', 'high', 'normal']), urgent_alert_hours: z.number().int().min(1).max(168), pinned: z.boolean(), visible_to: z.enum(['all', 'hq', 'management']), author_name: z.string(), author_role: z.string(), branch_id: z.uuid().nullable() }).strict();
+      const schema = z.object({ title: z.string().trim().min(1).max(300), content: z.string().max(20000), category: z.string().trim().max(100), priority: z.enum(['urgent', 'high', 'normal']), urgent_alert_hours: z.number().int().min(1).max(168), pinned: z.boolean(), visible_to: z.enum(['all', 'hq', 'management']), author_name: z.string().max(200).optional(), author_role: z.string().max(200).optional(), branch_id: z.uuid().nullable() }).strict();
       const body = schema.safeParse(req.body);
       if (!body.success) throw new ValidationError('Invalid announcement', z.flattenError(body.error));
       const access = await getModuleAccess(req, 'announcements');
       if (!access.hasModule || !canAccessRecord(access, { branchId: body.data.branch_id }, { allowOwn: false })) throw new ForbiddenError();
       if ((req.params.id as string) && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test((req.params.id as string))) throw new ValidationError('Invalid announcement ID');
       if ((req.params.id as string)) {
-        const existingBranch = await this.service.getBranchId((req.params.id as string));
-        if (!canAccessRecord(access, { branchId: existingBranch }, { allowOwn: false })) throw new ForbiddenError();
+        const existing = await this.service.getAccessMetadata((req.params.id as string));
+        if (!existing) throw new NotFoundError('Announcement not found');
+        if (!canAccessRecord(access, { branchId: existing.branch_id }, { allowOwn: false })) throw new ForbiddenError();
       }
-      return this.ok(res, await this.service.save(body.data, (req.params.id as string), req.user?.id));
+      const { author_name: _authorName, author_role: _authorRole, ...fields } = body.data;
+      const payload = req.params.id ? fields : { ...fields, author_name: await actorDisplayName(req), author_role: req.user?.role || 'Staff' };
+      return this.ok(res, await this.service.save(payload, (req.params.id as string), req.user?.id));
     } catch (error) { next(error); }
   };
 
   remove = async (req: Request, res: Response, next: NextFunction) => {
     try {
-      if (!(req.params.id as string)) throw new ValidationError('Announcement ID is required');
+      if (!announcementId.safeParse(req.params.id).success) throw new ValidationError('Invalid announcement ID');
       const access = await getModuleAccess(req, 'announcements');
-      const branchId = await this.service.getBranchId((req.params.id as string));
-      if (!access.hasModule || !canAccessRecord(access, { branchId }, { allowOwn: false })) throw new ForbiddenError();
+      const existing = await this.service.getAccessMetadata((req.params.id as string));
+      if (!existing) throw new NotFoundError('Announcement not found');
+      if (!access.hasModule || !canAccessRecord(access, { branchId: existing.branch_id }, { allowOwn: false })) throw new ForbiddenError();
       return this.ok(res, await this.service.remove((req.params.id as string), req.user?.email || req.user!.id));
     } catch (error) { next(error); }
   };
@@ -69,7 +76,8 @@ export class AnnouncementController extends BaseController {
   getUrgent = async (req: Request, res: Response, next: NextFunction) => {
     try {
       if (!req.user?.id) throw new ForbiddenError('Authenticated user is required');
-      return this.ok(res, await this.service.getUrgentForUser(req.user.id, req.user.branchId));
+      const access = await getModuleAccess(req, 'announcements');
+      return this.ok(res, await this.service.getUrgentForUser(req.user.id, req.user.branchId, access.hasModule));
     } catch (error) { next(error); }
   };
 

@@ -56,6 +56,7 @@ export function useLeave() {
     hasManagerEndorseAccess: !!data.role?.leave_manager_endorse,
     hasBuAdminEndorseAccess: !!data.role?.leave_bu_admin_endorse,
     isHrReviewer: data.isHrReviewer,
+    leaveTypePolicies: data.leaveTypePolicies,
     getRemaining: balances.getRemaining,
     loadData: data.loadData,
     setToast,

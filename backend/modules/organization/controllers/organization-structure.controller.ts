@@ -6,6 +6,7 @@ import { requireModuleAccess } from '../../../middleware/guards/module-access.mi
 import { validateBody } from '../../../middleware/validation.middleware.js';
 import { cacheService } from '../../../services/cache.service.js';
 import { ForbiddenError, ValidationError } from '../../../utils/http-error.js';
+import { assertDepartmentParent, resolveHead } from '../policies/organization-structure-policy.js';
 
 const router = Router();
 router.use(authenticate);const fields = {
@@ -47,8 +48,11 @@ function invalidate() {
   cacheService.invalidatePrefix('ref:divisions');
   cacheService.invalidatePrefix('http:');
 }
-function validateDepartmentParent(parentId: string | null | undefined, id?: string) {
-  if (parentId && parentId === id) throw new ValidationError('A department cannot be its own parent');
+function headFields(prefix: 'department' | 'division', head: { id?: string | null; name?: string | null }) {
+  return {
+    ...(head.id === undefined ? {} : { [`head_of_${prefix}_id`]: head.id }),
+    ...(head.name === undefined ? {} : { [`head_of_${prefix}_name`]: head.name }),
+  };
 }
 function invalidateDepartments() {
   cacheService.invalidatePrefix('ref:departments');
@@ -65,8 +69,9 @@ function organizationAudit(req: Request, entityType: string, description: string
 router.post('/departments', validateBody(createDepartmentSchema), async (req, res, next) => {
   try {
     await requireCompanyOrganizationAccess(req);
-    validateDepartmentParent(req.body.parent_department_id);
-    const row = await organizationDataService.createWithAudit('departments', { ...req.body, branch_id: null }, organizationAudit(req, 'department', 'Created department'));
+    await assertDepartmentParent(req.body.parent_department_id);
+    const head = await resolveHead({ id: req.body.head_of_department_id, name: req.body.head_of_department_name });
+    const row = await organizationDataService.createWithAudit('departments', { ...req.body, ...headFields('department', head), branch_id: null }, organizationAudit(req, 'department', 'Created department'));
     invalidateDepartments();
     return res.status(201).json({ success: true, data: row });
   } catch (error) { next(error); }
@@ -76,8 +81,10 @@ router.put('/departments/:id', validateBody(updateDepartmentSchema), async (req,
   try {
     const id = validId((req.params.id as string));
     await requireCompanyOrganizationAccess(req);
-    validateDepartmentParent(req.body.parent_department_id, id);
-    const row = await organizationDataService.updateWithAudit('departments', id, { ...req.body, updated_at: new Date() }, 'Department not found', organizationAudit(req, 'department', 'Updated department'));
+    await assertDepartmentParent(req.body.parent_department_id, id);
+    const current = await organizationDataService.findFirst('departments', { where: { id, deleted_at: null }, select: { head_of_department_id: true } });
+    const head = await resolveHead({ id: req.body.head_of_department_id, name: req.body.head_of_department_name }, current?.head_of_department_id);
+    const row = await organizationDataService.updateWithAudit('departments', id, { ...req.body, ...headFields('department', head), updated_at: new Date() }, 'Department not found', organizationAudit(req, 'department', 'Updated department'));
     invalidateDepartments();
     return res.json({ success: true, data: row });
   } catch (error) { next(error); }
@@ -96,9 +103,10 @@ router.delete('/departments/:id', async (req, res, next) => {
 router.post('/divisions', validateBody(createSchema), async (req, res, next) => {
   try {
     await requireCompanyOrganizationAccess(req);
+    const head = await resolveHead({ id: req.body.head_of_division_id, name: req.body.head_of_division_name });
     const row = await organizationDataService.createWithAudit('divisions', {
-        name: req.body.name, code: req.body.code, head_of_division_id: req.body.head_of_division_id,
-        head_of_division_name: req.body.head_of_division_name, status: req.body.status, branch_id: null,
+        name: req.body.name, code: req.body.code, head_of_division_id: head.id ?? null,
+        head_of_division_name: head.name ?? null, status: req.body.status, branch_id: null,
       }, organizationAudit(req, 'division', 'Created division'));
     invalidate();
     return res.status(201).json({ success: true, data: row });
@@ -109,9 +117,10 @@ router.put('/divisions/:id', validateBody(updateSchema), async (req, res, next) 
   try {
     const id = validId((req.params.id as string));
     await requireCompanyOrganizationAccess(req);
+    const current = await organizationDataService.findFirst('divisions', { where: { id, deleted_at: null }, select: { head_of_division_id: true } });
+    const head = await resolveHead({ id: req.body.head_of_division_id, name: req.body.head_of_division_name }, current?.head_of_division_id);
     const row = await organizationDataService.updateWithAudit('divisions', id, {
-        name: req.body.name, code: req.body.code, head_of_division_id: req.body.head_of_division_id,
-        head_of_division_name: req.body.head_of_division_name, status: req.body.status, updated_at: new Date(),
+        name: req.body.name, code: req.body.code, ...headFields('division', head), status: req.body.status, updated_at: new Date(),
       }, 'Division not found', organizationAudit(req, 'division', 'Updated division'));
     invalidate();
     return res.json({ success: true, data: row });

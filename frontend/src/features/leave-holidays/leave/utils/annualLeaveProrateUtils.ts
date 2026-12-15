@@ -1,5 +1,11 @@
+import type { LeaveTypePolicyConfig } from "../services/leaveSettingsService";
 
 export const CONTRACT_TYPES_EXCLUDED_FROM_AL = ["Internship", "Trainee"];
+
+function roundOneDecimal(value: number): number {
+  const rounded = Math.round(value * 10) / 10;
+  return Object.is(rounded, -0) ? 0 : rounded;
+}
 
 export function calculateCompensableDays(date: Date | string): number {
   const d = new Date(date);
@@ -15,30 +21,59 @@ export function calculateJoinMonthProrateAL(joinDate: Date | string): number {
   return 1.5;
 }
 
-export function isContractAllowedAL(contractType?: string | null): boolean {
+export function isContractAllowedAL(
+  contractType?: string | null,
+  excludedContracts?: string[]
+): boolean {
   if (!contractType) return true;
-  return !CONTRACT_TYPES_EXCLUDED_FROM_AL.some((t) =>
-    contractType.toLowerCase().includes(t.toLowerCase())
-  );
+  const normalized = contractType.trim().toLowerCase();
+  const list =
+    excludedContracts && excludedContracts.length > 0
+      ? excludedContracts
+      : CONTRACT_TYPES_EXCLUDED_FROM_AL;
+  return !list.some((t) => normalized.includes(t.trim().toLowerCase()));
+}
+
+function joinMonthProrateByPolicy(
+  join: Date,
+  monthlyRate: number,
+  policy?: Partial<LeaveTypePolicyConfig>
+): number {
+  if (policy?.allow_prorate === false) return roundOneDecimal(monthlyRate);
+  if (policy?.prorate_template === "manual" || policy?.monthly_prorate_earning === "use_manual") {
+    return calculateJoinMonthProrateAL(join);
+  }
+  const daysInMonth = new Date(join.getFullYear(), join.getMonth() + 1, 0).getDate();
+  const fromDay = Math.max(1, Math.min(daysInMonth, policy?.monthly_prorate_from_day ?? 1));
+  const toDay = Math.max(fromDay, Math.min(daysInMonth, policy?.monthly_prorate_to_day ?? 31));
+  const effectiveStart = Math.max(fromDay, join.getDate());
+  const workedDays = Math.max(0, toDay - effectiveStart + 1);
+  if (workedDays === 0 || daysInMonth === 0) return 0;
+  return roundOneDecimal((monthlyRate / daysInMonth) * workedDays);
 }
 
 export function calculateAnnualLeaveFromJoinDate(
   joinDate: Date | string,
   targetYear: number = new Date().getFullYear(),
-  baseAnnualDays: number = 18
+  baseAnnualDays: number = 18,
+  policy?: Partial<LeaveTypePolicyConfig>
 ): number {
   const j = new Date(joinDate);
   if (isNaN(j.getTime())) return baseAnnualDays;
 
-  if (j.getFullYear() === targetYear) {
-    const startMonthProrate = calculateJoinMonthProrateAL(j);
-    const remainingMonths = 12 - (j.getMonth() + 1);
-    const total = startMonthProrate + remainingMonths * 1.5;
-    return Math.min(baseAnnualDays, Math.round(total * 10) / 10);
-  }
-
   if (j.getFullYear() > targetYear) {
     return 0;
+  }
+
+  if (j.getFullYear() === targetYear) {
+    if (policy?.allow_prorate === false && policy?.is_yearly_entitlement !== false) {
+      return baseAnnualDays;
+    }
+    const monthlyRate = baseAnnualDays / 12;
+    const startMonthProrate = joinMonthProrateByPolicy(j, monthlyRate, policy);
+    const remainingMonths = 12 - (j.getMonth() + 1);
+    const total = startMonthProrate + remainingMonths * monthlyRate;
+    return Math.min(baseAnnualDays, roundOneDecimal(total));
   }
 
   const today = new Date();

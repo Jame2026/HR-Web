@@ -10,7 +10,10 @@ import { filterSubordinateEmployees } from "@/lib/subordinateUtils";
 import { isPhoneSyntheticEmail } from "@/lib/phoneUtils";
 import { isEmployeeHrReviewer, getStoredHrReviewerIds, fetchHrReviewerIds } from "../services/leaveHrReviewerService";
 import { getCurrentUserEmployee, getSynchronousCurrentUserEmployee } from "@/services/currentUserEmployee";
-import { fetchLeaveSettings } from "../services/leaveSettingsService";
+import {
+  fetchLeaveSettings,
+  resolveLeaveTypePolicyConfig,
+} from "../services/leaveSettingsService";
 
 export { normalizeLeaveRequest };
 
@@ -289,6 +292,8 @@ export function useLeaveData() {
           type: t.code?.toLowerCase() || t.name?.toLowerCase(),
           default_days: t.is_unpaid ? null : (t.default_days ?? null),
           is_unpaid: Boolean(t.is_unpaid),
+          rate: t.rate,
+          policy_config: resolveLeaveTypePolicyConfig(t),
         }));
         setLeaveTypePolicies(policies);
       }

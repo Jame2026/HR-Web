@@ -2,10 +2,10 @@ import { useState, useCallback, useRef } from "react";
 import { annualLeaveInput, calculateAnnualLeave, createLeaveRequest } from "../services/leaveRequestService";
 import { notifyNewLeaveRequest } from "../services/leaveNotificationService";
 import { uploadMediaToS3 } from "@/lib/s3-storage";
-import type { LeaveRequest, Employee, LeaveFormData } from "../types";
+import type { LeaveRequest, Employee, LeaveFormData, LeaveTypePolicy } from "../types";
 import { createInitialLeaveForm } from "../constants";
 import { calculateDays, rangesOverlap } from "../dateUtils";
-import { getLeaveTypeSlug } from "../services/leaveSettingsService";
+import { getLeaveTypeSlug, resolveLeaveTypePolicyConfig } from "../services/leaveSettingsService";
 import { useLeaveApprovalDecision } from "./useLeaveApprovalDecision";
 
 interface UseLeaveMutationsProps {
@@ -23,7 +23,8 @@ interface UseLeaveMutationsProps {
   hasManagerEndorseAccess?: boolean;
   hasBuAdminEndorseAccess?: boolean;
   isHrReviewer?: boolean;
-  getRemaining: (employeeId: string, type: string) => number | null;
+  leaveTypePolicies?: LeaveTypePolicy[];
+  getRemaining: (employeeId: string, type: string, asOfDate?: string) => number | null;
   loadData: (isSilent?: boolean) => Promise<void>;
   setToast: (toast: { type: "success" | "error" | "info"; message: string } | null) => void;
 }
@@ -104,23 +105,31 @@ async function resolveLeaveDays(
   slug: string,
   isSuperAdmin: boolean,
   isDirect: boolean,
-  getRemaining: (employeeId: string, type: string) => number | null
+  getRemaining: (employeeId: string, type: string, asOfDate?: string) => number | null,
+  leaveTypePolicies?: LeaveTypePolicy[]
 ): Promise<{ days?: number; error?: string }> {
   let days = calculateDays(formData.start_date, formData.end_date);
-  if (slug !== "annual") return { days };
-
-  try {
-    days = (await calculateAnnualLeave(targetEmpId, formData)).days;
-  } catch (error) {
-    return { error: (error as Error).message || "Unable to calculate annual leave." };
+  if (slug === "annual") {
+    try {
+      days = (await calculateAnnualLeave(targetEmpId, formData)).days;
+    } catch (error) {
+      return { error: (error as Error).message || "Unable to calculate annual leave." };
+    }
   }
 
-  if (isSuperAdmin || isDirect) return { days };
+  const policy = leaveTypePolicies?.find((p) => getLeaveTypeSlug(p.type) === slug);
+  const cfg = resolveLeaveTypePolicyConfig({ code: slug, policy_config: policy?.policy_config });
+  const isUnpaid = slug === "unpaid" || Boolean(policy?.is_unpaid);
+  if (isSuperAdmin || isDirect || isUnpaid || cfg.allow_negative_balance) return { days };
 
-  const remaining = getRemaining(targetEmpId, "annual");
-  if (remaining !== null && days > remaining) {
+  const hasFiniteLimit = slug === "annual" || (policy?.default_days !== null && policy?.default_days !== undefined && policy.default_days > 0);
+  if (!hasFiniteLimit) return { days };
+
+  const remaining = getRemaining(targetEmpId, formData.leave_type, formData.start_date);
+  const deducted = Math.round(days * (policy?.rate ?? 1) * 10) / 10;
+  if (remaining !== null && deducted > remaining) {
     return {
-      error: `Requested ${days} days exceeds remaining Annual Leave allowance (${remaining} days available).`,
+      error: `Requested ${deducted} days exceeds remaining ${formData.leave_type} allowance (${remaining} days available).`,
     };
   }
   return { days };
@@ -165,6 +174,7 @@ export function useLeaveMutations({
   hasManagerEndorseAccess,
   hasBuAdminEndorseAccess,
   isHrReviewer,
+  leaveTypePolicies,
   getRemaining,
   loadData,
   setToast,
@@ -230,7 +240,7 @@ export function useLeaveMutations({
       submittingRef.current = true;
       setSubmitting(true);
       try {
-        const dayResult = await resolveLeaveDays(targetEmpId, formData, slug, isSuperAdmin, isDirect, getRemaining);
+        const dayResult = await resolveLeaveDays(targetEmpId, formData, slug, isSuperAdmin, isDirect, getRemaining, leaveTypePolicies);
         if (dayResult.error || dayResult.days === undefined) {
           setToast({ type: "error", message: dayResult.error || "Unable to calculate leave days." });
           return;
@@ -297,7 +307,7 @@ export function useLeaveMutations({
         setSubmitting(false);
       }
     },
-    [formData, myEmployee, employees, requests, actorName, isSuperAdmin, isBranchAdmin, getRemaining, loadData, setToast]
+    [formData, myEmployee, employees, requests, actorName, isSuperAdmin, isBranchAdmin, leaveTypePolicies, getRemaining, loadData, setToast]
   );
 
   return {

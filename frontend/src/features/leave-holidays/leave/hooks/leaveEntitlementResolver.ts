@@ -1,5 +1,9 @@
 import type { Employee, LeaveTypePolicy } from "../types";
-import { getLeaveTypeSlug } from "../services/leaveSettingsService";
+import {
+  getLeaveTypeSlug,
+  resolveLeaveTypePolicyConfig,
+  type LeaveTypePolicyConfig,
+} from "../services/leaveSettingsService";
 import {
   isContractAllowedAL,
   calculateAnnualLeaveFromJoinDate,
@@ -14,6 +18,40 @@ interface EntitlementResolverParams {
   currentYear: number;
 }
 
+const SLUG_DEFAULT_DAYS: Record<string, number> = {
+  maternity: 90,
+  paternity: 3,
+  sick: 7,
+  special: 7,
+  bereavement: 3,
+  study: 5,
+};
+
+function findPolicy(leaveTypePolicies: LeaveTypePolicy[], slug: string, rawType: string) {
+  return leaveTypePolicies.find(
+    (p) => getLeaveTypeSlug(p.type) === slug || p.type.toLowerCase() === rawType.toLowerCase()
+  );
+}
+
+function isExcludedByEntitlementContracts(emp: Employee | null, cfg: LeaveTypePolicyConfig): boolean {
+  if (!emp?.contract_type || cfg.excluded_entitlement_contract_types.length === 0) return false;
+  const contract = emp.contract_type.trim().toLowerCase();
+  return cfg.excluded_entitlement_contract_types.some(
+    (item) => item.trim().length > 0 && contract.includes(item.trim().toLowerCase())
+  );
+}
+
+function applyMonthlyBalanceLimit(
+  annualDays: number,
+  cfg: LeaveTypePolicyConfig,
+  currentYear: number
+): number {
+  if (cfg.balance_type !== "monthly" && cfg.is_yearly_entitlement) return annualDays;
+  const now = new Date();
+  const month = currentYear === now.getFullYear() ? now.getMonth() + 1 : 12;
+  return Math.round((annualDays / 12) * month * 10) / 10;
+}
+
 export function resolveEmployeeEntitlement({
   employeeId,
   type,
@@ -23,110 +61,42 @@ export function resolveEmployeeEntitlement({
   currentYear,
 }: EntitlementResolverParams): number | null {
   const slug = getLeaveTypeSlug(type);
+  const policy = findPolicy(leaveTypePolicies, slug, type);
+  const cfg = policy?.policy_config ?? resolveLeaveTypePolicyConfig({ code: slug, name: type });
+  const emp =
+    employees.find((e) => e.id === employeeId) ||
+    (myEmployee?.id === employeeId ? myEmployee : null);
+
+  if (isExcludedByEntitlementContracts(emp, cfg)) return 0;
 
   if (slug === "annual") {
-    const emp =
-      employees.find((e) => e.id === employeeId) ||
-      (myEmployee?.id === employeeId ? myEmployee : null);
-
-    if (emp?.contract_type && !isContractAllowedAL(emp.contract_type)) {
+    if (emp?.contract_type && !isContractAllowedAL(emp.contract_type, cfg.excluded_entitlement_contract_types)) {
       return 0;
     }
 
+    const baseDays = emp?.annual_leave_days && emp.annual_leave_days > 0 ? emp.annual_leave_days : 18;
     const dateStr = emp?.start_date || emp?.join_date;
+    let resolved = baseDays;
     if (dateStr) {
       const joinDate = new Date(dateStr);
       if (!isNaN(joinDate.getTime())) {
-        const baseDays =
-          emp?.annual_leave_days && emp.annual_leave_days > 0
-            ? emp.annual_leave_days
-            : 18;
-        return calculateAnnualLeaveFromJoinDate(joinDate, currentYear, baseDays);
+        resolved = calculateAnnualLeaveFromJoinDate(joinDate, currentYear, baseDays, cfg);
       }
     }
-
-    return emp?.annual_leave_days ?? 18;
+    return applyMonthlyBalanceLimit(resolved, cfg, currentYear);
   }
 
-  if (slug === "maternity") {
-    const emp =
-      employees.find((e) => e.id === employeeId) ||
-      (myEmployee?.id === employeeId ? myEmployee : null);
-    if (emp?.gender?.toLowerCase() === "male") return 0;
-    const policy = leaveTypePolicies.find(
-      (p) => getLeaveTypeSlug(p.type) === "maternity"
-    );
-    return policy?.default_days && policy.default_days > 0
-      ? policy.default_days
-      : 90;
+  if (slug === "maternity" && emp?.gender?.toLowerCase() === "male") return 0;
+  if (slug === "paternity" && emp?.gender?.toLowerCase() === "female") return 0;
+  if (slug === "unpaid" || policy?.is_unpaid) return slug === "unpaid" ? 0 : null;
+  if (slug === "compensatory") return policy?.default_days != null ? policy.default_days : 0;
+
+  const fallback = SLUG_DEFAULT_DAYS[slug];
+  if (fallback !== undefined) {
+    const annual = policy?.default_days && policy.default_days > 0 ? policy.default_days : fallback;
+    return applyMonthlyBalanceLimit(annual, cfg, currentYear);
   }
 
-  if (slug === "paternity") {
-    const emp =
-      employees.find((e) => e.id === employeeId) ||
-      (myEmployee?.id === employeeId ? myEmployee : null);
-    if (emp?.gender?.toLowerCase() === "female") return 0;
-    const policy = leaveTypePolicies.find(
-      (p) => getLeaveTypeSlug(p.type) === "paternity"
-    );
-    return policy?.default_days && policy.default_days > 0
-      ? policy.default_days
-      : 3;
-  }
-
-  if (slug === "sick") {
-    const policy = leaveTypePolicies.find(
-      (p) => getLeaveTypeSlug(p.type) === "sick"
-    );
-    return policy?.default_days && policy.default_days > 0
-      ? policy.default_days
-      : 7;
-  }
-
-  if (slug === "special") {
-    const policy = leaveTypePolicies.find(
-      (p) => getLeaveTypeSlug(p.type) === "special"
-    );
-    return policy?.default_days && policy.default_days > 0
-      ? policy.default_days
-      : 7;
-  }
-
-  if (slug === "bereavement") {
-    const policy = leaveTypePolicies.find(
-      (p) => getLeaveTypeSlug(p.type) === "bereavement"
-    );
-    return policy?.default_days && policy.default_days > 0
-      ? policy.default_days
-      : 3;
-  }
-
-  if (slug === "study") {
-    const policy = leaveTypePolicies.find(
-      (p) => getLeaveTypeSlug(p.type) === "study"
-    );
-    return policy?.default_days && policy.default_days > 0
-      ? policy.default_days
-      : 5;
-  }
-
-  if (slug === "compensatory") {
-    const policy = leaveTypePolicies.find(
-      (p) => getLeaveTypeSlug(p.type) === "compensatory"
-    );
-    return policy?.default_days != null ? policy.default_days : 0;
-  }
-
-  if (slug === "unpaid") {
-    return 0;
-  }
-
-  const policy = leaveTypePolicies.find(
-    (p) =>
-      getLeaveTypeSlug(p.type) === slug ||
-      p.type.toLowerCase() === type.toLowerCase()
-  );
-  if (policy?.is_unpaid) return null;
-  return policy?.default_days != null ? policy.default_days : 0;
+  const base = policy?.default_days != null ? policy.default_days : 0;
+  return applyMonthlyBalanceLimit(base, cfg, currentYear);
 }
-

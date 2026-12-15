@@ -7,6 +7,7 @@ import { assertRecordAccess, requireModuleAccess, type ModuleAccess } from '../.
 import { serializeModelRow } from '../../../services/model-fields.js';
 import { cacheService } from '../../../services/cache.service.js';
 import { ConflictError, NotFoundError, ValidationError } from '../../../utils/http-error.js';
+import { companyAccess } from './organization-configuration.routes.js';
 
 // Mounted by the already authenticated organization router.
 const router = Router();
@@ -149,7 +150,7 @@ router.get('/work-sites', async (req, res, next) => {
 
 router.post('/work-sites', async (req, res, next) => {
   try {
-    const access = await requireModuleAccess(req, 'branches');
+    const access = await companyAccess(req);
     const input = parseInput(req.body, true);
     const branchIds = [...new Set([input.branch_id!, ...(input.additional_branch_ids || [])])].sort(compareText);
     const receipt = requestReceipt(req, { action: 'create', input });
@@ -181,7 +182,7 @@ router.post('/work-sites', async (req, res, next) => {
 
 router.put('/work-sites/:id', async (req, res, next) => {
   try {
-    const access = await requireModuleAccess(req, 'branches');
+    const access = await companyAccess(req);
     const siteId = id(req.params.id);
     const input = parseInput(req.body, false);
     const receipt = requestReceipt(req, { action: 'update', site_id: siteId, input });
@@ -215,7 +216,7 @@ router.put('/work-sites/:id', async (req, res, next) => {
 
 router.put('/work-sites/:id/default', async (req, res, next) => {
   try {
-    const access = await requireModuleAccess(req, 'branches');
+    const access = await companyAccess(req);
     const siteId = id(req.params.id);
     const receipt = requestReceipt(req, { action: 'default', site_id: siteId });
     await prisma.$transaction(async (tx) => {
@@ -234,7 +235,7 @@ router.put('/work-sites/:id/default', async (req, res, next) => {
 
 router.delete('/work-sites/:id', async (req, res, next) => {
   try {
-    const access = await requireModuleAccess(req, 'branches');
+    const access = await companyAccess(req);
     const siteId = id(req.params.id);
     const receipt = requestReceipt(req, { action: 'delete', site_id: siteId });
     await prisma.$transaction(async (tx) => {

@@ -21,6 +21,17 @@ function isAssignedReviewer(request: {
 
 const listFilters = z.object({ branchId: z.uuid().optional(), status: z.string().optional(), startDate: z.iso.date().optional(), endDate: z.iso.date().optional() });
 
+type RequestTimesInput = {
+  request_type: 'in' | 'out' | 'both';
+  requested_time_in?: string | null;
+  requested_time_out?: string | null;
+};
+function requestedTimesMatchType(data: RequestTimesInput) {
+  if (data.request_type === 'in') return Boolean(data.requested_time_in) && !data.requested_time_out;
+  if (data.request_type === 'out') return Boolean(data.requested_time_out) && !data.requested_time_in;
+  return Boolean(data.requested_time_in || data.requested_time_out);
+}
+
 const requestInput = z.object({
   employee_id: z.uuid(),
   auto_approve: z.boolean().optional().default(false),
@@ -35,7 +46,7 @@ const requestInput = z.object({
   remark: z.string().trim().max(4000).nullable().optional(),
   attachment_url: z.string().max(4000).nullable().optional(),
   attachment_name: z.string().max(1000).nullable().optional(),
-}).refine((data) => data.request_type === 'in' ? Boolean(data.requested_time_in) && !data.requested_time_out : data.request_type === 'out' ? Boolean(data.requested_time_out) && !data.requested_time_in : Boolean(data.requested_time_in || data.requested_time_out), { message: 'Requested times must match the request type' });
+}).refine(requestedTimesMatchType, { message: 'Requested times must match the request type' });
 
 const include = {
   employees_time_requests_employee_idToemployees: { select: { id: true, first_name: true, last_name: true, display_name: true, employee_code: true, avatar_url: true, department: true, division: true, role: true, position: true, site: true, employment_type: true, branch_id: true, reports_to: true } },
@@ -93,6 +104,52 @@ function listScope(access: ModuleAccess): Record<string, string> | null {
   return null;
 }
 
+async function requireApprovalSettingsAccess(req: Parameters<typeof getModuleAccess>[0]) {
+  const access = await getModuleAccess(req, 'attendance');
+  if (!access.global || !access.isSuperAdmin) throw new ForbiddenError('Only global Super Admins can manage Time Request approval settings');
+}
+
+const hrReviewerSettingKey = 'time_request_hr_reviewer_ids';
+const reviewerIdsSchema = z.array(z.uuid()).max(50);
+
+async function loadTimeRequestHrReviewers() {
+  const setting = await prisma.system_settings.findUnique({ where: { key: hrReviewerSettingKey }, select: { value: true } });
+  const ids = reviewerIdsSchema.parse(JSON.parse(setting?.value ?? '[]'));
+  return [...new Set(ids)];
+}
+
+async function notifyTimeRequestHrReviewers(request: { id: string; date: Date; branch_id: string | null }, outcome: string, actorUserId?: string) {
+  try {
+    const ids = await loadTimeRequestHrReviewers();
+    if (!ids.length) return;
+    const employees = await prisma.employees.findMany({
+      where: { id: { in: ids }, deleted_at: null },
+      select: { id: true, email: true },
+    });
+    const emails = employees.flatMap(employee => employee.email ? [employee.email] : []);
+    const assignments = await prisma.user_role_assignments.findMany({
+      where: {
+        deleted_at: null, user_id: { not: null },
+        OR: [
+          { user_id: { in: employees.map(employee => employee.id) } },
+          { email: { in: emails, mode: 'insensitive' } },
+        ],
+      },
+      select: { user_id: true },
+    });
+    const recipients = [...new Set(assignments.flatMap(({ user_id }) => user_id && user_id !== actorUserId ? [user_id] : []))];
+    if (!recipients.length) return;
+    await prisma.notifications.createMany({
+      data: recipients.map(recipient => ({
+        recipient_user_id: recipient, title: 'Time Request (CC)', type: 'info', source: 'attendance',
+        message: `The Time Request for ${request.date.toISOString().slice(0, 10)} was ${outcome}.`,
+        entity_id: request.id, branch_id: request.branch_id,
+      })),
+    });
+  } catch {
+  }
+}
+
 export class TimeRequestController {
   readonly router = Router();
   constructor() {
@@ -129,20 +186,6 @@ router.get('/schedule', async (req, res, next) => {
   } catch (error) { next(error); }
 });
 
-async function requireApprovalSettingsAccess(req: Parameters<typeof getModuleAccess>[0]) {
-  const access = await getModuleAccess(req, 'attendance');
-  if (!access.global || !access.isSuperAdmin) throw new ForbiddenError('Only global Super Admins can manage Time Request approval settings');
-}
-
-const hrReviewerSettingKey = 'time_request_hr_reviewer_ids';
-const reviewerIdsSchema = z.array(z.uuid()).max(50);
-
-async function loadTimeRequestHrReviewers() {
-  const setting = await prisma.system_settings.findUnique({ where: { key: hrReviewerSettingKey }, select: { value: true } });
-  const ids = reviewerIdsSchema.parse(JSON.parse(setting?.value ?? '[]'));
-  return [...new Set(ids)];
-}
-
 router.get('/hr-reviewers', async (req, res, next) => {
   try {
     await requireApprovalSettingsAccess(req);
@@ -169,38 +212,6 @@ router.put('/hr-reviewers', async (req, res, next) => {
     return res.json({ success: true, data: value });
   } catch (error) { next(error); }
 });
-
-async function notifyTimeRequestHrReviewers(request: { id: string; date: Date; branch_id: string | null }, outcome: string, actorUserId?: string) {
-  try {
-    const ids = await loadTimeRequestHrReviewers();
-    if (!ids.length) return;
-    const employees = await prisma.employees.findMany({
-      where: { id: { in: ids }, deleted_at: null },
-      select: { id: true, email: true },
-    });
-    const emails = employees.flatMap(employee => employee.email ? [employee.email] : []);
-    const assignments = await prisma.user_role_assignments.findMany({
-      where: {
-        deleted_at: null, user_id: { not: null },
-        OR: [
-          { user_id: { in: employees.map(employee => employee.id) } },
-          { email: { in: emails, mode: 'insensitive' } },
-        ],
-      },
-      select: { user_id: true },
-    });
-    const recipients = [...new Set(assignments.flatMap(({ user_id }) => user_id && user_id !== actorUserId ? [user_id] : []))];
-    if (!recipients.length) return;
-    await prisma.notifications.createMany({
-      data: recipients.map(recipient => ({
-        recipient_user_id: recipient, title: 'Time Request (CC)', type: 'info', source: 'attendance',
-        message: `The Time Request for ${request.date.toISOString().slice(0, 10)} was ${outcome}.`,
-        entity_id: request.id, branch_id: request.branch_id,
-      })),
-    });
-  } catch {
-  }
-}
 
 router.post('/', async (req, res, next) => {
   try {

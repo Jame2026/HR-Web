@@ -11,6 +11,7 @@ import {
   getLeaveTypeTheme,
   getStoredLeaveTypes,
   fetchLeaveSettings,
+  resolveLeaveTypePolicyConfig,
 } from "../../services/leaveSettingsService";
 import { useLeaveFormApproverResolution } from "./useLeaveFormApproverResolution";
 import { useLeaveEntitlementStats } from "./useLeaveEntitlementStats";
@@ -144,6 +145,9 @@ export function useCreateLeaveFormState({
       eligibleFor: currentLeaveTypeSetting?.eligible_for || "both",
       excludedContractTypes: currentLeaveTypeSetting?.excluded_contract_types || [],
       rate: currentLeaveTypeSetting?.rate ?? 1.0,
+      allowNegativeBalance: resolveLeaveTypePolicyConfig(
+        currentLeaveTypeSetting || { code: formData.leave_type, name: formData.leave_type }
+      ).allow_negative_balance,
     };
   }, [currentLeaveTypeSetting, formData.leave_type]);
 

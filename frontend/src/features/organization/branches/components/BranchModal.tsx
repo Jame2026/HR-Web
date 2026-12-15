@@ -7,7 +7,6 @@ import { PhysicalAddressSection } from "./profile/PhysicalAddressSection";
 import { ContactAndTimezoneSection } from "./profile/ContactAndTimezoneSection";
 import { LegalInfoSection } from "./profile/LegalInfoSection";
 import { uploadFileToS3 } from "@/lib/s3-storage";
-import { optimizeLogoImage } from "@/features/system-admin-audit";
 import { toast } from "@/components/Toast";
 
 interface BranchModalProps {
@@ -59,14 +58,8 @@ export const BranchModal = memo(function BranchModal({
       const s3Item = await uploadFileToS3(file, { purpose: "logo", ownerId: editingBranchId });
       setForm((prev) => ({ ...prev, logo_url: s3Item.url }));
       toast(appUiText("Logo Uploaded"), appUiText("Logo saved securely to AWS S3."), "success");
-    } catch {
-      try {
-        const optimized = await optimizeLogoImage(file, 600);
-        setForm((prev) => ({ ...prev, logo_url: optimized }));
-        toast(appUiText("Logo Uploaded"), appUiText("Logo saved to company profile."), "success");
-      } catch (err) {
-        toast(appUiText("Upload Failed"), err instanceof Error ? err.message : appUiText("Failed to upload logo"), "error");
-      }
+    } catch (err) {
+      toast(appUiText("Upload Failed"), err instanceof Error ? err.message : appUiText("Failed to upload logo"), "error");
     } finally {
       setUploadingLogo(false);
     }

@@ -1,14 +1,21 @@
 import { prisma } from '../../../../config/database.js';
 import { cacheService } from '../../../../services/cache.service.js';
+import { readTypePolicyConfigs } from '../../../leave/policies/leave-type-policy-config.js';
 
 export async function getLeaveTypes() {
     return cacheService.getOrSet(
       'ref:leave_types',
       async () => {
-        return prisma.leave_types.findMany({
+        const rows = await prisma.leave_types.findMany({
           where: { is_active: true },
           orderBy: { name: 'asc' },
         });
+        const configs = await readTypePolicyConfigs(rows.map((row) => ({ id: row.id, code: row.code })));
+        return rows.map((row) => ({
+          ...row,
+          rate: Number(row.rate),
+          policy_config: configs.get(row.id),
+        }));
       },
       86400
     );
