@@ -94,9 +94,8 @@ function buildFullReason(cleanReason: string, formData: LeaveFormData, uploadedU
   return fullReason;
 }
 
-function successMessage(status: "pending" | "approved" | "recorded"): string {
+function successMessage(status: "pending" | "recorded"): string {
   if (status === "recorded") return "Leave recorded directly without approval";
-  if (status === "approved") return "Leave recorded and automatically approved (Super Admin)";
   return "Leave request submitted successfully for approval";
 }
 
@@ -248,10 +247,10 @@ export function useLeaveMutations({
 
         const fullReason = buildFullReason((formData.reason || "").trim(), formData, urls);
         const isGlobalSuperAdmin = Boolean(isSuperAdmin && !isBranchAdmin);
-        let newStatus: "approved" | "recorded" | "pending" = "pending";
-        if (targetEmpId !== myEmployee?.id && isGlobalSuperAdmin) {
-          newStatus = isDirect ? "recorded" : "approved";
-        }
+        const newStatus: "recorded" | "pending" =
+          isDirect && targetEmpId !== myEmployee?.id && isGlobalSuperAdmin
+            ? "recorded"
+            : "pending";
         const data = await createLeaveRequest({
           employee_id: targetEmpId,
           leave_type: formData.leave_type,
@@ -271,6 +270,7 @@ export function useLeaveMutations({
         setFormData(createInitialLeaveForm());
 
         const requester = employees.find((employee) => employee.id === targetEmpId) || myEmployee;
+        const isSelfSubmission = targetEmpId === myEmployee?.id;
         await Promise.allSettled([
           loadData(true),
           notifyNewLeaveRequest({
@@ -284,7 +284,7 @@ export function useLeaveMutations({
             },
             requester,
             actorName,
-            isDirectHr: isApplicantDirectHr(requester, isSuperAdmin),
+            isDirectHr: isApplicantDirectHr(requester, isSelfSubmission && isSuperAdmin),
           }).catch((notifyErr) => {
             console.warn("Notification error after leave creation:", notifyErr);
           }),

@@ -170,7 +170,12 @@ export function buildMovementChanges(form: MovementFormData, employee: MovementE
   if (form.demote_reason !== undefined) next.reason = form.demote_reason;
   if (form.adjustment_type !== undefined) next.adjustment_type = form.adjustment_type;
 
-  const baseline = { ...employee };
+  // employees.site is a denormalized text column that can drift from the employee's
+  // actual default_work_location_id (the join is the source of truth, same as what the
+  // import parser falls back to). Baseline off the stale column would make "site" look
+  // changed while "default_work_location_id" looks unchanged, sending a bare site-name
+  // change the server then fails to re-resolve within the employee's own branch.
+  const baseline = { ...employee, site: employee.work_locations?.name ?? employee.site };
   const employeeUpdates = diffEmployeeChanges(updates, baseline);
   const prev = Object.fromEntries(Object.keys(updates).map((key) => [key, baseline[key as keyof MovementEmployeeInput] ?? null]));
   return { title, prev, next, employeeUpdates };

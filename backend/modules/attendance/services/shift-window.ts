@@ -92,7 +92,7 @@ export function lateCheckIn(window: ShiftWindow, minutesOfDay: number): LateChec
     return { required: false, isLate: false, lateMinutes: 0, graceMinutes: window.graceMinutes, shiftStart: '', reason: null };
   }
   const raw = Math.max(0, elapsedSinceStart(window, minutesOfDay));
-  const required = raw >= window.graceMinutes && window.graceMinutes >= 0;
+  const required = raw > window.graceMinutes && window.graceMinutes >= 0;
   return {
     required,
     isLate: required,

@@ -28,7 +28,8 @@ export function currentImportRowNumbers(
     const ordered = [...candidates].sort(
       (a, b) => movementTime(a.effectiveDate) - movementTime(b.effectiveDate) || a.rowNumber - b.rowNumber
     );
-    const candidate = ordered[ordered.length - 1];
+    const candidate = ordered.at(-1);
+    if (!candidate) continue;
     const history = existingMovements.filter(
       (movement) => movement.employee_id === employeeId || movement.employees?.id === employeeId
     );

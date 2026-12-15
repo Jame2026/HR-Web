@@ -82,7 +82,7 @@ router.get('/sync', authenticate, async (req: Request, res: Response<DeltaSyncRe
   const sinceDate = clientSince ? new Date(clientSince) : new Date(0);
   // Invalid client cursors must never silently narrow the delta — Prisma would reject the
   // query, every safe() would fall back to [], and the client would skip real changes.
-  const deltaSince = !clientSince || isNaN(sinceDate.getTime()) ? new Date(0) : sinceDate;
+  const deltaSince = !clientSince || Number.isNaN(sinceDate.getTime()) ? new Date(0) : sinceDate;
 
   try {
     const [employees, announcements, notifications, unreadNotificationsCount] = await Promise.all([

@@ -26,7 +26,7 @@ export const EmployeeActionDropdown = memo(function EmployeeActionDropdown({ emp
         <circle cx="12" cy="19" r="2" />
       </svg>
     </button>
-  </DropdownMenuTrigger><DropdownMenuContent align="end" sideOffset={6} className="z-[60] min-w-56 rounded-lg bg-card shadow-lg">
+  </DropdownMenuTrigger><DropdownMenuContent align="end" side="bottom" sideOffset={6} avoidCollisions={false} className="z-[60] min-w-56 rounded-lg bg-card shadow-lg">
     <DropdownMenuItem asChild><Link to={`/employees/${e.id}`} className={itemClass}><i className="ri-user-line text-base" aria-hidden="true" />{tx("View profile")}</Link></DropdownMenuItem>
     {canManage && <>
       {onEdit && <DropdownMenuItem onSelect={() => onEdit(e)} className={itemClass}><i className="ri-edit-line text-base" aria-hidden="true" />{tx("Edit employee")}</DropdownMenuItem>}

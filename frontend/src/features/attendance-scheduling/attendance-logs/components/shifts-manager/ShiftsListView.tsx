@@ -9,8 +9,6 @@ interface ShiftsListViewProps {
   onEdit: (shift: ManagedShift) => void;
   onDelete: (id: string) => void;
   onDuplicate: (shift: ManagedShift) => void;
-  onNavigateToScheduleTemplates?: () => void;
-  onNavigateToLateEarly?: () => void;
 }
 
 export const ShiftsListView = memo(function ShiftsListView({
@@ -152,24 +150,30 @@ export const ShiftsListView = memo(function ShiftsListView({
                     </td>
 
                     <td className="py-4 px-4">
-                      <div className="flex items-center gap-1.5 flex-wrap">
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200/60 dark:border-emerald-800/60">
-                          <i className="ri-time-line text-[10px]" />{$ui("Late:")}{s.late_grace_minutes ?? 15}m
-                          <span className="text-[9px] font-normal opacity-75">
+                      <div className="flex flex-col items-start gap-1 text-xs font-medium">
+                        <span className="text-emerald-700 dark:text-emerald-400">
+                          {$ui("Late:")}{s.late_grace_minutes ?? 15}m{" "}
+                          <span className="font-normal">
                             ({s.late_count_mode === "after_grace" ? $ui("after grace") : $ui("from start")})
                           </span>
                         </span>
-                        <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold border ${
-                          (s.early_leave_grace_minutes ?? 0) === 0
-                            ? "bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border-rose-200/60 dark:border-rose-800/60"
-                            : "bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 border-indigo-200/60 dark:border-indigo-800/60"
-                        }`}>{$ui("Early:")}{(s.early_leave_grace_minutes ?? 0) === 0 ? $ui("Strict (No grace)") : $ui("{{value0}}m", { value0: (s.early_leave_grace_minutes) })}
+                        <span
+                          className={
+                            (s.early_leave_grace_minutes ?? 0) === 0
+                              ? "text-red-600 dark:text-red-400"
+                              : "text-emerald-700 dark:text-emerald-400"
+                          }
+                        >
+                          {$ui("Early:")}
+                          {(s.early_leave_grace_minutes ?? 0) === 0
+                            ? $ui("Strict (No grace)")
+                            : $ui("{{value0}}m", { value0: s.early_leave_grace_minutes })}
                         </span>
-                        {s.deduct_late_from_hours && (
-                          <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 border border-rose-200/60">{$ui("Deduct Late")}</span>
-                        )}
-                        {s.deduct_early_from_hours && (
-                          <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 border border-amber-200/60">{$ui("Deduct Early")}</span>
+                        {(s.deduct_late_from_hours || s.deduct_early_from_hours) && (
+                          <div className="flex flex-wrap items-center gap-2 text-[11px] font-medium text-red-600 dark:text-red-400">
+                            {s.deduct_late_from_hours && <span>{$ui("Deduct Late")}</span>}
+                            {s.deduct_early_from_hours && <span>{$ui("Deduct Early")}</span>}
+                          </div>
                         )}
                       </div>
                     </td>

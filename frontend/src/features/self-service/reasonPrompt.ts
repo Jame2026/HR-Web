@@ -1,14 +1,6 @@
-/**
- * Reading the server's missing-reason rejection, plus the wording helpers.
- *
- * Deliberately free of path aliases and of any time-zone logic, so this can be
- * unit tested directly and reused anywhere. The server (shift-window.ts) owns the
- * rule; everything here only interprets its answer.
- */
 
 export type AttendanceReasonAction = "late-in" | "early-out";
 
-/** The 422 codes the server returns when a reason is missing. */
 export type ReasonRequiredCode = "LATE_REASON_REQUIRED" | "EARLY_CHECKOUT_REASON_REQUIRED";
 
 export interface ReasonRequiredDetails {
@@ -53,10 +45,6 @@ function fallbackMessage(code: ReasonRequiredCode, details?: ReasonRequiredDetai
   return `You are checking out ${details?.minutesEarly ?? "several"} minutes before your shift ends. Please enter a reason.`;
 }
 
-/**
- * Reads a missing-reason rejection off whatever the API client threw.
- * Returns null for every other failure, so real errors still surface as errors.
- */
 export function readReasonRequired(
   error: unknown,
 ): { action: AttendanceReasonAction; message: string; details: ReasonRequiredDetails } | null {
@@ -83,11 +71,6 @@ export function clockLabel(value: string | null | undefined): string {
   return `${hour12}:${String(m).padStart(2, "0")} ${suffix}`;
 }
 
-/**
- * The rule, as pure arithmetic on minutes-of-day. The caller supplies "now" from
- * the company time zone, which keeps the comparison testable and identical to the
- * server: late is inclusive of the grace boundary, early has no grace at all.
- */
 export function needsReasonAt(
   action: "in" | "out",
   shift: { startTime: string; endTime: string | null; lateGraceMinutes: number },
@@ -98,5 +81,5 @@ export function needsReasonAt(
   const [hour, minute] = time.split(":").map(Number);
   if (!Number.isFinite(hour) || !Number.isFinite(minute)) return false;
   const scheduled = hour * 60 + minute;
-  return action === "in" ? minutesOfDay >= scheduled + shift.lateGraceMinutes : minutesOfDay < scheduled;
+  return action === "in" ? minutesOfDay > scheduled + shift.lateGraceMinutes : minutesOfDay < scheduled;
 }

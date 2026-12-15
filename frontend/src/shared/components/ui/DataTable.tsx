@@ -27,6 +27,8 @@ interface DataTableProps<T> {
   onRowClick?: (row: T) => void;
   /** Renders list-style cards below the md breakpoint instead of the table. */
   mobileCard?: (row: T) => ReactNode;
+  /** Omits the outer card border/radius/shadow when embedded inside an existing bordered card. */
+  frameless?: boolean;
 }
 
 const SKELETON_ROW_COUNT = 5;
@@ -42,28 +44,37 @@ export function DataTable<T extends { id?: string | number }>({
   maxHeight,
   onRowClick,
   mobileCard,
+  frameless = false,
 }: DataTableProps<T>) {
   const $ui = useAppUiText();
   const hasCardView = Boolean(mobileCard);
 
   const renderTable = () => (
-    <div className={`overflow-hidden rounded-lg border border-border bg-card text-card-foreground shadow-sm ${hasCardView ? 'hidden md:block' : ''}`}>
+    <div className={`${frameless ? 'bg-card text-card-foreground' : 'overflow-hidden rounded-lg border border-border bg-card text-card-foreground shadow-sm'} ${hasCardView ? 'hidden md:block' : ''}`}>
       {isLoading && <span role="status" className="sr-only">{$ui("Loading records")}</span>}
       <div
-        className="overflow-x-auto"
+        role={maxHeight ? 'region' : undefined}
+        aria-label={maxHeight ? $ui('Table') : undefined}
+        tabIndex={maxHeight ? 0 : undefined}
+        className="overflow-x-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
         style={maxHeight ? { maxHeight, overflowY: 'auto' } : undefined}
       >
-        <table aria-busy={isLoading} className="w-full text-left text-sm">
-          <thead className={`border-b border-border text-xs font-medium text-muted-foreground ${stickyHeader ? 'sticky top-0 z-10 bg-muted' : 'bg-muted/60'}`}>
+        <table aria-busy={isLoading} className={`w-full text-left text-sm ${stickyHeader ? 'border-separate border-spacing-0' : ''}`}>
+          <thead className={`text-xs font-medium text-muted-foreground ${stickyHeader ? '' : 'border-b border-border bg-muted/60'}`}>
             <tr>
               {columns.map((col, idx) => (
-                <th key={idx} scope="col" aria-sort={col.ariaSort} className={`px-4 py-3 ${col.className || ''}`}>
+                <th
+                  key={idx}
+                  scope="col"
+                  aria-sort={col.ariaSort}
+                  className={`px-4 py-2.5 align-middle ${stickyHeader ? 'sticky top-0 z-10 bg-muted whitespace-nowrap shadow-[inset_0_-1px_0_hsl(var(--border))]' : ''} ${col.className || ''}`}
+                >
                   {col.header}
                 </th>
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-border">
+          <tbody className={stickyHeader ? '[&_tr:not(:last-child)>td]:border-b [&_tr:not(:last-child)>td]:border-border' : 'divide-y divide-border'}>
             {isLoading ? (
               <>
                 {Array.from({ length: SKELETON_ROW_COUNT }, (_, index) => (
@@ -99,7 +110,7 @@ export function DataTable<T extends { id?: string | number }>({
                     : {})}
                 >
                   {columns.map((col, colIdx) => (
-                    <td key={colIdx} className={`px-4 py-3 ${col.className || ''}`}>
+                    <td key={colIdx} className={`px-4 py-3 align-middle ${col.className || ''}`}>
                       {col.cell
                         ? col.cell(row, rowIdx)
                         : col.accessorKey
