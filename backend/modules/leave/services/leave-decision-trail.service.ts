@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import type { PrismaClient } from '@prisma/client';
 import { ConflictError } from '../../../utils/http-error.js';
-import { selectActiveApprovalSteps, type ApprovalPolicyStep } from '../policies/leave-approval-policy.js';
+import { groupApprovalStages, selectActiveApprovalSteps, type ApprovalPolicyStep } from '../policies/leave-approval-policy.js';
 import type { ResolvedLeavePolicy } from './leave-decision-transaction.js';
 
 const snapshotSchema = z.object({
@@ -12,7 +12,7 @@ const snapshotSchema = z.object({
     approvalCondition: z.string().optional(),
     conditionPrefix: z.string().optional(),
     condition: z.string().optional(),
-    participants: z.array(z.uuid()).min(1),
+    participants: z.array(z.uuid()).max(100),
   }).loose()).min(1),
 });
 
@@ -48,13 +48,6 @@ function employeeName(employee: { first_name?: string | null; last_name?: string
 }
 
 type TrailPolicyStep = ApprovalPolicyStep & { participants: string[] };
-
-/** Stage operator, mirroring how evaluateApprovalStages reads a stage's condition. */
-function stageCondition(steps: TrailPolicyStep[], stepNumber: number): 'AND' | 'OR' {
-  const inStage = steps.filter((step) => step.step === stepNumber).slice(1);
-  const operator = inStage.map((step) => step.conditionPrefix || step.approvalCondition || 'AND')[0];
-  return operator === 'OR' ? 'OR' : 'AND';
-}
 
 export async function loadLeaveDecisionTrail(
   client: PrismaClient,
@@ -97,6 +90,8 @@ export async function loadLeaveDecisionTrail(
 
   const active = selectActiveApprovalSteps(parsed.data.steps as TrailPolicyStep[], leave.days);
   if (!Array.isArray(active)) return { available: false, reason: active.reason, steps: [] };
+  const groupedStages = groupApprovalStages(active);
+  if (!Array.isArray(groupedStages)) return { available: false, reason: groupedStages.reason, steps: [] };
 
   const participants = [...new Set(active.flatMap((step) => step.participants))];
   const employees = participants.length
@@ -107,29 +102,35 @@ export async function loadLeaveDecisionTrail(
     : [];
   const byId = new Map(employees.map((employee) => [employee.id, employee]));
 
-  const steps: DecisionTrailStep[] = active.map((step) => ({
-    id: step.id,
-    step: step.step,
-    flowType: step.flowType,
-    condition: stageCondition(active, step.step),
-    participants: step.participants.map((id: string) => {
-      const employee = byId.get(id);
-      return {
-        id,
-        name: employee ? employeeName(employee) : '—',
-        role: employee?.position || employee?.role || step.flowType,
-        avatarUrl: employee?.avatar_url || null,
-      };
-    }),
-    decisions: events
-      .filter((event) => event.step_id === step.id)
-      .map((event) => ({
-        employeeId: event.actor_employee_id,
-        action: event.action,
-        note: event.note,
-        createdAt: new Date(event.created_at).toISOString(),
-      })),
-  }));
+  const steps: DecisionTrailStep[] = [];
+  for (const stage of groupedStages) {
+    for (const step of stage.steps) {
+      if (!step.participants.length && stage.operator === 'OR') continue;
+      steps.push({
+        id: step.id,
+        step: stage.number,
+        flowType: step.flowType,
+        condition: stage.operator,
+        participants: step.participants.map((id: string) => {
+          const employee = byId.get(id);
+          return {
+            id,
+            name: employee ? employeeName(employee) : '—',
+            role: employee?.position || employee?.role || step.flowType,
+            avatarUrl: employee?.avatar_url || null,
+          };
+        }),
+        decisions: events
+          .filter((event) => event.step_id === step.id)
+          .map((event) => ({
+            employeeId: event.actor_employee_id,
+            action: event.action,
+            note: event.note,
+            createdAt: new Date(event.created_at).toISOString(),
+          })),
+      });
+    }
+  }
 
   return { available: true, steps };
 }

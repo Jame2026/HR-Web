@@ -25,16 +25,21 @@ export class OnboardingReadService {
       ...(byCodes.length ? [{ candidate_code: { in: byCodes } }] : []),
       ...(byEmails.length ? [{ email: { in: byEmails, mode: 'insensitive' as const } }] : []),
     ];
-    const candidates = or.length ? await prisma.candidates.findMany({ where: { OR: or }, select: { id: true, email: true, candidate_code: true, full_name: true, documents: true, resume_url: true, resume_name: true } }) : [];
+    const candidates = or.length ? await prisma.candidates.findMany({ where: { deleted_at: null, OR: or }, select: { id: true, email: true, candidate_code: true, full_name: true, documents: true, resume_url: true, resume_name: true } }) : [];
     const data: Record<string, (typeof candidates)[number]> = {};
     for (const request of requests) {
       const employee = request.employees;
       const candidate = (employee.candidate_id && candidates.find((row) => row.id === employee.candidate_id))
         || (employee.candidate_code && candidates.find((row) => row.candidate_code === employee.candidate_code))
-        || (employee.email && candidates.find((row) => row.email?.toLowerCase() === employee.email!.toLowerCase()));
+        || (employee.email && uniqueByEmail(candidates, employee.email));
       if (candidate) data[request.id] = candidate;
     }
     return data;
   }
 }
 export const onboardingReadService = new OnboardingReadService();
+
+function uniqueByEmail<T extends { email: string | null }>(candidates: T[], email: string): T | undefined {
+  const matches = candidates.filter((row) => row.email?.toLowerCase() === email.toLowerCase());
+  return matches.length === 1 ? matches[0] : undefined;
+}

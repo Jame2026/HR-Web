@@ -1,4 +1,4 @@
-import { Router } from 'express';
+import { Router, type Request } from 'express';
 import { z } from 'zod';
 import { employeeScopeWhere, getModuleAccess, type ModuleAccess } from '../middleware/guards/module-access.middleware.js';
 import { canAccessRecord } from '../services/module-access-policy.js';
@@ -6,42 +6,32 @@ import { hasModelField, parseModelData, serializeModelRow } from '../services/mo
 import { projectEmployee } from '../modules/employees/mappers/employee-projection.js';
 import { AppError, ForbiddenError, NotFoundError, ValidationError } from '../utils/http-error.js';
 import { recordRouterService } from '../services/record-router.service.js';
+import { storageService } from '../shared/storage/storage.service.js';
+import { getHttpsStorageProxyOrigin } from '../modules/documents-storage/controllers/storage.controller.js';
 
-/**
- * CRUD for a table whose rows belong to an employee, under the module + branch rule:
- * list/read scoped through the owning employee; writes need the module for that employee's branch;
- * an employee may change `selfFields` on their own rows (and create own rows when `selfCreate`).
- */
 export interface RecordConfig {
-  /** Prisma model (and delegate) name. */
   model: string;
   module: string;
-  /** Optional audit category when the access module is not a valid audit_logs module value. */
   auditModule?: string;
-  /** Relation names from this model to its `employees` relation, e.g. ['onboarding_requests', 'employees']. */
   ownerPath: string[];
-  /** On create: the column that identifies the owner, and the model it points to ('employees' or a parent). */
   ownerColumn: string;
   ownerModel: string;
-  /** Relation path from ownerModel to employees (empty when ownerModel is 'employees'). */
   ownerModelPath: string[];
   selfFields?: string[];
   selfCreate?: boolean;
+  selfCreateFields?: string[];
+  selfValues?: Record<string, readonly unknown[]>;
+  selfRowAllowed?: (row: Record<string, any>, employeeId: string) => boolean;
+  selfActorField?: string;
+  sameOwnerLinks?: Array<{ column: string; model: string; employeeColumn: string }>;
+  storageUrlFields?: string[];
   softDelete?: boolean;
-  /** false refuses DELETE (for tables without deleted_at where a hard delete would lose data). */
   allowDelete?: boolean;
-  /** Query parameters accepted as equality filters on list. */
   filters: string[];
   orderBy?: Record<string, 'asc' | 'desc'>[];
   protectedFields?: string[];
-  /**
-   * Allows `?include=employee` when the owner relation is direct (ownerPath of length 1). Callers get basic
-   * directory fields; those who may manage the row also get these extra employee columns (never pay data).
-   */
   employeeExtraFields?: string[];
-  /** Reference relations that may be embedded with ?include=<relation> (e.g. benefit_plans). */
   relations?: string[];
-  /** Aliased employee relations, e.g. { reviewer: 'employees_performance_reviews_reviewer_idToemployees' }; always basic fields. */
   employeeAliases?: Record<string, string>;
 }
 
@@ -96,9 +86,39 @@ export function recordRouter(config: RecordConfig): Router {
   const canManage = (access: ModuleAccess, owner: Owner | null) =>
     Boolean(owner && canAccessRecord(access, { employeeId: owner.employeeId, branchId: owner.branchId }, { allowOwn: false }));
 
+  function assertSelfValues(data: Record<string, unknown>) {
+    for (const [field, allowed] of Object.entries(config.selfValues || {})) {
+      if (field in data && !allowed.includes(data[field])) throw new ForbiddenError(`You cannot set ${field} to this value on your own record`);
+    }
+  }
+
+  async function assertSameOwnerLinks(data: Record<string, unknown>, employeeId: string) {
+    const links = (config.sameOwnerLinks || []).filter((link) => data[link.column] !== undefined && data[link.column] !== null);
+    for (const link of links) {
+      const value = data[link.column];
+      if (typeof value !== 'string' || !uuid.safeParse(value).success) throw new ValidationError(`${link.column} is invalid`);
+    }
+    const parents = await Promise.all(links.map((link) =>
+      recordRouterService.findFirst(link.model, { where: { id: data[link.column] }, select: { [link.employeeColumn]: true } })));
+    links.forEach((link, index) => {
+      const parent = parents[index];
+      if (!parent) throw new ValidationError(`${link.column} does not exist`);
+      if (parent[link.employeeColumn] !== employeeId) throw new ForbiddenError(`${link.column} belongs to a different employee`);
+    });
+  }
+
+  function assertStorageUrls(req: Request, data: Record<string, unknown>) {
+    for (const field of config.storageUrlFields || []) {
+      const value = data[field];
+      if (value === undefined || value === null || value === '') continue;
+      if (typeof value !== 'string' || !storageService.keyFromPublicUrl(value, getHttpsStorageProxyOrigin(req))) {
+        throw new ValidationError(`${field} must be a file uploaded to this system`);
+      }
+    }
+  }
+
   const relation = config.ownerPath.length === 1 ? config.ownerPath[0] : null;
   const extra = new Set(config.employeeExtraFields || []);
-  /** Parses ?include=employee|employees,<relation>; returns a Prisma include or null when nothing was asked. */
   function includeFor(value: unknown): Record<string, unknown> | null {
     if (value === undefined) return null;
     if (typeof value !== 'string') throw new ValidationError('Unsupported include');
@@ -143,7 +163,6 @@ export function recordRouter(config: RecordConfig): Router {
       const { include, includeDeleted: _includeDeleted, ...filters } = req.query;
       for (const [key, value] of Object.entries(filters)) {
         if (!config.filters.includes(key) || typeof value !== 'string') throw new ValidationError(`Unsupported filter: ${key}`);
-        // Type-check each value against its column (UUIDs, booleans, numbers) so bad input is a 400, not a database error.
         const values = value.split(',').slice(0, 500).map(parseFilterValue);
         const parsed = values.map((item) => parseModelData(config.model, { [key]: item }, { mode: 'update', protected: [] }));
         const invalid = parsed.find((result) => result.errors.length);
@@ -182,8 +201,19 @@ export function recordRouter(config: RecordConfig): Router {
       if (errors.length) throw new ValidationError('Invalid record', { errors });
       const owner = await ownerOf(data[config.ownerColumn]);
       const access = await getModuleAccess(req, config.module);
+      const manager = canManage(access, owner);
       const ownCreate = config.selfCreate && owner.employeeId === access.employeeId;
-      if (!ownCreate && !canManage(access, owner)) throw new ForbiddenError(`Access to ${config.module} is not permitted for this employee`);
+      if (!ownCreate && !manager) throw new ForbiddenError(`Access to ${config.module} is not permitted for this employee`);
+      if (!manager) {
+        if (config.selfCreateFields) {
+          const allowed = new Set([config.ownerColumn, ...config.selfCreateFields]);
+          const extra = Object.keys(data).filter((key) => !allowed.has(key));
+          if (extra.length) throw new ForbiddenError(`You cannot set these fields on your own record: ${extra.join(', ')}`);
+        }
+        assertSelfValues(data);
+      }
+      await assertSameOwnerLinks(data, owner.employeeId);
+      assertStorageUrls(req, data);
       const row = await recordRouterService.create(config.model, { data });
       await recordRouterService.audit(req, config.auditModule ?? config.module, config.model, 'created', row.id, owner?.branchId ?? null);
       res.status(201).json({ success: true, data: serialize(row) });
@@ -196,8 +226,20 @@ export function recordRouter(config: RecordConfig): Router {
       if (errors.length) throw new ValidationError('Invalid update', { errors });
       const { row, owner } = await load(req.params.id);
       const access = await getModuleAccess(req, config.module);
+      const manager = canManage(access, owner);
       const ownSelfEdit = owner?.employeeId === access.employeeId && Object.keys(data).every((key) => self.has(key));
-      if (!ownSelfEdit && !canManage(access, owner)) throw new ForbiddenError(`Access to ${config.module} is not permitted for this employee`);
+      if (!ownSelfEdit && !manager) throw new ForbiddenError(`Access to ${config.module} is not permitted for this employee`);
+      if (!manager) {
+        if (config.selfRowAllowed && !config.selfRowAllowed(row, access.employeeId!)) throw new ForbiddenError('This item is not yours to update');
+        assertSelfValues(data);
+        if (config.selfActorField) data[config.selfActorField] = req.user?.email || req.user?.id || null;
+      }
+      if ((config.sameOwnerLinks || []).some((link) => link.column in data) || config.ownerColumn in data) {
+        const nextOwner = config.ownerColumn in data ? await ownerOf(data[config.ownerColumn]) : owner!;
+        const merged = Object.fromEntries((config.sameOwnerLinks || []).map((link) => [link.column, link.column in data ? data[link.column] : row[link.column]]));
+        await assertSameOwnerLinks(merged, nextOwner.employeeId);
+      }
+      assertStorageUrls(req, data);
       if (config.ownerColumn in data && data[config.ownerColumn] !== row[config.ownerColumn]) {
         if (!canManage(access, await ownerOf(data[config.ownerColumn]))) throw new ForbiddenError('Moving this record to that employee is not permitted');
       }

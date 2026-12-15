@@ -9,7 +9,7 @@ const snapshotSchema = z.object({
     id: z.string().min(1).max(256), step: z.number().int().positive(), flowType: z.string().min(1),
     approvalCondition: z.string().optional(), conditionPrefix: z.string().optional(),
     condition: z.string().optional(), employeeId: z.uuid().optional(),
-    participants: z.array(z.uuid()).min(1).max(100),
+    participants: z.array(z.uuid()).max(100),
   }).strict()).min(1).max(100),
 }).strict();
 
@@ -41,7 +41,6 @@ function evaluateDecision(snapshot: ResolvedLeavePolicy, events: Array<{ step_id
   return { action, status };
 }
 
-/** Not exposed to HTTP: policy selection and participant resolution must be server-derived. */
 export async function recordLeaveDecision(client: PrismaClient, input: LeaveDecisionInput, makeSnapshot: SnapshotProvider) {
   const valid = z.object({
     leaveId: z.uuid(), actorEmployeeId: z.uuid(), idempotencyKey: z.uuid(),
@@ -74,7 +73,6 @@ export async function recordLeaveDecision(client: PrismaClient, input: LeaveDeci
       return { replayed: true, action: event.action, status: leave.status };
     }
     if (leave.status.toLowerCase() !== 'pending') throw new ConflictError('Leave request is no longer pending');
-    // A decision changes what the year consumed, so a rolled-over year must be re-run first.
     await assertLeaveYearOpen(tx, leave.employee_id, [dates.start, dates.end]);
 
     const stored = await tx.$queryRaw<Array<{ policy_snapshot: unknown }>>`

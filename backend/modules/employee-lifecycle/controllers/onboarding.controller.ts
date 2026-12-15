@@ -9,7 +9,7 @@ import { cacheService } from '../../../services/cache.service.js';
 import { buildInitialItems, candidateDocs, employeeFromCandidate, fillFromCandidate, type CandidateLike } from '../services/onboarding-start.service.js';
 import { getOnboardingRequirements, saveOnboardingRequirements } from '../services/onboarding-requirements.service.js';
 
-async function authorizeOnboardingRequest(req: Request, requestId: string) {
+async function authorizeOnboardingRequest(req: Request, requestId: string, opts: { allowOwn: boolean }) {
   if (!z.uuid().safeParse(requestId).success) throw new ValidationError('Invalid onboarding request ID');
   const request = await prisma.onboarding_requests.findFirst({
     where: { id: requestId, deleted_at: null },
@@ -17,12 +17,12 @@ async function authorizeOnboardingRequest(req: Request, requestId: string) {
   });
   if (!request) throw new NotFoundError('Onboarding request not found');
   const access = await getModuleAccess(req, 'onboarding');
-  if (!canAccessRecord(access, { employeeId: request.employees.id, branchId: request.employees.branch_id })) throw new ForbiddenError();
+  if (!canAccessRecord(access, { employeeId: request.employees.id, branchId: request.employees.branch_id }, { allowOwn: opts.allowOwn })) throw new ForbiddenError();
 }
 
 export async function getOnboardingRequirementsController(req: Request, res: Response, next: NextFunction) {
   try {
-    await authorizeOnboardingRequest(req, (req.params.id as string));
+    await authorizeOnboardingRequest(req, (req.params.id as string), { allowOwn: true });
     const docs = await getOnboardingRequirements((req.params.id as string));
     res.json({ success: true, data: { selectedNames: docs.map((doc) => doc.document_name) } });
   } catch (error) { next(error); }
@@ -31,7 +31,7 @@ export async function getOnboardingRequirementsController(req: Request, res: Res
 const requirementsSchema = z.object({ selectedNames: z.array(z.string().trim().min(1).max(200)).max(100) }).strict();
 export async function saveOnboardingRequirementsController(req: Request, res: Response, next: NextFunction) {
   try {
-    await authorizeOnboardingRequest(req, (req.params.id as string));
+    await authorizeOnboardingRequest(req, (req.params.id as string), { allowOwn: false });
     const body = requirementsSchema.safeParse(req.body);
     if (!body.success) throw new ValidationError('Invalid onboarding requirements', z.flattenError(body.error));
     const result = await saveOnboardingRequirements((req.params.id as string), body.data.selectedNames, req.user?.email || req.user!.id);
@@ -43,7 +43,6 @@ export async function saveOnboardingRequirementsController(req: Request, res: Re
 const startSchema = z.object({
   employeeId: z.uuid().optional(),
   candidateId: z.uuid().optional(),
-  /** Candidate hires only: branch for the new employee (defaults to the job's branch). */
   branchId: z.uuid().optional(),
   defaultWorkLocationId: z.uuid().nullable().optional(),
   joinDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
@@ -51,7 +50,6 @@ const startSchema = z.object({
   requestedBy: z.string().trim().max(200).optional(),
 }).strict().refine((b) => Boolean(b.employeeId) !== Boolean(b.candidateId), 'Send exactly one of employeeId or candidateId');
 
-/** 403 unless the caller holds `module` for `branchId` (own records do not count). */
 async function assertBranchModule(req: Request, module: string, branchId: string | null) {
   const access = await getModuleAccess(req, module);
   if (!canAccessRecord(access, { branchId }, { allowOwn: false })) throw new ForbiddenError(`${module} access for this branch is required`);
@@ -62,7 +60,14 @@ const candidateSelect = {
   skills: true, languages: true, expected_salary: true, notice_period: true, resume_url: true, resume_name: true, documents: true,
 } as const;
 
-// ---------- start onboarding: types ----------
+async function actorDisplayName(req: Request): Promise<string> {
+  const employee = req.user?.employeeId
+    ? await prisma.employees.findFirst({ where: { id: req.user.employeeId }, select: { display_name: true, full_name: true, first_name: true, last_name: true } })
+    : null;
+  return employee?.display_name?.trim() || employee?.full_name?.trim()
+    || `${employee?.first_name || ''} ${employee?.last_name || ''}`.trim() || req.user?.email || req.user!.id;
+}
+
 
 type StartBody = z.infer<typeof startSchema>;
 type TxClient = Prisma.TransactionClient;
@@ -85,8 +90,6 @@ const employeeStartSelect = {
 type StartEmployee = Prisma.employeesGetPayload<{ select: typeof employeeStartSelect }>;
 
 const NO_CANDIDATE_ID = '00000000-0000-0000-0000-000000000000';
-
-// ---------- start onboarding: authorization (before the transaction) ----------
 
 async function loadCandidateForHire(req: Request, candidateId: string): Promise<StartCandidate> {
   const cand = await prisma.candidates.findFirst({
@@ -117,7 +120,6 @@ async function authorizeStart(req: Request, data: StartBody): Promise<{ cand: St
   return { cand, targetBranch };
 }
 
-// ---------- start onboarding: hiring a candidate ----------
 
 async function findMatchingEmployee(tx: TxClient, cand: StartCandidate) {
   const select = { id: true, branch_id: true } as const;
@@ -144,10 +146,8 @@ async function markCandidateHired(tx: TxClient, cand: StartCandidate) {
   });
 }
 
-/** Creates or updates the employee for a hired candidate, marks the candidate hired, returns the employee id. */
 async function hireCandidate(tx: TxClient, ctx: StartContext, cand: StartCandidate): Promise<string> {
   const match = await findMatchingEmployee(tx, cand);
-  // A matched employee in another branch must be reachable too, or a candidate email could take over that record.
   if (match && match.branch_id !== ctx.targetBranch) await assertBranchModule(ctx.req, 'employees', match.branch_id);
 
   const data = employeeFromCandidate(cand, cand.job_postings, {
@@ -160,7 +160,6 @@ async function hireCandidate(tx: TxClient, ctx: StartContext, cand: StartCandida
   return employeeId;
 }
 
-// ---------- start onboarding: linked candidate + resume ----------
 
 function candidateLookupWhere(emp: StartEmployee) {
   if (emp.candidate_id) return { id: emp.candidate_id };
@@ -182,7 +181,6 @@ async function backfillEmployeeFromCandidate(tx: TxClient, emp: StartEmployee, l
   return { url: filled.resume_url as string | null, name: filled.resume_name as string | null };
 }
 
-// ---------- start onboarding: request, items, audit ----------
 
 async function createRequestWithItems(
   tx: TxClient,
@@ -208,13 +206,11 @@ async function writeStartAudit(tx: TxClient, req: Request, requestId: string, ca
   } });
 }
 
-// ---------- start onboarding: the transaction ----------
 
 async function startInTransaction(tx: TxClient, ctx: StartContext) {
   const { cand } = ctx;
   const id = cand ? await hireCandidate(tx, ctx, cand) : ctx.data.employeeId!;
 
-  // One start at a time per employee, so a double click cannot open two requests.
   await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${'onboarding:' + id}))`;
 
   const emp = await tx.employees.findUniqueOrThrow({ where: { id }, select: employeeStartSelect });
@@ -234,17 +230,12 @@ async function startInTransaction(tx: TxClient, ctx: StartContext) {
   return { request, created: true, employeeId: id };
 }
 
-/**
- * Starts onboarding in one transaction: for an employee, or by hiring a candidate (creates or updates the
- * employee, marks the candidate hired). Needs 'onboarding' and 'employees' for the employee's branch, and
- * 'hire' for the candidate's job. Returns the existing open request if there is one.
- */
 export const startOnboardingController = async (req: Request, res: Response, next: NextFunction) => {
   try {
     const body = startSchema.safeParse(req.body);
     if (!body.success) throw new ValidationError('Invalid onboarding start', z.flattenError(body.error));
     const data = body.data;
-    const requestedBy = data.requestedBy || req.user?.email || req.user!.id;
+    const requestedBy = await actorDisplayName(req);
 
     const { cand, targetBranch } = await authorizeStart(req, data);
     const result = await prisma.$transaction((tx) => startInTransaction(tx, { req, data, requestedBy, cand, targetBranch }));

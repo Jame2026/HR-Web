@@ -19,10 +19,47 @@ export type ApprovalStageResult =
   | { state: 'complete' }
   | { state: 'pending'; step: number; eligibleStepIds: string[] };
 
-type InvalidStageResult = Extract<ApprovalStageResult, { state: 'invalid' }>;
-type ResolvedStage = { number: number; operator: string; resolved: Array<{ step: ApprovalPolicyStep; participants: string[] }> };
+export type ApprovalStageOperator = 'AND' | 'OR';
+export interface ApprovalStageGroup<T extends ApprovalPolicyStep = ApprovalPolicyStep> {
+  number: number;
+  operator: ApprovalStageOperator;
+  steps: T[];
+}
 
-/** Steps that actually apply to a request of `leaveDays` days. CC entries never authorize a decision. */
+type InvalidStageResult = Extract<ApprovalStageResult, { state: 'invalid' }>;
+type ResolvedStage = { number: number; operator: ApprovalStageOperator; resolved: Array<{ step: ApprovalPolicyStep; participants: string[] }> };
+
+function readStepOperator(step: ApprovalPolicyStep): ApprovalStageOperator | null {
+  const op = step.conditionPrefix || step.approvalCondition || 'AND';
+  return op === 'AND' || op === 'OR' ? op : null;
+}
+
+export function groupApprovalStages<T extends ApprovalPolicyStep>(active: T[]): ApprovalStageGroup<T>[] | InvalidStageResult {
+  const stageNumbers = [...new Set(active.map((step) => step.step))].sort((a, b) => a - b);
+  const stages: ApprovalStageGroup<T>[] = [];
+  for (const number of stageNumbers) {
+    if (!Number.isInteger(number) || number < 1) return { state: 'invalid', reason: 'Invalid stage number' };
+    const bucket = active.filter((step) => step.step === number);
+    const leadingOp = readStepOperator(bucket[0]);
+    const innerOps = bucket.slice(1).map(readStepOperator);
+    if (!leadingOp || innerOps.some((op) => op === null) || new Set(innerOps).size > 1) {
+      return { state: 'invalid', reason: 'Mixed or unsupported stage conditions' };
+    }
+    const bucketOp = (innerOps[0] as ApprovalStageOperator | undefined) ?? null;
+    if (stages.length > 0 && leadingOp === 'OR') {
+      const prev = stages[stages.length - 1];
+      if ((prev.steps.length > 1 && prev.operator !== 'OR') || (bucketOp !== null && bucketOp !== 'OR')) {
+        return { state: 'invalid', reason: 'Mixed or unsupported stage conditions' };
+      }
+      prev.steps.push(...bucket);
+      prev.operator = 'OR';
+      continue;
+    }
+    stages.push({ number, operator: bucketOp ?? 'AND', steps: [...bucket] });
+  }
+  return stages;
+}
+
 export function selectActiveApprovalSteps<T extends ApprovalPolicyStep>(steps: T[], leaveDays?: number): T[] | InvalidStageResult {
   const active: T[] = [];
   for (const step of steps) {
@@ -42,19 +79,16 @@ export function selectActiveApprovalSteps<T extends ApprovalPolicyStep>(steps: T
 }
 
 function resolveStages(active: ApprovalPolicyStep[], resolveParticipants: (step: ApprovalPolicyStep) => string[] | null): ResolvedStage[] | InvalidStageResult {
-  const stageNumbers = [...new Set(active.map((step) => step.step))].sort((a, b) => a - b);
+  const grouped = groupApprovalStages(active);
+  if (!Array.isArray(grouped)) return grouped;
   const stages: ResolvedStage[] = [];
-  for (const number of stageNumbers) {
-    if (!Number.isInteger(number) || number < 1) return { state: 'invalid', reason: 'Invalid stage number' };
-    const stage = active.filter((step) => step.step === number);
-    const operators = new Set(stage.slice(1).map((step) => step.conditionPrefix || step.approvalCondition || 'AND'));
-    if ([...operators].some((op) => op !== 'AND' && op !== 'OR') || operators.size > 1) {
-      return { state: 'invalid', reason: 'Mixed or unsupported stage conditions' };
-    }
-    const operator = [...operators][0] || 'AND';
-    const resolved = stage.map((step) => ({ step, participants: resolveParticipants(step) }));
-    if (resolved.some((item) => !item.participants?.length)) return { state: 'invalid', reason: 'Approval step has no resolvable approver' };
-    stages.push({ number, operator, resolved: resolved as Array<{ step: ApprovalPolicyStep; participants: string[] }> });
+  for (const { number, operator, steps } of grouped) {
+    const resolved = steps.map((step) => ({ step, participants: resolveParticipants(step) ?? [] }));
+    const missing = operator === 'OR'
+      ? resolved.every((item) => item.participants.length === 0)
+      : resolved.some((item) => item.participants.length === 0);
+    if (missing) return { state: 'invalid', reason: 'Approval step has no resolvable approver' };
+    stages.push({ number, operator, resolved });
   }
   return stages;
 }

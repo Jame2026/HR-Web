@@ -1,6 +1,7 @@
 import type { Prisma } from '@prisma/client';
 import { z } from 'zod';
 import { ConflictError, NotFoundError } from '../../../utils/http-error.js';
+import { groupApprovalStages, selectActiveApprovalSteps, type ApprovalStageOperator } from './leave-approval-policy.js';
 import { selectLeavePolicy, type LeavePolicyGroup } from './leave-policy-selection.js';
 import type { ResolvedLeavePolicy } from '../services/leave-decision-transaction.js';
 
@@ -13,6 +14,7 @@ const stepsSchema = z.array(z.object({
 
 type PolicyStep = z.infer<typeof stepsSchema>[number];
 type PolicyEmployee = { id: string; branch_id: string | null; department: string | null; reports_to: string | null };
+type ResolvedStep = ResolvedLeavePolicy['steps'][number];
 
 async function resolveRoleApprovers(tx: Prisma.TransactionClient, step: PolicyStep, employee: PolicyEmployee): Promise<string[]> {
   if (!step.description || !employee.branch_id) throw new ConflictError('Role or branch is missing for approval');
@@ -52,11 +54,62 @@ async function resolveIndividualApprover(tx: Prisma.TransactionClient, step: Pol
   return approver.id;
 }
 
-/** Resolve identities from the database; caller must run inside the decision transaction. */
+function toSnapshotStep(step: PolicyStep, participants: string[]): ResolvedStep {
+  return {
+    id: step.id,
+    step: step.step,
+    flowType: step.flowType,
+    approvalCondition: step.approvalCondition,
+    conditionPrefix: step.conditionPrefix,
+    condition: step.condition,
+    ...(step.employeeId ? { employeeId: step.employeeId } : {}),
+    participants,
+  };
+}
+
+async function tryResolveStepParticipants(tx: Prisma.TransactionClient, step: PolicyStep, employee: PolicyEmployee): Promise<string[]> {
+  if (step.flowType === 'Role') return resolveRoleApprovers(tx, step, employee);
+  return [await resolveIndividualApprover(tx, step, employee)];
+}
+
+async function resolveStageParticipants(
+  tx: Prisma.TransactionClient,
+  operator: ApprovalStageOperator,
+  stageSteps: PolicyStep[],
+  employee: PolicyEmployee,
+): Promise<Map<string, string[]>> {
+  const byStepId = new Map<string, string[]>();
+  let firstConflict: ConflictError | null = null;
+  let resolvedCount = 0;
+
+  await stageSteps.reduce(
+    (chain, step) => chain.then(async () => {
+      try {
+        const participants = await tryResolveStepParticipants(tx, step, employee);
+        byStepId.set(step.id, participants);
+        if (participants.length) resolvedCount += 1;
+      } catch (error) {
+        if (!(error instanceof ConflictError)) throw error;
+        if (operator === 'AND') throw error;
+        firstConflict ??= error;
+        byStepId.set(step.id, []);
+      }
+    }),
+    Promise.resolve(),
+  );
+  if (resolvedCount === 0) {
+    throw firstConflict ?? new ConflictError('Approval step has no resolvable approver');
+  }
+  return byStepId;
+}
+
 export async function resolveLeavePolicy(tx: Prisma.TransactionClient, leaveId: string): Promise<ResolvedLeavePolicy> {
   const leave = await tx.leave_requests.findFirst({
     where: { id: leaveId, deleted_at: null },
-    select: { employees: { select: { id: true, deleted_at: true, branch_id: true, bu_full_name: true, site: true, department: true, position: true, employment_type: true, reports_to: true } } },
+    select: {
+      days: true,
+      employees: { select: { id: true, deleted_at: true, branch_id: true, bu_full_name: true, site: true, department: true, position: true, employment_type: true, reports_to: true } },
+    },
   });
   if (!leave || leave.employees.deleted_at) throw new NotFoundError('Leave employee not found');
   const employee = leave.employees;
@@ -65,20 +118,25 @@ export async function resolveLeavePolicy(tx: Prisma.TransactionClient, leaveId: 
   if (selected.state === 'invalid') throw new ConflictError(selected.reason);
   const parsed = stepsSchema.safeParse(selected.group.steps);
   if (!parsed.success) throw new ConflictError('Leave approval policy contains invalid steps');
-  const steps: ResolvedLeavePolicy['steps'] = [];
-  for (const step of parsed.data) {
-    // CC entries do not authorize decisions and are handled by notifications.
-    if (step.approvalCondition === 'CC' || step.conditionPrefix === 'CC') continue;
-    if (step.flowType === 'Role') {
-      const participants = await resolveRoleApprovers(tx, step, employee);
-      steps.push({ id: step.id, step: step.step, flowType: step.flowType, approvalCondition: step.approvalCondition,
-        conditionPrefix: step.conditionPrefix, condition: step.condition, participants });
-      continue;
-    }
-    const participant = await resolveIndividualApprover(tx, step, employee);
-    steps.push({ id: step.id, step: step.step, flowType: step.flowType, approvalCondition: step.approvalCondition,
-      conditionPrefix: step.conditionPrefix, condition: step.condition, employeeId: step.employeeId, participants: [participant] });
-  }
-  if (!steps.length) throw new ConflictError('Leave approval policy has no decision steps');
-  return { steps };
+
+  // CC entries do not authorize decisions and are handled by notifications.
+  const decisionSteps = parsed.data.filter((step) => step.approvalCondition !== 'CC' && step.conditionPrefix !== 'CC');
+  if (!decisionSteps.length) throw new ConflictError('Leave approval policy has no decision steps');
+
+  const active = selectActiveApprovalSteps(decisionSteps, leave.days);
+  if (!Array.isArray(active)) throw new ConflictError(active.reason);
+  const stages = groupApprovalStages(active);
+  if (!Array.isArray(stages)) throw new ConflictError(stages.reason);
+
+  const resolvedById = await stages.reduce(
+    (chain, stage) => chain.then(async (acc) => {
+      const stageMap = await resolveStageParticipants(tx, stage.operator, stage.steps, employee);
+      for (const [id, participants] of stageMap) acc.set(id, participants);
+      return acc;
+    }),
+    Promise.resolve(new Map<string, string[]>()),
+  );
+  return {
+    steps: decisionSteps.map((step) => toSnapshotStep(step, resolvedById.get(step.id) ?? [])),
+  };
 }
