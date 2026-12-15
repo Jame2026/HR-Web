@@ -6,7 +6,6 @@ interface Props {
   steps: LeaveApprovalFlowStep[];
   hasBoth: boolean;
   activeCondition: "OR" | "AND";
-  onConditionChange: (cond: "OR" | "AND") => void;
 }
 
 function getInitials(name: string) {
@@ -19,7 +18,6 @@ export function ApproversCardsView({
   steps,
   hasBoth,
   activeCondition,
-  onConditionChange,
 }: Props) {
   const $ui = useAppUiText();
   return (
@@ -36,33 +34,17 @@ export function ApproversCardsView({
                 <div className="absolute inset-0 flex items-center">
                   <div className="w-full border-t border-border" />
                 </div>
-                {hasBoth && (condition === "OR" || condition === "AND") ? (
-                  <button
-                    type="button"
-                    onClick={() => onConditionChange(activeCondition === "OR" ? "AND" : "OR")}
-                    className={`relative px-2.5 py-0.5 rounded-full border text-[9.5px] font-bold uppercase tracking-widest shadow-2xs transition-all cursor-pointer flex items-center gap-1 ${
-                      condition === "OR"
-                        ? "bg-amber-50 dark:bg-amber-950 border-amber-300 dark:border-amber-800 text-amber-700 dark:text-amber-300 hover:bg-amber-100"
-                        : "bg-blue-50 dark:bg-blue-950 border-blue-300 dark:border-blue-800 text-primary dark:text-blue-300 hover:bg-blue-100"
-                    }`}
-                    title={$ui("Click to toggle condition between OR and AND")}
-                  >
-                    <span>{condition}</span>
-                    <i className="ri-arrow-left-right-line text-[9px]" />
-                  </button>
-                ) : (
-                  <div
-                    className={`relative px-2.5 py-0.5 rounded-full bg-white border text-[9.5px] font-bold uppercase tracking-widest shadow-2xs ${
-                      isCC
-                        ? "border-sky-200 dark:border-sky-800 text-sky-600 dark:text-sky-300"
-                        : condition === "OR"
-                        ? "border-amber-200 dark:border-amber-800 text-amber-600 dark:text-amber-400"
-                        : "border-border text-foreground"
-                    }`}
-                  >
-                    {condition}
-                  </div>
-                )}
+                <div
+                  className={`relative px-2.5 py-0.5 rounded-full bg-white border text-[9.5px] font-bold uppercase tracking-widest shadow-2xs ${
+                    isCC
+                      ? "border-sky-200 dark:border-sky-800 text-sky-600 dark:text-sky-300"
+                      : condition === "OR"
+                      ? "border-amber-200 dark:border-amber-800 text-amber-600 dark:text-amber-400"
+                      : "border-border text-foreground"
+                  }`}
+                >
+                  {condition}
+                </div>
               </div>
             )}
 

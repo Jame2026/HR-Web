@@ -1,9 +1,7 @@
 import { Prisma } from '@prisma/client';
 
-/** Never writable through the employee update endpoint. */
 const PROTECTED = new Set(['id', 'created_at', 'deleted_at', 'deleted_by', 'candidate_id', 'candidate_code']);
 
-/** Pay data: writing it also needs 'payroll' access to the employee. */
 export const PAYROLL_FIELDS = new Set([
   'basic_salary', 'contract_rate', 'contract_rate_currency', 'contract_rate_frequency',
   'contract_rate_after', 'contract_rate_after_currency', 'contract_rate_after_frequency',
@@ -12,7 +10,6 @@ export const PAYROLL_FIELDS = new Set([
   'nssf_monthly_wage', 'nssf_monthly_wage_type',
 ]);
 
-/** Personal details an employee may change on their own record without the 'employees' module. */
 export const SELF_FIELDS = new Set([
   'avatar_url', 'phone', 'home_phone', 'office_phone', 'current_address', 'permanent_address', 'permanent_city',
   'permanent_province', 'permanent_postal_code', 'permanent_country', 'same_as_present_address',
@@ -97,7 +94,6 @@ function isStringList(value: unknown): value is string[] {
 
 function emptyValue(name: string, meta: FieldMeta) {
   if (meta.isRequired) throw new Error(`${name} is required`);
-  // Empty strings from forms clear optional columns, as the old Supabase updates did.
   return meta.isList ? [] : null;
 }
 
@@ -112,7 +108,6 @@ function convert(name: string, meta: FieldMeta, value: unknown): unknown {
   return converter(name, value, meta);
 }
 
-/** Validates a partial employee update against the Prisma model; unknown and protected keys are rejected. */
 export function parseEmployeePatch(body: unknown): { data: Record<string, unknown>; errors: string[] } {
   const errors: string[] = [];
   const data: Record<string, unknown> = {};

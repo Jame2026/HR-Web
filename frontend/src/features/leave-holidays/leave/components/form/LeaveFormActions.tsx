@@ -34,7 +34,7 @@ export function LeaveFormActions({
         ) : (
           <>
             <i className="ri-save-line text-base" />
-            <span>{isDirectCreate ? $ui("Save Leave") : $ui("Submit Leave Request")}</span>
+            <span>{isDirectCreate ? $ui("Save Leave") : $ui("Create Leave Request")}</span>
           </>
         )}
       </Button>

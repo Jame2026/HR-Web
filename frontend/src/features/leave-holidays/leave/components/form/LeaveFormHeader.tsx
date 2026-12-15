@@ -17,8 +17,8 @@ export function LeaveFormHeader({ onBack, formMode = "self", titleId, title: tit
     formMode === "direct_create"
       ? "Create Leave"
       : formMode === "for_employee"
-      ? "Submit Leave Request for Member"
-      : "Submit Leave Request"
+      ? "Create Leave Request for Member"
+      : "Create Leave Request"
   );
 
   return (

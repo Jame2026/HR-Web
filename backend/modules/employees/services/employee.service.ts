@@ -1,6 +1,6 @@
 import type { Prisma } from '@prisma/client';
 import { listAssetCatalog, listEmployeeAssets } from './employee-assets.service.js';
-import { getProfileRelations, getApprovalOptions } from './employee-profile-queries.js';
+import { getProfileRelations, getApprovalOptions, relatedEmployeeIds } from './employee-profile-queries.js';
 import { EmployeeRepository, employeeRepository } from '../repositories/employee.repository.js';
 import { CreateEmployeeSchema, type CreateEmployeeDTO } from '../validators/employee.validator.js';
 import { ConflictError, NotFoundError, ValidationError } from '../../../utils/http-error.js';
@@ -12,6 +12,7 @@ import { applyEmployeeTemplate } from '../../attendance/services/schedule-templa
 
 export class EmployeeService {
   getProfileRelations = getProfileRelations;
+  relatedEmployeeIds = relatedEmployeeIds;
   getApprovalOptions = getApprovalOptions;
 
   async findCurrentEmployee(user: { id: string; employeeId?: string | null; email?: string | null }) {
@@ -63,7 +64,6 @@ export class EmployeeService {
     });
     const imported = await prisma.$transaction(async (tx) => {
       const inserted = [];
-      // Sequential by necessity: each row's duplicate check must see rows this same import already inserted.
       for (const row of prepared) {
         const conditions = [
           ...(row.employee_code ? [{ employee_code: { equals: row.employee_code, mode: 'insensitive' as const } }] : []),
@@ -82,8 +82,8 @@ export class EmployeeService {
   }
   constructor(private readonly employeeRepo: EmployeeRepository = employeeRepository) {}
 
-  async listEmployees(pageReq: PageRequest, search?: string) {
-    const where: any = { deleted_at: null };
+  async listEmployees(pageReq: PageRequest, search?: string, branchId?: string | null) {
+    const where: any = { deleted_at: null, ...(branchId ? { branch_id: branchId } : {}) };
     if (search) {
       where.OR = [
         { first_name: { contains: search, mode: 'insensitive' } },
@@ -128,8 +128,6 @@ export class EmployeeService {
       where,
       orderBy: [{ first_name: 'asc' }, { last_name: 'asc' }],
       ...(search?.trim() ? { take: 40 } : {}),
-      // No change-status data: the directory shows the employee record only, so movements are
-      // never loaded here.
       include: {
         branches: { select: { id: true, name: true } },
         work_locations: { select: { id: true, name: true } },
@@ -144,10 +142,10 @@ export class EmployeeService {
     });
   }
 
-  async getDirectoryMetadata(emails: string[] = []) {
+  async getDirectoryMetadata(emails: string[] = [], includeAssignments = true) {
     const [roles, assignments] = await Promise.all([
       prisma.app_roles.findMany({ select: { id: true, name: true, color: true }, orderBy: { name: 'asc' } }),
-      prisma.user_role_assignments.findMany({
+      !includeAssignments ? [] : prisma.user_role_assignments.findMany({
         where: { deleted_at: null, ...(emails.length ? { email: { in: emails, mode: 'insensitive' } } : {}) },
         select: { email: true, user_id: true, app_roles: { select: { name: true, is_admin: true } } },
       }),
@@ -195,7 +193,7 @@ export class EmployeeService {
       email,
       phone,
       role: dto.role || 'Staff',
-      branch_id: dto.branch_id ?? dto.branchId ?? null,
+      branch_id: dto.branchId ?? null,
       telegram_username: dto.telegram_username ?? dto.telegramUsername ?? null,
       telegram_chat_id: dto.telegram_chat_id ?? dto.telegramChatId ?? null,
       ...mapEmployeeFormFields(dto),
@@ -211,7 +209,6 @@ export class EmployeeService {
       return employee;
     });
 
-    // Invalidate cached employee lists
     cacheService.invalidatePrefix('http:');
 
     return created;
@@ -228,7 +225,6 @@ export class EmployeeService {
 }
 
 function mapEmployeeFormFields(dto: CreateEmployeeDTO) {
-  // UI-only fields and normalized aliases must not be passed to Prisma.
   const employeeColumns = [
     'title', 'display_name', 'foreign_name', 'full_name', 'kh_name', 'gender', 'date_of_birth',
     'marital_status', 'nationality', 'is_resident', 'fringe_benefit', 'blood_group', 'religion',

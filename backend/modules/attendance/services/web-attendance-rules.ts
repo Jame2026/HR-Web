@@ -3,19 +3,6 @@ import type { SiteSchedule } from "./web-attendance-site.js";
 export { hhmm, siteSchedule } from "./web-attendance-site.js";
 export type { SiteSchedule } from "./web-attendance-site.js";
 
-/**
- * Web/mobile clock-in rules, moved from the browser so the server decides time, lateness and early leave.
- * Ported unchanged (owner decision 2026-10-30: keep the web rule) from:
- * - client/src/features/time-attendance/attendance/utils/scheduleDisplayUtils.ts
- *   (resolveEmployeeDailySchedule, buildResolvedShift, parseShiftCodeToSchedule, enrichAttendanceRecordWithDynamicSchedule)
- * - client/src/features/self-service/self-service/hooks/useClockInOutActions.ts, useCheckInScheduleAndData.ts,
- *   checkin/useEmployeeBranchGeofence.ts
- * - client/src/lib/workSchedule.ts (settingsFromRows, getScheduleForDate, computeHoursWorked)
- * Biometric scans still use calculatePunch in attendance.service.ts; the two rules differ (default start,
- * grace subtraction) and are not yet aligned.
- * Everything here is pure: callers load the rows.
- */
-
 export interface WorkScheduleSettings {
   workingDays: number[]; workStartTime: string; workEndTime: string; saturdayStartTime: string; saturdayEndTime: string;
   breakStartTime: string; breakEndTime: string; lateGraceMinutes: number; earlyLeaveGraceMinutes: number; timezone: string;
@@ -26,7 +13,6 @@ export const WORK_SCHEDULE_KEYS = [
   'break_end_time', 'late_grace_minutes', 'early_leave_grace_minutes', 'timezone',
 ];
 
-/** HH:MM or HH:MM:SS → minutes of day. */
 export const toMin = (value: string) => { const [h, m] = value.split(':').map(Number); return (h || 0) * 60 + (m || 0); };
 export function settingsFromRows(rows: { key: string; value: string | null }[]): WorkScheduleSettings {
   const values = Object.fromEntries(rows.map((row) => [row.key, row.value ?? undefined])) as Record<string, string | undefined>;
@@ -45,7 +31,6 @@ export function settingsFromRows(rows: { key: string; value: string | null }[]):
   };
 }
 
-/** Wall-clock parts of an instant in a time zone. */
 export function zonedParts(date: Date, timeZone: string) {
   const p: Record<string, string> = {};
   for (const part of new Intl.DateTimeFormat('en-CA', { timeZone, hour12: false, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' }).formatToParts(date)) {
@@ -56,10 +41,7 @@ export function zonedParts(date: Date, timeZone: string) {
   const ss = Number(p.second);
   return { ymd: `${p.year}-${p.month}-${p.day}`, hh, mm, ss, minutesOfDay: hh * 60 + mm, time: `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}:${String(ss).padStart(2, '0')}` };
 }
-/** Day of week (0 = Sunday) of a YYYY-MM-DD date. */
 export const dayOfWeek = (ymd: string) => new Date(`${ymd.slice(0, 10)}T12:00:00Z`).getUTCDay();
-
-/** The system working-day schedule for a date, or null when the date is not a working day. */
 export function scheduleForDate(settings: WorkScheduleSettings, ymd: string) {
   const dow = dayOfWeek(ymd);
   if (!settings.workingDays.includes(dow)) return null;
@@ -68,7 +50,7 @@ export function scheduleForDate(settings: WorkScheduleSettings, ymd: string) {
 }
 
 export function time12To24(timeStr?: string | null): string | null {
-  if (!timeStr) return null;
+  if (!timeStr || typeof timeStr !== 'string') return null;
   const trimmed = timeStr.trim();
   const match = /^(\d{1,2}):(\d{2})(?::\d{2})?\s*(AM|PM)?$/i.exec(trimmed);
   if (!match) return /^\d{2}:\d{2}$/.test(trimmed) ? trimmed : null;
@@ -91,11 +73,12 @@ function formatWindowTime(t?: string | null): string {
   return trimmed;
 }
 
+type ShiftTimeValue = Date | string | null;
 export interface ShiftRow {
   id: string; name?: string | null; code?: string | null; notes?: unknown; time_table?: unknown;
   late_grace_minutes?: number | null; early_leave_grace_minutes?: number | null;
-  start_time?: Date | string | null; end_time?: Date | string | null;
-  break_start?: Date | string | null; break_end?: Date | string | null;
+  start_time?: ShiftTimeValue; end_time?: ShiftTimeValue;
+  break_start?: ShiftTimeValue; break_end?: ShiftTimeValue;
 }
 type Extra = { code?: string; time_table?: unknown[]; late_grace_minutes?: number; early_leave_grace_minutes?: number; late_count_mode?: string };
 function shiftExtra(shift: ShiftRow): Extra {
@@ -105,14 +88,12 @@ function shiftExtra(shift: ShiftRow): Extra {
   try { return JSON.parse(shift.notes) as Extra; } catch { return {}; }
 }
 
-/** How the daily schedule was resolved — used by callers that must distinguish a confirmed shift from the system default. */
 export type ScheduleSource = 'assignment' | 'template' | 'site' | 'default';
 
 interface Resolved {
   startTime: string; endTime: string; isOff: boolean;
   lateGraceMinutes?: number; earlyLeaveGraceMinutes?: number; lateCountMode?: string;
   breakStart?: string; breakEnd?: string;
-  /** How this schedule was determined. 'default' means no shift, template, or site hours matched. */
   source: ScheduleSource;
 }
 export function scheduleFromShift(shift: ShiftRow, source: ScheduleSource = 'template'): Resolved {
@@ -120,7 +101,6 @@ export function scheduleFromShift(shift: ShiftRow, source: ScheduleSource = 'tem
   const own = Array.isArray(shift.time_table) && shift.time_table.length ? shift.time_table : null;
   const rawWindows = (own || (Array.isArray(extra.time_table) && extra.time_table.length ? extra.time_table : null)) as Array<{ time_in?: string; time_out?: string }> | null;
   let windows: Array<{ time_in: string; time_out: string }>;
-  // (The browser also tried shift.time_display, a column the shifts table does not have.)
   if (rawWindows?.length) windows = rawWindows.map((w) => ({ time_in: formatWindowTime(w.time_in), time_out: formatWindowTime(w.time_out) }));
   else windows = [{ time_in: hhmm(shift.start_time) || '08:00', time_out: hhmm(shift.end_time) || '17:00' }];
   return {
@@ -139,7 +119,6 @@ function fromCode(code: string): Resolved | null {
   const sH = Number.parseInt(upper.slice(0, 2), 10);
   let eH = Number.parseInt(upper.slice(2, 4), 10);
   if (eH <= 12 && eH < sH) eH += 12;
-  // Same 12-hour round trip as the browser (so "1224" ends at 12:00, not 24:00).
   const as12 = (h: number) => `${String(h % 12 === 0 ? 12 : h % 12).padStart(2, '0')}:00 ${h >= 12 ? 'PM' : 'AM'}`;
   return { startTime: time12To24(as12(sH)) || '08:00', endTime: time12To24(as12(eH)) || '17:00', isOff: false, lateGraceMinutes: 15, earlyLeaveGraceMinutes: 0, lateCountMode: 'from_start', source: 'template' };
 }
@@ -148,7 +127,6 @@ export interface TemplateRow { status?: string; assigned_employee_ids?: string[]
 const OFF: Resolved = { startTime: '', endTime: '', isOff: true, lateGraceMinutes: 0, earlyLeaveGraceMinutes: 0, source: 'default' };
 const DAY_KEYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 
-/** resolveEmployeeDailySchedule: one-off shift → template → branch hours (weekdays) → defaults. */
 export function resolveDailySchedule(input: {
   employeeId: string; date: string; site: SiteSchedule | null;
   assignedShift?: { start_time: string; end_time: string; late_grace_minutes?: number | null; early_leave_grace_minutes?: number | null } | null;
@@ -156,7 +134,6 @@ export function resolveDailySchedule(input: {
 }): Resolved {
   const { assignedShift, site } = input;
 
-  // 1. Explicit one-off shift assignment — highest priority.
   if (assignedShift?.start_time && assignedShift?.end_time) {
     return {
       startTime: time12To24(assignedShift.start_time) || assignedShift.start_time.slice(0, 5),
@@ -166,10 +143,10 @@ export function resolveDailySchedule(input: {
     };
   }
 
-  // 2. Active schedule template assigned to this employee.
   const template = input.templates.find((t) => t.status !== 'Disabled' && t.assigned_employee_ids?.includes(input.employeeId));
   const dow = dayOfWeek(input.date);
-  const val = template?.days?.[DAY_KEYS[dow]]?.trim();
+  const rawDay = template?.days?.[DAY_KEYS[dow]];
+  const val = typeof rawDay === 'string' ? rawDay.trim() : '';
   if (template?.days && val) {
     if (val.toUpperCase() === 'OFF') return { ...OFF, source: 'template' };
     const lower = val.toLowerCase();
@@ -177,11 +154,9 @@ export function resolveDailySchedule(input: {
     if (shift) return scheduleFromShift(shift, 'template');
     const coded = fromCode(val);
     if (coded) return coded; // source already set to 'template' inside fromCode
-    // Template entry exists but the shift code is unresolvable — do not fall back to defaults.
     return { ...OFF, source: 'template' };
   }
 
-  // 3. Site / branch working hours.
   if (dow === 0) return OFF;
   if (dow === 6) {
     return { startTime: '08:00', endTime: '12:00', isOff: false, lateGraceMinutes: site?.late_grace_minutes ?? 15, earlyLeaveGraceMinutes: site?.early_leave_grace_minutes ?? 0, source: 'site' };
@@ -190,7 +165,6 @@ export function resolveDailySchedule(input: {
     return { startTime: site.work_start_time, endTime: site.work_end_time, isOff: false, lateGraceMinutes: site.late_grace_minutes ?? 15, earlyLeaveGraceMinutes: site.early_leave_grace_minutes ?? 0, source: 'site' };
   }
 
-  // 4. System-wide defaults — no confirmed schedule for this employee today.
   return { startTime: '08:00', endTime: '17:00', isOff: false, lateGraceMinutes: 15, earlyLeaveGraceMinutes: 0, source: 'default' };
 }
 
@@ -199,7 +173,6 @@ export interface DayContext {
   assignedShift: { start_time: string; end_time: string; late_grace_minutes?: number | null; early_leave_grace_minutes?: number | null } | null; shifts: ShiftRow[]; templates: TemplateRow[];
 }
 
-/** Start/end/break/grace the check-in screen uses for today (useCheckInScheduleAndData). */
 export function dayTimes(ctx: DayContext) {
   const saturday = dayOfWeek(ctx.date) === 6;
   const daySchedule = scheduleForDate(ctx.settings, ctx.date);
@@ -209,7 +182,6 @@ export function dayTimes(ctx: DayContext) {
   return {
     workingDay: Boolean(daySchedule),
     startTime, endTime,
-    /** How the schedule was resolved — 'default' means no shift/template/site hours matched. */
     scheduleSource: dynamic.source,
     breakStart: ctx.site?.break_start_time || ctx.settings.breakStartTime,
     breakEnd: ctx.site?.break_end_time || ctx.settings.breakEndTime,
@@ -218,11 +190,6 @@ export function dayTimes(ctx: DayContext) {
   };
 }
 
-/**
- * Status and late minutes stored for a clock-in at `clockInMin`. The browser first recorded handleClockIn's
- * result, then its auto-correct (enrichAttendanceRecordWithDynamicSchedule, which ignores one-off shifts)
- * rewrote status and late_minutes on the next load; the stored value is the corrected one when it applies.
- */
 export function clockInLateness(ctx: DayContext, clockInMin: number) {
   const times = dayTimes(ctx);
   const raw = Math.max(0, clockInMin - toMin(times.startTime));
@@ -243,7 +210,6 @@ export function clockInLateness(ctx: DayContext, clockInMin: number) {
   return { status, lateMinutes, rawLateMinutes: raw };
 }
 
-/** Paid hours between clock-in and clock-out minutes of the same day, minus the break when the span covers it. */
 export function hoursWorked(clockInSec: number, clockOutSec: number, breakStart: string, breakEnd: string) {
   const span = clockOutSec - clockInSec;
   if (span <= 0) return 0;
@@ -253,7 +219,6 @@ export function hoursWorked(clockInSec: number, clockOutSec: number, breakStart:
   return Number.parseFloat(((span - brk) / 3600).toFixed(2));
 }
 
-/** Early-leave minutes stored at clock-out (raw, as the browser stored them) and whether a reason is required. */
 export function clockOutEarly(ctx: DayContext, clockOutMin: number) {
   const times = dayTimes(ctx);
   const raw = Math.max(0, toMin(times.endTime) - clockOutMin);

@@ -3,9 +3,6 @@ import type { LeaveApprovalFlowStep } from "../../services/leaveApprovalGroupSer
 
 interface Props {
   steps: LeaveApprovalFlowStep[];
-  hasBoth: boolean;
-  activeCondition: "OR" | "AND";
-  onConditionChange: (cond: "OR" | "AND") => void;
   buName?: string;
 }
 
@@ -17,9 +14,6 @@ function getInitials(name: string) {
 
 export function ApproversTableView({
   steps,
-  hasBoth,
-  activeCondition,
-  onConditionChange,
   buName,
 }: Props) {
   const $ui = useAppUiText();
@@ -45,7 +39,6 @@ export function ApproversTableView({
             steps.map((st, idx) => {
               const condition = idx === 0 ? "" : (st.conditionPrefix || st.approvalCondition || "AND");
               const isCC = condition.toUpperCase() === "CC";
-              const isToggleable = hasBoth && (condition === "OR" || condition === "AND");
 
               return (
                 <tr
@@ -57,33 +50,17 @@ export function ApproversTableView({
                   </td>
                   <td className="py-2.5 px-3">
                     {condition && (
-                      isToggleable ? (
-                        <button
-                          type="button"
-                          onClick={() => onConditionChange(activeCondition === "OR" ? "AND" : "OR")}
-                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-bold transition-all cursor-pointer border ${
-                            condition === "OR"
-                              ? "bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border-amber-300 dark:border-amber-800 hover:bg-amber-100"
-                              : "bg-blue-50 dark:bg-blue-950/60 text-primary dark:text-blue-300 border-blue-300 dark:border-blue-800 hover:bg-blue-100"
-                          }`}
-                          title={$ui("Click to toggle condition between OR and AND")}
-                        >
-                          <span>{condition}</span>
-                          <i className="ri-arrow-left-right-line text-[10px] opacity-75" />
-                        </button>
-                      ) : (
-                        <span
-                          className={`font-bold text-xs ${
-                            isCC
-                              ? "inline-flex items-center gap-1 px-2 py-0.5 rounded bg-sky-50 dark:bg-sky-950/60 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800 font-bold"
-                              : condition === "OR"
-                              ? "text-amber-600 dark:text-amber-400 font-bold"
-                              : "text-foreground font-bold"
-                          }`}
-                        >
-                          {condition}
-                        </span>
-                      )
+                      <span
+                        className={`font-bold text-xs ${
+                          isCC
+                            ? "inline-flex items-center gap-1 px-2 py-0.5 rounded bg-sky-50 dark:bg-sky-950/60 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800 font-bold"
+                            : condition === "OR"
+                            ? "text-amber-600 dark:text-amber-400 font-bold"
+                            : "text-foreground font-bold"
+                        }`}
+                      >
+                        {condition}
+                      </span>
                     )}
                   </td>
                   <td className="py-2.5 px-3 text-foreground font-medium">

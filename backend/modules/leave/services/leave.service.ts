@@ -60,7 +60,8 @@ export class LeaveService {
       include: { employees: { select: {
         id: true, first_name: true, last_name: true, display_name: true, full_name: true,
         role: true, department: true, position: true, avatar_url: true, email: true,
-        branch_id: true, reports_to: true, line_manager: true, employee_code: true,
+        branch_id: true, reports_to: true, line_manager: true, head_of_department: true,
+        head_of_department_id: true, leave_approval_condition: true, employee_code: true,
         biometric_user_id: true,
       } } },
     });

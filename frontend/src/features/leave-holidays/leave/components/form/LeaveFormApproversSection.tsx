@@ -15,20 +15,14 @@ interface LeaveFormApproversSectionProps {
   hrApprovers?: Employee[];
   selectedEmployee?: Employee | null;
   employees?: Employee[];
-  approvalCondition?: "OR" | "AND";
-  onApprovalConditionChange?: (condition: "OR" | "AND") => void;
 }
 
 export function LeaveFormApproversSection({
-  lineManager,
-  myApproverName,
   supervisorName,
   headOfDepartmentName,
   hrApprovers = [],
   selectedEmployee,
   employees = [],
-  approvalCondition,
-  onApprovalConditionChange,
 }: LeaveFormApproversSectionProps) {
   const $ui = useAppUiText();
   const [viewMode, setViewMode] = useState<"table" | "cards">("table");
@@ -40,54 +34,30 @@ export function LeaveFormApproversSection({
     resolvedHod,
     buName,
     activeCondition,
-    handleConditionChange,
   } = useApproverSteps({
     selectedEmployee,
     supervisorName,
     headOfDepartmentName,
     hrApprovers,
     employees,
-    approvalCondition,
-    onApprovalConditionChange,
   });
 
   return (
     <LeaveFormSection title="APPROVERS INFO">
-      {/* Header with Title, BU indicator, Condition Toggle, and View Mode Toggle */}
       <div className="mb-4 flex items-center justify-between gap-2 flex-wrap">
         <div className="flex items-center gap-2 flex-wrap">
-
           {hasBoth && (
-            <div className="inline-flex items-center gap-1 bg-muted p-0.5 rounded-lg border border-border shadow-2xs">
-              <button
-                type="button"
-                onClick={() => handleConditionChange("OR")}
-                className={`px-2 py-0.5 rounded text-[10px] sm:text-[10.5px] font-bold transition-all flex items-center gap-1 cursor-pointer ${
-                  activeCondition === "OR"
-                    ? "bg-amber-500 text-white shadow-2xs"
-                    : "text-foreground hover:text-foreground dark:hover:text-white"
-                }`}
-                title={$ui("OR Condition: Either Supervisor or Head of Department can approve (OKAY if either approves)")}
-              >
-                <i className="ri-git-branch-line text-xs" />
-                <span>{$ui("OR (Either Approves)")}</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => handleConditionChange("AND")}
-                className={`px-2 py-0.5 rounded text-[10px] sm:text-[10.5px] font-bold transition-all flex items-center gap-1 cursor-pointer ${
-                  activeCondition === "AND"
-                    ? "bg-primary text-primary-foreground shadow-2xs"
-                    : "text-foreground hover:text-foreground dark:hover:text-white"
-                }`}
-                title={$ui("AND Condition: 2-step (Step 1 Supervisor checking, Step 2 Head of Department approved)")}
-              >
-                <i className="ri-git-commit-line text-xs" />
-                <span>{$ui("AND (2-Step Sequential)")}</span>
-              </button>
-            </div>
+            <span
+              className={`px-2.5 py-1 rounded-lg border text-[10px] sm:text-[10.5px] font-bold inline-flex items-center gap-1 shadow-2xs ${
+                activeCondition === "OR"
+                  ? "bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800"
+                  : "bg-blue-50 text-primary border-blue-200 dark:bg-blue-950/60 dark:text-blue-300 dark:border-blue-800"
+              }`}
+            >
+              <i className={`${activeCondition === "OR" ? "ri-git-branch-line" : "ri-git-commit-line"} text-xs`} />
+              <span>{activeCondition === "OR" ? $ui("OR (Either Approves)") : $ui("AND (2-Step Sequential)")}</span>
+            </span>
           )}
-
         </div>
 
         <div className="flex items-center gap-1 bg-muted p-0.5 rounded-lg border border-border">
@@ -121,9 +91,6 @@ export function LeaveFormApproversSection({
       {viewMode === "table" ? (
         <ApproversTableView
           steps={steps}
-          hasBoth={hasBoth}
-          activeCondition={activeCondition}
-          onConditionChange={handleConditionChange}
           buName={buName}
         />
       ) : (
@@ -131,7 +98,6 @@ export function LeaveFormApproversSection({
           steps={steps}
           hasBoth={hasBoth}
           activeCondition={activeCondition}
-          onConditionChange={handleConditionChange}
         />
       )}
 

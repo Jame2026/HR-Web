@@ -61,12 +61,12 @@ async function assertPayrollAccess(req: Request, record: { employeeId: string; b
 }
 
 async function validateManagers(service: EmployeeMutationService, employeeId: string, data: PatchData) {
-  for (const key of ['reports_to', 'line_manager'] as const) {
-    const managerId = data[key];
-    if (typeof managerId !== 'string') continue;
-    if (managerId === employeeId) throw new ValidationError('An employee cannot report to themselves');
-    if (key === 'reports_to' && !(await service.managerExists(managerId))) throw new ValidationError('Manager must be an existing employee');
+  const reportsTo = data.reports_to;
+  if (typeof reportsTo === 'string') {
+    if (reportsTo === employeeId) throw new ValidationError('An employee cannot report to themselves');
+    if (!(await service.managerExists(reportsTo))) throw new ValidationError('Manager must be an existing employee');
   }
+  if (data.line_manager === employeeId) throw new ValidationError('An employee cannot report to themselves');
 }
 
 async function assertNoDuplicates(service: EmployeeMutationService, employeeId: string, data: PatchData, access: ModuleAccess) {

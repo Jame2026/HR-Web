@@ -3,11 +3,9 @@ import { employeeMutationController } from '../controllers/employee-mutation.con
 import { employeeBulkDeleteController } from '../controllers/employee-bulk-delete.controller.js';
 import { employeeDuplicateController } from '../controllers/employee-duplicate.controller.js';
 
-/** Employee updates, mounted inside the employee router (which already authenticates). */
 const router = Router();
 router.post('/bulk-delete', employeeBulkDeleteController.delete);
 
-/** Returns the names of other employees already using an email or phone; used by forms before saving. */
 router.post('/duplicate-check', employeeDuplicateController.check);
 
 router.put('/:id', employeeMutationController.update);

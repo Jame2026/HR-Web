@@ -2,7 +2,7 @@ import type { Request, Response, NextFunction } from 'express';
 import { z } from 'zod';
 import { BaseController } from '../../../controllers/base.controller.js';
 import { employeeDuplicateService } from '../services/employee-duplicate.service.js';
-import { ValidationError } from '../../../utils/http-error.js';
+import { ForbiddenError, ValidationError } from '../../../utils/http-error.js';
 import { getModuleAccess } from '../../../middleware/guards/module-access.middleware.js';
 
 const schema = z.object({
@@ -18,6 +18,11 @@ export class EmployeeDuplicateController extends BaseController {
       const input = schema.safeParse(req.body);
       if (!input.success) throw new ValidationError('Invalid employee duplicate check', z.flattenError(input.error));
       const access = await getModuleAccess(req, 'employees');
+      if (!access.global && !access.hasModule) {
+        const ownEmail = !input.data.email || input.data.email.toLowerCase() === req.user?.email?.toLowerCase();
+        const ownCheck = Boolean(access.employeeId) && input.data.excludeId === access.employeeId && ownEmail && !input.data.employeeCode;
+        if (!ownCheck) throw new ForbiddenError('You can only check your own contact details');
+      }
       return this.ok(res, await employeeDuplicateService.check(input.data, access));
     } catch (error) { next(error); }
   };

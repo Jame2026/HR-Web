@@ -17,7 +17,8 @@ export function templateBreaks(ctx: DayContext): Array<{ startMinute: number; en
   if (ctx.assignedShift) return null;
   const template = ctx.templates.find(item => item.status !== 'Disabled' && item.assigned_employee_ids?.includes(ctx.employeeId));
   const weekday = new Date(`${ctx.date}T00:00:00Z`).getUTCDay();
-  const value = template?.days?.[['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'][weekday]]?.trim();
+  const rawDay = template?.days?.[['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'][weekday]];
+  const value = typeof rawDay === 'string' ? rawDay.trim() : '';
   if (!value) return null;
   const notes = (value: unknown): { code?: string; time_table?: unknown } => {
     if (value && typeof value === 'object') return value as { code?: string; time_table?: unknown };

@@ -23,7 +23,7 @@ export const LeaveEmptyState = memo(function LeaveEmptyState({
         type="button"
         onClick={onRequestLeave}
         className="mt-4 px-4 py-2 bg-primary text-primary-foreground text-xs font-bold rounded-xl shadow-xs hover:bg-primary transition-all cursor-pointer"
-      >{$ui("+ Submit Leave Request")}</button>
+      >{$ui("+ Create Leave Request")}</button>
     </div>
   );
 });

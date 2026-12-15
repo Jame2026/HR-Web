@@ -1,5 +1,10 @@
 import { useState, useEffect } from "react";
 import { api } from "@/shared/lib/apiClient";
+import {
+  fetchLeaveApprovalGroupsFromDb,
+  getLeaveApprovalGroups,
+  type LeaveApprovalFlowGroup,
+} from "../../services/leaveApprovalGroupService";
 
 export interface DepartmentSettingItem {
   id: string;
@@ -11,17 +16,20 @@ export interface DepartmentSettingItem {
 export function useApproverContextData() {
   const [dbDepartments, setDbDepartments] = useState<DepartmentSettingItem[]>([]);
   const [configuredHrIds, setConfiguredHrIds] = useState<string[]>([]);
+  const [approvalGroups, setApprovalGroups] = useState<LeaveApprovalFlowGroup[]>(() => getLeaveApprovalGroups());
 
   useEffect(() => {
     let cancelled = false;
     const loadContext = async () => {
       try {
-        const [departments, reviewerSetting] = await Promise.all([
+        const [departments, reviewerSetting, groups] = await Promise.all([
           api.get<DepartmentSettingItem[]>("/reference/departments"),
           api.get<string | null>("/reference/leave-hr-reviewers"),
+          fetchLeaveApprovalGroupsFromDb(),
         ]);
         if (cancelled) return;
         setDbDepartments(departments);
+        setApprovalGroups(groups);
         if (reviewerSetting) {
           try {
             const parsed: unknown = JSON.parse(reviewerSetting);
@@ -38,10 +46,13 @@ export function useApproverContextData() {
     };
     void loadContext();
     const handleHrUpdate = () => void loadContext();
+    const handleGroupUpdate = () => setApprovalGroups(getLeaveApprovalGroups());
     window.addEventListener("leave_hr_reviewer_updated", handleHrUpdate);
+    window.addEventListener("leave_approval_groups_updated", handleGroupUpdate);
     return () => {
       cancelled = true;
       window.removeEventListener("leave_hr_reviewer_updated", handleHrUpdate);
+      window.removeEventListener("leave_approval_groups_updated", handleGroupUpdate);
     };
   }, []);
 
@@ -63,6 +74,7 @@ export function useApproverContextData() {
 
   return {
     dbDepartments,
+    approvalGroups,
     configuredHrIds,
     configuredHrEmployees,
     configuredHrId: configuredHrIds[0] || "",

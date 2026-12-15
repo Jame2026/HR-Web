@@ -13,8 +13,37 @@ const stepsSchema = z.array(z.object({
 }).loose()).min(1).max(100);
 
 type PolicyStep = z.infer<typeof stepsSchema>[number];
-type PolicyEmployee = { id: string; branch_id: string | null; department: string | null; reports_to: string | null };
+type PolicyEmployee = {
+  id: string;
+  branch_id: string | null;
+  department: string | null;
+  reports_to: string | null;
+  head_of_department_id?: string | null;
+  leave_approval_condition?: string | null;
+};
 type ResolvedStep = ResolvedLeavePolicy['steps'][number];
+
+const SUPERVISOR_FLOW_TYPES = new Set(['Line Supervisor', 'Supervisor', 'Manager']);
+
+function applyEmployeeApprovalCondition(steps: PolicyStep[], employee: PolicyEmployee): PolicyStep[] {
+  if (employee.leave_approval_condition?.trim().toUpperCase() !== 'AND') return steps;
+  const hasSupervisor = steps.some((step) => SUPERVISOR_FLOW_TYPES.has(step.flowType));
+  const hasHod = steps.some((step) => step.flowType === 'Head of Department');
+  if (!hasSupervisor || !hasHod) return steps;
+  if (employee.reports_to && employee.head_of_department_id && employee.reports_to === employee.head_of_department_id) {
+    return steps;
+  }
+  return steps.map((step) => {
+    if (step.flowType !== 'Head of Department') return step;
+    const op = step.conditionPrefix || step.approvalCondition || 'AND';
+    if (op !== 'OR') return step;
+    return {
+      ...step,
+      ...(step.conditionPrefix ? { conditionPrefix: 'AND' } : {}),
+      approvalCondition: 'AND',
+    };
+  });
+}
 
 async function resolveRoleApprovers(tx: Prisma.TransactionClient, step: PolicyStep, employee: PolicyEmployee): Promise<string[]> {
   if (!step.description || !employee.branch_id) throw new ConflictError('Role or branch is missing for approval');
@@ -109,7 +138,7 @@ export async function resolveLeavePolicy(tx: Prisma.TransactionClient, leaveId: 
       where: { id: leaveId, deleted_at: null },
       select: {
         days: true,
-        employees: { select: { id: true, deleted_at: true, branch_id: true, bu_full_name: true, site: true, department: true, position: true, employment_type: true, reports_to: true } },
+        employees: { select: { id: true, deleted_at: true, branch_id: true, bu_full_name: true, site: true, department: true, position: true, employment_type: true, reports_to: true, head_of_department_id: true, leave_approval_condition: true } },
       },
     }),
     tx.$queryRaw<LeavePolicyGroup[]>`SELECT id, sort_order, business_units, sites, departments, positions, employee_types, steps FROM public.leave_approval_groups`,
@@ -121,9 +150,9 @@ export async function resolveLeavePolicy(tx: Prisma.TransactionClient, leaveId: 
   const parsed = stepsSchema.safeParse(selected.group.steps);
   if (!parsed.success) throw new ConflictError('Leave approval policy contains invalid steps');
 
-  // CC entries do not authorize decisions and are handled by notifications.
-  const decisionSteps = parsed.data.filter((step) => step.approvalCondition !== 'CC' && step.conditionPrefix !== 'CC');
-  if (!decisionSteps.length) throw new ConflictError('Leave approval policy has no decision steps');
+  const rawDecisionSteps = parsed.data.filter((step) => step.approvalCondition !== 'CC' && step.conditionPrefix !== 'CC');
+  if (!rawDecisionSteps.length) throw new ConflictError('Leave approval policy has no decision steps');
+  const decisionSteps = applyEmployeeApprovalCondition(rawDecisionSteps, employee);
 
   const active = selectActiveApprovalSteps(decisionSteps, leave.days);
   if (!Array.isArray(active)) throw new ConflictError(active.reason);

@@ -221,7 +221,7 @@ export class LeaveController extends BaseController {
       } else {
         scope = { id: '00000000-0000-0000-0000-000000000000' };
       }
-      const select = { id: true, first_name: true, last_name: true, display_name: true, full_name: true, gender: true, role: true, position: true, department: true, division: true, site: true, bu_full_name: true, code_bu: true, join_date: true, start_date: true, employment_type: true, contract_type: true, nationality: true, annual_leave_days: true, avatar_url: true, branch_id: true, email: true, reports_to: true, line_manager: true, employee_code: true, biometric_user_id: true, branches: { select: { id: true, name: true } } } as const;
+      const select = { id: true, first_name: true, last_name: true, display_name: true, full_name: true, gender: true, role: true, position: true, department: true, division: true, site: true, bu_full_name: true, code_bu: true, join_date: true, start_date: true, employment_type: true, contract_type: true, nationality: true, annual_leave_days: true, avatar_url: true, branch_id: true, email: true, reports_to: true, line_manager: true, head_of_department: true, head_of_department_id: true, leave_approval_condition: true, employee_code: true, biometric_user_id: true, branches: { select: { id: true, name: true } } } as const;
       const [employees, manager] = await Promise.all([
         prisma.employees.findMany({ where: { deleted_at: null, ...scope }, select, orderBy: { first_name: 'asc' } }),
         employee?.reports_to ? prisma.employees.findFirst({ where: { id: employee.reports_to, deleted_at: null }, select: { id: true, first_name: true, last_name: true, display_name: true, full_name: true } }) : null,

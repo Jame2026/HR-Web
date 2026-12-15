@@ -9,6 +9,15 @@ import { assertRecordAccess, getModuleAccess, requireModuleAccess, type ModuleAc
 import { canAccessRecord } from '../../../services/module-access-policy.js';
 import { projectDirectoryEmployee, projectEmployee } from '../mappers/employee-projection.js';
 import { ForbiddenError, NotFoundError, ValidationError } from '../../../utils/http-error.js';
+import { assertCanCreateEmployees } from '../policies/employee-create-access.js';
+
+const EMPLOYEE_STATUSES = ['active', 'onboarding', 'probation', 'inactive', 'suspended', 'exited'] as const;
+const CARD_FIELDS = new Set(['id', 'first_name', 'last_name', 'display_name', 'full_name', 'kh_name', 'foreign_name', 'title', 'position', 'department', 'division', 'branch_id', 'branches', 'avatar_url', 'status']);
+
+function projectForCaller<T extends { id: string; branch_id?: string | null }>(access: ModuleAccess, related: Set<string>, row: T) {
+  if (access.global || access.hasModule || related.has(row.id)) return project(access, row);
+  return Object.fromEntries(Object.entries(projectEmployee(row as T & Record<string, unknown>, false)).filter(([key]) => CARD_FIELDS.has(key)));
+}
 
 /** Full rows for employees the caller may manage ('employees' module + branch) or themselves; basic fields otherwise. */
 function project<T extends { id: string; branch_id?: string | null }>(access: ModuleAccess, row: T) {
@@ -23,7 +32,12 @@ export class EmployeeController extends BaseController {
     try {
       const id = z.uuid().safeParse(req.params.id);
       if (!id.success) throw new ValidationError('Invalid employee ID');
-      const data = await this.service.getProfileRelations(id.data);
+      const [access, payroll] = await Promise.all([getModuleAccess(req, 'employees'), getModuleAccess(req, 'payroll')]);
+      const data = await this.service.getProfileRelations(id.data, (employee) => {
+        const target = { employeeId: employee.id, branchId: employee.branch_id };
+        assertRecordAccess(access, target);
+        return { manage: canAccessRecord(access, target, { allowOwn: false }), payroll: canAccessRecord(payroll, target) };
+      });
       if (!data) throw new NotFoundError('Employee not found');
       return this.ok(res, data);
     } catch (error) { next(error); }
@@ -52,7 +66,7 @@ export class EmployeeController extends BaseController {
   updateStatus = async (req: Request, res: Response, next: NextFunction) => {
     try {
       const id = z.uuid().safeParse(req.params.id);
-      const body = z.object({ status: z.string().trim().min(1).max(80) }).strict().safeParse(req.body);
+      const body = z.object({ status: z.enum(EMPLOYEE_STATUSES) }).strict().safeParse(req.body);
       if (!id.success) throw new ValidationError('Invalid employee ID');
       if (!body.success) throw new ValidationError('Invalid employee status');
       const access = await requireModuleAccess(req, 'employees');
@@ -61,8 +75,11 @@ export class EmployeeController extends BaseController {
     } catch (error) { next(error); }
   };
   importEmployees = async (req: Request, res: Response, next: NextFunction) => {
-    try { const result = await this.service.importEmployees(req.body.employees); return this.created(res, result, 'Employees imported'); }
-    catch (err) { next(err); }
+    try {
+      await assertCanCreateEmployees(req, req.body.employees);
+      const result = await this.service.importEmployees(req.body.employees);
+      return this.created(res, result, 'Employees imported');
+    } catch (err) { next(err); }
   };
 
   list = async (req: Request, res: Response, next: NextFunction) => {
@@ -71,7 +88,9 @@ export class EmployeeController extends BaseController {
       const limit = Number(req.query.limit) || 20;
       const search = req.query.search as string;
 
-      const [result, access] = await Promise.all([this.service.listEmployees({ page, limit }, search), getModuleAccess(req, 'employees')]);
+      const access = await getModuleAccess(req, 'employees');
+      if (!access.global && !access.hasModule) throw new ForbiddenError('Employee directory access is required');
+      const result = await this.service.listEmployees({ page, limit }, search, access.global ? null : access.branchId);
       return this.paginated(res, { ...result, items: result.items.map((row) => project(access, row)) } as typeof result, 'Employees retrieved successfully');
     } catch (err) {
       next(err);
@@ -109,18 +128,22 @@ export class EmployeeController extends BaseController {
       if (ids.length > 500 || ids.some((id) => !z.uuid().safeParse(id).success)) {
         throw new ValidationError('Employee IDs must be valid UUIDs, up to 500 IDs');
       }
-      const [rows, access] = await Promise.all([
+      const [rows, access, related] = await Promise.all([
         this.service.getManagerNames(ids),
         getModuleAccess(req, 'employees'),
+        this.service.relatedEmployeeIds(req.user?.employeeId),
       ]);
-      return this.ok(res, rows.map((row) => project(access, row)));
+      return this.ok(res, rows.map((row) => projectForCaller(access, related, row)));
     } catch (err) { next(err); }
   };
 
   directoryMetadata = async (req: Request, res: Response, next: NextFunction) => {
     try {
       const raw = typeof req.query.emails === 'string' ? req.query.emails : '';
-      return this.ok(res, await this.service.getDirectoryMetadata(raw.split(',').map((x) => x.trim()).filter(Boolean)));
+      const emails = raw.split(',').map((x) => x.trim()).filter(Boolean);
+      if (emails.length > 500) throw new ValidationError('Provide up to 500 emails');
+      const access = await getModuleAccess(req, 'employees');
+      return this.ok(res, await this.service.getDirectoryMetadata(emails, access.global || access.hasModule));
     } catch (err) { next(err); }
   };
 
@@ -162,8 +185,14 @@ export class EmployeeController extends BaseController {
 
   getById = async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const [result, access] = await Promise.all([this.service.getEmployeeById(routeParam(req.params.id)), getModuleAccess(req, 'employees')]);
-      return this.ok(res, project(access, result));
+      const id = z.uuid().safeParse(routeParam(req.params.id));
+      if (!id.success) throw new ValidationError('Invalid employee ID');
+      const [result, access, related] = await Promise.all([
+        this.service.getEmployeeById(id.data),
+        getModuleAccess(req, 'employees'),
+        this.service.relatedEmployeeIds(req.user?.employeeId),
+      ]);
+      return this.ok(res, projectForCaller(access, related, result));
     } catch (err) {
       next(err);
     }
@@ -171,9 +200,7 @@ export class EmployeeController extends BaseController {
 
   create = async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const access = await getModuleAccess(req, 'employees');
-      // Creating employees needs the employees module for the target branch (global admins for no branch).
-      assertRecordAccess(access, { branchId: req.body.branchId ?? null }, { allowOwn: false });
+      await assertCanCreateEmployees(req, [req.body]);
       const result = await this.service.createEmployee(req.body);
       return this.created(res, result, 'Employee created successfully');
     } catch (err) {

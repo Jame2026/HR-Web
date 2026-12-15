@@ -56,16 +56,18 @@ export function LeaveEmployeeAutocomplete({
               {empName}
             </span>
           </div>
-          <button
-            type="button"
-            onClick={() => {
-              setIsChanging(true);
-              setIsEmpDropdownOpen(true);
-            }}
-            className="shrink-0 cursor-pointer text-xs font-semibold text-[#0284c7] dark:text-sky-400"
-          >
-            {$ui("Change")}
-          </button>
+          {isEmployeeSelectorEditable && (
+            <button
+              type="button"
+              onClick={() => {
+                setIsChanging(true);
+                setIsEmpDropdownOpen(true);
+              }}
+              className="shrink-0 cursor-pointer text-xs font-semibold text-[#0284c7] dark:text-sky-400"
+            >
+              {$ui("Change")}
+            </button>
+          )}
         </div>
       )}
 
@@ -81,7 +83,7 @@ export function LeaveEmployeeAutocomplete({
           <input
             type="text"
             readOnly={!isEmployeeSelectorEditable}
-            value={isEmpDropdownOpen || isFocused ? employeeSearch : selectedEmployee ? getLeaveEmployeeName(selectedEmployee) : ""}
+            value={isEmployeeSelectorEditable && (isEmpDropdownOpen || isFocused) ? employeeSearch : selectedEmployee ? getLeaveEmployeeName(selectedEmployee) : ""}
             placeholder={isEmployeeSelectorEditable ? $ui("Search...") : empName}
             onChange={(e) => {
               if (isEmployeeSelectorEditable) {

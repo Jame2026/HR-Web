@@ -48,7 +48,6 @@ export const CreateLeaveForm = memo(function CreateLeaveForm(props: CreateLeaveF
     formData,
     setFormData,
     submitting,
-    canManage,
     isSuperAdmin,
     myApproverName,
     hrApprovers = [],
@@ -73,7 +72,7 @@ export const CreateLeaveForm = memo(function CreateLeaveForm(props: CreateLeaveF
     formMode,
   });
 
-  const isEmployeeSelectorEditable = canManage || isSuperAdmin || formMode !== "self" || employees.length > 1;
+  const isEmployeeSelectorEditable = formMode !== "self";
 
   if (formMode === "direct_create") {
     return (
@@ -183,10 +182,6 @@ export const CreateLeaveForm = memo(function CreateLeaveForm(props: CreateLeaveF
             hrApprovers={hrApprovers}
             selectedEmployee={state.selectedEmployee}
             employees={employees}
-            approvalCondition={formData.approval_condition || "OR"}
-            onApprovalConditionChange={(cond) =>
-              setFormData((prev) => ({ ...prev, approval_condition: cond }))
-            }
           />
 
           <LeaveFormMobileActions submitting={submitting} onBack={onBack} />

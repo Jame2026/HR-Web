@@ -1,6 +1,6 @@
-import { useState, useMemo, useCallback } from "react";
+import { useMemo } from "react";
 import type { Employee } from "../../types";
-import { type LeaveApprovalFlowStep } from "../../services/leaveApprovalGroupService";
+import { type LeaveApprovalFlowGroup, type LeaveApprovalFlowStep } from "../../services/leaveApprovalGroupService";
 import { getLeaveEmployeeName } from "../../utils/leaveDisplayUtils";
 import { useApproverContextData } from "./useApproverContextData";
 
@@ -11,8 +11,31 @@ interface Props {
   hrApprovers?: Employee[];
   isDirectHrApproval?: boolean;
   employees?: Employee[];
-  approvalCondition?: "OR" | "AND";
-  onApprovalConditionChange?: (condition: "OR" | "AND") => void;
+}
+
+function matchesPolicyScope(values: string[] | undefined, actual: string | null | undefined): boolean {
+  if (!values?.length || values.some((value) => value.trim().toLowerCase() === "all")) return true;
+  if (!actual) return false;
+  const normalized = actual.trim().toLowerCase();
+  return values.some((value) => value.trim().toLowerCase() === normalized);
+}
+
+function selectPolicyGroupForEmployee(
+  groups: LeaveApprovalFlowGroup[],
+  employee?: Employee | null
+): LeaveApprovalFlowGroup | null {
+  if (!employee || !groups.length) return null;
+  const matching = groups
+    .filter(
+      (group) =>
+        matchesPolicyScope(group.businessUnit, employee.bu_full_name) &&
+        matchesPolicyScope(group.site, employee.site) &&
+        matchesPolicyScope(group.department, employee.department) &&
+        matchesPolicyScope(group.position, employee.position) &&
+        matchesPolicyScope(group.employeeType, employee.employment_type)
+    )
+    .sort((a, b) => (a.sortOrder ?? 15) - (b.sortOrder ?? 15));
+  return matching[0] ?? null;
 }
 
 export function useApproverSteps({
@@ -21,23 +44,31 @@ export function useApproverSteps({
   headOfDepartmentName: propHod = "",
   hrApprovers = [],
   employees = [],
-  approvalCondition: propCondition,
-  onApprovalConditionChange,
 }: Props) {
-  const [internalCondition, setInternalCondition] = useState<"OR" | "AND">("OR");
-  const activeCondition: "OR" | "AND" = propCondition || internalCondition;
-  const { dbDepartments, configuredHrIds, configuredHrEmployees } = useApproverContextData();
-
-  const handleConditionChange = useCallback(
-    (cond: "OR" | "AND") => {
-      setInternalCondition(cond);
-      onApprovalConditionChange?.(cond);
-    },
-    [onApprovalConditionChange]
-  );
+  const { dbDepartments, approvalGroups, configuredHrIds, configuredHrEmployees } = useApproverContextData();
 
   const buName = selectedEmployee?.bu_full_name || selectedEmployee?.branches?.name || selectedEmployee?.code_bu || "";
   const branchId = selectedEmployee?.branch_id;
+
+  const matchedPolicyGroup = useMemo(
+    () => selectPolicyGroupForEmployee(approvalGroups, selectedEmployee),
+    [approvalGroups, selectedEmployee]
+  );
+
+  const activeCondition: "OR" | "AND" = useMemo(() => {
+    const empCondition = (selectedEmployee?.leave_approval_condition || "").trim().toUpperCase();
+    if (empCondition === "AND") return "AND";
+    const decisionSteps = (matchedPolicyGroup?.steps || []).filter(
+      (step) => step.approvalCondition !== "CC" && step.conditionPrefix !== "CC"
+    );
+    const hasSupStep = decisionSteps.some((step) =>
+      ["line supervisor", "supervisor", "manager"].includes((step.flowType || "").toLowerCase())
+    );
+    const hodStep = decisionSteps.find((step) => (step.flowType || "").toLowerCase() === "head of department");
+    const hodOperator = hodStep ? (hodStep.conditionPrefix || hodStep.approvalCondition || "AND").toUpperCase() : "";
+    if (hasSupStep && hodStep && hodOperator === "AND") return "AND";
+    return "OR";
+  }, [selectedEmployee?.leave_approval_condition, matchedPolicyGroup]);
 
   const { steps, matchedGroupName, hasBoth, hasSupervisor, hasHod, resolvedSupervisor, resolvedHod } = useMemo(() => {
     let supName = (propSupervisor || "").trim();
@@ -188,6 +219,5 @@ export function useApproverSteps({
     resolvedHod,
     buName,
     activeCondition,
-    handleConditionChange,
   };
 }

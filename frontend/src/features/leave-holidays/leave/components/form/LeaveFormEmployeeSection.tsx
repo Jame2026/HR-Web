@@ -43,28 +43,29 @@ export function LeaveFormEmployeeSection({
 }: LeaveFormEmployeeSectionProps) {
   return (
     <LeaveFormSection title="EMPLOYEE INFO">
-      <LeaveEmployeeAutocomplete
-        selectedEmployee={selectedEmployee}
-        isEmployeeSelectorEditable={isEmployeeSelectorEditable}
-        isEmpDropdownOpen={isEmpDropdownOpen}
-        setIsEmpDropdownOpen={setIsEmpDropdownOpen}
-        empDropdownRef={empDropdownRef}
-        employeeSearch={employeeSearch}
-        setEmployeeSearch={setEmployeeSearch}
-        filteredEmployees={filteredEmployees}
-        activeEmpId={activeEmpId}
-        onSelectEmployee={onSelectEmployee}
-      />
+      {(isEmployeeSelectorEditable || !selectedEmployee) && (
+        <LeaveEmployeeAutocomplete
+          selectedEmployee={selectedEmployee}
+          isEmployeeSelectorEditable={isEmployeeSelectorEditable}
+          isEmpDropdownOpen={isEmpDropdownOpen}
+          setIsEmpDropdownOpen={setIsEmpDropdownOpen}
+          empDropdownRef={empDropdownRef}
+          employeeSearch={employeeSearch}
+          setEmployeeSearch={setEmployeeSearch}
+          filteredEmployees={filteredEmployees}
+          activeEmpId={activeEmpId}
+          onSelectEmployee={onSelectEmployee}
+        />
+      )}
 
       {selectedEmployee && (
-        <div className="mt-4 hidden space-y-4 md:block">
+        <div className={isEmployeeSelectorEditable ? "mt-4 hidden space-y-4 md:block" : "space-y-4"}>
           <LeaveEmployeeDetailsCard
             selectedEmployee={selectedEmployee}
             supervisorName={supervisorName}
             headOfDepartmentName={headOfDepartmentName}
           />
 
-          {/* Leave balances for the chosen type, at the bottom of the selected employee. */}
           {currentStats && leaveTypeLabel && (
             <LeaveFormTypeBalances currentStats={currentStats} leaveTypeLabel={leaveTypeLabel} isProbation={isProbation} />
           )}
