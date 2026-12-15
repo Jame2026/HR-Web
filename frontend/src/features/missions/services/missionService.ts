@@ -6,7 +6,7 @@ const ymd = (value: unknown): string =>
 
 export function parseMissionRecord(t: any): MissionRecord {
   const desc = t.description || "";
-  let mission_type = t.mission_type || "Official Mission";
+  let mission_type = t.mission_type || t.work_type || "";
   let mission_for: "daily" | "hourly" | "half_day" = "daily";
 
   const typeMatch = desc.match(/(?:Type|Task Type):\s*([^\n\(\]]+)/i);

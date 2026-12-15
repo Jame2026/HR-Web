@@ -25,7 +25,7 @@
   }
 
   html[lang^="km"] :is(.ui-text-title, .ui-text-body, .ui-text-secondary, .ui-text-emphasis, .ui-text-caption, .ui-text-badge) {
-    font-family: "Hanuman", "Noto Sans Khmer", "Poppins", sans-serif;
+    font-family: var(--app-font-khmer);
     letter-spacing: normal;
   }
 }

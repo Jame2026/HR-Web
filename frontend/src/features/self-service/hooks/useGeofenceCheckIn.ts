@@ -1,4 +1,4 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useRef } from "react";
 import { distanceMeters, getCurrentPosition } from "@/lib/geo";
 import type { BranchGeofence, CheckInStep } from "../types";
 
@@ -9,16 +9,85 @@ interface UseGeofenceCheckInProps {
   showToast: (type: string, message: string) => void;
 }
 
+const DEFAULT_RADIUS_M = 100;
+const BRANCH_WAIT_INTERVAL_MS = 200;
+const BRANCH_WAIT_MAX_ATTEMPTS = 15;
+
+function waitForBranchLoaded(isStillLoading: () => boolean): Promise<void> {
+  if (!isStillLoading()) return Promise.resolve();
+  return new Promise((resolve) => {
+    let attempts = 0;
+    const check = () => {
+      attempts += 1;
+      if (!isStillLoading() || attempts >= BRANCH_WAIT_MAX_ATTEMPTS) {
+        resolve();
+        return;
+      }
+      setTimeout(check, BRANCH_WAIT_INTERVAL_MS);
+    };
+    setTimeout(check, BRANCH_WAIT_INTERVAL_MS);
+  });
+}
+
+function hasConfiguredCoordinates(
+  branch: BranchGeofence | null,
+): branch is BranchGeofence & { latitude: number; longitude: number } {
+  return Boolean(branch?.latitude && branch?.longitude);
+}
+
+function formatMissingBranchMessage(
+  branch: BranchGeofence | null,
+  action: "check in" | "check out",
+): string {
+  const branchLabel = branch?.name || "your branch";
+  const actionLabel = action === "check in" ? "in" : "out";
+  const radius = branch?.geofence_radius_m || DEFAULT_RADIUS_M;
+  return `Branch GPS coordinates are not configured for "${branchLabel}". Check-${actionLabel} is strictly restricted to within ${radius}m of the office building. Please contact HR Admin.`;
+}
+
+function formatOutsideAreaMessages(
+  branchName: string,
+  dist: number,
+  maxRadius: number,
+  accuracy: number,
+  action: "check in" | "check out",
+): { bannerMessage: string; toastMessage: string } {
+  const accuracyNote = accuracy > maxRadius ? ` (Device GPS accuracy ±${accuracy}m)` : "";
+  const bannerMessage = `You are ${dist}m away from ${branchName}. You must be within ${maxRadius}m around the building to ${action}.${accuracyNote}`;
+  const toastMessage = `📍 Location outside 100m: You are ${dist}m from ${branchName}. Must be within ${maxRadius}m to ${action}.`;
+  return { bannerMessage, toastMessage };
+}
+
+function formatGeolocationCodeNote(err: unknown): string {
+  const geoErr = err as { code?: number; message?: string } | null | undefined;
+  if (geoErr?.code != null) {
+    const detail = geoErr.message ? `: ${geoErr.message}` : "";
+    return ` (code ${geoErr.code}${detail})`;
+  }
+  return geoErr?.message ? ` (${geoErr.message})` : "";
+}
+
+function formatGeolocationError(err: unknown): string {
+  const geoErr = err as { code?: number } | null | undefined;
+  const codeNote = formatGeolocationCodeNote(err);
+  if (geoErr?.code === 1) {
+    return `Location access was denied. Please allow location access in your browser to verify you are within 100m of the office building.${codeNote}`;
+  }
+  return `Couldn't get your GPS location. Please ensure location services are turned ON on your device to verify you are within 100m of the office building.${codeNote}`;
+}
+
 export function useGeofenceCheckIn({
   branch,
   branchLoading,
   onWithinRange,
   showToast,
-}: UseGeofenceCheckInProps) {
+}: Readonly<UseGeofenceCheckInProps>) {
   const [checkInStep, setCheckInStep] = useState<CheckInStep>("idle");
   const [checkInMessage, setCheckInMessage] = useState("");
   const [checkInDistance, setCheckInDistance] = useState<number | null>(null);
   const [checkInAccuracy, setCheckInAccuracy] = useState<number | null>(null);
+  const branchLoadingRef = useRef(branchLoading);
+  branchLoadingRef.current = branchLoading;
 
   const resetCheckInFlow = useCallback(() => {
     setCheckInStep("idle");
@@ -28,18 +97,13 @@ export function useGeofenceCheckIn({
   }, []);
 
   const verifyLocation = useCallback(
-    async (action: "check in" | "check out" = "check in"): Promise<{ allowed: boolean; distance: number | null; position?: GeolocationPosition }> => {
-      // If branch coordinates are still loading, wait briefly instead of failing prematurely
-      if (branchLoading) {
-        let attempts = 0;
-        while (branchLoading && attempts < 15) {
-          await new Promise((r) => setTimeout(r, 200));
-          attempts++;
-        }
-      }
+    async (
+      action: "check in" | "check out" = "check in",
+    ): Promise<{ allowed: boolean; distance: number | null; position?: GeolocationPosition }> => {
+      await waitForBranchLoaded(() => branchLoadingRef.current);
 
-      if (!branch?.latitude || !branch?.longitude) {
-        const msg = `Branch GPS coordinates are not configured for "${branch?.name || "your branch"}". Check-${action === "check in" ? "in" : "out"} is strictly restricted to within ${branch?.geofence_radius_m || 100}m of the office building. Please contact HR Admin.`;
+      if (!hasConfiguredCoordinates(branch)) {
+        const msg = formatMissingBranchMessage(branch, action);
         setCheckInMessage(msg);
         setCheckInStep("denied");
         showToast("error", msg);
@@ -51,7 +115,7 @@ export function useGeofenceCheckIn({
         const pos = await getCurrentPosition();
         const dist = Math.round(distanceMeters(pos.coords.latitude, pos.coords.longitude, branch.latitude, branch.longitude));
         const accuracy = Math.round(pos.coords.accuracy);
-        const maxRadius = branch.geofence_radius_m || 100;
+        const maxRadius = branch.geofence_radius_m || DEFAULT_RADIUS_M;
         setCheckInDistance(dist);
         setCheckInAccuracy(accuracy);
 
@@ -59,29 +123,22 @@ export function useGeofenceCheckIn({
           setCheckInStep("idle");
           setCheckInMessage("");
           return { allowed: true, distance: dist, position: pos };
-        } else {
-          const accuracyNote = accuracy > maxRadius ? ` (Device GPS accuracy ±${accuracy}m)` : "";
-          const msg = `You are ${dist}m away from ${branch.name}. You must be within ${maxRadius}m around the building to ${action}.${accuracyNote}`;
-          setCheckInMessage(msg);
-          setCheckInStep("denied");
-          showToast("error", `📍 Location outside 100m: You are ${dist}m from ${branch.name}. Must be within ${maxRadius}m to ${action}.`);
-          return { allowed: false, distance: dist };
         }
-      } catch (err: any) {
-        const codeNote = err?.code != null ? ` (code ${err.code}${err?.message ? `: ${err.message}` : ""})` : err?.message ? ` (${err.message})` : "";
-        let msg = "";
-        if (err?.code === 1) {
-          msg = `Location access was denied. Please allow location access in your browser to verify you are within 100m of the office building.${codeNote}`;
-        } else {
-          msg = `Couldn't get your GPS location. Please ensure location services are turned ON on your device to verify you are within 100m of the office building.${codeNote}`;
-        }
+
+        const { bannerMessage, toastMessage } = formatOutsideAreaMessages(branch.name, dist, maxRadius, accuracy, action);
+        setCheckInMessage(bannerMessage);
+        setCheckInStep("denied");
+        showToast("error", toastMessage);
+        return { allowed: false, distance: dist };
+      } catch (err: unknown) {
+        const msg = formatGeolocationError(err);
         setCheckInMessage(msg);
         setCheckInStep("error");
         showToast("error", msg);
         return { allowed: false, distance: null };
       }
     },
-    [branch, branchLoading, showToast]
+    [branch, showToast],
   );
 
   const requestGeofenceVerification = useCallback(
@@ -92,11 +149,10 @@ export function useGeofenceCheckIn({
       }
       const { allowed, distance, position } = await verifyLocation("check in");
       if (allowed && distance != null && position) {
-        // Direct single-click execution without extra confirmation step
         await onWithinRange(distance, position);
       }
     },
-    [verifyLocation, onWithinRange, showToast]
+    [verifyLocation, onWithinRange, showToast],
   );
 
   return {

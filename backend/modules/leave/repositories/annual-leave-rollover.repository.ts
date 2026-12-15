@@ -66,7 +66,7 @@ export class AnnualLeaveRolloverRepository {
         ) x ON TRUE
         LEFT JOIN LATERAL (
           SELECT COALESCE(SUM(CASE
-                   WHEN lr.leave_type ILIKE '%annual%' AND lr.status = 'approved' AND lr.deleted_at IS NULL
+                   WHEN lr.leave_type ILIKE '%annual%' AND lr.status IN ('approved', 'recorded') AND lr.deleted_at IS NULL
                    THEN lr.days ELSE 0 END), 0) AS used_days
             FROM public.leave_requests lr
            WHERE lr.employee_id = e.id
@@ -97,7 +97,7 @@ export class AnnualLeaveRolloverRepository {
       SELECT lr.employee_id, COALESCE(SUM(lr.days), 0) AS used_days
         FROM public.leave_requests lr
        WHERE lr.employee_id = ANY(${employeeIds}::uuid[])
-         AND lr.status = 'approved'
+         AND lr.status IN ('approved', 'recorded')
          AND lr.deleted_at IS NULL
          AND lr.leave_type ILIKE '%annual%'
          AND lr.start_date <= make_date(${year}::int, 12, 31)

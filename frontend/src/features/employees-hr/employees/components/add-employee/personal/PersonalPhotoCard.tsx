@@ -3,6 +3,7 @@ import { useStorageImage } from "@/hooks/useStorageImage";
 import { uiText as appUiText } from "@/i18n/ui-text";
 import { memo, useRef, useState, useCallback } from "react";
 import { uploadMediaToS3 } from "@/lib/s3-storage";
+import { useEmployeeUploadOwner } from "../uploadOwnerContext";
 import { toast } from "@/components/Toast";
 import { DefaultAvatarSvg } from "@/components/DefaultAvatarSvg";
 import type { PersonalSectionProps } from "./types";
@@ -13,6 +14,7 @@ export const PersonalPhotoCard = memo(function PersonalPhotoCard({
   onChange,
 }: PersonalSectionProps) {
   const $ui = useAppUiText();
+  const uploadOwner = useEmployeeUploadOwner();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isCameraOpen, setIsCameraOpen] = useState(false);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
@@ -28,7 +30,7 @@ export const PersonalPhotoCard = memo(function PersonalPhotoCard({
       }
       setUploadingAvatar(true);
       try {
-        const media = await uploadMediaToS3(file, "employees/avatars");
+        const media = await uploadMediaToS3(file, { purpose: "employee-photo", ownerId: uploadOwner });
         onChange("avatar_url", media.url);
         toast(appUiText("Profile Image Saved"), appUiText("Employee photo stored securely on AWS S3."), "success");
       } catch (err) {
@@ -39,7 +41,7 @@ export const PersonalPhotoCard = memo(function PersonalPhotoCard({
         if (fileInputRef.current) fileInputRef.current.value = "";
       }
     },
-    [onChange]
+    [onChange, uploadOwner]
   );
 
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {

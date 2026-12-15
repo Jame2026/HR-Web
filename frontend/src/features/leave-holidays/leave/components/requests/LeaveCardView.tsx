@@ -7,6 +7,7 @@ import {
   formatDMY,
   formatLeaveDays,
   getLeaveEmployeeName,
+  isConfirmedLeaveStatus,
   leaveStatusStyle,
 } from "../../utils/leaveDisplayUtils";
 import { canUserActOnRequest } from "../../utils/leaveApprovalChain";
@@ -68,7 +69,9 @@ export const LeaveCardView = memo(function LeaveCardView({
         const { cleanReason, cleanRemark } = extractReasonAndRemark(r.reason, r.remark);
         const empName = getLeaveEmployeeName(r.employees);
         const bioId = r.employees?.biometric_user_id || r.employees?.employee_code || "";
-        const approverName = r.approvers?.[0]?.name || r.approved_by || "";
+        const isRecorded = r.status === "recorded";
+        const approverName = isRecorded ? "" : (r.approvers?.[0]?.name || r.approved_by || "");
+        const recorderName = isRecorded ? (r.recorded_by || "—") : "";
         const isOwn = r.employee_id === myEmployeeId;
         const canCancel = canUserCancelLeaveRequest({
           request: r,
@@ -78,7 +81,7 @@ export const LeaveCardView = memo(function LeaveCardView({
           canApproveLeave,
           hasRoleApprovalAccess,
         });
-        const canDelete = r.status === "approved"
+        const canDelete = isConfirmedLeaveStatus(r.status)
           ? Boolean(isSuperAdmin)
           : Boolean(isSuperAdmin || isBranchAdmin || isOwn);
         const { canAct, actionLabel } = canUserActOnRequest({
@@ -145,10 +148,11 @@ export const LeaveCardView = memo(function LeaveCardView({
             <div className="mt-2.5 space-y-1 border-t border-border pt-2.5">
               <p className="truncate text-[12px] text-foreground" title={cleanReason}>{cleanReason}</p>
               <p className="text-[11px] tabular-nums text-muted-foreground">{$ui("Requested")} {formatDateTime(r.created_at)}</p>
-              {(cleanRemark !== "—" || approverName) && (
+              {(cleanRemark !== "—" || approverName || isRecorded) && (
                 <p className="truncate text-[11px] text-muted-foreground">
                   {$ui("Remark")}: {cleanRemark}
-                  {approverName ? ` · ${$ui("Approver")} ${approverName}` : ""}
+                  {approverName ? ` · ${approverName}` : ""}
+                  {isRecorded ? ` · ${recorderName}` : ""}
                 </p>
               )}
             </div>

@@ -10,7 +10,7 @@ export async function uploadCandidateFiles(filesList: File[], candidateId: strin
     throw new Error('Save the candidate before uploading documents');
   }
 
-  const s3Items = await uploadMultipleFilesToS3(filesList, `candidates/${candidateId}/documents`);
+  const s3Items = await uploadMultipleFilesToS3(filesList, { purpose: "candidate", ownerId: candidateId });
   return s3Items.map((item) => ({
     name: item.name,
     url: item.url,

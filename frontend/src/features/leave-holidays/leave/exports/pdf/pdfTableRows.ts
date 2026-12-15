@@ -33,23 +33,16 @@ export function buildLeavePdfTableRows(requests: LeaveRequest[]): string {
 
       const dateRangeStr = `${formatDMY(r.start_date)} - ${formatDMY(r.end_date)}`;
 
-      const statusClass =
-        r.status === "approved"
-          ? "status-approved"
-          : r.status === "rejected"
-          ? "status-rejected"
-          : r.status === "cancelled"
-          ? "status-cancelled"
-          : "status-pending";
-
-      const statusLabel =
-        r.status === "approved"
-          ? "Approved"
-          : r.status === "rejected"
-          ? "Rejected"
-          : r.status === "cancelled"
-          ? "Cancelled"
-          : "Pending";
+      const statusMeta: Record<string, { css: string; label: string }> = {
+        approved: { css: "status-approved", label: "Approved" },
+        recorded: { css: "status-recorded", label: "Recorded" },
+        rejected: { css: "status-rejected", label: "Rejected" },
+        cancelled: { css: "status-cancelled", label: "Cancelled" },
+      };
+      const { css: statusClass, label: statusLabel } = statusMeta[r.status] ?? {
+        css: "status-pending",
+        label: "Pending",
+      };
 
       return `<tr>
         <td class="col-no">${idx + 1}</td>

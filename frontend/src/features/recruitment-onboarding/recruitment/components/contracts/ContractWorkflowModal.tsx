@@ -80,7 +80,7 @@ export function ContractWorkflowModal({
       } else if (isSign) {
         let signedUrl: string | undefined;
         if (signedFile) {
-          const s3Item = await uploadFileToS3(signedFile, `contracts/${contract.id}/signed`);
+          const s3Item = await uploadFileToS3(signedFile, { purpose: "candidate", ownerId: contract.candidate_id || null });
           signedUrl = s3Item.url;
         }
         await recordContractSignature(contract.id, signedUrl);

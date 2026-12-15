@@ -13,7 +13,7 @@ export function useTrainingLearners(booking: Booking | null) {
     const fetchLearners = async () => {
       const courseId = booking.id.slice("training-".length);
       try {
-        const attendees = await api.get<{ id: string; first_name: string; last_name: string; department?: string | null }[]>(`/hr/meeting-rooms/training/${encodeURIComponent(courseId)}/attendees`);
+        const attendees = await api.get<{ id: string; first_name: string; last_name: string; department?: string | null }[]>(`/meetings-training/meeting-rooms/training/${encodeURIComponent(courseId)}/attendees`);
         setTrainingLearners(attendees.map((employee) => ({
           id: employee.id, name: `${employee.last_name} ${employee.first_name}`, dept: employee.department || "Staff",
         })));

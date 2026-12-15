@@ -111,8 +111,6 @@ export function createGeneralApiLimiter({
   return async (req: Request, res: Response, next: NextFunction) => {
     const authorization = req.headers.authorization;
     const token = authorization?.startsWith('Bearer ') ? authorization.slice(7).trim() : '';
-    // Verify the signature before using a claimed identity as a bucket key.
-    // Endpoint authentication still checks session validity and permissions.
     const claims = token ? await verifyToken(token).catch(() => null) : null;
     if (claims?.sub) {
       subjects.set(req, claims.sub);
@@ -124,10 +122,13 @@ export function createGeneralApiLimiter({
 
 export const generalApiLimiter = createGeneralApiLimiter();
 
-/**
- * Login endpoint flood limiter: protects server from automated flood attacks
- * (Credential lockout with 5 attempts -> 1m -> 5m -> 25m is enforced in authService)
- */
+export const businessDataExportLimiter = createRateLimiter({
+  windowMs: 60 * 60 * 1000,
+  max: 10,
+  message: 'Business data export limit reached. Please try again later.',
+  keyGenerator: (req: Request) => `export:${req.user?.id || req.ip || 'unknown'}`,
+});
+
 export const authLoginLimiter = createRateLimiter({
   windowMs: 60 * 1000,
   max: 60,

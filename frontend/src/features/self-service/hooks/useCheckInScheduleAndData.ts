@@ -27,16 +27,18 @@ export function useCheckInScheduleAndData({ employeeId }: UseCheckInScheduleAndD
   }, []);
 
   useEffect(() => {
-    getCachedSystemScheduleSettings().then((next) => {
-      setScheduleSettings(next);
-      setGlobalWorkStartTime(next.workStartTime);
-    });
+    void getCachedSystemScheduleSettings()
+      .then((next) => {
+        setScheduleSettings(next);
+        setGlobalWorkStartTime(next.workStartTime);
+      })
+      .catch(() => undefined);
   }, []);
 
   const { branch, branchLoading, defaultWorkLocationId } = useEmployeeBranchGeofence(employeeId);
   const { assignedShift, scheduleTemplates, shifts } = useEmployeeShiftAssignment(employeeId, today);
   const { records, todayRecord, loading, loadRecords } = useEmployeeAttendanceRecords(employeeId, today);
-  const { activeOutsideWork, todayOutsideWork } = useEmployeeOutsideWork(
+  const { activeOutsideWork, todayOutsideWork, refreshOutsideWork } = useEmployeeOutsideWork(
     employeeId,
     today,
     scheduleSettings.timezone,
@@ -70,8 +72,8 @@ export function useCheckInScheduleAndData({ employeeId }: UseCheckInScheduleAndD
     return enrichAttendanceRecordWithDynamicSchedule(todayRecord, employeeId, scheduleTemplates, shifts, branch);
   }, [todayRecord, employeeId, scheduleTemplates, shifts, branch]);
 
-  const siteOrBranchStartTime = branch?.work_start_time ? branch.work_start_time.slice(0, 5) : null;
-  const siteOrBranchEndTime = branch?.work_end_time ? branch.work_end_time.slice(0, 5) : null;
+  const siteOrBranchStartTime = branch?.work_start_time?.slice(0, 5) ?? null;
+  const siteOrBranchEndTime = branch?.work_end_time?.slice(0, 5) ?? null;
 
   const workStartTime =
     dynamicSchedule.startTime ||
@@ -88,19 +90,13 @@ export function useCheckInScheduleAndData({ employeeId }: UseCheckInScheduleAndD
     daySchedule?.endTime ||
     (isSaturday ? "12:00" : "17:00");
 
-  const breakStartTime = branch?.break_start_time
-    ? branch.break_start_time.slice(0, 5)
-    : scheduleSettings.breakStartTime;
-  const breakEndTime = branch?.break_end_time
-    ? branch.break_end_time.slice(0, 5)
-    : scheduleSettings.breakEndTime;
+  const breakStartTime = branch?.break_start_time?.slice(0, 5) ?? scheduleSettings.breakStartTime;
+  const breakEndTime = branch?.break_end_time?.slice(0, 5) ?? scheduleSettings.breakEndTime;
 
   const effectiveLateGraceMinutes =
-    branch?.late_grace_minutes != null ? branch.late_grace_minutes : scheduleSettings.lateGraceMinutes;
+    branch?.late_grace_minutes ?? scheduleSettings.lateGraceMinutes;
   const effectiveEarlyLeaveGraceMinutes =
-    branch?.early_leave_grace_minutes != null
-      ? branch.early_leave_grace_minutes
-      : scheduleSettings.earlyLeaveGraceMinutes;
+    branch?.early_leave_grace_minutes ?? scheduleSettings.earlyLeaveGraceMinutes;
 
   const effectiveScheduleSettings = useMemo(
     () => ({
@@ -134,5 +130,6 @@ export function useCheckInScheduleAndData({ employeeId }: UseCheckInScheduleAndD
     isOff: dynamicSchedule.isOff,
     dynamicSchedule,
     loadRecords,
+    refreshOutsideWork,
   };
 }

@@ -44,7 +44,7 @@ export function TimeRequestDetailAttachment({ request, onSaved }: { request: Tim
     setProgress(0);
     setError("");
     try {
-      const result = await uploadFileToS3(file, "time-requests", value => setProgress(Math.min(value, 95)));
+      const result = await uploadFileToS3(file, { purpose: "attendance", ownerId: request.employee_id }, value => setProgress(Math.min(value, 95)));
       const updated = await saveTimeRequestAttachment(request.id, result.url, file.name);
       setSaved(updated);
       setSavedSize(file.size);

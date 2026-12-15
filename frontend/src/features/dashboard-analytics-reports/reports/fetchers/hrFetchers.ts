@@ -39,7 +39,7 @@ export const fetchLeaveReport = async (config: ReportConfig): Promise<ReportResu
   const cols = ["Employee", "Department", "Type", "Start Date", "End Date", "Days", "Status", "Deleted By", "Deleted Date & Time"];
 
   const totalDays = mapped.filter((r) => r.status !== "deleted").reduce((s, r) => s + r.days, 0);
-  const approved = mapped.filter((r) => r.status === "approved").length;
+  const approved = mapped.filter((r) => r.status === "approved" || r.status === "recorded").length;
   const pending = mapped.filter((r) => r.status === "pending").length;
   const deletedCount = mapped.filter((r) => r.status === "deleted" || Boolean(r.deleted_at)).length;
 

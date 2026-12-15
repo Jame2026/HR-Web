@@ -1,20 +1,23 @@
-import { useState, useCallback } from "react";
-import { createInitialLeaveForm } from "@/features/leave-holidays";
-import { calculateDays, rangesOverlap } from "@/features/leave-holidays";
-import { uploadMediaToS3 } from "@/lib/s3-storage";
-import { logActivity } from "@/lib/audit";
-import { notifyNewLeaveRequest } from "@/features/leave-holidays";
-import { getLeaveTypeSlug } from "@/features/leave-holidays";
-import { formatKhmerFullName } from "@/shared/lib/employeeName";
-import type {
-  Employee,
-  LeaveFormData,
-  LeaveRequest,
-  LeaveTypeBalanceStats,
+import { useState, useCallback, useRef } from "react";
+import {
+  cancelLeaveRequest,
+  createInitialLeaveForm,
+  createLeaveRequest,
+  type Employee,
+  type LeaveFormData,
+  type LeaveRequest,
+  type LeaveTypeBalanceStats,
 } from "@/features/leave-holidays";
+import { logActivity } from "@/lib/audit";
+import { formatKhmerFullName } from "@/shared/lib/employeeName";
 import { asResult } from "@/shared/api/recordLookups";
-import { createLeaveRequest } from "@/features/leave-holidays";
-import { cancelLeaveRequest } from "@/features/leave-holidays";
+import {
+  buildFullLeaveReason,
+  isDirectHrApprover,
+  notifySubmittedLeave,
+  resolveSelfServiceLeaveAttachments,
+  validateSelfServiceLeaveSubmission,
+} from "./selfServiceLeaveSubmit";
 
 interface UseSelfServiceLeaveMutationsProps {
   employeeId: string;
@@ -42,118 +45,50 @@ export function useSelfServiceLeaveMutations({
   isBranchAdmin = false,
 }: UseSelfServiceLeaveMutationsProps) {
   const [submitting, setSubmitting] = useState(false);
+  const submittingRef = useRef(false);
 
   const handleSubmit = useCallback(
-    async (e: React.FormEvent, onSuccess: () => void) => {
+    async (e: React.SubmitEvent<HTMLFormElement>, onSuccess: () => void) => {
       e.preventDefault();
-      if (!formData.start_date || !formData.end_date) {
-        showToast("error", "Please select start and end dates.");
-        return;
-      }
-      if (new Date(formData.end_date) < new Date(formData.start_date)) {
-        showToast("error", "End date must be on or after start date.");
-        return;
-      }
-      const cleanReason = (formData.reason || "").trim();
-      if (!cleanReason) {
-        showToast("error", "Please provide a reason for taking leave.");
+      if (submittingRef.current) return;
+
+      const validation = validateSelfServiceLeaveSubmission({
+        employeeId,
+        formData,
+        requests,
+        getLeaveTypeStats,
+        isSuperAdmin,
+      });
+      if (validation.error) {
+        showToast("error", validation.error);
         return;
       }
 
-      const days = calculateDays(formData.start_date, formData.end_date);
-      const slug = getLeaveTypeSlug(formData.leave_type);
-      if (slug === "annual") {
-        const stats = getLeaveTypeStats(employeeId, "annual");
-        const numAvailable = typeof stats.available === "number" ? stats.available : 999;
-        if (typeof stats.balance === "number" && stats.balance > 0 && days > numAvailable && !isSuperAdmin) {
-          showToast(
-            "error",
-            `Requested ${days} days exceeds remaining Annual Leave allowance (${stats.available} days available).`
-          );
-          return;
-        }
-      }
-
-      const conflict = requests.find(
-        (r) =>
-          (r.status === "pending" || r.status === "approved") &&
-          rangesOverlap(formData.start_date, formData.end_date, r.start_date, r.end_date)
-      );
-      if (conflict) {
-        showToast(
-          "error",
-          `Dates overlap an existing ${conflict.status} request (${conflict.start_date} → ${conflict.end_date}).`
-        );
-        return;
-      }
-
+      submittingRef.current = true;
       setSubmitting(true);
       try {
-        const filesToUpload: File[] =
-          formData.attachment_files && formData.attachment_files.length > 0
-            ? formData.attachment_files
-            : formData.attachment_file
-            ? [formData.attachment_file]
-            : [];
-
-        const uploadedUrls: string[] = [];
-        if (formData.attachment_url) {
-          uploadedUrls.push(formData.attachment_url);
-        }
-        if (formData.attachment_urls && formData.attachment_urls.length > 0) {
-          for (const u of formData.attachment_urls) {
-            if (u && !uploadedUrls.includes(u)) uploadedUrls.push(u);
-          }
+        const attachments = await resolveSelfServiceLeaveAttachments(formData);
+        if (attachments.errorMessage) {
+          showToast("error", attachments.errorMessage);
+          return;
         }
 
-        if (filesToUpload.length > 0) {
-          try {
-            const uploadResults = await Promise.allSettled(
-              filesToUpload.map((file) => uploadMediaToS3(file, "leave/attachments"))
-            );
-            for (const res of uploadResults) {
-              if (res.status === "fulfilled" && res.value?.url) {
-                uploadedUrls.push(res.value.url);
-              } else {
-                console.error("Leave attachment upload error:", res.status === "rejected" ? res.reason : "No URL");
-              }
-            }
-          } catch (uploadBatchErr) {
-            console.error("Leave batch upload error:", uploadBatchErr);
-          }
-        }
-
-        let fullReason = cleanReason;
-        if (formData.approval_condition) {
-          fullReason = `[Approval Condition: ${formData.approval_condition}]\n${fullReason}`;
-        }
-        if (formData.category_law) {
-          fullReason = `[Category: ${formData.category_law}]\n${fullReason}`;
-        }
-        if (formData.remark?.trim()) {
-          fullReason = `${fullReason}\n\n[Remark: ${formData.remark.trim()}]`;
-        }
-        if (uploadedUrls.length > 0) {
-          const attachmentLines = uploadedUrls.map((u) => `[Attachment: ${u}]`).join("\n");
-          fullReason = `${fullReason}\n\n${attachmentLines}`;
-        }
-
-        const { data: newRow, error } = await asResult(createLeaveRequest({
-              employee_id: employeeId,
-              leave_type: formData.leave_type,
-              start_date: formData.start_date,
-              end_date: formData.end_date,
-              days,
-              reason: fullReason,
-              status: "pending",
-            },));
-
+        const fullReason = buildFullLeaveReason(formData, validation.cleanReason, attachments.urls);
+        const { data: newRow, error } = await asResult(
+          createLeaveRequest({
+            employee_id: employeeId,
+            leave_type: formData.leave_type,
+            start_date: formData.start_date,
+            end_date: formData.end_date,
+            days: validation.days,
+            reason: fullReason,
+            status: "pending",
+          })
+        );
         if (error) throw error;
 
         const actorName = currentEmployee ? formatKhmerFullName(currentEmployee) : "Employee";
-
         const actorRole = currentEmployee?.role || "Employee";
-
         logActivity({
           module: "leave",
           action: "created",
@@ -161,46 +96,28 @@ export function useSelfServiceLeaveMutations({
           entityId: newRow?.id,
           actorName,
           actorRole,
-          description: `Self-requested ${formData.leave_type} leave (${days} days) from ${formData.start_date} to ${formData.end_date}`,
+          description: `Self-requested ${formData.leave_type} leave (${validation.days} days) from ${formData.start_date} to ${formData.end_date}`,
         });
 
-        const roleLower = currentEmployee?.role?.toLowerCase() || "";
-        const isDirectHr = Boolean(
-          isSuperAdmin ||
-          isBranchAdmin ||
-          roleLower.includes("super admin") ||
-          roleLower.includes("superadmin") ||
-          roleLower.includes("branch admin") ||
-          roleLower.includes("bu admin") ||
-          roleLower.includes("be admin")
-        );
-
-        try {
-          await notifyNewLeaveRequest({
-            request: {
-              id: newRow?.id,
-              leave_type: formData.leave_type,
-              days,
-              start_date: formData.start_date,
-              end_date: formData.end_date,
-              reason: fullReason,
-            },
-            requester: currentEmployee,
-            actorName,
-            isDirectHr,
-          });
-        } catch (notifyErr) {
-          console.warn("Notification error (leave request was saved):", notifyErr);
-        }
+        await notifySubmittedLeave({
+          requestId: newRow?.id,
+          formData,
+          days: validation.days,
+          fullReason,
+          currentEmployee,
+          actorName,
+          isDirectHr: isDirectHrApprover(currentEmployee, isSuperAdmin, isBranchAdmin),
+        });
 
         showToast("success", "Leave request submitted successfully!");
         setFormData({ ...createInitialLeaveForm(), employee_id: employeeId });
         onSuccess();
-        fetchLeave();
+        await fetchLeave();
       } catch (err: any) {
         console.error("Error submitting leave request:", err);
         showToast("error", err?.message || "Failed to submit leave request.");
       } finally {
+        submittingRef.current = false;
         setSubmitting(false);
       }
     },

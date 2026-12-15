@@ -65,6 +65,10 @@ export async function loadLeaveDecisionTrail(
     return { available: false, legacy: true, steps: [] };
   }
 
+  if (leave.status.toLowerCase() === 'recorded') {
+    return { available: false, steps: [] };
+  }
+
   const stored = await client.$queryRaw<Array<{ policy_snapshot: unknown }>>`
     SELECT policy_snapshot FROM public.leave_decision_policies WHERE leave_request_id = ${leave.id}::uuid`;
   const events = await client.$queryRaw<Array<{ step_id: string; actor_employee_id: string; action: TrailDecisionAction; note: string; created_at: Date }>>`

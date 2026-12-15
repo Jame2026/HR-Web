@@ -80,7 +80,7 @@ export const ApprovalReviewModal = memo(function ApprovalReviewModal({
     const isSynthetic = booking.id.startsWith("training-");
     let targetBookingId = booking.id;
     try {
-      const response = await api.post<{ booking_id?: string; id?: string }>(`/hr/meeting-rooms/bookings/${encodeURIComponent(booking.id)}/decision`, {
+      const response = await api.post<{ booking_id?: string; id?: string }>(`/meetings-training/meeting-rooms/bookings/${encodeURIComponent(booking.id)}/decision`, {
         status: "approved",
         approved_requirements: approvedReqs.join(", ") || "None",
         declined_requirements: declinedReqs.join(", ") || "None",

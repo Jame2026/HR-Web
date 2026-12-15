@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import type { LeaveRequest, Employee, DepartmentImpact } from "../types";
 import { toYMD } from "../dateUtils";
+import { isConfirmedLeaveStatus } from "../../leave/utils/leaveDisplayUtils";
 
 interface UseLeaveCalendarStatsProps {
   leaves: LeaveRequest[];
@@ -27,13 +28,13 @@ export function useLeaveCalendarStats({
 
   const leavesToday = useMemo(() => {
     return leaves.filter(
-      (l) => l.status === "approved" && todayStr >= l.start_date && todayStr <= l.end_date
+      (l) => isConfirmedLeaveStatus(l.status) && todayStr >= l.start_date && todayStr <= l.end_date
     );
   }, [leaves, todayStr]);
 
   const approvedInMonth = useMemo(() => {
     const monthPrefix = `${year}-${String(month + 1).padStart(2, "0")}`;
-    return leaves.filter((l) => l.status === "approved" && l.start_date.startsWith(monthPrefix));
+    return leaves.filter((l) => isConfirmedLeaveStatus(l.status) && l.start_date.startsWith(monthPrefix));
   }, [leaves, year, month]);
 
   const totalDaysInMonth = useMemo(() => {
@@ -62,7 +63,7 @@ export function useLeaveCalendarStats({
     now.setHours(0, 0, 0, 0);
     return leaves
       .filter((l) => {
-        if (l.status !== "approved") return false;
+        if (!isConfirmedLeaveStatus(l.status)) return false;
         const s = new Date(l.start_date + "T00:00:00");
         const diff = (s.getTime() - now.getTime()) / (1000 * 60 * 60 * 24);
         return diff >= 0 && diff <= 30;
@@ -84,7 +85,7 @@ export function useLeaveCalendarStats({
 
     const monthPrefix = `${year}-${String(month + 1).padStart(2, "0")}`;
     leaves
-      .filter((l) => l.status === "approved" && l.start_date.startsWith(monthPrefix))
+      .filter((l) => isConfirmedLeaveStatus(l.status) && l.start_date.startsWith(monthPrefix))
       .forEach((l) => {
         const dept = l.employees?.department || "General";
         if (!counts[dept]) {

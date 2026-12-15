@@ -30,11 +30,11 @@ export const LeaveHistoryCard = memo(function LeaveHistoryCard({
                 </span>
                 <span
                   className={`capitalize font-medium ${
-                    l.status === "approved"
-                      ? "text-green-600"
-                      : l.status === "pending"
-                      ? "text-amber-600"
-                      : "text-red-500"
+                    ({
+                      approved: "text-green-600",
+                      recorded: "text-sky-600",
+                      pending: "text-amber-600",
+                    } as Record<string, string>)[l.status] ?? "text-red-500"
                   }`}
                 >
                   {l.status}

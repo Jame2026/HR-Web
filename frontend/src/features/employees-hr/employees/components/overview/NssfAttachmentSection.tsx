@@ -28,7 +28,7 @@ export const NssfAttachmentSection: React.FC<NssfAttachmentSectionProps> = ({
     if (!files || !files.length) return;
     setUploading(true);
     try {
-      const uploaded = await uploadMultipleFilesToS3(Array.from(files), `employees/${employee.id}/nssf-attachments`);
+      const uploaded = await uploadMultipleFilesToS3(Array.from(files), { purpose: "employee-profile", ownerId: employee.id });
       const newItems = uploaded.map((item) => ({
         name: item.name,
         url: item.url,

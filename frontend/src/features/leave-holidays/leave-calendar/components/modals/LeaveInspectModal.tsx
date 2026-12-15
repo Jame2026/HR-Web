@@ -66,12 +66,18 @@ export const LeaveInspectModal = memo(function LeaveInspectModal({
               <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider block">{$ui("Status")}</span>
               <span
                 className={`text-xs font-extrabold mt-1 inline-flex items-center gap-1 capitalize ${
-                  inspectLeave.status === "approved" ? "text-emerald-700" : "text-amber-700"
+                  ({
+                    approved: "text-emerald-700",
+                    recorded: "text-sky-700",
+                  } as Record<string, string>)[inspectLeave.status] ?? "text-amber-700"
                 }`}
               >
                 <span
                   className={`w-1.5 h-1.5 rounded-full ${
-                    inspectLeave.status === "approved" ? "bg-emerald-500" : "bg-amber-500"
+                    ({
+                      approved: "bg-emerald-500",
+                      recorded: "bg-sky-500",
+                    } as Record<string, string>)[inspectLeave.status] ?? "bg-amber-500"
                   }`}
                 />
                 {inspectLeave.status}

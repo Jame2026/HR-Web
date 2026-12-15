@@ -28,6 +28,7 @@ export const CreateOutsideSchema = z.object({
 const gpsFields = {
   record_id:     uuidSchema.optional(),
   employee_code: z.string().trim().min(1).optional(),
+  employee_id:   uuidSchema.optional(),
   latitude:      z.number().min(-90).max(90),
   longitude:     z.number().min(-180).max(180),
   accuracy_m:    z.number().int().min(0).nullable().optional(),
@@ -41,8 +42,8 @@ export const CheckInSchema  = z.object({
   attachment: OutsideCheckoutAttachmentSchema.optional(),
   reason: z.string().trim().max(2000).nullable().optional(),
 }).strict().refine(
-  (d) => Boolean(d.record_id || d.employee_code),
-  { message: 'Provide either record_id (UUID) or employee_code' }
+  (d) => Boolean(d.record_id || d.employee_code || d.employee_id),
+  { message: 'Provide either record_id (UUID), employee_id (UUID), or employee_code' }
 );
 export const CheckOutSchema = z.object({ ...gpsFields, reason: z.string().trim().min(1).max(2000).optional(), attachment: OutsideCheckoutAttachmentSchema.optional(), finish_day: z.boolean().optional(), early_reason: z.string().trim().max(2000).optional() }).strict().refine(
   (d) => Boolean(d.record_id || d.employee_code),

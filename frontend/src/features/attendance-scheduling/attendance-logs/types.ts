@@ -86,6 +86,7 @@ export interface AttendanceRecord {
     id: string;
     typeCode: string;
     typeName: string;
+    reason?: string | null;
     color: string;
     status: "approved" | "pending";
     portion: "FULL" | "AM" | "PM";

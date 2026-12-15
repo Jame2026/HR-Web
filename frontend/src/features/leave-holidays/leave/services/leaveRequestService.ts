@@ -8,7 +8,7 @@ export interface CreateLeaveInput {
   end_date: string;
   days: number;
   reason: string;
-  status: "pending" | "approved";
+  status: "pending" | "approved" | "recorded";
   period?: "daily" | "hourly" | "half";
   start_minute?: number;
   end_minute?: number;
@@ -35,10 +35,25 @@ export const annualLeaveInput = (employeeId: string, form: LeaveFormData) => {
   };
 };
 
-export const calculateAnnualLeave = (employeeId: string, form: LeaveFormData) =>
-  api.post<{ days: number; workingMinutes: number }>("/leaves/calculate", annualLeaveInput(employeeId, form));
+async function postWithTimeout<T>(url: string, body: unknown, timeoutMs = 30_000): Promise<T> {
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await api.post<T>(url, body, { signal: controller.signal });
+  } catch (err) {
+    if ((err as Error)?.name === "AbortError") {
+      throw new Error("Request timed out while saving leave request. Please try again.");
+    }
+    throw err;
+  } finally {
+    clearTimeout(timeoutId);
+  }
+}
 
-export const createLeaveRequest = (input: CreateLeaveInput) => api.post<LeaveRequest>("/leaves", input);
+export const calculateAnnualLeave = (employeeId: string, form: LeaveFormData) =>
+  postWithTimeout<{ days: number; workingMinutes: number }>("/leaves/calculate", annualLeaveInput(employeeId, form));
+
+export const createLeaveRequest = (input: CreateLeaveInput) => postWithTimeout<LeaveRequest>("/leaves", input);
 
 export const cancelLeaveRequest = (id: string, reason: string) =>
   api.post<{ id: string; status: string; reason: string | null }>(`/leaves/${id}/cancel`, { reason });

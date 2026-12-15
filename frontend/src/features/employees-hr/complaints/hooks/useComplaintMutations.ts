@@ -174,9 +174,9 @@ export function useComplaintMutations({
 
   // 5. File Upload (AWS S3)
   const uploadDocument = useCallback(
-    async (file: File): Promise<{ url: string; name: string } | null> => {
+    async (file: File, employeeId?: string | null): Promise<{ url: string; name: string } | null> => {
       try {
-        const res = await uploadFileToS3(file, "complaints/attachments");
+        const res = await uploadFileToS3(file, { purpose: "complaint", ownerId: employeeId });
         return { url: res.url, name: file.name };
       } catch (s3Err: any) {
         toast(appUiText("Upload Failed"), s3Err?.message || appUiText("Failed to upload file to AWS S3."), "error");

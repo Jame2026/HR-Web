@@ -23,6 +23,10 @@ declare global {
 
 export async function authenticate(req: Request, _res: Response, next: NextFunction) {
   try {
+    if (req.user?.id) {
+      return next();
+    }
+
     const authHeader = req.headers.authorization;
     if (!authHeader?.startsWith('Bearer ')) {
       return next(new UnauthorizedError('No authentication token provided'));
@@ -33,14 +37,10 @@ export async function authenticate(req: Request, _res: Response, next: NextFunct
       return next(new UnauthorizedError('Invalid authentication token format'));
     }
 
-    // Primary: tokens issued by the local Express auth stack.
     const localClaims = await tokenService.verifyAccessToken(token);
     if (!localClaims) {
       return next(new UnauthorizedError('Invalid or expired session token'));
     }
-    // The three lookups are independent: run them concurrently so one session
-    // check instead of three serial round-trips (this runs on every request,
-    // including the 15s /shell/sync poll).
     const [sessionActive, employee, assignment] = await Promise.all([
       tokenService.isSessionActive(localClaims.sid, localClaims.sub),
       (async () => {

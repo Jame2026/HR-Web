@@ -20,7 +20,7 @@ const decisionItems = [
 
 export const TimeRequestRowActionMenu = memo(function TimeRequestRowActionMenu({ request, canApprove, isActioning, onDecision, onViewDetails }: Readonly<Props>) {
   const $ui = useUiText();
-  const itemClass = "cursor-pointer gap-2 text-xs";
+  const itemClass = "cursor-pointer gap-2.5 text-sm";
   const canDecide = request.status === "pending" && canApprove && !isActioning;
   return (
     <DropdownMenu>
@@ -34,13 +34,13 @@ export const TimeRequestRowActionMenu = memo(function TimeRequestRowActionMenu({
           </svg>
         </button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="z-[60] min-w-52 rounded-lg bg-card shadow-lg">
+      <DropdownMenuContent align="end" className="z-[60] min-w-56 rounded-lg bg-card shadow-lg">
         <DropdownMenuItem disabled={!onViewDetails} onSelect={() => onViewDetails?.(request)} className={itemClass}>
-          <i className="ri-eye-line text-sm" aria-hidden="true" />{$ui("View this time request")}
+          <i className="ri-eye-line text-base" aria-hidden="true" />{$ui("View this time request")}
         </DropdownMenuItem>
         {decisionItems.map(({ action, label, icon }) => (
           <DropdownMenuItem key={action} disabled={!canDecide} onSelect={() => onDecision(request, action)} className={itemClass}>
-            <i className={`${icon} text-sm`} aria-hidden="true" />{$ui(label)}
+            <i className={`${icon} text-base`} aria-hidden="true" />{$ui(label)}
           </DropdownMenuItem>
         ))}
       </DropdownMenuContent>

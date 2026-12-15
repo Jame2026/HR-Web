@@ -2,7 +2,7 @@ import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { useRef, useState, useEffect, useCallback } from "react";
 import { createPortal } from "react-dom";
 import type { MissionRecord } from "../types";
-import { formatDateDDMMYYYY, formatTime, formatDuration, getWorkType } from "../utils";
+import { formatDateDDMMYYYY, formatTime, formatDuration } from "../utils";
 import { calculateFlexibleMenuPosition } from "@/features/missions";
 
 interface OutsideWorkTableRowProps {
@@ -129,10 +129,6 @@ export function OutsideWorkTableRow({
         <span className="font-medium text-foreground text-xs truncate max-w-[140px] block" title={emp?.department || "—"}>
           {emp?.department || "—"}
         </span>
-      </td>
-
-      <td className="py-3 px-3.5 font-medium text-foreground">
-        {$ui(getWorkType(r))}
       </td>
 
       <td className="py-3 px-3.5 whitespace-nowrap font-normal text-foreground">

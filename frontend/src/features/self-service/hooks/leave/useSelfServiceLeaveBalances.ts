@@ -5,7 +5,7 @@ import type {
   LeaveTypeBalanceStats,
   LeaveTypePolicy,
 } from "@/features/leave-holidays";
-import { resolveEmployeeEntitlement, getLeaveTypeSlug } from "@/features/leave-holidays";
+import { resolveEmployeeEntitlement, getLeaveTypeSlug, isConfirmedLeaveStatus } from "@/features/leave-holidays";
 
 interface UseSelfServiceLeaveBalancesProps {
   requests: LeaveRequest[];
@@ -57,7 +57,7 @@ export function useSelfServiceLeaveBalances({
         .filter(
           (r) =>
             matchesType(r.leave_type, type) &&
-            r.status === "approved" &&
+            isConfirmedLeaveStatus(r.status) &&
             new Date(r.start_date).getFullYear() === currentYear
         )
         .reduce((sum, r) => sum + (r.days || 0), 0);
@@ -105,7 +105,7 @@ export function useSelfServiceLeaveBalances({
   );
 
   const totalApproved = useMemo(
-    () => requests.filter((r) => r.status === "approved").reduce((s, r) => s + r.days, 0),
+    () => requests.filter((r) => isConfirmedLeaveStatus(r.status)).reduce((s, r) => s + r.days, 0),
     [requests]
   );
 
@@ -125,7 +125,7 @@ export function useSelfServiceLeaveBalances({
         .filter(
           (r) =>
             getLeaveTypeSlug(r.leave_type) === "annual" &&
-            (r.status === "approved" || r.status === "pending") &&
+            (isConfirmedLeaveStatus(r.status) || r.status === "pending") &&
             new Date(r.start_date).getFullYear() === currentYear
         )
         .reduce((s, r) => s + r.days, 0),

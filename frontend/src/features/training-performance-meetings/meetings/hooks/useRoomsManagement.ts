@@ -26,7 +26,7 @@ export function useRoomsManagement({
     let data: any[];
     try {
       const query = canViewCrossBranch || !targetBranch ? "" : `?branchId=${encodeURIComponent(targetBranch)}`;
-      data = await api.get<any[]>(`/hr/meeting-rooms/rooms${query}`);
+      data = await api.get<any[]>(`/meetings-training/meeting-rooms/rooms${query}`);
     } catch {
       return;
     }
@@ -53,7 +53,7 @@ export function useRoomsManagement({
     async (roomId: string, roomName: string) => {
       if (!await confirmAction(appUiText("Are you sure you want to remove room \"{{value0}}\"?", { value0: (roomName) }))) return false;
       try {
-        await api.delete(`/hr/meeting-rooms/rooms/${encodeURIComponent(roomId)}`);
+        await api.delete(`/meetings-training/meeting-rooms/rooms/${encodeURIComponent(roomId)}`);
         await loadRooms();
         return true;
       } catch (err: any) {
@@ -67,7 +67,7 @@ export function useRoomsManagement({
   const updateRoom = useCallback(
     async (roomId: string, updates: Record<string, any>) => {
       try {
-        await api.put(`/hr/meeting-rooms/rooms/${encodeURIComponent(roomId)}`, updates);
+        await api.put(`/meetings-training/meeting-rooms/rooms/${encodeURIComponent(roomId)}`, updates);
         await loadRooms();
         return true;
       } catch (err: any) {

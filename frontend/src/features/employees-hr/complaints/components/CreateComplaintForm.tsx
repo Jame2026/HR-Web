@@ -14,7 +14,7 @@ interface CreateComplaintFormProps {
   branchName?: string | null;
   onBack: () => void;
   onSubmit: (e: React.FormEvent, shouldClose?: boolean) => void;
-  onUploadDocument: (file: File) => Promise<{ url: string; name: string } | null>;
+  onUploadDocument: (file: File, employeeId?: string | null) => Promise<{ url: string; name: string } | null>;
 }
 
 export const CreateComplaintForm = memo(function CreateComplaintForm({

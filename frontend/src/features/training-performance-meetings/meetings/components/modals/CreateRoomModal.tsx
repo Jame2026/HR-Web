@@ -88,7 +88,7 @@ export const CreateRoomModal = memo(function CreateRoomModal({
       let s3ImageUrl: string | null = null;
       if (imageFile) {
         setUploadProgress(10);
-        const uploaded = await uploadMediaToS3(imageFile, "meeting-rooms", (pct) => setUploadProgress(pct));
+        const uploaded = await uploadMediaToS3(imageFile, { purpose: "meeting-room-photo", ownerId: null }, (pct) => setUploadProgress(pct));
         s3ImageUrl = uploaded.url;
       }
 
@@ -97,7 +97,7 @@ export const CreateRoomModal = memo(function CreateRoomModal({
         amenities: selectedAmenities, branch_id: finalBranchId, image_url: s3ImageUrl,
       };
 
-      await api.post("/hr/meeting-rooms/rooms", payload);
+      await api.post("/meetings-training/meeting-rooms/rooms", payload);
       
       showToast("success", `Room "${name.trim()}" created successfully!`);
       reset(); onCreated(); onClose();

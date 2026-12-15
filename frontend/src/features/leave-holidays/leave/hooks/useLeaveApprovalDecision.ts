@@ -35,7 +35,7 @@ interface UseLeaveApprovalDecisionProps {
   hasBuAdminEndorseAccess?: boolean;
   isHrReviewer?: boolean;
   requests?: LeaveRequest[];
-  loadData: () => Promise<void>;
+  loadData: (isSilent?: boolean) => Promise<void>;
   setToast: (toast: { type: "success" | "error" | "info"; message: string } | null) => void;
 }
 
@@ -130,7 +130,7 @@ export function useLeaveApprovalDecision(props: UseLeaveApprovalDecisionProps) {
       setShowApprovalModal(false);
       setApprovalNote("");
 
-      await (loadData as any)(true);
+      await loadData(true);
     } catch (err: any) {
       setToast({ type: "error", message: err.message || "Failed to process request" });
     } finally {

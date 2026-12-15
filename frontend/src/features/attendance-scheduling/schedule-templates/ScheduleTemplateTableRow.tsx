@@ -1,5 +1,6 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/shared/components/ui/dropdown-menu";
 import type { ScheduleTemplate } from "./types";
 import { resolveScheduleTemplateTotals } from "./scheduleTemplateTotals";
 import { countActiveEmployees, isTemplateActive } from "./assignmentOwnership";
@@ -7,8 +8,6 @@ import { countActiveEmployees, isTemplateActive } from "./assignmentOwnership";
 interface Props {
   item: ScheduleTemplate;
   idx: number;
-  actionMenuId: string | null;
-  setActionMenuId: (id: string | null) => void;
   onEdit: (template: ScheduleTemplate) => void;
   onToggleStatus: (id: string) => void;
   onDuplicate: (template: ScheduleTemplate) => void;
@@ -28,15 +27,13 @@ const DAYS_HEADER = [
 export const ScheduleTemplateTableRow = memo(function ScheduleTemplateTableRow({
   item,
   idx,
-  actionMenuId,
-  setActionMenuId,
   onEdit,
   onToggleStatus,
   onDuplicate,
   onDelete,
 }: Props) {
   const $ui = useAppUiText();
-  const isMenuOpen = actionMenuId === item.id;
+  const itemClass = "cursor-pointer gap-2.5 text-sm";
 
   const { dayOffWeekend, workingDays } = resolveScheduleTemplateTotals(item);
   // Active assignments only: a disabled template holds nobody.
@@ -98,54 +95,34 @@ export const ScheduleTemplateTableRow = memo(function ScheduleTemplateTableRow({
           {item.status}
         </span>
       </td>
-      <td className="py-4 px-4 text-center relative">
-        <div className="inline-block relative">
-          <button
-            type="button"
-            onClick={() => setActionMenuId(isMenuOpen ? null : item.id)}
-            className="w-7 h-7 bg-white border border-border rounded-lg text-muted-foreground hover:text-primary dark:hover:text-sky-400 hover:border-primary flex items-center justify-center cursor-pointer shadow-2xs transition-colors"
-            title={$ui("Actions")}
-          >
-            <i className="ri-settings-4-line text-sm" />
-          </button>
-          {isMenuOpen && (
-            <div className="absolute right-0 top-full mt-1 w-36 bg-white border border-border rounded-xl shadow-xl py-1 z-30 text-xs">
-              <button
-                type="button"
-                onClick={() => { setActionMenuId(null); onEdit(item); }}
-                className="w-full text-left px-3 py-1.5 hover:bg-accent text-foreground flex items-center gap-2 cursor-pointer font-medium"
-              >
-                <i className="ri-edit-line text-blue-600" />
-                <span>{$ui("Edit")}</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => { setActionMenuId(null); onToggleStatus(item.id); }}
-                className="w-full text-left px-3 py-1.5 hover:bg-accent text-foreground flex items-center gap-2 cursor-pointer font-medium"
-              >
-                <i className="ri-toggle-line text-amber-600" />
-                <span>{item.status === "Active" ? $ui("Disable") : $ui("Activate")}</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => { setActionMenuId(null); onDuplicate(item); }}
-                className="w-full text-left px-3 py-1.5 hover:bg-accent text-foreground flex items-center gap-2 cursor-pointer font-medium"
-              >
-                <i className="ri-file-copy-line text-indigo-600" />
-                <span>{$ui("Duplicate")}</span>
-              </button>
-              <div className="my-1 border-t border-border" />
-              <button
-                type="button"
-                onClick={() => { setActionMenuId(null); onDelete(item.id); }}
-                className="w-full text-left px-3 py-1.5 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-rose-600 flex items-center gap-2 cursor-pointer font-medium"
-              >
-                <i className="ri-delete-bin-line" />
-                <span>{$ui("Delete")}</span>
-              </button>
-            </div>
-          )}
-        </div>
+      <td className="py-4 px-4 text-center">
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <button type="button" title={$ui("Actions")} aria-label={$ui("Actions")}
+              className="inline-flex size-10 cursor-pointer items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary data-[state=open]:bg-accent max-md:size-11">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <circle cx="12" cy="5" r="2" />
+                <circle cx="12" cy="12" r="2" />
+                <circle cx="12" cy="19" r="2" />
+              </svg>
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="z-[60] min-w-56 rounded-lg bg-card shadow-lg">
+            <DropdownMenuItem onSelect={() => onEdit(item)} className={itemClass}>
+              <i className="ri-edit-line text-base" aria-hidden="true" />{$ui("Edit this schedule template")}
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => onToggleStatus(item.id)} className={itemClass}>
+              <i className="ri-toggle-line text-base" aria-hidden="true" />
+              {item.status === "Active" ? $ui("Disable this schedule template") : $ui("Activate this schedule template")}
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => onDuplicate(item)} className={itemClass}>
+              <i className="ri-file-copy-line text-base" aria-hidden="true" />{$ui("Duplicate this schedule template")}
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => onDelete(item.id)} className={itemClass}>
+              <i className="ri-delete-bin-line text-base" aria-hidden="true" />{$ui("Delete this schedule template")}
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </td>
     </tr>
   );

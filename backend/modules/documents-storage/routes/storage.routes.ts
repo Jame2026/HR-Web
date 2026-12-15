@@ -9,6 +9,7 @@ import { storageAvatarWriteAccess } from '../guards/storage-avatar-access.middle
 import { storageWorkingOutsideAccess } from '../guards/storage-working-outside-access.middleware.js';
 import { storageOnboardingAccess } from '../guards/storage-onboarding-access.middleware.js';
 import { storageContractAccess } from '../guards/storage-contract-access.middleware.js';
+import { legacyStorageGuard, storageLayoutAccess } from '../guards/storage-layout-access.middleware.js';
 
 import { storageService } from '../../../shared/storage/storage.service.js';
 
@@ -21,11 +22,13 @@ const resolveStoredDownloadUrl: RequestHandler = (req, _res, next) => {
   next();
 };
 
-// Object storage endpoints replacing the legacy upload/delete edge functions.
-// Any authenticated user may request presigned URLs
-// or delete objects in other prefixes until those workflows are migrated.
-router.post('/upload-url', authenticate, validate(StorageUploadUrlSchema), storageEmployeeAccess, storageCandidateAccess, storageAvatarWriteAccess, storageWorkingOutsideAccess, storageOnboardingAccess, storageContractAccess, storageController.uploadUrl);
-router.post('/download-url', authenticate, resolveStoredDownloadUrl, validate(StorageKeySchema), storageEmployeeAccess, storageCandidateAccess, storageWorkingOutsideAccess, storageOnboardingAccess, storageContractAccess, storageController.downloadUrl);
-router.post('/delete', authenticate, validate(StorageKeySchema), storageEmployeeAccess, storageCandidateAccess, storageAvatarWriteAccess, storageWorkingOutsideAccess, storageOnboardingAccess, storageContractAccess, storageController.deleteObject);
+// Files uploaded before the private/public layout keep their previous checks.
+const legacyReadGuards = [storageEmployeeAccess, storageCandidateAccess, storageWorkingOutsideAccess, storageOnboardingAccess, storageContractAccess].map(legacyStorageGuard);
+const legacyDeleteGuards = [storageEmployeeAccess, storageCandidateAccess, storageAvatarWriteAccess, storageWorkingOutsideAccess, storageOnboardingAccess, storageContractAccess].map(legacyStorageGuard);
+
+// Upload paths are chosen and authorized by the server from the upload's purpose and owner.
+router.post('/upload-url', authenticate, validate(StorageUploadUrlSchema), storageController.uploadUrl);
+router.post('/download-url', authenticate, resolveStoredDownloadUrl, validate(StorageKeySchema), storageLayoutAccess, ...legacyReadGuards, storageController.downloadUrl);
+router.post('/delete', authenticate, validate(StorageKeySchema), storageLayoutAccess, ...legacyDeleteGuards, storageController.deleteObject);
 
 export const storageRoutes = router;

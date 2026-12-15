@@ -25,12 +25,19 @@ export class BiometricController extends BaseController {
     }
   }
 
+  /** Verified serial set by the biometric device guard. */
+  private deviceSerial(req: Request, res: Response): string {
+    const verified = res.locals.biometricDeviceSerial;
+    if (typeof verified === 'string' && verified) return verified;
+    return (req.query.SN || req.query.sn || '') as string;
+  }
+
   /**
    * Handles GET and POST /iclock/cdata
    */
   handleCdata = async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const sn = (req.query.SN || req.query.sn || '') as string;
+      const sn = this.deviceSerial(req, res);
       const table = ((req.query.table || '') as string).toUpperCase();
 
       // 1. GET /iclock/cdata: Handshake & Config
@@ -81,7 +88,7 @@ export class BiometricController extends BaseController {
    */
   handleGetRequest = async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const sn = (req.query.SN || req.query.sn || '') as string;
+      const sn = this.deviceSerial(req, res);
       logger.info(`[ZKTeco ADMS] Heartbeat getrequest from SN: ${sn || 'Unknown'}`);
 
       const responseText = await this.service.handleHeartbeatAndCommands(sn);
@@ -97,7 +104,7 @@ export class BiometricController extends BaseController {
    */
   handleDeviceCmd = async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const sn = (req.query.SN || req.query.sn || '') as string;
+      const sn = this.deviceSerial(req, res);
       const rawBody = typeof req.body === 'string' ? req.body : JSON.stringify(req.body);
 
       await this.service.handleCommandAck(sn, rawBody);

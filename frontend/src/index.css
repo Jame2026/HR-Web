@@ -1,3 +1,4 @@
+@import "./styles/fonts.css";
 @import "./styles/base.css";
 @import "./styles/typography.css";
 @import "./styles/mobile-type-scale.css";
@@ -195,13 +196,21 @@ textarea {
     display: block;
   }
 }
-/* Global confirmations use the browser top layer for focus and stacking. */
-.confirmation-dialog {
+/* Global confirmations and attachment previews use the browser top layer for focus and stacking. */
+.confirmation-dialog,
+.attachment-preview-dialog {
   overscroll-behavior: contain;
 }
 
 .confirmation-dialog::backdrop {
   background: rgb(15 23 42 / 0.55);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+.attachment-preview-dialog::backdrop {
+  background: rgb(2 6 23 / 0.8);
+  backdrop-filter: blur(4px);
   overflow: hidden;
   overscroll-behavior: contain;
 }

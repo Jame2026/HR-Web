@@ -1,5 +1,6 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
-import type { AttendanceLeave } from "../services/attendanceLeaveService";
+import { readableTextOn, safeLeaveColor, withAlpha } from "@/features/leave-holidays/leave/utils/leaveTypeStyle";
+import { onLeaveLabel, type AttendanceLeave } from "../services/attendanceLeaveService";
 
 interface LeaveRowBadgeProps {
   leave: AttendanceLeave;
@@ -8,43 +9,50 @@ interface LeaveRowBadgeProps {
 }
 
 /**
- * Approved leave is a solid light-blue pill; pending leave is a dashed outline so it
- * reads as provisional and still counts as attendance until approved. The colour is
- * fixed rather than the leave type's own so the badge always reads as "on leave".
+ * Displays the leave type code tag using the leave type's configured colour
+ * (solid when approved, dashed outline when pending) followed by the reason.
  * A punch during full-day leave is called out separately for HR review.
  */
-export function LeaveRowBadge({ leave, hasPunchDuringLeave, size = "sm" }: LeaveRowBadgeProps) {
+export function LeaveRowBadge({ leave, hasPunchDuringLeave }: LeaveRowBadgeProps) {
   const $ui = useAppUiText();
-  const portion = leave.portion === "FULL" ? "" : ` (${leave.portion})`;
-  const label = leave.status === "approved"
-    ? $ui("On leave – {{value0}}", { value0: `${leave.typeName}${portion}` })
-    : $ui("Leave pending – {{value0}}", { value0: `${leave.typeName}${portion}` });
-
+  const label = onLeaveLabel(leave);
   const approved = leave.status === "approved";
-  const padding = size === "sm" ? "px-2 py-0.5 text-xs" : "px-2.5 py-1 text-xs font-medium";
+  const statusTooltip = approved
+    ? $ui("Approved {{value0}}", { value0: leave.typeName })
+    : $ui("{{value0}} is waiting for approval", { value0: leave.typeName });
+  const titleText = leave.reason ? `${label} (${statusTooltip})` : statusTooltip;
+  const code = (leave.typeCode || leave.typeName).toUpperCase();
+  const detail = [
+    leave.portion === "FULL" ? "" : `(${leave.portion})`,
+    leave.reason?.trim() || leave.typeName,
+  ].filter(Boolean).join(" ");
+  const color = safeLeaveColor(leave.color);
+  const tagStyle = approved
+    ? { backgroundColor: color, color: readableTextOn(color) }
+    : { backgroundColor: withAlpha(color, 0.12), borderColor: color, color };
 
   return (
     <>
       <span
-        className={`inline-flex items-center gap-1.5 rounded-sm border ${padding} ${
-          approved
-            ? "border-sky-300 bg-sky-100 text-sky-800 dark:border-sky-700 dark:bg-sky-900/50 dark:text-sky-200"
-            : "border-dashed border-sky-300 bg-sky-50 text-sky-700 dark:border-sky-700 dark:bg-sky-950/40 dark:text-sky-300"
-        }`}
-        title={leave.status === "approved"
-          ? $ui("Approved {{value0}}", { value0: leave.typeName })
-          : $ui("{{value0}} is waiting for approval", { value0: leave.typeName })}
+        className="inline-flex max-w-full items-center gap-1 whitespace-nowrap font-normal text-foreground"
+        title={titleText}
       >
-        <i className={approved ? "ri-calendar-check-line" : "ri-time-line"} aria-hidden="true" />
-        <span className="leading-normal">{label}</span>
+        <span
+          className={`inline-flex h-5 min-w-11 shrink-0 items-center justify-center rounded-bl-[4px] rounded-tr-[4px] px-1.5 text-[11px] leading-none font-normal ${
+            approved ? "" : "border border-dashed"
+          }`}
+          style={tagStyle}
+        >
+          {code}
+        </span>
+        <span className="max-w-[240px] truncate text-[13px] leading-5 font-normal tabular-nums">: {detail}</span>
       </span>
 
       {hasPunchDuringLeave && leave.portion === "FULL" && (
         <span
-          className="inline-flex items-center gap-1.5 rounded-sm border border-warning bg-warning/10 px-2 py-0.5 text-xs font-semibold text-warning"
+          className="inline-flex items-center text-xs font-medium text-amber-700 dark:text-amber-400"
           title={$ui("This person clocked in on a full day of leave. Review the record.")}
         >
-          <i className="ri-error-warning-line" aria-hidden="true" />
           <span>{$ui("Clocked in during leave")}</span>
         </span>
       )}

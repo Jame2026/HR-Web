@@ -1,3 +1,4 @@
+import { ValidationError } from './http-error.js';
 
 const PRIVATE_MODULES: ReadonlyArray<readonly [string, string]> = [
   ['assets', 'it-assets-docs'],
@@ -15,29 +16,24 @@ const PUBLIC_MODULES: ReadonlyArray<readonly [string, string]> = [
   ['candidates', 'recruitment'],
 ];
 
-const byLength = (entries: ReadonlyArray<readonly [string, string]>) =>
-  [...entries].sort((a, b) => b[0].split('/').length - a[0].split('/').length);
-
-function toModulePath(featurePath: string[], modules: ReadonlyArray<readonly [string, string]>): string[] {
-  for (const [prefix, module] of byLength(modules)) {
-    const parts = prefix.split('/');
-    if (parts.every((part, index) => featurePath[index] === part)) return [module, ...featurePath.slice(parts.length)];
-  }
-  return featurePath;
-}
-
+// Older uploads stored module folders under private/ and public/; these maps let their guards read them.
 function toFeaturePath(modulePath: string[], modules: ReadonlyArray<readonly [string, string]>): string[] {
   const match = modules.find(([, module]) => module === modulePath[0]);
   return match ? [...match[0].split('/'), ...modulePath.slice(1)] : modulePath;
 }
 
-export function physicalStorageKey(key: string, prefixes: { privatePrefix: string; publicPrefix: string }): string {
-  const [group, ...featurePath] = key.split('/');
-  if (group === 'documents' && prefixes.privatePrefix && featurePath.length)
-    return `${prefixes.privatePrefix}${toModulePath(featurePath, PRIVATE_MODULES).join('/')}`;
-  if (group === 'avatars' && prefixes.publicPrefix && featurePath.length)
-    return `${prefixes.publicPrefix}${toModulePath(featurePath, PUBLIC_MODULES).join('/')}`;
-  return key;
+/** The only bucket root folders uploads may be written to. */
+export const UPLOAD_ROOT_FOLDERS = ['private', 'public'] as const;
+
+/**
+ * Final gate for every upload: the stored key must sit inside private/ or public/,
+ * with a file name and no empty, "." or ".." segments that could resolve elsewhere.
+ */
+export function assertUploadRootKey(key: string): void {
+  const [root, ...rest] = key.split('/');
+  const valid = (UPLOAD_ROOT_FOLDERS as readonly string[]).includes(root) &&
+    rest.length > 0 && rest.every((segment) => segment !== '' && segment !== '.' && segment !== '..');
+  if (!valid) throw new ValidationError('Uploads may only be stored in the private/ or public/ folder');
 }
 
 /** Feature path segments used for authorization, for logical, stored and legacy keys. */

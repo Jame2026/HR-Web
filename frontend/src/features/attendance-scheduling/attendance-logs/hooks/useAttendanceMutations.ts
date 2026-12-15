@@ -147,42 +147,10 @@ export function useAttendanceMutations({
     fetchData();
   }, [targetBranch, setSelectedRecord, setEditingRecord, fetchData, records, selectedRecord, todayYMD]);
 
-  /**
-   * Rebuilds a single employee's attendance for a given month by re-replaying
-   * all biometric raw logs stored on the server. Call this after correcting an
-   * employee's biometric_user_id (enroll ID) so that past punches are matched
-   * and processed with the updated identity.
-   */
-  const handleRebuildBiometric = useCallback(async (employeeId: string, month: string) => {
-    if (!employeeId || !month) return;
-    if (!await confirmAction({ message: appUiText("Rebuild attendance from biometric logs for {{value0}}? This will clear machine-derived punch fields for all days in this month that have stored raw logs, then re-replay the punches using the corrected enroll ID. Manually entered records will not be affected.", { value0: (month) }), style: 'detailed', tone: 'warning', confirmLabel: 'Rebuild' })) return;
-
-    try {
-      const { daysRebuilt, punchesReplayed } = await api.post<{ daysRebuilt: number; punchesReplayed: number }>(
-        "/attendance/rebuild-biometric",
-        { employeeId, month },
-      );
-      if (!punchesReplayed) {
-        toast(appUiText("No Punches Found"), appUiText("No stored biometric punches were found for {{value0}}. If the device just started syncing, wait a moment and try again.", { value0: (month) }), "info");
-      } else {
-        toast(
-          appUiText("Attendance Rebuilt"),
-          appUiText("{{value0}} punch{{value1}} replayed across {{value2}} day{{value3}} for {{value4}}.", { value0: (punchesReplayed), value1: (punchesReplayed !== 1 ? "es" : ""), value2: (daysRebuilt), value3: (daysRebuilt !== 1 ? "s" : ""), value4: (month) }),
-          "success"
-        );
-        attendanceCache.invalidateAttendance(targetBranch);
-        fetchData();
-      }
-    } catch (err: any) {
-      toast(appUiText("Rebuild Failed"), err?.message || appUiText("Server error during rebuild."), "error");
-    }
-  }, [targetBranch, fetchData]);
-
   return {
     saving,
     handleSaveNewRecord,
     handleUpdateRecord,
     handleDeleteRecord,
-    handleRebuildBiometric,
   };
 }

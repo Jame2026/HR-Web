@@ -1,5 +1,6 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { useState, useMemo, memo } from "react";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/shared/components/ui/dropdown-menu";
 import type { ManagedShift } from "./types";
 
 interface ShiftsListViewProps {
@@ -8,8 +9,6 @@ interface ShiftsListViewProps {
   onEdit: (shift: ManagedShift) => void;
   onDelete: (id: string) => void;
   onDuplicate: (shift: ManagedShift) => void;
-  onNavigateToScheduleTemplates?: () => void;
-  onNavigateToLateEarly?: () => void;
 }
 
 export const ShiftsListView = memo(function ShiftsListView({
@@ -22,7 +21,7 @@ export const ShiftsListView = memo(function ShiftsListView({
   const $ui = useAppUiText();
   const [search, setSearch] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
-  const [actionMenuId, setActionMenuId] = useState<string | null>(null);
+  const itemClass = "cursor-pointer gap-2.5 text-sm";
 
   const filtered = useMemo(() => {
     if (!search.trim()) return shifts;
@@ -151,24 +150,30 @@ export const ShiftsListView = memo(function ShiftsListView({
                     </td>
 
                     <td className="py-4 px-4">
-                      <div className="flex items-center gap-1.5 flex-wrap">
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200/60 dark:border-emerald-800/60">
-                          <i className="ri-time-line text-[10px]" />{$ui("Late:")}{s.late_grace_minutes ?? 15}m
-                          <span className="text-[9px] font-normal opacity-75">
+                      <div className="flex flex-col items-start gap-1 text-xs font-medium">
+                        <span className="text-emerald-700 dark:text-emerald-400">
+                          {$ui("Late:")}{s.late_grace_minutes ?? 15}m{" "}
+                          <span className="font-normal">
                             ({s.late_count_mode === "after_grace" ? $ui("after grace") : $ui("from start")})
                           </span>
                         </span>
-                        <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold border ${
-                          (s.early_leave_grace_minutes ?? 0) === 0
-                            ? "bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border-rose-200/60 dark:border-rose-800/60"
-                            : "bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 border-indigo-200/60 dark:border-indigo-800/60"
-                        }`}>{$ui("Early:")}{(s.early_leave_grace_minutes ?? 0) === 0 ? $ui("Strict (No grace)") : $ui("{{value0}}m", { value0: (s.early_leave_grace_minutes) })}
+                        <span
+                          className={
+                            (s.early_leave_grace_minutes ?? 0) === 0
+                              ? "text-red-600 dark:text-red-400"
+                              : "text-emerald-700 dark:text-emerald-400"
+                          }
+                        >
+                          {$ui("Early:")}
+                          {(s.early_leave_grace_minutes ?? 0) === 0
+                            ? $ui("Strict (No grace)")
+                            : $ui("{{value0}}m", { value0: s.early_leave_grace_minutes })}
                         </span>
-                        {s.deduct_late_from_hours && (
-                          <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 border border-rose-200/60">{$ui("Deduct Late")}</span>
-                        )}
-                        {s.deduct_early_from_hours && (
-                          <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 border border-amber-200/60">{$ui("Deduct Early")}</span>
+                        {(s.deduct_late_from_hours || s.deduct_early_from_hours) && (
+                          <div className="flex flex-wrap items-center gap-2 text-[11px] font-medium text-red-600 dark:text-red-400">
+                            {s.deduct_late_from_hours && <span>{$ui("Deduct Late")}</span>}
+                            {s.deduct_early_from_hours && <span>{$ui("Deduct Early")}</span>}
+                          </div>
                         )}
                       </div>
                     </td>
@@ -184,58 +189,30 @@ export const ShiftsListView = memo(function ShiftsListView({
                     <td className="py-4 px-4 font-bold text-foreground">
                       {s.total_work_hours}{$ui("Hours")}</td>
 
-                    <td className="py-4 px-4 text-center relative">
-                      <div className="inline-block relative">
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setActionMenuId(actionMenuId === s.id ? null : s.id)
-                          }
-                          className="w-7 h-7 bg-white border border-border rounded-lg text-muted-foreground hover:text-primary dark:hover:text-sky-400 hover:border-primary flex items-center justify-center cursor-pointer shadow-2xs transition-colors"
-                          title={$ui("Actions")}
-                        >
-                          <i className="ri-settings-4-line text-sm" />
-                        </button>
-
-                        {actionMenuId === s.id && (
-                          <div className="absolute right-0 top-full mt-1 w-32 bg-white border border-border rounded-xl shadow-xl py-1 z-30 text-xs">
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setActionMenuId(null);
-                                onEdit(s);
-                              }}
-                              className="w-full text-left px-3 py-1.5 hover:bg-accent text-foreground flex items-center gap-2 cursor-pointer font-medium"
-                            >
-                              <i className="ri-edit-line text-blue-600" />
-                              <span>{$ui("Edit")}</span>
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setActionMenuId(null);
-                                onDuplicate(s);
-                              }}
-                              className="w-full text-left px-3 py-1.5 hover:bg-accent text-foreground flex items-center gap-2 cursor-pointer font-medium"
-                            >
-                              <i className="ri-file-copy-line text-indigo-600" />
-                              <span>{$ui("Duplicate")}</span>
-                            </button>
-                            <div className="my-1 border-t border-border" />
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setActionMenuId(null);
-                                onDelete(s.id);
-                              }}
-                              className="w-full text-left px-3 py-1.5 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-rose-600 flex items-center gap-2 cursor-pointer font-medium"
-                            >
-                              <i className="ri-delete-bin-line" />
-                              <span>{$ui("Delete")}</span>
-                            </button>
-                          </div>
-                        )}
-                      </div>
+                    <td className="py-4 px-4 text-center">
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <button type="button" title={$ui("Actions")} aria-label={$ui("Actions")}
+                            className="inline-flex size-10 cursor-pointer items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary data-[state=open]:bg-accent max-md:size-11">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                              <circle cx="12" cy="5" r="2" />
+                              <circle cx="12" cy="12" r="2" />
+                              <circle cx="12" cy="19" r="2" />
+                            </svg>
+                          </button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end" className="z-[60] min-w-56 rounded-lg bg-card shadow-lg">
+                          <DropdownMenuItem onSelect={() => onEdit(s)} className={itemClass}>
+                            <i className="ri-edit-line text-base" aria-hidden="true" />{$ui("Edit this shift")}
+                          </DropdownMenuItem>
+                          <DropdownMenuItem onSelect={() => onDuplicate(s)} className={itemClass}>
+                            <i className="ri-file-copy-line text-base" aria-hidden="true" />{$ui("Duplicate this shift")}
+                          </DropdownMenuItem>
+                          <DropdownMenuItem onSelect={() => onDelete(s.id)} className={itemClass}>
+                            <i className="ri-delete-bin-line text-base" aria-hidden="true" />{$ui("Delete this shift")}
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
                     </td>
                   </tr>
                 ))

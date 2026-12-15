@@ -44,6 +44,6 @@ export function formatDuration(inStr?: string | null, outStr?: string | null): s
 }
 
 export function getWorkType(r: MissionRecord): string {
-  return r.mission_type || r.title || "Remotely working";
+  return r.work_type || r.mission_type || "Outside Work";
 }
 

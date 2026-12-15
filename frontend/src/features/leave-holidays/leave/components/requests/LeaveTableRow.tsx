@@ -54,7 +54,8 @@ export const LeaveTableRow = memo(function LeaveTableRow({
   const { cleanReason, cleanRemark } = extractReasonAndRemark(r.reason, r.remark);
   const empName = getLeaveEmployeeName(r.employees);
   const bioId = formatBiometricId(r.employees?.biometric_user_id || r.employees?.employee_code);
-  const approverName = r.approvers?.[0]?.name || r.approved_by || "";
+  const isRecorded = r.status === "recorded";
+  const approverName = isRecorded ? "" : (r.approvers?.[0]?.name || r.approved_by || "");
   const dateRange = r.start_date === r.end_date
     ? formatDMY(r.start_date)
     : `${formatDMY(r.start_date)} – ${formatDMY(r.end_date)}`;
@@ -104,7 +105,7 @@ export const LeaveTableRow = memo(function LeaveTableRow({
           {cleanRemark}
         </p>
         <div className="mt-0.5 truncate text-[11px] text-[#64748B]">
-          {$ui("Approver")} {approverName || "—"}
+          {isRecorded ? (r.recorded_by || "—") : (approverName || "—")}
         </div>
       </td>
 

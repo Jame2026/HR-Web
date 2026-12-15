@@ -16,26 +16,46 @@ export interface S3FileItem {
   key: string;
 }
 
-export function getStorageFolder(file: File, folder: string): string {
-  const category = file.type.toLowerCase().startsWith("image/") ? "avatars" : "documents";
-  const scopedFolder = folder.replace(/^\/+|\/+$/g, "");
-  return scopedFolder ? `${category}/${scopedFolder}` : category;
+
+export type UploadPurpose =
+  | "employee-profile"
+  | "employee-training"
+  | "onboarding"
+  | "leave"
+  | "attendance"
+  | "working-outside"
+  | "mission"
+  | "warning"
+  | "complaint"
+  | "exit"
+  | "candidate"
+  | "asset-document"
+  | "asset-movement"
+  | "asset-assignment"
+  | "asset-repair"
+  | "asset-purchase"
+  | "company-document"
+  | "employee-photo"
+  | "asset-photo"
+  | "meeting-room-photo"
+  | "logo";
+
+export interface UploadTarget {
+  purpose: UploadPurpose;
+  ownerId?: string | null;
 }
 
-export function createStorageId(): string {
-  return Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, "0")).join("");
-}
-
-async function getUploadUrl(key: string, contentType: string) {
+async function getUploadUrl(target: UploadTarget, fileName: string, contentType: string) {
   return api.post<{ uploadUrl: string; publicUrl: string; key: string; headers?: Record<string, string> }>(
-    "/storage/upload-url", { key, contentType }
+    "/storage/upload-url",
+    // ownerId undefined is dropped from the JSON (means "myself"); null means "not saved yet".
+    { purpose: target.purpose, ownerId: target.ownerId, fileName, contentType }
   );
 }
 
 export async function deleteS3File(key: string): Promise<void> {
   await api.post("/storage/delete", { key });
 }
-
 
 export function getS3KeyFromUrl(url: string): string | null {
   if (!S3_PUBLIC_URL) return null;
@@ -47,10 +67,12 @@ export function getS3KeyFromUrl(url: string): string | null {
         candidates.push(`${window.location.origin}${bucketPath}`);
       }
     }
+    // Photo URLs carry a ?v= version; the stored key is the path only.
+    const path = url.split(/[?#]/)[0];
     for (const base of candidates) {
       const prefix = `${base.replace(/\/+$/, "")}/`;
-      if (url.startsWith(prefix)) {
-        return url.slice(prefix.length) || null;
+      if (path.startsWith(prefix)) {
+        return decodeURIComponent(path.slice(prefix.length)) || null;
       }
     }
     return null;
@@ -59,55 +81,42 @@ export function getS3KeyFromUrl(url: string): string | null {
   }
 }
 
+async function prepareUploadFile(file: File): Promise<File> {
+  if (!file.type.startsWith("image/")) return file;
+  try {
+    const compressedBlob = await compressImage(file);
+    return new File([compressedBlob], `${file.name.replace(/\.[^.]*$/, "") || "image"}.jpg`, { type: compressedBlob.type });
+  } catch {
+    return file;
+  }
+}
+
+async function putFile(uploadUrl: string, file: File, headers?: Record<string, string>, signal?: AbortSignal) {
+  return fetch(uploadUrl, {
+    method: "PUT",
+    body: file,
+    headers: { "Content-Type": file.type || "application/octet-stream", ...headers },
+    signal,
+  });
+}
+
 export async function uploadFileToS3(
   file: File,
-  folder: string,
+  target: UploadTarget,
   onProgress?: (pct: number) => void,
-  options?: { objectBaseName?: string },
 ): Promise<S3FileItem> {
-  const isImage = file.type.startsWith("image/");
-  let uploadFile: File = file;
-  if (isImage) {
-    try {
-      const compressedBlob = await compressImage(file);
-      uploadFile = new File([compressedBlob], file.name, { type: compressedBlob.type });
-    } catch {
-      uploadFile = file;
-    }
-  }
-
-  const cleanName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_").replace(/\.{2,}/g, "_");
-  const extension = cleanName.match(/\.[a-zA-Z0-9]+$/)?.[0] || "";
-  const baseName = options?.objectBaseName?.trim().toLowerCase()
-    .normalize("NFKD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "")
-    .slice(0, 100);
-  const storedName = baseName
-    ? `${baseName}${uploadFile !== file ? ".jpg" : extension}`
-    : uploadFile !== file ? `${cleanName.replace(/\.[^.]*$/, "")}.jpg` : cleanName;
-  const key = `${getStorageFolder(uploadFile, folder)}/${createStorageId()}_${storedName}`;
+  const uploadFile = await prepareUploadFile(file);
+  const contentType = uploadFile.type || "application/octet-stream";
 
   onProgress?.(15);
-  const { uploadUrl, publicUrl, key: storedKey, headers } = await getUploadUrl(key, uploadFile.type || "application/octet-stream");
+  const { uploadUrl, publicUrl, key, headers } = await getUploadUrl(target, uploadFile.name, contentType);
   onProgress?.(45);
 
-  const res = await fetch(uploadUrl, {
-    method: "PUT",
-    body: uploadFile,
-    headers: { "Content-Type": uploadFile.type || "application/octet-stream", ...headers },
-  });
+  const res = await putFile(uploadUrl, uploadFile, headers);
   if (!res.ok) throw new Error("Failed to upload file to AWS S3");
 
   onProgress?.(100);
-  return {
-    url: publicUrl,
-    name: file.name,
-    size: file.size,
-    type: uploadFile.type || "application/octet-stream",
-    key: storedKey,
-  };
+  return { url: publicUrl, name: file.name, size: file.size, type: contentType, key };
 }
 
 /**
@@ -115,12 +124,12 @@ export async function uploadFileToS3(
  */
 export async function uploadMultipleFilesToS3(
   files: File[],
-  folder: string,
+  target: UploadTarget,
   onProgress?: (index: number, pct: number) => void
 ): Promise<S3FileItem[]> {
   const results: S3FileItem[] = [];
   for (let i = 0; i < files.length; i++) {
-    const item = await uploadFileToS3(files[i], folder, (pct) => onProgress?.(i, pct));
+    const item = await uploadFileToS3(files[i], target, (pct) => onProgress?.(i, pct));
     results.push(item);
   }
   return results;
@@ -128,33 +137,29 @@ export async function uploadMultipleFilesToS3(
 
 export async function uploadMediaToS3(
   file: File,
-  folder: string,
+  target: UploadTarget,
   onProgress?: (pct: number) => void
 ): Promise<MediaItem> {
   const isVideo = file.type.startsWith("video/");
-  const isImage = file.type.startsWith("image/");
-
-  let uploadFile: File;
-  if (isImage) {
-    const compressedBlob = await compressImage(file);
-    uploadFile = new File([compressedBlob], file.name, { type: compressedBlob.type });
-  } else {
-    uploadFile = file;
-  }
-
-  const originalExt = file.name.split(".").pop() || "";
-  const ext = isVideo ? (originalExt || "mp4") : isImage ? (originalExt || "jpg") : (originalExt || "bin");
-  const key = `${getStorageFolder(uploadFile, folder)}/${createStorageId()}.${isImage ? "jpg" : ext}`;
+  const uploadFile = await prepareUploadFile(file);
 
   onProgress?.(10);
-  const { uploadUrl, publicUrl, headers } = await getUploadUrl(key, uploadFile.type || "application/octet-stream");
+  const { uploadUrl, publicUrl, headers } = await getUploadUrl(target, uploadFile.name, uploadFile.type || "application/octet-stream");
   onProgress?.(40);
 
-  const res = await fetch(uploadUrl, {
-    method: "PUT",
-    body: uploadFile,
-    headers: { "Content-Type": uploadFile.type || "application/octet-stream", ...headers },
-  });
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 30_000);
+  let res: Response;
+  try {
+    res = await putFile(uploadUrl, uploadFile, headers, controller.signal);
+  } catch (err) {
+    if ((err as Error)?.name === "AbortError") {
+      throw new Error("Attachment upload timed out. Please try again.");
+    }
+    throw err;
+  } finally {
+    clearTimeout(timeoutId);
+  }
   if (!res.ok) throw new Error("Failed to upload file to S3");
 
   onProgress?.(100);

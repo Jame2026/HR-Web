@@ -15,6 +15,7 @@ interface Props {
   record?: MissionRecord | null;
   employeeName: string;
   employeeCode?: string | null;
+  employeeId?: string | null;
   onRefresh: () => void | Promise<void>;
 }
 
@@ -23,10 +24,23 @@ const CHECK_OUT_TONE = "border-destructive/30 bg-destructive/10 text-destructive
 
 /**
  * Check In / Check Out controls for Working Outside.
- * These use the working-outside endpoints, which synchronize daily attendance on the backend.
- * Both actions stay visible at every breakpoint; the inapplicable one is disabled.
  */
-export function WorkingOutsideCheckInActions({ activeRecord, record, employeeName, employeeCode, onRefresh, checkoutContext, loading = false }: Props) {
+function getCheckInDisabledReason(opts: {
+  checkInEnabled: boolean;
+  hasActiveSession: boolean;
+  dayComplete: boolean;
+  hasCheckedIn: boolean;
+  hasEmployeeIdentity: boolean;
+}): string | undefined {
+  if (opts.checkInEnabled) return undefined;
+  if (opts.hasActiveSession) return "Check out of your current session before checking in again";
+  if (opts.dayComplete) return "You have already checked out today";
+  if (opts.hasCheckedIn) return "You have already checked in today";
+  if (!opts.hasEmployeeIdentity) return "Link your employee profile to check in";
+  return undefined;
+}
+
+export function WorkingOutsideCheckInActions({ activeRecord, record, employeeName, employeeCode, employeeId, onRefresh, checkoutContext, loading = false }: Readonly<Props>) {
   const $ui = useAppUiText();
   const [checkInOpen, setCheckInOpen] = useState(false);
   const [checkOutOpen, setCheckOutOpen] = useState(false);
@@ -34,23 +48,26 @@ export function WorkingOutsideCheckInActions({ activeRecord, record, employeeNam
   const showToast = (type: "success" | "error", message: string) =>
     toast(type === "error" ? $ui("Error") : $ui("Success"), message, type);
 
-  // Which record the check-out applies to: the live session, else the given record if it is checked in.
   const checkOutRecord = activeRecord ?? (record && record.work_status === "checked_in" ? record : null);
 
   const canCheckOut = !!checkOutRecord || !!checkoutContext?.canCheckOut;
   const dayComplete = !!checkoutContext?.clockOut;
-  // An outside checkout no longer needs a prior check-in, so "can check out" must not
-  // disable Check In: both are offered until one of them is used.
   const hasCheckedIn = !!checkoutContext?.clockIn || !!checkOutRecord;
-  // A filled button must mean clickable: primary blue only while Check In is enabled,
-  // and the red surface only while Check Out is actually possible.
-  const checkInEnabled = !loading && !dayComplete && !hasCheckedIn && !!employeeCode;
+  const hasEmployeeIdentity = Boolean(employeeCode || employeeId);
+  const checkInEnabled = !loading && !dayComplete && !hasCheckedIn && hasEmployeeIdentity;
   const checkOutEnabled = !loading && canCheckOut;
+  const checkInDisabledReason = getCheckInDisabledReason({
+    checkInEnabled,
+    hasActiveSession: Boolean(checkOutRecord),
+    dayComplete,
+    hasCheckedIn,
+    hasEmployeeIdentity,
+  });
   return (
     <>
       <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:items-center sm:justify-end">
         <Button type="button" variant={checkInEnabled ? "default" : "outline"} onClick={() => setCheckInOpen(true)} disabled={!checkInEnabled}
-          title={checkInEnabled ? undefined : checkOutRecord ? $ui("Check out of your current session before checking in again") : dayComplete ? $ui("You have already checked out today") : hasCheckedIn ? $ui("You have already checked in today") : !employeeCode ? $ui("Link your employee profile to check in") : undefined}>
+          title={checkInDisabledReason ? $ui(checkInDisabledReason) : undefined}>
           <AppIcon aria-hidden="true" className="ri-login-box-line size-4" />{$ui("Check In")}
         </Button>
         <Button type="button" variant="outline" className={checkOutEnabled ? CHECK_OUT_TONE : undefined} onClick={() => setCheckOutOpen(true)} disabled={!checkOutEnabled}
@@ -63,6 +80,7 @@ export function WorkingOutsideCheckInActions({ activeRecord, record, employeeNam
         isOpen={checkInOpen}
         employeeName={employeeName}
         employeeCode={employeeCode}
+        employeeId={employeeId}
         onClose={() => setCheckInOpen(false)}
         onCheckedIn={onRefresh}
         showToast={showToast}

@@ -6,6 +6,8 @@ import { AttachmentRow } from "@/shared/components/ui/AttachmentRow";
 
 interface ViewMissionAttachmentInfoProps {
   missionId: string;
+  /** The employee the mission belongs to; uploads are filed under them. */
+  employeeId?: string | null;
   attachmentUrl?: string | null;
   attachmentName?: string | null;
   onAttachmentUpdated?: (url: string | null, name: string | null) => void;
@@ -13,6 +15,7 @@ interface ViewMissionAttachmentInfoProps {
 
 export const ViewMissionAttachmentInfo: React.FC<ViewMissionAttachmentInfoProps> = ({
   missionId,
+  employeeId,
   attachmentUrl: initialUrl,
   attachmentName: initialName,
   onAttachmentUpdated,
@@ -29,7 +32,7 @@ export const ViewMissionAttachmentInfo: React.FC<ViewMissionAttachmentInfoProps>
 
     try {
       setIsUploading(true);
-      const uploaded = await uploadFileToS3(file, "missions/attachments");
+      const uploaded = await uploadFileToS3(file, { purpose: "mission", ownerId: employeeId || undefined });
       const fileUrl = uploaded.url;
       const fileName = uploaded.name;
       try {

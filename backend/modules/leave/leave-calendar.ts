@@ -1,7 +1,7 @@
 
 export type LeavePortion = 'FULL' | 'AM' | 'PM';
 
-export type LeaveRequestStatus = 'pending' | 'approved' | 'rejected' | 'cancelled';
+export type LeaveRequestStatus = 'pending' | 'approved' | 'recorded' | 'rejected' | 'cancelled';
 
 export interface LeaveRequestLike {
   id: string;
@@ -52,6 +52,7 @@ export function dateRange(start: string, end: string, limit = 400): string[] {
 export function normalizeLeaveStatus(status: string | null | undefined): LeaveRequestStatus | null {
   const value = (status || '').trim().toLowerCase();
   if (value === 'approved' || value === 'approved_hr' || value === 'hr_approved') return 'approved';
+  if (value === 'recorded') return 'recorded';
   if (value === 'pending' || value === 'awaiting' || value === 'in_review') return 'pending';
   if (value === 'rejected' || value === 'declined') return 'rejected';
   if (value === 'cancelled' || value === 'canceled') return 'cancelled';
@@ -59,7 +60,7 @@ export function normalizeLeaveStatus(status: string | null | undefined): LeaveRe
 }
 export function isHighlightedStatus(status: string | null | undefined): boolean {
   const normalized = normalizeLeaveStatus(status);
-  return normalized === 'approved' || normalized === 'pending';
+  return normalized === 'approved' || normalized === 'recorded' || normalized === 'pending';
 }
 
 export function portionFor(request: Pick<LeaveRequestLike, 'period' | 'start_minute' | 'end_minute'>): LeavePortion {

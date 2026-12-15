@@ -69,7 +69,7 @@ export function useBookingMutations({
       }
 
       try {
-        await api.put(`/hr/meeting-rooms/bookings/${encodeURIComponent(editingBooking.id)}`, {
+        await api.put(`/meetings-training/meeting-rooms/bookings/${encodeURIComponent(editingBooking.id)}`, {
         room_id: modalRoom.id,
         title: bookingForm.title.trim(),
         date: bookingForm.date,
@@ -113,7 +113,7 @@ export function useBookingMutations({
       createRequest.current = { fingerprint, key: crypto.randomUUID() };
     }
     try {
-      created = await api.post<{ id: string }>("/hr/meeting-rooms/bookings", payload, {
+      created = await api.post<{ id: string }>("/meetings-training/meeting-rooms/bookings", payload, {
         headers: { "Idempotency-Key": createRequest.current.key },
       });
     } catch (error: any) {
@@ -143,7 +143,7 @@ export function useBookingMutations({
 
     setProcessingAction(true);
     try {
-      await api.post(`/hr/meeting-rooms/bookings/${encodeURIComponent(booking.id)}/cancel`, { reason: "Cancelled by employee" });
+      await api.post(`/meetings-training/meeting-rooms/bookings/${encodeURIComponent(booking.id)}/cancel`, { reason: "Cancelled by employee" });
     } catch (error: any) {
       setProcessingAction(false);
       return showToast("error", error?.message ? `Failed to cancel booking: ${error.message}` : "Failed to cancel booking.");

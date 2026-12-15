@@ -49,7 +49,7 @@ export class LeaveRequestMutationService {
         days: period ? days : Math.max(1, Math.round(days)), reason, status,
         ...period,
       } as any });
-    });
+    }, { maxWait: 10_000, timeout: 15_000 });
   }
   bulkDelete(ids: string[], deletedBy: string) {
     return prisma.leave_requests.updateMany({ where: { id: { in: ids }, deleted_at: null }, data: { deleted_at: new Date(), deleted_by: deletedBy } });
@@ -73,12 +73,12 @@ export class LeaveRequestMutationService {
       where: { id: { in: ids }, deleted_at: null },
       select: { employee_id: true, start_date: true, end_date: true },
     });
-    for (const target of targets) {
-      await assertLeaveYearOpen(prisma, target.employee_id, [target.start_date, target.end_date]);
-    }
+    await Promise.all(
+      targets.map((target) => assertLeaveYearOpen(prisma, target.employee_id, [target.start_date, target.end_date])),
+    );
     const result = await prisma.leave_requests.updateMany({ where: { id: { in: ids }, status: { in: ['pending', 'Pending'] }, deleted_at: null }, data: { status: 'approved' } });
     if (actorEmployeeId) {
-      for (const id of ids) await this.recordApprovalEvent(id, actorEmployeeId, 'bulk-approve', 'Bulk approved');
+      await Promise.all(ids.map((id) => this.recordApprovalEvent(id, actorEmployeeId, 'bulk-approve', 'Bulk approved')));
     }
     return result;
   }

@@ -3,6 +3,7 @@ import { uiText as appUiText } from "@/i18n/ui-text";
 import { HistoryEntry, HistoryField } from "./HistoryEntry";
 import { memo, useState } from "react";
 import { uploadFileToS3 } from "@/lib/s3-storage";
+import { useEmployeeUploadOwner } from "../uploadOwnerContext";
 import { toast } from "@/components/Toast";
 import { DatePickerDMY } from "@/components/common/DatePickerDMY";
 import type { EmployeeFamilyMemberItem } from "../../../types";
@@ -21,12 +22,13 @@ export const PersonalFamilyMemberRow = memo(function PersonalFamilyMemberRow({
   onRemove,
 }: PersonalFamilyMemberRowProps) {
   const $ui = useAppUiText();
+  const uploadOwner = useEmployeeUploadOwner();
   const [uploading, setUploading] = useState(false);
 
   const handleFileUpload = async (file: File) => {
     setUploading(true);
     try {
-      const s3Item = await uploadFileToS3(file, "employees/family");
+      const s3Item = await uploadFileToS3(file, { purpose: "employee-profile", ownerId: uploadOwner });
       onUpdate(idx, { ...member, attachment: s3Item.url });
       toast(appUiText("Stored on AWS S3"), appUiText("Saved {{value0}} to AWS S3.", { value0: (file.name) }), "success");
     } catch (err) {

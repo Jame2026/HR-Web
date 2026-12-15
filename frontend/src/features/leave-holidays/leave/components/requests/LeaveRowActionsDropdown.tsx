@@ -1,4 +1,5 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
+import { cn } from "@/lib/utils";
 import { memo } from "react";
 import type { LeaveRequest } from "../../types";
 import {
@@ -29,7 +30,7 @@ export const LeaveRowActionsDropdown = memo(function LeaveRowActionsDropdown({
   actionLabel,
   canCancel,
   canDelete = false,
-  buttonClassName = "h-10 w-10",
+  buttonClassName,
   onInspect,
   onApprove,
   onReject,
@@ -37,74 +38,70 @@ export const LeaveRowActionsDropdown = memo(function LeaveRowActionsDropdown({
   onDelete,
 }: LeaveRowActionsDropdownProps) {
   const $ui = useAppUiText();
+  const itemClass = "cursor-pointer gap-2.5 text-sm";
+  // The employee voids their own pending leave; whoever can decide it may void it too, as with time requests.
+  const canVoid = canCancel || (request.status === "pending" && canAct);
+  const approveText = actionLabel === "Endorse"
+    ? $ui("Endorse this leave request")
+    : $ui("Approve this leave request");
 
   return (
-    <div className="relative inline-block text-left">
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <button
-            type="button"
-            className={`inline-flex items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary data-[state=open]:bg-accent cursor-pointer ${buttonClassName}`}
-            title={$ui("Actions")}
-            aria-label={$ui("Actions")}
-          >
-            <i className="ri-more-2-fill text-lg" />
-          </button>
-        </DropdownMenuTrigger>
-
-        <DropdownMenuContent
-          align="end"
-          className="w-44 rounded-[8px] bg-white shadow-[0_12px_32px_rgba(0,0,0,0.14)] p-0 py-1.5 z-[60]"
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <button
+          type="button"
+          title={$ui("Actions")}
+          aria-label={$ui("Actions")}
+          className={cn(
+            "inline-flex size-10 cursor-pointer items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary data-[state=open]:bg-accent max-md:size-11",
+            buttonClassName,
+          )}
         >
-          <DropdownMenuItem
-            onSelect={() => onInspect(request)}
-            className="w-full text-left rounded-none px-3 py-1.5 text-xs text-foreground hover:bg-accent flex items-center gap-2 cursor-pointer font-medium"
-          >
-            <i className="ri-eye-line text-sky-600 text-sm" />
-            <span>{$ui("View Details")}</span>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <circle cx="12" cy="5" r="2" />
+            <circle cx="12" cy="12" r="2" />
+            <circle cx="12" cy="19" r="2" />
+          </svg>
+        </button>
+      </DropdownMenuTrigger>
+
+      <DropdownMenuContent
+        align="end"
+        className="z-[60] min-w-56 rounded-lg bg-card shadow-lg"
+      >
+        <DropdownMenuItem onSelect={() => onInspect(request)} className={itemClass}>
+          <i className="ri-eye-line text-base" aria-hidden="true" />
+          {$ui("View this leave request")}
+        </DropdownMenuItem>
+
+        {canVoid && (
+          <DropdownMenuItem onSelect={() => onCancel(request)} className={itemClass}>
+            <i className="ri-file-forbid-line text-base" aria-hidden="true" />
+            {$ui("Void this leave request")}
           </DropdownMenuItem>
+        )}
 
-          {canAct && (
-            <>
-              <DropdownMenuItem
-                onSelect={() => onApprove(request)}
-                className="w-full text-left rounded-none px-3 py-1.5 text-xs text-emerald-700 hover:bg-emerald-50 focus:bg-emerald-50 focus:text-emerald-700 flex items-center gap-2 cursor-pointer font-semibold"
-              >
-                <i className="ri-checkbox-circle-line text-emerald-600 text-sm" />
-                <span>{actionLabel || $ui("Approve")}</span>
-              </DropdownMenuItem>
-
-              <DropdownMenuItem
-                onSelect={() => onReject(request)}
-                className="w-full text-left rounded-none px-3 py-1.5 text-xs text-rose-700 hover:bg-rose-50 focus:bg-rose-50 focus:text-rose-700 flex items-center gap-2 cursor-pointer font-semibold"
-              >
-                <i className="ri-close-circle-line text-rose-600 text-sm" />
-                <span>{$ui("Reject")}</span>
-              </DropdownMenuItem>
-            </>
-          )}
-
-          {canCancel && (
-            <DropdownMenuItem
-              onSelect={() => onCancel(request)}
-              className="w-full text-left rounded-none px-3 py-1.5 text-xs text-amber-700 hover:bg-amber-50 focus:bg-amber-50 focus:text-amber-700 flex items-center gap-2 cursor-pointer font-medium border-t border-border"
-            >
-              <i className="ri-indeterminate-circle-line text-amber-600 text-sm" />
-              <span>{$ui("Cancel Request")}</span>
+        {canAct && (
+          <>
+            <DropdownMenuItem onSelect={() => onApprove(request)} className={itemClass}>
+              <i className="ri-checkbox-circle-line text-base" aria-hidden="true" />
+              {approveText}
             </DropdownMenuItem>
-          )}
 
-          {canDelete && onDelete && (
-            <DropdownMenuItem
-              onSelect={() => onDelete(request)}
-              className="w-full text-left rounded-none px-3 py-1.5 text-xs text-rose-600 hover:bg-rose-50 focus:bg-rose-50 focus:text-rose-600 flex items-center gap-2 cursor-pointer font-medium border-t border-border"
-            >
-              <i className="ri-delete-bin-line text-rose-500 text-sm" />
-              <span>{$ui("Delete Request")}</span>
+            <DropdownMenuItem onSelect={() => onReject(request)} className={itemClass}>
+              <i className="ri-close-circle-line text-base" aria-hidden="true" />
+              {$ui("Reject this leave request")}
             </DropdownMenuItem>
-          )}
-        </DropdownMenuContent>
-      </DropdownMenu>
-    </div>
+          </>
+        )}
+
+        {canDelete && onDelete && (
+          <DropdownMenuItem onSelect={() => onDelete(request)} className={itemClass}>
+            <i className="ri-delete-bin-line text-base" aria-hidden="true" />
+            {$ui("Delete this leave request")}
+          </DropdownMenuItem>
+        )}
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 });

@@ -58,12 +58,12 @@ export const LeaveHeader = memo(function LeaveHeader({
             )}
             <DropdownMenuItem onSelect={() => onRequestLeave()}>
               <i className="ri-file-add-line text-muted-foreground text-base" />
-              {$ui("Submit Leave Request")}
+              {$ui("Create Leave Request")}
             </DropdownMenuItem>
             {canManage && onRequestLeaveFor && (
               <DropdownMenuItem onSelect={() => onRequestLeaveFor()}>
                 <i className="ri-user-shared-line text-muted-foreground text-base" />
-                {$ui("Submit Leave Request for Member")}
+                {$ui("Create Leave Request for Member")}
               </DropdownMenuItem>
             )}
           </DropdownMenuContent>

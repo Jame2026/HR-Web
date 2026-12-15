@@ -4,6 +4,7 @@ import { fetchEmployeeById } from "@/features/employees-hr";
 import { api } from "@/shared/lib/apiClient";
 import type { LeaveRequest, LeaveTypeBalanceStats } from "../../types";
 import { getLeaveTypeSlug } from "../../services/leaveSettingsService";
+import { isConfirmedLeaveStatus } from "../../utils/leaveDisplayUtils";
 import {
   calculateAnnualLeaveFromJoinDate,
   isContractAllowedAL,
@@ -97,7 +98,7 @@ export const LeaveDetailStatCards = memo(function LeaveDetailStatCards({
         const totalUsed = (allReqs || [])
           .filter(
             (r) =>
-              r.status === "approved" &&
+              isConfirmedLeaveStatus(r.status) &&
               (getLeaveTypeSlug(r.leave_type) === targetSlug ||
                 r.leave_type === request.leave_type) &&
               new Date(r.start_date).getFullYear() === currentYear

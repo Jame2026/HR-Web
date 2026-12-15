@@ -21,9 +21,9 @@ export function movementSaveMessage(saved: EmployeeMovement): string {
   return "Movement history saved only. No employee details were repaired or changed.";
 }
 
-export async function persistMovementRecord(request: MovementCreateRequest): Promise<EmployeeMovement> {
-  // Explicit projection prevents actor identity and internal application metadata from reaching the server.
-  const saved = await api.post<EmployeeMovement>("/hr/movements", {
+// Explicit projection prevents actor identity and internal application metadata from reaching the server.
+export function buildMovementCreateBody(request: MovementCreateRequest): Record<string, unknown> {
+  return {
     employee_id: request.employee_id,
     movement_type: request.movement_type,
     title: request.title,
@@ -35,8 +35,40 @@ export async function persistMovementRecord(request: MovementCreateRequest): Pro
     document_name: request.document_name ?? null,
     branch_id: request.branch_id ?? null,
     ...(request.title.trim().toLowerCase() !== "join" ? { employee_changes: request.employee_changes ?? {} } : {}),
-  });
+  };
+}
+
+export async function persistMovementRecord(request: MovementCreateRequest): Promise<EmployeeMovement> {
+  const saved = await api.post<EmployeeMovement>("/hr/movements", buildMovementCreateBody(request));
   return notifyMovementSaved(saved);
+}
+
+export interface BulkRowResult {
+  rowNumber: number;
+  ok: boolean;
+  message?: string;
+  details?: any;
+}
+
+export interface BulkRowRequest {
+  rowNumber: number;
+  request: MovementCreateRequest;
+}
+
+/** Runs the same checks `persistMovementRecord` would, for every row, without saving anything. */
+export async function validateMovementRecordsBulk(rows: BulkRowRequest[]): Promise<BulkRowResult[]> {
+  if (rows.length === 0) return [];
+  const body = rows.map(({ rowNumber, request }) => ({ rowNumber, ...buildMovementCreateBody(request) }));
+  const { results } = await api.post<{ results: BulkRowResult[] }>("/hr/movements/validate", body);
+  return results;
+}
+
+/** Creates every row in one transaction: all of them land, or (on the first rejected row) none do. */
+export async function persistMovementRecordsBulk(rows: BulkRowRequest[]): Promise<{ count: number; movements: EmployeeMovement[] }> {
+  const body = rows.map(({ rowNumber, request }) => ({ rowNumber, ...buildMovementCreateBody(request) }));
+  const saved = await api.post<{ count: number; movements: EmployeeMovement[] }>("/hr/movements/bulk", body);
+  saved.movements.forEach((movement) => window.dispatchEvent(new CustomEvent("employee-movement-created", { detail: movement })));
+  return saved;
 }
 
 export async function recordInitialJoiningMovement(

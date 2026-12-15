@@ -124,7 +124,7 @@ export async function saveMovementInfo(employee: Employee, movement: EmployeeMov
   let documentUrl = movement?.document_url ?? null;
   let documentName = movement?.document_name ?? null;
   if (payload.file) {
-    const uploaded = await uploadFileToS3(payload.file, `employees/${employee.id}/movements`);
+    const uploaded = await uploadFileToS3(payload.file, { purpose: "employee-profile", ownerId: employee.id });
     documentUrl = uploaded.url;
     documentName = payload.file.name;
   }

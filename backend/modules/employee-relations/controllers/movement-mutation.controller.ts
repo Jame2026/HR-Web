@@ -7,7 +7,7 @@ import { serializeModelRow } from '../../../services/model-fields.js';
 import { projectEmployee } from '../../employees/mappers/employee-projection.js';
 import { PAYROLL_FIELDS } from '../../employees/policies/employee-update-policy.js';
 import { NotFoundError, ValidationError } from '../../../utils/http-error.js';
-import { parseMovementBody } from '../policies/movement-patch-policy.js';
+import { parseMovementBody, parseMovementBulkBody } from '../policies/movement-patch-policy.js';
 import { movementMutationService } from '../services/movement-mutation.service.js';
 import { previewMovementCorrections } from '../services/movement-correction-preview.service.js';
 
@@ -81,6 +81,26 @@ export const movementMutationController = {
       const payroll = await getModuleAccess(req, 'payroll');
       const row = await movementMutationService.create(req.user!, parseMovementBody(req.body, 'create'));
       res.status(201).json({ success: true, data: projectMovement(row, canAccessRecord(payroll, { employeeId: row.employee_id, branchId: row.branch_id }), false) });
+    } catch (error) { next(error); }
+  },
+  /** Validates a batch of would-be movements without saving anything: the same checks `create` runs, per row. */
+  validateBulk: async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const rows = parseMovementBulkBody(req.body);
+      const results = await movementMutationService.previewMany(req.user!, rows);
+      res.json({ success: true, data: { results } });
+    } catch (error) { next(error); }
+  },
+  /** Creates a whole batch in one transaction: every row lands, or (on the first failure) none do. */
+  createBulk: async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const payroll = await getModuleAccess(req, 'payroll');
+      const rows = parseMovementBulkBody(req.body);
+      const created = await movementMutationService.createMany(req.user!, rows);
+      res.status(201).json({
+        success: true,
+        data: { count: created.length, movements: created.map((row) => projectMovement(row, canAccessRecord(payroll, { employeeId: row.employee_id, branchId: row.branch_id }), false)) },
+      });
     } catch (error) { next(error); }
   },
   update: async (req: Request, res: Response, next: NextFunction) => {

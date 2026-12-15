@@ -53,7 +53,7 @@ export const fetchMeetingRoomsReport = async (config: ReportConfig): Promise<Rep
   const params = new URLSearchParams(reportParams(config));
   params.set("scope", "report");
   if (config.recordStatus !== "active") params.set("includeDeleted", "true");
-  const { bookings } = await api.get<{ bookings: any[] }>(`/meeting-rooms/bookings?${params.toString()}`);
+  const { bookings } = await api.get<{ bookings: any[] }>(`/meetings-training/meeting-rooms/bookings?${params.toString()}`);
   const data = bookings;
 
   const fmtTime = (t: string | null) => (t ? new Date(`2000-01-01T${t}`).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : "");

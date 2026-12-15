@@ -16,6 +16,8 @@ export interface LeaveRequest {
   approved_by?: string | null;
   /** Who decided the request, newest first. Empty for bulk approvals, which record no event. */
   approvers?: Array<{ id: string; name: string; action: string; at: string }> | null;
+  /** Who recorded the leave directly (status "recorded"), from the leave list. */
+  recorded_by?: string | null;
   created_at: string;
   employees?: {
     first_name: string;

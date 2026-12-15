@@ -83,7 +83,7 @@ export function useMeetingRoomsData(selectedDate: string) {
     try {
       const branchQuery = !canViewCrossBranch && targetBranch ? `&branchId=${encodeURIComponent(targetBranch)}` : "";
       const result = await api.get<{ bookings: any[]; rooms: any[]; training_courses: any[] }>(
-        `/hr/meeting-rooms/bookings?from=${from}&to=${to}${branchQuery}`,
+        `/meetings-training/meeting-rooms/bookings?from=${from}&to=${to}${branchQuery}`,
       );
       data = result.bookings;
       dbRooms = result.rooms;

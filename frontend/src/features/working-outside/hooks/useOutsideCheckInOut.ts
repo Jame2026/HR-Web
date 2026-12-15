@@ -15,11 +15,21 @@ export interface OutsideCheckInPayload {
   reason: string;
   attachment: File;
   employeeCode?: string | null;
+  employeeId?: string | null;
 }
 
 export interface OutsideCheckOutPayload {
   location: CapturedLocation;
   recordId: string; reason?: string; attachment?: File;
+}
+
+function buildCheckInIdentity(
+  employeeCode?: string | null,
+  employeeId?: string | null,
+): { employee_code?: string; employee_id?: string } {
+  if (employeeCode) return { employee_code: employeeCode };
+  if (employeeId) return { employee_id: employeeId };
+  return {};
 }
 
 export function useOutsideCheckInOut() {
@@ -28,17 +38,17 @@ export function useOutsideCheckInOut() {
   const [error, setError] = useState<string | null>(null);
   const inFlight = useRef(false);
 
-  const checkIn = useCallback(async ({ location, reason, attachment, employeeCode }: OutsideCheckInPayload) => {
+  const checkIn = useCallback(async ({ location, reason, attachment, employeeCode, employeeId }: OutsideCheckInPayload) => {
     if (inFlight.current) return null;
     inFlight.current = true;
     setSubmitting(true);
     setError(null);
     try {
       setUploadProgress("Uploading attachment…");
-      const uploaded = await uploadFileToS3(attachment, "working-outside/check-in");
+      const uploaded = await uploadFileToS3(attachment, { purpose: "working-outside", ownerId: employeeId || undefined });
       setUploadProgress("Recording check-in…");
       const record = await checkInOutsideWork({
-        ...(employeeCode ? { employee_code: employeeCode } : {}),
+        ...buildCheckInIdentity(employeeCode, employeeId),
         reason: normalizeReason(reason),
         attachment: { name: attachment.name, url: uploaded.url },
         latitude: location.lat,
@@ -65,7 +75,7 @@ export function useOutsideCheckInOut() {
     setSubmitting(true);
     setError(null);
     try {
-      const evidence = attachment ? await uploadFileToS3(attachment, 'working-outside/check-out') : null;
+      const evidence = attachment ? await uploadFileToS3(attachment, { purpose: 'working-outside' }) : null;
       const record = await checkOutOutsideWork({
         ...(evidence && attachment ? { attachment: { name: attachment.name, url: evidence.url }, reason: normalizeReason(reason || '') } : {}),
         record_id: recordId,
@@ -92,7 +102,7 @@ export function useOutsideCheckInOut() {
     try {
       if (location.accuracy == null || !Number.isFinite(location.accuracy)) throw new Error('Capture a GPS location with accuracy before checking out.');
       setUploadProgress('Uploading attachment…');
-      const uploaded = await uploadFileToS3(attachment, 'working-outside/check-out');
+      const uploaded = await uploadFileToS3(attachment, { purpose: 'working-outside' });
       setUploadProgress('Recording checkout…');
       return await finishWorkdayOutside({ latitude: location.lat, longitude: location.lng, accuracy: location.accuracy,
         address: location.address, reason: normalizeReason(reason), attachment: { name: attachment.name, url: uploaded.url },

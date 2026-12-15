@@ -25,7 +25,7 @@ interface ExitFormModalProps {
   setForm: React.Dispatch<React.SetStateAction<ExitFormState>>;
   saving: boolean;
   onSubmit: (e: React.SubmitEvent<HTMLFormElement>) => void;
-  onUploadDocument: (file: File) => Promise<{ url: string; name: string } | null>;
+  onUploadDocument: (file: File, employeeId?: string | null) => Promise<{ url: string; name: string } | null>;
   branchId: string | null;
   branchName: string | null;
 }
@@ -44,6 +44,7 @@ export const ExitFormModal = memo(function ExitFormModal({
   const { results, searching, search } = useExitEmployeeSearch();
   const { exitTypes, reasonTypes, refreshOptions } = useExitFormOptions();
   const { collapsed } = useSidebar();
+  const [sidebarWidth, setSidebarWidth] = useState(() => (window.innerWidth < SIDEBAR_BREAKPOINT ? 0 : (collapsed ? SIDEBAR_WIDTH.collapsed : SIDEBAR_WIDTH.expanded)));
   const dialogRef = useRef<HTMLDivElement>(null);
   const formScrollRef = useRef<HTMLFormElement>(null);
   const [isMobile, setIsMobile] = useState(window.innerWidth < SIDEBAR_BREAKPOINT);
@@ -62,6 +63,24 @@ export const ExitFormModal = memo(function ExitFormModal({
     window.addEventListener("resize", handleResize);
     return () => window.removeEventListener("resize", handleResize);
   }, []);
+
+  // Track the sidebar's real rendered width (it expands on hover even when collapsed),
+  // so the modal never slides under the sidebar and clips its header.
+  useEffect(() => {
+    const sidebar = document.getElementById("workspace-sidebar");
+    if (!sidebar) return;
+    const update = () => {
+      if (window.innerWidth < SIDEBAR_BREAKPOINT) {
+        setSidebarWidth(0);
+      } else {
+        setSidebarWidth(sidebar.offsetWidth || (collapsed ? SIDEBAR_WIDTH.collapsed : SIDEBAR_WIDTH.expanded));
+      }
+    };
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(sidebar);
+    return () => observer.disconnect();
+  }, [collapsed]);
 
 
   useEffect(() => {
@@ -131,7 +150,7 @@ export const ExitFormModal = memo(function ExitFormModal({
   const summaryEmployee = selectedEmp ?? editing?.employees ?? null;
 
   const businessUnit = selectedEmp?.branches?.name || editing?.employees?.branches?.name;
-  const leftOffset = isMobile ? 0 : (collapsed ? SIDEBAR_WIDTH.collapsed : SIDEBAR_WIDTH.expanded);
+  const leftOffset = isMobile ? 0 : sidebarWidth;
 
   const modalContent = (
     <>
@@ -149,7 +168,7 @@ export const ExitFormModal = memo(function ExitFormModal({
         className={`change-status-form fixed top-[calc(5rem+env(safe-area-inset-top,0px))] bottom-0 right-0 z-30 flex flex-col overflow-hidden border-l border-border bg-white font-display text-xs outline-none ${transitionsOn ? "transition-[left] duration-300 ease-in-out" : ""}`}
         style={{ left: leftOffset }}
       >
-      <div className="flex items-center justify-between gap-4 px-6 sm:px-8 py-2.5 border-b border-border bg-white">
+      <div className="flex min-w-0 items-center justify-between gap-4 px-6 sm:px-8 py-2.5 border-b border-border bg-white overflow-hidden">
         <div className="min-w-0">
           <h1 className="text-base sm:text-lg font-bold text-foreground tracking-tight truncate">
             {editing ? $ui("Edit Exit Requirement Form") : $ui("Exit Requirement Form")}

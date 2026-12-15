@@ -105,7 +105,7 @@ export function attendanceRowBadges(input: AttendanceRowBadgeInput): AttendanceR
   if (!hasClockIn) return [{ label: "No Clock in", status: "ABSENT" }];
   if (!hasClockOut && date <= todayYMD) return [
     ...(input.isLate ? [resolveLateBadge(input.lateMinutes)] : []),
-    { label: "Error: No Clock Out", status: "ABSENT" },
+    { label: "No Clock Out", status: "ABSENT" },
   ];
   if (status === "absent") return [{ label: "Absent", status: "ABSENT" }];
 

@@ -3,6 +3,7 @@ import { uiText as appUiText } from "@/i18n/ui-text";
 import { HistoryEntry, HistoryField } from "./HistoryEntry";
 import { memo, useState } from "react";
 import { uploadFileToS3 } from "@/lib/s3-storage";
+import { useEmployeeUploadOwner } from "../uploadOwnerContext";
 import { toast } from "@/components/Toast";
 import { DatePickerDMY } from "@/components/common/DatePickerDMY";
 import type { PersonalSectionProps } from "./types";
@@ -12,12 +13,13 @@ export const PersonalTrainingSection = memo(function PersonalTrainingSection({
   onChange,
 }: PersonalSectionProps) {
   const $ui = useAppUiText();
+  const uploadOwner = useEmployeeUploadOwner();
   const [uploadingIdx, setUploadingIdx] = useState<number | null>(null);
 
   const handleFileUpload = async (file: File, idx: number) => {
     setUploadingIdx(idx);
     try {
-      const s3Item = await uploadFileToS3(file, "employees/training");
+      const s3Item = await uploadFileToS3(file, { purpose: "employee-training", ownerId: uploadOwner });
       const updated = [...(form.training_history || [])];
       updated[idx] = { ...updated[idx], attachment: s3Item.url };
       onChange("training_history", updated);

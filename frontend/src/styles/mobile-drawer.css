@@ -128,7 +128,7 @@
   border-radius: 22px 0 0 22px;
   background: hsl(var(--card));
   color: hsl(var(--card-foreground));
-  font-family: "Poppins", "Hanuman", "Noto Sans Khmer", sans-serif;
+  font-family: var(--app-font-sans);
   box-shadow: -18px 0 48px rgb(15 20 30 / 0.18);
   outline: none;
 }

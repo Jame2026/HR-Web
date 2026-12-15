@@ -113,7 +113,7 @@ export async function syncCourseRoom(newCourse: CourseFormState, savedCourseId: 
     let roomsLoaded = true;
     if (isRoomLocation) {
       const { data: mRooms, error: roomsErr } = await asResult(
-        api.get<any[]>(`/hr/training/rooms${resolvedBranchId ? `?branchId=${encodeURIComponent(resolvedBranchId)}` : ""}`)
+        api.get<any[]>(`/meetings-training/training/rooms${resolvedBranchId ? `?branchId=${encodeURIComponent(resolvedBranchId)}` : ""}`)
       );
       roomsLoaded = !roomsErr;
       matchedRoom = (mRooms || []).find((r) => {
@@ -143,7 +143,7 @@ export async function syncCourseRoom(newCourse: CourseFormState, savedCourseId: 
         .join(", ") || "None";
 
       const { data: sync, error: syncErr } = await asResult(
-        api.put<{ booking: { id: string } | null; created: boolean }>(`/hr/training/courses/${savedCourseId}/room-booking`, {
+        api.put<{ booking: { id: string } | null; created: boolean }>(`/meetings-training/training/courses/${savedCourseId}/room-booking`, {
           room_id: matchedRoom?.id ?? null,
           attendees_count: matchedRoom ? newCourse.invited_employee_ids?.length || matchedRoom.capacity || 10 : null,
           special_requirements: matchedRoom ? combinedReqs : null,

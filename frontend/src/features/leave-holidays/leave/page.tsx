@@ -38,8 +38,12 @@ function resolveIsSuperAdmin(flag: boolean | undefined, role: string | undefined
 function LeaveToast({ toast }: Readonly<{ toast: { type: "success" | "error" | "info"; message: string } }>) {
   const tone = LEAVE_TOAST_STYLES[toast.type];
   return (
-    <div className={`fixed bottom-5 right-5 z-50 px-4 py-3 rounded-2xl shadow-xl border text-xs font-extrabold flex items-center gap-2 animate-in slide-in-from-bottom-3 duration-150 ${tone.container}`}>
-      <i className={`text-sm ${tone.icon}`} />
+    <div
+      role={toast.type === "error" ? "alert" : "status"}
+      aria-live={toast.type === "error" ? "assertive" : "polite"}
+      className={`fixed bottom-24 right-4 z-[80] max-w-md px-4 py-3 rounded-2xl shadow-xl border text-xs font-extrabold flex items-center gap-2 animate-in slide-in-from-bottom-3 duration-150 md:bottom-5 md:right-5 ${tone.container}`}
+    >
+      <i className={`text-sm shrink-0 ${tone.icon}`} />
       <span>{toast.message}</span>
     </div>
   );
@@ -69,7 +73,12 @@ export default function Leave() {
 
 
   if (l.loading) {
-    return <LeaveLoadingSkeleton />;
+    return (
+      <>
+        {l.toast && <LeaveToast toast={l.toast} />}
+        <LeaveLoadingSkeleton />
+      </>
+    );
   }
 
   if (l.isPartnerBranchBlocked) {
@@ -99,28 +108,31 @@ export default function Leave() {
     const isSuperAdmin = resolveIsSuperAdmin(l.isSuperAdmin, l.actorRole);
 
     return (
-      <CreateLeaveForm
-        onBack={() => {
-          l.setShowForm(false);
-          l.setFormData(createInitialLeaveForm());
-        }}
-        employees={l.employees}
-        myEmployee={l.myEmployee}
-        formData={l.formData}
-        setFormData={l.setFormData}
-        submitting={l.submitting}
-        canManage={l.canManage}
-        isSuperAdmin={isSuperAdmin}
-        isBranchAdmin={l.isBranchAdmin}
-        myApproverName={l.myApproverName}
-        hrApprovers={l.hrApprovers}
-        getLeaveTypeStats={l.getLeaveTypeStats}
-        onSubmit={async (e) => {
-          await l.handleSubmitRequest(e, { isDirectCreate: formMode === "direct_create" });
-        }}
-        formMode={formMode}
-        leaveTypes={settings.leaveTypes}
-      />
+      <>
+        {l.toast && <LeaveToast toast={l.toast} />}
+        <CreateLeaveForm
+          onBack={() => {
+            l.setShowForm(false);
+            l.setFormData(createInitialLeaveForm());
+          }}
+          employees={l.employees}
+          myEmployee={l.myEmployee}
+          formData={l.formData}
+          setFormData={l.setFormData}
+          submitting={l.submitting}
+          canManage={l.canManage}
+          isSuperAdmin={isSuperAdmin}
+          isBranchAdmin={l.isBranchAdmin}
+          myApproverName={l.myApproverName}
+          hrApprovers={l.hrApprovers}
+          getLeaveTypeStats={l.getLeaveTypeStats}
+          onSubmit={async (e) => {
+            await l.handleSubmitRequest(e, { isDirectCreate: formMode === "direct_create" });
+          }}
+          formMode={formMode}
+          leaveTypes={settings.leaveTypes}
+        />
+      </>
     );
   }
 

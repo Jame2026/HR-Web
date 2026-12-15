@@ -8,8 +8,14 @@ export interface ImportEmployeeReference {
   kh_name?: string | null;
 }
 
+function toScalarText(value: unknown): string {
+  if (typeof value === "string") return value;
+  if (typeof value === "number" || typeof value === "boolean") return String(value);
+  return "";
+}
+
 export function normalizeImportEmployeeName(value: unknown): string {
-  return String(value ?? "")
+  return toScalarText(value)
     .normalize("NFKC")
     .trim()
     .replace(/^(?:(?:mr|mrs|ms|miss|dr|prof)\.?|លោកស្រី|លោក|អ្នកស្រី|នាង)\s+/iu, "")
@@ -21,7 +27,7 @@ export function matchImportEmployeeByName<T extends ImportEmployeeReference>(
   value: unknown,
   employees: T[],
 ): T | undefined {
-  const raw = String(value ?? "").trim();
+  const raw = toScalarText(value).trim();
   if (!raw || ["—", "-", "n/a", "none"].includes(raw.toLowerCase())) return undefined;
   const normalized = normalizeImportEmployeeName(raw);
   if (!normalized) return undefined;

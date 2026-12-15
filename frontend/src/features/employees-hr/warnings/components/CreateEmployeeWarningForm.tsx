@@ -1,5 +1,11 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
-import React, { memo, useState, useCallback } from "react";
+import React, { memo, useCallback, useEffect, useLayoutEffect, useId, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { useDeferredTransitions } from "@/hooks/useDeferredTransitions";
+import ScrollToTopButton from "@/components/ScrollToTopButton";
+import { SIDEBAR_BREAKPOINT, SIDEBAR_WIDTH, useSidebar } from "@/components/layout/SidebarContext";
+import { Button } from "@/shared/components/ui/button";
+import { FieldRow } from "@/features/employees-hr/employees/components/change-status/FieldRow";
 import type { Employee, NewRecord, Branch } from "../types";
 import { useWarningTypeOptions } from "../hooks/useWarningTypeOptions";
 import { WarningEmployeeField } from "./WarningEmployeeField";
@@ -19,6 +25,9 @@ interface CreateEmployeeWarningFormProps {
   activeBranchId?: string | null;
 }
 
+const selectClass =
+  "w-full h-[36px] px-3.5 rounded-[6px] bg-white dark:bg-background border border-slate-200 dark:border-border text-foreground text-sm focus:outline-none focus:border-[#0284c7] focus:ring-1 focus:ring-[#0284c7] cursor-pointer appearance-none pr-8";
+
 export const CreateEmployeeWarningForm = memo(function CreateEmployeeWarningForm({
   onBack,
   employees,
@@ -29,8 +38,63 @@ export const CreateEmployeeWarningForm = memo(function CreateEmployeeWarningForm
   activeBranchId,
 }: CreateEmployeeWarningFormProps) {
   const $ui = useAppUiText();
-  const [saveMenuOpen, setSaveMenuOpen] = useState(false);
+  const titleId = useId();
+  const warningTypeId = useId();
+  const warningDateId = useId();
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const formScrollRef = useRef<HTMLFormElement>(null);
+  const { collapsed } = useSidebar();
+  const [isMobile, setIsMobile] = useState(window.innerWidth < SIDEBAR_BREAKPOINT);
+  const [sidebarWidth, setSidebarWidth] = useState(() =>
+    window.innerWidth < SIDEBAR_BREAKPOINT ? 0 : (collapsed ? SIDEBAR_WIDTH.collapsed : SIDEBAR_WIDTH.expanded)
+  );
+  const transitionsOn = useDeferredTransitions();
   const { options: warningTypeOptions } = useWarningTypeOptions();
+
+  const savingRef = useRef(saving);
+  savingRef.current = saving;
+  const onBackRef = useRef(onBack);
+  onBackRef.current = onBack;
+
+  useEffect(() => {
+    const handleResize = () => setIsMobile(window.innerWidth < SIDEBAR_BREAKPOINT);
+    window.addEventListener("resize", handleResize);
+    return () => window.removeEventListener("resize", handleResize);
+  }, []);
+
+  useEffect(() => {
+    const sidebar = document.getElementById("workspace-sidebar");
+    if (!sidebar) return;
+    const update = () => {
+      setSidebarWidth(window.innerWidth < SIDEBAR_BREAKPOINT ? 0 : (sidebar.offsetWidth || (collapsed ? SIDEBAR_WIDTH.collapsed : SIDEBAR_WIDTH.expanded)));
+    };
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(sidebar);
+    return () => observer.disconnect();
+  }, [collapsed]);
+
+  useLayoutEffect(() => {
+    const body = document.body;
+    const previousOverflow = body.style.overflow;
+    const previousPaddingRight = body.style.paddingRight;
+    const scrollbarWidth = window.innerWidth - document.documentElement.clientWidth;
+
+    body.style.overflow = "hidden";
+    if (scrollbarWidth > 0) body.style.paddingRight = `${scrollbarWidth}px`;
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && !savingRef.current) onBackRef.current();
+    };
+    document.addEventListener("keydown", handleKeyDown);
+    requestAnimationFrame(() => dialogRef.current?.focus());
+
+    return () => {
+      document.removeEventListener("keydown", handleKeyDown);
+      body.style.overflow = previousOverflow;
+      body.style.paddingRight = previousPaddingRight;
+    };
+  }, []);
 
   const handleFieldChange = useCallback(
     (field: keyof NewRecord, value: any) => {
@@ -39,133 +103,137 @@ export const CreateEmployeeWarningForm = memo(function CreateEmployeeWarningForm
     [setNewRecord]
   );
 
-  return (
-    <div className="min-h-screen bg-[#F8FAFC] pb-16 font-sans">
-      {/* Top Header */}
-      <div className="bg-white border-b border-border px-6 py-3.5 mb-6 sticky top-0 z-30 flex items-center justify-between">
-        <h1 className="text-xl font-medium text-foreground tracking-tight">
-          {newRecord.id ? $ui("Edit Employee Warning") : $ui("Create Employee Warning")}
-        </h1>
-        <button
-          type="button"
-          onClick={onBack}
-          className="inline-flex items-center gap-1.5 px-3 py-1 bg-slate-200 hover:bg-slate-300 text-foreground text-xs font-medium rounded transition-colors cursor-pointer"
-        >
-          <i className="ri-arrow-left-line text-sm" />{$ui("Back")}</button>
-      </div>
+  const leftOffset = isMobile ? 0 : sidebarWidth;
+  const modalContent = (
+    <>
+      <div
+        aria-hidden="true"
+        className="fixed top-[calc(5rem+env(safe-area-inset-top,0px))] left-0 right-0 bottom-0 z-20 bg-white"
+      />
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        tabIndex={-1}
+        className={`change-status-form fixed top-[calc(5rem+env(safe-area-inset-top,0px))] bottom-0 right-0 z-30 flex flex-col overflow-hidden border-l border-border bg-white font-display text-xs outline-none ${transitionsOn ? "transition-[left] duration-300 ease-in-out" : ""}`}
+        style={{ left: leftOffset }}
+      >
+        <div className="flex min-w-0 items-center justify-between gap-4 px-6 sm:px-8 py-2.5 border-b border-border bg-white">
+          <h1 id={titleId} className="text-base sm:text-lg font-bold text-foreground tracking-tight truncate">
+            {newRecord.id ? $ui("Edit Employee Warning") : $ui("Create Employee Warning")}
+          </h1>
+          <button
+            type="button"
+            onClick={onBack}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded border border-input bg-muted hover:bg-slate-200 text-xs font-medium text-foreground transition-colors cursor-pointer shrink-0"
+          >
+            <i className="ri-arrow-left-s-line text-sm" />
+            <span>{$ui("Back")}</span>
+          </button>
+        </div>
 
-      <div className="max-w-6xl mx-auto px-4 sm:px-6">
-        <form onSubmit={onSubmit} className="bg-white border border-border rounded p-6 sm:p-8 space-y-6 shadow-2xs">
-          {/* 1. EMPLOYEE INFO */}
-          <WarningEmployeeField
-            employees={employees}
-            newRecord={newRecord}
-            handleFieldChange={handleFieldChange}
-            activeBranchId={activeBranchId}
-          />
+        <form ref={formScrollRef} onSubmit={onSubmit} className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-white px-6 py-4 sm:px-8 sm:py-5">
+          <div className="w-full space-y-4">
+            {/* 1. EMPLOYEE INFO */}
+            <WarningEmployeeField
+              employees={employees}
+              newRecord={newRecord}
+              handleFieldChange={handleFieldChange}
+              activeBranchId={activeBranchId}
+            />
 
-          {/* 2. WARNING INFO */}
-          <div className="pt-2">
-            <div className="text-sm font-bold text-[#0284c7] uppercase">{$ui("WARNING INFO")}</div>
-            <div className="border-b border-border mt-2 mb-6" />
+            {/* 2. WARNING INFO */}
+            <div className="bg-white dark:bg-card rounded-2xl border border-slate-200/80 dark:border-border p-6 shadow-xs">
+              <h3 className="text-sm font-bold text-[#0284c7] uppercase tracking-wider mb-5">{$ui("WARNING INFO")}</h3>
 
-            {/* Warning Type */}
-            <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4 mb-4">
-              <label className="sm:w-52 text-xs font-semibold text-foreground sm:text-right">{$ui("Warning Type")}<span className="text-rose-500">*</span>
-              </label>
-              <div className="w-full sm:w-[350px] relative">
-                <select
-                  required
-                  value={newRecord.warning_type || newRecord.type}
-                  onChange={(e) => {
-                    handleFieldChange("warning_type", e.target.value);
-                    handleFieldChange("type", e.target.value);
-                    if (!newRecord.title) handleFieldChange("title", `${e.target.value} Notice`);
-                  }}
-                  className="w-full px-3 py-1.5 bg-white border border-input rounded text-xs text-foreground focus:outline-none focus:border-sky-500 appearance-none pr-8 cursor-pointer"
-                >
-                  <option value=""></option>
-                  {warningTypeOptions.map((t) => (
-                    <option key={t} value={t}>{t}</option>
-                  ))}
-                </select>
-                <i className="ri-arrow-down-s-line absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground text-xs pointer-events-none" />
-              </div>
-            </div>
+              <div className="space-y-[14px]">
+                <FieldRow label="Warning Type" required htmlFor={warningTypeId}>
+                  <div className="relative">
+                    <select
+                      id={warningTypeId}
+                      required
+                      value={newRecord.warning_type || newRecord.type}
+                      onChange={(e) => {
+                        handleFieldChange("warning_type", e.target.value);
+                        handleFieldChange("type", e.target.value);
+                        if (!newRecord.title) handleFieldChange("title", `${e.target.value} Notice`);
+                      }}
+                      className={selectClass}
+                    >
+                      <option value=""></option>
+                      {warningTypeOptions.map((t) => (
+                        <option key={t} value={t}>{t}</option>
+                      ))}
+                    </select>
+                    <i className="ri-arrow-down-s-line absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm pointer-events-none" />
+                  </div>
+                </FieldRow>
 
-            {/* Warning Date */}
-            <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4 mb-5">
-              <label className="sm:w-52 text-xs font-semibold text-foreground sm:text-right">{$ui("Warning Date")}<span className="text-rose-500">*</span>
-              </label>
-              <div className="w-full sm:w-[350px] relative">
-                <DatePickerDMY
-                  required
-                  value={newRecord.warning_date || newRecord.incident_date}
-                  onChange={(iso) => {
-                    handleFieldChange("warning_date", iso);
-                    handleFieldChange("incident_date", iso);
-                  }}
-                  className="w-full px-3 py-1.5 bg-white border border-input rounded text-xs text-foreground focus:outline-none focus:border-sky-500"
+                <FieldRow label="Warning Date" required htmlFor={warningDateId}>
+                  <DatePickerDMY
+                    id={warningDateId}
+                    required
+                    value={newRecord.warning_date || newRecord.incident_date}
+                    onChange={(iso) => {
+                      handleFieldChange("warning_date", iso);
+                      handleFieldChange("incident_date", iso);
+                    }}
+                    className="w-full h-[36px] px-3.5 border border-slate-200 dark:border-border rounded-[6px] bg-white dark:bg-background text-foreground text-sm focus:outline-none focus:border-[#0284c7] focus:ring-1 focus:ring-[#0284c7]"
+                  />
+                </FieldRow>
+
+                <WarningRichTextFields
+                  newRecord={newRecord}
+                  handleFieldChange={handleFieldChange}
                 />
               </div>
             </div>
 
-            {/* Rich text editors & remark */}
-            <WarningRichTextFields
+            {/* 3. ATTACHMENT INFO */}
+            <WarningAttachmentField
               newRecord={newRecord}
               handleFieldChange={handleFieldChange}
             />
-          </div>
 
-          {/* 3. ATTACHMENT INFO */}
-          <WarningAttachmentField
-            newRecord={newRecord}
-            handleFieldChange={handleFieldChange}
-          />
-
-          {/* Bottom Action Buttons */}
-          <div className="pt-4 flex items-center gap-2">
-            <div className="relative inline-flex rounded">
-              <button
+            {/* Footer Actions */}
+            <div className="pt-3 border-t border-border flex flex-wrap items-center gap-3">
+              <Button
                 type="submit"
+                size="lg"
                 disabled={saving}
-                className="px-3.5 py-1.5 text-xs font-medium text-white bg-[#0284c7] hover:bg-sky-700 rounded-l flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                className="min-w-[12.5rem] px-6 text-sm font-semibold shadow-sm"
               >
-                <i className="ri-save-line text-sm" />
-                <span>{saving ? $ui("Saving...") : $ui("Save")}</span>
-              </button>
-              <button
+                {saving ? (
+                  <>
+                    <i className="ri-loader-4-line animate-spin text-base" />
+                    <span>{$ui("Saving...")}</span>
+                  </>
+                ) : (
+                  <>
+                    <i className="ri-save-line text-base" />
+                    <span>{$ui("Save")}</span>
+                  </>
+                )}
+              </Button>
+              <Button
                 type="button"
-                onClick={() => setSaveMenuOpen(!saveMenuOpen)}
+                variant="outline"
+                size="lg"
+                onClick={onBack}
                 disabled={saving}
-                className="px-2 py-1.5 text-xs text-white bg-sky-700 hover:bg-sky-800 rounded-r border-l border-sky-500 cursor-pointer flex items-center"
+                className="min-w-[12.5rem] px-6 text-sm font-semibold shadow-sm bg-muted hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700"
               >
-                <i className="ri-arrow-down-s-fill text-xs" />
-              </button>
-
-              {saveMenuOpen && (
-                <div className="absolute left-0 bottom-full mb-1 w-36 bg-white border border-border rounded shadow-lg py-1 z-20 text-xs">
-                  <button
-                    type="submit"
-                    onClick={() => setSaveMenuOpen(false)}
-                    className="w-full text-left px-3 py-1.5 hover:bg-accent text-foreground"
-                  >{$ui("Save & Close")}</button>
-                </div>
-              )}
+                <i className="ri-close-line text-base" />
+                <span>{$ui("Discard")}</span>
+              </Button>
             </div>
-
-            <button
-              type="button"
-              onClick={onBack}
-              disabled={saving}
-              className="px-3.5 py-1.5 text-xs font-medium text-foreground bg-slate-200 hover:bg-slate-300 rounded transition-colors cursor-pointer flex items-center gap-1.5"
-            >
-              <i className="ri-close-line text-sm" />
-              <span>{$ui("Discard")}</span>
-            </button>
           </div>
         </form>
+        <ScrollToTopButton scrollContainerRef={formScrollRef} position="absolute" />
       </div>
-    </div>
+    </>
   );
+
+  return typeof document !== "undefined" ? createPortal(modalContent, document.body) : null;
 });

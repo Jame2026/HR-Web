@@ -2,6 +2,7 @@ import { Request, Response, NextFunction } from 'express';
 import { z } from 'zod';
 import { BaseController } from '../../../controllers/base.controller.js';
 import { adminRolesService, AdminRolesService } from '../services/admin-roles.service.js';
+import type { RbacActor } from '../services/rbac-rls.js';
 import { parseModelData } from '../../../services/model-fields.js';
 import { isBranchAdmin, isGlobalAdmin, type GrantRole } from '../policies/role-grant-policy.js';
 import { ForbiddenError, UnauthorizedError, ValidationError } from '../../../utils/http-error.js';
@@ -9,7 +10,6 @@ import { ForbiddenError, UnauthorizedError, ValidationError } from '../../../uti
 const plain = <T,>(value: T): T => JSON.parse(JSON.stringify(value, (_key, item) => typeof item === 'bigint' ? Number(item) : item));
 const ROLE_PROTECTED = ['id', 'created_at', 'updated_at'];
 
-// The matrix sends the diff it computed, never the whole checked set.
 const permissionDiffSchema = z.object({
   grants: z.array(z.string().trim().min(1).max(200)).max(5000).optional(),
   revokes: z.array(z.string().trim().min(1).max(200)).max(5000).optional(),
@@ -18,9 +18,13 @@ const permissionDiffSchema = z.object({
 export class AdminRolesController extends BaseController {
   constructor(private readonly service: AdminRolesService = adminRolesService) { super(); }
 
+  private actor(req: Request): RbacActor {
+    if (!req.user?.id) throw new UnauthorizedError();
+    return { id: req.user.id, email: req.user.email ?? null, role: req.user.role ?? null };
+  }
   private async callerRole(req: Request): Promise<GrantRole | null> {
     if (!req.user?.id) throw new UnauthorizedError();
-    return this.service.callerRole(req.user.id, req.user.email, req.user.role);
+    return this.service.callerRole(req.user.id, req.user.email);
   }
   private async requireManager(req: Request) {
     const role = await this.callerRole(req);
@@ -39,7 +43,7 @@ export class AdminRolesController extends BaseController {
   }
 
   listRoles = async (req: Request, res: Response, next: NextFunction) => {
-    try { await this.requireManager(req); return this.ok(res, plain(await this.service.listRoles())); }
+    try { await this.requireManager(req); return this.ok(res, plain(await this.service.listRoles(this.actor(req)))); }
     catch (error) { next(error); }
   };
   createRole = async (req: Request, res: Response, next: NextFunction) => {
@@ -47,7 +51,7 @@ export class AdminRolesController extends BaseController {
       await this.requireGlobal(req);
       const { data, errors } = parseModelData('app_roles', req.body, { mode: 'create', protected: ROLE_PROTECTED });
       if (errors.length) throw new ValidationError('Invalid role', { errors });
-      return this.created(res, plain(await this.service.createRole(data)));
+      return this.created(res, plain(await this.service.createRole(data, this.actor(req))));
     } catch (error) { next(error); }
   };
   updateRole = async (req: Request, res: Response, next: NextFunction) => {
@@ -56,14 +60,9 @@ export class AdminRolesController extends BaseController {
       const id = this.roleId((req.params.id as string));
       const { data, errors } = parseModelData('app_roles', req.body, { mode: 'update', protected: ROLE_PROTECTED });
       if (errors.length) throw new ValidationError('Invalid role update', { errors });
-      return this.ok(res, plain(await this.service.updateRole(id, data)));
+      return this.ok(res, plain(await this.service.updateRole(id, data, this.actor(req))));
     } catch (error) { next(error); }
   };
-  /**
-   * Applies a grant/revoke diff for one role through a single transactional RPC.
-   * Global administrators only; the database repeats that check and also rejects
-   * writes to the locked Super Admin role.
-   */
   updatePermissions = async (req: Request, res: Response, next: NextFunction) => {
     try {
       await this.requireGlobal(req);
@@ -75,10 +74,7 @@ export class AdminRolesController extends BaseController {
       if (grants.length === 0 && revokes.length === 0) {
         throw new ValidationError('Nothing to save');
       }
-      const saved = await this.service.updatePermissions(id, grants, revokes, {
-        userId: req.user?.id ?? null,
-        email: req.user?.email ?? null,
-      });
+      const saved = await this.service.updatePermissions(id, grants, revokes, this.actor(req));
       return this.ok(res, { id, ...saved });
     } catch (error) { next(error); }
   };
@@ -87,16 +83,16 @@ export class AdminRolesController extends BaseController {
       const caller = await this.requireGlobal(req);
       const id = this.roleId((req.params.id as string));
       if (caller.id != null && Number(caller.id) === id) throw new ForbiddenError('You cannot delete the role you hold');
-      await this.service.deleteRole(id);
+      await this.service.deleteRole(id, this.actor(req));
       return this.ok(res, { id });
     } catch (error) { next(error); }
   };
   listAssignments = async (req: Request, res: Response, next: NextFunction) => {
-    try { const role = await this.requireManager(req); return this.ok(res, plain(await this.service.listAssignments(role))); }
+    try { const role = await this.requireManager(req); return this.ok(res, plain(await this.service.listAssignments(role, this.actor(req)))); }
     catch (error) { next(error); }
   };
   listPasswordResetRequests = async (req: Request, res: Response, next: NextFunction) => {
-    try { await this.requireManager(req); return this.ok(res, plain(await this.service.listPasswordResetRequests())); }
+    try { await this.requireManager(req); return this.ok(res, plain(await this.service.listPasswordResetRequests(this.actor(req)))); }
     catch (error) { next(error); }
   };
   deletePasswordResetRequest = async (req: Request, res: Response, next: NextFunction) => {
@@ -104,7 +100,7 @@ export class AdminRolesController extends BaseController {
       await this.requireManager(req);
       const id = z.uuid().safeParse((req.params.id as string));
       if (!id.success) throw new ValidationError('Invalid request ID');
-      await this.service.deletePasswordResetRequest(id.data, req.user?.email || req.user?.id || null);
+      await this.service.deletePasswordResetRequest(id.data, this.actor(req));
       return this.ok(res, { id: id.data });
     } catch (error) { next(error); }
   };

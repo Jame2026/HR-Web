@@ -1,15 +1,11 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 interface AttendanceTableHeaderProps {
-  allSelected?: boolean;
-  onToggleSelectAll?: () => void;
   sortField?: string;
   sortOrder?: "asc" | "desc";
   onSort?: (field: string) => void;
 }
 
 export function AttendanceTableHeader({
-  allSelected = false,
-  onToggleSelectAll,
   sortField = "date",
   sortOrder = "asc",
   onSort,
@@ -18,14 +14,6 @@ export function AttendanceTableHeader({
   return (
     <thead>
       <tr className="border-b border-border bg-muted text-xs font-bold text-muted-foreground">
-        <th className="hidden py-2.5 px-3 w-10 text-center sm:table-cell">
-          <input
-            type="checkbox"
-            checked={allSelected}
-            onChange={onToggleSelectAll}
-            className="w-3.5 h-3.5 rounded border-input text-primary focus:ring-primary cursor-pointer"
-          />
-        </th>
         <th className="w-10 py-3 px-2 text-left font-bold text-foreground sm:w-12 sm:py-2.5 sm:px-2.5">{$ui("No.")}</th>
         <th
           onClick={() => onSort?.("date")}

@@ -35,7 +35,7 @@ export function EditCompanyProfileForm({
     }
     setUploadingLogo(true);
     try {
-      const s3Item = await uploadFileToS3(file, "bu-logos");
+      const s3Item = await uploadFileToS3(file, { purpose: "logo", ownerId: branch.id });
       if (s3Item?.url) {
         setForm((prev) => ({ ...prev, logo_url: s3Item.url }));
       } else {

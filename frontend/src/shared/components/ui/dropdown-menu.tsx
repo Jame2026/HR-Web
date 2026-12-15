@@ -125,7 +125,7 @@ const DropdownMenuContent = React.forwardRef<
         collisionPadding={collisionPadding}
         onKeyDown={handleKeyDown}
         className={cn(
-          "z-50 min-w-[10rem] overflow-hidden rounded-sm border border-border bg-popover p-1 text-popover-foreground shadow-md",
+          "z-50 min-w-[10rem] overflow-hidden rounded-sm border border-border bg-popover p-1 font-sans text-popover-foreground shadow-md",
           className
         )}
         {...props}

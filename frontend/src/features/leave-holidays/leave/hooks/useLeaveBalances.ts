@@ -7,6 +7,7 @@ import type {
   LeaveTypeBalanceStats,
 } from "../types";
 import { toYMD } from "../dateUtils";
+import { isConfirmedLeaveStatus } from "../utils/leaveDisplayUtils";
 import { getLeaveTypeSlug } from "../services/leaveSettingsService";
 import { resolveEmployeeEntitlement } from "./leaveEntitlementResolver";
 
@@ -48,14 +49,14 @@ export function useLeaveBalances({
   );
 
   const getDaysInYear = useCallback(
-    (employeeId: string, type: string, status: LeaveRequest["status"], year: number): number => {
+    (employeeId: string, type: string, statusMatch: (status?: string | null) => boolean, year: number): number => {
       const targetSlug = getLeaveTypeSlug(type);
       return requests
         .filter(
           (r) =>
             r.employee_id === employeeId &&
             (getLeaveTypeSlug(r.leave_type) === targetSlug || r.leave_type === type) &&
-            r.status === status &&
+            statusMatch(r.status) &&
             new Date(r.start_date).getFullYear() === year
         )
         .reduce((sum, r) => sum + (r.days || 0), 0);
@@ -65,13 +66,13 @@ export function useLeaveBalances({
 
   const getUsedDays = useCallback(
     (employeeId: string, type: string): number =>
-      getDaysInYear(employeeId, type, "approved", currentYear),
+      getDaysInYear(employeeId, type, isConfirmedLeaveStatus, currentYear),
     [getDaysInYear, currentYear]
   );
 
   const getPendingDays = useCallback(
     (employeeId: string, type: string): number =>
-      getDaysInYear(employeeId, type, "pending", currentYear),
+      getDaysInYear(employeeId, type, (status) => status === "pending", currentYear),
     [getDaysInYear, currentYear]
   );
 
@@ -94,8 +95,8 @@ export function useLeaveBalances({
       if (previousEntitlement === null) return 0;
       const leftover =
         previousEntitlement -
-        getDaysInYear(employeeId, "annual", "approved", previousYear) -
-        getDaysInYear(employeeId, "annual", "pending", previousYear);
+        getDaysInYear(employeeId, "annual", isConfirmedLeaveStatus, previousYear) -
+        getDaysInYear(employeeId, "annual", (status) => status === "pending", previousYear);
       return Math.min(Math.max(0, leftover), ANNUAL_CARRY_FORWARD_CAP);
     },
     [currentYear, employees, myEmployee, leaveTypePolicies, getDaysInYear, getCarriedForward]
@@ -167,10 +168,10 @@ export function useLeaveBalances({
 
     return {
       pending: requests.filter((r) => r.status === "pending").length,
-      approved: requests.filter((r) => r.status === "approved").length,
+      approved: requests.filter((r) => isConfirmedLeaveStatus(r.status)).length,
       rejected: requests.filter((r) => r.status === "rejected").length,
       totalApprovedDays: requests
-        .filter((r) => r.status === "approved")
+        .filter((r) => isConfirmedLeaveStatus(r.status))
         .reduce((sum, r) => sum + (r.days || 0), 0),
       onLeaveToday: currentlyOnLeaveCount,
       myAnnualRemaining,

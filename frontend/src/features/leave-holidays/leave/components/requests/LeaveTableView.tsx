@@ -3,6 +3,7 @@ import type { LeaveRequest } from "../../types";
 import type { LeaveTypeOption } from "../../utils/leaveTypeResolver";
 import { canUserActOnRequest } from "../../utils/leaveApprovalChain";
 import { canUserCancelLeaveRequest } from "../../utils/leaveCancellationEligibility";
+import { isConfirmedLeaveStatus } from "../../utils/leaveDisplayUtils";
 import { LeaveTableHeader } from "./LeaveTableHeader";
 import { LeaveTableRow } from "./LeaveTableRow";
 
@@ -61,7 +62,7 @@ export const LeaveTableView = memo(function LeaveTableView({
               canApproveLeave,
               hasRoleApprovalAccess,
             });
-            const canDelete = r.status === "approved"
+            const canDelete = isConfirmedLeaveStatus(r.status)
               ? Boolean(isSuperAdmin)
               : Boolean(isSuperAdmin || isBranchAdmin || isOwn);
             const { canAct, actionLabel } = canUserActOnRequest({

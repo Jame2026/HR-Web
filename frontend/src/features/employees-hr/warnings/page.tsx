@@ -109,28 +109,6 @@ export default function DisciplinaryPage() {
     );
   }
 
-  if (showModal) {
-    return (
-      <CreateEmployeeWarningForm
-        onBack={handleCloseCreate}
-        employees={employees}
-        branches={branches}
-        newRecord={newRecord}
-        setNewRecord={setNewRecord}
-        saving={saving}
-        isSuperAdmin={isSuperAdmin}
-        activeBranchId={activeBranchId}
-        onSubmit={async (e) => {
-          if (e && typeof e.preventDefault === "function") {
-            e.preventDefault();
-          }
-          const ok = await handleCreateRecord(newRecord);
-          if (ok) handleCloseCreate();
-        }}
-      />
-    );
-  }
-
   return (
     <div className="min-h-screen bg-[#F8F9FB] dark:bg-slate-900 p-5 sm:p-7 lg:p-8 font-sans">
       <DisciplinaryHeader
@@ -190,6 +168,26 @@ export default function DisciplinaryPage() {
         onClose={() => setSelectedRecord(null)}
         onDelete={canManage ? handleDeleteRecord : undefined}
       />
+
+      {showModal && (
+        <CreateEmployeeWarningForm
+          onBack={handleCloseCreate}
+          employees={employees}
+          branches={branches}
+          newRecord={newRecord}
+          setNewRecord={setNewRecord}
+          saving={saving}
+          isSuperAdmin={isSuperAdmin}
+          activeBranchId={activeBranchId}
+          onSubmit={async (e) => {
+            if (e && typeof e.preventDefault === "function") {
+              e.preventDefault();
+            }
+            const ok = await handleCreateRecord(newRecord);
+            if (ok) handleCloseCreate();
+          }}
+        />
+      )}
     </div>
   );
 }

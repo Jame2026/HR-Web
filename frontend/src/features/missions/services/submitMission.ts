@@ -48,7 +48,7 @@ export async function submitMissionTask(params: SubmitMissionTaskParams) {
   let uploadedUrl: string | null = null;
   if (attachmentFile) {
     try {
-      const up = await uploadFileToS3(attachmentFile, "missions/attachments");
+      const up = await uploadFileToS3(attachmentFile, { purpose: "mission", ownerId: selectedEmpId || undefined });
       if (up?.url) uploadedUrl = up.url;
     } catch (uploadErr) {
       console.warn("Failed to upload mission attachment to AWS S3:", uploadErr);

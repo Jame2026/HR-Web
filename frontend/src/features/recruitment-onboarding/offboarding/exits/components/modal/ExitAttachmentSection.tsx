@@ -6,7 +6,7 @@ import { FieldRow } from "@/features/employees-hr/employees/components/change-st
 interface ExitAttachmentSectionProps {
   form: ExitFormState;
   onChange: (field: keyof ExitFormState, value: any) => void;
-  onUploadDocument: (file: File) => Promise<{ url: string; name: string } | null>;
+  onUploadDocument: (file: File, employeeId?: string | null) => Promise<{ url: string; name: string } | null>;
 }
 
 export const ExitAttachmentSection = memo(function ExitAttachmentSection({
@@ -20,7 +20,7 @@ export const ExitAttachmentSection = memo(function ExitAttachmentSection({
 
   const handleFile = async (file: File) => {
     setUploading(true);
-    const result = await onUploadDocument(file);
+    const result = await onUploadDocument(file, form.employee_id || null);
     if (result) {
       onChange("document_url", result.url);
       onChange("document_name", result.name);

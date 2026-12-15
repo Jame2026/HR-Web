@@ -41,6 +41,9 @@ export const LeaveDetailTypeInfo = memo(function LeaveDetailTypeInfo({
     if (r.status === "approved") {
       return <StatusBadge status="APPROVED" label={$ui("Approved")} size="sm" />;
     }
+    if (r.status === "recorded") {
+      return <StatusBadge status="RECORDED" label={$ui("Recorded")} size="sm" />;
+    }
     if (r.status === "rejected") {
       return <StatusBadge status="REJECTED" label={$ui("Rejected")} size="sm" />;
     }
@@ -74,6 +77,9 @@ export const LeaveDetailTypeInfo = memo(function LeaveDetailTypeInfo({
         </LeaveInfoRow>
         <LeaveInfoRow label={$ui("Requested on:")}>{$ui(formatDateTime(r.created_at))}</LeaveInfoRow>
         <LeaveInfoRow label={$ui("Requested by:")}>{requestedBy}</LeaveInfoRow>
+        {r.status === "recorded" && (
+          <LeaveInfoRow label={$ui("Recorded by:")}>{r.recorded_by || "—"}</LeaveInfoRow>
+        )}
         <LeaveInfoRow label={$ui("Remark")}>
           <span className="whitespace-pre-wrap">{cleanRemark}</span>
         </LeaveInfoRow>

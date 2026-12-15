@@ -1,5 +1,6 @@
 import type { LeaveRequest } from "../types";
 import { LEAVE_TYPE_CONFIG, MONTHS } from "../constants";
+import { isConfirmedLeaveStatus } from "../../leave/utils/leaveDisplayUtils";
 import { openPrintWindow, escapeDeep } from "@/lib/printWindow";
 
 export function exportCalendarPDF(
@@ -13,7 +14,7 @@ export function exportCalendarPDF(
   const monthName = MONTHS[month];
   const title = `Leave Schedule — ${monthName} ${year}`;
   const total = filteredLeaves.length;
-  const approved = filteredLeaves.filter((r) => r.status === "approved").length;
+  const approved = filteredLeaves.filter((r) => isConfirmedLeaveStatus(r.status)).length;
   const pending = filteredLeaves.filter((r) => r.status === "pending").length;
   const totalDays = filteredLeaves.reduce((acc, r) => acc + (Number(r.days) || 0), 0);
 
@@ -22,12 +23,12 @@ export function exportCalendarPDF(
       const name = `${r.employees?.last_name || ""} ${r.employees?.first_name || ""}`.trim() || "Unknown";
       const dept = r.employees?.department || "—";
       const leaveType = LEAVE_TYPE_CONFIG[r.leave_type]?.label || r.leave_type;
-      const statusColor =
-        r.status === "approved"
-          ? "background:#d1fae5;color:#065f46"
-          : r.status === "pending"
-          ? "background:#fef3c7;color:#92400e"
-          : "background:#fee2e2;color:#991b1b";
+      const statusColors: Record<string, string> = {
+        approved: "background:#d1fae5;color:#065f46",
+        recorded: "background:#e0f2fe;color:#0369a1",
+        pending: "background:#fef3c7;color:#92400e",
+      };
+      const statusColor = statusColors[r.status] ?? "background:#fee2e2;color:#991b1b";
 
       return `<tr>
         <td style="font-weight:700;color:#111">${name}</td>

@@ -1,4 +1,4 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useRef } from "react";
 import { annualLeaveInput, calculateAnnualLeave, createLeaveRequest } from "../services/leaveRequestService";
 import { notifyNewLeaveRequest } from "../services/leaveNotificationService";
 import { uploadMediaToS3 } from "@/lib/s3-storage";
@@ -23,7 +23,7 @@ interface UseLeaveMutationsProps {
   hasBuAdminEndorseAccess?: boolean;
   isHrReviewer?: boolean;
   getRemaining: (employeeId: string, type: string) => number | null;
-  loadData: () => Promise<void>;
+  loadData: (isSilent?: boolean) => Promise<void>;
   setToast: (toast: { type: "success" | "error" | "info"; message: string } | null) => void;
 }
 
@@ -46,7 +46,8 @@ function collectExistingUrls(formData: LeaveFormData): string[] {
 }
 
 async function uploadLeaveAttachments(
-  formData: LeaveFormData
+  formData: LeaveFormData,
+  employeeId: string | undefined
 ): Promise<{ urls: string[]; failed: number }> {
   const urls = collectExistingUrls(formData);
   let files: File[] = [];
@@ -61,7 +62,7 @@ async function uploadLeaveAttachments(
   let failed = 0;
   try {
     const results = await Promise.allSettled(
-      files.map((file) => uploadMediaToS3(file, "leave/attachments"))
+      files.map((file) => uploadMediaToS3(file, { purpose: "leave", ownerId: employeeId }))
     );
     for (const result of results) {
       if (result.status === "fulfilled" && result.value?.url) {
@@ -94,9 +95,8 @@ function buildFullReason(cleanReason: string, formData: LeaveFormData, uploadedU
   return fullReason;
 }
 
-function successMessage(isDirect: boolean, isSuperAdmin: boolean): string {
-  if (isDirect) return "Leave created and approved directly without approval condition";
-  if (isSuperAdmin) return "Leave recorded and automatically approved (Super Admin)";
+function successMessage(status: "pending" | "recorded"): string {
+  if (status === "recorded") return "Leave recorded directly without approval";
   return "Leave request submitted successfully for approval";
 }
 
@@ -136,7 +136,7 @@ function findOverlap(
   return requests.find(
     (request) =>
       request.employee_id === targetEmpId &&
-      ["pending", "approved"].includes(request.status) &&
+      ["pending", "approved", "recorded"].includes(request.status) &&
       rangesOverlap(formData.start_date, formData.end_date, request.start_date, request.end_date)
   );
 }
@@ -173,6 +173,7 @@ export function useLeaveMutations({
   const [showForm, setShowForm] = useState(false);
   const [formData, setFormData] = useState<LeaveFormData>(() => createInitialLeaveForm());
   const [submitting, setSubmitting] = useState(false);
+  const submittingRef = useRef(false);
   const [inspectRequest, setInspectRequest] = useState<LeaveRequest | null>(null);
 
   const isSuperAdmin =
@@ -201,6 +202,8 @@ export function useLeaveMutations({
   const handleSubmitRequest = useCallback(
     async (e: React.SubmitEvent<HTMLFormElement>, options?: { isDirectCreate?: boolean }) => {
       e.preventDefault();
+      if (submittingRef.current) return;
+
       const isDirect = Boolean(options?.isDirectCreate);
       const targetEmpId = formData.employee_id || myEmployee?.id;
       const validationError = validateLeaveForm(formData, targetEmpId);
@@ -210,38 +213,45 @@ export function useLeaveMutations({
       }
       if (!targetEmpId) return;
 
-      const leaveType = formData.leave_type;
-      const startDate = formData.start_date;
-      const endDate = formData.end_date;
-      const slug = getLeaveTypeSlug(formData.leave_type);
-      const dayResult = await resolveLeaveDays(targetEmpId, formData, slug, isSuperAdmin, isDirect, getRemaining);
-      if (dayResult.error || dayResult.days === undefined) {
-        setToast({ type: "error", message: dayResult.error || "Unable to calculate leave days." });
-        return;
-      }
-      const days = dayResult.days;
-
       const overlap = findOverlap(requests, targetEmpId, formData);
       if (overlap) {
         setToast({
           type: "error",
-          message: `Dates overlap with an existing ${overlap.status} request (${overlap.start_date} to ${overlap.end_date}).`,
+          message: `Dates overlap with an existing ${overlap.status} request (${overlap.start_date.slice(0, 10)} to ${overlap.end_date.slice(0, 10)}).`,
         });
         return;
       }
 
+      const leaveType = formData.leave_type;
+      const startDate = formData.start_date;
+      const endDate = formData.end_date;
+      const slug = getLeaveTypeSlug(formData.leave_type);
+
+      submittingRef.current = true;
       setSubmitting(true);
       try {
-        const { urls, failed } = await uploadLeaveAttachments(formData);
+        const dayResult = await resolveLeaveDays(targetEmpId, formData, slug, isSuperAdmin, isDirect, getRemaining);
+        if (dayResult.error || dayResult.days === undefined) {
+          setToast({ type: "error", message: dayResult.error || "Unable to calculate leave days." });
+          return;
+        }
+        const days = dayResult.days;
+
+        const { urls, failed } = await uploadLeaveAttachments(formData, targetEmpId || undefined);
         if (failed > 0) {
           setToast({
-            type: "info",
-            message: `${failed} attachment(s) failed to upload; continuing submission...`,
+            type: "error",
+            message: `Failed to upload ${failed} attachment(s). Please try again or remove the failed file.`,
           });
+          return;
         }
 
         const fullReason = buildFullReason((formData.reason || "").trim(), formData, urls);
-        const newStatus: "approved" | "pending" = isDirect || isSuperAdmin ? "approved" : "pending";
+        const isGlobalSuperAdmin = Boolean(isSuperAdmin && !isBranchAdmin);
+        const newStatus: "recorded" | "pending" =
+          isDirect && targetEmpId !== myEmployee?.id && isGlobalSuperAdmin
+            ? "recorded"
+            : "pending";
         const data = await createLeaveRequest({
           employee_id: targetEmpId,
           leave_type: formData.leave_type,
@@ -253,13 +263,18 @@ export function useLeaveMutations({
           status: newStatus,
         });
 
-        setToast({ type: "success", message: successMessage(isDirect, isSuperAdmin) });
+        setToast({
+          type: "success",
+          message: successMessage(newStatus),
+        });
         setShowForm(false);
         setFormData(createInitialLeaveForm());
 
         const requester = employees.find((employee) => employee.id === targetEmpId) || myEmployee;
-        try {
-          await notifyNewLeaveRequest({
+        const isSelfSubmission = targetEmpId === myEmployee?.id;
+        await Promise.allSettled([
+          loadData(true),
+          notifyNewLeaveRequest({
             request: {
               id: data?.id,
               leave_type: leaveType,
@@ -270,20 +285,19 @@ export function useLeaveMutations({
             },
             requester,
             actorName,
-            isDirectHr: isApplicantDirectHr(requester, isSuperAdmin),
-          });
-        } catch (notifyErr) {
-          console.warn("Notification error after leave creation:", notifyErr);
-        }
-
-        await loadData();
+            isDirectHr: isApplicantDirectHr(requester, isSelfSubmission && isSuperAdmin),
+          }).catch((notifyErr) => {
+            console.warn("Notification error after leave creation:", notifyErr);
+          }),
+        ]);
       } catch (err: any) {
-        setToast({ type: "error", message: err.message || "Failed to submit request" });
+        setToast({ type: "error", message: err?.message || "Failed to submit request" });
       } finally {
+        submittingRef.current = false;
         setSubmitting(false);
       }
     },
-    [formData, myEmployee, employees, requests, actorName, isSuperAdmin, getRemaining, loadData, setToast]
+    [formData, myEmployee, employees, requests, actorName, isSuperAdmin, isBranchAdmin, getRemaining, loadData, setToast]
   );
 
   return {

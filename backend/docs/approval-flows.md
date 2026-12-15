@@ -130,7 +130,7 @@ Runs `recordApprovalDecision`, then updates the module's own request in the same
 
 ## API
 
-Base path `/api/v1/approval-flows`; every route needs a signed-in user. Documented in OpenAPI in `docs/openapi-approval-flows.ts`.
+Base path `/api/v1/approval-flows`; every route needs a signed-in user.
 
 **Settings: global Super Admin only**
 
@@ -224,16 +224,3 @@ Folder: `frontend/src/features/system-admin-audit/approval-flows/`
 5. Add the module's page to `approvalRequestPath.ts`, and its permission to `previewModuleAccess` in `approval-flow.routes.ts`.
 6. On the frontend: show `ApprovalPreview` on the create form, and `ApprovalFlowSummary` / `ApprovalReviewLink` in the detail view.
 7. Connect the module on the Modules tab and assign a flow.
-
-## Tests
-
-```bash
-# backend
-cd backend && npx tsx --test tests/unit/*.test.ts
-#   global-approval-flow, time-request-approval, time-request-auto-approval,
-#   asset-request-service, approval-module-storage, approval-flows-openapi
-
-# frontend
-cd frontend && npm test
-#   approval-flow-step-title, time-request-auto-approval
-```

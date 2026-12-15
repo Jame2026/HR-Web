@@ -6,7 +6,7 @@ import { WarningFileViewerModal } from "@/features/employees-hr/warnings/compone
 interface ComplaintAttachmentSectionProps {
   form: ComplaintFormState;
   setForm: React.Dispatch<React.SetStateAction<ComplaintFormState>>;
-  onUploadDocument: (file: File) => Promise<{ url: string; name: string } | null>;
+  onUploadDocument: (file: File, employeeId?: string | null) => Promise<{ url: string; name: string } | null>;
 }
 
 export const ComplaintAttachmentSection = memo(function ComplaintAttachmentSection({
@@ -22,7 +22,7 @@ export const ComplaintAttachmentSection = memo(function ComplaintAttachmentSecti
 
   const handleProcessFile = async (file: File) => {
     setUploading(true);
-    const res = await onUploadDocument(file);
+    const res = await onUploadDocument(file, form.employee_id || undefined);
     if (res) {
       setForm((prev) => ({
         ...prev,

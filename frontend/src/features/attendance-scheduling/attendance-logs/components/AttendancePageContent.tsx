@@ -120,7 +120,6 @@ export function AttendancePageContent({
         onEditRecord: setEditingRecord,
         onDeleteRecord: mutations.handleDeleteRecord,
         onOpenTimeLog,
-        onRebuildBiometric: mutations.handleRebuildBiometric,
       }}
     />
   );

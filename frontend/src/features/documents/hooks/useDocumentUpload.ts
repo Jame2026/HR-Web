@@ -32,7 +32,7 @@ export function useDocumentUpload() {
           toast(appUiText("Unsupported file type"), appUiText("Choose a PDF, DOCX, XLSX, PPTX, JPG, or PNG file."), "error");
           throw new Error("Unsupported document file type");
         }
-        const s3Item = await uploadFileToS3(fileUpload, "company-documents");
+        const s3Item = await uploadFileToS3(fileUpload, { purpose: "company-document" });
         finalFileUrl = s3Item.url;
         finalFileName = s3Item.name;
       }

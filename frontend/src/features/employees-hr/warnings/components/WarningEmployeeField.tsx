@@ -1,8 +1,8 @@
-import { useUiText as useAppUiText } from "@/hooks/useUiText";
-import { memo, useMemo } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { compareBiometricIds } from "@/lib/biometricUtils";
 import type { Employee, NewRecord } from "../types";
-import { formatKhmerFullName, formatEmployeePosition } from "@/shared/lib/employeeName";
+import { formatKhmerFullName } from "@/shared/lib/employeeName";
+import { ChangeStatusEmployeeSection } from "@/features/employees-hr/employees/components/change-status/ChangeStatusEmployeeSection";
 import { ChangeStatusEmployeeSummary } from "@/features/employees-hr/employees/components/change-status/ChangeStatusEmployeeSummary";
 
 interface WarningEmployeeFieldProps {
@@ -17,11 +17,32 @@ export const WarningEmployeeField = memo(function WarningEmployeeField({
   newRecord,
   handleFieldChange,
 }: WarningEmployeeFieldProps) {
-  const $ui = useAppUiText();
+  const empDropdownRef = useRef<HTMLDivElement>(null);
+  const [isEmpDropdownOpen, setIsEmpDropdownOpen] = useState(false);
+
   const selectedEmployee = useMemo(
     () => employees.find((x) => x.id === newRecord.employee_id) || null,
     [employees, newRecord.employee_id]
   );
+
+  const [empSearchQuery, setEmpSearchQuery] = useState(() =>
+    selectedEmployee ? formatKhmerFullName(selectedEmployee) : ""
+  );
+
+  useEffect(() => {
+    setEmpSearchQuery(selectedEmployee ? formatKhmerFullName(selectedEmployee) : "");
+  }, [selectedEmployee]);
+
+  useEffect(() => {
+    if (!isEmpDropdownOpen) return;
+    const handlePointerDown = (event: MouseEvent) => {
+      if (empDropdownRef.current && !empDropdownRef.current.contains(event.target as Node)) {
+        setIsEmpDropdownOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handlePointerDown);
+    return () => document.removeEventListener("mousedown", handlePointerDown);
+  }, [isEmpDropdownOpen]);
 
   const sortedEmployees = useMemo(() => {
     const list = [...employees];
@@ -33,46 +54,54 @@ export const WarningEmployeeField = memo(function WarningEmployeeField({
     return list;
   }, [employees]);
 
-  const handleChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
-    const empId = e.target.value;
-    handleFieldChange("employee_id", empId);
-    const found = employees.find((x) => x.id === empId);
-    if (found?.branch_id) {
-      handleFieldChange("branch_id", found.branch_id);
-    }
-  };
+  const filteredEmployees = useMemo(() => {
+    const q = empSearchQuery.trim().toLowerCase();
+    if (!q) return sortedEmployees;
+    return sortedEmployees.filter((emp) => {
+      const name = formatKhmerFullName(emp).toLowerCase();
+      const role = (emp.position || emp.role || "").toLowerCase();
+      const dept = (emp.department || "").toLowerCase();
+      const empId = (emp.employee_id || "").toString().toLowerCase();
+      return name.includes(q) || role.includes(q) || dept.includes(q) || empId.includes(q);
+    });
+  }, [sortedEmployees, empSearchQuery]);
+
+  const handleSearchChange = useCallback(
+    (query: string) => {
+      setEmpSearchQuery(query);
+      if (selectedEmployee && query !== formatKhmerFullName(selectedEmployee)) {
+        handleFieldChange("employee_id", "");
+      }
+    },
+    [selectedEmployee, handleFieldChange]
+  );
+
+  const handleSelectEmployee = useCallback(
+    (emp: Employee) => {
+      handleFieldChange("employee_id", emp.id);
+      if (emp.branch_id) {
+        handleFieldChange("branch_id", emp.branch_id);
+      }
+      setEmpSearchQuery(formatKhmerFullName(emp));
+      setIsEmpDropdownOpen(false);
+    },
+    [handleFieldChange]
+  );
 
   return (
-    <div className="space-y-4">
-      <div className="text-sm font-bold text-[#0284c7] uppercase">{$ui("EMPLOYEE INFO")}</div>
-
-      <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4">
-        <label className="sm:w-52 text-xs font-semibold text-foreground sm:text-right">{$ui("Employee")}<span className="text-rose-500">*</span>
-        </label>
-        <div className="w-full sm:w-[350px] relative">
-          <select
-            required
-            value={newRecord.employee_id}
-            onChange={handleChange}
-            className="w-full px-3 py-1.5 bg-white border border-input rounded text-xs text-foreground focus:outline-none focus:border-sky-500 appearance-none pr-8 cursor-pointer"
-          >
-            <option value="">{$ui("Search...")}</option>
-            {sortedEmployees.map((emp) => {
-              const fullName = formatKhmerFullName(emp);
-              const bio = emp.employee_id ? `(${emp.employee_id})` : "";
-              const roleOrDept = formatEmployeePosition(emp.position || emp.role, emp.employee_level) || emp.department || "Staff";
-              return (
-                <option key={emp.id} value={emp.id}>
-                  {fullName} {bio} - {roleOrDept}
-                </option>
-              );
-            })}
-          </select>
-          <i className="ri-arrow-down-s-line absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground text-xs pointer-events-none" />
-        </div>
-      </div>
+    <>
+      <ChangeStatusEmployeeSection
+        empSearchQuery={empSearchQuery}
+        setEmpSearchQuery={handleSearchChange}
+        isEmpDropdownOpen={isEmpDropdownOpen}
+        setIsEmpDropdownOpen={setIsEmpDropdownOpen}
+        empDropdownRef={empDropdownRef}
+        filteredEmployees={filteredEmployees}
+        selectedEmpId={newRecord.employee_id}
+        onSelectEmployee={handleSelectEmployee}
+      />
 
       {selectedEmployee && <ChangeStatusEmployeeSummary employee={selectedEmployee} />}
-    </div>
+    </>
   );
 });

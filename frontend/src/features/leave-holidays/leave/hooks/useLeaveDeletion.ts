@@ -3,6 +3,7 @@ import { uiText as appUiText } from "@/i18n/ui-text";
 import { useCallback } from "react";
 import { bulkApproveLeaveRequests, bulkDeleteLeaveRequests, deleteLeaveRequest } from "../services/leaveRequestService";
 import type { LeaveRequest } from "../types";
+import { isConfirmedLeaveStatus } from "../utils/leaveDisplayUtils";
 
 interface UseLeaveDeletionProps {
   actorName: string;
@@ -11,7 +12,7 @@ interface UseLeaveDeletionProps {
   isSuperAdmin?: boolean;
   isBranchAdmin?: boolean;
   requests?: LeaveRequest[];
-  loadData: () => Promise<void>;
+  loadData: (isSilent?: boolean) => Promise<void>;
   setToast: (toast: { type: "success" | "error" | "info"; message: string } | null) => void;
 }
 
@@ -33,8 +34,8 @@ export function useLeaveDeletion({
         });
         return;
       }
-      if (req.status === "approved" && !isSuperAdmin) {
-        setToast({ type: "error", message: "Only Super Admin can delete approved leave requests." });
+      if (isConfirmedLeaveStatus(req.status) && !isSuperAdmin) {
+        setToast({ type: "error", message: "Only Super Admin can delete approved or recorded leave requests." });
         return;
       }
       if (!await confirmAction(appUiText("Are you sure you want to delete this {{value0}} leave request?", { value0: (req.leave_type) }))) return;
@@ -42,7 +43,7 @@ export function useLeaveDeletion({
         await deleteLeaveRequest(req.id);
 
         setToast({ type: "success", message: "Leave request deleted successfully." });
-        await loadData();
+        await loadData(true);
       } catch (err: any) {
         setToast({ type: "error", message: err.message || "Failed to delete request" });
       }
@@ -61,11 +62,11 @@ export function useLeaveDeletion({
         return;
       }
       if (!isSuperAdmin) {
-        const hasApproved = requests?.some((r) => ids.includes(r.id) && r.status === "approved");
-        if (hasApproved) {
+        const hasProtected = requests?.some((r) => ids.includes(r.id) && isConfirmedLeaveStatus(r.status));
+        if (hasProtected) {
           setToast({
             type: "error",
-            message: "Only Super Admin can delete approved leave requests. Please deselect approved requests.",
+            message: "Only Super Admin can delete approved or recorded leave requests. Please deselect them.",
           });
           return;
         }
@@ -75,7 +76,7 @@ export function useLeaveDeletion({
         await bulkDeleteLeaveRequests(ids);
 
         setToast({ type: "success", message: `Deleted ${ids.length} leave request(s) successfully.` });
-        await loadData();
+        await loadData(true);
       } catch (err: any) {
         setToast({ type: "error", message: err.message || "Failed to bulk delete requests" });
       }
@@ -91,7 +92,7 @@ export function useLeaveDeletion({
         await bulkApproveLeaveRequests(ids);
 
         setToast({ type: "success", message: `Approved ${ids.length} leave request(s).` });
-        await loadData();
+        await loadData(true);
       } catch (err: any) {
         setToast({ type: "error", message: err.message || "Failed to bulk approve requests" });
       }

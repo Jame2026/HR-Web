@@ -1,0 +1,253 @@
+import type { Request } from 'express';
+import { prisma } from '../../../config/database.js';
+import { getModuleAccess } from '../../../middleware/guards/module-access.middleware.js';
+import { canAccessRecord, isEmployeeCategoryRole } from '../../../services/module-access-policy.js';
+import { storageService } from '../../../shared/storage/storage.service.js';
+import { ConflictError, ForbiddenError, NotFoundError, UnauthorizedError, ValidationError } from '../../../utils/http-error.js';
+import {
+  ASSET_REQUEST_TOPICS, EMPLOYEE_TOPIC_MODULES, PENDING_OWNER, UPLOAD_PURPOSES, cleanFileName, datedFileName,
+  folderSafeCode, isFixedNamePurpose, isUuid, parseLayoutKey, purposeFolder, slugify, type UploadPurpose, type UploadPurposeName,
+} from '../../../utils/storage-layout.js';
+import { requireAssetManagement, requireAssetRead } from '../../it-management/assets/services/it-asset-access.js';
+import { documentService } from './document.service.js';
+
+type Action = 'read' | 'write';
+const RASTER = /^image\/(?:jpeg|png|webp|gif|avif)$/i;
+const UPLOADER = 'uploaded-by';
+const denied = () => new ForbiddenError('You do not have access to this file');
+
+const employeeSelect = { id: true, employee_code: true, branch_id: true } as const;
+type EmployeeOwner = { id: string; employee_code: string | null; branch_id: string | null };
+
+function userId(req: Request): string {
+  if (!req.user?.id) throw new UnauthorizedError();
+  return req.user.id;
+}
+
+/**
+ * Employee-level roles are granted modules such as leave for self-service only;
+ * for files that never reaches other people's records.
+ */
+async function isEmployeeLevel(req: Request): Promise<boolean> {
+  const assignment = await prisma.user_role_assignments.findFirst({
+    where: {
+      deleted_at: null,
+      OR: [{ user_id: userId(req) }, ...(req.user?.email ? [{ email: { equals: req.user.email, mode: 'insensitive' as const } }] : [])],
+    },
+    select: { app_roles: { select: { name: true, category: true, is_admin: true } } },
+    orderBy: { updated_at: 'desc' },
+  });
+  return !assignment?.app_roles || isEmployeeCategoryRole(assignment.app_roles);
+}
+
+async function hasAnyModule(req: Request, modules: string[]): Promise<boolean> {
+  if (await isEmployeeLevel(req)) return false;
+  for (const module of modules) {
+    const access = await getModuleAccess(req, module);
+    if (access.global || access.hasModule) return true;
+  }
+  return false;
+}
+
+async function passes(check: () => Promise<unknown>): Promise<boolean> {
+  try { await check(); return true; } catch (error) {
+    if (error instanceof ForbiddenError || error instanceof UnauthorizedError) return false;
+    throw error;
+  }
+}
+
+async function isUploader(req: Request, key: string): Promise<boolean> {
+  const metadata = await storageService.getObjectMetadata(key);
+  return metadata?.[UPLOADER] === userId(req);
+}
+
+/** One record per code; the code is the folder name only while it stays unique. */
+async function employeeFolder(employee: EmployeeOwner): Promise<string> {
+  const code = folderSafeCode(employee.employee_code);
+  if (code && await prisma.employees.count({ where: { employee_code: code } }) === 1) return code;
+  return employee.id;
+}
+
+async function employeeByFolder(folder: string): Promise<EmployeeOwner | null> {
+  if (isUuid(folder)) return prisma.employees.findUnique({ where: { id: folder }, select: employeeSelect });
+  const matches = await prisma.employees.findMany({ where: { employee_code: folder }, select: employeeSelect, take: 2 });
+  return matches.length === 1 ? matches[0] : null;
+}
+
+async function canUseEmployee(req: Request, employee: EmployeeOwner, topic: string, action: Action): Promise<boolean> {
+  const rule = EMPLOYEE_TOPIC_MODULES[topic];
+  if (req.user?.employeeId === employee.id && (action === 'read' || rule.selfWrite)) return true;
+  if (await isEmployeeLevel(req)) return false;
+  for (const module of rule.modules) {
+    const access = await getModuleAccess(req, module);
+    if (canAccessRecord(access, { employeeId: employee.id, branchId: employee.branch_id }, { allowOwn: false })) return true;
+  }
+  return false;
+}
+
+async function candidateWithBranch(where: { id: string } | { candidate_code: string }) {
+  return prisma.candidates.findFirst({
+    where: { ...where, deleted_at: null },
+    select: { id: true, candidate_code: true, job_postings: { select: { branch_id: true } } },
+  });
+}
+
+async function canUseCandidate(req: Request, candidate: { id: string; job_postings: { branch_id: string | null } | null }, action: Action) {
+  const access = await getModuleAccess(req, 'hire');
+  const ownEmployee = action === 'read' && req.user?.employeeId
+    ? await prisma.employees.findFirst({ where: { id: req.user.employeeId, candidate_id: candidate.id }, select: { id: true } })
+    : null;
+  if (ownEmployee) return true;
+  if (await isEmployeeLevel(req)) return false;
+  return canAccessRecord(access, { branchId: candidate.job_postings?.branch_id ?? null }, { allowOwn: false });
+}
+
+/** Unique name slug for rooms and branches, else the record ID. */
+async function nameFolder(id: string, name: string, others: { id: string; name: string }[]): Promise<string> {
+  const slug = folderSafeCode(slugify(name));
+  return slug && !others.some((other) => other.id !== id && slugify(other.name) === slug) ? slug : id;
+}
+
+async function assetFolder(assetId: string): Promise<string> {
+  const asset = await prisma.it_assets.findFirst({ where: { id: assetId, deleted_at: null }, select: { id: true, asset_tag: true } });
+  if (!asset) throw new NotFoundError('Asset not found');
+  const tag = folderSafeCode(asset.asset_tag);
+  return tag && await prisma.it_assets.count({ where: { asset_tag: tag } }) === 1 ? tag : asset.id;
+}
+
+/** Authorizes an upload and returns the owner folder name it is filed under. */
+async function resolveUploadOwner(req: Request, purpose: UploadPurposeName, ownerId: string | null | undefined): Promise<string> {
+  const rule: UploadPurpose = UPLOAD_PURPOSES[purpose];
+  // ownerId omitted: the caller's own record (where that makes sense). null: a record not saved yet.
+  const targetId = ownerId === undefined ? (rule.selfDefault ? req.user?.employeeId : undefined) : ownerId;
+
+  switch (rule.owner) {
+    case 'employee':
+    case 'employee-photo': {
+      const topic = rule.topic ?? 'profile';
+      if (!targetId) {
+        if (await hasAnyModule(req, EMPLOYEE_TOPIC_MODULES[topic].modules)) return PENDING_OWNER;
+        if (rule.owner === 'employee-photo') return PENDING_OWNER; // accounts without an employee record
+        throw denied();
+      }
+      const employee = await prisma.employees.findFirst({ where: { id: targetId, deleted_at: null }, select: employeeSelect });
+      if (!employee) throw new NotFoundError('Employee not found');
+      if (!await canUseEmployee(req, employee, topic, 'write')) throw denied();
+      return employeeFolder(employee);
+    }
+    case 'candidate': {
+      if (!targetId) {
+        if (await hasAnyModule(req, ['hire'])) return PENDING_OWNER;
+        throw denied();
+      }
+      const candidate = await candidateWithBranch({ id: targetId });
+      if (!candidate) throw new NotFoundError('Candidate not found');
+      if (!await canUseCandidate(req, candidate, 'write')) throw denied();
+      return folderSafeCode(candidate.candidate_code) ?? candidate.id;
+    }
+    case 'asset':
+    case 'asset-photo': {
+      if (!(rule.owner === 'asset' && ASSET_REQUEST_TOPICS.has(rule.topic!))) await requireAssetManagement(req);
+      return targetId ? assetFolder(targetId) : PENDING_OWNER;
+    }
+    case 'company': {
+      if (!await hasAnyModule(req, ['documents']) || !await documentService.canManageDocuments(userId(req), req.user?.email)) throw denied();
+      return 'documents';
+    }
+    case 'meeting-room-photo': {
+      if (!await hasAnyModule(req, ['meeting-rooms'])) throw denied();
+      if (!targetId) return PENDING_OWNER;
+      const rooms = await prisma.meeting_rooms.findMany({ where: { deleted_at: null }, select: { id: true, name: true } });
+      const room = rooms.find((item) => item.id === targetId);
+      if (!room) throw new NotFoundError('Meeting room not found');
+      return nameFolder(room.id, room.name, rooms);
+    }
+    case 'logo': {
+      if (!await hasAnyModule(req, ['branches'])) throw denied();
+      if (!targetId) return PENDING_OWNER;
+      const branches = await prisma.branches.findMany({ where: { deleted_at: null }, select: { id: true, name: true } });
+      const branch = branches.find((item) => item.id === targetId);
+      if (!branch) throw new NotFoundError('Branch not found');
+      return nameFolder(branch.id, branch.name, branches);
+    }
+  }
+}
+
+export interface PreparedUpload { key: string; metadata: Record<string, string>; fixedName: boolean }
+
+/** Decides where an upload goes, after checking the caller may file it there. */
+export async function prepareLayoutUpload(
+  req: Request,
+  input: { purpose: UploadPurposeName; ownerId?: string | null; fileName: string; contentType?: string },
+): Promise<PreparedUpload> {
+  const rule: UploadPurpose = UPLOAD_PURPOSES[input.purpose];
+  if (rule.imageOnly && !RASTER.test(input.contentType ?? '')) throw new ValidationError('This upload must be a JPG, PNG, WebP, GIF or AVIF image');
+  const owner = await resolveUploadOwner(req, input.purpose, input.ownerId);
+  const folder = purposeFolder(input.purpose, owner);
+  const metadata = { [UPLOADER]: userId(req) };
+
+  if (isFixedNamePurpose(input.purpose, owner)) {
+    const { ext } = cleanFileName(input.fileName);
+    return { key: `${folder}/${owner}.${ext || 'jpg'}`, metadata, fixedName: true };
+  }
+  for (let copy = 1; copy <= 50; copy++) {
+    const key = `${folder}/${datedFileName(input.fileName, copy)}`;
+    if (!await storageService.objectExists(key)) return { key, metadata, fixedName: false };
+  }
+  throw new ConflictError('Too many files with this name today; rename the file and try again');
+}
+
+/**
+ * Access check for downloads and deletes of keys in the new layout.
+ * Returns false for older keys, which keep their previous checks.
+ */
+export async function authorizeLayoutKey(req: Request, key: string, action: Action): Promise<boolean> {
+  const parsed = parseLayoutKey(key);
+  if (!parsed) return false;
+  userId(req);
+  let allowed = false;
+
+  switch (parsed.kind) {
+    case 'employee': {
+      if (parsed.owner === PENDING_OWNER) {
+        allowed = await hasAnyModule(req, EMPLOYEE_TOPIC_MODULES[parsed.topic].modules);
+        break;
+      }
+      const employee = await employeeByFolder(parsed.owner);
+      allowed = Boolean(employee && await canUseEmployee(req, employee, parsed.topic, action));
+      break;
+    }
+    case 'candidate': {
+      if (parsed.owner === PENDING_OWNER) { allowed = await hasAnyModule(req, ['hire']); break; }
+      const candidate = await candidateWithBranch(isUuid(parsed.owner) ? { id: parsed.owner } : { candidate_code: parsed.owner });
+      allowed = Boolean(candidate && await canUseCandidate(req, candidate, action));
+      break;
+    }
+    case 'asset':
+      allowed = await passes(() => (action === 'read' ? requireAssetRead(req) : requireAssetManagement(req)));
+      if (!allowed && ASSET_REQUEST_TOPICS.has(parsed.topic) && action === 'read') allowed = await isUploader(req, key);
+      break;
+    case 'company':
+      allowed = await hasAnyModule(req, ['documents']) &&
+        (action === 'read' || await documentService.canManageDocuments(userId(req), req.user?.email));
+      break;
+    case 'photo':
+      if (action === 'read') { allowed = true; break; }
+      if (parsed.folder === 'assets') { allowed = await passes(() => requireAssetManagement(req)); break; }
+      if (parsed.folder === 'meeting-rooms') { allowed = await hasAnyModule(req, ['meeting-rooms']); break; }
+      if (parsed.owner === PENDING_OWNER) { allowed = await hasAnyModule(req, ['employees']); break; }
+      {
+        const employee = await employeeByFolder(parsed.owner);
+        allowed = Boolean(employee && await canUseEmployee(req, employee, 'profile', 'write'));
+      }
+      break;
+    case 'logo':
+      allowed = action === 'read' || await hasAnyModule(req, ['branches']);
+      break;
+  }
+
+  // Whoever uploaded a file that is not yet filed under a saved record may still open or remove it.
+  if (!allowed && parsed.kind !== 'company' && 'owner' in parsed && parsed.owner === PENDING_OWNER) allowed = await isUploader(req, key);
+  if (!allowed) throw denied();
+  return true;
+}

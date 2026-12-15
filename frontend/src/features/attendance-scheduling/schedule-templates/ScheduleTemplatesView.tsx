@@ -25,7 +25,6 @@ export const ScheduleTemplatesView = memo(function ScheduleTemplatesView({
   const $ui = useAppUiText();
   const [search, setSearch] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
-  const [actionMenuId, setActionMenuId] = useState<string | null>(null);
 
   const filtered = useMemo(() => {
     if (!search.trim()) return templates;
@@ -122,8 +121,6 @@ export const ScheduleTemplatesView = memo(function ScheduleTemplatesView({
                     key={item.id}
                     item={item}
                     idx={idx}
-                    actionMenuId={actionMenuId}
-                    setActionMenuId={setActionMenuId}
                     onEdit={onEdit}
                     onToggleStatus={onToggleStatus}
                     onDuplicate={onDuplicate}

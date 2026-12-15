@@ -1,6 +1,6 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { uiText as appUiText } from "@/i18n/ui-text";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "@/components/Toast";
 import type { MissionRecord } from "./types";
 import { useWorkingOutsideData } from "./hooks/useWorkingOutsideData";
@@ -33,10 +33,14 @@ export default function WorkingOutsidePage() {
 
   const [lightbox, setLightbox] = useState<{ url: string; type: "image" | "video" } | null>(null);
   const [selectedRecord, setSelectedRecord] = useState<MissionRecord | null>(null);
-  const [checkInOutData, setCheckInOutTask] = useState<{ task: any; mode: "check_in" | "check_out" } | null>(null);
+
+  useEffect(() => {
+    setLightbox(null);
+  }, [selectedRecord?.id]);
+  const [checkInOutData, setCheckInOutData] = useState<{ task: any; mode: "check_in" | "check_out" } | null>(null);
 
   const handleCheckInOutComplete = async () => {
-    setCheckInOutTask(null);
+    setCheckInOutData(null);
     await loadData();
   };
 
@@ -45,30 +49,27 @@ export default function WorkingOutsidePage() {
       taskId={checkInOutData.task.id}
       task={checkInOutData.task}
       mode={checkInOutData.mode}
-      onClose={() => setCheckInOutTask(null)}
+      onClose={() => setCheckInOutData(null)}
       onDone={handleCheckInOutComplete}
       showToast={(type, message) => toast(type === "error" ? appUiText("Error") : appUiText("Success"), message, type as any)}
     />
   );
-  const lightboxModal = lightbox && <MediaLightboxModal lightbox={lightbox} onClose={() => setLightbox(null)} />;
-
   // View opens as its own page (like View Mission Detail) instead of a popup.
-  if (selectedRecord) {
-    return (
-      <div className="min-h-screen bg-white font-sans">
-        <OutsideWorkDetailView
-          record={selectedRecord}
-          onBack={() => setSelectedRecord(null)}
-          onOpenLightbox={(url, type) => setLightbox({ url, type })}
-        />
-        {checkInOutModal}
-        {lightboxModal}
-      </div>
-    );
-  }
-
   return (
-    <div className="min-h-screen bg-white p-4 sm:p-6 font-sans space-y-4 max-w-[1600px] mx-auto">
+    <>
+      {selectedRecord ? (
+        <div className="min-h-screen bg-white font-sans">
+          <OutsideWorkDetailView
+            record={selectedRecord}
+            onBack={() => {
+              setLightbox(null);
+              setSelectedRecord(null);
+            }}
+            onOpenLightbox={(url, type) => setLightbox({ url, type })}
+          />
+        </div>
+      ) : (
+        <div className="min-h-screen bg-white p-4 sm:p-6 font-sans space-y-4 max-w-[1600px] mx-auto">
       <h1 className="pt-1 pb-3 text-xl font-normal text-foreground tracking-tight">{$ui("Working Outside")}</h1>
 
       {activeOutsideRecord && <OutsideWorkActiveBanner activeRecord={activeOutsideRecord} />}
@@ -94,6 +95,7 @@ export default function WorkingOutsidePage() {
           activeRecord={activeOutsideRecord}
           employeeName={myEmployee ? formatKhmerFullName(myEmployee) : ""}
           employeeCode={myEmployee?.employee_code ?? null}
+          employeeId={myEmployee?.id ?? null}
           onRefresh={loadData}
         />
         </div>
@@ -126,14 +128,16 @@ export default function WorkingOutsidePage() {
         <OutsideWorkTableView
           records={filteredRecords}
           onSelectRecord={(r) => setSelectedRecord(r)}
-          onCheckOut={(r) => setCheckInOutTask({ task: r, mode: "check_out" })}
+          onCheckOut={(r) => setCheckInOutData({ task: r, mode: "check_out" })}
           onDeleteRecord={handleDelete}
           canManage={!isSupervisorOnly || Boolean(myEmployee)}
         />
       )}
+        </div>
+      )}
 
       {checkInOutModal}
-      {lightboxModal}
-    </div>
+      <MediaLightboxModal lightbox={lightbox} onClose={() => setLightbox(null)} />
+    </>
   );
 }

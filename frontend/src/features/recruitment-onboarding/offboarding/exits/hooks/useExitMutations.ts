@@ -170,9 +170,9 @@ export function useExitMutations({ loadData, actorName, actorRole }: UseExitMuta
   }, [actorName, actorRole, loadData]);
 
   // ── File upload (Strictly AWS S3) ────────────────────────────────────
-  const uploadDocument = useCallback(async (file: File): Promise<{ url: string; name: string } | null> => {
+  const uploadDocument = useCallback(async (file: File, employeeId?: string | null): Promise<{ url: string; name: string } | null> => {
     try {
-      const res = await uploadFileToS3(file, "employees/exits");
+      const res = await uploadFileToS3(file, { purpose: "exit", ownerId: employeeId });
       return { url: res.url, name: file.name };
     } catch (s3Err: any) {
       console.error("AWS S3 upload error:", s3Err);

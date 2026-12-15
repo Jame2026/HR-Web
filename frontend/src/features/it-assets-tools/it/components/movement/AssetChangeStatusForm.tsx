@@ -99,7 +99,7 @@ export function AssetChangeStatusForm({ assets, branches, onClose, onSaved, edit
         try {
             for (const file of files) {
                 try {
-                    const result = await uploadFileToS3(file, 'assets/movement-attachments');
+                    const result = await uploadFileToS3(file, { purpose: 'asset-movement', ownerId: asset?.id ?? null });
                     uploaded.push({ name: result.name, url: result.url });
                 } catch { failed.push(file.name); }
             }

@@ -23,7 +23,6 @@ interface RecordsTabProps {
   onEditRecord: (record: AttendanceRecord) => void;
   onDeleteRecord: (id: number | string) => void;
   onLogTimeForEmployee?: (employeeId: string) => void;
-  onRebuildBiometric?: (employeeId: string, month: string) => void;
   totalRecordsCount?: number;
   onResetFilters?: () => void;
   isFiltered?: boolean;
@@ -49,7 +48,6 @@ export const RecordsTab = memo(function RecordsTab({
   onEditRecord,
   onDeleteRecord,
   onLogTimeForEmployee,
-  onRebuildBiometric,
   totalRecordsCount,
   onResetFilters,
   isFiltered,
@@ -108,7 +106,6 @@ export const RecordsTab = memo(function RecordsTab({
         onEditRecord={onEditRecord}
         onDeleteRecord={onDeleteRecord}
         onLogTimeForEmployee={onLogTimeForEmployee}
-        onRebuildBiometric={onRebuildBiometric}
         sortField={sortField}
         sortOrder={sortOrder}
         onSort={onSort}

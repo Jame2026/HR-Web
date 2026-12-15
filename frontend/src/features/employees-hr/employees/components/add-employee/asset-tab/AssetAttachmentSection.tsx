@@ -3,6 +3,7 @@ import { uiText as appUiText } from "@/i18n/ui-text";
 import { memo, useRef, useState, useCallback } from "react";
 import type { EmployeeAssetAttachment } from "../../../types";
 import { uploadMultipleFilesToS3 } from "@/lib/s3-storage";
+import { useEmployeeUploadOwner } from "../uploadOwnerContext";
 import { toast } from "@/components/Toast";
 import { AttachmentRow } from "@/shared/components/ui/AttachmentRow";
 
@@ -16,6 +17,7 @@ export const AssetAttachmentSection = memo(function AssetAttachmentSection({
   onChange,
 }: AssetAttachmentSectionProps) {
   const $ui = useAppUiText();
+  const uploadOwner = useEmployeeUploadOwner();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
   const [isDragOver, setIsDragOver] = useState(false);
@@ -26,7 +28,7 @@ export const AssetAttachmentSection = memo(function AssetAttachmentSection({
       const fileArray = Array.from(fileList);
       setUploading(true);
       try {
-        const uploaded = await uploadMultipleFilesToS3(fileArray, "employees/asset-attachments");
+        const uploaded = await uploadMultipleFilesToS3(fileArray, { purpose: "employee-profile", ownerId: uploadOwner });
         const newItems: EmployeeAssetAttachment[] = uploaded.map((item) => ({
           name: item.name,
           url: item.url,
@@ -44,7 +46,7 @@ export const AssetAttachmentSection = memo(function AssetAttachmentSection({
         if (fileInputRef.current) fileInputRef.current.value = "";
       }
     },
-    [attachments, onChange]
+    [attachments, onChange, uploadOwner]
   );
 
   const handleDrop = useCallback(

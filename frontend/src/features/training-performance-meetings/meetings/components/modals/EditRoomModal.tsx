@@ -95,7 +95,7 @@ export const EditRoomModal = memo(function EditRoomModal({
       let s3ImageUrl: string | null = room.image_url || null;
       if (imageFile) {
         setUploadProgress(10);
-        const uploaded = await uploadMediaToS3(imageFile, "meeting-rooms", (pct) => setUploadProgress(pct));
+        const uploaded = await uploadMediaToS3(imageFile, { purpose: "meeting-room-photo", ownerId: room.id }, (pct) => setUploadProgress(pct));
         s3ImageUrl = uploaded.url;
       }
 
@@ -104,7 +104,7 @@ export const EditRoomModal = memo(function EditRoomModal({
         amenities: selectedAmenities, branch_id: finalBranchId, image_url: s3ImageUrl,
       };
 
-      await api.put(`/hr/meeting-rooms/rooms/${encodeURIComponent(room.id)}`, payload);
+      await api.put(`/meetings-training/meeting-rooms/rooms/${encodeURIComponent(room.id)}`, payload);
       
       showToast("success", `Room "${name.trim()}" updated successfully!`);
       onUpdated();

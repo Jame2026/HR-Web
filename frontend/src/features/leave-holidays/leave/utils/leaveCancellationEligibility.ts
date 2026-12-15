@@ -10,9 +10,9 @@ export interface CanCancelLeaveOptions {
 }
 
 /**
- * Only the employee who created the request may cancel it, and only while it
- * is still pending. Approvers and administrators do not cancel on the
- * employee's behalf.
+ * The employee who created the request may cancel it while it is pending.
+ * Approvers void pending requests from the row menu instead (canAct), which
+ * uses the same cancel action with a required reason.
  */
 export function canUserCancelLeaveRequest({
   request,

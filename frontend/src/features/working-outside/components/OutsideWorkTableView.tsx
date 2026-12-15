@@ -59,7 +59,6 @@ export function OutsideWorkTableView({
               <th className="py-3 px-3.5">{$ui("Position")}</th>
               <th className="py-3 px-3.5">{$ui("Division")}</th>
               <th className="py-3 px-3.5">{$ui("Department")}</th>
-              <th className="py-3 px-3.5">{$ui("Work Type")}</th>
               <th className="py-3 px-3.5">{$ui("Check-in")}</th>
               <th className="py-3 px-3.5">{$ui("Check-out")}</th>
               <th className="py-3 px-3.5">{$ui("Duration")}</th>

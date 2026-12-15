@@ -54,14 +54,14 @@ export function LeaveFormShell({
     return () => window.removeEventListener("resize", handleResize);
   }, [isEmbedded]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (isEmbedded || !hideMobileDrawerTab) return;
     document.body.classList.add("create-leave-page-open");
     return () => document.body.classList.remove("create-leave-page-open");
   }, [isEmbedded, hideMobileDrawerTab]);
 
   // iOS only honours a scroll lock set on the root element, so `body` alone is not enough.
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (isEmbedded) return;
     const root = document.documentElement;
     root.classList.add("leave-form-open");

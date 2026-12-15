@@ -71,7 +71,7 @@ export const EmployeeDocumentsCard = memo(function EmployeeDocumentsCard({
     async (slotKey: string, slotTitle: string, file: File) => {
       setUploadingSlot(slotKey);
       try {
-        const s3Item = await uploadFileToS3(file, `employees/${employee.id}/documents/${slotKey}`);
+        const s3Item = await uploadFileToS3(file, { purpose: "employee-profile", ownerId: employee.id });
 
         const newDoc = {
           name: `${slotTitle} (${file.name})`,

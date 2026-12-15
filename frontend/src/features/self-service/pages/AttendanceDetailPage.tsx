@@ -25,7 +25,7 @@ export default function AttendanceDetailPage() {
     let cancelled = false;
     setLoading(true);
 
-    Promise.all([
+    void Promise.all([
       ownAttendance(date, date).catch(() => [] as AttendanceRecord[]),
       api.get<{ site: BranchGeofence | null }>("/attendance/my-site").catch(() => ({ site: null as BranchGeofence | null })),
     ])
@@ -34,6 +34,7 @@ export default function AttendanceDetailPage() {
         setRecord((rows || []).find((row) => String(row.date).slice(0, 10) === date) ?? null);
         setOffice(site?.site ?? null);
       })
+      .catch(() => undefined)
       .finally(() => {
         if (!cancelled) setLoading(false);
       });
@@ -43,57 +44,72 @@ export default function AttendanceDetailPage() {
     };
   }, [date, isValidDate]);
 
-  const goBack = () => navigate("/self-service?tab=attendance");
+  const goBack = () => {
+    void Promise.resolve(navigate("/self-service?tab=attendance")).catch(() => undefined);
+  };
+
+  const renderDetailBody = () => {
+    if (loading) {
+      return (
+        <output className="block space-y-4" aria-busy="true" aria-label={$ui("Attendance Detail")}>
+          <div className="rounded-2xl border border-border bg-card p-4 shadow-sm">
+            <div className="h-4 w-24 animate-pulse rounded bg-slate-200 dark:bg-slate-800" />
+            <div className="mt-4 space-y-3">
+              <div className="h-10 animate-pulse rounded-lg bg-slate-200 dark:bg-slate-800" />
+              <div className="h-10 animate-pulse rounded-lg bg-slate-200 dark:bg-slate-800" />
+            </div>
+          </div>
+          <div className="rounded-2xl border border-border bg-card p-4 shadow-sm">
+            <div className="h-4 w-28 animate-pulse rounded bg-slate-200 dark:bg-slate-800" />
+            <div className="mt-3 h-48 animate-pulse rounded-xl bg-slate-200 dark:bg-slate-800" />
+          </div>
+        </output>
+      );
+    }
+
+    if (!isValidDate) {
+      return (
+        <div className="rounded-2xl border border-border bg-card p-10 text-center text-muted-foreground">
+          <i aria-hidden="true" className="ri-calendar-close-line mb-2 block text-2xl" />
+          <p className="text-xs">{$ui("No attendance record for this date")}</p>
+        </div>
+      );
+    }
+
+    if (record) {
+      return <AttendanceDayReview date={date} record={record} office={office} onBack={goBack} />;
+    }
+
+    return (
+      <div className="rounded-2xl border border-border bg-card p-10 text-center text-muted-foreground">
+        <i aria-hidden="true" className="ri-fingerprint-line mb-2 block text-2xl" />
+        <p className="text-xs font-semibold text-foreground">{$ui("No attendance record for this date")}</p>
+        <p className="mt-0.5 text-[11px]">{$ui("No clock-in/out records for this period.")}</p>
+      </div>
+    );
+  };
 
   return (
-    <div className="min-h-screen bg-muted p-4 sm:p-6 lg:p-8">
-      <div className="mx-auto max-w-3xl space-y-4">
+    <div className="min-h-screen w-full bg-muted p-4 sm:p-6">
+      <div className="w-full space-y-4 sm:space-y-5">
         {!record && (
-          <header className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={goBack}
-              aria-label={$ui("Back")}
-              title={$ui("Back")}
-              className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-border bg-card text-foreground shadow-2xs transition-colors hover:bg-accent"
-            >
-              <i aria-hidden="true" className="ri-arrow-left-line text-sm" />
-            </button>
+          <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
             <div>
               <p className="text-xs font-medium tracking-wide text-primary">{$ui("Review your day")}</p>
               <h1 className="text-xl font-semibold tracking-tight text-foreground sm:text-2xl">{$ui("Attendance Detail")}</h1>
             </div>
+            <button
+              type="button"
+              onClick={goBack}
+              className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-border bg-white px-3 py-1.5 text-xs font-bold text-foreground shadow-2xs transition-colors hover:bg-accent dark:bg-card"
+            >
+              <i aria-hidden="true" className="ri-arrow-left-line text-sm" />
+              <span>{$ui("Back")}</span>
+            </button>
           </header>
         )}
 
-        {loading ? (
-          <div className="space-y-4" role="status" aria-busy="true" aria-label={$ui("Attendance Detail")}>
-            <div className="rounded-2xl border border-border bg-card p-4 shadow-sm">
-              <div className="h-4 w-24 animate-pulse rounded bg-slate-200 dark:bg-slate-800" />
-              <div className="mt-4 space-y-3">
-                <div className="h-10 animate-pulse rounded-lg bg-slate-200 dark:bg-slate-800" />
-                <div className="h-10 animate-pulse rounded-lg bg-slate-200 dark:bg-slate-800" />
-              </div>
-            </div>
-            <div className="rounded-2xl border border-border bg-card p-4 shadow-sm">
-              <div className="h-4 w-28 animate-pulse rounded bg-slate-200 dark:bg-slate-800" />
-              <div className="mt-3 h-48 animate-pulse rounded-xl bg-slate-200 dark:bg-slate-800" />
-            </div>
-          </div>
-        ) : !isValidDate ? (
-          <div className="rounded-2xl border border-border bg-card p-10 text-center text-muted-foreground">
-            <i aria-hidden="true" className="ri-calendar-close-line mb-2 block text-2xl" />
-            <p className="text-xs">{$ui("No attendance record for this date")}</p>
-          </div>
-        ) : record ? (
-          <AttendanceDayReview date={date} record={record} office={office} onBack={goBack} />
-        ) : (
-          <div className="rounded-2xl border border-border bg-card p-10 text-center text-muted-foreground">
-            <i aria-hidden="true" className="ri-fingerprint-line mb-2 block text-2xl" />
-            <p className="text-xs font-semibold text-foreground">{$ui("No attendance record for this date")}</p>
-            <p className="mt-0.5 text-[11px]">{$ui("No clock-in/out records for this period.")}</p>
-          </div>
-        )}
+        {renderDetailBody()}
       </div>
     </div>
   );

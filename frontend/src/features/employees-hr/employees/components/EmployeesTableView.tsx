@@ -146,10 +146,10 @@ export const EmployeesTableView = memo(function EmployeesTableView({
       <button
         type="button"
         onClick={() => onSort(field)}
-        className="flex items-center gap-1.5 rounded py-0.5 text-left hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
+        className="inline-flex items-center gap-1.5 whitespace-nowrap rounded text-left align-middle hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
       >
         <span>{label}</span>
-        <AppIcon className={`ri-sort-line size-3.5 ${sortField === field ? 'text-primary' : 'text-muted-foreground/60'}`} />
+        <AppIcon className={`ri-sort-line size-3.5 shrink-0 ${sortField === field ? 'text-primary' : 'text-muted-foreground/60'}`} />
       </button>
     );
 
@@ -158,8 +158,8 @@ export const EmployeesTableView = memo(function EmployeesTableView({
 
     return [
     {
-      header: "#",
-      className: "w-10 text-center text-muted-foreground font-medium",
+      header: "No.",
+      className: "w-14 whitespace-nowrap text-center text-muted-foreground font-medium",
       cell: (_, idx) => rowOffset + idx + 1,
     },
     {
@@ -313,6 +313,7 @@ export const EmployeesTableView = memo(function EmployeesTableView({
         columns={columns}
         data={employees}
         stickyHeader
+        frameless
         maxHeight="65vh"
         mobileCard={(e) => {
           const row = employeeDirectoryDisplay(e, showSalary);

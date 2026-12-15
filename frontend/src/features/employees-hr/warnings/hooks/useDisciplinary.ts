@@ -74,18 +74,14 @@ export function useDisciplinary() {
       data.branches[0]?.id ||
       "";
 
-    // Preselect employee from current BU if available
-    const buEmployees = data.employees.filter((e) => !activeBuId || e.branch_id === activeBuId);
-    const defaultEmpId = buEmployees[0]?.id || "";
-
     setNewRecord({
       ...INITIAL_NEW_RECORD,
-      employee_id: defaultEmpId,
+      employee_id: "",
       branch_id: activeBuId,
       is_admin_scope: isSuperAdmin,
     });
     setShowModal(true);
-  }, [activeBranchId, data.employees, data.branches, userBranchName, isSuperAdmin]);
+  }, [activeBranchId, data.branches, userBranchName, isSuperAdmin]);
 
   const handleEditRecord = useCallback(
     (record: DisciplinaryRecord) => {

@@ -109,7 +109,7 @@ export function AttendanceLocationMap({ office, checkIn, checkOut, loading = fal
         </span>
       </div>
 
-      <div className="relative h-56 overflow-hidden rounded-xl border border-border bg-muted sm:h-64" aria-busy={loading || mapState === "loading"}>
+      <div className="relative h-56 overflow-hidden rounded-xl border border-border bg-muted sm:h-72 lg:h-[26rem]" aria-busy={loading || mapState === "loading"}>
         <div ref={mapRef} className="h-full w-full" aria-label={$ui("Location Map")} />
         {(loading || mapState === "loading") && (
           <output className="absolute inset-0 block animate-pulse bg-muted">

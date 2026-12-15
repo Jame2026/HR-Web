@@ -163,8 +163,11 @@ export function AssetWorkflowForm({
         setUploadProgress(0);
         setError('');
         try {
-            // Stored as private/it-assets-docs/purchase-requests/ or .../repair-requests/.
-            const saved = await uploadFileToS3(file, repair ? 'assets/repair-requests' : 'assets/purchase-requests', (progress) => {
+            // Stored as private/assets/<asset tag>/repairs/ or private/assets/pending/purchases/.
+            const target = repair
+                ? { purpose: 'asset-repair' as const, ownerId: repairAsset?.id ?? null }
+                : { purpose: 'asset-purchase' as const, ownerId: null };
+            const saved = await uploadFileToS3(file, target, (progress) => {
                 if (mounted.current) setUploadProgress(progress);
             });
             if (mounted.current)

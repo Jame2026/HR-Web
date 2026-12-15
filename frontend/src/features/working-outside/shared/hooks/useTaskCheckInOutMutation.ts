@@ -31,11 +31,10 @@ export function useTaskCheckInOutMutation({
       setSaving(true);
       try {
         const mediaItems: MediaItem[] = [];
-        const folder = `outside-work/${taskId}/${isCheckIn ? "in" : "out"}`;
 
         for (let i = 0; i < files.length; i++) {
           setUploadProgress(`Uploading ${i + 1} of ${files.length}…`);
-          const item = await uploadMediaToS3(files[i].file, folder);
+          const item = await uploadMediaToS3(files[i].file, { purpose: "working-outside" });
           mediaItems.push(item);
         }
 

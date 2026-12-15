@@ -10,6 +10,7 @@ import { getAttendanceEmployeeName, getAttendanceEmployeeInitials } from "../uti
 import { isPersistedAttendanceRecordId } from "../utils/attendanceRecordUtils";
 import { parseAttendanceNote } from "@/features/self-service/components/attendance/attendanceNote";
 import { outsideCheckoutDetails } from "../outsideCheckoutDetails";
+import { onLeaveLabel } from "../services/attendanceLeaveService";
 
 interface AttendanceCardItemProps {
   record: AttendanceRecord;
@@ -45,7 +46,6 @@ export const AttendanceCardItem = memo(function AttendanceCardItem({
   let cfg = STATUS_CONFIG[r.status] || STATUS_CONFIG.ontime || STATUS_CONFIG.present;
   let badgeLabel = cfg.label;
   const leave = r.leave ?? null;
-  const leavePortion = leave && leave.portion !== "FULL" ? ` (${leave.portion})` : "";
   const isSundayDate = new Date(`${r.date}T00:00:00`).getDay() === 0;
   // Calendar rows for rest days carry status "holiday"; only a real holiday counts as Holiday.
   // An unscheduled Sunday is a rest day; a scheduled one still needs punches.
@@ -55,9 +55,7 @@ export const AttendanceCardItem = memo(function AttendanceCardItem({
   // Leave outranks every absence heuristic below: a cleared day is not "No Clock in".
   if (leave) {
     cfg = STATUS_CONFIG.leave;
-    badgeLabel = leave.status === "approved"
-      ? `On leave – ${leave.typeName}${leavePortion}`
-      : `Leave pending – ${leave.typeName}${leavePortion}`;
+    badgeLabel = onLeaveLabel(leave);
   } else if (holiday) {
     cfg = STATUS_CONFIG.holiday;
     badgeLabel = r.clock_in ? "Holiday Work (2.0x OT)" : `Holiday · ${holiday.name}`;
@@ -137,11 +135,16 @@ export const AttendanceCardItem = memo(function AttendanceCardItem({
             </div>
           </div>
 
-          <div className="flex flex-col items-end gap-1 shrink-0">
+          <div className="flex flex-col items-end gap-1 shrink-0 max-w-[60%]">
             {r.date <= todayYMD && badgeLabel !== "Present" && (
-              <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-[4px] text-[10px] font-bold ${cfg.bg} ${cfg.text} border ${cfg.border}`}>
-                <i className={cfg.icon} />
-                {$ui(badgeLabel)}
+              <span
+                className={`inline-flex max-w-full items-center gap-1 px-2.5 py-1 rounded-[4px] text-[10px] font-bold ${cfg.bg} ${cfg.text} border ${cfg.border}`}
+                title={leave ? badgeLabel : undefined}
+              >
+                <i className={`${cfg.icon} shrink-0`} />
+                <span className={leave ? "truncate max-w-[180px]" : undefined}>
+                  {leave ? badgeLabel : $ui(badgeLabel)}
+                </span>
               </span>
             )}
           </div>

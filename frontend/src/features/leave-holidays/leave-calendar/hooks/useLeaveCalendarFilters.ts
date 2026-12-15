@@ -1,6 +1,7 @@
 import { useState, useMemo } from "react";
 import type { LeaveRequest, Employee } from "../types";
 import { LEAVE_TYPE_CONFIG } from "../constants";
+import { isConfirmedLeaveStatus } from "../../leave/utils/leaveDisplayUtils";
 
 export function useLeaveCalendarFilters(leaves: LeaveRequest[], employees: Employee[]) {
   const [viewMode, setViewMode] = useState<"month" | "timeline" | "agenda">("month");
@@ -21,7 +22,8 @@ export function useLeaveCalendarFilters(leaves: LeaveRequest[], employees: Emplo
   const filteredLeaves = useMemo(() => {
     return leaves.filter((l) => {
       if (l.status === "cancelled") return false;
-      if (statusFilter !== "all" && l.status !== statusFilter) return false;
+      if (statusFilter === "approved" && !isConfirmedLeaveStatus(l.status)) return false;
+      if (statusFilter === "pending" && l.status !== "pending") return false;
       if (deptFilter !== "all" && l.employees?.department !== deptFilter) return false;
       if (typeFilter !== "all" && l.leave_type !== typeFilter) return false;
 

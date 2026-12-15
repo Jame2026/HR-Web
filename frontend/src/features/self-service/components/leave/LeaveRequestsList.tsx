@@ -12,9 +12,33 @@ interface LeaveRequestsListProps {
 
 const STATUS_COLOR: Record<string, string> = {
   approved: "bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60",
+  recorded: "bg-sky-50 dark:bg-sky-950/50 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800/60",
   pending: "bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800/60",
   rejected: "bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800/60",
   cancelled: "bg-muted text-foreground border border-border",
+};
+
+const STATUS_BADGE_STYLE: Record<string, { box: string; icon: string }> = {
+  approved: {
+    box: "bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400",
+    icon: "ri-checkbox-circle-line",
+  },
+  recorded: {
+    box: "bg-sky-50 dark:bg-sky-950/50 text-sky-600 dark:text-sky-400",
+    icon: "ri-file-check-line",
+  },
+  rejected: {
+    box: "bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400",
+    icon: "ri-close-circle-line",
+  },
+  cancelled: {
+    box: "bg-muted text-foreground",
+    icon: "ri-indeterminate-circle-line",
+  },
+};
+const DEFAULT_STATUS_BADGE = {
+  box: "bg-amber-50 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400",
+  icon: "ri-time-line",
 };
 
 function formatLeaveDateRange(start: string, end: string, days: number): string {
@@ -81,24 +105,12 @@ export const LeaveRequestsList: React.FC<LeaveRequestsListProps> = ({
               >
                 <div
                   className={`w-7 h-7 flex items-center justify-center rounded-lg shrink-0 mt-0.5 ${
-                    r.status === "approved"
-                      ? "bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400"
-                      : r.status === "rejected"
-                      ? "bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400"
-                      : r.status === "cancelled"
-                      ? "bg-muted text-foreground"
-                      : "bg-amber-50 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400"
+                    (STATUS_BADGE_STYLE[r.status] ?? DEFAULT_STATUS_BADGE).box
                   }`}
                 >
                   <i
                     className={`text-xs ${
-                      r.status === "approved"
-                        ? "ri-checkbox-circle-line"
-                        : r.status === "rejected"
-                        ? "ri-close-circle-line"
-                        : r.status === "cancelled"
-                        ? "ri-indeterminate-circle-line"
-                        : "ri-time-line"
+                      (STATUS_BADGE_STYLE[r.status] ?? DEFAULT_STATUS_BADGE).icon
                     }`}
                   />
                 </div>

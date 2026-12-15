@@ -101,9 +101,10 @@ export const AgendaViewContent = memo(function AgendaViewContent({
                   <td className="px-5 py-3.5 whitespace-nowrap">
                     <span
                       className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase border ${
-                        l.status === "approved"
-                          ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                          : "bg-amber-50 text-amber-700 border-amber-200"
+                        ({
+                          approved: "bg-emerald-50 text-emerald-700 border-emerald-200",
+                          recorded: "bg-sky-50 text-sky-700 border-sky-200",
+                        } as Record<string, string>)[l.status] ?? "bg-amber-50 text-amber-700 border-amber-200"
                       }`}
                     >
                       {l.status}

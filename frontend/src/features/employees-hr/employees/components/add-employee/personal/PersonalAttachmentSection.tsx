@@ -2,6 +2,7 @@ import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { uiText as appUiText } from "@/i18n/ui-text";
 import { memo, useRef, useState, useCallback, useMemo } from "react";
 import { uploadMultipleFilesToS3 } from "@/lib/s3-storage";
+import { useEmployeeUploadOwner } from "../uploadOwnerContext";
 import { toast } from "@/components/Toast";
 import type { PersonalSectionProps } from "./types";
 import type { EmployeePersonalAttachment } from "../../../types";
@@ -12,6 +13,7 @@ export const PersonalAttachmentSection = memo(function PersonalAttachmentSection
   onChange,
 }: PersonalSectionProps) {
   const $ui = useAppUiText();
+  const uploadOwner = useEmployeeUploadOwner();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
   const [isDragOver, setIsDragOver] = useState(false);
@@ -28,7 +30,7 @@ export const PersonalAttachmentSection = memo(function PersonalAttachmentSection
 
       setUploading(true);
       try {
-        const uploaded = await uploadMultipleFilesToS3(fileArray, "employees/personal-attachments");
+        const uploaded = await uploadMultipleFilesToS3(fileArray, { purpose: "employee-profile", ownerId: uploadOwner });
 
         const newItems: EmployeePersonalAttachment[] = uploaded.map((item) => ({
           name: item.name,
@@ -62,7 +64,7 @@ export const PersonalAttachmentSection = memo(function PersonalAttachmentSection
         if (fileInputRef.current) fileInputRef.current.value = "";
       }
     },
-    [attachments, form.documents, onChange]
+    [attachments, form.documents, onChange, uploadOwner]
   );
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {

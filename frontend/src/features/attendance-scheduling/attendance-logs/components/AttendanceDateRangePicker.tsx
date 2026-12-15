@@ -110,8 +110,10 @@ export const AttendanceDateRangePicker = memo(function AttendanceDateRangePicker
     : isPlain
       ? "bg-card font-semibold text-primary hover:bg-primary/5"
       : "bg-card text-foreground hover:bg-accent";
+  // The label turns solid primary while open; the arrows stay on the white group,
+  // so they must not inherit the primary-foreground (white) text colour.
   const arrowClassName = highlighted
-    ? "text-primary-foreground hover:bg-white/10"
+    ? "text-primary hover:bg-primary/5"
     : "text-muted-foreground hover:bg-accent hover:text-foreground";
 
   return (

@@ -2,6 +2,7 @@ import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { uiText as appUiText } from "@/i18n/ui-text";
 import React, { useRef, useState, memo } from "react";
 import { uploadMultipleFilesToS3 } from "@/lib/s3-storage";
+import { useEmployeeUploadOwner } from "./uploadOwnerContext";
 import { toast } from "@/components/Toast";
 import { AttachmentRow } from "@/shared/components/ui/AttachmentRow";
 
@@ -23,6 +24,7 @@ interface AddEmployeeAttachmentUploadProps {
 export const AddEmployeeAttachmentUpload: React.FC<AddEmployeeAttachmentUploadProps> = memo(
   function AddEmployeeAttachmentUpload({ documents, onChangeDocuments }) {
   const $ui = useAppUiText();
+  const uploadOwner = useEmployeeUploadOwner();
     const fileInputRef = useRef<HTMLInputElement>(null);
     const [uploading, setUploading] = useState(false);
 
@@ -32,7 +34,7 @@ export const AddEmployeeAttachmentUpload: React.FC<AddEmployeeAttachmentUploadPr
 
       setUploading(true);
       try {
-        const uploaded = await uploadMultipleFilesToS3(files, "employees/hiring-docs");
+        const uploaded = await uploadMultipleFilesToS3(files, { purpose: "employee-profile", ownerId: uploadOwner });
         const newDocs: EmployeeDocumentItem[] = uploaded.map((item) => ({
           name: item.name,
           url: item.url,

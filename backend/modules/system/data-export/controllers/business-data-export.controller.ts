@@ -15,8 +15,8 @@ export class BusinessDataExportController {
     try {
       const exportedAt = new Date();
       await this.audits.create({
-        module: 'system',
-        action: 'exported',
+        module: 'settings',
+        action: 'processed',
         entity_type: 'business_data_export',
         actor_name: req.user?.email || req.user?.id || 'Unknown',
         actor_role: req.user?.role || 'SUPER_ADMIN',

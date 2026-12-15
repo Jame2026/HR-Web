@@ -61,8 +61,6 @@ export const AttendanceTabsRouter = memo(function AttendanceTabsRouter({
         onEdit={(s) => shiftsManager.setActiveFormShift(s)}
         onDelete={shiftsManager.handleDeleteShift}
         onDuplicate={shiftsManager.handleDuplicateShift}
-        onNavigateToScheduleTemplates={() => onTabChange("schedule-templates")}
-        onNavigateToLateEarly={() => onTabChange("working-hours")}
       />
     );
   } else if (activeMainTab === "working-hours") {
