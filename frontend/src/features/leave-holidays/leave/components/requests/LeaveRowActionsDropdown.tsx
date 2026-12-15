@@ -39,6 +39,8 @@ export const LeaveRowActionsDropdown = memo(function LeaveRowActionsDropdown({
 }: LeaveRowActionsDropdownProps) {
   const $ui = useAppUiText();
   const itemClass = "cursor-pointer gap-2.5 text-sm";
+  // The employee voids their own pending leave; whoever can decide it may void it too, as with time requests.
+  const canVoid = canCancel || (request.status === "pending" && canAct);
   const approveText = actionLabel === "Endorse"
     ? $ui("Endorse this leave request")
     : $ui("Approve this leave request");
@@ -72,10 +74,10 @@ export const LeaveRowActionsDropdown = memo(function LeaveRowActionsDropdown({
           {$ui("View this leave request")}
         </DropdownMenuItem>
 
-        {canCancel && (
+        {canVoid && (
           <DropdownMenuItem onSelect={() => onCancel(request)} className={itemClass}>
             <i className="ri-file-forbid-line text-base" aria-hidden="true" />
-            {$ui("Cancel this leave request")}
+            {$ui("Void this leave request")}
           </DropdownMenuItem>
         )}
 

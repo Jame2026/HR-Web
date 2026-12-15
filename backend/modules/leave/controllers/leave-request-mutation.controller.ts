@@ -126,11 +126,15 @@ export class LeaveRequestMutationController {
       if (leave.employee_id !== access.employeeId) assertRecordAccess(access, { employeeId: leave.employee_id, branchId: leave.branchId }, { allowOwn: false });
       if (!['pending', 'approved', 'recorded'].includes(leave.status.toLowerCase())) throw new ConflictError(`Leave request is already ${leave.status}`);
       const note = body.data.reason;
-      const reason = note ? `${leave.reason || ''}\n\n[Cancelled by employee: ${note}]`.trim() : leave.reason;
+      // Someone other than the employee is voiding it (an approver or admin): a reason is required and the note names them.
+      const voidedByOther = leave.employee_id !== access.employeeId;
+      if (voidedByOther && !note) throw new ValidationError('A reason is required to void a leave request');
+      const label = voidedByOther ? `Voided by ${await this.service.actorName(req)}` : 'Cancelled by employee';
+      const reason = note ? `${leave.reason || ''}\n\n[${label}: ${note}]`.trim() : leave.reason;
       const { count } = await this.service.cancel(leave.id, leave.status, reason);
       if (!count) throw new ConflictError('Leave request was changed by someone else');
       const auditNote = note ? `: ${note}` : '';
-      await this.service.audit(req, 'cancelled', leave.id, `Cancelled leave request${auditNote}`, leave.branchId);
+      await this.service.audit(req, 'cancelled', leave.id, `${voidedByOther ? 'Voided' : 'Cancelled'} leave request${auditNote}`, leave.branchId);
       invalidate();
       return res.json({ success: true, data: { id: leave.id, status: 'cancelled', reason } });
     } catch (error) { next(error); }

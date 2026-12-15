@@ -26,7 +26,7 @@ export const MovementsTableSkeleton: React.FC = () => { const $ui = useAppUiText
     <table className="w-full min-w-[2000px] text-left text-sm border-collapse">
       <thead className="bg-muted border-b border-border">
         <tr>
-          {Array.from({ length: 21 }, (_, index) => (
+          {Array.from({ length: 22 }, (_, index) => (
             <th key={index} className="px-4 py-3.5">
               <SkeletonCell className={index === 0 ? "mx-auto w-3" : index === 4 ? "w-28" : "w-16"} />
             </th>
@@ -36,7 +36,7 @@ export const MovementsTableSkeleton: React.FC = () => { const $ui = useAppUiText
       <tbody className="divide-y divide-border">
         {Array.from({ length: 10 }, (_, rowIndex) => (
           <tr key={rowIndex}>
-            {Array.from({ length: 21 }, (_, columnIndex) => (
+            {Array.from({ length: 22 }, (_, columnIndex) => (
               <td key={columnIndex} className="px-4 py-4 whitespace-nowrap">
                 {columnIndex === 0 ? (
                   <SkeletonCell className="mx-auto w-3" />
@@ -100,6 +100,7 @@ export const MovementsTableView: React.FC<MovementsTableViewProps> = ({
             <th className="py-3.5 px-4 select-none">{$ui("Employee Type")}</th>
             <th className="py-3.5 px-4 select-none">{$ui("Supervisor")}</th>
             <th className="py-3.5 px-4 select-none">{$ui("Head of Div. / Depart.")}</th>
+            <th className="py-3.5 px-4 select-none">{$ui("Salary Type")}</th>
             <th className="py-3.5 px-4 select-none">{$ui("Salary")}</th>
             <th className="py-3.5 px-4 select-none">{$ui("Salary After Probation")}</th>
             <th className="py-3.5 px-4 select-none">{$ui("Remark")}</th>

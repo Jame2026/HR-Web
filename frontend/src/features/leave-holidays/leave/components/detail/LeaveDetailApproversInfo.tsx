@@ -1,6 +1,6 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { useStorageImages } from "@/hooks/useStorageImage";
-import { memo, useEffect, useMemo, useState } from "react";
+import { memo, useEffect, useMemo, useState, type ReactNode } from "react";
 import type { LeaveRequest } from "../../types";
 import {
   fetchLeaveDecisionTrail,
@@ -21,7 +21,7 @@ function participantBadge(
   step: LeaveDecisionTrailStep,
   status: string
 ): Badge {
-  const rejected = step.decisions.find(
+  const rejected = step.decisions.some(
     (decision) => decision.action === "reject" && decision.employeeId === participant.id
   );
   if (rejected) {
@@ -86,24 +86,26 @@ export const LeaveDetailApproversInfo = memo(function LeaveDetailApproversInfo({
     return [...grouped.entries()].sort(([a], [b]) => a - b);
   }, [trail]);
 
-  let unavailableMessage = $ui("Approved by direct condition");
+  let unavailableMessage = $ui("Recorded directly without approval.");
   if (trail?.legacy) {
     unavailableMessage = $ui("No approval chain was recorded for this request.");
   } else if (trail?.reason) {
     unavailableMessage = $ui("Approval chain is unavailable because the configured flow could not be resolved.");
   }
 
-  return (
-    <LeaveSectionCard title={$ui("Approvers Info")}>
-      <div className="mt-4 space-y-5">
-        {loading ? (
-          <div className="py-5 text-center text-xs text-slate-400">{$ui("Loading...")}</div>
-        ) : !trail?.available || stages.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50/60 px-4 py-5 text-center text-xs text-slate-500 dark:border-slate-700 dark:bg-slate-800/40 dark:text-slate-400">
-            {unavailableMessage}
-          </div>
-        ) : (
-          stages.map(([stepNumber, steps]) => (
+  let content: ReactNode;
+  if (loading) {
+    content = (
+      <div className="py-5 text-center text-xs text-slate-400">{$ui("Loading...")}</div>
+    );
+  } else if (!trail?.available || stages.length === 0) {
+    content = (
+      <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50/60 px-4 py-5 text-center text-xs text-slate-500 dark:border-slate-700 dark:bg-slate-800/40 dark:text-slate-400">
+        {unavailableMessage}
+      </div>
+    );
+  } else {
+    content = stages.map(([stepNumber, steps]) => (
             <div key={stepNumber} className="overflow-hidden rounded-xl border border-slate-200 dark:border-slate-800">
               <div className="bg-[#5b9bd5] px-4 py-2 text-center text-xs font-medium text-white">
                 {$ui("Step")} {stepNumber}
@@ -162,9 +164,12 @@ export const LeaveDetailApproversInfo = memo(function LeaveDetailApproversInfo({
                 ))}
               </div>
             </div>
-          ))
-        )}
-      </div>
+          ));
+  }
+
+  return (
+    <LeaveSectionCard title={$ui("Approvers Info")}>
+      <div className="mt-4 space-y-5">{content}</div>
     </LeaveSectionCard>
   );
 });

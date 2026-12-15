@@ -41,11 +41,11 @@ export const LeaveCancelModal = memo(function LeaveCancelModal({
       <DialogContent className="w-[calc(100%-2rem)] max-w-2xl gap-3 rounded-xl">
         <DialogTitle className="border-b border-border pb-3 pr-8 text-primary">{$ui("Void")}</DialogTitle>
         <DialogDescription>
-          {$ui("Cancel the pending leave request for {{value0}}. The requested days return to the balance.", { value0: employeeName })}
+          {$ui("Cancel the pending leave request for {{value0}}. It will remain in the list as Cancelled, and the requested days return to the balance.", { value0: employeeName })}
         </DialogDescription>
         <form onSubmit={submit} className="space-y-3">
           <label className="block space-y-1.5 text-sm">
-            <span>{$ui("Reason for Cancellation")}<span className="text-destructive"> *</span></span>
+            <span>{$ui("Reason for Voiding")}<span className="text-destructive"> *</span></span>
             <textarea
               rows={3}
               maxLength={4000}
