@@ -3,69 +3,95 @@ import React from "react";
 import type {
   ActualWorkingDayMode,
   LeaveTypePolicyConfig,
-  MonthlyProrateEarning,
+  PartialMonthMethod,
   ProrateTemplate,
 } from "../../services/leaveSettingsService";
+import type { PartialMonthRuleValidation } from "../../utils/leavePartialMonthRules";
 import {
   CheckboxField,
   ContractTypeTable,
   FORM_INPUT_SM_CLASS,
-  FORM_SELECT_CLASS,
+  FormSelect,
   LeaveTypeSectionCard,
   RadioGroupField,
 } from "./LeaveTypeFormControls";
+import { LeaveTypeEarningRulesTable } from "./LeaveTypeEarningRulesTable";
+import { LeaveTypeWorkingWeekField } from "./LeaveTypeWorkingWeekField";
 
 interface LeaveTypeProrateSectionProps {
   policyConfig: LeaveTypePolicyConfig;
   updatePolicy: (patch: Partial<LeaveTypePolicyConfig>) => void;
+  ruleValidation: PartialMonthRuleValidation;
 }
+
+const PARTIAL_MONTH_METHOD_OPTIONS: ReadonlyArray<{ value: PartialMonthMethod; label: string; hint: string }> = [
+  { value: "proportional", label: "Proportional", hint: "Monthly entitlement × days worked ÷ days in the month." },
+  { value: "earning_rules", label: "Earning rules", hint: "Earns the amount of the rule that matches the days worked." },
+  { value: "full_month", label: "Full month", hint: "Any day worked earns the full month." },
+  { value: "none", label: "Nothing", hint: "Partial months earn nothing." },
+];
 
 export const LeaveTypeProrateSection: React.FC<LeaveTypeProrateSectionProps> = ({
   policyConfig,
   updatePolicy,
+  ruleValidation,
 }) => {
   const $ui = useAppUiText();
   const disabled = !policyConfig.allow_prorate;
+  const selectedMethod = PARTIAL_MONTH_METHOD_OPTIONS.find((option) => option.value === policyConfig.partial_month_method);
+  const usesWorkingWeek =
+    policyConfig.prorate_template === "actual_shift" || policyConfig.actual_working_day_mode === "actual_shift";
 
   return (
-    <LeaveTypeSectionCard id="section-prorate" title="LEAVE PRO-RATE INFO">
+    <LeaveTypeSectionCard id="section-prorate" title="Pro-Rate">
       <div className="space-y-5">
         <CheckboxField
           id="leave-type-allow-prorate"
-          label="Allow for Pro-Rate"
+          label="Pro-rate joining and exit months"
           checked={policyConfig.allow_prorate}
           onChange={(val) => updatePolicy({ allow_prorate: val })}
         />
 
-        <ContractTypeTable
-          label="Exclude These Contract Types for Entitlement"
-          selectId="leave-type-entitlement-excluded-contract"
-          contracts={policyConfig.excluded_entitlement_contract_types}
-          onChange={(next) => updatePolicy({ excluded_entitlement_contract_types: next })}
-        />
+        <div className="grid gap-5 lg:grid-cols-2">
+          <ContractTypeTable
+            label="Entitled contract types"
+            description="Leave empty to include every contract type."
+            emptyText="All contract types"
+            selectId="leave-type-entitlement-eligible-contract"
+            contracts={policyConfig.eligible_entitlement_contract_types}
+            onChange={(next) => updatePolicy({ eligible_entitlement_contract_types: next })}
+          />
+          <ContractTypeTable
+            label="Contract types with no entitlement"
+            description="Overrides the entitled list."
+            selectId="leave-type-entitlement-excluded-contract"
+            contracts={policyConfig.excluded_entitlement_contract_types}
+            onChange={(next) => updatePolicy({ excluded_entitlement_contract_types: next })}
+          />
+        </div>
 
         <CheckboxField
           id="leave-type-yearly-entitlement"
-          label="Is yearly leave balance entitlement"
+          label="Entitlement covers the whole leave year"
           checked={policyConfig.is_yearly_entitlement}
           onChange={(val) => updatePolicy({ is_yearly_entitlement: val })}
         />
 
         <div className="space-y-4">
           <h3 className="text-[13px] font-semibold text-slate-800 dark:text-slate-200">
-            {$ui("Pro-rate Template")}
+            {$ui("Day Counting")}
           </h3>
 
           <RadioGroupField
-            label="Day In Month"
+            label="Days in a Month"
             name="leave-type-prorate-template"
             value={policyConfig.prorate_template}
             disabled={disabled}
             onChange={(val) => updatePolicy({ prorate_template: val as ProrateTemplate })}
             options={[
-              { value: "actual_shift", label: "Actual Shift" },
-              { value: "actual_calendar", label: "Actual Calendar" },
-              { value: "manual", label: "Manual" },
+              { value: "actual_shift", label: "Working days" },
+              { value: "actual_calendar", label: "Calendar days" },
+              { value: "manual", label: "Fixed number" },
             ]}
           />
 
@@ -84,36 +110,44 @@ export const LeaveTypeProrateSection: React.FC<LeaveTypeProrateSectionProps> = (
                     const days = Math.min(31, Math.max(1, Number(e.target.value) || 26));
                     updatePolicy({ prorate_manual_days: days });
                   }}
-                  aria-label={$ui("Day In Month")}
+                  aria-label={$ui("Days in a Month")}
                   className="h-9 w-24 rounded-l-lg border border-r-0 border-slate-300 bg-white px-3 text-[13px] text-slate-800 focus:border-[#2F80C8] focus:outline-none disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-400 dark:border-border dark:bg-background"
                 />
                 <span className="inline-flex h-9 items-center rounded-r-lg border border-slate-300 px-3 text-[13px] text-slate-700 dark:border-border dark:text-slate-300">
-                  {$ui("Day")}
+                  {$ui("days")}
                 </span>
               </div>
             </div>
           )}
 
           <RadioGroupField
-            label="Actual Working Day"
+            label="Days Worked"
             name="leave-type-actual-working-day"
             value={policyConfig.actual_working_day_mode}
             disabled={disabled}
             onChange={(val) => updatePolicy({ actual_working_day_mode: val as ActualWorkingDayMode })}
             options={[
-              { value: "actual_shift", label: "Actual Shift" },
-              { value: "actual_calendar", label: "Actual Calendar" },
+              { value: "actual_shift", label: "Working days" },
+              { value: "actual_calendar", label: "Calendar days" },
             ]}
           />
+
+          {usesWorkingWeek && (
+            <LeaveTypeWorkingWeekField
+              value={policyConfig.working_week}
+              disabled={disabled}
+              onChange={(week) => updatePolicy({ working_week: week })}
+            />
+          )}
         </div>
 
         <div className="space-y-3">
           <div className="flex flex-col gap-1.5 md:flex-row md:items-center md:gap-5">
             <h3 className="shrink-0 text-[13px] font-semibold text-slate-800 dark:text-slate-200 md:w-[210px] md:text-right">
-              {$ui("Monthly Pro-rate")}
+              {$ui("Partial Months")}
             </h3>
             <span className="text-[12px] text-slate-500">
-              {$ui("From day / to day / earning used for monthly pro-rate")}
+              {$ui("Which days of the month count, and what a partial month earns")}
             </span>
           </div>
 
@@ -160,23 +194,32 @@ export const LeaveTypeProrateSection: React.FC<LeaveTypeProrateSectionProps> = (
             </div>
 
             <div className="space-y-1">
-              <label htmlFor="monthly-prorate-earning" className="block text-[12px] text-slate-600">
+              <label htmlFor="partial-month-method" className="block text-[12px] text-slate-600">
                 {$ui("Earning")}
               </label>
-              <select
-                id="monthly-prorate-earning"
+              <FormSelect
+                id="partial-month-method"
                 disabled={disabled}
-                value={policyConfig.monthly_prorate_earning}
-                onChange={(e) => updatePolicy({ monthly_prorate_earning: e.target.value as MonthlyProrateEarning })}
-                className={`${FORM_SELECT_CLASS} max-w-[180px]`}
-              >
-                <option value="monthly_entitle">{$ui("Monthly Entitle")}</option>
-                <option value="use_actual">{$ui("Use Actual")}</option>
-                <option value="use_manual">{$ui("Use Manual")}</option>
-              </select>
+                value={policyConfig.partial_month_method}
+                onChange={(val) => updatePolicy({ partial_month_method: val as PartialMonthMethod })}
+                className="max-w-[220px]"
+                options={PARTIAL_MONTH_METHOD_OPTIONS}
+              />
             </div>
           </div>
+          {selectedMethod && (
+            <p className="text-[12px] text-slate-500 md:pl-[210px]">{$ui(selectedMethod.hint)}</p>
+          )}
         </div>
+
+        {policyConfig.partial_month_method === "earning_rules" && (
+          <LeaveTypeEarningRulesTable
+            rules={policyConfig.partial_month_rules}
+            onChange={(next) => updatePolicy({ partial_month_rules: next })}
+            validation={ruleValidation}
+            disabled={disabled}
+          />
+        )}
       </div>
     </LeaveTypeSectionCard>
   );

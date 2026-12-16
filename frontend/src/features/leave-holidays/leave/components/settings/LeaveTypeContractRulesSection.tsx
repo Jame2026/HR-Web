@@ -33,10 +33,10 @@ export const LeaveTypeContractRulesSection: React.FC<LeaveTypeContractRulesSecti
   setBalanceType,
 }) => {
   return (
-    <LeaveTypeSectionCard id="section-contract-rules" title="LEAVE REQUEST INFO">
+    <LeaveTypeSectionCard id="section-contract-rules" title="Request Rules">
       <div className="space-y-5">
         <ContractTypeTable
-          label="Not Allow for These Contract Types"
+          label="Contract types that can't request this leave"
           selectId="leave-type-excluded-contract"
           contracts={excludedContractTypes}
           onChange={setExcludedContractTypes}
@@ -45,34 +45,32 @@ export const LeaveTypeContractRulesSection: React.FC<LeaveTypeContractRulesSecti
         <div className="space-y-4">
           <CheckboxField
             id="leave-type-allow-negative"
-            label="Allow for Negative Balance"
+            label="Allow requests beyond the available balance"
             checked={allowNegativeBalance}
             onChange={setAllowNegativeBalance}
           />
 
-          <div className="flex flex-col gap-1.5 md:flex-row md:items-center md:gap-5">
-            <span aria-hidden="true" className="hidden shrink-0 md:block md:w-[210px]" />
-            <RadioGroupField
-              name="leave-type-balance-type"
-              value={balanceType}
-              onChange={setBalanceType}
-              options={[
-                { value: "monthly", label: "Use Monthly Balance" },
-                { value: "annual", label: "Use Annual Balance" },
-              ]}
-            />
-          </div>
+          <RadioGroupField
+            label="Balance Available"
+            name="leave-type-balance-type"
+            value={balanceType}
+            onChange={setBalanceType}
+            options={[
+              { value: "monthly", label: "Earned to date" },
+              { value: "annual", label: "Full year upfront" },
+            ]}
+          />
 
           <CheckboxField
             id="leave-type-request-in-advance"
-            label="Request in Advance"
+            label="Must be requested in advance"
             checked={requestInAdvance}
             onChange={setRequestInAdvance}
           />
 
           <CheckboxField
             id="leave-type-require-attachment"
-            label="Require Attachment"
+            label="Attachment required"
             checked={requireAttachment}
             onChange={setRequireAttachment}
           />

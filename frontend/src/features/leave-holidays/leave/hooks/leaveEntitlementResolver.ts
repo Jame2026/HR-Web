@@ -1,6 +1,7 @@
 import type { Employee, LeaveTypePolicy } from "../types";
 import {
   getLeaveTypeSlug,
+  resolveAnnualAllowance,
   resolveLeaveTypePolicyConfig,
   type LeaveTypePolicyConfig,
 } from "../services/leaveSettingsService";
@@ -70,11 +71,14 @@ export function resolveEmployeeEntitlement({
   if (isExcludedByEntitlementContracts(emp, cfg)) return 0;
 
   if (slug === "annual") {
-    if (emp?.contract_type && !isContractAllowedAL(emp.contract_type, cfg.excluded_entitlement_contract_types)) {
+    if (
+      emp?.contract_type &&
+      !isContractAllowedAL(emp.contract_type, cfg.excluded_entitlement_contract_types, cfg.eligible_entitlement_contract_types)
+    ) {
       return 0;
     }
 
-    const baseDays = emp?.annual_leave_days && emp.annual_leave_days > 0 ? emp.annual_leave_days : 18;
+    const baseDays = resolveAnnualAllowance(cfg, emp?.annual_leave_days);
     const dateStr = emp?.start_date || emp?.join_date;
     let resolved = baseDays;
     if (dateStr) {

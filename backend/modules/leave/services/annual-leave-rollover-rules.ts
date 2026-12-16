@@ -3,8 +3,11 @@ import {
   calculateCarryForward,
   roundDays,
   toDateOnly,
+  type AnnualLeaveAccrualPolicy,
   type DateLike,
 } from './annual-leave-carry-forward.js';
+
+type RolloverDate = Exclude<DateLike, undefined>;
 
 export const AL_PROBATION_STATUS = 'probation';
 export const AL_ACCRUING_EMPLOYEE_STATUSES = ['active'] as const;
@@ -20,16 +23,15 @@ export interface YearEndEmployeeFacts {
   contractType?: string | null;
   hiringStatus?: string | null;
   employeeStatus?: string | null;
-  confirmedAt?: DateLike;
-  deletedAt?: DateLike;
-  lastWorkingDay?: DateLike;
+  confirmedAt?: RolloverDate;
+  deletedAt?: RolloverDate;
+  lastWorkingDay?: RolloverDate;
 }
 
 function yearEndOf(year: number) {
   return `${year}-12-31`;
 }
 
-/** Back-fill accrues the confirmation month in full, so cut off at that month's last day. */
 function endOfMonthOf(value: DateLike): string | null {
   const parsed = toDateOnly(value);
   if (!parsed) return null;
@@ -58,10 +60,6 @@ function hasExitedOnOrBeforeYearEnd(facts: YearEndEmployeeFacts, year: number) {
   return lastWorkingDay !== null && lastWorkingDay <= yearEndOf(year);
 }
 
-/**
- * The single gate the rollover consults. Returns the first rule that disqualifies the
- * employee from carrying days at this year end, or null when they may carry up to the cap.
- */
 export function carryForwardSkipReason(facts: YearEndEmployeeFacts, year: number): CarryForwardSkipReason | null {
   if (isDeleted(facts)) return 'deleted';
   if (!isAccruingStatus(facts)) return 'not-active';
@@ -77,6 +75,7 @@ export interface ProbationBackfillInput {
   confirmedAt: DateLike;
   contractType?: string | null;
   previousYearUsed: number;
+  policy: AnnualLeaveAccrualPolicy;
 }
 
 export interface ProbationBackfillSplit {
@@ -86,19 +85,14 @@ export interface ProbationBackfillSplit {
   forfeitedPreviousYear: number;
 }
 
-/**
- * Probation back-fill spans two leave years. Months belonging to the previous year are capped
- * exactly like a year-end carry (6 days); only the current year's months accrue normally.
- */
 export function splitProbationBackfill(input: ProbationBackfillInput): ProbationBackfillSplit {
-  // The previous year finished before confirmation happened, so the accrual must be
-  // evaluated as though probation had already passed on the joining date.
   const previousYearAccrued = calculateAnnualLeaveAccrual({
     year: input.fromYear,
     joinDate: input.joinDate,
     contractType: input.contractType,
     confirmedAt: input.joinDate,
     asOf: yearEndOf(input.fromYear),
+    policy: input.policy,
   }).days;
 
   const currentYearAccrued = calculateAnnualLeaveAccrual({
@@ -107,6 +101,7 @@ export function splitProbationBackfill(input: ProbationBackfillInput): Probation
     contractType: input.contractType,
     confirmedAt: input.joinDate,
     asOf: endOfMonthOf(input.confirmedAt),
+    policy: input.policy,
   }).days;
 
   const previousYearCarry = calculateCarryForward({

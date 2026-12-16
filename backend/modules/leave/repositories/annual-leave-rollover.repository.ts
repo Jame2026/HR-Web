@@ -25,6 +25,7 @@ export interface AccrualFactsRow {
   start_date: Date | null;
   al_confirmed_at: Date | null;
   contract_type: string | null;
+  annual_leave_days: number;
   last_working_day: Date | null;
 }
 
@@ -76,7 +77,7 @@ export class AnnualLeaveRolloverRepository {
 
   accrualFacts(employeeIds: string[]): Promise<AccrualFactsRow[]> {
     return prisma.$queryRaw<AccrualFactsRow[]>`
-      SELECT e.id, e.join_date, e.start_date, e.al_confirmed_at, e.contract_type, x.last_working_day
+      SELECT e.id, e.join_date, e.start_date, e.al_confirmed_at, e.contract_type, e.annual_leave_days, x.last_working_day
         FROM public.employees e
         LEFT JOIN LATERAL (
           SELECT ex.last_working_day FROM public.employee_exits ex

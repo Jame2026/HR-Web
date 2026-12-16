@@ -8,15 +8,6 @@ import {
   type LeaveTypeSetting,
 } from "../services/leaveSettingsService";
 
-export const AVAILABLE_CONTRACT_TYPES = [
-  "UDC (Permanent)",
-  "FDC (Fixed Duration)",
-  "Probation",
-  "Internship",
-  "Part-time",
-  "Apprentice",
-];
-
 export function useLeaveSettings() {
   const [leaveTypes, setLeaveTypes] = useState<LeaveTypeSetting[]>([]);
   const [loading, setLoading] = useState(true);

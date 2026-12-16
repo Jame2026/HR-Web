@@ -44,7 +44,8 @@ export default function LanguageSwitcher({ codeLabel = false, flagOnly = false }
           {codeLabel && <i className="ri-arrow-down-s-line text-lg" aria-hidden="true" />}
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" sideOffset={8} className="w-48 rounded-lg p-1.5">
+      {/* Above full-screen form panels (z-[60]) so the menu stays visible. */}
+      <DropdownMenuContent align="end" sideOffset={8} className="z-[70] w-48 rounded-lg p-1.5">
         <DropdownMenuLabel>{t('common.language')}</DropdownMenuLabel>
         <DropdownMenuSeparator />
         <DropdownMenuRadioGroup value={language} onValueChange={code => { void selectLanguage(code as 'en' | 'km'); }}>

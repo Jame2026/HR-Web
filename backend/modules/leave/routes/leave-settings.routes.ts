@@ -4,6 +4,7 @@ import { leaveSettingsDataController } from '../controllers/leave-settings-data.
 const router = Router();
 router.get('/leave-types/settings', leaveSettingsDataController.listTypes);
 router.put('/leave-types', leaveSettingsDataController.saveType);
+router.post('/leave-types/prorate-preview', leaveSettingsDataController.previewProrate);
 router.get('/leave-type-policies', leaveSettingsDataController.listPolicies);
 router.get('/leave-entitlement-rules', leaveSettingsDataController.listRules);
 router.put('/leave-entitlement-rules', leaveSettingsDataController.saveRule);

@@ -1,7 +1,15 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React, { useEffect, useRef, useState } from "react";
-import { AVAILABLE_CONTRACT_TYPES } from "../../hooks/useLeaveSettings";
+import { useContractTypeOptions } from "../../hooks/useContractTypeOptions";
 import { AppIcon } from "@/shared/components/ui/app-icon";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/shared/components/ui/select";
+import { cn } from "@/lib/utils";
 
 const BRAND = "#2F80C8";
 
@@ -13,6 +21,52 @@ export const FORM_INPUT_CLASS =
 
 export const FORM_INPUT_SM_CLASS =
   "h-9 w-24 rounded-lg border border-slate-300 bg-white px-3 text-[13px] text-slate-800 focus:border-[#2F80C8] focus:outline-none disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-400 dark:border-border dark:bg-background";
+
+export interface FormSelectOption {
+  value: string;
+  label: string;
+}
+
+interface FormSelectProps {
+  id?: string;
+  value: string;
+  options: readonly FormSelectOption[];
+  onChange: (value: string) => void;
+  disabled?: boolean;
+  ariaLabel?: string;
+  className?: string;
+}
+
+/** Rounded dropdown that matches the form select style. */
+export const FormSelect: React.FC<FormSelectProps> = ({
+  id,
+  value,
+  options,
+  onChange,
+  disabled,
+  ariaLabel,
+  className,
+}) => {
+  const $ui = useAppUiText();
+  return (
+    <Select value={value} disabled={disabled} onValueChange={onChange}>
+      <SelectTrigger
+        id={id}
+        aria-label={ariaLabel}
+        className={cn(FORM_SELECT_CLASS, "justify-between pr-2 shadow-none", className)}
+      >
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent className="z-[70] rounded-lg">
+        {options.map((option) => (
+          <SelectItem key={option.value} value={option.value} className="rounded-md">
+            {$ui(option.label)}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
+};
 
 export const ADD_BUTTON_CLASS =
   "inline-flex h-8 shrink-0 cursor-pointer items-center gap-1 rounded-lg border border-[#2F80C8] bg-white px-2.5 text-xs font-medium text-[#2F80C8] transition-colors hover:bg-[#2F80C8]/5 disabled:cursor-not-allowed disabled:opacity-50";
@@ -202,6 +256,8 @@ interface ContractTypeTableProps {
   selectId: string;
   contracts: string[];
   onChange: (next: string[]) => void;
+  description?: string;
+  emptyText?: string;
 }
 
 /** Contract type list shown as a table with an outlined add button, like the reference. */
@@ -210,15 +266,24 @@ export const ContractTypeTable: React.FC<ContractTypeTableProps> = ({
   selectId,
   contracts,
   onChange,
+  description,
+  emptyText = "No records found",
 }) => {
   const $ui = useAppUiText();
+  const { options, loading } = useContractTypeOptions();
   const [adding, setAdding] = useState(false);
-  const selectRef = useRef<HTMLSelectElement>(null);
-  const available = AVAILABLE_CONTRACT_TYPES.filter((c) => !contracts.includes(c));
+  const [query, setQuery] = useState("");
+  const inputRef = useRef<HTMLInputElement>(null);
+  const selected = new Set(contracts.map((item) => item.toLowerCase()));
+  const available = options.filter((option) => !selected.has(option.toLowerCase()));
+  const needle = query.trim().toLowerCase();
+  const filtered = needle ? available.filter((option) => option.toLowerCase().includes(needle)) : available;
 
   const addContract = (value: string) => {
-    if (!value || contracts.includes(value)) return;
-    onChange([...contracts, value]);
+    const next = value.trim();
+    if (!next || selected.has(next.toLowerCase())) return;
+    onChange([...contracts, next]);
+    setQuery("");
     setAdding(false);
   };
 
@@ -227,39 +292,92 @@ export const ContractTypeTable: React.FC<ContractTypeTableProps> = ({
   };
 
   useEffect(() => {
-    if (adding) selectRef.current?.focus();
+    if (adding) inputRef.current?.focus();
   }, [adding]);
+
+  const typed = query.trim();
+  const typedIsNew =
+    typed.length > 0 &&
+    !contracts.some((item) => item.toLowerCase() === typed.toLowerCase()) &&
+    !available.some((item) => item.toLowerCase() === typed.toLowerCase());
+
+  const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      if (filtered[0] && !typedIsNew) addContract(filtered[0]);
+      else if (typedIsNew) addContract(typed);
+    }
+    if (event.key === "Escape") setAdding(false);
+  };
 
   return (
     <div className="space-y-2.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="text-[13px] text-slate-700 dark:text-slate-300">{$ui(label)}</span>
+        <div className="min-w-0">
+          <span className="text-[13px] text-slate-700 dark:text-slate-300">{$ui(label)}</span>
+          {description && <p className="text-[12px] text-slate-500">{$ui(description)}</p>}
+        </div>
         <div className="flex items-center gap-2">
           {adding && (
-            <select
-              id={selectId}
-              ref={selectRef}
-              value=""
-              onChange={(e) => addContract(e.target.value)}
-              aria-label={$ui(label)}
-              className="h-8 min-w-[160px] cursor-pointer rounded-lg border border-slate-300 bg-white px-2 text-xs text-slate-700 focus:border-[#2F80C8] focus:outline-none"
-            >
-              <option value="">{$ui("Select contract type...")}</option>
-              {available.map((opt) => (
-                <option key={opt} value={opt}>
-                  {opt}
-                </option>
-              ))}
-            </select>
+            <div className="relative">
+              <input
+                id={selectId}
+                ref={inputRef}
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                onKeyDown={handleKeyDown}
+                placeholder={$ui(loading ? "Loading contract types..." : "Search or type a contract type")}
+                aria-label={$ui(label)}
+                aria-controls={`${selectId}-options`}
+                aria-expanded={adding}
+                role="combobox"
+                autoComplete="off"
+                className="h-8 w-[220px] rounded-lg border border-slate-300 bg-white px-2 text-xs text-slate-700 focus:border-[#2F80C8] focus:outline-none dark:border-border dark:bg-background dark:text-slate-200"
+              />
+              <ul
+                id={`${selectId}-options`}
+                role="listbox"
+                className="absolute right-0 z-20 mt-1 max-h-56 w-[260px] overflow-y-auto rounded-lg border border-slate-200 bg-white py-1 text-xs shadow-lg dark:border-border dark:bg-card"
+              >
+                {filtered.map((opt) => (
+                  <li key={opt} role="option" aria-selected={false}>
+                    <button
+                      type="button"
+                      onClick={() => addContract(opt)}
+                      className="w-full cursor-pointer px-3 py-1.5 text-left text-slate-700 hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-muted"
+                    >
+                      {opt}
+                    </button>
+                  </li>
+                ))}
+                {typedIsNew && (
+                  <li role="option" aria-selected={false}>
+                    <button
+                      type="button"
+                      onClick={() => addContract(typed)}
+                      className="w-full cursor-pointer px-3 py-1.5 text-left text-[#2F80C8] hover:bg-slate-50 dark:hover:bg-muted"
+                    >
+                      {$ui("Add")} "{typed}"
+                    </button>
+                  </li>
+                )}
+                {!filtered.length && !typedIsNew && (
+                  <li className="px-3 py-1.5 text-slate-400">{$ui("No matching contract types")}</li>
+                )}
+              </ul>
+            </div>
           )}
           <button
             type="button"
-            disabled={!available.length}
-            onClick={() => setAdding((prev) => !prev)}
+            onClick={() => {
+              setQuery("");
+              setAdding((prev) => !prev);
+            }}
             className={ADD_BUTTON_CLASS}
           >
-            <AppIcon className="ri-add-circle-line text-sm" />
-            <span>{$ui("Add Contract Type")}</span>
+            <AppIcon className={adding ? "ri-close-line text-sm" : "ri-add-circle-line text-sm"} />
+            <span>{$ui(adding ? "Close" : "Add Contract Type")}</span>
           </button>
         </div>
       </div>
@@ -277,7 +395,7 @@ export const ContractTypeTable: React.FC<ContractTypeTableProps> = ({
             {contracts.length === 0 ? (
               <tr>
                 <td colSpan={3} className="px-3 py-2.5 text-center text-[13px] font-semibold text-slate-800">
-                  {$ui("No records found")}
+                  {$ui(emptyText)}
                 </td>
               </tr>
             ) : (

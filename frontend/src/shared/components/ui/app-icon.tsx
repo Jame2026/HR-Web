@@ -73,11 +73,31 @@ import icon61 from '@fluentui/svg-icons/icons/person_arrow_right_20_regular.svg?
 import icon62 from '@fluentui/svg-icons/icons/person_prohibited_20_regular.svg?url';
 import icon63 from '@fluentui/svg-icons/icons/wallet_20_filled.svg?url';
 import icon64 from '@fluentui/svg-icons/icons/wallet_20_regular.svg?url';
+import iconAddCircle from '@fluentui/svg-icons/icons/add_circle_20_regular.svg?url';
+import iconDeleteBin from '@fluentui/svg-icons/icons/delete_20_regular.svg?url';
+import iconInfo from '@fluentui/svg-icons/icons/info_20_regular.svg?url';
+import iconLoader from '@fluentui/svg-icons/icons/spinner_ios_20_regular.svg?url';
+import iconRefresh from '@fluentui/svg-icons/icons/arrow_clockwise_20_regular.svg?url';
+import iconSave from '@fluentui/svg-icons/icons/save_20_regular.svg?url';
+import iconCaretDown from '@fluentui/svg-icons/icons/caret_down_20_filled.svg?url';
+import iconCheck from '@fluentui/svg-icons/icons/checkmark_20_regular.svg?url';
+import iconDownload from '@fluentui/svg-icons/icons/arrow_download_20_regular.svg?url';
+import iconEqualizer from '@fluentui/svg-icons/icons/options_20_regular.svg?url';
 import type { HTMLAttributes } from 'react';
 import { cn } from '@/lib/utils';
 
 const artwork: Record<string, string> = {
   'ri-add-line': extra5,
+  'ri-add-circle-line': iconAddCircle,
+  'ri-delete-bin-line': iconDeleteBin,
+  'ri-information-line': iconInfo,
+  'ri-loader-4-line': iconLoader,
+  'ri-refresh-line': iconRefresh,
+  'ri-save-line': iconSave,
+  'ri-arrow-down-s-fill': iconCaretDown,
+  'ri-check-line': iconCheck,
+  'ri-download-2-line': iconDownload,
+  'ri-equalizer-line': iconEqualizer,
   'ri-login-box-line': extraLogin,
   'ri-logout-box-line': icon22,
   'ri-checkbox-circle-line': extraCheckbox,

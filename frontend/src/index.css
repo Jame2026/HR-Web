@@ -493,31 +493,24 @@ html.leave-form-open body {
 
 /* Leave Type settings form: match the reference layout and use Poppins. */
 .leave-type-form-page {
-  font-family: "Poppins", var(--app-font-sans);
-  background: #eef2f7 !important;
+  font-family: "Poppins", var(--app-font-khmer);
+  background: hsl(var(--background)) !important;
 }
 
-.leave-type-form-page .create-leave-header {
-  background: transparent;
-  border-bottom: none;
-  padding: 14px 24px 6px;
+.leave-type-form-page :is(h1, h2, h3, h4, p, span, label, a, input, select, textarea, button, table, th, td, li, dt, dd) {
+  font-family: inherit;
 }
 
 .leave-type-form-page .create-leave-header-title {
   order: 1;
   font-size: 24px;
   font-weight: 500;
-  color: #64748b;
 }
 
 .leave-type-form-page .create-leave-header-back {
   order: 2;
   margin-left: auto;
-  border: 1px solid #e2e8f0;
   border-radius: 8px;
-  background: #f8fafc;
-  color: #475569;
-  font-weight: 500;
   padding: 6px 12px;
 }
 

@@ -3,7 +3,12 @@ import { memo, useEffect, useState } from "react";
 import { fetchEmployeeById } from "@/features/employees-hr";
 import { api } from "@/shared/lib/apiClient";
 import type { LeaveRequest, LeaveTypeBalanceStats } from "../../types";
-import { getLeaveTypeSlug } from "../../services/leaveSettingsService";
+import {
+  getLeaveTypeSlug,
+  getStoredLeaveTypes,
+  resolveAnnualAllowance,
+  resolveLeaveTypePolicyConfig,
+} from "../../services/leaveSettingsService";
 import { isConfirmedLeaveStatus } from "../../utils/leaveDisplayUtils";
 import {
   calculateAnnualLeaveFromJoinDate,
@@ -62,21 +67,28 @@ export const LeaveDetailStatCards = memo(function LeaveDetailStatCards({
 
         let totalEntitlement: number = 18;
         if (targetSlug === "annual") {
-          if (emp?.contract_type && !isContractAllowedAL(emp.contract_type)) {
+          const annualPolicy = resolveLeaveTypePolicyConfig(
+            getStoredLeaveTypes().find((item) => getLeaveTypeSlug(item) === "annual") ?? { code: "AL" }
+          );
+          if (
+            emp?.contract_type &&
+            !isContractAllowedAL(
+              emp.contract_type,
+              annualPolicy.excluded_entitlement_contract_types,
+              annualPolicy.eligible_entitlement_contract_types
+            )
+          ) {
             totalEntitlement = 0;
           } else {
             const dateStr = emp?.start_date || emp?.join_date;
             if (dateStr) {
               const joinDate = new Date(dateStr);
               if (!isNaN(joinDate.getTime())) {
-                const baseDays =
-                  emp?.annual_leave_days && emp.annual_leave_days > 0
-                    ? emp.annual_leave_days
-                    : 18;
                 totalEntitlement = calculateAnnualLeaveFromJoinDate(
                   joinDate,
                   currentYear,
-                  baseDays
+                  resolveAnnualAllowance(annualPolicy, emp?.annual_leave_days),
+                  annualPolicy
                 );
               }
             } else {

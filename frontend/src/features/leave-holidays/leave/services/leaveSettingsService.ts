@@ -1,4 +1,20 @@
 import { api } from "@/shared/lib/apiClient";
+import {
+  cloneDefaultPartialMonthRules,
+  type MonthlyEntitlementSource,
+  type PartialMonthMethod,
+  type PartialMonthRule,
+  type ProbationEarlyExitTreatment,
+  type RoundingMethod,
+} from "../utils/leavePartialMonthRules";
+
+export type {
+  MonthlyEntitlementSource,
+  PartialMonthMethod,
+  PartialMonthRule,
+  ProbationEarlyExitTreatment,
+  RoundingMethod,
+};
 
 export type LeaveBalanceType = "annual" | "monthly";
 export type ProrateTemplate = "actual_shift" | "actual_calendar" | "manual";
@@ -16,6 +32,7 @@ export interface LeaveTypePolicyConfig {
   prorate_template: ProrateTemplate;
   prorate_manual_days: number;
   actual_working_day_mode: ActualWorkingDayMode;
+  working_week: number[];
   monthly_prorate_from_day: number;
   monthly_prorate_to_day: number;
   monthly_prorate_earning: MonthlyProrateEarning;
@@ -24,6 +41,19 @@ export interface LeaveTypePolicyConfig {
   carry_over_min_balance: number;
   carry_over_expire_type: CarryOverExpireType;
   carry_over_expire_months: number;
+  eligible_entitlement_contract_types: string[];
+  monthly_entitlement_source: MonthlyEntitlementSource;
+  fixed_monthly_entitlement_days: number;
+  partial_month_method: PartialMonthMethod;
+  partial_month_rules: PartialMonthRule[];
+  rounding_precision: number;
+  rounding_method: RoundingMethod;
+  require_probation_confirmation: boolean;
+  retroactive_probation_accrual: boolean;
+  probation_early_exit: ProbationEarlyExitTreatment;
+  seniority_enabled: boolean;
+  seniority_every_years: number;
+  seniority_extra_days: number;
 }
 
 export function defaultLeaveTypePolicyConfig(codeOrName = ""): LeaveTypePolicyConfig {
@@ -38,6 +68,7 @@ export function defaultLeaveTypePolicyConfig(codeOrName = ""): LeaveTypePolicyCo
     prorate_template: "actual_calendar",
     prorate_manual_days: 26,
     actual_working_day_mode: "actual_calendar",
+    working_week: [0, 1, 1, 1, 1, 1, 0],
     monthly_prorate_from_day: 1,
     monthly_prorate_to_day: 31,
     monthly_prorate_earning: "monthly_entitle",
@@ -46,6 +77,19 @@ export function defaultLeaveTypePolicyConfig(codeOrName = ""): LeaveTypePolicyCo
     carry_over_min_balance: 0,
     carry_over_expire_type: isAnnual ? "specific_month" : "never",
     carry_over_expire_months: isAnnual ? 3 : 0,
+    eligible_entitlement_contract_types: [],
+    monthly_entitlement_source: "employee_allowance",
+    fixed_monthly_entitlement_days: 1.5,
+    partial_month_method: "proportional",
+    partial_month_rules: cloneDefaultPartialMonthRules(),
+    rounding_precision: 1,
+    rounding_method: "nearest",
+    require_probation_confirmation: false,
+    retroactive_probation_accrual: true,
+    probation_early_exit: "forfeit",
+    seniority_enabled: isAnnual,
+    seniority_every_years: 3,
+    seniority_extra_days: 1,
   };
 }
 
@@ -54,6 +98,82 @@ export function resolveLeaveTypePolicyConfig(
 ): LeaveTypePolicyConfig {
   const base = defaultLeaveTypePolicyConfig(item?.code || item?.name || "");
   return { ...base, ...item?.policy_config };
+}
+
+export function resolveAnnualAllowance(cfg: LeaveTypePolicyConfig, employeeAnnualDays?: number | null): number {
+  const own = Number(employeeAnnualDays);
+  if (cfg.monthly_entitlement_source === "employee_allowance" && Number.isFinite(own) && own > 0) return own;
+  return Math.round(cfg.fixed_monthly_entitlement_days * 12 * 100) / 100;
+}
+
+export interface ProratePreviewMonth {
+  month: number;
+  label: string;
+  eligible_days: number;
+  days: number;
+  partial: boolean;
+  explanation: string;
+  explanation_key?: string;
+  explanation_values?: Record<string, string | number>;
+  status: "credited" | "pending";
+}
+
+export interface ProratePreviewResult {
+  employee: {
+    id: string;
+    code: string | null;
+    name: string;
+    branch: string | null;
+    contract_type: string | null;
+    hiring_status: string | null;
+    status: string | null;
+    join_date: string | null;
+    confirmed_at: string | null;
+    exit_date: string | null;
+    annual_leave_days: number;
+  };
+  policy: {
+    leave_type: string;
+    version: string;
+    saved_on: string | null;
+    is_draft: boolean;
+    partial_month_method: PartialMonthMethod;
+    annual_allowance: number | null;
+    monthly_entitlement: number | null;
+    rounding: string;
+    rounding_method: RoundingMethod;
+    rounding_precision: number;
+    require_probation_confirmation: boolean;
+    retroactive_probation_accrual: boolean;
+    probation_early_exit: ProbationEarlyExitTreatment;
+  };
+  year: number;
+  as_of: string;
+  status: "ineligible" | "not_started" | "pending_probation" | "credited" | "forfeited" | "manual_review";
+  contract_eligible: boolean;
+  months: ProratePreviewMonth[];
+  totals: {
+    credited: number;
+    pending: number;
+    seniority: number;
+    entitlement: number;
+    carried_in: number;
+    used: number;
+    available: number;
+  };
+}
+
+export interface ProratePreviewRequest {
+  employee_id: string;
+  leave_type_id?: string;
+  code: string;
+  name?: string;
+  policy_config: LeaveTypePolicyConfig;
+  as_of?: string;
+}
+
+export function previewLeaveProrate(payload: ProratePreviewRequest): Promise<ProratePreviewResult> {
+  return api.post<ProratePreviewResult>("/reference/leave-types/prorate-preview", payload);
 }
 
 export interface LeaveTypeSetting {

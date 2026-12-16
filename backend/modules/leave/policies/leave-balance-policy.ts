@@ -2,29 +2,41 @@ import type { Prisma } from '@prisma/client';
 import { prisma } from '../../../config/database.js';
 import { ValidationError } from '../../../utils/http-error.js';
 import {
-  AL_MONTHLY_DAYS,
   calculateAnnualLeaveAccrual,
+  calculateSeniorityDays,
   leaveDaysInsideYear,
   roundDays,
   toDateOnly,
+  type AnnualLeaveAccrual,
 } from '../services/annual-leave-carry-forward.js';
 import {
   defaultLeaveTypePolicyConfig,
   readTypePolicyConfigs,
+  resolveAnnualAllowance,
+  resolveMonthlyEntitlement,
+  type LeaveTypePolicyConfig,
 } from './leave-type-policy-config.js';
 import {
   computeAvailableBalance,
   matchesLeaveType,
   resolveCarryExpiryDate,
   slugFromCodeOrName,
+  type AvailableBalanceResult,
 } from './leave-balance-math.js';
 import { codesForLeaveType } from './leave-type-rules.js';
+
+type BalanceDb = Prisma.TransactionClient | typeof prisma;
 
 function daysInCalendarMonth(year: number, month: number): number {
   return new Date(Date.UTC(year, month, 0)).getUTCDate();
 }
 
-async function resolveLeaveTypeAndPolicy(leaveTypeInput: string) {
+export interface ResolvedLeaveType {
+  type: { id: string; code: string; name: string; rate: Prisma.Decimal | number; is_unpaid: boolean; is_active: boolean };
+  policy: LeaveTypePolicyConfig;
+}
+
+export async function resolveLeaveTypeAndPolicy(leaveTypeInput: string): Promise<ResolvedLeaveType | null> {
   const codes = codesForLeaveType(leaveTypeInput);
   const orClauses: Prisma.leave_typesWhereInput[] = [
     { code: { in: codes, mode: 'insensitive' } },
@@ -46,46 +58,73 @@ async function resolveLeaveTypeAndPolicy(leaveTypeInput: string) {
   };
 }
 
-export interface AssertLeaveBalanceInput {
-  employeeId: string;
-  leaveTypeInput: string;
-  startDate: string;
-  endDate: string;
-  days: number;
-  excludeLeaveId?: string;
+export interface BalanceEmployeeFacts {
+  join_date: Date;
+  start_date: Date | null;
+  al_confirmed_at: Date | null;
+  contract_type: string | null;
+  annual_leave_days: number;
+  last_working_day: Date | null;
 }
 
-export async function assertLeaveBalanceAllowed(
-  tx: Prisma.TransactionClient,
-  input: AssertLeaveBalanceInput,
-): Promise<void> {
-  const resolved = await resolveLeaveTypeAndPolicy(input.leaveTypeInput);
-  if (!resolved) return;
+export function effectiveConfirmationDate(
+  policy: Pick<LeaveTypePolicyConfig, 'require_probation_confirmation'>,
+  emp: Pick<BalanceEmployeeFacts, 'al_confirmed_at' | 'start_date' | 'join_date'>,
+): Date | null {
+  if (policy.require_probation_confirmation) return emp.al_confirmed_at;
+  return emp.al_confirmed_at ?? emp.start_date ?? emp.join_date;
+}
 
-  const { type, policy } = resolved;
-  if (type.is_unpaid || policy.allow_negative_balance) return;
+export interface LeaveBalanceSnapshot {
+  slug: string | null;
+  year: number;
+  asOf: string;
+  rate: number;
+  employee: BalanceEmployeeFacts;
+  annualAllowance: number | null;
+  monthlyEntitlement: number | null;
+  accrual: AnnualLeaveAccrual | null;
+  seniorityDays: number;
+  entitlement: number;
+  carriedIn: number;
+  usedDays: number;
+  balance: AvailableBalanceResult;
+}
 
+export interface LeaveBalanceSnapshotInput {
+  employeeId: string;
+  resolved: ResolvedLeaveType;
+  startDate: string;
+  excludeLeaveId?: string;
+  asOfOverride?: string;
+}
+
+export function balanceAsOf(policy: LeaveTypePolicyConfig, startIso: string): string {
+  const year = Number(startIso.slice(0, 4));
+  const month = Number(startIso.slice(5, 7));
+  return policy.balance_type === 'monthly' || !policy.is_yearly_entitlement
+    ? `${year}-${String(month).padStart(2, '0')}-${String(daysInCalendarMonth(year, month)).padStart(2, '0')}`
+    : `${year}-12-31`;
+}
+
+export async function computeLeaveBalanceSnapshot(
+  db: BalanceDb,
+  input: LeaveBalanceSnapshotInput,
+): Promise<LeaveBalanceSnapshot | null> {
+  const { type, policy } = input.resolved;
   const rate = Math.max(0, Number(type.rate ?? 1));
-  const requestedDays = roundDays(input.days * rate);
-  if (requestedDays <= 0) return;
-
   const startIso = input.startDate.slice(0, 10);
   const year = Number(startIso.slice(0, 4));
   const month = Number(startIso.slice(5, 7));
-  if (!Number.isInteger(year) || !Number.isInteger(month)) return;
+  if (!Number.isInteger(year) || !Number.isInteger(month)) return null;
 
   const slug = slugFromCodeOrName(type.code) ?? slugFromCodeOrName(type.name);
   const yearStart = new Date(`${year}-01-01T00:00:00.000Z`);
   const yearEnd = new Date(`${year}-12-31T00:00:00.000Z`);
-  const asOf = policy.balance_type === 'monthly' || !policy.is_yearly_entitlement
-    ? `${year}-${String(month).padStart(2, '0')}-${String(daysInCalendarMonth(year, month)).padStart(2, '0')}`
-    : `${year}-12-31`;
+  const asOf = input.asOfOverride ?? balanceAsOf(policy, startIso);
 
   const [employeeRows, carryRows, policyRows, requestRows] = await Promise.all([
-    tx.$queryRaw<Array<{
-      join_date: Date; start_date: Date | null; al_confirmed_at: Date | null;
-      contract_type: string | null; annual_leave_days: number; last_working_day: Date | null;
-    }>>`
+    db.$queryRaw<BalanceEmployeeFacts[]>`
       SELECT e.join_date, e.start_date, e.al_confirmed_at, e.contract_type, e.annual_leave_days, x.last_working_day
       FROM public.employees e
       LEFT JOIN LATERAL (
@@ -95,15 +134,15 @@ export async function assertLeaveBalanceAllowed(
       ) x ON TRUE
       WHERE e.id = ${input.employeeId}::uuid`,
     slug === 'annual'
-      ? tx.$queryRaw<Array<{ carried_days: string | number }>>`
+      ? db.$queryRaw<Array<{ carried_days: string | number }>>`
           SELECT carried_days FROM public.al_carry_forwards
           WHERE employee_id = ${input.employeeId}::uuid AND to_year = ${year}::int LIMIT 1`
       : Promise.resolve([]),
     slug && slug !== 'annual'
-      ? tx.$queryRaw<Array<{ default_days: number | null }>>`
+      ? db.$queryRaw<Array<{ default_days: number | null }>>`
           SELECT default_days FROM public.leave_type_policies WHERE type = ${slug} LIMIT 1`
       : Promise.resolve([]),
-    tx.leave_requests.findMany({
+    db.leave_requests.findMany({
       where: {
         employee_id: input.employeeId,
         deleted_at: null,
@@ -117,32 +156,40 @@ export async function assertLeaveBalanceAllowed(
   ]);
 
   const emp = employeeRows[0];
-  if (!emp) return;
+  if (!emp) return null;
 
   let entitlement: number;
   let carriedIn = 0;
+  let accrual: AnnualLeaveAccrual | null = null;
+  let seniorityDays = 0;
+  let annualAllowance: number | null = null;
+  let monthlyEntitlement: number | null = null;
 
   if (slug === 'annual') {
-    const annualAllowance = emp.annual_leave_days > 0 ? emp.annual_leave_days : AL_MONTHLY_DAYS * 12;
-    const accrued = calculateAnnualLeaveAccrual({
+    annualAllowance = resolveAnnualAllowance(policy, emp.annual_leave_days);
+    monthlyEntitlement = resolveMonthlyEntitlement(policy, emp.annual_leave_days);
+    accrual = calculateAnnualLeaveAccrual({
       year,
       joinDate: emp.join_date,
       exitDate: emp.last_working_day,
       contractType: emp.contract_type,
-      confirmedAt: emp.al_confirmed_at ?? emp.start_date ?? emp.join_date,
+      confirmedAt: effectiveConfirmationDate(policy, emp),
       asOf,
-      policy: { ...policy, monthly_entitlement_days: roundDays(annualAllowance / 12) },
+      policy: { ...policy, monthly_entitlement_days: monthlyEntitlement },
     });
-    entitlement = !policy.allow_prorate && policy.is_yearly_entitlement && accrued.eligible && accrued.confirmed
+    const credited = accrual.status === 'credited';
+    seniorityDays = credited ? calculateSeniorityDays(emp.join_date, asOf < `${year}-12-31` ? asOf : `${year}-12-31`, policy) : 0;
+    const baseEntitlement = !policy.allow_prorate && policy.is_yearly_entitlement && accrual.eligible && accrual.confirmed
       ? (policy.balance_type === 'monthly' ? roundDays((annualAllowance / 12) * month) : annualAllowance)
-      : accrued.days;
+      : accrual.days;
+    entitlement = roundDays(baseEntitlement + seniorityDays);
     const rawCarry = Number(carryRows[0]?.carried_days ?? 0);
     carriedIn = policy.allow_carry_over && Number.isFinite(rawCarry)
       ? roundDays(Math.min(Math.max(0, rawCarry), policy.max_carry_over_days))
       : 0;
   } else {
     const baseDefault = policyRows[0]?.default_days ?? null;
-    if (baseDefault === null || baseDefault <= 0) return;
+    if (baseDefault === null || baseDefault <= 0) return null;
     entitlement = policy.balance_type === 'monthly' ? roundDays((baseDefault / 12) * month) : baseDefault;
   }
 
@@ -176,9 +223,57 @@ export async function assertLeaveBalanceAllowed(
     expireMonths: policy.carry_over_expire_months,
   });
 
-  if (requestedDays > balance.available) {
+  return {
+    slug,
+    year,
+    asOf,
+    rate,
+    employee: emp,
+    annualAllowance,
+    monthlyEntitlement,
+    accrual,
+    seniorityDays,
+    entitlement,
+    carriedIn,
+    usedDays: roundDays(usedBeforeExpiry + usedAfterExpiry),
+    balance,
+  };
+}
+
+export interface AssertLeaveBalanceInput {
+  employeeId: string;
+  leaveTypeInput: string;
+  startDate: string;
+  endDate: string;
+  days: number;
+  excludeLeaveId?: string;
+}
+
+export async function assertLeaveBalanceAllowed(
+  tx: Prisma.TransactionClient,
+  input: AssertLeaveBalanceInput,
+): Promise<void> {
+  const resolved = await resolveLeaveTypeAndPolicy(input.leaveTypeInput);
+  if (!resolved) return;
+
+  const { type, policy } = resolved;
+  if (type.is_unpaid || policy.allow_negative_balance) return;
+
+  const rate = Math.max(0, Number(type.rate ?? 1));
+  const requestedDays = roundDays(input.days * rate);
+  if (requestedDays <= 0) return;
+
+  const snapshot = await computeLeaveBalanceSnapshot(tx, {
+    employeeId: input.employeeId,
+    resolved,
+    startDate: input.startDate,
+    excludeLeaveId: input.excludeLeaveId,
+  });
+  if (!snapshot) return;
+
+  if (requestedDays > snapshot.balance.available) {
     throw new ValidationError(
-      `Insufficient ${type.name} balance: requested ${requestedDays} day(s), available ${Math.max(0, balance.available)} day(s)`,
+      `Insufficient ${type.name} balance: requested ${requestedDays} day(s), available ${Math.max(0, snapshot.balance.available)} day(s)`,
     );
   }
 }

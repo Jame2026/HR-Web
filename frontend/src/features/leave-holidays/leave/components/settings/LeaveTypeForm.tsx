@@ -1,15 +1,20 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import {
+  getLeaveTypeSlug,
   resolveLeaveTypePolicyConfig,
   type LeaveEligibility,
   type LeaveTypePolicyConfig,
   type LeaveTypeSetting,
 } from "../../services/leaveSettingsService";
+import { validatePartialMonthRules } from "../../utils/leavePartialMonthRules";
 import { LeaveTypeInfoSection } from "./LeaveTypeInfoSection";
 import { LeaveTypeConditionSection } from "./LeaveTypeConditionSection";
 import { LeaveTypeContractRulesSection } from "./LeaveTypeContractRulesSection";
 import { LeaveTypeProrateSection } from "./LeaveTypeProrateSection";
+import { LeaveTypeAccumulationSection } from "./LeaveTypeAccumulationSection";
+import { LeaveTypeProbationSection } from "./LeaveTypeProbationSection";
+import { LeaveTypeProratePreview } from "./LeaveTypeProratePreview";
 import { LeaveTypeCarryOverSection } from "./LeaveTypeCarryOverSection";
 import { LeaveFormShell } from "../form/LeaveFormShell";
 import { AppIcon } from "@/shared/components/ui/app-icon";
@@ -63,9 +68,23 @@ export const LeaveTypeForm: React.FC<LeaveTypeFormProps> = ({
     setPolicyConfig((prev) => ({ ...prev, ...patch }));
   };
 
+  const isAnnualType = code.trim().length > 0 && getLeaveTypeSlug({ code, name }) === "annual";
+  const ruleValidation = useMemo(
+    () =>
+      validatePartialMonthRules(policyConfig.partial_month_rules, {
+        requireCoverage: policyConfig.allow_prorate && policyConfig.partial_month_method === "earning_rules",
+      }),
+    [policyConfig.partial_month_rules, policyConfig.allow_prorate, policyConfig.partial_month_method]
+  );
+  const rulesInvalid = ruleValidation.errors.length > 0;
+
   const handleSubmit = async (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!code.trim() || !name.trim()) return;
+    if (rulesInvalid) {
+      document.getElementById("section-prorate")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      return;
+    }
     await onSave({
       id: initialData?.id,
       code,
@@ -95,10 +114,7 @@ export const LeaveTypeForm: React.FC<LeaveTypeFormProps> = ({
       pageClassName="leave-type-form-page"
       hideMobileDrawerTab
     >
-      <div
-        className="mx-auto w-full max-w-[1400px] pb-4"
-        style={{ fontFamily: "'Poppins', var(--app-font-sans)" }}
-      >
+      <div className="mx-auto w-full max-w-[1400px] pb-4">
         <div className="space-y-8 rounded-xl border border-slate-200 bg-white px-5 py-6 shadow-[0_1px_2px_rgba(15,23,42,0.04)] dark:border-border dark:bg-card sm:px-8 sm:py-8">
           <LeaveTypeInfoSection
             periodType={periodType}
@@ -137,9 +153,30 @@ export const LeaveTypeForm: React.FC<LeaveTypeFormProps> = ({
             setBalanceType={(val) => updatePolicy({ balance_type: val })}
           />
 
-          <LeaveTypeProrateSection policyConfig={policyConfig} updatePolicy={updatePolicy} />
+          <LeaveTypeProrateSection
+            policyConfig={policyConfig}
+            updatePolicy={updatePolicy}
+            ruleValidation={ruleValidation}
+          />
+
+          {isAnnualType && (
+            <>
+              <LeaveTypeAccumulationSection policyConfig={policyConfig} updatePolicy={updatePolicy} />
+              <LeaveTypeProbationSection policyConfig={policyConfig} updatePolicy={updatePolicy} />
+            </>
+          )}
 
           <LeaveTypeCarryOverSection policyConfig={policyConfig} updatePolicy={updatePolicy} />
+
+          {isAnnualType && (
+            <LeaveTypeProratePreview
+              leaveTypeId={initialData?.id}
+              code={code}
+              name={name}
+              policyConfig={policyConfig}
+              rulesInvalid={rulesInvalid}
+            />
+          )}
 
           <div className="flex items-center gap-2.5 pt-1">
             <button

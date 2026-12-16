@@ -1,11 +1,31 @@
 import { z } from 'zod';
 import { prisma } from '../../../config/database.js';
+import { ValidationError } from '../../../utils/http-error.js';
+import {
+  MONTHLY_ENTITLEMENT_SOURCES,
+  PARTIAL_MONTH_METHODS,
+  PROBATION_EARLY_EXIT_TREATMENTS,
+  ROUNDING_METHODS,
+  cloneDefaultPartialMonthRules,
+  normalizePartialMonthRules,
+  partialMonthRuleSchema,
+  validatePartialMonthRules,
+  type MonthlyEntitlementSource,
+  type PartialMonthMethod,
+  type PartialMonthRule,
+  type ProbationEarlyExitTreatment,
+  type RoundingMethod,
+} from './leave-prorate-rules.js';
 
 export type LeaveBalanceType = 'annual' | 'monthly';
 export type ProrateTemplate = 'actual_shift' | 'actual_calendar' | 'manual';
 export type ActualWorkingDayMode = 'actual_shift' | 'actual_calendar';
 export type MonthlyProrateEarning = 'monthly_entitle' | 'use_actual' | 'use_manual';
 export type CarryOverExpireType = 'specific_month' | 'never';
+export type WorkingWeek = number[];
+
+export const WORKING_DAY_WEIGHTS = [0, 0.5, 1] as const;
+export const DEFAULT_WORKING_WEEK: WorkingWeek = [0, 1, 1, 1, 1, 1, 0];
 
 export interface LeaveTypePolicyConfig {
   allow_negative_balance: boolean;
@@ -16,6 +36,7 @@ export interface LeaveTypePolicyConfig {
   prorate_template: ProrateTemplate;
   prorate_manual_days: number;
   actual_working_day_mode: ActualWorkingDayMode;
+  working_week: WorkingWeek;
   monthly_prorate_from_day: number;
   monthly_prorate_to_day: number;
   monthly_prorate_earning: MonthlyProrateEarning;
@@ -24,6 +45,19 @@ export interface LeaveTypePolicyConfig {
   carry_over_min_balance: number;
   carry_over_expire_type: CarryOverExpireType;
   carry_over_expire_months: number;
+  eligible_entitlement_contract_types: string[];
+  monthly_entitlement_source: MonthlyEntitlementSource;
+  fixed_monthly_entitlement_days: number;
+  partial_month_method: PartialMonthMethod;
+  partial_month_rules: PartialMonthRule[];
+  rounding_precision: number;
+  rounding_method: RoundingMethod;
+  require_probation_confirmation: boolean;
+  retroactive_probation_accrual: boolean;
+  probation_early_exit: ProbationEarlyExitTreatment;
+  seniority_enabled: boolean;
+  seniority_every_years: number;
+  seniority_extra_days: number;
 }
 
 export const leaveTypePolicyConfigSchema = z.object({
@@ -35,6 +69,7 @@ export const leaveTypePolicyConfigSchema = z.object({
   prorate_template: z.enum(['actual_shift', 'actual_calendar', 'manual']).optional(),
   prorate_manual_days: z.number().int().min(1).max(31).optional(),
   actual_working_day_mode: z.enum(['actual_shift', 'actual_calendar']).optional(),
+  working_week: z.array(z.union([z.literal(0), z.literal(0.5), z.literal(1)])).length(7).optional(),
   monthly_prorate_from_day: z.number().int().min(1).max(31).optional(),
   monthly_prorate_to_day: z.number().int().min(1).max(31).optional(),
   monthly_prorate_earning: z.enum(['monthly_entitle', 'use_actual', 'use_manual']).optional(),
@@ -43,7 +78,27 @@ export const leaveTypePolicyConfigSchema = z.object({
   carry_over_min_balance: z.number().min(0).max(365).optional(),
   carry_over_expire_type: z.enum(['specific_month', 'never']).optional(),
   carry_over_expire_months: z.number().int().min(0).max(24).optional(),
+  eligible_entitlement_contract_types: z.array(z.string().trim().max(100)).max(100).optional(),
+  monthly_entitlement_source: z.enum(MONTHLY_ENTITLEMENT_SOURCES).optional(),
+  fixed_monthly_entitlement_days: z.number().min(0).max(31).optional(),
+  partial_month_method: z.enum(PARTIAL_MONTH_METHODS).optional(),
+  partial_month_rules: z.array(partialMonthRuleSchema).max(50).optional(),
+  rounding_precision: z.number().int().min(0).max(2).optional(),
+  rounding_method: z.enum(ROUNDING_METHODS).optional(),
+  require_probation_confirmation: z.boolean().optional(),
+  retroactive_probation_accrual: z.boolean().optional(),
+  probation_early_exit: z.enum(PROBATION_EARLY_EXIT_TREATMENTS).optional(),
+  seniority_enabled: z.boolean().optional(),
+  seniority_every_years: z.number().int().min(1).max(50).optional(),
+  seniority_extra_days: z.number().min(0).max(31).optional(),
 }).strict();
+
+export function partialMonthRuleIssues(config: Partial<LeaveTypePolicyConfig>): string[] {
+  if (!config.partial_month_rules) return [];
+  return validatePartialMonthRules(config.partial_month_rules, {
+    requireCoverage: config.partial_month_method === 'earning_rules' && config.allow_prorate !== false,
+  }).errors;
+}
 
 const SETTINGS_KEY = 'leave_type_policy_configs';
 
@@ -63,6 +118,7 @@ export function defaultLeaveTypePolicyConfig(codeOrName: string): LeaveTypePolic
     prorate_template: 'actual_calendar',
     prorate_manual_days: 26,
     actual_working_day_mode: 'actual_calendar',
+    working_week: [...DEFAULT_WORKING_WEEK],
     monthly_prorate_from_day: 1,
     monthly_prorate_to_day: 31,
     monthly_prorate_earning: 'monthly_entitle',
@@ -71,7 +127,44 @@ export function defaultLeaveTypePolicyConfig(codeOrName: string): LeaveTypePolic
     carry_over_min_balance: 0,
     carry_over_expire_type: isAnnual ? 'specific_month' : 'never',
     carry_over_expire_months: isAnnual ? 3 : 0,
+    eligible_entitlement_contract_types: [],
+    monthly_entitlement_source: 'employee_allowance',
+    fixed_monthly_entitlement_days: 1.5,
+    partial_month_method: 'proportional',
+    partial_month_rules: cloneDefaultPartialMonthRules(),
+    rounding_precision: 1,
+    rounding_method: 'nearest',
+    require_probation_confirmation: false,
+    retroactive_probation_accrual: true,
+    probation_early_exit: 'forfeit',
+    seniority_enabled: isAnnual,
+    seniority_every_years: 3,
+    seniority_extra_days: 1,
   };
+}
+
+function uniqueTrimmed(raw: unknown, fallback: string[]): string[] {
+  if (!Array.isArray(raw)) return fallback;
+  return [...new Set(raw.map((item) => String(item).trim()).filter(Boolean))];
+}
+
+function pickEnum<T extends string>(value: unknown, allowed: readonly T[], fallback: T): T {
+  return typeof value === 'string' && (allowed as readonly string[]).includes(value) ? (value as T) : fallback;
+}
+
+function clampDecimal(value: unknown, fallback: number, min: number, max: number): number {
+  const num = Number(value);
+  if (value === null || value === undefined || value === '' || !Number.isFinite(num)) return fallback;
+  return Math.min(max, Math.max(min, Math.round(num * 100) / 100));
+}
+
+export function normalizeWorkingWeek(value: unknown, fallback: WorkingWeek = DEFAULT_WORKING_WEEK): WorkingWeek {
+  if (!Array.isArray(value) || value.length !== 7) return [...fallback];
+  const week = value.map((day) => {
+    const num = Number(day);
+    return (WORKING_DAY_WEIGHTS as readonly number[]).includes(num) ? num : 0;
+  });
+  return week.some((day) => day > 0) ? week : [...fallback];
 }
 
 function clampInt(value: unknown, fallback: number, min: number, max: number): number {
@@ -104,9 +197,7 @@ export function normalizeLeaveTypePolicyConfig(codeOrName: string, raw: unknown)
   const patch = parseJsonObject(raw);
   const fromDay = clampInt(patch.monthly_prorate_from_day, base.monthly_prorate_from_day, 1, 31);
   const toDay = Math.max(fromDay, clampInt(patch.monthly_prorate_to_day, base.monthly_prorate_to_day, 1, 31));
-  const contracts = Array.isArray(patch.excluded_entitlement_contract_types)
-    ? [...new Set(patch.excluded_entitlement_contract_types.map((item) => String(item).trim()).filter(Boolean))]
-    : base.excluded_entitlement_contract_types;
+  const contracts = uniqueTrimmed(patch.excluded_entitlement_contract_types, base.excluded_entitlement_contract_types);
 
   return {
     allow_negative_balance: typeof patch.allow_negative_balance === 'boolean' ? patch.allow_negative_balance : base.allow_negative_balance,
@@ -121,6 +212,7 @@ export function normalizeLeaveTypePolicyConfig(codeOrName: string, raw: unknown)
     actual_working_day_mode: patch.actual_working_day_mode === 'actual_shift' || patch.actual_working_day_mode === 'actual_calendar'
       ? patch.actual_working_day_mode
       : base.actual_working_day_mode,
+    working_week: normalizeWorkingWeek(patch.working_week, base.working_week),
     monthly_prorate_from_day: fromDay,
     monthly_prorate_to_day: toDay,
     monthly_prorate_earning: patch.monthly_prorate_earning === 'monthly_entitle' || patch.monthly_prorate_earning === 'use_actual' || patch.monthly_prorate_earning === 'use_manual'
@@ -133,7 +225,31 @@ export function normalizeLeaveTypePolicyConfig(codeOrName: string, raw: unknown)
       ? patch.carry_over_expire_type
       : base.carry_over_expire_type,
     carry_over_expire_months: clampInt(patch.carry_over_expire_months, base.carry_over_expire_months, 0, 24),
+    eligible_entitlement_contract_types: uniqueTrimmed(patch.eligible_entitlement_contract_types, base.eligible_entitlement_contract_types),
+    monthly_entitlement_source: pickEnum(patch.monthly_entitlement_source, MONTHLY_ENTITLEMENT_SOURCES, base.monthly_entitlement_source),
+    fixed_monthly_entitlement_days: clampDecimal(patch.fixed_monthly_entitlement_days, base.fixed_monthly_entitlement_days, 0, 31),
+    partial_month_method: pickEnum(patch.partial_month_method, PARTIAL_MONTH_METHODS, base.partial_month_method),
+    partial_month_rules: normalizePartialMonthRules(patch.partial_month_rules, base.partial_month_rules),
+    rounding_precision: clampInt(patch.rounding_precision, base.rounding_precision, 0, 2),
+    rounding_method: pickEnum(patch.rounding_method, ROUNDING_METHODS, base.rounding_method),
+    require_probation_confirmation: typeof patch.require_probation_confirmation === 'boolean' ? patch.require_probation_confirmation : base.require_probation_confirmation,
+    retroactive_probation_accrual: typeof patch.retroactive_probation_accrual === 'boolean' ? patch.retroactive_probation_accrual : base.retroactive_probation_accrual,
+    probation_early_exit: pickEnum(patch.probation_early_exit, PROBATION_EARLY_EXIT_TREATMENTS, base.probation_early_exit),
+    seniority_enabled: typeof patch.seniority_enabled === 'boolean' ? patch.seniority_enabled : base.seniority_enabled,
+    seniority_every_years: clampInt(patch.seniority_every_years, base.seniority_every_years, 1, 50),
+    seniority_extra_days: clampDecimal(patch.seniority_extra_days, base.seniority_extra_days, 0, 31),
   };
+}
+
+export function resolveAnnualAllowance(policy: LeaveTypePolicyConfig, employeeAnnualDays: number | null | undefined): number {
+  const own = Number(employeeAnnualDays);
+  if (policy.monthly_entitlement_source === 'employee_allowance' && Number.isFinite(own) && own > 0) return own;
+  return Math.round(policy.fixed_monthly_entitlement_days * 12 * 100) / 100;
+}
+
+export function resolveMonthlyEntitlement(policy: LeaveTypePolicyConfig, employeeAnnualDays: number | null | undefined): number {
+  if (policy.monthly_entitlement_source === 'fixed') return policy.fixed_monthly_entitlement_days;
+  return resolveAnnualAllowance(policy, employeeAnnualDays) / 12;
 }
 
 export const LEAVE_TYPE_BASE_SELECT = {
@@ -217,6 +333,10 @@ export async function writeTypePolicyConfig(
   const current = (await readTypePolicyConfigs([{ id, code }])).get(id) ?? defaultLeaveTypePolicyConfig(code);
   const normalized = config ? normalizeLeaveTypePolicyConfig(code, { ...current, ...config }) : current;
   if (!config) return normalized;
+  const ruleIssues = partialMonthRuleIssues(normalized);
+  if (ruleIssues.length > 0) {
+    throw new ValidationError('Invalid partial-month earning rules', { partial_month_rules: ruleIssues });
+  }
 
   try {
     await prisma.$executeRaw`

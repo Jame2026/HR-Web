@@ -5,7 +5,8 @@ import { BaseController } from '../../../controllers/base.controller.js';
 import { prisma } from '../../../config/database.js';
 import { getModuleAccess } from '../../../middleware/guards/module-access.middleware.js';
 import { leaveSettingsDataService } from '../services/leave-settings-data.service.js';
-import { leaveTypePolicyConfigSchema } from '../policies/leave-type-policy-config.js';
+import { previewAnnualLeaveProrate } from '../services/leave-prorate-preview.service.js';
+import { leaveTypePolicyConfigSchema, partialMonthRuleIssues } from '../policies/leave-type-policy-config.js';
 import { ForbiddenError, ValidationError } from '../../../utils/http-error.js';
 
 const leaveTypeSchema = z.object({
@@ -24,6 +25,14 @@ const ruleSchema = z.object({
   total_employee: z.number().int().min(0).max(1_000_000).default(0), remark: z.string().max(2000).default(''),
   status: z.enum(['Active', 'Disabled']),
   target_criteria: z.object({ type: z.enum(['nationality', 'contract', 'department', 'all']), values: z.array(z.string().max(200)).max(200) }).strict().or(z.object({}).strict()),
+}).strict();
+const proratePreviewSchema = z.object({
+  employee_id: z.uuid(),
+  leave_type_id: z.uuid().optional(),
+  code: z.string().trim().min(1).max(20),
+  name: z.string().trim().max(200).optional(),
+  policy_config: leaveTypePolicyConfigSchema.partial().optional(),
+  as_of: z.iso.date().optional(),
 }).strict();
 async function requireGlobalAdmin(req: Request) {
   if (!(await getModuleAccess(req, 'leave')).global) throw new ForbiddenError('Global administrator access required');
@@ -49,10 +58,29 @@ export class LeaveSettingsDataController extends BaseController {
     try {
       const input = leaveTypeSchema.safeParse(req.body);
       if (!input.success) throw new ValidationError('Invalid leave type', z.flattenError(input.error));
+      const ruleIssues = partialMonthRuleIssues(input.data.policy_config ?? {});
+      if (ruleIssues.length > 0) {
+        throw new ValidationError('Invalid partial-month earning rules', { partial_month_rules: ruleIssues });
+      }
       await requireGlobalAdmin(req);
       const saved = await leaveSettingsDataService.saveType(input.data);
       await audit(req, input.data.id ? 'updated' : 'created', 'leave_type', saved.id, `Saved leave type ${saved.name} (${saved.code})`);
       return this.ok(res, saved);
+    } catch (error) { next(error); }
+  };
+  previewProrate = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const input = proratePreviewSchema.safeParse(req.body);
+      if (!input.success) throw new ValidationError('Invalid pro-rate preview request', z.flattenError(input.error));
+      await requireGlobalAdmin(req);
+      return this.ok(res, await previewAnnualLeaveProrate({
+        employeeId: input.data.employee_id,
+        leaveTypeId: input.data.leave_type_id,
+        code: input.data.code,
+        name: input.data.name,
+        policyConfig: input.data.policy_config,
+        asOf: input.data.as_of,
+      }));
     } catch (error) { next(error); }
   };
   listPolicies = async (_req: Request, res: Response, next: NextFunction) => {

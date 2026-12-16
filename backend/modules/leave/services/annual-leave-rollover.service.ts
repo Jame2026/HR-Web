@@ -3,12 +3,14 @@ import { prisma } from '../../../config/database.js';
 import {
   defaultLeaveTypePolicyConfig,
   readTypePolicyConfigs,
+  resolveAnnualAllowance,
+  resolveMonthlyEntitlement,
   type LeaveTypePolicyConfig,
 } from '../policies/leave-type-policy-config.js';
 import {
-  AL_MONTHLY_DAYS,
   calculateAnnualLeaveAccrual,
   calculateCarryForward,
+  calculateSeniorityDays,
   roundDays,
 } from './annual-leave-carry-forward.js';
 import {
@@ -49,16 +51,10 @@ export interface RolloverSummary {
   totalForfeited: number;
 }
 
-/** Postgres NUMERIC arrives from `pg` as a string; every day value crosses this boundary. */
 export function toDays(value: string | number | null | undefined): number {
   if (value === null || value === undefined) return 0;
   const parsed = typeof value === 'number' ? value : Number(value);
   return Number.isFinite(parsed) ? roundDays(parsed) : 0;
-}
-
-/** The employee's own allowance, never below the policy's monthly rate times twelve. */
-function annualAllowance(annualLeaveDays: number): number {
-  return annualLeaveDays > 0 ? annualLeaveDays : AL_MONTHLY_DAYS * 12;
 }
 
 function yearEndFacts(row: EmployeeYearEndRow): YearEndEmployeeFacts {
@@ -85,7 +81,6 @@ export class AnnualLeaveRolloverService {
     return configs.get(al.id) ?? defaultLeaveTypePolicyConfig('AL');
   }
 
-  /** Pure per-employee decision: the transaction then writes exactly what this returns. */
   planEmployee(
     row: EmployeeYearEndRow,
     fromYear: number,
@@ -95,7 +90,9 @@ export class AnnualLeaveRolloverService {
     const skipReason = carryForwardSkipReason(facts, fromYear);
     if (skipReason) return skipReason;
 
-    const allowance = annualAllowance(row.annual_leave_days);
+    const allowance = resolveAnnualAllowance(policy, row.annual_leave_days);
+    const yearEnd = `${fromYear}-12-31`;
+    const seniority = calculateSeniorityDays(row.join_date, yearEnd, policy);
     const accrued = calculateAnnualLeaveAccrual({
       year: fromYear,
       joinDate: row.join_date,
@@ -103,13 +100,13 @@ export class AnnualLeaveRolloverService {
       contractType: row.contract_type,
       confirmedAt: facts.confirmedAt,
       asOf: `${fromYear}-12-31`,
-      policy: { ...policy, monthly_entitlement_days: roundDays(allowance / 12) },
-    }).days;
+      policy: { ...policy, monthly_entitlement_days: resolveMonthlyEntitlement(policy, row.annual_leave_days) },
+    }).days + seniority;
 
     const carriedIn = toDays(row.carried_in);
     const result = calculateCarryForward({
       carriedIn,
-      accrued: Math.min(accrued, allowance - carriedIn),
+      accrued: Math.min(accrued, allowance + seniority - carriedIn),
       used: toDays(row.used_days),
       canCarryForward: policy.allow_carry_over,
       maxCarryOver: policy.max_carry_over_days,
@@ -124,11 +121,6 @@ export class AnnualLeaveRolloverService {
     };
   }
 
-  /**
-   * `carried_in` for the new year is the row being written, and the new year may already have
-   * approved leave against the old (larger) value. Refuse the whole run rather than persist a
-   * negative balance there — edge case 2 of the policy.
-   */
   private async assertNextYearStaysPositive(rows: CarryForwardWriteRow[], policy: LeaveTypePolicyConfig): Promise<void> {
     if (rows.length === 0) return;
     const employeeIds = rows.map((row) => row.employeeId);
@@ -152,7 +144,7 @@ export class AnnualLeaveRolloverService {
             contractType: facts.contract_type,
             confirmedAt: facts.al_confirmed_at ?? facts.start_date,
             asOf: `${toYear}-12-31`,
-            policy,
+            policy: { ...policy, monthly_entitlement_days: resolveMonthlyEntitlement(policy, facts.annual_leave_days) },
           }).days
         : 0;
       return roundDays(row.carried + accruedNext - (usedByEmployee.get(row.employeeId) ?? 0)) < 0;
@@ -166,10 +158,6 @@ export class AnnualLeaveRolloverService {
     }
   }
 
-  /**
-   * Idempotent: rows are upserted on (employee_id, from_year) and every value is recomputed from
-   * the source tables, so re-running a year recalculates instead of accumulating.
-   */
   async rolloverAnnualLeave(fromYear: number, options: RolloverOptions = {}): Promise<RolloverSummary> {
     const toYear = fromYear + 1;
     const [rows, policy] = await Promise.all([
@@ -211,7 +199,6 @@ export class AnnualLeaveRolloverService {
     };
   }
 
-  /** Dry run: the same decisions as `rolloverAnnualLeave` without writing anything. */
   async previewRollover(fromYear: number, employeeId?: string) {
     const [rows, policy] = await Promise.all([
       this.repository.yearEndEmployees(fromYear, employeeId),
@@ -237,7 +224,6 @@ export class AnnualLeaveRolloverService {
     };
   }
 
-  /** `carried_in` for a year is the previous row's `carried_days`. */
   async carriedInForYear(year: number, employeeIds?: string[]): Promise<Map<string, number>> {
     const rows = await this.repository.carriedInForYear(year, employeeIds);
     return new Map(rows.map((row) => [row.employee_id, toDays(row.carry_day_count)]));

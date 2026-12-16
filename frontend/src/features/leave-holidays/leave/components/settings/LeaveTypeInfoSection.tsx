@@ -75,7 +75,7 @@ export const LeaveTypeInfoSection: React.FC<LeaveTypeInfoSectionProps> = ({
             name="code"
             type="text"
             required
-            placeholder="e.g. AL"
+            placeholder={$ui("e.g. AL")}
             value={code}
             onChange={(e) => setCode(e.target.value)}
             className={`${FORM_INPUT_CLASS} uppercase`}
@@ -88,14 +88,14 @@ export const LeaveTypeInfoSection: React.FC<LeaveTypeInfoSectionProps> = ({
             name="name"
             type="text"
             required
-            placeholder="e.g. Annual Leave"
+            placeholder={$ui("e.g. Annual Leave")}
             value={name}
             onChange={(e) => setName(e.target.value)}
             className={FORM_INPUT_CLASS}
           />
         </FormRow>
 
-        <FormRow label="Rate" required htmlFor="leave-type-rate">
+        <FormRow label="Deduction Rate" required htmlFor="leave-type-rate">
           <input
             id="leave-type-rate"
             name="rate"
@@ -115,7 +115,7 @@ export const LeaveTypeInfoSection: React.FC<LeaveTypeInfoSectionProps> = ({
             name="short_code"
             type="text"
             maxLength={10}
-            placeholder="e.g. AL"
+            placeholder={$ui("e.g. AL")}
             value={shortCode}
             onChange={(e) => setShortCode(e.target.value.toUpperCase())}
             className={`${FORM_INPUT_CLASS} uppercase`}
@@ -151,14 +151,14 @@ export const LeaveTypeInfoSection: React.FC<LeaveTypeInfoSectionProps> = ({
 
         <CheckboxField
           id="leave-type-compensatory"
-          label="Allow compensatory leave"
+          label="Can be earned as compensatory leave"
           checked={allowCompensatory}
           onChange={setAllowCompensatory}
         />
 
         <CheckboxField
           id="leave-type-unpaid"
-          label="Unpaid Leave"
+          label="Unpaid leave"
           checked={isUnpaid}
           onChange={setIsUnpaid}
         />
