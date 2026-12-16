@@ -204,6 +204,14 @@ export default function CreateMissionPage() {
           </div>
         )}
 
+        {/* A super admin's new mission is saved as Record: no approval flow, said in the same card. */}
+        {autoApprove && (
+          <section className={SECTION_CARD}>
+            <h2 className={`${SECTION_TITLE} border-b border-border pb-3`}>{$ui("APPROVERS INFO")}</h2>
+            <p className="pt-4 text-sm text-muted-foreground">{$ui("Recorded directly without approval.")}</p>
+          </section>
+        )}
+
         {/* Section 5: ATTACHMENT INFO */}
         <CreateMissionAttachmentSection
           required={isWorkingOutside}
