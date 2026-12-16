@@ -47,17 +47,24 @@ export async function createMissionWithApproval(
 }
 
 /**
- * Saves one mission for several employees. Every employee gets a record and an approval from their own flow, so
- * each employee's approvers can decide the mission. The first final decision on any of them decides it for all
- * (see applyMissionApproval). All records share one created_at. Nothing is saved when an employee has no flow.
+ * Saves one mission for its main employee (chosen in Employee Info, sent first) and their team. Only the main
+ * employee's record starts an approval, from the main employee's own flow; the team members' records have none
+ * and take its result (see applyMissionApproval). All records share one created_at, which is how a team record
+ * finds the approval it follows (see findMissionApproval). Nothing is saved when the main employee has no flow.
  */
 export async function createMissionGroupWithApproval(
   tx: Tx, records: Prisma.missionsUncheckedCreateInput[], creator: string | null,
 ) {
+  const [main, ...team] = records;
+  if (!main) return [];
   const savedAt = new Date();
-  const created = [];
-  for (const record of records) created.push(await createMissionWithApproval(tx, { ...record, created_at: savedAt }, creator));
-  return created;
+  const first = await createMissionWithApproval(tx, { ...main, created_at: savedAt }, creator);
+  const rest = [];
+  for (const record of team) {
+    const mission = await tx.missions.create({ data: { ...record, status: MissionStatus.PendingApproval, created_at: savedAt } });
+    rest.push({ ...mission, approval_instance_id: first.approval_instance_id });
+  }
+  return [first, ...rest];
 }
 
 type MissionKey = { id: string; assigned_by: string | null; created_at: Date; title: string };
@@ -143,9 +150,10 @@ export async function startApprovalForExistingMission(tx: Tx, missionId: string)
 }
 
 /**
- * Applies an approval result to the mission. Every employee's approvers may decide it, and the first final
- * decision decides it for all: every employee's record still waiting takes the result, and the other employees'
- * open approvals are closed with the same result and a note naming whose approval decided it. Deleted records
+ * Applies an approval result to the mission: every employee's record still waiting takes the result. New missions
+ * have one approval (the main employee's), so the team simply follows it. Older missions gave every employee an
+ * approval; there the first final decision decides for all, and the other open approvals are closed with the same
+ * result and a note naming whose approval decided it. Deleted records
  * follow too, so a restore brings them back with the mission's status. Refused when the decided record is deleted.
  */
 export async function applyMissionApproval(tx: Tx, id: string, result: ApprovalResult, actor: Actor, remark: string) {

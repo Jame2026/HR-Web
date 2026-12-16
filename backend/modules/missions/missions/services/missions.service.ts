@@ -154,7 +154,7 @@ export class MissionsService {
           return { ...mission, approval_instance_id: null };
         }));
       }
-      // One approval for the whole mission, from the first selected employee's flow; the others follow it.
+      // One approval for the whole mission, from the main employee's flow (sent first); the team follows it.
       return createMissionGroupWithApproval(tx, employeeIds.map(missionData), creator);
     }, { timeout: 30000 });
   }
@@ -164,19 +164,32 @@ export class MissionsService {
   async listMissions(req: Request, query: ListMissionsQuery) {
     const access = await getModuleAccess(req, 'missions');
     const resolvedId = query.employeeId ? await resolveEmployeeId(query.employeeId) : undefined;
-    const rows = await prisma.missions.findMany({
+    const include = {
+      employees_missions_employee_idToemployees: { select: EMPLOYEE_SELECT },
+      employees_missions_assigned_byToemployees: { select: { id: true, first_name: true, last_name: true, display_name: true, employee_code: true, avatar_url: true } },
+    } as const;
+    const scoped = await prisma.missions.findMany({
       where: {
         deleted_at: null,
         ...(resolvedId ? { employee_id: resolvedId } : {}),
         ...(query.status ? { status: query.status } : {}),
         employees_missions_employee_idToemployees: employeeScopeWhere(access),
       },
-      orderBy: { created_at: 'desc' }, take: 500,
-      include: {
-        employees_missions_employee_idToemployees: { select: EMPLOYEE_SELECT },
-        employees_missions_assigned_byToemployees: { select: { id: true, first_name: true, last_name: true, display_name: true, employee_code: true, avatar_url: true } },
-      },
+      orderBy: { created_at: 'desc' }, take: 500, include,
     });
+    // A mission's team may come from other branches or BUs. Whoever sees one employee's record of a mission
+    // (e.g. the main employee's supervisor who approves it) also sees the rest of its team, saved with it.
+    const seen = new Set(scoped.map(row => row.id));
+    const team = resolvedId || !scoped.length ? [] : await prisma.missions.findMany({
+      where: {
+        deleted_at: null, id: { notIn: [...seen] },
+        ...(query.status ? { status: query.status } : {}),
+        OR: [...new Map(scoped.map(row => [`${row.assigned_by}|${row.created_at.toISOString()}|${row.title}`,
+          { assigned_by: row.assigned_by, created_at: row.created_at, title: row.title }])).values()],
+      },
+      include,
+    });
+    const rows = [...scoped, ...team].sort((a, b) => b.created_at.getTime() - a.created_at.getTime());
     // Same approval fields as the Time Request list: review link, approver names, and a decision version for those who can act.
     const user = { userId: req.user!.id, employeeId: req.user!.employeeId ?? null, isSuperAdmin: Boolean(access.isSuperAdmin) };
     const approvals = await loadApprovalListFields(prisma, 'mission', rows.map(row => row.id), user);
@@ -282,11 +295,15 @@ export class MissionsService {
         if (!getApprovalDecisionRole(flow, state.snapshot, state.stage, actor)) {
           throw new ForbiddenError('Only an approver of this mission can void it');
         }
-        // A void is about this employee only. While other employees of the mission still wait, only this record
-        // (and its own approval) is rejected; the rest stay open. The last one waiting closes it like a rejection.
+        // Voiding the main employee (whose approval the team follows) rejects the whole mission. Voiding a team
+        // member, or one employee of an older mission while others still wait, rejects only that record.
         const team = await findMissionTeam(tx, mission.id);
-        const othersWaiting = team.some(row => row.id !== mission.id && !row.deleted_at && row.status === MissionStatus.PendingApproval);
-        if (!othersWaiting) {
+        const othersWaiting = team.filter(row => row.id !== mission.id && !row.deleted_at && row.status === MissionStatus.PendingApproval);
+        const withOwnApproval = new Set((await tx.approval_instances.findMany({
+          where: { module: 'mission', request_id: { in: othersWaiting.map(row => row.id) } }, select: { request_id: true },
+        })).map(row => row.request_id));
+        const followers = othersWaiting.filter(row => !withOwnApproval.has(row.id));
+        if (!othersWaiting.length || (flow.request_id === mission.id && followers.length > 0)) {
           await applyApprovalDecisionToModule(tx, flow, actor, 'reject', `Voided: ${remark}`, actorName);
           return;
         }

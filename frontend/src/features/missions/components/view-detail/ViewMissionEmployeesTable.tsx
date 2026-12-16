@@ -2,10 +2,8 @@ import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { useState } from "react";
 import { formatEmployeePosition, formatKhmerFullName } from "@/shared/lib/employeeName";
 import { EmployeeAvatar } from "@/features/leave-holidays/leave/components/requests/EmployeeAvatar";
-import { ApprovalReviewLink } from "@/features/system-admin-audit/approval-flows/ApprovalReviewLink";
 import type { MissionRecord } from "../../types";
 import { missionsForAction } from "../../utils/missionActions";
-import { MissionStatus } from "../../constants";
 import { MissionStatusBadge } from "../table/MissionStatusBadge";
 import { MissionActionMenu } from "../table/MissionActionMenu";
 import { MissionDecisionDialog, type MissionDecision } from "../table/MissionDecisionDialog";
@@ -24,7 +22,7 @@ const cell = "px-3.5 py-3 align-middle";
 
 /**
  * The employees selected for the mission. Each has their own record and approval, so each row shows that
- * employee's status and approvers and has its own actions.
+ * employee's status and has its own actions; the approvers are on the Approvers Information tab.
  */
 export function ViewMissionEmployeesTable({ members, onDecision, hideHeading = false }: Readonly<ViewMissionEmployeesTableProps>) {
   const $ui = useAppUiText();
@@ -57,7 +55,6 @@ export function ViewMissionEmployeesTable({ members, onDecision, hideHeading = f
               <th className={headerCell}>{$ui("Position")}</th>
               <th className={headerCell}>{$ui("Division")}</th>
               <th className={headerCell}>{$ui("Department")}</th>
-              <th className={headerCell}>{$ui("Approvers")}</th>
               <th className={`${headerCell} text-center`}>{$ui("Status")}</th>
               <th className="w-14 px-2 py-2.5"><span className="sr-only">{$ui("Actions")}</span></th>
             </tr>
@@ -68,8 +65,6 @@ export function ViewMissionEmployeesTable({ members, onDecision, hideHeading = f
               const name = employee ? formatKhmerFullName(employee as never) : "—";
               const code = employee?.employee_code || employee?.biometric_user_id || "";
               const position = formatEmployeePosition(employee?.position || employee?.role, employee?.employee_level) || "—";
-              const approvers = member.approval_approver_names?.join(", ") || "";
-              const recordedDirectly = member.status === MissionStatus.Record;
               return (
                 <tr key={member.id} className="border-b border-[#EEF2F6] last:border-0 hover:bg-[#F8FAFC]">
                   <td className={`${cell} text-xs tabular-nums text-[#64748B]`}>{index + 1}</td>
@@ -85,14 +80,6 @@ export function ViewMissionEmployeesTable({ members, onDecision, hideHeading = f
                   <td className={`${cell} text-xs text-[#334155]`}>{position}</td>
                   <td className={`${cell} text-xs text-[#334155]`}>{employee?.division || "—"}</td>
                   <td className={`${cell} text-xs text-[#334155]`}>{employee?.department || "—"}</td>
-                  <td className={cell}>
-                    {recordedDirectly
-                      ? <div className="text-xs text-muted-foreground">{$ui("Recorded directly without approval.")}</div>
-                      : <div className="max-w-[220px] truncate text-xs font-medium text-primary" title={approvers || undefined}>{approvers || "—"}</div>}
-                    {member.approval_instance_id && (
-                      <div className="mt-1.5"><ApprovalReviewLink id={member.approval_instance_id} /></div>
-                    )}
-                  </td>
                   <td className={`${cell} text-center`}>
                     <MissionStatusBadge status={member.status} managedByGlobalApproval={member.managed_by_global_approval} />
                   </td>

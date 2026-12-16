@@ -18,7 +18,7 @@ export function readApprovalState(instance: Pick<approval_instances, 'flow_snaps
 
 /**
  * Records an approve, reject or cancel decision with optimistic locking, moves the flow on, and notifies
- * the next reviewers, CCs or requester. A CC decision on a Time Request is final.
+ * the next reviewers, CCs or requester. A CC decision (Time Request, Mission) is final.
  */
 export async function recordApprovalDecision(
   tx: Tx, instance: approval_instances, actor: Actor, action: 'approve' | 'reject' | 'cancel', remark: string, allowCancel = false,
@@ -66,8 +66,11 @@ export async function recordApprovalDecision(
   return { status, step, nextStep: next?.number ?? null, at: now, decisions: nextDecisions, byCc } as const;
 }
 
+/** Modules where a CC reviewer may approve or reject too; their decision ends the flow. */
+const CC_DECIDES_MODULES: ReadonlySet<string> = new Set(['time_request', 'mission']);
+
 /**
- * Who may approve or reject now: 'step' for an approver of the waiting step; for Time Requests only,
+ * Who may approve or reject now: 'step' for an approver of the waiting step; for Time Requests and Missions,
  * 'cc' for a CC reviewer, whose decision ends the flow. Never the employee the request is for.
  */
 export function getApprovalDecisionRole(
@@ -76,7 +79,7 @@ export function getApprovalDecisionRole(
 ): 'step' | 'cc' | null {
   if (!stage || !actor.employeeId || actor.employeeId === instance.employee_id) return null;
   if (stage.userIds.includes(actor.userId) && isActorReviewerOnStep(snapshot, stage.number, actor)) return 'step';
-  if (instance.module === 'time_request' && findActorCcStepNumber(snapshot, actor) !== null) return 'cc';
+  if (CC_DECIDES_MODULES.has(instance.module) && findActorCcStepNumber(snapshot, actor) !== null) return 'cc';
   return null;
 }
 

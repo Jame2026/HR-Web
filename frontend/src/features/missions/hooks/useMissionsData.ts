@@ -83,7 +83,10 @@ export function useMissionsData() {
     if (isSupervisorOnly && myEmployee) {
       const allEmps = list.map((m) => m.employees).filter(Boolean) as any[];
       const subIds = getSubordinateEmployeeIds(allEmps, myEmployee, true);
-      list = list.filter((m) => m.assigned_to && subIds.has(m.assigned_to));
+      // Keep a whole mission when one of its employees is a subordinate: its team may report to others.
+      const saveKey = (m: MissionRecord) => `${m.assigned_by ?? ""}|${m.created_at ?? ""}|${m.title ?? ""}`;
+      const visible = new Set(list.filter((m) => m.assigned_to && subIds.has(m.assigned_to)).map(saveKey));
+      list = list.filter((m) => visible.has(saveKey(m)));
     }
 
     // No branch filter here, as on Time Request: the server already limits rows to what the user may see,
