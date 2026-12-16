@@ -9,13 +9,14 @@ export function missionDisplayStatus(status: MissionStatus | null | undefined, m
     case MissionStatus.Approved:
     case MissionStatus.Done:
       return MissionDisplayStatus.Approved;
+    case MissionStatus.Record:
+      return MissionDisplayStatus.Record;
     case MissionStatus.Todo:
     case MissionStatus.InProgress:
       return managedByGlobalApproval ? MissionDisplayStatus.Approved : MissionDisplayStatus.NoApproval;
     case MissionStatus.Rejected:
+    case MissionStatus.Cancelled: // older voided missions; missions have no Cancelled status any more
       return MissionDisplayStatus.Rejected;
-    case MissionStatus.Cancelled:
-      return MissionDisplayStatus.Cancelled;
     default:
       return MissionDisplayStatus.Pending;
   }

@@ -19,7 +19,7 @@ export interface Task {
   description: string | null;
   assigned_to: string;
   assigned_by: string;
-  status: "todo" | "in_progress" | "blocked" | "done" | "pending_approval" | "approved" | "rejected" | "cancelled";
+  status: "todo" | "in_progress" | "blocked" | "done" | "pending_approval" | "approved" | "record" | "rejected" | "cancelled";
   priority: "low" | "medium" | "high" | "urgent";
   due_date: string | null;
   completed_at: string | null;

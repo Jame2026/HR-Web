@@ -1,6 +1,12 @@
 import type { ModuleConfig } from "./types";
 import { isPhoneSyntheticEmail, syntheticEmailToPhone } from "@/lib/phoneUtils";
 import { formatKhmerFullName } from "@/shared/lib/employeeName";
+import { formatDMY } from "@/features/employees-hr/employees/dateUtils";
+import { formatDateTime } from "./formatDateTime";
+
+/** Date-only values (YYYY-MM-DD or a midnight ISO timestamp) as DD/MM/YYYY, matching the rest of the app. */
+const dmy = (value: unknown) => formatDMY(value == null ? "" : String(value));
+const dayCount = (days: unknown) => `${days} ${Number(days) === 1 ? "day" : "days"}`;
 
 const formatEmailOrPhone = (email?: string | null) => {
   if (!email) return "";
@@ -27,7 +33,7 @@ export const EXTENDED_MODULES: ModuleConfig[] = [
     name: "Room Bookings",
     icon: "ri-door-open-line",
     label: (r) => r.title,
-    detail: (r) => `Room Booking · ${r.date}`,
+    detail: (r) => `Room Booking · ${dmy(r.date)}`,
   },
   {
     table: "onboarding_requests",
@@ -61,7 +67,7 @@ export const EXTENDED_MODULES: ModuleConfig[] = [
     table: "attendance_records",
     name: "Attendance Records",
     icon: "ri-fingerprint-line",
-    label: (r) => `${r.employees?.last_name || "employee"} ${r.employees?.first_name || "Unknown"} · ${r.date}`,
+    label: (r) => `${r.employees?.last_name || "employee"} ${r.employees?.first_name || "Unknown"} · ${dmy(r.date)}`,
     detail: (r) => `Attendance · ${r.status}`,
   },
   {
@@ -78,7 +84,7 @@ export const EXTENDED_MODULES: ModuleConfig[] = [
     table: "shifts",
     name: "Shifts",
     icon: "ri-time-line",
-    label: (r) => `${r.name} (${r.shift_date})`,
+    label: (r) => `${r.name} (${dmy(r.shift_date)})`,
     detail: (r) => `Shift · ${r.start_time} - ${r.end_time} · ${r.department}`,
   },
   {
@@ -93,7 +99,23 @@ export const EXTENDED_MODULES: ModuleConfig[] = [
     name: "Leave Requests",
     icon: "ri-calendar-event-line",
     label: (r) => `${r.employees?.last_name || ""} ${r.employees?.first_name || ""} (${r.leave_type})`,
-    detail: (r) => `Leave · ${r.start_date} to ${r.end_date} (${r.days} days)`,
+    detail: (r) => `Leave · ${dmy(r.start_date)} to ${dmy(r.end_date)} (${dayCount(r.days)})`,
+  },
+  {
+    table: "time_requests",
+    name: "Time Requests",
+    icon: "ri-time-line",
+    label: (r) => {
+      const employee = r.employees_time_requests_employee_idToemployees;
+      const name = `${employee?.last_name || ""} ${employee?.first_name || ""}`.trim();
+      return `${name || "Employee"} (${String(r.date || "").slice(0, 10)})`;
+    },
+    detail: (r) => {
+      const time = (value: unknown) => (typeof value === "string" ? value.slice(11, 16) : "");
+      const times = [time(r.requested_time_in) && `In ${time(r.requested_time_in)}`, time(r.requested_time_out) && `Out ${time(r.requested_time_out)}`]
+        .filter(Boolean).join(" · ");
+      return `Time Request · ${times || r.request_type || ""} · Status: ${r.status || ""}`;
+    },
   },
   {
     table: "missions",
@@ -105,8 +127,8 @@ export const EXTENDED_MODULES: ModuleConfig[] = [
       return `${name || "Employee"} (${r.title || "Mission"})`;
     },
     detail: (r) => {
-      const from = String(r.from_date || "").slice(0, 10);
-      const to = String(r.to_date || "").slice(0, 10);
+      const from = dmy(r.from_date);
+      const to = dmy(r.to_date);
       return `Mission · ${r.mission_type || ""} · ${from === to ? from : `${from} to ${to}`} · Status: ${r.status || ""}`;
     },
   },
@@ -115,14 +137,14 @@ export const EXTENDED_MODULES: ModuleConfig[] = [
     name: "Daily Work Logs",
     icon: "ri-file-list-3-line",
     label: (r) => r.activity,
-    detail: (r) => `Work Log · ${r.log_date}`,
+    detail: (r) => `Work Log · ${dmy(r.log_date)}`,
   },
   {
     table: "password_reset_requests",
     name: "Password Resets",
     icon: "ri-lock-password-line",
     label: (r) => formatEmailOrPhone(r.email),
-    detail: (r) => `Password Reset · ${r.status} · requested ${r.requested_at ? new Date(r.requested_at).toLocaleString() : "—"}`,
+    detail: (r) => `Password Reset · ${r.status} · requested ${formatDateTime(r.requested_at)}`,
   },
   {
     table: "offer_letters",

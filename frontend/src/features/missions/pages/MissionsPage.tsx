@@ -12,7 +12,7 @@ import { MissionsPagination } from "../components/table/MissionsPagination";
 
 export default function MissionsPage() {
   const navigate = useNavigate();
-  const { isLineManager } = usePermissions();
+  const { isLineManager, isSuperAdmin } = usePermissions();
 
   const {
     loading,
@@ -51,7 +51,8 @@ export default function MissionsPage() {
     <div className="p-4 sm:p-6 space-y-4 max-w-[1600px] mx-auto min-h-screen">
       {/* 1. Header with Missions Dropdown */}
       <MissionsHeader
-        onCreateNewMission={() => navigate("/missions/create")}
+        onCreateNewMission={() => navigate("/missions/create?mode=new")}
+        canCreateNewMission={isSuperAdmin}
         onCreateMissionRequestFor={() => navigate("/missions/create?mode=for_employee")}
         onCreateMissionRequest={() => navigate("/missions/create?mode=self")}
         onOpenSettings={() => navigate("/missions/settings")}

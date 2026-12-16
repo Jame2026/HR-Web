@@ -21,6 +21,8 @@ export interface SubmitMissionTaskParams {
   toTime?: string;
   isOutsideWork?: boolean;
   isSelfRequest?: boolean;
+  /** Super admin "Create New Mission": the backend saves it approved, with no approval flow. */
+  autoApprove?: boolean;
   workLocation?: { address: string; latitude: number | null; longitude: number | null; accuracyM: number | null };
 }
 
@@ -43,6 +45,7 @@ export async function submitMissionTask(params: SubmitMissionTaskParams) {
     isOutsideWork,
     isSelfRequest,
     workLocation,
+    autoApprove,
   } = params;
 
   let uploadedUrl: string | null = null;
@@ -101,6 +104,7 @@ export async function submitMissionTask(params: SubmitMissionTaskParams) {
     latitude: workLocation?.latitude ?? null,
     longitude: workLocation?.longitude ?? null,
     accuracyM: workLocation?.accuracyM ?? null,
+    ...(autoApprove ? { autoApprove: true } : {}),
   });
   // Send notifications: Telegram group + in-app system notifications for employees with accounts
   const leadEmp =

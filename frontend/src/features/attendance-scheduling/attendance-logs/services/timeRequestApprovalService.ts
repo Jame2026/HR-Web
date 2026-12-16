@@ -35,17 +35,12 @@ export async function rejectTimeRequest(params: RejectTimeRequestParams): Promis
   });
 }
 
-export interface DeleteTimeRequestParams {
-  requestId: string;
-  actorName: string;
-  actorRole: string;
-}
-
 /**
- * Soft-delete a request without reversing its approved attendance correction.
+ * Soft-delete a request with a reason, without reversing its approved attendance correction.
+ * It goes to the Recycle Bin with its status kept; the reason is kept in the audit log.
  */
-export async function deleteTimeRequest(params: DeleteTimeRequestParams): Promise<void> {
-  await api.delete(`/attendance/time-requests/${params.requestId}`);
+export async function deleteTimeRequest(requestId: string, reason: string): Promise<void> {
+  await api.delete(`/attendance/time-requests/${requestId}`, { body: JSON.stringify({ reason }) });
 }
 
 export async function voidTimeRequest(requestId: string, remark: string): Promise<void> {

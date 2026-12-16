@@ -22,6 +22,7 @@ export default function CreateMissionPage() {
     navigate,
     isSelfMode,
     isMissionRequest,
+    autoApprove,
     isWorkingOutside,
     pageTitle,
     employees,
@@ -195,7 +196,7 @@ export default function CreateMissionPage() {
           />
         )}
 
-        {isMissionRequest && (
+        {isMissionRequest && !autoApprove && (
           <div className={SECTION_CARD}>
             <ApprovalPreview module="mission" employeeId={selectedEmployee?.id ?? ""}>
               <NoApprovalFlowNotice hasEmployee={Boolean(selectedEmployee)} />
@@ -229,7 +230,7 @@ export default function CreateMissionPage() {
             ) : (
               <>
                 <i className="ri-save-line text-base" />
-                <span>{isSelfMode ? $ui("Submit Request") : isWorkingOutside ? $ui("Create Working Outside") : $ui("Submit Mission")}</span>
+                <span>{isSelfMode ? $ui("Submit Request") : isWorkingOutside ? $ui("Create Working Outside") : autoApprove ? $ui("Create Mission") : $ui("Submit Mission")}</span>
               </>
             )}
           </Button>

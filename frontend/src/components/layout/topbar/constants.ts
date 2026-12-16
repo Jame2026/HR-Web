@@ -78,6 +78,7 @@ const WORKFORCE_ITEMS: DrawerItem[] = [
       { path: "/attendance?tab=schedule-templates", label: "Schedule Templates", icon: "ri-calendar-schedule-line", module: "shifts" },
       { path: "/attendance?tab=shifts", label: "Shifts", icon: "ri-time-line", module: "shifts" },
       { path: "/leave", label: "Leaves", icon: "ri-calendar-event-line", module: "leave" },
+      { path: "/missions", label: "Missions", icon: "ri-plane-line", module: "missions" },
       { path: "/attendance?view=time-requests", label: "Time Request", icon: "ri-time-line", module: "attendance" },
       { path: "/holidays", label: "Holidays", icon: "ri-sun-line", module: "leave-calendar" },
     ],
@@ -126,9 +127,6 @@ const OPERATIONS_ITEMS: DrawerItem[] = [
   },
 ];
 
-const MISSION_ITEMS: DrawerItem[] = [
-  { path: "/missions", label: "Missions", sublabel: "Official assignments", icon: "ri-plane-line", module: "missions" },
-];
 const INSIGHTS_ITEMS: DrawerItem[] = [
   {
     path: "/reports",
@@ -164,7 +162,6 @@ export const DRAWER_GROUPS: DrawerGroup[] = [
   { label: "Core", items: CORE_ITEMS },
   { label: "Workforce", items: WORKFORCE_ITEMS },
   { label: "Operations", items: OPERATIONS_ITEMS },
-  { label: "Mission Management & CRM", items: MISSION_ITEMS },
   { label: "Insights", items: INSIGHTS_ITEMS },
   { label: "System", items: SYSTEM_ITEMS },
 ];
@@ -173,7 +170,6 @@ export const MODULE_SEARCH_RESULTS: SearchResult[] = [
   ...CORE_ITEMS,
   ...WORKFORCE_ITEMS,
   ...OPERATIONS_ITEMS,
-  ...MISSION_ITEMS,
   ...INSIGHTS_ITEMS,
   ...SYSTEM_ITEMS,
 ].flatMap((item) => {

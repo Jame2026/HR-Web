@@ -5,7 +5,7 @@ import { MissionStatus } from '../modules/missions/constants/mission-status.enum
 
 // ── Shared primitives ─────────────────────────────────────────────────────────
 export const uuidSchema   = z.uuid();
-const statusEnum          = z.enum([MissionStatus.Todo, MissionStatus.InProgress, MissionStatus.Done, MissionStatus.Cancelled]);
+const statusEnum          = z.enum([MissionStatus.Todo, MissionStatus.InProgress, MissionStatus.Done]);
 const priorityEnum        = z.enum(['low', 'medium', 'high', 'urgent']);
 
 // ── Query schemas ─────────────────────────────────────────────────────────────

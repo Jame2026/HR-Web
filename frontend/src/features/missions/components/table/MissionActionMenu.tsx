@@ -27,14 +27,15 @@ const decisionItems = [
 
 /**
  * Row actions, as on the Time Request list. Approve and reject are for the approvers of the waiting step
- * (the list sends a decision version only to them). Void works for those approvers while the mission is
- * waiting, and for anyone with access once it is no longer waiting and not yet closed.
+ * (the list sends a decision version only to them). Void records a rejection: for those approvers while the
+ * mission is waiting, and for anyone with access once it is approved. Delete works for any status.
  */
 export const MissionActionMenu: React.FC<MissionActionMenuProps> = ({ mission, isActioning, onView, onDecision }) => {
   const $ui = useAppUiText();
   const itemClass = "cursor-pointer gap-2.5 text-sm";
   const isPending = mission.status === MissionStatus.PendingApproval;
   const isClosed = mission.status === MissionStatus.Rejected || mission.status === MissionStatus.Cancelled;
+  // isClosed also covers older Cancelled rows, which are shown as Rejected.
   const canDecide = isPending && mission.approval_decision_version !== undefined && !isActioning;
   const enabled: Record<Exclude<MissionDecision, "delete">, boolean> = {
     approve: canDecide,

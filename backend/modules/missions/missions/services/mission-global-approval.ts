@@ -65,8 +65,11 @@ export async function startApprovalForExistingMission(tx: Tx, missionId: string)
   return startMissionApproval(tx, prepared, mission);
 }
 
-/** Sets the mission status from an approval result (approved, rejected or cancelled); fails if it is no longer pending. */
+/** Sets the mission status from an approval result; fails if it is no longer pending or was deleted. */
 export async function applyMissionApproval(tx: Tx, id: string, result: ApprovalResult) {
+  // A deleted mission keeps its approval so a restore brings it back waiting; until then nobody may decide it.
+  const current = await tx.missions.findUnique({ where: { id }, select: { deleted_at: true } });
+  if (current?.deleted_at) throw new ConflictError('This mission was deleted. Restore it from the Recycle Bin to decide it.');
   const where = { id, status: MissionStatus.PendingApproval, deleted_at: null };
   if (result.status === 'pending') {
     if (!await tx.missions.findFirst({ where, select: { id: true } })) throw new ConflictError('Mission is no longer pending approval');

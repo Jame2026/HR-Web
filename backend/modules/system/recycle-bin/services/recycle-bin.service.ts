@@ -21,6 +21,8 @@ const AUDIT_MODULE_ALIASES: Record<string, string> = {
   missions: 'tasks',
 };
 type CallerRole = ModuleRole & { name: string | null };
+/** Audit entity_type used by the module's own delete, when it differs from the table name. */
+const ENTITY_TYPE_ALIASES: Record<string, string> = { missions: 'mission', time_requests: 'time_request' };
 type BinId = bigint | string;
 
 export class RecycleBinService {
@@ -44,6 +46,29 @@ export class RecycleBinService {
     return data;
   }
 
+  /**
+   * One deleted item for the detail panel: the same fields the list shows (never the whole row, so nothing
+   * the list hides leaks), plus the latest delete entry from the audit log with its reason when one was given.
+   */
+  async detail(table: string, id: BinId, where: object) {
+    const config = BIN_TABLES[table];
+    const row = await delegate(prisma, table).findFirst({ where: { AND: [where, { id }] }, select: config.select });
+    if (!row) return null;
+    const entry = await prisma.audit_logs.findFirst({
+      where: { entity_type: { in: [table, ENTITY_TYPE_ALIASES[table] ?? table] }, entity_id: String(id), action: 'deleted' },
+      orderBy: { created_at: 'desc' },
+      select: { created_at: true, actor_name: true, actor_role: true, description: true, metadata: true },
+    });
+    const metadata = (entry?.metadata ?? {}) as Record<string, unknown>;
+    return {
+      row,
+      deletion: entry && {
+        at: entry.created_at, by: entry.actor_name, role: entry.actor_role, description: entry.description,
+        reason: typeof metadata.reason === 'string' ? metadata.reason : null,
+      },
+    };
+  }
+
   findTarget(table: string, id: BinId, where: object) {
     return delegate(prisma, table).findFirst({ where: { AND: [where, { id }] }, select: { id: true, deleted_at: true } });
   }
@@ -59,7 +84,7 @@ export class RecycleBinService {
 
   restore(req: Request, table: string, id: BinId, deletedAt: Date) {
     const since = new Date(deletedAt.getTime() - CASCADE_WINDOW_MS);
-    const cleared = { deleted_at: null, deleted_by: null };
+    const cleared = BIN_TABLES[table]?.noDeletedBy ? { deleted_at: null } : { deleted_at: null, deleted_by: null };
     return prisma.$transaction(async (tx) => {
       await delegate(tx, table).updateMany({ where: { id }, data: table === 'branches' ? { ...cleared, status: 'active' } : cleared });
       if (table === 'employees') {

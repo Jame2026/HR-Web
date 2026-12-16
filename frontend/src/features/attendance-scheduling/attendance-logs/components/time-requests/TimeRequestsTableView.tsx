@@ -1,5 +1,4 @@
 import { useSearchParams, useLocation } from "react-router-dom";
-import { confirmAction } from '@/shared/components/ui/confirmation';
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useMemo, useEffect, useCallback, useRef } from "react";
@@ -21,7 +20,8 @@ interface TimeRequestsTableViewProps {
   isSuperAdmin: boolean;
   onApprove: (request: TimeRequest, remark: string) => Promise<TimeRequest>;
   onReject: (request: TimeRequest, reason: string) => Promise<void>;
-  onDelete?: (requestId: string) => Promise<void>;
+  /** Soft-deletes with the reason typed in the delete dialog. */
+  onDelete?: (requestId: string, reason: string) => Promise<void>;
   onRefresh: () => void; onCreateNewRequest: () => void; canCreateTimeRequest: boolean;
   onDetailViewChange?: (isOpen: boolean) => void;
   employees?: Employee[]; branches?: { id: string; name: string }[]; workLocations?: WorkLocation[];
@@ -49,6 +49,7 @@ export function TimeRequestsTableView(props: Readonly<TimeRequestsTableViewProps
   const [listFilters, setListFilters] = useState(INITIAL_TIME_REQUEST_FILTERS);
   const [decision, setDecision] = useState<{ request: TimeRequest; action: TimeRequestDecision } | null>(null);
   const [selectedForDelete, setSelectedForDelete] = useState<TimeRequest | null>(null);
+  const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
   const [selectedDetailRequest, setSelectedDetailRequest] = useState<TimeRequest | null>(null);
   const [actioningId, setActioningId] = useState<string | null>(null);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
@@ -191,13 +192,16 @@ export function TimeRequestsTableView(props: Readonly<TimeRequestsTableViewProps
   // Same rule as the detail page: only Super Admin may delete, and only when deleting is wired up.
   const deleteFromRow = isSuperAdmin && onDelete ? (request: TimeRequest) => setSelectedForDelete(request) : undefined;
 
-  const handleDelete = async (requestId: string) => {
+  const handleDelete = async (reason: string) => {
+    const request = selectedForDelete;
+    if (!request) return;
+    const requestId = request.id;
     setSelectedForDelete(null);
     if (selectedDetailRequest?.id === requestId) setDetail(null);
     setActioningId(requestId);
     try {
-      if (onDelete) await onDelete(requestId);
-      toast(appUiText("Request Deleted"), appUiText("Time request has been deleted."), "success");
+      if (onDelete) await onDelete(requestId, reason);
+      toast(appUiText("Request Deleted"), appUiText("Moved to the Recycle Bin."), "success");
     } catch (err: any) {
       toast(appUiText("Delete Failed"), err.message || appUiText("Failed to delete time request."), "error");
       onRefresh();
@@ -205,21 +209,34 @@ export function TimeRequestsTableView(props: Readonly<TimeRequestsTableViewProps
   };
 
   /**
-   * Confirm bulk deletion, then clear selection and refresh on success.
+   * Delete every selected request with one reason, then clear the selection and refresh.
    */
-  const handleBulkDelete = async () => {
+  const handleBulkDelete = () => {
+    if (onDelete && selectedIds.size > 0) setBulkDeleteOpen(true);
+  };
+
+  const confirmBulkDelete = async (reason: string) => {
     const ids = Array.from(selectedIds);
-    if (!onDelete || ids.length === 0 || !await confirmAction(appUiText("Delete {{value0}} selected time request{{value1}}?", { value0: (ids.length), value1: (ids.length === 1 ? "" : "s") }))) return;
+    if (!onDelete || ids.length === 0) return;
     setActioningId("bulk-delete");
     try {
-      await Promise.all(ids.map((id) => onDelete(id)));
+      await Promise.all(ids.map((id) => onDelete(id, reason)));
       setSelectedIds(new Set());
-      toast(appUiText("Requests Deleted"), appUiText("{{value0}} time requests deleted.", { value0: (ids.length) }), "success");
+      setBulkDeleteOpen(false);
+      toast(appUiText("Requests Deleted"), appUiText("{{value0}} time requests moved to the Recycle Bin.", { value0: (ids.length) }), "success");
       onRefresh();
     } catch (err: any) {
       toast(appUiText("Bulk Delete Failed"), err.message || appUiText("Failed to delete."), "error");
+      onRefresh();
     } finally { setActioningId(null); }
   };
+
+  const deleteModals = (
+    <>
+      <TimeRequestDeleteModal isOpen={Boolean(selectedForDelete)} request={selectedForDelete} isActioning={actioningId === selectedForDelete?.id} onClose={() => setSelectedForDelete(null)} onConfirm={handleDelete} />
+      <TimeRequestDeleteModal isOpen={bulkDeleteOpen} request={null} count={selectedIds.size} isActioning={actioningId === "bulk-delete"} onClose={() => setBulkDeleteOpen(false)} onConfirm={confirmBulkDelete} />
+    </>
+  );
 
   const decisionDialog = decision && (
     <TimeRequestDecisionDialog
@@ -243,7 +260,7 @@ export function TimeRequestsTableView(props: Readonly<TimeRequestsTableViewProps
           onRequestUpdated={(updated) => { setDetail(updated); onRefresh(); }}
         />
         {decisionDialog}
-        <TimeRequestDeleteModal isOpen={Boolean(selectedForDelete)} request={selectedForDelete} isActioning={actioningId === selectedForDelete?.id} onClose={() => setSelectedForDelete(null)} onConfirm={handleDelete} />
+        {deleteModals}
       </div>
     );
   }
@@ -291,7 +308,7 @@ export function TimeRequestsTableView(props: Readonly<TimeRequestsTableViewProps
       </div>
       {!loading && <Pagination totalCount={sorted.length} pageSize={pageSize} setPageSize={setPageSize} page={safePage} setPage={setPage} totalPages={totalPages} recordLabel="requests" embedded />}
       {decisionDialog}
-      <TimeRequestDeleteModal isOpen={Boolean(selectedForDelete)} request={selectedForDelete} isActioning={actioningId === selectedForDelete?.id} onClose={() => setSelectedForDelete(null)} onConfirm={handleDelete} />
+      {deleteModals}
     </div>
   );
 }

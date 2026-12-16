@@ -6,13 +6,12 @@ import { useMyEmployee } from "@/hooks/useMyEmployee";
 import { getSubordinateEmployeeIds } from "@/lib/subordinateUtils";
 import { toast } from "@/components/Toast";
 import type { MissionRecord, MissionDateRange } from "../types";
-import { fetchAllMissions, updateMissionStatus, deleteMission, voidMissionApproval } from "../services/missionService";
+import { fetchAllMissions, deleteMission, voidMission } from "../services/missionService";
 import { approvalApi } from "@/features/system-admin-audit/approval-flows/api";
 import type { MissionDecision } from "../components/table/MissionDecisionDialog";
 import { formatKhmerFullName } from "@/shared/lib/employeeName";
 import { formatDMY } from "../utils/missionDateUtils";
 import { missionDisplayStatus, missionStatusLabel } from "../utils/missionStatus";
-import { MissionStatus } from "../constants";
 import { EMPTY_EMPLOYEE_FILTERS, filterMissionsByEmployee, type EmployeeFilters } from "../utils/missionEmployeeFilters";
 
 export function useMissionsData() {
@@ -227,16 +226,14 @@ export function useMissionsData() {
 
   /**
    * Approve, reject or void from the list, as Time Request does: a mission waiting for approval goes through
-   * its approval flow; void on a mission that is no longer waiting simply cancels it.
+   * its approval flow; void records a rejection with its reason (missions have no Cancelled status).
    */
   const handleMissionDecision = useCallback(
     async (mission: MissionRecord, action: MissionDecision, remark: string) => {
-      const waiting = mission.status === MissionStatus.PendingApproval;
       if (action === "delete") {
         await deleteMission(mission.id, remark);
       } else if (action === "void") {
-        if (waiting) await voidMissionApproval(mission.id, remark);
-        else await updateMissionStatus(mission.id, MissionStatus.Cancelled);
+        await voidMission(mission.id, remark);
       } else {
         if (!mission.approval_instance_id || mission.approval_decision_version === undefined) {
           throw new Error(appUiText("The approval changed. Refresh and try again."));

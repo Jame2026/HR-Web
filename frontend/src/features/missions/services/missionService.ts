@@ -1,6 +1,5 @@
 import { api } from "@/shared/lib/apiClient";
 import type { MissionRecord, MissionTypeOption } from "../types";
-import type { MissionStatus } from "../constants";
 
 const ymd = (value: unknown): string =>
   typeof value === "string" && value ? value.slice(0, 10) : "";
@@ -87,13 +86,12 @@ export async function deleteMission(id: string, reason: string): Promise<void> {
   await api.delete(`/missions/${id}`, { body: JSON.stringify({ reason }) });
 }
 
-/** Voids a mission that is waiting for approval; only an approver of the waiting step may. */
-export async function voidMissionApproval(id: string, remark: string): Promise<void> {
+/**
+ * Voids a mission; it is recorded as Rejected with the reason. While waiting, only an approver of the waiting
+ * step may; once approved, anyone who may edit it.
+ */
+export async function voidMission(id: string, remark: string): Promise<void> {
   await api.post(`/missions/${id}/void`, { remark });
-}
-
-export async function updateMissionStatus(id: string, status: MissionStatus): Promise<void> {
-  await api.put(`/missions/${id}`, { status });
 }
 
 export async function fetchMissionTypes(): Promise<MissionTypeOption[]> {

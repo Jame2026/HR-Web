@@ -1,4 +1,4 @@
-import { readApprovalState, recordApprovalDecision, getApprovalDecisionRole, findRequestApproval, prepareRequestApproval, startRequestApproval } from '../../approval-flows/approval-flow.service.js';
+import { readApprovalState, getApprovalDecisionRole, findRequestApproval, prepareRequestApproval, startRequestApproval } from '../../approval-flows/approval-flow.service.js';
 import { applyApprovalDecisionToModule } from '../../approval-flows/approval-module-actions.js';
 import { Router } from 'express';
 import { z } from 'zod';
@@ -468,23 +468,35 @@ router.post('/:id/void', async (req, res, next) => {
 });
 
 /**
- * Soft-delete an accessible request; approved attendance changes remain in place.
+ * Soft-delete an accessible request with a required reason; it goes to the Recycle Bin.
+ * The status and any approval are left as they are, so a restore brings it back exactly as it was
+ * (a pending request is still pending); approval decisions are refused while it is deleted.
+ * Approved attendance changes remain in place.
  */
 router.delete('/:id', async (req, res, next) => {
   try {
     const parsed = idParams.safeParse(req.params); if (!parsed.success) throw new ValidationError('Invalid time request ID');
+    const body = z.object({ reason: z.string().trim().min(1).max(4000) }).strict().safeParse(req.body ?? {});
+    if (!body.success) throw new ValidationError('A delete reason is required (up to 4000 characters).');
     const request = await getRequest(parsed.data.id);
     const access = await getModuleAccess(req, 'attendance');
     const ownPending = request.employee_id === access.employeeId && request.status === 'pending';
     if (!ownPending) assertRecordAccess(access, { employeeId: request.employee_id, branchId: request.branch_id }, { allowOwn: false });
-    const updated = await prisma.$transaction(async tx => {
-      const flow = await findRequestApproval(tx, 'time_request', request.id);
-      if (flow?.status === 'pending') {
-        await recordApprovalDecision(tx, flow, { userId: req.user!.id, employeeId: access.employeeId }, 'cancel', 'Time Request deleted', true);
-      }
-      return tx.time_requests.update({ where: { id: request.id }, data: { deleted_at: new Date(), updated_at: new Date() } });
+    const reason = body.data.reason;
+    await prisma.$transaction(async tx => {
+      const deleted = await tx.time_requests.updateMany({
+        where: { id: request.id, deleted_at: null },
+        data: { deleted_at: new Date(), updated_at: new Date() },
+      });
+      if (!deleted.count) throw new ConflictError('This time request was already deleted');
+      // time_requests has no deleted_by column: who deleted it and why live in this audit entry.
+      await tx.audit_logs.create({ data: {
+        module: 'attendance', action: 'deleted', entity_type: 'time_request', entity_id: request.id,
+        actor_name: req.user?.email || 'Unknown', actor_role: req.user?.role || 'Staff', branch_id: request.branch_id,
+        description: `Deleted Time Request: ${reason}`,
+        metadata: { reason, status: request.status, date: request.date.toISOString().slice(0, 10), employee_id: request.employee_id },
+      } });
     });
-    await audit(req, 'deleted', updated, 'Deleted Time Request');
     return res.json({ success: true, data: { id: request.id } });
   } catch (error) { next(error); }
 });

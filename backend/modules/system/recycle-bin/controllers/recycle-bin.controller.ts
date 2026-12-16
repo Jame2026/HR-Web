@@ -58,6 +58,21 @@ export class RecycleBinController {
     } catch (error) { next(error); }
   };
 
+  /** Same access rule as restore: the caller must be allowed to see this deleted item. */
+  detail = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const target = this.parseTarget(req);
+      if (!req.user?.id) throw new UnauthorizedError();
+      const role = await this.service.findCallerRole(req.user.id, req.user.email);
+      const access = resolveModuleAccess(role, target.config.module, { employeeId: req.user.employeeId, branchId: req.user.branchId });
+      const where = binScopeWhere(target.config, access);
+      if (!where) throw new ForbiddenError('Access to this recycle bin item is not permitted');
+      const data = await this.service.detail(target.table, target.id, where);
+      if (!data) throw new NotFoundError('Item not found in the recycle bin');
+      return res.json({ success: true, data: plain(data) });
+    } catch (error) { next(error); }
+  };
+
   restore = async (req: Request, res: Response, next: NextFunction) => {
     try {
       const target = this.parseTarget(req);

@@ -110,7 +110,7 @@ export class MissionsService {
     });
   }
 
-  async submitScheduledTask(access: ModuleAccess, input: { employeeIds: string[]; assignedBy: string | null; branchId: string | null; title: string; description: string; outsideWork: boolean; missionType: string; missionFor: string; fromDate: string; toDate: string; fromTime: string | null; toTime: string | null; totalDays: number; remark: string | null; attachmentUrl: string | null; attachmentName: string | null; address?: string | null; latitude?: number | null; longitude?: number | null; accuracyM?: number | null }, creator: string | null) {
+  async submitScheduledTask(access: ModuleAccess, input: { employeeIds: string[]; assignedBy: string | null; branchId: string | null; title: string; description: string; outsideWork: boolean; missionType: string; missionFor: string; fromDate: string; toDate: string; fromTime: string | null; toTime: string | null; totalDays: number; remark: string | null; attachmentUrl: string | null; attachmentName: string | null; address?: string | null; latitude?: number | null; longitude?: number | null; accuracyM?: number | null; autoApprove?: boolean }, creator: string | null, actor: { name: string; role: string } = { name: 'Administrator', role: 'Super Admin' }) {
     return prisma.$transaction(async (tx) => {
       const employeeIds = [...new Set(input.employeeIds)];
       const employees = await tx.employees.findMany({
@@ -131,13 +131,30 @@ export class MissionsService {
           work_address: input.address ?? null, work_lat: input.latitude ?? null, work_lng: input.longitude ?? null, work_accuracy_m: input.accuracyM ?? null,
         } })));
       }
-      return Promise.all(employeeIds.map((employeeId) => createMissionWithApproval(tx, {
+      const missionData = (employeeId: string) => ({
         employee_id: employeeId, assigned_by: input.assignedBy, branch_id: branchOf.get(employeeId) ?? null, mission_type: input.missionType || 'Official Mission',
         mission_for: input.missionFor, title: input.title, description: input.description, remark: input.remark,
         from_date: new Date(`${input.fromDate}T00:00:00.000Z`), to_date: new Date(`${input.toDate}T00:00:00.000Z`),
         from_time: input.fromTime, to_time: input.toTime, total_days: input.totalDays, attachment_url: input.attachmentUrl,
         attachment_name: input.attachmentName, team_employee_ids: input.employeeIds, status: MissionStatus.Todo, priority: 'high',
-      }, creator)));
+        created_by: creator,
+      });
+      if (input.autoApprove) {
+        // Super admin "Create New Mission": saved as Record with no approval flow (like Time Request); the audit log records who did it.
+        if (!access.isSuperAdmin) throw new ForbiddenError('Only super administrators can automatically approve missions');
+        return Promise.all(employeeIds.map(async (employeeId) => {
+          const mission = await tx.missions.create({ data: { ...missionData(employeeId), status: MissionStatus.Record } });
+          await tx.audit_logs.create({ data: {
+            // audit_logs only accepts set module names and actions; missions are logged under 'tasks'.
+            module: 'tasks', action: 'approved', entity_type: 'mission', entity_id: mission.id,
+            actor_name: actor.name, actor_role: actor.role, branch_id: mission.branch_id,
+            description: `Created mission "${mission.title}" as Record (no approval needed)`,
+            metadata: { auto_approved: true, created_by: creator },
+          } });
+          return { ...mission, approval_instance_id: null };
+        }));
+      }
+      return Promise.all(employeeIds.map((employeeId) => createMissionWithApproval(tx, missionData(employeeId), creator)));
     }, { timeout: 30000 });
   }
   getMissionTypes = getMissionTypes;
@@ -236,30 +253,52 @@ export class MissionsService {
   }
 
   /**
-   * Voids a mission waiting for approval, as Time Request does: only an approver of the waiting step
-   * (or a CC) may do it, and it closes the approval as cancelled.
+   * Voids a mission. Missions have no Cancelled status, so a void is recorded as a rejection with its reason.
+   * - Waiting for approval: only an approver of the waiting step (or a CC) may void it, as on Time Request;
+   *   the approval is closed as rejected and the requester is told.
+   * - Approved, or an older mission without approval: anyone who may edit the mission may void it; the status
+   *   becomes Rejected and the reason goes to the audit log.
    */
   async voidMission(req: Request, id: string, remark: string) {
     const { mission, owner } = await loadMission(id);
     const access = await getModuleAccess(req, 'missions');
     if (!canAccessRecord(access, owner)) throw new ForbiddenError();
+    if (mission.status === MissionStatus.Rejected) throw new ConflictError('This mission is already rejected');
     const actor = { userId: req.user!.id, employeeId: req.user!.employeeId ?? null };
+    const actorName = req.user?.email || 'Employee';
     await prisma.$transaction(async (tx) => {
       const flow = await findRequestApproval(tx, 'mission', mission.id);
-      if (!flow || flow.status !== 'pending') throw new ConflictError('This mission is no longer waiting for approval');
-      const state = readApprovalState(flow);
-      if (!getApprovalDecisionRole(flow, state.snapshot, state.stage, actor)) {
-        throw new ForbiddenError('Only an approver of this mission can void it');
+      if (mission.status === MissionStatus.PendingApproval) {
+        if (!flow || flow.status !== 'pending') throw new ConflictError('The approval changed. Refresh and try again.');
+        const state = readApprovalState(flow);
+        if (!getApprovalDecisionRole(flow, state.snapshot, state.stage, actor)) {
+          throw new ForbiddenError('Only an approver of this mission can void it');
+        }
+        await applyApprovalDecisionToModule(tx, flow, actor, 'reject', `Voided: ${remark}`, actorName);
+        return;
       }
-      await applyApprovalDecisionToModule(tx, flow, actor, 'cancel', remark, req.user?.email || 'Employee', true);
+      assertRecordAccess(access, owner);
+      const saved = await tx.missions.updateMany({
+        where: { id: mission.id, status: mission.status, deleted_at: null },
+        data: { status: MissionStatus.Rejected, updated_at: new Date() },
+      });
+      if (!saved.count) throw new ConflictError('This mission changed. Refresh and try again.');
+      await tx.audit_logs.create({ data: {
+        // audit_logs only accepts set module names and actions; missions are logged under 'tasks'.
+        module: 'tasks', action: 'rejected', entity_type: 'mission', entity_id: mission.id,
+        actor_name: actorName, actor_role: req.user?.role || 'Staff', branch_id: mission.branch_id,
+        description: `Voided mission "${mission.title}": ${remark}`,
+        metadata: { reason: remark, previous_status: mission.status },
+      } });
     });
-    return { id: mission.id, status: MissionStatus.Cancelled };
+    return { id: mission.id, status: MissionStatus.Rejected };
   }
 
   /**
    * Soft-deletes a mission of any status and records who deleted it and why in the audit log.
-   * A mission still waiting for approval has its approval cancelled first, with the same reason,
-   * so approvers are told and nobody is left reviewing a deleted mission.
+   * The status and any approval are left as they are, so a restore from the Recycle Bin brings the
+   * mission back exactly as it was (a waiting mission is still waiting). While deleted, approval
+   * decisions on it are refused.
    */
   async deleteMission(req: Request, id: string, reason: string) {
     const { mission, owner } = await loadMission(id);
@@ -267,11 +306,6 @@ export class MissionsService {
     assertRecordAccess(access, owner);
     const actor = req.user?.email ?? req.user?.id ?? null;
     await prisma.$transaction(async (tx) => {
-      const flow = await findRequestApproval(tx, 'mission', mission.id);
-      if (flow?.status === 'pending') {
-        const decisionActor = { userId: req.user!.id, employeeId: req.user!.employeeId ?? null };
-        await applyApprovalDecisionToModule(tx, flow, decisionActor, 'cancel', `Deleted: ${reason}`, req.user?.email || 'Employee', true);
-      }
       const deleted = await tx.missions.updateMany({
         where: { id: mission.id, deleted_at: null },
         data: { deleted_at: new Date(), deleted_by: actor, updated_at: new Date() },

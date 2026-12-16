@@ -33,6 +33,9 @@ export async function applyApprovalDecisionToModule(
   }
   const id = instance.request_id;
   const { status, at } = result;
+  // A deleted request keeps its approval so a restore brings it back pending; until then nobody may decide it.
+  const current = await tx.time_requests.findUnique({ where: { id }, select: { deleted_at: true } });
+  if (current?.deleted_at) throw new ConflictError('This time request was deleted. Restore it from the Recycle Bin to decide it.');
   const row = await tx.time_requests.findFirst({ where: { id, status: 'pending', deleted_at: null } });
   if (!row) throw new ConflictError('Time Request is no longer pending');
   if (status !== 'pending') {

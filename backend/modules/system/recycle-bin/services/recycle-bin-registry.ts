@@ -14,8 +14,10 @@ export interface BinTable {
   branchWhere?: (branchId: string) => Record<string, unknown>;
   /** Unrestricted callers filtering by branch also see company-wide rows (branch_id null). */
   includeCompanyWide?: boolean;
-  /** Prisma `select` for the list; must include id, deleted_at, deleted_by. */
+  /** Prisma `select` for the list; must include id, deleted_at, and deleted_by unless noDeletedBy. */
   select: Record<string, unknown>;
+  /** The table has no deleted_by column; who deleted the row is only in the audit log. */
+  noDeletedBy?: boolean;
   bigintId?: boolean;
 }
 
@@ -78,6 +80,14 @@ export const BIN_TABLES: Record<string, BinTable> = {
     select: {
       ...base, title: true, mission_type: true, from_date: true, to_date: true, status: true, branch_id: true,
       employees_missions_employee_idToemployees: person,
+    },
+  },
+  // Deleted with a reason from the Time Request list; status and approval are kept, so a restore brings it back as it was.
+  time_requests: {
+    module: 'attendance', branchWhere: byBranch, noDeletedBy: true,
+    select: {
+      id: true, deleted_at: true, date: true, request_type: true, requested_time_in: true, requested_time_out: true,
+      reason: true, status: true, branch_id: true, employees_time_requests_employee_idToemployees: person,
     },
   },
   // Other people's work logs: HR (employees module), not just self-service.

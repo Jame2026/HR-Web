@@ -149,7 +149,7 @@ export const MissionsFilterBar: React.FC<MissionsFilterBarProps> = ({
           filterEmploymentType={employeeFilters.employmentType || "all"}
           filterEmployeeLevel={employeeFilters.employeeLevel || ""}
         />
-        <button type="button" onClick={onExportExcel} title={$ui("Export to Excel")} className={`${triggerClass} md:min-w-0`}>
+        <button type="button" onClick={onExportExcel} title={$ui("Export to Excel")} className="flex h-10 shrink-0 cursor-pointer items-center gap-2 rounded-lg border border-border bg-card px-3 text-[13px] font-medium text-foreground transition-colors hover:border-muted-foreground/40 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary">
           <i className="ri-download-2-line text-muted-foreground" aria-hidden="true" />
           {$ui("Export")}
         </button>

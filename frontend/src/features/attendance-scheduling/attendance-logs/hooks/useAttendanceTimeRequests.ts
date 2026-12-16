@@ -142,12 +142,11 @@ export function useAttendanceTimeRequests({
   /**
    * Remove the row optimistically; let the view refresh it if deletion fails.
    */
-  const handleDeleteTimeRequest = useCallback(async (requestId: string) => {
+  /** Soft-deletes with a reason; the request goes to the Recycle Bin with its status kept. */
+  const handleDeleteTimeRequest = useCallback(async (requestId: string, reason: string) => {
     setTimeRequests((prev) => (prev ? prev.filter((request) => request.id !== requestId) : []));
-    const actorName = myEmployee ? (myEmployee.display_name || `${myEmployee.first_name} ${myEmployee.last_name}`) : "Administrator";
-    const actorRole = isSuperAdmin ? "super_admin" : "admin";
-    await deleteTimeRequest({ requestId, actorName, actorRole });
-  }, [myEmployee, isSuperAdmin]);
+    await deleteTimeRequest(requestId, reason);
+  }, []);
 
   return {
     timeRequests,

@@ -1,7 +1,7 @@
 import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useEffect, useMemo, useRef } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
-import { useAuth } from "@/features/auth";
+import { useAuth, usePermissions } from "@/features/auth";
 import { useMyEmployee } from "@/hooks/useMyEmployee";
 import { toast } from "@/components/Toast";
 import type { MissionTypeOption } from "../types";
@@ -17,17 +17,21 @@ export function useCreateMissionForm() {
   const location = useLocation();
   const { user } = useAuth();
   const { employee: myEmployee } = useMyEmployee();
+  const { isSuperAdmin } = usePermissions();
 
   const isWorkingOutside = searchParams.get("type") === "working-outside" || location.pathname.startsWith("/working-outside/");
   const mode = searchParams.get("mode") || (location.pathname.endsWith("/request") ? "self" : "create"); // "self" | "for_employee" | "create"
   const isSelfMode = mode === "self";
   const isMissionRequest = mode === "self" || mode === "for_employee";
+  /** "Create New Mission" (super admin only, like Time Request): saved already approved, for self or others. */
+  const autoApprove = mode === "new" && !isWorkingOutside && isSuperAdmin;
 
   const pageTitle = useMemo(() => {
     if (isWorkingOutside && isSelfMode) return "Working Outside Request";
     if (isWorkingOutside) return "Create Working Outside";
     if (mode === "self") return "Mission Request";
     if (mode === "for_employee") return "Mission Request For";
+    if (mode === "new") return "Create New Mission";
     return "Create Mission";
   }, [isWorkingOutside, isSelfMode, mode]);
 
@@ -284,6 +288,7 @@ export function useCreateMissionForm() {
         isOutsideWork: isWorkingOutside,
         workLocation,
         isSelfRequest: isWorkingOutside && isSelfMode,
+        autoApprove,
       });
 
       const msg = isWorkingOutside && isSelfMode
@@ -292,7 +297,9 @@ export function useCreateMissionForm() {
         ? "Mission request submitted successfully"
         : isWorkingOutside
           ? `Working outside record created for ${selectedEmpName}`
-          : `Mission created successfully for ${selectedEmpName}`;
+          : autoApprove
+            ? `Mission recorded for ${selectedEmpName}`
+            : `Mission created successfully for ${selectedEmpName}`;
       toast(appUiText("Success"), msg, "success");
       navigate(isWorkingOutside ? "/working-outside" : "/missions");
     } catch (err: any) {
@@ -307,6 +314,7 @@ export function useCreateMissionForm() {
     navigate,
     isSelfMode,
     isMissionRequest,
+    autoApprove,
     isWorkingOutside,
     pageTitle,
     employees,

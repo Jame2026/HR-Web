@@ -4,14 +4,13 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/shared/
 import { formatKhmerFullName } from "@/shared/lib/employeeName";
 import { useRef, useState, type FormEvent } from "react";
 import type { MissionRecord } from "../../types";
-import { MissionStatus } from "../../constants";
 
 /** Same wording and rules as the Time Request decision dialog. */
 const actions = {
   approve: { label: "Approve", prompt: "Do you want to approve the mission for {{name}}?", fieldLabel: "Reason for Approval" },
   reject: { label: "Reject", prompt: "Reject the mission for {{name}} and record why it was denied.", fieldLabel: "Reason for Rejection" },
-  void: { label: "Void", prompt: "Cancel the mission for {{name}}. It will remain in the list as Cancelled.", fieldLabel: "Reason for Voiding" },
-  delete: { label: "Delete", prompt: "Delete the mission for {{name}}? It will be removed from the list. This action cannot be undone.", fieldLabel: "Reason for Deleting" },
+  void: { label: "Void", prompt: "Void the mission for {{name}}. It will remain in the list as Rejected.", fieldLabel: "Reason for Voiding" },
+  delete: { label: "Delete", prompt: "Delete the mission for {{name}}? It moves to the Recycle Bin with its status kept, so restoring it brings it back as it was.", fieldLabel: "Reason for Deleting" },
 } as const;
 
 export type MissionDecision = keyof typeof actions;
@@ -54,12 +53,7 @@ export function MissionDecisionDialog({ action, mission, onClose, onConfirm }: R
     <Dialog open onOpenChange={(open) => { if (!open && !busy.current) onClose(); }}>
       <DialogContent className="w-[calc(100%-2rem)] max-w-2xl gap-3 rounded-xl">
         <DialogTitle className="border-b border-border pb-3 pr-8 text-primary">{$ui(label)}</DialogTitle>
-        <DialogDescription>
-          {$ui(prompt, { name })}
-          {action === "delete" && mission.status === MissionStatus.PendingApproval && (
-            <> {$ui("Its approval will be cancelled and the approvers will be told.")}</>
-          )}
-        </DialogDescription>
+        <DialogDescription>{$ui(prompt, { name })}</DialogDescription>
         <form onSubmit={submit} className="space-y-3">
           <label className="block space-y-1.5 text-sm">
             <span>{$ui(fieldLabel)}<span className="text-destructive"> *</span></span>
