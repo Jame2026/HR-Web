@@ -56,6 +56,7 @@ export interface ParsedEmployeeRow {
   joinDate?: string;
   contractType?: string;
   contractEndDate?: string;
+  annualLeaveDays?: number | null;
   status?: string;
   basicSalary?: number | null;
   currency?: string;
@@ -104,6 +105,7 @@ export const SYSTEM_FIELDS: SystemFieldDef[] = [
   { key: "joinDate", label: "Joining Date (YYYY-MM-DD)", category: "Terms & Schedule", aliases: ["joiningdate", "joindate", "startdate", "hiredate", "datejoined", "ថ្ងៃចូលធ្វើការ"] },
   { key: "contractType", label: "Contract Type", category: "Terms & Schedule", aliases: ["contracttype", "typeofcontract", "contract", "ប្រភេទកិច្ចសន្យា"] },
   { key: "contractEndDate", label: "Contract End Date", category: "Terms & Schedule", aliases: ["contractenddate", "fdcenddate", "enddate", "expirydate"] },
+  { key: "annualLeaveDays", label: "Annual Leave Days", category: "Terms & Schedule", aliases: ["annualleavedays", "annualleave", "aldays", "leavedays", "annualleaveentitlement", "ច្បាប់ប្រចាំឆ្នាំ"] },
   { key: "status", label: "Job Status / Status", category: "Terms & Schedule", aliases: ["employmentstatus", "jobstatus", "status", "hiringstatus", "state"] },
 
   // 4. Compensation & Payroll

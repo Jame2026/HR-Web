@@ -1,12 +1,7 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState, type SubmitEvent, type ReactNode, type RefObject } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, type SubmitEvent, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
-import { useDeferredTransitions } from "@/hooks/useDeferredTransitions";
 import ScrollToTopButton from "@/components/ScrollToTopButton";
-import { SIDEBAR_BREAKPOINT, SIDEBAR_WIDTH, useSidebar } from "@/components/layout/SidebarContext";
 import { LeaveFormHeader } from "./LeaveFormHeader";
-
-/** The global bar is 3.5rem tall on mobile and 5rem from `md` up; the overlay starts below it. */
-const PANEL_TOP = "top-[calc(3.5rem+env(safe-area-inset-top,0px))] md:top-[calc(5rem+env(safe-area-inset-top,0px))]";
 
 interface LeaveFormShellProps {
   children: ReactNode;
@@ -46,33 +41,7 @@ export function LeaveFormShell({
   const internalFormScrollRef = useRef<HTMLFormElement>(null);
   const scrollRef = formScrollRef ?? internalFormScrollRef;
   const onBackRef = useRef(onBack);
-  const { collapsed } = useSidebar();
-  const [isMobile, setIsMobile] = useState(window.innerWidth < SIDEBAR_BREAKPOINT);
-  const [sidebarWidth, setSidebarWidth] = useState(() => (window.innerWidth < SIDEBAR_BREAKPOINT ? 0 : (collapsed ? SIDEBAR_WIDTH.collapsed : SIDEBAR_WIDTH.expanded)));
-  const transitionsOn = useDeferredTransitions();
   onBackRef.current = onBack;
-
-  useEffect(() => {
-    if (isEmbedded) return;
-    const handleResize = () => setIsMobile(window.innerWidth < SIDEBAR_BREAKPOINT);
-    window.addEventListener("resize", handleResize);
-    return () => window.removeEventListener("resize", handleResize);
-  }, [isEmbedded]);
-
-  // Track the sidebar's real rendered width (it expands on hover even when collapsed),
-  // so the panel slides aside instead of covering the expanded rail.
-  useEffect(() => {
-    if (isEmbedded) return;
-    const sidebar = document.getElementById("workspace-sidebar");
-    if (!sidebar) return;
-    const update = () => {
-      setSidebarWidth(window.innerWidth < SIDEBAR_BREAKPOINT ? 0 : (sidebar.offsetWidth || (collapsed ? SIDEBAR_WIDTH.collapsed : SIDEBAR_WIDTH.expanded)));
-    };
-    update();
-    const observer = new ResizeObserver(update);
-    observer.observe(sidebar);
-    return () => observer.disconnect();
-  }, [collapsed, isEmbedded]);
 
   useLayoutEffect(() => {
     if (isEmbedded || !hideMobileDrawerTab) return;
@@ -144,12 +113,10 @@ export function LeaveFormShell({
     );
   }
 
-  const leftOffset = isMobile ? 0 : sidebarWidth;
   const modalContent = (
     <>
-      {/* Runs to the floor so no page content shows beside the dock, but stays
-          under the dock's own z-index of 50 so the dock remains visible. */}
-      <div aria-hidden="true" className={`fixed ${PANEL_TOP} left-0 right-0 bottom-0 z-[45] bg-[#f3f5f7] dark:bg-slate-950`} />
+      {/* Covers the whole screen, so the top bar and sidebar do not show behind the form. */}
+      <div aria-hidden="true" className="fixed inset-0 z-[45] bg-[#f3f5f7] dark:bg-slate-950 md:left-[var(--sidebar-width,280px)]" />
       {/* A plain div, not <dialog>: the UA sets `height: fit-content` on dialogs, which
           stops the flex column below from ever bounding the scrollable form. */}
       <div
@@ -158,8 +125,7 @@ export function LeaveFormShell({
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
-        className={`change-status-form leave-form-panel fixed ${PANEL_TOP} right-0 z-[60] flex flex-col overflow-hidden border-l border-border bg-[#f3f5f7] dark:bg-slate-950 font-display text-xs outline-none ${transitionsOn ? "transition-[left] duration-300 ease-in-out" : ""} ${pageClassName || ""}`}
-        style={{ left: leftOffset }}
+        className={`change-status-form leave-form-panel fixed inset-0 z-[60] flex flex-col overflow-hidden bg-[#f3f5f7] dark:bg-slate-950 font-display text-xs outline-none md:left-[var(--sidebar-width,280px)] ${pageClassName || ""}`}
       >
         <LeaveFormHeader title={title} mobileTitle={mobileTitle} detailHeader={detailHeader} titleId={titleId} onBack={onBack} isSuperAdmin={isSuperAdmin} formMode={formMode} headerRight={headerRight} />
         <form

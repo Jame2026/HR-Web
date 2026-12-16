@@ -1,9 +1,7 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
-import React, { useLayoutEffect, useEffect, useId, useRef, useState } from "react";
+import React, { useLayoutEffect, useId, useRef } from "react";
 import { createPortal } from "react-dom";
-import { useDeferredTransitions } from "@/hooks/useDeferredTransitions";
 import ScrollToTopButton from "@/components/ScrollToTopButton";
-import { SIDEBAR_BREAKPOINT, SIDEBAR_WIDTH, useSidebar } from "@/components/layout/SidebarContext";
 import { Button } from "@/shared/components/ui/button";
 import type { CreateChangeStatusModalProps } from "./change-status/types";
 import { useChangeStatusForm } from "./change-status/useChangeStatusForm";
@@ -28,9 +26,6 @@ export const CreateChangeStatusModal: React.FC<CreateChangeStatusModalProps> = (
   const titleId = useId();
   const dialogRef = useRef<HTMLDivElement>(null);
   const formScrollRef = useRef<HTMLFormElement>(null);
-  const { collapsed } = useSidebar();
-  const [isMobile, setIsMobile] = useState(window.innerWidth < SIDEBAR_BREAKPOINT);
-  const transitionsOn = useDeferredTransitions();
   const form = useChangeStatusForm({
     isOpen,
     employees,
@@ -42,13 +37,6 @@ export const CreateChangeStatusModal: React.FC<CreateChangeStatusModalProps> = (
     onSuccess,
     onClose,
   });
-
-  useEffect(() => {
-    const handleResize = () => setIsMobile(window.innerWidth < SIDEBAR_BREAKPOINT);
-    window.addEventListener("resize", handleResize);
-    return () => window.removeEventListener("resize", handleResize);
-  }, []);
-
 
   // A layout effect locks the page before the panel's first paint; see the Exit shell.
   useLayoutEffect(() => {
@@ -77,13 +65,12 @@ export const CreateChangeStatusModal: React.FC<CreateChangeStatusModalProps> = (
 
   if (!isOpen) return null;
 
-  const leftOffset = isMobile ? 0 : (collapsed ? SIDEBAR_WIDTH.collapsed : SIDEBAR_WIDTH.expanded);
   const modalContent = (
     <>
-      {/* Covers the whole page area below the global bar, so no page content can show through. */}
+      {/* Covers the whole screen, so the top bar and sidebar do not show behind the form. */}
       <div
         aria-hidden="true"
-        className="fixed top-[calc(5rem+env(safe-area-inset-top,0px))] left-0 right-0 bottom-0 z-20 bg-white"
+        className="fixed inset-0 z-[45] bg-white md:left-[var(--sidebar-width,280px)]"
       />
       <div
         ref={dialogRef}
@@ -91,8 +78,7 @@ export const CreateChangeStatusModal: React.FC<CreateChangeStatusModalProps> = (
       aria-modal="true"
       aria-labelledby={titleId}
       tabIndex={-1}
-      className={`change-status-form fixed top-[calc(5rem+env(safe-area-inset-top,0px))] bottom-0 right-0 z-30 flex flex-col overflow-hidden border-l border-border bg-white font-display text-xs outline-none ${transitionsOn ? "transition-[left] duration-300 ease-in-out" : ""}`}
-      style={{ left: leftOffset }}
+      className="change-status-form fixed inset-0 z-[60] flex flex-col overflow-hidden bg-white font-display text-xs outline-none md:left-[var(--sidebar-width,280px)]"
     >
       <div className="flex items-center justify-between px-6 sm:px-8 py-2.5 border-b border-border bg-white">
         <h1 id={titleId} className="text-base sm:text-lg font-bold text-foreground tracking-tight">{$ui("Create Change Status")}</h1>

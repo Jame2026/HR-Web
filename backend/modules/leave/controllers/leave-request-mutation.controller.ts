@@ -2,7 +2,7 @@ import type { Request, Response, NextFunction } from 'express';
 import { z } from 'zod';
 import { getModuleAccess, type ModuleAccess } from '../../../middleware/guards/module-access.middleware.js';
 import { canActForEmployee, isOwnLeave, leaveScope, type LeaveScope, type LeaveTarget } from '../policies/leave-scope.js';
-import { assertLeaveTypeAllowed, cleanLeaveReason, findConfiguredLeaveType, inclusiveCalendarDays } from '../policies/leave-type-rules.js';
+import { assertAdvanceNotice, assertLeaveTypeAllowed, cleanLeaveReason, findConfiguredLeaveType, inclusiveCalendarDays } from '../policies/leave-type-rules.js';
 import { cacheService } from '../../../services/cache.service.js';
 import { leaveRequestMutationService, LeaveRequestMutationService, type LeaveMutationRow } from '../services/leave-request-mutation.service.js';
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../../../utils/http-error.js';
@@ -72,14 +72,16 @@ export class LeaveRequestMutationController {
       if (!target) throw new NotFoundError('Employee not found');
       const [access, scope, leaveType] = await Promise.all([getModuleAccess(req, 'leave'), leaveScope(req), findConfiguredLeaveType(input.leave_type)]);
       assertCanCreate(access, scope, target, input.status);
-      assertLeaveTypeAllowed(leaveType, target, { ownRequest: isOwnLeave(scope, target.id), startDate: input.start_date });
+      assertLeaveTypeAllowed(leaveType, target);
       const isAnnual = ['annual', 'annual leave', 'al'].includes(input.leave_type.trim().toLowerCase());
       if (input.period && !isAnnual) throw new ValidationError('Leave periods are supported for annual leave only');
       const period = isAnnual ? input.period ?? 'daily' : undefined;
       const calculated = period ? await calculateScheduledAnnualLeave({ employee_id: target.id, start_date: input.start_date, end_date: input.end_date, period, start_minute: input.start_minute, end_minute: input.end_minute }) : null;
+      const requestDays = calculated?.days ?? inclusiveCalendarDays(input.start_date, input.end_date);
+      assertAdvanceNotice(leaveType, { ownRequest: isOwnLeave(scope, target.id), startDate: input.start_date, days: requestDays });
       const row = await this.service.create({
         employeeId: target.id, leaveType: input.leave_type, startDate: input.start_date, endDate: input.end_date,
-        days: calculated?.days ?? inclusiveCalendarDays(input.start_date, input.end_date), reason: cleanLeaveReason(input.reason), status: input.status,
+        days: requestDays, reason: cleanLeaveReason(input.reason), status: input.status,
         period: period ? { period, start_minute: period === 'daily' ? null : input.start_minute ?? null, end_minute: period === 'daily' ? null : input.end_minute ?? null } : undefined,
       });
       if (input.status === 'approved' && req.user?.employeeId) {

@@ -64,6 +64,7 @@ const createEmployeeFields = z.object({
   schedule_template_id: z.string().min(1).max(200).nullable().optional(),
   working_hour: nullableText,
   total_working_days: nullableText,
+  annual_leave_days: z.number().int().min(0).max(365).nullable().optional(),
   employment_type: nullableText,
   employee_level: nullableText,
   start_date: nullableDate,

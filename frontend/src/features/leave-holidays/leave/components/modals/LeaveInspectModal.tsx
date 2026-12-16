@@ -1,7 +1,6 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
-import { memo, useEffect, useRef, useState } from "react";
+import { memo, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
-import { SIDEBAR_BREAKPOINT, SIDEBAR_WIDTH, useSidebar } from "@/components/layout/SidebarContext";
 import type { LeaveRequest, LeaveTypeBalanceStats } from "../../types";
 import { canUserActOnRequest } from "../../utils/leaveApprovalChain";
 import { LeaveDetailStatCards } from "../detail/LeaveDetailStatCards";
@@ -42,14 +41,6 @@ export const LeaveInspectModal = memo(function LeaveInspectModal({
   getLeaveTypeStats,
 }: LeaveInspectModalProps) {
   const $ui = useAppUiText();
-  const { collapsed } = useSidebar();
-  const [isMobile, setIsMobile] = useState(window.innerWidth < SIDEBAR_BREAKPOINT);
-
-  useEffect(() => {
-    const handleResize = () => setIsMobile(window.innerWidth < SIDEBAR_BREAKPOINT);
-    window.addEventListener("resize", handleResize);
-    return () => window.removeEventListener("resize", handleResize);
-  }, []);
 
   // Freeze the page behind and hide the mobile dock/drawer tab while the detail owns the screen.
   useEffect(() => {
@@ -108,9 +99,6 @@ export const LeaveInspectModal = memo(function LeaveInspectModal({
 
   if (!inspectRequest) return null;
 
-  let leftOffset = 0;
-  if (!isMobile) leftOffset = collapsed ? SIDEBAR_WIDTH.collapsed : SIDEBAR_WIDTH.expanded;
-
   const { canAct, actionLabel } = canUserActOnRequest({
     request: inspectRequest,
     myEmployeeId,
@@ -133,8 +121,8 @@ export const LeaveInspectModal = memo(function LeaveInspectModal({
       role="dialog"
       aria-modal="true"
       aria-label={title}
-      className="fixed inset-0 z-[60] overflow-y-auto overscroll-contain bg-[#f3f5f7] font-sans outline-none transition-[left] duration-300 ease-in-out motion-reduce:transition-none dark:bg-slate-950 md:top-[calc(5rem+env(safe-area-inset-top,0px))]"
-      style={{ left: leftOffset, WebkitOverflowScrolling: "touch" }}
+      className="fixed inset-0 z-[60] overflow-y-auto overscroll-contain bg-[#f3f5f7] font-sans outline-none dark:bg-slate-950 md:left-[var(--sidebar-width,280px)]"
+      style={{ WebkitOverflowScrolling: "touch" }}
     >
       <div className="sticky top-0 z-10 border-b border-slate-200/70 bg-[#f3f5f7]/95 px-3 pb-3 pt-[calc(1rem+env(safe-area-inset-top,0px))] backdrop-blur-sm sm:px-6 md:px-8 md:pt-6 dark:border-slate-800/70 dark:bg-slate-950/95">
         <div className="mx-auto flex max-w-[1600px] items-center justify-between gap-4">

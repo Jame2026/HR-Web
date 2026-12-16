@@ -11,6 +11,7 @@ import {
   LeaveTypeSectionCard,
   RadioGroupField,
 } from "./LeaveTypeFormControls";
+import { LeaveTypeNumberInput } from "./LeaveTypeNumberInput";
 
 const COLOR_PRESETS = ["#10B981", "#3B82F6", "#F43F5E", "#F59E0B", "#14B8A6", "#8B5CF6"];
 
@@ -96,15 +97,13 @@ export const LeaveTypeInfoSection: React.FC<LeaveTypeInfoSectionProps> = ({
         </FormRow>
 
         <FormRow label="Deduction Rate" required htmlFor="leave-type-rate">
-          <input
+          <LeaveTypeNumberInput
             id="leave-type-rate"
             name="rate"
-            type="number"
-            step="0.01"
             min="0"
             required
             value={rate}
-            onChange={(e) => setRate(Number.parseFloat(e.target.value) || 0)}
+            onCommit={(raw) => setRate(Number.parseFloat(raw) || 0)}
             className={FORM_INPUT_CLASS}
           />
         </FormRow>

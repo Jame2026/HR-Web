@@ -43,6 +43,7 @@ export interface Employee {
   working_location?: string | null;
   working_hour?: string | null;
   total_working_days?: string | null;
+  annual_leave_days?: number | null;
   employment_type?: string | null;
   employee_level?: string | null;
   start_date?: string | null;
@@ -346,6 +347,7 @@ export interface EmployeeFormState {
   // 3. Terms & Employment Schedule
   working_hour: string;
   total_working_days: string;
+  annual_leave_days?: string;
   employment_type: string;
   employee_level?: string;
   start_date: string;

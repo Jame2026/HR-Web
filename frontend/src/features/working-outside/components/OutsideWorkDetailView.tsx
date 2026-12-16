@@ -1,10 +1,9 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { useScrollLock } from "@/hooks/useScrollLock";
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef } from "react";
 import type { OutsideWorkDetailViewProps } from "../types";
 import { formatTime, formatDuration, getWorkType, extractAllMedia } from "../utils";
 import { formatRequestedOn, formatWeekdayDMY } from "@/features/missions/utils/missionDateUtils";
-import { SIDEBAR_BREAKPOINT, SIDEBAR_WIDTH, useSidebar } from "@/components/layout/SidebarContext";
 import { OutsideWorkEmployeeCard } from "./OutsideWorkEmployeeCard";
 import { DetailLocationCard } from "./DetailLocationCard";
 import { DetailMediaCard } from "./DetailMediaCard";
@@ -25,15 +24,7 @@ export function OutsideWorkDetailView({
   onOpenLightbox,
 }: OutsideWorkDetailViewProps) {
   const $ui = useAppUiText();
-  const { collapsed } = useSidebar();
-  const [isMobile, setIsMobile] = useState(window.innerWidth < SIDEBAR_BREAKPOINT);
   const containerRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const handleResize = () => setIsMobile(window.innerWidth < SIDEBAR_BREAKPOINT);
-    window.addEventListener("resize", handleResize);
-    return () => window.removeEventListener("resize", handleResize);
-  }, []);
 
   // Lock the page behind this full-page detail so only the detail scrolls
   // (matches the Leave view detail behaviour on mobile).
@@ -42,8 +33,6 @@ export function OutsideWorkDetailView({
   useEffect(() => {
     containerRef.current?.scrollTo({ top: 0 });
   }, [record.id]);
-
-  const leftOffset = isMobile ? 0 : collapsed ? SIDEBAR_WIDTH.collapsed : SIDEBAR_WIDTH.expanded;
 
   const dateBase = record.work_checked_in_at || record.from_date || record.due_date || record.created_at;
   const workType = getWorkType(record);
@@ -87,9 +76,8 @@ export function OutsideWorkDetailView({
   return (
     <div
       ref={containerRef}
-      className="leave-detail-panel fixed top-[calc(3.5rem+env(safe-area-inset-top,0px))] bottom-0 left-0 right-0 z-30 overflow-y-auto overscroll-contain bg-[#f3f5f7] px-3 pt-4 pb-[calc(var(--mobile-bottom-nav-height)+env(safe-area-inset-bottom,0px))] font-sans transition-[left] duration-300 ease-in-out motion-reduce:transition-none dark:bg-slate-950 sm:px-6 md:top-[calc(5rem+env(safe-area-inset-top,0px))] md:pb-8 md:pt-6 lg:px-8"
+      className="leave-detail-panel fixed inset-0 z-[60] overflow-y-auto overscroll-contain bg-[#f3f5f7] px-3 pt-4 pb-[calc(var(--mobile-bottom-nav-height)+env(safe-area-inset-bottom,0px))] font-sans dark:bg-slate-950 sm:px-6 md:pb-8 md:pt-6 lg:px-8 md:left-[var(--sidebar-width,280px)]"
       style={{
-        left: leftOffset,
         WebkitOverflowScrolling: "touch",
       }}
     >

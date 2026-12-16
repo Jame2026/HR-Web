@@ -11,6 +11,7 @@ import {
   FormSelect,
   LeaveTypeSectionCard,
 } from "./LeaveTypeFormControls";
+import { LeaveTypeNumberInput } from "./LeaveTypeNumberInput";
 
 interface LeaveTypeCarryOverSectionProps {
   policyConfig: LeaveTypePolicyConfig;
@@ -35,31 +36,27 @@ export const LeaveTypeCarryOverSection: React.FC<LeaveTypeCarryOverSectionProps>
         />
 
         <FormRow label="Maximum Days" htmlFor="max-carry-over-days">
-          <input
+          <LeaveTypeNumberInput
             id="max-carry-over-days"
             name="max_carry_over_days"
-            type="number"
-            step="0.5"
             min={0}
             max={365}
             disabled={disabled}
             value={policyConfig.max_carry_over_days}
-            onChange={(e) => updatePolicy({ max_carry_over_days: Math.max(0, Number(e.target.value) || 0) })}
+            onCommit={(raw) => updatePolicy({ max_carry_over_days: Math.max(0, Number(raw) || 0) })}
             className={FORM_INPUT_SM_CLASS}
           />
         </FormRow>
 
         <FormRow label="Minimum Balance Required" htmlFor="carry-over-min-balance">
-          <input
+          <LeaveTypeNumberInput
             id="carry-over-min-balance"
             name="carry_over_min_balance"
-            type="number"
-            step="0.5"
             min={0}
             max={365}
             disabled={disabled}
             value={policyConfig.carry_over_min_balance}
-            onChange={(e) => updatePolicy({ carry_over_min_balance: Math.max(0, Number(e.target.value) || 0) })}
+            onCommit={(raw) => updatePolicy({ carry_over_min_balance: Math.max(0, Number(raw) || 0) })}
             className={FORM_INPUT_SM_CLASS}
           />
         </FormRow>
@@ -80,15 +77,15 @@ export const LeaveTypeCarryOverSection: React.FC<LeaveTypeCarryOverSectionProps>
 
         <FormRow label="Expires After" htmlFor="carry-over-expire-months">
           <div className="flex items-center gap-2.5">
-            <input
+            <LeaveTypeNumberInput
+              allowDecimal={false}
               id="carry-over-expire-months"
               name="carry_over_expire_months"
-              type="number"
               min={1}
               max={24}
               disabled={disabled || policyConfig.carry_over_expire_type === "never"}
               value={policyConfig.carry_over_expire_months}
-              onChange={(e) => updatePolicy({ carry_over_expire_months: Math.max(1, Number(e.target.value) || 3) })}
+              onCommit={(raw) => updatePolicy({ carry_over_expire_months: Math.max(1, Number(raw) || 3) })}
               className={FORM_INPUT_SM_CLASS}
             />
             <span className="text-[13px] text-slate-700 dark:text-slate-300">

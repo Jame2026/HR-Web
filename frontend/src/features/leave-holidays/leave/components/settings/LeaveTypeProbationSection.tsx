@@ -4,7 +4,8 @@ import type {
   LeaveTypePolicyConfig,
   ProbationEarlyExitTreatment,
 } from "../../services/leaveSettingsService";
-import { CheckboxField, LeaveTypeSectionCard, RadioGroupField } from "./LeaveTypeFormControls";
+import { CheckboxField, FORM_INPUT_SM_CLASS, FormRow, LeaveTypeSectionCard, RadioGroupField } from "./LeaveTypeFormControls";
+import { LeaveTypeNumberInput } from "./LeaveTypeNumberInput";
 
 interface LeaveTypeProbationSectionProps {
   policyConfig: LeaveTypePolicyConfig;
@@ -28,12 +29,6 @@ export const LeaveTypeProbationSection: React.FC<LeaveTypeProbationSectionProps>
   return (
     <LeaveTypeSectionCard id="section-probation" title="Probation">
       <div className="space-y-4">
-        <div className="rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-[12px] leading-relaxed text-slate-600 dark:border-border dark:bg-muted/40 dark:text-slate-300">
-          {$ui(
-            "Joining and exit months follow the pro-rate rules above. Accrual stops on the last working day, and leave already credited is never taken back."
-          )}
-        </div>
-
         <CheckboxField
           id="leave-type-require-confirmation"
           label="Block leave during probation"
@@ -45,6 +40,36 @@ export const LeaveTypeProbationSection: React.FC<LeaveTypeProbationSectionProps>
             ? $ui("Employees without a confirmation date have 0 usable days. What they earn is shown as pending.")
             : $ui("Employees can use leave from their joining date.")}
         </p>
+
+        {requireConfirmation && (
+          <FormRow label="Probation Length" htmlFor="leave-type-probation-length">
+            <div className="flex flex-wrap items-center gap-3">
+              <LeaveTypeNumberInput
+                id="leave-type-probation-length"
+                allowDecimal={false}
+                min={0}
+                max={24}
+                value={policyConfig.probation_length_months}
+                onCommit={(raw) => {
+                  const months = Number(raw);
+                  updatePolicy({
+                    probation_length_months:
+                      raw.trim() === "" || !Number.isFinite(months)
+                        ? policyConfig.probation_length_months
+                        : Math.min(24, Math.max(0, Math.round(months))),
+                  });
+                }}
+                className={FORM_INPUT_SM_CLASS}
+              />
+              <span className="text-[13px] text-slate-700 dark:text-slate-300">{$ui("month(s) after joining")}</span>
+            </div>
+            <p className="mt-1 text-[12px] text-slate-500">
+              {policyConfig.probation_length_months > 0
+                ? $ui("Employees without a confirmation date are confirmed automatically after this. A date set by HR always wins.")
+                : $ui("0 means HR must set a confirmation date for each employee.")}
+            </p>
+          </FormRow>
+        )}
 
         <CheckboxField
           id="leave-type-retroactive-probation"

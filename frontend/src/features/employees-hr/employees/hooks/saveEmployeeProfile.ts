@@ -2,6 +2,7 @@ import { uiText as appUiText } from "@/i18n/ui-text";
 import { formatPaddedPin } from "@/lib/biometricUtils";
 import { formatKhmerFullName } from "@/shared/lib/employeeName";
 import type { Employee } from "../types";
+import { parseAnnualLeaveDays } from "../utils/annualLeaveDays";
 import { checkEmployeeDuplicates, updateEmployee } from "@/features/employees-hr/employees/services/employeeService";
 
 export interface SaveProfileParams {
@@ -118,6 +119,7 @@ export async function executeSaveEmployeeProfile({
       contract_remark: form.contract_remark,
       working_hour: form.working_hour,
       total_working_days: form.total_working_days,
+      annual_leave_days: parseAnnualLeaveDays(form.annual_leave_days),
       working_location: form.working_location,
       site: form.site,
       email: cleanEmail,

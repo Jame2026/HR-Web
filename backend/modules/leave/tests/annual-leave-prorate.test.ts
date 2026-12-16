@@ -18,7 +18,7 @@ import {
   resolveAnnualAllowance,
   resolveMonthlyEntitlement,
 } from '../policies/leave-type-policy-config.js';
-import { effectiveConfirmationDate } from '../policies/leave-balance-policy.js';
+import { effectiveConfirmationDate, previousYearCarry } from '../policies/leave-balance-policy.js';
 
 const rulesPolicy: AnnualLeaveAccrualPolicy = {
   allow_prorate: true,
@@ -232,7 +232,9 @@ describe('seniority and policy defaults', () => {
     const base = defaultLeaveTypePolicyConfig('AL');
     assert.equal(resolveAnnualAllowance(base, 21), 21);
     assert.equal(resolveMonthlyEntitlement(base, 21), 1.75);
-    assert.equal(resolveAnnualAllowance(base, 0), 18);
+    assert.equal(resolveAnnualAllowance(base, 0), 0);
+    assert.equal(resolveMonthlyEntitlement(base, 0), 0);
+    assert.equal(resolveAnnualAllowance(base, null), 18);
     const fixed = { ...base, monthly_entitlement_source: 'fixed' as const, fixed_monthly_entitlement_days: 2 };
     assert.equal(resolveMonthlyEntitlement(fixed, 21), 2);
   });
@@ -294,5 +296,117 @@ describe('working week', () => {
     assert.deepEqual(config.working_week, [0, 1, 1, 1, 1, 1, 0]);
     const kept = normalizeLeaveTypePolicyConfig('AL', { working_week: [0, 1, 1, 1, 1, 1, 0.5] });
     assert.deepEqual(kept.working_week, [0, 1, 1, 1, 1, 1, 0.5]);
+  });
+});
+
+describe('probation across the year end', () => {
+  const lastYear = (confirmedAt: string | null, asOf: string) =>
+    calculateAnnualLeaveAccrual({
+      year: 2026,
+      joinDate: '2026-08-03',
+      contractType: 'Internship',
+      confirmedAt,
+      asOf,
+      policy: rulesPolicy,
+    });
+
+  test('last year stays pending while the employee is not confirmed', () => {
+    const result = lastYear(null, '2027-02-03');
+    assert.equal(result.status, 'pending_probation');
+    assert.equal(result.days, 0);
+    assert.equal(result.pendingDays, 7.5);
+  });
+
+  test('last year is credited once the employee is confirmed', () => {
+    const result = lastYear('2027-02-03', '2027-02-10');
+    assert.equal(result.status, 'credited');
+    assert.equal(result.days, 7.5);
+  });
+});
+
+describe('carry forward from last year', () => {
+  const policy = normalizeLeaveTypePolicyConfig('AL', {
+    max_carry_over_days: 6,
+    carry_over_min_balance: 0,
+    require_probation_confirmation: true,
+  });
+  const employee = (overrides: Partial<Parameters<typeof previousYearCarry>[0]['emp']> = {}) => ({
+    join_date: new Date('2025-01-01T00:00:00.000Z'),
+    start_date: null,
+    al_confirmed_at: new Date('2025-01-01T00:00:00.000Z'),
+    contract_type: '2-YEAR FDC',
+    annual_leave_days: 18,
+    last_working_day: null,
+    ...overrides,
+  });
+  const carry = (options: { emp?: ReturnType<typeof employee>; used?: number; carriedIn?: number; policyOverride?: Partial<typeof policy> } = {}) =>
+    previousYearCarry({
+      year: 2027,
+      asOf: '2027-02-03',
+      emp: options.emp ?? employee(),
+      policy: { ...policy, ...options.policyOverride },
+      annualAllowance: 18,
+      monthlyEntitlement: 1.5,
+      carriedIntoPreviousYear: options.carriedIn ?? 0,
+      usedInPreviousYear: options.used ?? 0,
+    });
+
+  test('unused leave is carried up to the maximum', () => {
+    const result = carry({ used: 10 });
+    assert.equal(result?.yearEndBalance, 8);
+    assert.equal(result?.carried, 6);
+    assert.equal(result?.forfeited, 2);
+    assert.equal(result?.pending, false);
+  });
+
+  test('the carry follows the current policy', () => {
+    assert.equal(carry({ used: 10, policyOverride: { max_carry_over_days: 10 } })?.carried, 8);
+    assert.equal(carry({ used: 10, policyOverride: { carry_over_min_balance: 9 } })?.carried, 0);
+    assert.equal(carry({ used: 10, policyOverride: { allow_carry_over: false } })?.carried, 0);
+  });
+
+  test('probation months carry as pending until confirmation', () => {
+    const result = carry({ emp: employee({ join_date: new Date('2026-08-03T00:00:00.000Z'), al_confirmed_at: null }) });
+    assert.equal(result?.pending, true);
+    assert.equal(result?.earned, 7.4);
+    assert.equal(result?.carried, 6);
+  });
+
+  test('confirmed probation months carry as usable', () => {
+    const result = carry({
+      emp: employee({
+        join_date: new Date('2026-08-03T00:00:00.000Z'),
+        al_confirmed_at: new Date('2027-02-01T00:00:00.000Z'),
+      }),
+    });
+    assert.equal(result?.pending, false);
+    assert.equal(result?.carried, 6);
+  });
+});
+
+describe('probation length', () => {
+  const joined = { join_date: new Date('2026-04-27T00:00:00.000Z'), start_date: null, al_confirmed_at: null };
+  const blocking = { require_probation_confirmation: true, probation_length_months: 3 };
+
+  test('employees are confirmed automatically after the probation length', () => {
+    const result = effectiveConfirmationDate(blocking, joined);
+    assert.equal(result?.toISOString().slice(0, 10), '2026-07-27');
+  });
+
+  test('end of month dates stay inside the month', () => {
+    const result = effectiveConfirmationDate(
+      { require_probation_confirmation: true, probation_length_months: 1 },
+      { ...joined, join_date: new Date('2026-01-31T00:00:00.000Z') },
+    );
+    assert.equal(result?.toISOString().slice(0, 10), '2026-02-28');
+  });
+
+  test('a confirmation date set by HR wins', () => {
+    const hr = new Date('2026-06-01T00:00:00.000Z');
+    assert.equal(effectiveConfirmationDate(blocking, { ...joined, al_confirmed_at: hr }), hr);
+  });
+
+  test('zero months waits for HR', () => {
+    assert.equal(effectiveConfirmationDate({ ...blocking, probation_length_months: 0 }, joined), null);
   });
 });

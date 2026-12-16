@@ -55,11 +55,21 @@ function LayoutContent() {
     return () => window.clearTimeout(timer);
   }, [permsLoading, location.pathname]);
 
+  const sidebarWidth = collapsed ? SIDEBAR_WIDTH.collapsed : SIDEBAR_WIDTH.expanded;
+
+  // Keep the sidebar width available to portaled full-screen form panels so they
+  // start to the right of the sidebar and leave it visible.
+  useEffect(() => {
+    document.body.style.setProperty("--sidebar-width", `${sidebarWidth}px`);
+    return () => {
+      document.body.style.removeProperty("--sidebar-width");
+    };
+  }, [sidebarWidth]);
+
   if (!permsLoading && !role && !isBootstrapAdminEmail(user?.email)) {
     return <NotInDirectoryScreen />;
   }
 
-  const sidebarWidth = collapsed ? SIDEBAR_WIDTH.collapsed : SIDEBAR_WIDTH.expanded;
   // The floating progress button overlaps the employee directory rows, so it is not shown there.
   const showScrollToTop = location.pathname !== "/employees";
 

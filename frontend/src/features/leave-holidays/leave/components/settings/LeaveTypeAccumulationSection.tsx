@@ -13,23 +13,29 @@ import {
   LeaveTypeSectionCard,
   RadioGroupField,
 } from "./LeaveTypeFormControls";
+import { LeaveTypeNumberInput } from "./LeaveTypeNumberInput";
 
 interface LeaveTypeAccumulationSectionProps {
   policyConfig: LeaveTypePolicyConfig;
   updatePolicy: (patch: Partial<LeaveTypePolicyConfig>) => void;
 }
 
-function clampNumber(value: string, min: number, max: number, fallback: number, decimals = 2): number {
+function clampNumber(
+  value: string,
+  min: number,
+  max: number,
+  fallback: number,
+  decimals = 2,
+): number {
   const num = Number(value);
   if (value.trim() === "" || !Number.isFinite(num)) return fallback;
   const factor = 10 ** decimals;
   return Math.min(max, Math.max(min, Math.round(num * factor) / factor));
 }
 
-export const LeaveTypeAccumulationSection: React.FC<LeaveTypeAccumulationSectionProps> = ({
-  policyConfig,
-  updatePolicy,
-}) => {
+export const LeaveTypeAccumulationSection: React.FC<
+  LeaveTypeAccumulationSectionProps
+> = ({ policyConfig, updatePolicy }) => {
   const $ui = useAppUiText();
   const usesFixed = policyConfig.monthly_entitlement_source === "fixed";
 
@@ -40,36 +46,49 @@ export const LeaveTypeAccumulationSection: React.FC<LeaveTypeAccumulationSection
           label="Monthly Entitlement"
           name="leave-type-monthly-entitlement-source"
           value={policyConfig.monthly_entitlement_source}
-          onChange={(val) => updatePolicy({ monthly_entitlement_source: val as MonthlyEntitlementSource })}
+          onChange={(val) =>
+            updatePolicy({
+              monthly_entitlement_source: val as MonthlyEntitlementSource,
+            })
+          }
           options={[
-            { value: "employee_allowance", label: "Employee's annual allowance ÷ 12" },
+            {
+              value: "employee_allowance",
+              label: "Employee's Annual Leave Days ÷ 12",
+            },
             { value: "fixed", label: "Fixed amount" },
           ]}
         />
 
-        <FormRow label={usesFixed ? "Days per Month" : "Default Days per Month"} htmlFor="fixed-monthly-entitlement-days">
-          <div className="flex flex-wrap items-center gap-3">
-            <input
-              id="fixed-monthly-entitlement-days"
-              type="number"
-              min={0}
-              max={31}
-              step={0.25}
-              value={policyConfig.fixed_monthly_entitlement_days}
-              onChange={(e) =>
-                updatePolicy({
-                  fixed_monthly_entitlement_days: clampNumber(e.target.value, 0, 31, policyConfig.fixed_monthly_entitlement_days),
-                })
-              }
-              className={FORM_INPUT_SM_CLASS}
-            />
-            <span className="text-[12px] text-slate-500">
-              {usesFixed
-                ? $ui("Earned for each full month.")
-                : $ui("Used when an employee has no annual allowance.")}
-            </span>
-          </div>
-        </FormRow>
+        {usesFixed && (
+          <FormRow
+            label="Days per Month"
+            htmlFor="fixed-monthly-entitlement-days"
+          >
+            <div className="flex flex-wrap items-center gap-3">
+              <LeaveTypeNumberInput
+                id="fixed-monthly-entitlement-days"
+                min={0}
+                max={31}
+                value={policyConfig.fixed_monthly_entitlement_days}
+                onCommit={(raw) =>
+                  updatePolicy({
+                    fixed_monthly_entitlement_days: clampNumber(
+                      raw,
+                      0,
+                      31,
+                      policyConfig.fixed_monthly_entitlement_days,
+                    ),
+                  })
+                }
+                className={FORM_INPUT_SM_CLASS}
+              />
+              <span className="text-[12px] text-slate-500">
+                {$ui("Earned for each full month.")}
+              </span>
+            </div>
+          </FormRow>
+        )}
 
         <FormRow label="Rounding">
           <div className="flex flex-wrap items-center gap-3">
@@ -77,7 +96,9 @@ export const LeaveTypeAccumulationSection: React.FC<LeaveTypeAccumulationSection
               id="rounding-method"
               ariaLabel={$ui("Rounding method")}
               value={policyConfig.rounding_method}
-              onChange={(val) => updatePolicy({ rounding_method: val as RoundingMethod })}
+              onChange={(val) =>
+                updatePolicy({ rounding_method: val as RoundingMethod })
+              }
               className="max-w-[200px]"
               options={[
                 { value: "nearest", label: "Nearest" },
@@ -91,7 +112,9 @@ export const LeaveTypeAccumulationSection: React.FC<LeaveTypeAccumulationSection
               ariaLabel={$ui("Decimal places")}
               value={String(policyConfig.rounding_precision)}
               disabled={policyConfig.rounding_method === "nearest_half"}
-              onChange={(val) => updatePolicy({ rounding_precision: Number(val) })}
+              onChange={(val) =>
+                updatePolicy({ rounding_precision: Number(val) })
+              }
               className="max-w-[160px]"
               options={[
                 { value: "0", label: "Whole days" },
@@ -113,30 +136,42 @@ export const LeaveTypeAccumulationSection: React.FC<LeaveTypeAccumulationSection
           <FormRow label="Seniority">
             <div className="flex flex-wrap items-center gap-2 text-[13px] text-slate-700 dark:text-slate-300">
               <span>{$ui("Add")}</span>
-              <input
+              <LeaveTypeNumberInput
                 id="seniority-extra-days"
-                type="number"
                 min={0}
                 max={31}
-                step={0.5}
                 aria-label={$ui("Extra days")}
                 value={policyConfig.seniority_extra_days}
-                onChange={(e) =>
-                  updatePolicy({ seniority_extra_days: clampNumber(e.target.value, 0, 31, policyConfig.seniority_extra_days) })
+                onCommit={(raw) =>
+                  updatePolicy({
+                    seniority_extra_days: clampNumber(
+                      raw,
+                      0,
+                      31,
+                      policyConfig.seniority_extra_days,
+                    ),
+                  })
                 }
                 className={FORM_INPUT_SM_CLASS}
               />
               <span>{$ui("day(s) every")}</span>
-              <input
+              <LeaveTypeNumberInput
+                allowDecimal={false}
                 id="seniority-every-years"
-                type="number"
                 min={1}
                 max={50}
-                step={1}
                 aria-label={$ui("Years of service")}
                 value={policyConfig.seniority_every_years}
-                onChange={(e) =>
-                  updatePolicy({ seniority_every_years: clampNumber(e.target.value, 1, 50, policyConfig.seniority_every_years, 0) })
+                onCommit={(raw) =>
+                  updatePolicy({
+                    seniority_every_years: clampNumber(
+                      raw,
+                      1,
+                      50,
+                      policyConfig.seniority_every_years,
+                      0,
+                    ),
+                  })
                 }
                 className={FORM_INPUT_SM_CLASS}
               />

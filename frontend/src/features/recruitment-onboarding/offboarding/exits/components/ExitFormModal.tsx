@@ -1,9 +1,7 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
-import { useLayoutEffect, memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useDeferredTransitions } from "@/hooks/useDeferredTransitions";
+import { useLayoutEffect, memo, useCallback, useEffect, useMemo, useRef } from "react";
 import { createPortal } from "react-dom";
 import ScrollToTopButton from "@/components/ScrollToTopButton";
-import { SIDEBAR_BREAKPOINT, SIDEBAR_WIDTH, useSidebar } from "@/components/layout/SidebarContext";
 import { Button } from "@/shared/components/ui/button";
 import type { EmployeeExit, ExitFormState } from "../types";
 import { useExitEmployeeSearch } from "../hooks/useExitEmployeeSearch";
@@ -43,12 +41,8 @@ export const ExitFormModal = memo(function ExitFormModal({
   const $ui = useAppUiText();
   const { results, searching, search } = useExitEmployeeSearch();
   const { exitTypes, reasonTypes, refreshOptions } = useExitFormOptions();
-  const { collapsed } = useSidebar();
-  const [sidebarWidth, setSidebarWidth] = useState(() => (window.innerWidth < SIDEBAR_BREAKPOINT ? 0 : (collapsed ? SIDEBAR_WIDTH.collapsed : SIDEBAR_WIDTH.expanded)));
   const dialogRef = useRef<HTMLDivElement>(null);
   const formScrollRef = useRef<HTMLFormElement>(null);
-  const [isMobile, setIsMobile] = useState(window.innerWidth < SIDEBAR_BREAKPOINT);
-  const transitionsOn = useDeferredTransitions();
 
   const handleChange = useCallback((field: keyof ExitFormState, value: any) => {
     setForm((prev) => ({ ...prev, [field]: value }));
@@ -57,31 +51,6 @@ export const ExitFormModal = memo(function ExitFormModal({
   const handleSearchEmployees = useCallback((q: string) => {
     search(q);
   }, [search]);
-
-  useEffect(() => {
-    const handleResize = () => setIsMobile(window.innerWidth < SIDEBAR_BREAKPOINT);
-    window.addEventListener("resize", handleResize);
-    return () => window.removeEventListener("resize", handleResize);
-  }, []);
-
-  // Track the sidebar's real rendered width (it expands on hover even when collapsed),
-  // so the modal never slides under the sidebar and clips its header.
-  useEffect(() => {
-    const sidebar = document.getElementById("workspace-sidebar");
-    if (!sidebar) return;
-    const update = () => {
-      if (window.innerWidth < SIDEBAR_BREAKPOINT) {
-        setSidebarWidth(0);
-      } else {
-        setSidebarWidth(sidebar.offsetWidth || (collapsed ? SIDEBAR_WIDTH.collapsed : SIDEBAR_WIDTH.expanded));
-      }
-    };
-    update();
-    const observer = new ResizeObserver(update);
-    observer.observe(sidebar);
-    return () => observer.disconnect();
-  }, [collapsed]);
-
 
   useEffect(() => {
     if (isOpen) {
@@ -150,14 +119,13 @@ export const ExitFormModal = memo(function ExitFormModal({
   const summaryEmployee = selectedEmp ?? editing?.employees ?? null;
 
   const businessUnit = selectedEmp?.branches?.name || editing?.employees?.branches?.name;
-  const leftOffset = isMobile ? 0 : sidebarWidth;
 
   const modalContent = (
     <>
-      {/* Covers the whole page area below the global bar, so no page content can show through. */}
+      {/* Covers the whole screen, so the top bar and sidebar do not show behind the form. */}
       <div
         aria-hidden="true"
-        className="fixed top-[calc(5rem+env(safe-area-inset-top,0px))] left-0 right-0 bottom-0 z-20 bg-white"
+        className="fixed inset-0 z-[45] bg-white md:left-[var(--sidebar-width,280px)]"
       />
       <div
         ref={dialogRef}
@@ -165,8 +133,7 @@ export const ExitFormModal = memo(function ExitFormModal({
         aria-modal="true"
         aria-label={editing ? $ui("Edit Exit Requirement Form") : $ui("Exit Requirement Form")}
         tabIndex={-1}
-        className={`change-status-form fixed top-[calc(5rem+env(safe-area-inset-top,0px))] bottom-0 right-0 z-30 flex flex-col overflow-hidden border-l border-border bg-white font-display text-xs outline-none ${transitionsOn ? "transition-[left] duration-300 ease-in-out" : ""}`}
-        style={{ left: leftOffset }}
+        className="change-status-form fixed inset-0 z-[60] flex flex-col overflow-hidden bg-white font-display text-xs outline-none md:left-[var(--sidebar-width,280px)]"
       >
       <div className="flex min-w-0 items-center justify-between gap-4 px-6 sm:px-8 py-2.5 border-b border-border bg-white overflow-hidden">
         <div className="min-w-0">

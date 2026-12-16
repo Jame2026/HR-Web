@@ -8,7 +8,6 @@ import {
   matchWorkingWeekPreset,
   nextDayWeight,
   resolveWorkingWeek,
-  workingDaysPerWeek,
 } from "../../utils/leaveWorkingWeek";
 import { FormRow, FormSelect } from "./LeaveTypeFormControls";
 
@@ -79,11 +78,6 @@ export const LeaveTypeWorkingWeekField: React.FC<LeaveTypeWorkingWeekFieldProps>
             );
           })}
         </div>
-        <p className="text-[12px] text-slate-500">
-          {$ui("{{days}} working days a week. Click a day to switch between full day, half day and off.", {
-            days: workingDaysPerWeek(week),
-          })}
-        </p>
       </div>
     </FormRow>
   );

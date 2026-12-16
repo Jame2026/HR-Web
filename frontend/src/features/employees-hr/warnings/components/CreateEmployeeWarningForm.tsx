@@ -1,9 +1,7 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
-import React, { memo, useCallback, useEffect, useLayoutEffect, useId, useRef, useState } from "react";
+import React, { memo, useCallback, useLayoutEffect, useId, useRef } from "react";
 import { createPortal } from "react-dom";
-import { useDeferredTransitions } from "@/hooks/useDeferredTransitions";
 import ScrollToTopButton from "@/components/ScrollToTopButton";
-import { SIDEBAR_BREAKPOINT, SIDEBAR_WIDTH, useSidebar } from "@/components/layout/SidebarContext";
 import { Button } from "@/shared/components/ui/button";
 import { FieldRow } from "@/features/employees-hr/employees/components/change-status/FieldRow";
 import type { Employee, NewRecord, Branch } from "../types";
@@ -43,36 +41,12 @@ export const CreateEmployeeWarningForm = memo(function CreateEmployeeWarningForm
   const warningDateId = useId();
   const dialogRef = useRef<HTMLDivElement>(null);
   const formScrollRef = useRef<HTMLFormElement>(null);
-  const { collapsed } = useSidebar();
-  const [isMobile, setIsMobile] = useState(window.innerWidth < SIDEBAR_BREAKPOINT);
-  const [sidebarWidth, setSidebarWidth] = useState(() =>
-    window.innerWidth < SIDEBAR_BREAKPOINT ? 0 : (collapsed ? SIDEBAR_WIDTH.collapsed : SIDEBAR_WIDTH.expanded)
-  );
-  const transitionsOn = useDeferredTransitions();
   const { options: warningTypeOptions } = useWarningTypeOptions();
 
   const savingRef = useRef(saving);
   savingRef.current = saving;
   const onBackRef = useRef(onBack);
   onBackRef.current = onBack;
-
-  useEffect(() => {
-    const handleResize = () => setIsMobile(window.innerWidth < SIDEBAR_BREAKPOINT);
-    window.addEventListener("resize", handleResize);
-    return () => window.removeEventListener("resize", handleResize);
-  }, []);
-
-  useEffect(() => {
-    const sidebar = document.getElementById("workspace-sidebar");
-    if (!sidebar) return;
-    const update = () => {
-      setSidebarWidth(window.innerWidth < SIDEBAR_BREAKPOINT ? 0 : (sidebar.offsetWidth || (collapsed ? SIDEBAR_WIDTH.collapsed : SIDEBAR_WIDTH.expanded)));
-    };
-    update();
-    const observer = new ResizeObserver(update);
-    observer.observe(sidebar);
-    return () => observer.disconnect();
-  }, [collapsed]);
 
   useLayoutEffect(() => {
     const body = document.body;
@@ -103,12 +77,11 @@ export const CreateEmployeeWarningForm = memo(function CreateEmployeeWarningForm
     [setNewRecord]
   );
 
-  const leftOffset = isMobile ? 0 : sidebarWidth;
   const modalContent = (
     <>
       <div
         aria-hidden="true"
-        className="fixed top-[calc(5rem+env(safe-area-inset-top,0px))] left-0 right-0 bottom-0 z-20 bg-white"
+        className="fixed inset-0 z-[45] bg-white md:left-[var(--sidebar-width,280px)]"
       />
       <div
         ref={dialogRef}
@@ -116,8 +89,7 @@ export const CreateEmployeeWarningForm = memo(function CreateEmployeeWarningForm
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
-        className={`change-status-form fixed top-[calc(5rem+env(safe-area-inset-top,0px))] bottom-0 right-0 z-30 flex flex-col overflow-hidden border-l border-border bg-white font-display text-xs outline-none ${transitionsOn ? "transition-[left] duration-300 ease-in-out" : ""}`}
-        style={{ left: leftOffset }}
+        className="change-status-form fixed inset-0 z-[60] flex flex-col overflow-hidden bg-white font-display text-xs outline-none md:left-[var(--sidebar-width,280px)]"
       >
         <div className="flex min-w-0 items-center justify-between gap-4 px-6 sm:px-8 py-2.5 border-b border-border bg-white">
           <h1 id={titleId} className="text-base sm:text-lg font-bold text-foreground tracking-tight truncate">

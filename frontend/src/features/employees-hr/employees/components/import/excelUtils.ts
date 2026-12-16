@@ -6,6 +6,7 @@ import { read as xlsxRead, utils as xlsxUtils, writeFile as xlsxWriteFile } from
 import type { Branch } from "../../types";
 import { TEMPLATE_HEADERS, type ParsedEmployeeRow, type ColumnMappingState } from "./types";
 import { extractVal, cleanHtmlString, normalizeGender, normalizeStatus, parseExcelDate, parseSalary } from "./fieldNormalizer";
+import { parseAnnualLeaveDays } from "../../utils/annualLeaveDays";
 
 export async function downloadEmployeeTemplate(branches: Branch[]) {
   try {
@@ -109,6 +110,7 @@ export function transformRowsWithMapping(
     const joinDate = parseExcelDate(getRaw("joinDate") ?? extractVal(row, ["Joining Date", "Join Date", "Start Date"])) || new Date().toISOString().slice(0, 10);
     const contractType = getMapped("contractType") || extractVal(row, ["Contract Type", "Contract"]) || "PERMANENT (UDC)";
     const contractEndDate = parseExcelDate(getRaw("contractEndDate") ?? extractVal(row, ["Contract End Date"]));
+    const annualLeaveDays = parseAnnualLeaveDays(getMapped("annualLeaveDays") || extractVal(row, ["Annual Leave Days", "Annual Leave"])) ?? null;
     const status = normalizeStatus(getMapped("status") || extractVal(row, ["Employment Status", "Status", "Job Status"]));
 
     // 4. Compensation & Payroll
@@ -132,7 +134,7 @@ export function transformRowsWithMapping(
       fullName, firstName, lastName, khName, employeeCode, gender, title, dob,
       maritalStatus, nationality, nationalId, taxNumber, buName, siteName,
       department, division, position, role: position, reportsTo,
-      employmentType, employeeLevel, joinDate, contractType, contractEndDate, status,
+      employmentType, employeeLevel, joinDate, contractType, contractEndDate, annualLeaveDays, status,
       basicSalary, bankName, bankAccountNumber, nssfNumber, payrollStructure,
       email, phone, currentAddress, permanentAddress, emergencyContactName,
       emergencyPhone, biometricId,

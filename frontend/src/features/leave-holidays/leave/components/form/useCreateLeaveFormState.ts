@@ -11,6 +11,7 @@ import {
   getLeaveTypeTheme,
   getStoredLeaveTypes,
   fetchLeaveSettings,
+  isAttachmentRequired,
   resolveLeaveTypePolicyConfig,
 } from "../../services/leaveSettingsService";
 import { useLeaveFormApproverResolution } from "./useLeaveFormApproverResolution";
@@ -138,7 +139,9 @@ export function useCreateLeaveFormState({
       text: theme.text,
       border: theme.border,
       badgeBg: theme.badgeBg,
-      requiresUpload: currentLeaveTypeSetting ? currentLeaveTypeSetting.require_attachment : fallback.requiresUpload,
+      requiresUpload: currentLeaveTypeSetting
+        ? isAttachmentRequired(currentLeaveTypeSetting, requestedDays)
+        : fallback.requiresUpload,
       defaultDays: fallback.defaultDays,
       isUnpaid: currentLeaveTypeSetting?.is_unpaid ?? false,
       periodType: currentLeaveTypeSetting?.period_type || "daily",
@@ -149,7 +152,7 @@ export function useCreateLeaveFormState({
         currentLeaveTypeSetting || { code: formData.leave_type, name: formData.leave_type }
       ).allow_negative_balance,
     };
-  }, [currentLeaveTypeSetting, formData.leave_type]);
+  }, [currentLeaveTypeSetting, formData.leave_type, requestedDays]);
 
   const stats = useLeaveEntitlementStats({
     activeEmpId,

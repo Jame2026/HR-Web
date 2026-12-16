@@ -456,20 +456,10 @@ html.leave-detail-open body {
 }
 
 .leave-form-panel {
-  --leave-form-top: calc(3.5rem + env(safe-area-inset-top, 0px));
-  --leave-form-bottom: calc(var(--mobile-bottom-nav-height) + env(safe-area-inset-bottom, 0px));
-  bottom: var(--leave-form-bottom);
-  height: calc(100vh - var(--leave-form-top) - var(--leave-form-bottom));
-  height: calc(100dvh - var(--leave-form-top) - var(--leave-form-bottom));
-  height: calc(var(--leave-form-viewport-height, 100dvh) - var(--leave-form-top) - var(--leave-form-bottom));
-}
-
-/* From `md` up the dock is hidden by the layout, so the panel runs to the floor. */
-@media (min-width: 768px) {
-  .leave-form-panel {
-    --leave-form-top: calc(5rem + env(safe-area-inset-top, 0px));
-    --leave-form-bottom: 0px;
-  }
+  bottom: 0;
+  height: 100vh;
+  height: 100dvh;
+  height: var(--leave-form-viewport-height, 100dvh);
 }
 
 .leave-form-scroll {

@@ -17,6 +17,7 @@ import {
 } from "./LeaveTypeFormControls";
 import { LeaveTypeEarningRulesTable } from "./LeaveTypeEarningRulesTable";
 import { LeaveTypeWorkingWeekField } from "./LeaveTypeWorkingWeekField";
+import { LeaveTypeNumberInput } from "./LeaveTypeNumberInput";
 
 interface LeaveTypeProrateSectionProps {
   policyConfig: LeaveTypePolicyConfig;
@@ -55,7 +56,6 @@ export const LeaveTypeProrateSection: React.FC<LeaveTypeProrateSectionProps> = (
         <div className="grid gap-5 lg:grid-cols-2">
           <ContractTypeTable
             label="Entitled contract types"
-            description="Leave empty to include every contract type."
             emptyText="All contract types"
             selectId="leave-type-entitlement-eligible-contract"
             contracts={policyConfig.eligible_entitlement_contract_types}
@@ -63,19 +63,11 @@ export const LeaveTypeProrateSection: React.FC<LeaveTypeProrateSectionProps> = (
           />
           <ContractTypeTable
             label="Contract types with no entitlement"
-            description="Overrides the entitled list."
             selectId="leave-type-entitlement-excluded-contract"
             contracts={policyConfig.excluded_entitlement_contract_types}
             onChange={(next) => updatePolicy({ excluded_entitlement_contract_types: next })}
           />
         </div>
-
-        <CheckboxField
-          id="leave-type-yearly-entitlement"
-          label="Entitlement covers the whole leave year"
-          checked={policyConfig.is_yearly_entitlement}
-          onChange={(val) => updatePolicy({ is_yearly_entitlement: val })}
-        />
 
         <div className="space-y-4">
           <h3 className="text-[13px] font-semibold text-slate-800 dark:text-slate-200">
@@ -87,7 +79,14 @@ export const LeaveTypeProrateSection: React.FC<LeaveTypeProrateSectionProps> = (
             name="leave-type-prorate-template"
             value={policyConfig.prorate_template}
             disabled={disabled}
-            onChange={(val) => updatePolicy({ prorate_template: val as ProrateTemplate })}
+            onChange={(val) => {
+              const template = val as ProrateTemplate;
+              updatePolicy(
+                template === "manual"
+                  ? { prorate_template: template }
+                  : { prorate_template: template, actual_working_day_mode: template }
+              );
+            }}
             options={[
               { value: "actual_shift", label: "Working days" },
               { value: "actual_calendar", label: "Calendar days" },
@@ -99,15 +98,15 @@ export const LeaveTypeProrateSection: React.FC<LeaveTypeProrateSectionProps> = (
             <div className="flex flex-col gap-1.5 md:flex-row md:items-center md:gap-5">
               <span aria-hidden="true" className="hidden shrink-0 md:block md:w-[210px]" />
               <div className="inline-flex w-fit items-center">
-                <input
+                <LeaveTypeNumberInput
+                  allowDecimal={false}
                   id="prorate-manual-days"
-                  type="number"
                   min={1}
                   max={31}
                   disabled={disabled}
                   value={policyConfig.prorate_manual_days}
-                  onChange={(e) => {
-                    const days = Math.min(31, Math.max(1, Number(e.target.value) || 26));
+                  onCommit={(raw) => {
+                    const days = Math.min(31, Math.max(1, Number(raw) || 26));
                     updatePolicy({ prorate_manual_days: days });
                   }}
                   aria-label={$ui("Days in a Month")}
@@ -120,17 +119,27 @@ export const LeaveTypeProrateSection: React.FC<LeaveTypeProrateSectionProps> = (
             </div>
           )}
 
-          <RadioGroupField
-            label="Days Worked"
-            name="leave-type-actual-working-day"
-            value={policyConfig.actual_working_day_mode}
-            disabled={disabled}
-            onChange={(val) => updatePolicy({ actual_working_day_mode: val as ActualWorkingDayMode })}
-            options={[
-              { value: "actual_shift", label: "Working days" },
-              { value: "actual_calendar", label: "Calendar days" },
-            ]}
-          />
+          {policyConfig.prorate_template === "manual" ? (
+            <RadioGroupField
+              label="Days Worked"
+              name="leave-type-actual-working-day"
+              value={policyConfig.actual_working_day_mode}
+              disabled={disabled}
+              onChange={(val) => updatePolicy({ actual_working_day_mode: val as ActualWorkingDayMode })}
+              options={[
+                { value: "actual_shift", label: "Working days" },
+                { value: "actual_calendar", label: "Calendar days" },
+              ]}
+            />
+          ) : (
+            <p className="text-[12px] text-slate-500 md:pl-[230px]">
+              {$ui(
+                policyConfig.prorate_template === "actual_shift"
+                  ? "Days worked are counted in working days too, so a full month always earns the full amount."
+                  : "Days worked are counted in calendar days too, so a full month always earns the full amount."
+              )}
+            </p>
+          )}
 
           {usesWorkingWeek && (
             <LeaveTypeWorkingWeekField
@@ -146,9 +155,6 @@ export const LeaveTypeProrateSection: React.FC<LeaveTypeProrateSectionProps> = (
             <h3 className="shrink-0 text-[13px] font-semibold text-slate-800 dark:text-slate-200 md:w-[210px] md:text-right">
               {$ui("Partial Months")}
             </h3>
-            <span className="text-[12px] text-slate-500">
-              {$ui("Which days of the month count, and what a partial month earns")}
-            </span>
           </div>
 
           <div className="flex flex-col gap-3 md:flex-row md:items-end md:pl-[210px] md:gap-6">
@@ -156,15 +162,15 @@ export const LeaveTypeProrateSection: React.FC<LeaveTypeProrateSectionProps> = (
               <label htmlFor="monthly-prorate-from-day" className="block text-[12px] text-slate-600">
                 {$ui("From Day")}
               </label>
-              <input
+              <LeaveTypeNumberInput
+                allowDecimal={false}
                 id="monthly-prorate-from-day"
-                type="number"
                 min={1}
                 max={31}
                 disabled={disabled}
                 value={policyConfig.monthly_prorate_from_day}
-                onChange={(e) => {
-                  const from = Math.min(31, Math.max(1, Number(e.target.value) || 1));
+                onCommit={(raw) => {
+                  const from = Math.min(31, Math.max(1, Number(raw) || 1));
                   updatePolicy({
                     monthly_prorate_from_day: from,
                     monthly_prorate_to_day: Math.max(from, policyConfig.monthly_prorate_to_day),
@@ -178,15 +184,15 @@ export const LeaveTypeProrateSection: React.FC<LeaveTypeProrateSectionProps> = (
               <label htmlFor="monthly-prorate-to-day" className="block text-[12px] text-slate-600">
                 {$ui("To Day")}
               </label>
-              <input
+              <LeaveTypeNumberInput
+                allowDecimal={false}
                 id="monthly-prorate-to-day"
-                type="number"
                 min={policyConfig.monthly_prorate_from_day}
                 max={31}
                 disabled={disabled}
                 value={policyConfig.monthly_prorate_to_day}
-                onChange={(e) => {
-                  const to = Math.min(31, Math.max(policyConfig.monthly_prorate_from_day, Number(e.target.value) || 31));
+                onCommit={(raw) => {
+                  const to = Math.min(31, Math.max(policyConfig.monthly_prorate_from_day, Number(raw) || 31));
                   updatePolicy({ monthly_prorate_to_day: to });
                 }}
                 className={FORM_INPUT_SM_CLASS}

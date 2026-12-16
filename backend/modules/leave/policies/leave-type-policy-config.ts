@@ -27,6 +27,17 @@ export type WorkingWeek = number[];
 export const WORKING_DAY_WEIGHTS = [0, 0.5, 1] as const;
 export const DEFAULT_WORKING_WEEK: WorkingWeek = [0, 1, 1, 1, 1, 1, 0];
 
+export interface AdvanceNoticeRule {
+  from_days: number;
+  to_days: number;
+  business_days: number;
+}
+
+export interface AttachmentRule {
+  from_days: number;
+  to_days: number;
+}
+
 export interface LeaveTypePolicyConfig {
   allow_negative_balance: boolean;
   balance_type: LeaveBalanceType;
@@ -53,6 +64,9 @@ export interface LeaveTypePolicyConfig {
   rounding_precision: number;
   rounding_method: RoundingMethod;
   require_probation_confirmation: boolean;
+  probation_length_months: number;
+  advance_notice_rules: AdvanceNoticeRule[];
+  attachment_rules: AttachmentRule[];
   retroactive_probation_accrual: boolean;
   probation_early_exit: ProbationEarlyExitTreatment;
   seniority_enabled: boolean;
@@ -86,6 +100,15 @@ export const leaveTypePolicyConfigSchema = z.object({
   rounding_precision: z.number().int().min(0).max(2).optional(),
   rounding_method: z.enum(ROUNDING_METHODS).optional(),
   require_probation_confirmation: z.boolean().optional(),
+  probation_length_months: z.number().int().min(0).max(24).optional(),
+  advance_notice_rules: z
+    .array(z.object({ from_days: z.number().min(0).max(366), to_days: z.number().min(0).max(366), business_days: z.number().int().min(0).max(365) }).strict())
+    .max(20)
+    .optional(),
+  attachment_rules: z
+    .array(z.object({ from_days: z.number().min(0).max(366), to_days: z.number().min(0).max(366) }).strict())
+    .max(20)
+    .optional(),
   retroactive_probation_accrual: z.boolean().optional(),
   probation_early_exit: z.enum(PROBATION_EARLY_EXIT_TREATMENTS).optional(),
   seniority_enabled: z.boolean().optional(),
@@ -135,6 +158,9 @@ export function defaultLeaveTypePolicyConfig(codeOrName: string): LeaveTypePolic
     rounding_precision: 1,
     rounding_method: 'nearest',
     require_probation_confirmation: false,
+    probation_length_months: 0,
+    advance_notice_rules: [],
+    attachment_rules: [],
     retroactive_probation_accrual: true,
     probation_early_exit: 'forfeit',
     seniority_enabled: isAnnual,
@@ -179,6 +205,26 @@ function clampNonNegative(value: unknown, fallback: number, max: number): number
   return Math.min(max, Math.max(0, Math.round(num * 10) / 10));
 }
 
+function normalizeRangeRules<T extends { from_days: number; to_days: number }>(
+  value: unknown,
+  fallback: T[],
+  extra: (item: Record<string, unknown>) => Omit<T, 'from_days' | 'to_days'>,
+): T[] {
+  if (!Array.isArray(value)) return fallback.map((rule) => ({ ...rule }));
+  return value
+    .filter((item): item is Record<string, unknown> => typeof item === 'object' && item !== null)
+    .slice(0, 20)
+    .map((item) => {
+      const from = clampNonNegative(item.from_days, 0, 366);
+      const to = clampNonNegative(item.to_days, 0, 366);
+      return { from_days: from, to_days: to > 0 && to < from ? from : to, ...extra(item) } as T;
+    });
+}
+
+export function findRangeRule<T extends { from_days: number; to_days: number }>(rules: readonly T[], days: number): T | null {
+  return rules.find((rule) => days >= rule.from_days && (rule.to_days === 0 || days <= rule.to_days)) ?? null;
+}
+
 function parseJsonObject(raw: unknown): Record<string, unknown> {
   if (!raw) return {};
   if (typeof raw === 'string') {
@@ -198,20 +244,22 @@ export function normalizeLeaveTypePolicyConfig(codeOrName: string, raw: unknown)
   const fromDay = clampInt(patch.monthly_prorate_from_day, base.monthly_prorate_from_day, 1, 31);
   const toDay = Math.max(fromDay, clampInt(patch.monthly_prorate_to_day, base.monthly_prorate_to_day, 1, 31));
   const contracts = uniqueTrimmed(patch.excluded_entitlement_contract_types, base.excluded_entitlement_contract_types);
+  const prorateTemplate: ProrateTemplate = patch.prorate_template === 'actual_shift' || patch.prorate_template === 'actual_calendar' || patch.prorate_template === 'manual'
+    ? patch.prorate_template
+    : base.prorate_template;
+  const savedWorkedMode: ActualWorkingDayMode = patch.actual_working_day_mode === 'actual_shift' || patch.actual_working_day_mode === 'actual_calendar'
+    ? patch.actual_working_day_mode
+    : base.actual_working_day_mode;
 
   return {
     allow_negative_balance: typeof patch.allow_negative_balance === 'boolean' ? patch.allow_negative_balance : base.allow_negative_balance,
     balance_type: patch.balance_type === 'monthly' || patch.balance_type === 'annual' ? patch.balance_type : base.balance_type,
     allow_prorate: typeof patch.allow_prorate === 'boolean' ? patch.allow_prorate : base.allow_prorate,
     excluded_entitlement_contract_types: contracts,
-    is_yearly_entitlement: typeof patch.is_yearly_entitlement === 'boolean' ? patch.is_yearly_entitlement : base.is_yearly_entitlement,
-    prorate_template: patch.prorate_template === 'actual_shift' || patch.prorate_template === 'actual_calendar' || patch.prorate_template === 'manual'
-      ? patch.prorate_template
-      : base.prorate_template,
+    is_yearly_entitlement: true,
+    prorate_template: prorateTemplate,
     prorate_manual_days: clampInt(patch.prorate_manual_days, base.prorate_manual_days, 1, 31),
-    actual_working_day_mode: patch.actual_working_day_mode === 'actual_shift' || patch.actual_working_day_mode === 'actual_calendar'
-      ? patch.actual_working_day_mode
-      : base.actual_working_day_mode,
+    actual_working_day_mode: prorateTemplate === 'manual' ? savedWorkedMode : prorateTemplate,
     working_week: normalizeWorkingWeek(patch.working_week, base.working_week),
     monthly_prorate_from_day: fromDay,
     monthly_prorate_to_day: toDay,
@@ -233,6 +281,11 @@ export function normalizeLeaveTypePolicyConfig(codeOrName: string, raw: unknown)
     rounding_precision: clampInt(patch.rounding_precision, base.rounding_precision, 0, 2),
     rounding_method: pickEnum(patch.rounding_method, ROUNDING_METHODS, base.rounding_method),
     require_probation_confirmation: typeof patch.require_probation_confirmation === 'boolean' ? patch.require_probation_confirmation : base.require_probation_confirmation,
+    probation_length_months: clampInt(patch.probation_length_months, base.probation_length_months, 0, 24),
+    advance_notice_rules: normalizeRangeRules(patch.advance_notice_rules, base.advance_notice_rules, (item) => ({
+      business_days: clampInt(item.business_days, 0, 0, 365),
+    })),
+    attachment_rules: normalizeRangeRules(patch.attachment_rules, base.attachment_rules, () => ({})),
     retroactive_probation_accrual: typeof patch.retroactive_probation_accrual === 'boolean' ? patch.retroactive_probation_accrual : base.retroactive_probation_accrual,
     probation_early_exit: pickEnum(patch.probation_early_exit, PROBATION_EARLY_EXIT_TREATMENTS, base.probation_early_exit),
     seniority_enabled: typeof patch.seniority_enabled === 'boolean' ? patch.seniority_enabled : base.seniority_enabled,
@@ -242,8 +295,8 @@ export function normalizeLeaveTypePolicyConfig(codeOrName: string, raw: unknown)
 }
 
 export function resolveAnnualAllowance(policy: LeaveTypePolicyConfig, employeeAnnualDays: number | null | undefined): number {
-  const own = Number(employeeAnnualDays);
-  if (policy.monthly_entitlement_source === 'employee_allowance' && Number.isFinite(own) && own > 0) return own;
+  const own = employeeAnnualDays === null || employeeAnnualDays === undefined ? Number.NaN : Number(employeeAnnualDays);
+  if (policy.monthly_entitlement_source === 'employee_allowance' && Number.isFinite(own) && own >= 0) return own;
   return Math.round(policy.fixed_monthly_entitlement_days * 12 * 100) / 100;
 }
 

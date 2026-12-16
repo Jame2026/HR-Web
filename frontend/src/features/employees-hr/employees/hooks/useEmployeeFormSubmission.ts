@@ -11,6 +11,7 @@ import { INITIAL_EMPLOYEE_FORM } from "../constants";
 import { formatKhmerFullName } from "@/shared/lib/employeeName";
 import { recordInitialJoiningMovement } from "@/features/employees-hr/status-changes/services/movementService";
 import type { EmployeeFormState } from "../types";
+import { parseAnnualLeaveDays } from "../utils/annualLeaveDays";
 import { updateEmployee } from "@/features/employees-hr/employees/services/employeeService";
 
 interface EmployeeFormSubmissionProps {
@@ -199,6 +200,7 @@ export function useEmployeeFormSubmission({ form, targetBranch, actorName, roleN
 
           working_hour: form.working_hour?.trim() || null,
           total_working_days: form.total_working_days?.trim() || null,
+          annual_leave_days: parseAnnualLeaveDays(form.annual_leave_days),
           employment_type: form.employment_type || "Full Time",
           employee_level: form.employee_level?.trim() || null,
           start_date: form.start_date || form.join_date || new Date().toISOString().split("T")[0],

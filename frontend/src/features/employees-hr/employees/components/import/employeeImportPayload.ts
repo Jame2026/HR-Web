@@ -26,6 +26,7 @@ export function employeeImportPayload(row: ParsedEmployeeRow, branches: ImportLo
     reports_to: manager?.id || null, line_manager: manager?.full_name || row.reportsTo || null,
     employment_type: row.employmentType || "FULL-TIME", employee_level: row.employeeLevel || null,
     join_date: date, start_date: date, contract_type: row.contractType || "PERMANENT (UDC)", contract_end_date: row.contractEndDate || null, fdc_end_date: row.contractEndDate || null,
+    ...(row.annualLeaveDays != null ? { annual_leave_days: row.annualLeaveDays } : {}),
     status: normalizeStatus(row.status), hiring_status: normalizeStatus(row.status) === "onboarding" ? "probation" : "employed",
     basic_salary: row.basicSalary ?? null, contract_rate: row.basicSalary ?? null, tax_salary: row.basicSalary ?? null,
     tax_salary_currency: row.currency || "USD", tax_salary_frequency: row.frequency || "Monthly", contract_rate_currency: row.currency || "USD", contract_rate_frequency: row.frequency || "Monthly",

@@ -1,9 +1,7 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React, { useId, useLayoutEffect, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { useDeferredTransitions } from "@/hooks/useDeferredTransitions";
 import ScrollToTopButton from "@/components/ScrollToTopButton";
-import { SIDEBAR_BREAKPOINT, SIDEBAR_WIDTH, useSidebar } from "@/components/layout/SidebarContext";
 import { Button } from "@/shared/components/ui/button";
 import { AppIcon } from "@/shared/components/ui/app-icon";
 import type { LeaveEntitlementRule } from "../../services/leaveEntitlementRuleService";
@@ -37,10 +35,6 @@ export const LeaveEntitlementRuleModal: React.FC<LeaveEntitlementRuleModalProps>
   const titleId = useId();
   const dialogRef = useRef<HTMLDivElement>(null);
   const formScrollRef = useRef<HTMLFormElement>(null);
-  const { collapsed } = useSidebar();
-  const [isMobile, setIsMobile] = useState(window.innerWidth < SIDEBAR_BREAKPOINT);
-  const transitionsOn = useDeferredTransitions();
-
   const [code, setCode] = useState(rule?.code || "");
   const [name, setName] = useState(rule?.name || "");
   const [remark, setRemark] = useState(rule?.remark || "");
@@ -58,13 +52,6 @@ export const LeaveEntitlementRuleModal: React.FC<LeaveEntitlementRuleModalProps>
     setSelectedCodes(rule?.leave_type_codes || ["AL", "SL", "SP", "ML", "CL"]);
     setStatus(rule?.status || "Active");
   }, [isOpen, rule]);
-
-  useEffect(() => {
-    if (!isOpen) return;
-    const handleResize = () => setIsMobile(window.innerWidth < SIDEBAR_BREAKPOINT);
-    window.addEventListener("resize", handleResize);
-    return () => window.removeEventListener("resize", handleResize);
-  }, [isOpen]);
 
   // Lock the page before the panel's first paint; mirrors the Change Status / Exit shells.
   useLayoutEffect(() => {
@@ -120,13 +107,11 @@ export const LeaveEntitlementRuleModal: React.FC<LeaveEntitlementRuleModalProps>
     }
   };
 
-  const leftOffset = isMobile ? 0 : collapsed ? SIDEBAR_WIDTH.collapsed : SIDEBAR_WIDTH.expanded;
-
   const modalContent = (
     <>
       <div
         aria-hidden="true"
-        className="fixed top-[calc(5rem+env(safe-area-inset-top,0px))] left-0 right-0 bottom-0 z-20 bg-white"
+        className="fixed inset-0 z-[45] bg-white md:left-[var(--sidebar-width,280px)]"
       />
       <div
         ref={dialogRef}
@@ -134,8 +119,7 @@ export const LeaveEntitlementRuleModal: React.FC<LeaveEntitlementRuleModalProps>
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
-        className={`change-status-form fixed top-[calc(5rem+env(safe-area-inset-top,0px))] bottom-0 right-0 z-30 flex flex-col overflow-hidden border-l border-border bg-white font-display text-xs outline-none ${transitionsOn ? "transition-[left] duration-300 ease-in-out" : ""}`}
-        style={{ left: leftOffset }}
+        className="change-status-form fixed inset-0 z-[60] flex flex-col overflow-hidden bg-white font-display text-xs outline-none md:left-[var(--sidebar-width,280px)]"
       >
         <div className="flex items-center justify-between px-6 sm:px-8 py-2.5 border-b border-border bg-white">
           <h1 id={titleId} className="text-base sm:text-lg font-bold text-foreground tracking-tight">

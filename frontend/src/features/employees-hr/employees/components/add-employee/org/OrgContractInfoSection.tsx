@@ -241,6 +241,27 @@ export const OrgContractInfoSection = memo(function OrgContractInfoSection({
           </div>
         </div>
 
+        <div className="grid grid-cols-1 sm:grid-cols-3 items-center gap-2">
+          <label htmlFor="employee-annual-leave-days" className="text-xs font-normal text-foreground sm:text-right sm:pr-4">
+            {$ui("Annual Leave Days")}
+          </label>
+          <div className="sm:col-span-2 flex rounded border border-input bg-white overflow-hidden focus-within:border-primary focus-within:ring-1 focus-within:ring-primary">
+            <input
+              id="employee-annual-leave-days"
+              type="text"
+              inputMode="numeric"
+              autoComplete="off"
+              value={form.annual_leave_days ?? ""}
+              onChange={(e) => onChange("annual_leave_days", e.target.value.replace(/\D/g, "").slice(0, 3))}
+              placeholder="18"
+              className="flex-1 px-3 py-1.5 text-xs font-mono text-foreground focus:outline-none"
+            />
+            <span className="px-2.5 py-1.5 bg-muted text-foreground text-xs border-l border-input select-none">
+              {$ui("days / year")}
+            </span>
+          </div>
+        </div>
+
         {/* 6. Remark */}
         <div className="grid grid-cols-1 sm:grid-cols-3 items-start gap-2">
           <label className="text-xs font-normal text-foreground sm:text-right sm:pr-4 pt-1.5">{$ui("Remark")}</label>

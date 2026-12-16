@@ -1,6 +1,7 @@
 import { INITIAL_EMPLOYEE_FORM } from "../constants";
 import { formatKhmerFullName } from "@/shared/lib/employeeName";
 import type { Employee, EmployeeFormState } from "../types";
+import { DEFAULT_ANNUAL_LEAVE_DAYS } from "../utils/annualLeaveDays";
 
 export function toEmployeeEditForm(emp: Employee): EmployeeFormState {
   return {
@@ -81,6 +82,7 @@ export function toEmployeeEditForm(emp: Employee): EmployeeFormState {
         allowance: emp.allowance || "",
         working_hour: emp.working_hour || "",
         total_working_days: emp.total_working_days || "",
+        annual_leave_days: String(emp.annual_leave_days ?? DEFAULT_ANNUAL_LEAVE_DAYS),
         fdc_end_date: emp.fdc_end_date || "",
         nssf_info: emp.nssf_info || (emp as any)?.hiring_info?.nssf_info || null,
         payroll_structure: emp.payroll_structure || "Standard Monthly",

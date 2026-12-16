@@ -1,11 +1,9 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
-import { memo, useState, useCallback, useEffect, useRef } from "react";
+import { memo, useState, useCallback, useLayoutEffect, useRef } from "react";
 import { createPortal } from "react-dom";
-import { useDeferredTransitions } from "@/hooks/useDeferredTransitions";
 import ScrollToTopButton from "@/components/ScrollToTopButton";
 import type { Branch, Employee, EmployeeFormState } from "../types";
 import { useBranchScope } from "@/context/BranchContext";
-import { SIDEBAR_BREAKPOINT, SIDEBAR_WIDTH, useSidebar } from "@/components/layout/SidebarContext";
 import { ADD_EMPLOYEE_STEPS, type AddEmployeeStepId } from "./add-employee/types";
 import { useAddEmployeeModalData } from "./add-employee/useAddEmployeeModalData";
 import { useAddEmployeeAutoSave } from "./add-employee/useAddEmployeeAutoSave";
@@ -52,18 +50,27 @@ export const AddEmployeeModal = memo(function AddEmployeeModal({
 }: AddEmployeeModalProps) {
   const $ui = useAppUiText();
   const { targetBranch, userBranchId } = useBranchScope();
-  const { collapsed } = useSidebar();
-  const [isMobile, setIsMobile] = useState(window.innerWidth < SIDEBAR_BREAKPOINT);
-  const transitionsOn = useDeferredTransitions();
   const [activeTab, setActiveTab] = useState<AddEmployeeStepId>("personal");
   const [slideDirection, setSlideDirection] = useState<"next" | "prev">("next");
   const formScrollRef = useRef<HTMLFormElement>(null);
 
-  useEffect(() => {
-    const handleResize = () => setIsMobile(window.innerWidth < SIDEBAR_BREAKPOINT);
-    window.addEventListener("resize", handleResize);
-    return () => window.removeEventListener("resize", handleResize);
-  }, []);
+  // Lock the page behind the form so the top bar and list do not scroll.
+  useLayoutEffect(() => {
+    if (!isOpen) return;
+
+    const body = document.body;
+    const previousOverflow = body.style.overflow;
+    const previousPaddingRight = body.style.paddingRight;
+    const scrollbarWidth = window.innerWidth - document.documentElement.clientWidth;
+
+    body.style.overflow = "hidden";
+    if (scrollbarWidth > 0) body.style.paddingRight = `${scrollbarWidth}px`;
+
+    return () => {
+      body.style.overflow = previousOverflow;
+      body.style.paddingRight = previousPaddingRight;
+    };
+  }, [isOpen]);
 
 
   const {
@@ -159,18 +166,15 @@ export const AddEmployeeModal = memo(function AddEmployeeModal({
 
   if (!isOpen) return null;
 
-  const leftOffset = isMobile ? 0 : (collapsed ? SIDEBAR_WIDTH.collapsed : SIDEBAR_WIDTH.expanded);
-
   const modalContent = (
     <EmployeeUploadOwnerContext.Provider value={employeeId}>
-      {/* Covers the whole page area below the global bar, so no page content can show through. */}
+      {/* Covers the whole screen, so the top bar and sidebar do not show behind the form. */}
       <div
         aria-hidden="true"
-        className="fixed top-[calc(5rem+env(safe-area-inset-top,0px))] left-0 right-0 bottom-0 z-20 bg-white"
+        className="fixed inset-0 z-[45] bg-white md:left-[var(--sidebar-width,280px)]"
       />
       <div
-        className={`fixed top-[calc(5rem+env(safe-area-inset-top,0px))] bottom-0 right-0 z-30 flex flex-col bg-white overflow-hidden border-l border-border ${transitionsOn ? "transition-[left] duration-300 ease-in-out" : ""}`}
-        style={{ left: leftOffset }}
+        className="fixed inset-0 z-[60] flex flex-col bg-white overflow-hidden md:left-[var(--sidebar-width,280px)]"
       >
       {/* Top Header */}
       <AddEmployeeHeader

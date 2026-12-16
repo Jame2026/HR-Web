@@ -3,6 +3,7 @@ import { prisma } from '../../../config/database.js';
 import { ValidationError } from '../../../utils/http-error.js';
 import {
   calculateAnnualLeaveAccrual,
+  calculateCarryForward,
   calculateSeniorityDays,
   leaveDaysInsideYear,
   roundDays,
@@ -67,12 +68,32 @@ export interface BalanceEmployeeFacts {
   last_working_day: Date | null;
 }
 
+export type ConfirmationSource = 'hr' | 'probation_length' | 'joining_date';
+
+function addMonthsUtc(date: Date, months: number): Date {
+  const year = date.getUTCFullYear();
+  const month = date.getUTCMonth() + months;
+  const lastDay = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+  return new Date(Date.UTC(year, month, Math.min(date.getUTCDate(), lastDay)));
+}
+
+export function resolveConfirmation(
+  policy: Pick<LeaveTypePolicyConfig, 'require_probation_confirmation' | 'probation_length_months'>,
+  emp: Pick<BalanceEmployeeFacts, 'al_confirmed_at' | 'start_date' | 'join_date'>,
+): { date: Date | null; source: ConfirmationSource | null } {
+  if (emp.al_confirmed_at) return { date: emp.al_confirmed_at, source: 'hr' };
+  const joined = emp.start_date ?? emp.join_date;
+  if (!policy.require_probation_confirmation) return { date: joined ?? null, source: joined ? 'joining_date' : null };
+  const months = policy.probation_length_months ?? 0;
+  if (months > 0 && joined) return { date: addMonthsUtc(joined, months), source: 'probation_length' };
+  return { date: null, source: null };
+}
+
 export function effectiveConfirmationDate(
-  policy: Pick<LeaveTypePolicyConfig, 'require_probation_confirmation'>,
+  policy: Pick<LeaveTypePolicyConfig, 'require_probation_confirmation' | 'probation_length_months'>,
   emp: Pick<BalanceEmployeeFacts, 'al_confirmed_at' | 'start_date' | 'join_date'>,
 ): Date | null {
-  if (policy.require_probation_confirmation) return emp.al_confirmed_at;
-  return emp.al_confirmed_at ?? emp.start_date ?? emp.join_date;
+  return resolveConfirmation(policy, emp).date;
 }
 
 export interface LeaveBalanceSnapshot {
@@ -87,8 +108,88 @@ export interface LeaveBalanceSnapshot {
   seniorityDays: number;
   entitlement: number;
   carriedIn: number;
+  pendingCarriedIn: number;
+  carryDetail: CarryForwardDetail | null;
   usedDays: number;
   balance: AvailableBalanceResult;
+}
+
+export interface CarryForwardDetail {
+  fromYear: number;
+  accrual: AnnualLeaveAccrual;
+  earned: number;
+  seniority: number;
+  carriedIntoPreviousYear: number;
+  used: number;
+  yearEndBalance: number;
+  carried: number;
+  forfeited: number;
+  pending: boolean;
+}
+
+interface CarryRequestRow {
+  leave_type: string | null;
+  start_date: Date | string;
+  end_date: Date | string;
+  days: unknown;
+}
+
+export function previousYearCarry(input: {
+  year: number;
+  asOf: string;
+  emp: BalanceEmployeeFacts;
+  policy: LeaveTypePolicyConfig;
+  annualAllowance: number;
+  monthlyEntitlement: number;
+  carriedIntoPreviousYear: number;
+  usedInPreviousYear: number;
+}): CarryForwardDetail | null {
+  const { year, asOf, emp, policy } = input;
+  const fromYear = year - 1;
+  const accrual = calculateAnnualLeaveAccrual({
+    year: fromYear,
+    joinDate: emp.join_date,
+    exitDate: emp.last_working_day,
+    contractType: emp.contract_type,
+    confirmedAt: effectiveConfirmationDate(policy, emp),
+    asOf,
+    policy: { ...policy, monthly_entitlement_days: input.monthlyEntitlement },
+  });
+  if (!accrual.eligible || accrual.status === 'not_started') return null;
+  const pending = accrual.status === 'pending_probation';
+  const earned = accrual.status === 'credited' ? accrual.days : pending ? accrual.pendingDays : 0;
+  const seniority = accrual.status === 'credited' ? calculateSeniorityDays(emp.join_date, `${fromYear}-12-31`, policy) : 0;
+  const carriedIntoPreviousYear = roundDays(Math.max(0, input.carriedIntoPreviousYear));
+  const accrued = Math.max(0, Math.min(earned + seniority, input.annualAllowance + seniority - carriedIntoPreviousYear));
+  const result = calculateCarryForward({
+    carriedIn: carriedIntoPreviousYear,
+    accrued,
+    used: input.usedInPreviousYear,
+    canCarryForward: policy.allow_carry_over,
+    maxCarryOver: policy.max_carry_over_days,
+    minBalance: policy.carry_over_min_balance,
+  });
+  return {
+    fromYear,
+    accrual,
+    earned,
+    seniority,
+    carriedIntoPreviousYear,
+    used: input.usedInPreviousYear,
+    yearEndBalance: result.yearEndBalance,
+    carried: result.carried,
+    forfeited: result.forfeited,
+    pending,
+  };
+}
+
+function usedDaysInYear(rows: CarryRequestRow[], year: number, rate: number, matches: (leaveType: string | null) => boolean): number {
+  let total = 0;
+  for (const row of rows) {
+    if (!matches(row.leave_type)) continue;
+    total = roundDays(total + leaveDaysInsideYear({ start_date: row.start_date, end_date: row.end_date, days: Number(row.days) }, year) * rate);
+  }
+  return total;
 }
 
 export interface LeaveBalanceSnapshotInput {
@@ -121,6 +222,7 @@ export async function computeLeaveBalanceSnapshot(
   const slug = slugFromCodeOrName(type.code) ?? slugFromCodeOrName(type.name);
   const yearStart = new Date(`${year}-01-01T00:00:00.000Z`);
   const yearEnd = new Date(`${year}-12-31T00:00:00.000Z`);
+  const previousYearStart = new Date(`${year - 1}-01-01T00:00:00.000Z`);
   const asOf = input.asOfOverride ?? balanceAsOf(policy, startIso);
 
   const [employeeRows, carryRows, policyRows, requestRows] = await Promise.all([
@@ -136,7 +238,7 @@ export async function computeLeaveBalanceSnapshot(
     slug === 'annual'
       ? db.$queryRaw<Array<{ carried_days: string | number }>>`
           SELECT carried_days FROM public.al_carry_forwards
-          WHERE employee_id = ${input.employeeId}::uuid AND to_year = ${year}::int LIMIT 1`
+          WHERE employee_id = ${input.employeeId}::uuid AND to_year = ${year - 1}::int LIMIT 1`
       : Promise.resolve([]),
     slug && slug !== 'annual'
       ? db.$queryRaw<Array<{ default_days: number | null }>>`
@@ -148,7 +250,7 @@ export async function computeLeaveBalanceSnapshot(
         deleted_at: null,
         status: { in: ['approved', 'recorded', 'pending', 'Approved', 'Recorded', 'Pending'] },
         start_date: { lte: yearEnd },
-        end_date: { gte: yearStart },
+        end_date: { gte: slug === 'annual' ? previousYearStart : yearStart },
         ...(input.excludeLeaveId ? { id: { not: input.excludeLeaveId } } : {}),
       },
       select: { leave_type: true, start_date: true, end_date: true, days: true },
@@ -160,6 +262,8 @@ export async function computeLeaveBalanceSnapshot(
 
   let entitlement: number;
   let carriedIn = 0;
+  let pendingCarriedIn = 0;
+  let carryDetail: CarryForwardDetail | null = null;
   let accrual: AnnualLeaveAccrual | null = null;
   let seniorityDays = 0;
   let annualAllowance: number | null = null;
@@ -183,10 +287,21 @@ export async function computeLeaveBalanceSnapshot(
       ? (policy.balance_type === 'monthly' ? roundDays((annualAllowance / 12) * month) : annualAllowance)
       : accrual.days;
     entitlement = roundDays(baseEntitlement + seniorityDays);
-    const rawCarry = Number(carryRows[0]?.carried_days ?? 0);
-    carriedIn = policy.allow_carry_over && Number.isFinite(rawCarry)
-      ? roundDays(Math.min(Math.max(0, rawCarry), policy.max_carry_over_days))
-      : 0;
+    const storedCarry = Number(carryRows[0]?.carried_days ?? 0);
+    carryDetail = policy.allow_carry_over
+      ? previousYearCarry({
+          year,
+          asOf,
+          emp,
+          policy,
+          annualAllowance,
+          monthlyEntitlement,
+          carriedIntoPreviousYear: Number.isFinite(storedCarry) ? storedCarry : 0,
+          usedInPreviousYear: usedDaysInYear(requestRows, year - 1, rate, (leaveType) => leaveType !== null && matchesLeaveType(leaveType, type, slug)),
+        })
+      : null;
+    if (carryDetail?.pending) pendingCarriedIn = carryDetail.carried;
+    else carriedIn = carryDetail?.carried ?? 0;
   } else {
     const baseDefault = policyRows[0]?.default_days ?? null;
     if (baseDefault === null || baseDefault <= 0) return null;
@@ -235,6 +350,8 @@ export async function computeLeaveBalanceSnapshot(
     seniorityDays,
     entitlement,
     carriedIn,
+    pendingCarriedIn,
+    carryDetail,
     usedDays: roundDays(usedBeforeExpiry + usedAfterExpiry),
     balance,
   };

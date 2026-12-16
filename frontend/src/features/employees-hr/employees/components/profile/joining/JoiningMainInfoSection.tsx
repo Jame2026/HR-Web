@@ -212,6 +212,13 @@ export const JoiningMainInfoSection = memo(function JoiningMainInfoSection({
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-12 gap-y-1">
+            <span className="sm:col-span-3 text-foreground">{$ui("Annual Leave Days")}</span>
+            <span className="sm:col-span-9 text-foreground">
+              {$ui("{{days}} days / year", { days: employee.annual_leave_days ?? 18 })}
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-12 gap-y-1">
             <span className="sm:col-span-3 text-foreground">{$ui("Remark")}</span>
             <span className="sm:col-span-9 text-foreground">
               {employee.contract_remark || "-"}

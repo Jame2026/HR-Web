@@ -5,6 +5,7 @@ import { exportEmployeeFormPdf, exportEmployeeFormWord } from "../../exports/exp
 import { toast } from "@/components/Toast";
 import { downloadEmployeeFormXlsx } from "../../exports/exportEmployeeFormXlsx";
 import { fetchAllMovements } from "@/features/employees-hr/status-changes/services/movementService";
+import { DEFAULT_ANNUAL_LEAVE_DAYS, parseAnnualLeaveDays } from "../../utils/annualLeaveDays";
 
 interface AddEmployeeExportMenuProps {
   form: EmployeeFormState;
@@ -43,6 +44,7 @@ export const AddEmployeeExportMenu: React.FC<AddEmployeeExportMenuProps> = memo(
         const movements = employeeId || form.employee_code ? await fetchAllMovements().catch(() => []) : [];
         const source = {
           ...form,
+          annual_leave_days: parseAnnualLeaveDays(form.annual_leave_days) ?? DEFAULT_ANNUAL_LEAVE_DAYS,
           employee_movements: movements.filter(movement => movement.employee_id === employeeId || (form.employee_code && (movement.employees as any)?.employee_code === form.employee_code)),
         };
         downloadEmployeeFormXlsx([source], `Employee_Form_${(form.employee_code || form.full_name || "Employee").replace(/[^\p{L}\p{N}_-]/gu, "_")}.xlsx`);

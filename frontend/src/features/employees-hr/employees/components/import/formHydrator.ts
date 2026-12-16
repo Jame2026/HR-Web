@@ -3,6 +3,7 @@ import { INITIAL_EMPLOYEE_FORM, getBranchCode, deriveBuHandle } from "../../cons
 import type { ParsedEmployeeRow } from "./types";
 import { importExtraFields } from "./importExtraFields";
 import { parseSalary } from "./fieldNormalizer";
+import { parseAnnualLeaveDays } from "../../utils/annualLeaveDays";
 
 export function hydrateFormFromParsedRow(
   row: ParsedEmployeeRow,
@@ -64,6 +65,7 @@ export function hydrateFormFromParsedRow(
     start_date: row.joinDate || new Date().toISOString().slice(0, 10),
     contract_type: row.contractType || "PERMANENT (UDC)",
     contract_end_date: row.contractEndDate || "",
+    annual_leave_days: row.annualLeaveDays != null ? String(row.annualLeaveDays) : "18",
     status: row.status || "active",
     basic_salary: row.basicSalary != null ? String(row.basicSalary) : "",
     contract_rate: row.employeeData?.contract_rate ?? row.basicSalary ?? 0,
@@ -115,6 +117,7 @@ export function extractParsedRowFromForm(
     joinDate: form.join_date,
     contractType: form.contract_type,
     contractEndDate: form.contract_end_date,
+    annualLeaveDays: parseAnnualLeaveDays(form.annual_leave_days) ?? null,
     status: form.status,
     basicSalary: isNaN(Number(salaryNum)) ? null : salaryNum,
     bankName: form.bank_name,

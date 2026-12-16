@@ -243,13 +243,14 @@ function mapEmployeeFormFields(dto: CreateEmployeeDTO) {
     'apply_working_hours_per_day', 'tax_salary', 'tax_salary_currency', 'tax_salary_frequency',
     'rate_items', 'payroll_attachments', 'asset_bookings', 'asset_attachments', 'current_address',
     'emergency_contact_name', 'emergency_phone_number', 'avatar_url', 'documents',
-    'default_work_location_id', 'biometric_user_id',
+    'default_work_location_id', 'biometric_user_id', 'annual_leave_days',
   ] as const;
   const dateColumns = new Set(['date_of_birth', 'start_date', 'join_date', 'fdc_end_date', 'contract_effective_date', 'contract_end_date']);
   const fields: Record<string, unknown> = {};
   for (const column of employeeColumns) {
     const value = dto[column];
     if (value === undefined) continue;
+    if (column === 'annual_leave_days' && value === null) continue;
     if (dateColumns.has(column) && typeof value === 'string' && value) {
       fields[column] = new Date(`${value}T00:00:00.000Z`);
     } else {

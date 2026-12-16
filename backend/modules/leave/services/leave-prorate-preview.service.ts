@@ -2,6 +2,7 @@ import { prisma } from '../../../config/database.js';
 import { NotFoundError, ValidationError } from '../../../utils/http-error.js';
 import {
   computeLeaveBalanceSnapshot,
+  resolveConfirmation,
   type ResolvedLeaveType,
 } from '../policies/leave-balance-policy.js';
 import {
@@ -27,6 +28,7 @@ function monthLabel(year: number, month: number): string {
 
 function presentMonths(year: number, months: AccrualMonth[], status: 'credited' | 'pending') {
   return months.map((entry) => ({
+    year,
     month: entry.month,
     label: monthLabel(year, entry.month),
     eligible_days: entry.eligibleDays,
@@ -72,7 +74,7 @@ export async function previewAnnualLeaveProrate(input: ProratePreviewInput) {
       select: {
         id: true, employee_code: true, first_name: true, last_name: true, display_name: true,
         contract_type: true, hiring_status: true, status: true, annual_leave_days: true,
-        branches: { select: { name: true } },
+        branches: { select: { name: true, company_name: true } },
       },
     }),
   ]);
@@ -87,6 +89,9 @@ export async function previewAnnualLeaveProrate(input: ProratePreviewInput) {
   if (!snapshot) throw new ValidationError('This leave type has no entitlement to preview');
 
   const accrual = snapshot.accrual;
+  const carry = snapshot.carryDetail;
+  const confirmation = resolveConfirmation(resolved.policy, snapshot.employee);
+  const showPreviousMonths = carry?.pending ?? false;
   const name = employee.display_name?.trim() || `${employee.first_name ?? ''} ${employee.last_name ?? ''}`.trim();
 
   return {
@@ -94,12 +99,13 @@ export async function previewAnnualLeaveProrate(input: ProratePreviewInput) {
       id: employee.id,
       code: employee.employee_code,
       name,
-      branch: employee.branches?.name ?? null,
+      branch: employee.branches?.company_name?.trim() || employee.branches?.name || null,
       contract_type: employee.contract_type,
       hiring_status: employee.hiring_status,
       status: employee.status,
       join_date: toDateOnly(snapshot.employee.join_date),
-      confirmed_at: toDateOnly(snapshot.employee.al_confirmed_at),
+      confirmed_at: toDateOnly(confirmation.date),
+      confirmed_source: confirmation.source,
       exit_date: toDateOnly(snapshot.employee.last_working_day),
       annual_leave_days: employee.annual_leave_days,
     },
@@ -111,6 +117,7 @@ export async function previewAnnualLeaveProrate(input: ProratePreviewInput) {
       partial_month_method: resolved.policy.partial_month_method,
       annual_allowance: snapshot.annualAllowance,
       monthly_entitlement: snapshot.monthlyEntitlement,
+      entitlement_source: resolved.policy.monthly_entitlement_source,
       rounding: `${resolved.policy.rounding_method} (${resolved.policy.rounding_precision} dp)`,
       rounding_method: resolved.policy.rounding_method,
       rounding_precision: resolved.policy.rounding_precision,
@@ -123,15 +130,33 @@ export async function previewAnnualLeaveProrate(input: ProratePreviewInput) {
     status: accrual?.status ?? 'credited',
     contract_eligible: accrual?.eligible ?? true,
     months: [
+      ...(showPreviousMonths && carry ? presentMonths(carry.fromYear, carry.accrual.pendingMonths, 'pending') : []),
       ...presentMonths(snapshot.year, accrual?.months ?? [], 'credited'),
       ...presentMonths(snapshot.year, accrual?.pendingMonths ?? [], 'pending'),
-    ].sort((a, b) => a.month - b.month),
+    ].sort((a, b) => a.year - b.year || a.month - b.month),
+    carry_forward: carry
+      ? {
+          from_year: carry.fromYear,
+          carried_in_previous_year: carry.carriedIntoPreviousYear,
+          earned: carry.earned,
+          seniority: carry.seniority,
+          used: carry.used,
+          year_end_balance: carry.yearEndBalance,
+          carried: carry.carried,
+          forfeited: carry.forfeited,
+          pending: carry.pending,
+          max_days: resolved.policy.max_carry_over_days,
+          min_balance: resolved.policy.carry_over_min_balance,
+          expires_on: snapshot.balance.carryExpiryDate,
+        }
+      : null,
     totals: {
       credited: accrual?.days ?? snapshot.entitlement,
       pending: accrual?.pendingDays ?? 0,
       seniority: snapshot.seniorityDays,
       entitlement: snapshot.entitlement,
       carried_in: snapshot.carriedIn,
+      carried_in_pending: snapshot.pendingCarriedIn,
       used: snapshot.usedDays,
       available: snapshot.balance.available,
     },

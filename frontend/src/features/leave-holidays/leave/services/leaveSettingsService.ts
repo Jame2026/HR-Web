@@ -49,11 +49,39 @@ export interface LeaveTypePolicyConfig {
   rounding_precision: number;
   rounding_method: RoundingMethod;
   require_probation_confirmation: boolean;
+  probation_length_months: number;
+  advance_notice_rules: AdvanceNoticeRule[];
+  attachment_rules: AttachmentRule[];
   retroactive_probation_accrual: boolean;
   probation_early_exit: ProbationEarlyExitTreatment;
   seniority_enabled: boolean;
   seniority_every_years: number;
   seniority_extra_days: number;
+}
+
+export interface AttachmentRule {
+  from_days: number;
+  to_days: number;
+}
+
+export interface AdvanceNoticeRule extends AttachmentRule {
+  business_days: number;
+}
+
+export function findRangeRule<T extends AttachmentRule>(rules: readonly T[] | undefined, days: number): T | null {
+  return rules?.find((rule) => days >= rule.from_days && (rule.to_days === 0 || days <= rule.to_days)) ?? null;
+}
+
+export function isAttachmentRequired(
+  type: Pick<LeaveTypeSetting, "require_attachment" | "rate" | "code" | "name" | "policy_config"> | null | undefined,
+  days: number
+): boolean {
+  if (!type?.require_attachment) return false;
+  const rules = resolveLeaveTypePolicyConfig(type).attachment_rules;
+  if (!rules.length) return true;
+  const rate = Number(type.rate);
+  const deducted = Math.round(days * (Number.isFinite(rate) && rate > 0 ? rate : 1) * 100) / 100;
+  return findRangeRule(rules, deducted) !== null;
 }
 
 export function defaultLeaveTypePolicyConfig(codeOrName = ""): LeaveTypePolicyConfig {
@@ -85,6 +113,9 @@ export function defaultLeaveTypePolicyConfig(codeOrName = ""): LeaveTypePolicyCo
     rounding_precision: 1,
     rounding_method: "nearest",
     require_probation_confirmation: false,
+    probation_length_months: 0,
+    advance_notice_rules: [],
+    attachment_rules: [],
     retroactive_probation_accrual: true,
     probation_early_exit: "forfeit",
     seniority_enabled: isAnnual,
@@ -97,16 +128,20 @@ export function resolveLeaveTypePolicyConfig(
   item?: Partial<Pick<LeaveTypeSetting, "code" | "name" | "policy_config">> | null
 ): LeaveTypePolicyConfig {
   const base = defaultLeaveTypePolicyConfig(item?.code || item?.name || "");
-  return { ...base, ...item?.policy_config };
+  const merged = { ...base, ...item?.policy_config, is_yearly_entitlement: true };
+  return merged.prorate_template === "manual"
+    ? merged
+    : { ...merged, actual_working_day_mode: merged.prorate_template };
 }
 
 export function resolveAnnualAllowance(cfg: LeaveTypePolicyConfig, employeeAnnualDays?: number | null): number {
-  const own = Number(employeeAnnualDays);
-  if (cfg.monthly_entitlement_source === "employee_allowance" && Number.isFinite(own) && own > 0) return own;
+  const own = employeeAnnualDays === null || employeeAnnualDays === undefined ? Number.NaN : Number(employeeAnnualDays);
+  if (cfg.monthly_entitlement_source === "employee_allowance" && Number.isFinite(own) && own >= 0) return own;
   return Math.round(cfg.fixed_monthly_entitlement_days * 12 * 100) / 100;
 }
 
 export interface ProratePreviewMonth {
+  year?: number;
   month: number;
   label: string;
   eligible_days: number;
@@ -129,6 +164,7 @@ export interface ProratePreviewResult {
     status: string | null;
     join_date: string | null;
     confirmed_at: string | null;
+    confirmed_source?: "hr" | "probation_length" | "joining_date" | null;
     exit_date: string | null;
     annual_leave_days: number;
   };
@@ -140,6 +176,7 @@ export interface ProratePreviewResult {
     partial_month_method: PartialMonthMethod;
     annual_allowance: number | null;
     monthly_entitlement: number | null;
+    entitlement_source: MonthlyEntitlementSource;
     rounding: string;
     rounding_method: RoundingMethod;
     rounding_precision: number;
@@ -158,9 +195,24 @@ export interface ProratePreviewResult {
     seniority: number;
     entitlement: number;
     carried_in: number;
+    carried_in_pending?: number;
     used: number;
     available: number;
   };
+  carry_forward?: {
+    from_year: number;
+    carried_in_previous_year: number;
+    earned: number;
+    seniority: number;
+    used: number;
+    year_end_balance: number;
+    carried: number;
+    forfeited: number;
+    pending: boolean;
+    max_days: number;
+    min_balance: number;
+    expires_on: string | null;
+  } | null;
 }
 
 export interface ProratePreviewRequest {

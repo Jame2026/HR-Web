@@ -1,7 +1,6 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
-import { SIDEBAR_BREAKPOINT, SIDEBAR_WIDTH, useSidebar } from "@/components/layout/SidebarContext";
 import { useCreateMissionForm } from "../hooks/useCreateMissionForm";
 import { CreateMissionEmployeeSection } from "../components/create-mission/CreateMissionEmployeeSection";
 import { CreateMissionBasicInfoSection } from "../components/create-mission/CreateMissionBasicInfoSection";
@@ -14,8 +13,6 @@ import { Button } from "@/shared/components/ui/button";
 
 export default function CreateMissionPage() {
   const $ui = useAppUiText();
-  const { collapsed } = useSidebar();
-  const [isMobile, setIsMobile] = useState(() => window.innerWidth < SIDEBAR_BREAKPOINT);
   const panelRef = useRef<HTMLDivElement>(null);
   const {
     navigate,
@@ -90,14 +87,11 @@ export default function CreateMissionPage() {
 
   // Full-screen panel like Create Change Status for both Missions and Working Outside.
   useEffect(() => {
-    const handleResize = () => setIsMobile(window.innerWidth < SIDEBAR_BREAKPOINT);
-    window.addEventListener("resize", handleResize);
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     const focusFrame = requestAnimationFrame(() => panelRef.current?.focus());
     return () => {
       cancelAnimationFrame(focusFrame);
-      window.removeEventListener("resize", handleResize);
       document.body.style.overflow = previousOverflow;
     };
   }, []);
@@ -109,8 +103,7 @@ export default function CreateMissionPage() {
       role="dialog"
       aria-modal={true}
       aria-label={$ui(pageTitle)}
-      className="fixed top-[calc(5rem+env(safe-area-inset-top,0px))] bottom-0 right-0 z-30 flex flex-col overflow-hidden border-l border-border bg-white font-display text-xs outline-none"
-      style={{ left: isMobile ? 0 : collapsed ? SIDEBAR_WIDTH.collapsed : SIDEBAR_WIDTH.expanded }}>
+      className="fixed inset-0 z-[60] flex flex-col overflow-hidden bg-white font-display text-xs outline-none md:left-[var(--sidebar-width,280px)]">
       {/* Top Header — same as Create Change Status */}
       <div className="flex shrink-0 items-center justify-between border-b border-border bg-white px-6 py-2.5 sm:px-8">
         <h1 className="text-base font-bold tracking-tight text-foreground sm:text-lg">
@@ -277,7 +270,7 @@ export default function CreateMissionPage() {
 
   return typeof document !== "undefined"
     ? createPortal(<>
-        <div aria-hidden="true" className="fixed left-0 right-0 bottom-0 top-[calc(5rem+env(safe-area-inset-top,0px))] z-20 bg-white" />
+        <div aria-hidden="true" className="fixed inset-0 z-[45] bg-white md:left-[var(--sidebar-width,280px)]" />
         {formContent}
       </>, document.body)
     : formContent;

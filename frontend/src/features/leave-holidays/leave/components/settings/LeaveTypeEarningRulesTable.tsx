@@ -13,6 +13,7 @@ import {
   type PartialMonthRuleValidation,
 } from "../../utils/leavePartialMonthRules";
 import { ADD_BUTTON_CLASS, FormSelect } from "./LeaveTypeFormControls";
+import { LeaveTypeNumberInput } from "./LeaveTypeNumberInput";
 
 interface LeaveTypeEarningRulesTableProps {
   rules: PartialMonthRule[];
@@ -132,15 +133,14 @@ export const LeaveTypeEarningRulesTable: React.FC<LeaveTypeEarningRulesTableProp
                     </td>
                     <td className="px-3 py-2">
                       {usesLowerBound(rule.operator) ? (
-                        <input
-                          type="number"
+                        <LeaveTypeNumberInput
+                          allowDecimal={false}
                           min={0}
                           max={MAX_RULE_DAYS}
-                          step={1}
                           disabled={disabled}
                           value={rule.min_days ?? ""}
                           aria-label={`${rowLabel} ${$ui("minimum days")}`}
-                          onChange={(e) => updateRule(rule.id, { min_days: parseDays(e.target.value) })}
+                          onCommit={(raw) => updateRule(rule.id, { min_days: parseDays(raw) })}
                           className={CELL_INPUT_CLASS}
                         />
                       ) : (
@@ -149,15 +149,14 @@ export const LeaveTypeEarningRulesTable: React.FC<LeaveTypeEarningRulesTableProp
                     </td>
                     <td className="px-3 py-2">
                       {usesUpperBound(rule.operator) ? (
-                        <input
-                          type="number"
+                        <LeaveTypeNumberInput
+                          allowDecimal={false}
                           min={0}
                           max={MAX_RULE_DAYS}
-                          step={1}
                           disabled={disabled}
                           value={rule.max_days ?? ""}
                           aria-label={`${rowLabel} ${$ui("maximum days")}`}
-                          onChange={(e) => updateRule(rule.id, { max_days: parseDays(e.target.value) })}
+                          onCommit={(raw) => updateRule(rule.id, { max_days: parseDays(raw) })}
                           className={CELL_INPUT_CLASS}
                         />
                       ) : (
@@ -165,29 +164,26 @@ export const LeaveTypeEarningRulesTable: React.FC<LeaveTypeEarningRulesTableProp
                       )}
                     </td>
                     <td className="px-3 py-2">
-                      <input
-                        type="number"
+                      <LeaveTypeNumberInput
                         min={0}
                         max={MAX_RULE_DAYS}
-                        step={0.25}
                         disabled={disabled}
                         value={rule.earning}
                         aria-label={`${rowLabel} ${$ui("earning")}`}
-                        onChange={(e) => updateRule(rule.id, { earning: parseEarning(e.target.value) })}
+                        onCommit={(raw) => updateRule(rule.id, { earning: parseEarning(raw) })}
                         className={CELL_INPUT_CLASS}
                       />
                     </td>
                     <td className="px-3 py-2">
-                      <input
-                        type="number"
+                      <LeaveTypeNumberInput
+                        allowDecimal={false}
                         min={1}
                         max={999}
-                        step={1}
                         disabled={disabled}
                         value={rule.priority}
                         aria-label={`${rowLabel} ${$ui("priority")}`}
-                        onChange={(e) =>
-                          updateRule(rule.id, { priority: Math.min(999, Math.max(1, Math.round(Number(e.target.value)) || 1)) })
+                        onCommit={(raw) =>
+                          updateRule(rule.id, { priority: Math.min(999, Math.max(1, Math.round(Number(raw)) || 1)) })
                         }
                         className={CELL_INPUT_CLASS}
                       />
