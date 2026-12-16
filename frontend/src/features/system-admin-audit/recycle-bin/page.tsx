@@ -6,6 +6,8 @@ import { RecycleBinListView } from "./components/RecycleBinListView";
 import { RecycleBinConfirmModal } from "./components/RecycleBinConfirmModal";
 import { PartnerBranchPrivacyShield } from "@/components/PartnerBranchPrivacyShield";
 import { useRecycleBin } from "./hooks/useRecycleBin";
+import { ALL_BRANCHES } from "./hooks/useRecycleBinData";
+import { RecycleBinBranchSelect } from "./components/RecycleBinBranchSelect";
 
 export default function RecycleBinPage() {
   const $ui = useAppUiText();
@@ -15,7 +17,7 @@ export default function RecycleBinPage() {
     restore, selectedIds, toggleSelectItem, toggleSelectAll,
     clearSelection, handleBulkRestore, handleConfirmBulkDelete,
     handleConfirmDeleteSingle, handleExecuteDelete, isPartnerBranchBlocked,
-    userBranchName, userBranchId,
+    userBranchName, userBranchId, canPickBranch, binBranch, setBinBranch, branchOptions,
   } = useRecycleBin();
 
   if (isPartnerBranchBlocked) {
@@ -58,6 +60,14 @@ export default function RecycleBinPage() {
               totalCount={items.length}
               counts={counts}
             />
+            {canPickBranch && (
+              <RecycleBinBranchSelect
+                value={binBranch ?? ALL_BRANCHES}
+                allValue={ALL_BRANCHES}
+                branches={branchOptions}
+                onChange={(branchId) => { clearSelection(); setBinBranch(branchId); }}
+              />
+            )}
           </div>
 
           {/* 4. Unified Data Table View */}
