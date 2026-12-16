@@ -5,7 +5,7 @@ import { uploadMediaToS3 } from "@/lib/s3-storage";
 import type { LeaveRequest, Employee, LeaveFormData, LeaveTypePolicy } from "../types";
 import { createInitialLeaveForm } from "../constants";
 import { calculateDays, rangesOverlap } from "../dateUtils";
-import { getLeaveTypeSlug, resolveLeaveTypePolicyConfig } from "../services/leaveSettingsService";
+import { getLeaveTypeSlug, isContractTypeExcluded, resolveLeaveTypePolicyConfig } from "../services/leaveSettingsService";
 import { useLeaveApprovalDecision } from "./useLeaveApprovalDecision";
 
 interface UseLeaveMutationsProps {
@@ -236,6 +236,16 @@ export function useLeaveMutations({
       const startDate = formData.start_date;
       const endDate = formData.end_date;
       const slug = getLeaveTypeSlug(formData.leave_type);
+      const requester = employees.find((employee) => employee.id === targetEmpId) || myEmployee;
+      const matchedPolicy = leaveTypePolicies?.find((p) => getLeaveTypeSlug(p.type) === slug);
+      if (isContractTypeExcluded(matchedPolicy?.excluded_contract_types, requester)) {
+        const typeLabel = matchedPolicy?.name || formData.leave_type;
+        setToast({
+          type: "error",
+          message: `${typeLabel} is not available for this contract type (${requester?.contract_type || requester?.employment_type || "restricted"}).`,
+        });
+        return;
+      }
 
       submittingRef.current = true;
       setSubmitting(true);
@@ -280,7 +290,6 @@ export function useLeaveMutations({
         setShowForm(false);
         setFormData(createInitialLeaveForm());
 
-        const requester = employees.find((employee) => employee.id === targetEmpId) || myEmployee;
         const isSelfSubmission = targetEmpId === myEmployee?.id;
         await Promise.allSettled([
           loadData(true),

@@ -11,6 +11,7 @@ import { LeaveFormMobileActions } from "./LeaveFormMobileActions";
 import { LeaveFormShell } from "./LeaveFormShell";
 import { LeaveFormBalanceSummary } from "./LeaveFormBalanceSummary";
 import { getLeaveTypeDisplay } from "../../utils/leaveDisplayUtils";
+import { getLeaveTypeSlug, isContractTypeExcluded } from "../../services/leaveSettingsService";
 
 export interface CreateLeaveFormProps {
   onBack: () => void;
@@ -97,9 +98,11 @@ export const CreateLeaveForm = memo(function CreateLeaveForm(props: CreateLeaveF
     ? state.activeTypeCfg?.label || getLeaveTypeDisplay(formData.leave_type).fullName
     : getLeaveTypeDisplay("annual").fullName;
   const heroYear = new Date(formData.start_date || Date.now()).getFullYear();
-  const contractType = (state.selectedEmployee?.contract_type || "").toLowerCase();
-  const isProbation = ["probationary", "probation", "intern", "internship"].includes(contractType);
-  const notEligible = isProbation && heroType === "annual";
+  const heroSetting = state.activeLeaveTypes.find((t) => getLeaveTypeSlug(t) === heroType);
+  const notEligible = isContractTypeExcluded(
+    formData.leave_type ? state.activeTypeCfg?.excludedContractTypes : heroSetting?.excluded_contract_types,
+    state.selectedEmployee
+  );
 
   return (
     <LeaveFormShell

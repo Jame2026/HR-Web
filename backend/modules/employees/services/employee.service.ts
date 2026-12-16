@@ -27,8 +27,7 @@ export class EmployeeService {
       ] }) },
       select: {
         id: true, first_name: true, last_name: true, display_name: true, full_name: true, gender: true, role: true, position: true, department: true, division: true, site: true,
-        bu_full_name: true, code_bu: true, join_date: true, start_date: true, contract_type: true, contract_effective_date: true, nationality: true,
-        annual_leave_days: true, avatar_url: true, status: true, deleted_at: true, branch_id: true, default_work_location_id: true, email: true, phone: true,
+        bu_full_name: true, code_bu: true, join_date: true, start_date: true, contract_type: true, employee_level: true, hiring_status: true, contract_effective_date: true, nationality: true, annual_leave_days: true, avatar_url: true, status: true, deleted_at: true, branch_id: true, default_work_location_id: true, email: true, phone: true,
         payroll_structure: true, apply_day_in_month: true, apply_working_hours_per_day: true, hiring_info: true, working_hour: true, reports_to: true, line_manager: true,
         employee_code: true, biometric_user_id: true,
         branches: { select: { id: true, name: true, latitude: true, longitude: true, geofence_radius_m: true, work_start_time: true, work_end_time: true, status: true, deleted_at: true } },

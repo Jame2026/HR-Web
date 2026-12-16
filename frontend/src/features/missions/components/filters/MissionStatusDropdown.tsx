@@ -24,7 +24,7 @@ export const MissionStatusDropdown: React.FC<MissionStatusDropdownProps> = ({
       </FilterDropdownTrigger>
 
       {isOpen && (
-        <div className="absolute left-0 mt-1 z-30 w-44 rounded-md border border-border bg-white py-1 text-xs shadow-lg animate-in fade-in-50 dark:bg-popover">
+        <div className="absolute left-0 mt-1 z-30 w-44 rounded-lg border border-border bg-card py-1 text-xs shadow-lg animate-in fade-in-50 dark:bg-popover">
           {Object.entries(MISSION_STATUS_LABELS).map(([k, label]) => (
             <button
               key={k}
@@ -32,12 +32,12 @@ export const MissionStatusDropdown: React.FC<MissionStatusDropdownProps> = ({
               onClick={() => onSelect(k)}
               className={`w-full text-left px-3.5 py-1.5 text-xs flex items-center justify-between cursor-pointer transition-colors ${
                 selectedStatus === k
-                  ? "bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 font-bold"
+                  ? "bg-accent text-accent-foreground font-bold"
                   : "text-foreground hover:bg-accent"
               }`}
             >
               <span>{$ui(label)}</span>
-              {selectedStatus === k && <i className="ri-check-line text-sky-600" />}
+              {selectedStatus === k && <i className="ri-check-line text-primary" />}
             </button>
           ))}
         </div>

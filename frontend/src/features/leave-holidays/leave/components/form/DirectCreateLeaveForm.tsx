@@ -1,6 +1,6 @@
 import React from "react";
 import type { Employee, LeaveFormData, LeaveTypeBalanceStats } from "../../types";
-import { type LeaveTypeSetting } from "../../services/leaveSettingsService";
+import { type LeaveTypeSetting, isContractTypeExcluded } from "../../services/leaveSettingsService";
 import { LeaveFormEmployeeSection } from "./LeaveFormEmployeeSection";
 import { LeaveFormDatesSection } from "./LeaveFormDatesSection";
 import { LeaveFormAttachmentSection } from "./LeaveFormAttachmentSection";
@@ -98,9 +98,7 @@ export function DirectCreateLeaveForm({
     ? activeTypeCfg?.label || getLeaveTypeDisplay(formData.leave_type).fullName
     : getLeaveTypeDisplay("annual").fullName;
   const heroYear = new Date(formData.start_date || Date.now()).getFullYear();
-  const contractType = (selectedEmployee?.contract_type || "").toLowerCase();
-  const isProbation = ["probationary", "probation", "intern", "internship"].includes(contractType);
-  const notEligible = isProbation && heroType === "annual";
+  const notEligible = isContractTypeExcluded(activeTypeCfg?.excludedContractTypes, selectedEmployee);
   const toDayCount = (value: number | string | undefined | null) => {
     if (value === "No limit" || value === "Unlimited" || value === undefined || value === null) return 0;
     const num = Number(value);

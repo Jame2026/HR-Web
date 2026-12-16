@@ -71,6 +71,8 @@ export interface Employee {
   start_date?: string | null;
   employment_type?: string | null;
   contract_type?: string | null;
+  status?: string | null;
+  hiring_status?: string | null;
   nationality?: string | null;
   salary?: string | number | null;
   base_salary?: string | number | null;
@@ -86,9 +88,11 @@ import type { LeaveTypePolicyConfig } from "./services/leaveSettingsService";
 
 export interface LeaveTypePolicy {
   type: string;
+  name?: string;
   default_days: number | null;
   is_unpaid?: boolean;
   rate?: number;
+  excluded_contract_types?: string[];
   policy_config?: LeaveTypePolicyConfig;
 }
 

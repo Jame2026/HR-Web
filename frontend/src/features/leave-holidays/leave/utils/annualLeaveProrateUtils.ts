@@ -34,22 +34,42 @@ export function isContractAllowedAL(
   return !list.some((t) => normalized.includes(t.trim().toLowerCase()));
 }
 
+function countWeekdaysInclusive(start: Date, end: Date): number {
+  let total = 0;
+  for (let day = new Date(start); day <= end; day.setDate(day.getDate() + 1)) {
+    const weekday = day.getDay();
+    if (weekday !== 0 && weekday !== 6) total += 1;
+  }
+  return total;
+}
+
 function joinMonthProrateByPolicy(
   join: Date,
   monthlyRate: number,
   policy?: Partial<LeaveTypePolicyConfig>
 ): number {
   if (policy?.allow_prorate === false) return roundOneDecimal(monthlyRate);
-  if (policy?.prorate_template === "manual" || policy?.monthly_prorate_earning === "use_manual") {
-    return calculateJoinMonthProrateAL(join);
-  }
   const daysInMonth = new Date(join.getFullYear(), join.getMonth() + 1, 0).getDate();
   const fromDay = Math.max(1, Math.min(daysInMonth, policy?.monthly_prorate_from_day ?? 1));
   const toDay = Math.max(fromDay, Math.min(daysInMonth, policy?.monthly_prorate_to_day ?? 31));
   const effectiveStart = Math.max(fromDay, join.getDate());
-  const workedDays = Math.max(0, toDay - effectiveStart + 1);
-  if (workedDays === 0 || daysInMonth === 0) return 0;
-  return roundOneDecimal((monthlyRate / daysInMonth) * workedDays);
+  const monthStartDate = new Date(join.getFullYear(), join.getMonth(), 1);
+  const monthEndDate = new Date(join.getFullYear(), join.getMonth() + 1, 0);
+  const rangeStart = new Date(join.getFullYear(), join.getMonth(), effectiveStart);
+  const rangeEnd = new Date(join.getFullYear(), join.getMonth(), toDay);
+  const calendarWorkedDays = Math.max(0, toDay - effectiveStart + 1);
+  const workedDays =
+    policy?.actual_working_day_mode === "actual_shift"
+      ? countWeekdaysInclusive(rangeStart, rangeEnd)
+      : calendarWorkedDays;
+  const divisor =
+    policy?.prorate_template === "manual"
+      ? Math.max(1, policy?.prorate_manual_days ?? 26)
+      : policy?.prorate_template === "actual_shift"
+      ? countWeekdaysInclusive(monthStartDate, monthEndDate)
+      : daysInMonth;
+  if (workedDays === 0 || divisor === 0) return 0;
+  return roundOneDecimal((monthlyRate / divisor) * workedDays);
 }
 
 export function calculateAnnualLeaveFromJoinDate(

@@ -48,6 +48,7 @@ export function LeaveFormShell({
   const onBackRef = useRef(onBack);
   const { collapsed } = useSidebar();
   const [isMobile, setIsMobile] = useState(window.innerWidth < SIDEBAR_BREAKPOINT);
+  const [sidebarWidth, setSidebarWidth] = useState(() => (window.innerWidth < SIDEBAR_BREAKPOINT ? 0 : (collapsed ? SIDEBAR_WIDTH.collapsed : SIDEBAR_WIDTH.expanded)));
   const transitionsOn = useDeferredTransitions();
   onBackRef.current = onBack;
 
@@ -57,6 +58,21 @@ export function LeaveFormShell({
     window.addEventListener("resize", handleResize);
     return () => window.removeEventListener("resize", handleResize);
   }, [isEmbedded]);
+
+  // Track the sidebar's real rendered width (it expands on hover even when collapsed),
+  // so the panel slides aside instead of covering the expanded rail.
+  useEffect(() => {
+    if (isEmbedded) return;
+    const sidebar = document.getElementById("workspace-sidebar");
+    if (!sidebar) return;
+    const update = () => {
+      setSidebarWidth(window.innerWidth < SIDEBAR_BREAKPOINT ? 0 : (sidebar.offsetWidth || (collapsed ? SIDEBAR_WIDTH.collapsed : SIDEBAR_WIDTH.expanded)));
+    };
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(sidebar);
+    return () => observer.disconnect();
+  }, [collapsed, isEmbedded]);
 
   useLayoutEffect(() => {
     if (isEmbedded || !hideMobileDrawerTab) return;
@@ -128,8 +144,7 @@ export function LeaveFormShell({
     );
   }
 
-  let leftOffset = 0;
-  if (!isMobile) leftOffset = collapsed ? SIDEBAR_WIDTH.collapsed : SIDEBAR_WIDTH.expanded;
+  const leftOffset = isMobile ? 0 : sidebarWidth;
   const modalContent = (
     <>
       {/* Runs to the floor so no page content shows beside the dock, but stays

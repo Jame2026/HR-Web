@@ -1,14 +1,15 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
-import React, { useEffect, useRef } from "react";
-import { createPortal } from "react-dom";
+import React from "react";
 import type { MissionTypeOption } from "../../types";
-import { calculateFlexibleMenuPosition } from "../../utils/menuPositionUtils";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/shared/components/ui/dropdown-menu";
 
 interface MissionTypeActionMenuProps {
   typeItem: MissionTypeOption;
-  isOpen: boolean;
-  onToggle: () => void;
-  onClose: () => void;
   onEdit: (t: MissionTypeOption) => void;
   onToggleStatus: (t: MissionTypeOption) => void;
   onDelete: (id: string) => void;
@@ -16,112 +17,52 @@ interface MissionTypeActionMenuProps {
 
 export const MissionTypeActionMenu: React.FC<MissionTypeActionMenuProps> = ({
   typeItem,
-  isOpen,
-  onToggle,
-  onClose,
   onEdit,
   onToggleStatus,
   onDelete,
 }) => {
   const $ui = useAppUiText();
-  const buttonRef = useRef<HTMLButtonElement>(null);
-  const [coords, setCoords] = React.useState<{ top: number; left: number } | null>(null);
-
-  const updatePosition = React.useCallback(() => {
-    if (buttonRef.current) {
-      const pos = calculateFlexibleMenuPosition(buttonRef.current, 150, 110, 8);
-      setCoords(pos);
-    }
-  }, []);
-
-  useEffect(() => {
-    if (isOpen) {
-      updatePosition();
-      const handleScroll = () => updatePosition();
-      const handleClick = (e: MouseEvent) => {
-        if (buttonRef.current && !buttonRef.current.contains(e.target as Node)) {
-          const menuEl = document.getElementById(`mission-action-menu-${typeItem.id}`);
-          if (menuEl && !menuEl.contains(e.target as Node)) {
-            onClose();
-          }
-        }
-      };
-      window.addEventListener("scroll", handleScroll, true);
-      document.addEventListener("mousedown", handleClick);
-      return () => {
-        window.removeEventListener("scroll", handleScroll, true);
-        document.removeEventListener("mousedown", handleClick);
-      };
-    }
-  }, [isOpen, onClose, updatePosition, typeItem.id]);
-
   const isCurrentActive = (typeItem.status || "").toLowerCase() === "active";
+  const itemClass = "cursor-pointer gap-2.5 text-sm";
 
   return (
-    <>
-      <button
-        ref={buttonRef}
-        type="button"
-        onClick={(e) => {
-          e.stopPropagation();
-          onToggle();
-        }}
-        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md bg-[#0284c7] hover:bg-[#0369a1] text-white text-xs font-medium shadow-2xs transition-colors cursor-pointer"
-        aria-label={$ui("Actions")}
-      >
-        <i className="ri-settings-3-line text-xs" />
-        <i className="ri-arrow-down-s-fill text-[10px]" />
-      </button>
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <button
+          type="button"
+          title={$ui("Actions")}
+          aria-label={$ui("Actions")}
+          className="inline-flex size-10 cursor-pointer items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary data-[state=open]:bg-accent max-md:size-11"
+        >
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <circle cx="12" cy="5" r="2" />
+            <circle cx="12" cy="12" r="2" />
+            <circle cx="12" cy="19" r="2" />
+          </svg>
+        </button>
+      </DropdownMenuTrigger>
 
-      {isOpen &&
-        coords &&
-        createPortal(
-          <div
-            id={`mission-action-menu-${typeItem.id}`}
-            style={{
-              position: "fixed",
-              top: `${coords.top}px`,
-              left: `${coords.left}px`,
-            }}
-            className="w-36 rounded-md shadow-lg bg-white border border-border py-1 z-50 animate-in fade-in-50 text-xs"
-          >
-            <button
-              type="button"
-              onClick={() => {
-                onClose();
-                onEdit(typeItem);
-              }}
-              className="w-full text-left px-3.5 py-2 text-foreground hover:bg-accent flex items-center gap-2 cursor-pointer transition-colors"
-            >
-              <i className="ri-edit-line text-muted-foreground" />
-              <span>{$ui("Edit")}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                onClose();
-                onToggleStatus(typeItem);
-              }}
-              className="w-full text-left px-3.5 py-2 text-foreground hover:bg-accent flex items-center gap-2 cursor-pointer transition-colors"
-            >
-              <i className={isCurrentActive ? "ri-forbid-line text-amber-500" : "ri-checkbox-circle-line text-emerald-500"} />
-              <span>{isCurrentActive ? $ui("Disable") : $ui("Enable")}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                onClose();
-                onDelete(typeItem.id);
-              }}
-              className="w-full text-left px-3.5 py-2 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 flex items-center gap-2 cursor-pointer transition-colors"
-            >
-              <i className="ri-delete-bin-line text-rose-500" />
-              <span>{$ui("Delete")}</span>
-            </button>
-          </div>,
-          document.body
-        )}
-    </>
+      <DropdownMenuContent
+        align="end"
+        sideOffset={6}
+        className="z-[60] min-w-56 rounded-lg bg-card shadow-lg"
+      >
+        <DropdownMenuItem onSelect={() => onEdit(typeItem)} className={itemClass}>
+          <i className="ri-edit-line text-base" aria-hidden="true" />
+          {$ui("Edit")}
+        </DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => onToggleStatus(typeItem)} className={itemClass}>
+          <i
+            className={`${isCurrentActive ? "ri-forbid-line" : "ri-checkbox-circle-line"} text-base`}
+            aria-hidden="true"
+          />
+          {isCurrentActive ? $ui("Disable") : $ui("Enable")}
+        </DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => onDelete(typeItem.id)} className={itemClass}>
+          <i className="ri-delete-bin-line text-base" aria-hidden="true" />
+          {$ui("Delete")}
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 };
-

@@ -3,6 +3,7 @@ import { prisma } from '../../../config/database.js';
 
 export type LeaveBalanceType = 'annual' | 'monthly';
 export type ProrateTemplate = 'actual_shift' | 'actual_calendar' | 'manual';
+export type ActualWorkingDayMode = 'actual_shift' | 'actual_calendar';
 export type MonthlyProrateEarning = 'monthly_entitle' | 'use_actual' | 'use_manual';
 export type CarryOverExpireType = 'specific_month' | 'never';
 
@@ -13,6 +14,8 @@ export interface LeaveTypePolicyConfig {
   excluded_entitlement_contract_types: string[];
   is_yearly_entitlement: boolean;
   prorate_template: ProrateTemplate;
+  prorate_manual_days: number;
+  actual_working_day_mode: ActualWorkingDayMode;
   monthly_prorate_from_day: number;
   monthly_prorate_to_day: number;
   monthly_prorate_earning: MonthlyProrateEarning;
@@ -30,6 +33,8 @@ export const leaveTypePolicyConfigSchema = z.object({
   excluded_entitlement_contract_types: z.array(z.string().trim().max(100)).max(100).optional(),
   is_yearly_entitlement: z.boolean().optional(),
   prorate_template: z.enum(['actual_shift', 'actual_calendar', 'manual']).optional(),
+  prorate_manual_days: z.number().int().min(1).max(31).optional(),
+  actual_working_day_mode: z.enum(['actual_shift', 'actual_calendar']).optional(),
   monthly_prorate_from_day: z.number().int().min(1).max(31).optional(),
   monthly_prorate_to_day: z.number().int().min(1).max(31).optional(),
   monthly_prorate_earning: z.enum(['monthly_entitle', 'use_actual', 'use_manual']).optional(),
@@ -56,6 +61,8 @@ export function defaultLeaveTypePolicyConfig(codeOrName: string): LeaveTypePolic
     excluded_entitlement_contract_types: [],
     is_yearly_entitlement: true,
     prorate_template: 'actual_calendar',
+    prorate_manual_days: 26,
+    actual_working_day_mode: 'actual_calendar',
     monthly_prorate_from_day: 1,
     monthly_prorate_to_day: 31,
     monthly_prorate_earning: 'monthly_entitle',
@@ -110,6 +117,10 @@ export function normalizeLeaveTypePolicyConfig(codeOrName: string, raw: unknown)
     prorate_template: patch.prorate_template === 'actual_shift' || patch.prorate_template === 'actual_calendar' || patch.prorate_template === 'manual'
       ? patch.prorate_template
       : base.prorate_template,
+    prorate_manual_days: clampInt(patch.prorate_manual_days, base.prorate_manual_days, 1, 31),
+    actual_working_day_mode: patch.actual_working_day_mode === 'actual_shift' || patch.actual_working_day_mode === 'actual_calendar'
+      ? patch.actual_working_day_mode
+      : base.actual_working_day_mode,
     monthly_prorate_from_day: fromDay,
     monthly_prorate_to_day: toDay,
     monthly_prorate_earning: patch.monthly_prorate_earning === 'monthly_entitle' || patch.monthly_prorate_earning === 'use_actual' || patch.monthly_prorate_earning === 'use_manual'

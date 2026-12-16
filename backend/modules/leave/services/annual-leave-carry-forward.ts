@@ -72,10 +72,24 @@ export interface AnnualLeaveAccrualPolicy {
   allow_prorate?: boolean;
   excluded_entitlement_contract_types?: string[];
   prorate_template?: 'actual_shift' | 'actual_calendar' | 'manual';
+  prorate_manual_days?: number;
+  actual_working_day_mode?: 'actual_shift' | 'actual_calendar';
   monthly_prorate_from_day?: number;
   monthly_prorate_to_day?: number;
   monthly_prorate_earning?: 'monthly_entitle' | 'use_actual' | 'use_manual';
   monthly_entitlement_days?: number;
+}
+
+function countWorkingDays(from: string, to: string): number {
+  const start = parseDateOnly(from);
+  const end = parseDateOnly(to);
+  if (!start || !end) return 0;
+  let total = 0;
+  for (let time = utcDate(start); time <= utcDate(end); time += DAY_MS) {
+    const weekday = new Date(time).getUTCDay();
+    if (weekday !== 0 && weekday !== 6) total += 1;
+  }
+  return total;
 }
 
 export function proratedMonthDays(daysWorked: number): number {
@@ -91,11 +105,12 @@ export function proratedMonthByPolicy(
   policy?: AnnualLeaveAccrualPolicy,
 ): number {
   if (policy?.allow_prorate === false) return roundDays(monthlyRate);
-  if (policy?.prorate_template === 'manual' || policy?.monthly_prorate_earning === 'use_manual') {
-    return proratedMonthDays(daysWorked);
-  }
-  if (monthDays <= 0 || daysWorked <= 0) return 0;
-  return roundDays((monthlyRate / monthDays) * daysWorked);
+  const divisor =
+    policy?.prorate_template === 'manual'
+      ? Math.max(1, policy.prorate_manual_days ?? 26)
+      : monthDays;
+  if (divisor <= 0 || daysWorked <= 0) return 0;
+  return roundDays((monthlyRate / divisor) * daysWorked);
 }
 
 export function isContractEligibleForAnnualLeave(
@@ -162,11 +177,21 @@ function monthlyAccrualEntry(year: number, month: number, context: AccrualContex
   if (monthStillOpen) return null;
   if (effectiveEnd < effectiveStart) return null;
 
-  const daysWorked = daysBetween(effectiveStart, effectiveEnd) + 1;
+  const calendarDaysWorked = daysBetween(effectiveStart, effectiveEnd) + 1;
+  const daysWorked =
+    policy?.actual_working_day_mode === 'actual_shift'
+      ? countWorkingDays(effectiveStart, effectiveEnd)
+      : calendarDaysWorked;
+  const monthDays =
+    policy?.prorate_template === 'actual_shift'
+      ? countWorkingDays(monthStart, monthEnd)
+      : totalMonthDays;
   const monthlyRate = policy?.monthly_entitlement_days ?? AL_MONTHLY_DAYS;
   const isProratedMonth = (isJoinMonth || isExitMonth) && policy?.allow_prorate !== false;
   const days = isProratedMonth
-    ? (policy ? proratedMonthByPolicy(daysWorked, totalMonthDays, monthlyRate, policy) : proratedMonthDays(daysWorked))
+    ? (policy
+      ? proratedMonthByPolicy(daysWorked, monthDays, monthlyRate, policy)
+      : proratedMonthDays(calendarDaysWorked))
     : roundDays(monthlyRate);
   return { month, days, isProratedMonth };
 }

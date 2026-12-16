@@ -25,16 +25,16 @@ export const LeaveTypeCarryOverSection: React.FC<LeaveTypeCarryOverSectionProps>
   const disabled = !policyConfig.allow_carry_over;
 
   return (
-    <LeaveTypeSectionCard id="section-carry-over" title="LEAVE CARRY-OVER INFO">
+    <LeaveTypeSectionCard id="section-carry-over" title="LEAVE CARRY-FORWARD INFO">
       <div className="space-y-4">
         <CheckboxField
           id="leave-type-allow-carry-over"
-          label="Allowed to Carry Over"
+          label="Allowed to Carry Forward"
           checked={policyConfig.allow_carry_over}
           onChange={(val) => updatePolicy({ allow_carry_over: val })}
         />
 
-        <FormRow label="Maximum Carried-Over Balance" htmlFor="max-carry-over-days">
+        <FormRow label="Maximum Carried-Forward Balance" htmlFor="max-carry-over-days">
           <input
             id="max-carry-over-days"
             name="max_carry_over_days"

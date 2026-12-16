@@ -102,11 +102,13 @@ export const LeaveTypeRuleModal: React.FC<LeaveTypeRuleModalProps> = ({ type, on
                       <div className="flex justify-between">
                         <span className="text-muted-foreground">{$ui("Pro-rate:")}</span>
                         <span className="font-bold text-foreground">
-                          {cfg.allow_prorate ? `${cfg.prorate_template.replace("_", " ")} (${cfg.monthly_prorate_from_day}-${cfg.monthly_prorate_to_day})` : $ui("Disabled")}
+                          {cfg.allow_prorate
+                            ? `${$ui("Day In Month")}: ${cfg.prorate_template === "manual" ? `${cfg.prorate_manual_days} ${$ui("Day")}` : cfg.prorate_template.replace("_", " ")} · ${$ui("Actual Working Day")}: ${cfg.actual_working_day_mode.replace("_", " ")}`
+                            : $ui("Disabled")}
                         </span>
                       </div>
                       <div className="flex justify-between">
-                        <span className="text-muted-foreground">{$ui("Carry-Over:")}</span>
+                        <span className="text-muted-foreground">{$ui("Carry-Forward:")}</span>
                         <span className="font-bold text-foreground">{carryOverText}</span>
                       </div>
                     </>
@@ -120,5 +122,11 @@ export const LeaveTypeRuleModal: React.FC<LeaveTypeRuleModalProps> = ({ type, on
                 type="button"
                 onClick={() => onClose()}
                 className="px-4 py-2 bg-primary text-primary-foreground text-xs font-bold rounded-xl shadow-xs cursor-pointer"
+              >
+                {$ui("Close")}
+              </button>
+            </div>
+          </div>
+        </div>
   );
 };

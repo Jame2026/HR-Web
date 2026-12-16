@@ -6,6 +6,7 @@ import {
   MATERNITY_LEAVE_LABOUR_LAW_CATEGORIES,
 } from "../../constants";
 import { FieldRow } from "@/features/employees-hr/employees/components/change-status/FieldRow";
+import { isContractTypeExcluded } from "../../services/leaveSettingsService";
 
 const selectClassName =
   "h-[36px] w-full cursor-pointer appearance-none rounded-[6px] border border-slate-200 bg-white pr-8 text-sm text-foreground focus:border-[#0284c7] focus:outline-none focus:ring-1 focus:ring-[#0284c7] dark:border-border dark:bg-background";
@@ -46,13 +47,10 @@ export function LeaveLabourLawSelectors({
   const selectedSpecialId = SPECIAL_LEAVE_LABOUR_LAW_CATEGORIES
     .find((cat) => cat.id === formData.category_law || cat.name === formData.category_law)?.id ?? "";
 
-  const isContractExcluded = React.useMemo(() => {
-    if (!activeTypeCfg?.excludedContractTypes || activeTypeCfg.excludedContractTypes.length === 0) return false;
-    if (!selectedEmployee?.contract_type) return false;
-    return activeTypeCfg.excludedContractTypes.some(
-      (ct) => ct.toLowerCase() === selectedEmployee.contract_type?.toLowerCase()
-    );
-  }, [activeTypeCfg?.excludedContractTypes, selectedEmployee?.contract_type]);
+  const isContractExcluded = React.useMemo(
+    () => isContractTypeExcluded(activeTypeCfg?.excludedContractTypes, selectedEmployee),
+    [activeTypeCfg?.excludedContractTypes, selectedEmployee]
+  );
 
   return (
     <>

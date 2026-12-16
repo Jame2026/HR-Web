@@ -5,9 +5,6 @@ import { MissionTypeActionMenu } from "./MissionTypeActionMenu";
 
 interface MissionTypeTableProps {
   types: MissionTypeOption[];
-  activeActionId: string | null;
-  onToggleAction: (id: string) => void;
-  onCloseAction: () => void;
   onEdit: (t: MissionTypeOption) => void;
   onToggleStatus: (t: MissionTypeOption) => void;
   onDelete: (id: string) => void;
@@ -15,99 +12,108 @@ interface MissionTypeTableProps {
 
 export const MissionTypeTable: React.FC<MissionTypeTableProps> = ({
   types,
-  activeActionId,
-  onToggleAction,
-  onCloseAction,
   onEdit,
   onToggleStatus,
   onDelete,
 }) => {
   const $ui = useAppUiText();
   return (
-    <div className="border border-border rounded-md overflow-x-auto text-xs bg-white shadow-2xs">
-      <table className="w-full text-left border-collapse">
-        <thead className="bg-muted text-foreground font-semibold border-b border-border select-none">
-          <tr>
-            <th className="py-2.5 px-4 w-12 text-center">{$ui("No.")}</th>
-            <th className="py-2.5 px-4 w-32">
-              <div className="inline-flex items-center gap-1 cursor-pointer">
-                <span>{$ui("Code")}</span>
-                <i className="ri-arrow-up-down-line text-muted-foreground text-[10px]" />
-              </div>
-            </th>
-            <th className="py-2.5 px-4">
-              <div className="inline-flex items-center gap-1 cursor-pointer">
-                <span>{$ui("Mission Type Name")}</span>
-                <i className="ri-arrow-up-down-line text-muted-foreground text-[10px]" />
-              </div>
-            </th>
-            <th className="py-2.5 px-4">
-              <div className="inline-flex items-center gap-1 cursor-pointer">
-                <span>{$ui("Remark")}</span>
-                <i className="ri-arrow-up-down-line text-muted-foreground text-[10px]" />
-              </div>
-            </th>
-            <th className="py-2.5 px-4 w-28 text-center">
-              <div className="inline-flex items-center gap-1 justify-center cursor-pointer">
-                <span>{$ui("Status")}</span>
-                <i className="ri-arrow-up-down-line text-muted-foreground text-[10px]" />
-              </div>
-            </th>
-            <th className="py-2.5 px-4 w-24 text-right pr-6">{$ui("Action")}</th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-border">
-          {types.length === 0 ? (
+    <div className="overflow-hidden rounded-xl border border-border bg-card shadow-xs">
+      <div className="overflow-x-auto">
+        <table className="w-full border-collapse text-left text-xs sm:text-[13px]">
+          <thead className="select-none border-b border-border bg-muted/60 font-semibold text-foreground">
             <tr>
-              <td colSpan={6} className="py-12 text-center text-muted-foreground font-normal">{$ui("No mission types found")}</td>
+              <th className="w-14 px-4 py-3 text-center">{$ui("No.")}</th>
+              <th className="w-32 px-4 py-3">
+                <div className="inline-flex items-center gap-1">
+                  <span>{$ui("Code")}</span>
+                  <i className="ri-arrow-up-down-line text-[10px] text-muted-foreground" aria-hidden="true" />
+                </div>
+              </th>
+              <th className="px-4 py-3">
+                <div className="inline-flex items-center gap-1">
+                  <span>{$ui("Mission Type Name")}</span>
+                  <i className="ri-arrow-up-down-line text-[10px] text-muted-foreground" aria-hidden="true" />
+                </div>
+              </th>
+              <th className="px-4 py-3">
+                <div className="inline-flex items-center gap-1">
+                  <span>{$ui("Remark")}</span>
+                  <i className="ri-arrow-up-down-line text-[10px] text-muted-foreground" aria-hidden="true" />
+                </div>
+              </th>
+              <th className="w-32 px-4 py-3 text-center">
+                <div className="inline-flex items-center justify-center gap-1">
+                  <span>{$ui("Status")}</span>
+                  <i className="ri-arrow-up-down-line text-[10px] text-muted-foreground" aria-hidden="true" />
+                </div>
+              </th>
+              <th className="w-20 px-4 py-3 pr-5 text-right">{$ui("Action")}</th>
             </tr>
-          ) : (
-            types.map((t, idx) => {
-              const isCurrentActive = (t.status || "").toLowerCase() === "active";
-              return (
-                <tr
-                  key={t.id}
-                  className="hover:bg-accent transition-colors"
-                >
-                  <td className="py-3 px-4 text-center text-muted-foreground font-semibold">
-                    {idx + 1}
-                  </td>
-                  <td className="py-3 px-4 font-mono font-medium text-foreground">
-                    {t.code || $ui("MT{{value0}}", { value0: (idx + 1) })}
-                  </td>
-                  <td className="py-3 px-4 font-bold text-foreground">
-                    {t.name}
-                  </td>
-                  <td className="py-3 px-4 text-foreground max-w-md">
-                    {t.remark || t.description || "—"}
-                  </td>
-                  <td className="py-3 px-4 text-center">
-                    <span
-                      className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold text-white shadow-2xs ${
-                        isCurrentActive ? "bg-[#26b5b5]" : "bg-rose-500"
-                      }`}
-                    >
-                      {isCurrentActive ? $ui("Active") : $ui("Disabled")}
-                    </span>
-                  </td>
-                  <td className="py-3 px-4 text-right pr-6">
-                    <MissionTypeActionMenu
-                      typeItem={t}
-                      isOpen={activeActionId === t.id}
-                      onToggle={() => onToggleAction(t.id)}
-                      onClose={onCloseAction}
-                      onEdit={onEdit}
-                      onToggleStatus={onToggleStatus}
-                      onDelete={onDelete}
-                    />
-                  </td>
-                </tr>
-              );
-            })
-          )}
-        </tbody>
-      </table>
+          </thead>
+          <tbody className="divide-y divide-border">
+            {types.length === 0 ? (
+              <tr>
+                <td colSpan={6} className="py-12 text-center font-normal text-muted-foreground">
+                  {$ui("No mission types found")}
+                </td>
+              </tr>
+            ) : (
+              types.map((t, idx) => {
+                const isCurrentActive = (t.status || "").toLowerCase() === "active";
+                return (
+                  <tr
+                    key={t.id}
+                    className="transition-colors hover:bg-accent/50"
+                  >
+                    <td className="px-4 py-3 text-center font-semibold tabular-nums text-muted-foreground">
+                      {idx + 1}
+                    </td>
+                    <td className="px-4 py-3">
+                      <span className="rounded bg-muted px-2 py-0.5 font-mono text-xs font-semibold text-foreground">
+                        {t.code || $ui("MT{{value0}}", { value0: idx + 1 })}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3 font-semibold text-foreground">
+                      {t.name}
+                    </td>
+                    <td className="max-w-md px-4 py-3 text-muted-foreground">
+                      {t.remark || t.description || "—"}
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-3 text-center">
+                      <span className="inline-flex items-center gap-1.5">
+                        <span
+                          aria-hidden="true"
+                          className={`size-2 rounded-full ${
+                            isCurrentActive ? "bg-emerald-500" : "bg-rose-500"
+                          }`}
+                        />
+                        <span
+                          className={`text-xs font-medium ${
+                            isCurrentActive
+                              ? "text-emerald-700 dark:text-emerald-400"
+                              : "text-rose-600 dark:text-rose-400"
+                          }`}
+                        >
+                          {isCurrentActive ? $ui("Active") : $ui("Disabled")}
+                        </span>
+                      </span>
+                    </td>
+                    <td className="px-2 py-1 pr-3 text-right">
+                      <MissionTypeActionMenu
+                        typeItem={t}
+                        onEdit={onEdit}
+                        onToggleStatus={onToggleStatus}
+                        onDelete={onDelete}
+                      />
+                    </td>
+                  </tr>
+                );
+              })
+            )}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 };
-

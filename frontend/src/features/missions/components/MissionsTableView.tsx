@@ -1,5 +1,5 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
-import React, { useState } from "react";
+import React from "react";
 import type { MissionRecord } from "../types";
 import { formatKhmerFullName } from "@/shared/lib/employeeName";
 import { formatDMY, formatRequestedOn, getCalendarDays } from "../utils/missionDateUtils";
@@ -21,11 +21,10 @@ export const MissionsTableView: React.FC<MissionsTableViewProps> = ({
   onDeleteMission,
 }) => {
   const $ui = useAppUiText();
-  const [activeActionId, setActiveActionId] = useState<string | null>(null);
 
   return (
-    <div className="bg-white rounded-xl shadow-xs border border-border overflow-hidden">
-      <div className="overflow-x-auto min-h-[300px]">
+    <div className="bg-card rounded-xl shadow-xs border border-border overflow-hidden">
+      <div className="overflow-x-auto">
         <table className="w-full text-left border-collapse text-xs">
           <thead>
             <tr className="border-b border-border text-foreground font-semibold bg-muted select-none">
@@ -139,7 +138,7 @@ export const MissionsTableView: React.FC<MissionsTableViewProps> = ({
                         </span>
                         <div className="flex items-center gap-1.5 flex-wrap">
                           <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-[#3b82f6] text-white shadow-2xs">
-                            {calDays} {calDays === 1 ? $ui("Days") : $ui("Days")}
+                            {calDays} {$ui("Days")}
                           </span>
                           {isHourly && (
                             <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800">{$ui("Hourly Window")}</span>
@@ -182,14 +181,9 @@ export const MissionsTableView: React.FC<MissionsTableViewProps> = ({
                     </td>
 
                     {/* 7. Action Menu */}
-                    <td className="py-3 px-4 text-right pr-6 sticky right-0 bg-white group-hover:bg-accent dark:group-hover:bg-slate-800/90 shadow-[-6px_0_8px_-4px_rgba(0,0,0,0.06)] z-10">
+                    <td className="px-2 py-1 pr-3 text-right sticky right-0 bg-card group-hover:bg-accent shadow-[-6px_0_8px_-4px_rgba(0,0,0,0.06)] z-10">
                       <MissionActionMenu
                         mission={mission}
-                        isOpen={activeActionId === mission.id}
-                        onToggle={() =>
-                          setActiveActionId((prev) => (prev === mission.id ? null : mission.id))
-                        }
-                        onClose={() => setActiveActionId(null)}
                         onSelectMission={onSelectMission}
                         onVoidMission={onVoidMission}
                         onDeleteMission={onDeleteMission}

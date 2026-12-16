@@ -26,7 +26,7 @@ export class LeaveService {
 
     const [type, employee] = await Promise.all([
       prisma.leave_types.findFirst({ where: { id: dto.leaveTypeId, is_active: true }, select: { name: true, code: true, is_active: true, eligible_for: true, excluded_contract_types: true, request_in_advance: true } }),
-      prisma.employees.findFirst({ where: { id: employeeId, deleted_at: null }, select: { gender: true, contract_type: true } }),
+      prisma.employees.findFirst({ where: { id: employeeId, deleted_at: null }, select: { gender: true, contract_type: true, employment_type: true, employee_level: true, hiring_status: true, status: true } }),
     ]);
     if (!type) throw new NotFoundError('Leave type not found');
     if (!employee) throw new NotFoundError('Employee not found');
@@ -37,8 +37,6 @@ export class LeaveService {
     const fractionalDays = period ? (await calculateScheduledAnnualLeave({ employee_id: employeeId, start_date: dto.startDate.slice(0, 10), end_date: dto.endDate.slice(0, 10), period, start_minute: dto.start_minute, end_minute: dto.end_minute })).days : undefined;
 
     return this.uow.execute(async (tx) => {
-      // Serialize requests per employee before checking overlap so simultaneous
-      // submissions cannot both pass the check and create duplicate leave.
       await tx.$queryRaw`SELECT id FROM public.employees WHERE id = ${employeeId}::uuid FOR UPDATE`;
       await assertLeaveYearOpen(tx, employeeId, [startDate, endDate]);
       const overlaps = await this.leaveRepo.findOverlapping(employeeId, startDate, endDate, tx);
@@ -82,7 +80,6 @@ export class LeaveService {
         biometric_user_id: true,
       } } },
     });
-    // Decode legacy double-escaped reasons once on read; the stored value is untouched.
     const decoded = rows.map((row) => ({ ...row, reason: decodeLeaveText(row.reason) }));
     return attachApprovers(await attachRecorders(decoded));
   }

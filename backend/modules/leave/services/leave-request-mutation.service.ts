@@ -10,7 +10,7 @@ export type LeaveMutationRow = { id: string; employee_id: string; status: string
 
 export class LeaveRequestMutationService {
   findEmployee(id: string) {
-    return prisma.employees.findFirst({ where: { id, deleted_at: null }, select: { id: true, branch_id: true, reports_to: true, line_manager: true, gender: true, contract_type: true } });
+    return prisma.employees.findFirst({ where: { id, deleted_at: null }, select: { id: true, branch_id: true, reports_to: true, line_manager: true, gender: true, contract_type: true, employment_type: true, employee_level: true, hiring_status: true, status: true } });
   }
   async loadLeaves(ids: string[]): Promise<LeaveMutationRow[]> {
     const rows = await prisma.leave_requests.findMany({ where: { id: { in: ids }, deleted_at: null }, select: { id: true, employee_id: true, status: true, reason: true, start_date: true, end_date: true, employees: { select: { branch_id: true, reports_to: true, line_manager: true } } } });
@@ -34,8 +34,6 @@ export class LeaveRequestMutationService {
     const start = new Date(`${startDate}T00:00:00.000Z`);
     const end = new Date(`${endDate}T00:00:00.000Z`);
     return prisma.$transaction(async (tx) => {
-      // Serialize per employee so two simultaneous submissions cannot both pass
-      // the overlap check and create duplicate leave.
       await tx.$queryRaw`SELECT id FROM public.employees WHERE id = ${employeeId}::uuid FOR UPDATE`;
       await assertLeaveYearOpen(tx, employeeId, [start, end]);
       const overlaps = await leaveRepository.findOverlapping(employeeId, start, end, tx);
@@ -64,11 +62,6 @@ export class LeaveRequestMutationService {
   bulkDelete(ids: string[], deletedBy: string) {
     return prisma.leave_requests.updateMany({ where: { id: { in: ids }, deleted_at: null }, data: { deleted_at: new Date(), deleted_by: deletedBy } });
   }
-  /**
-   * Records the acting employee in `leave_decision_events` so the list can show
-   * "Approver …". The trail is best-effort: a missing event table must not block
-   * the approval itself.
-   */
   async recordApprovalEvent(leaveId: string, actorEmployeeId: string, stepId: string, note: string) {
     try {
       await prisma.$executeRaw`

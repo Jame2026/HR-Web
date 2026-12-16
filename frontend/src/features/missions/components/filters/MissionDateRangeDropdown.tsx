@@ -71,7 +71,7 @@ export const MissionDateRangeDropdown: React.FC<MissionDateRangeDropdownProps> =
       </FilterDropdownTrigger>
 
       {isOpen && (
-        <div className="absolute right-0 z-40 mt-1 w-72 rounded-md border border-border bg-white py-1 text-xs shadow-lg animate-in fade-in-50 dark:bg-popover">
+        <div className="absolute right-0 z-40 mt-1 w-72 rounded-lg border border-border bg-card py-1 text-xs shadow-lg animate-in fade-in-50 dark:bg-popover">
           {!showCustom ? (
             <>
               <button
@@ -80,7 +80,7 @@ export const MissionDateRangeDropdown: React.FC<MissionDateRangeDropdownProps> =
                 className="w-full text-left px-3.5 py-1.5 text-foreground hover:bg-accent cursor-pointer flex items-center justify-between"
               >
                 <span>{$ui("This Year (")}{currentYear})</span>
-                {isPresetActive("this_year") && <i className="ri-check-line text-sky-600 font-bold" />}
+                {isPresetActive("this_year") && <i className="ri-check-line text-primary font-bold" />}
               </button>
               <button
                 type="button"
@@ -103,7 +103,7 @@ export const MissionDateRangeDropdown: React.FC<MissionDateRangeDropdownProps> =
                 className="w-full text-left px-3.5 py-1.5 text-foreground hover:bg-accent cursor-pointer flex items-center justify-between"
               >
                 <span>{$ui("All Time")}</span>
-                {isPresetActive("all") && <i className="ri-check-line text-sky-600 font-bold" />}
+                {isPresetActive("all") && <i className="ri-check-line text-primary font-bold" />}
               </button>
 
               <div className="border-t border-border my-1" />
@@ -113,15 +113,15 @@ export const MissionDateRangeDropdown: React.FC<MissionDateRangeDropdownProps> =
                 onClick={() => setShowCustom(true)}
                 className={`w-full text-left px-3.5 py-2 cursor-pointer flex items-center justify-between group transition-colors ${
                   isCustomActive
-                    ? "bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 font-bold"
-                    : "text-foreground hover:bg-sky-50 dark:hover:bg-sky-950/40 hover:text-sky-600 dark:hover:text-sky-400"
+                    ? "bg-accent text-accent-foreground font-bold"
+                    : "text-foreground hover:bg-accent hover:text-accent-foreground"
                 }`}
               >
                 <div className="flex items-center gap-2">
-                  <i className="ri-calendar-event-line text-sky-600 dark:text-sky-400 text-sm" />
+                  <i className="ri-calendar-event-line text-primary text-sm" />
                   <span>{$ui("Custom Range...")}</span>
                 </div>
-                <i className="ri-arrow-right-s-line text-muted-foreground group-hover:text-sky-600 text-sm" />
+                <i className="ri-arrow-right-s-line text-muted-foreground group-hover:text-primary text-sm" />
               </button>
             </>
           ) : (
@@ -130,7 +130,7 @@ export const MissionDateRangeDropdown: React.FC<MissionDateRangeDropdownProps> =
                 <button
                   type="button"
                   onClick={() => setShowCustom(false)}
-                  className="inline-flex items-center gap-1 text-[11px] font-semibold text-sky-600 dark:text-sky-400 hover:underline cursor-pointer"
+                  className="inline-flex items-center gap-1 text-[11px] font-semibold text-primary hover:underline cursor-pointer"
                 >
                   <i className="ri-arrow-left-s-line text-sm" />
                   <span>{$ui("Presets")}</span>
@@ -165,7 +165,7 @@ export const MissionDateRangeDropdown: React.FC<MissionDateRangeDropdownProps> =
                   type="button"
                   onClick={handleApplyCustom}
                   disabled={!customFrom || !customTo}
-                  className="px-3.5 py-1 bg-[#0284c7] hover:bg-[#0369a1] text-white text-xs font-semibold rounded shadow-2xs cursor-pointer disabled:opacity-50 transition-colors"
+                  className="px-3.5 py-1 bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-semibold rounded shadow-2xs cursor-pointer disabled:opacity-50 transition-colors"
                 >{$ui("Apply")}</button>
               </div>
             </div>

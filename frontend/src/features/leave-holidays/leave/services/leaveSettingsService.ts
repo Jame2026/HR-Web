@@ -2,6 +2,7 @@ import { api } from "@/shared/lib/apiClient";
 
 export type LeaveBalanceType = "annual" | "monthly";
 export type ProrateTemplate = "actual_shift" | "actual_calendar" | "manual";
+export type ActualWorkingDayMode = "actual_shift" | "actual_calendar";
 export type MonthlyProrateEarning = "monthly_entitle" | "use_actual" | "use_manual";
 export type CarryOverExpireType = "specific_month" | "never";
 export type LeaveEligibility = "both" | "male" | "female";
@@ -13,6 +14,8 @@ export interface LeaveTypePolicyConfig {
   excluded_entitlement_contract_types: string[];
   is_yearly_entitlement: boolean;
   prorate_template: ProrateTemplate;
+  prorate_manual_days: number;
+  actual_working_day_mode: ActualWorkingDayMode;
   monthly_prorate_from_day: number;
   monthly_prorate_to_day: number;
   monthly_prorate_earning: MonthlyProrateEarning;
@@ -33,6 +36,8 @@ export function defaultLeaveTypePolicyConfig(codeOrName = ""): LeaveTypePolicyCo
     excluded_entitlement_contract_types: [],
     is_yearly_entitlement: true,
     prorate_template: "actual_calendar",
+    prorate_manual_days: 26,
+    actual_working_day_mode: "actual_calendar",
     monthly_prorate_from_day: 1,
     monthly_prorate_to_day: 31,
     monthly_prorate_earning: "monthly_entitle",
@@ -168,6 +173,50 @@ export const DEFAULT_LEAVE_TYPES: LeaveTypeSetting[] = [
   },
 ];
 
+
+const CONTRACT_FAMILY_TOKENS: ReadonlyArray<readonly string[]> = [
+  ["probation", "probationary"],
+  ["intern", "internship", "trainee"],
+  ["udc", "permanent", "unfixed"],
+  ["fdc", "fixed duration"],
+  ["part-time", "part time", "parttime"],
+  ["apprentice"],
+];
+
+function matchesContractFamily(excluded: string, candidate: string): boolean {
+  const normExcluded = excluded.replace(/[\s-]+/g, " ");
+  const normCandidate = candidate.replace(/[\s-]+/g, " ");
+  return CONTRACT_FAMILY_TOKENS.some(
+    (family) =>
+      family.some((token) => normExcluded.includes(token)) &&
+      family.some((token) => normCandidate.includes(token))
+  );
+}
+
+/** Matches configured leave-type contract exclusions against employee contract/employment types. */
+export function isContractTypeExcluded(
+  excludedContractTypes: readonly string[] | null | undefined,
+  employee?: { contract_type?: string | null; employment_type?: string | null; employee_level?: string | null; hiring_status?: string | null; status?: string | null } | null
+): boolean {
+  if (!excludedContractTypes?.length || !employee) return false;
+  const states = [employee.hiring_status, employee.status].map((value) => value?.trim().toLowerCase() ?? "");
+  const isOnProbationOrInternship = states.some((state) => state === "probation" || state === "intern" || state === "internship");
+  const candidates = [employee.contract_type, employee.employment_type, ...(isOnProbationOrInternship ? [employee.employee_level] : [])]
+    .map((value) => value?.trim().toLowerCase() ?? "")
+    .filter(Boolean);
+  if (!candidates.length) return false;
+
+  return excludedContractTypes.some((rawExcluded) => {
+    const excluded = rawExcluded.trim().toLowerCase();
+    if (!excluded) return false;
+    return candidates.some(
+      (candidate) =>
+        candidate === excluded ||
+        matchesContractFamily(excluded, candidate) ||
+        (excluded.length >= 4 && candidate.includes(excluded))
+    );
+  });
+}
 
 /**
  * Normalizes any leave type setting or code/slug string into a consistent form identifier

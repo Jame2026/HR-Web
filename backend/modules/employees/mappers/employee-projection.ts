@@ -1,6 +1,6 @@
 export const BASIC_EMPLOYEE_FIELDS = [
   'id', 'first_name', 'last_name', 'display_name', 'full_name', 'kh_name', 'foreign_name', 'title',
-  'email', 'role', 'department', 'division', 'position', 'site', 'branch_id', 'status', 'avatar_url',
+  'email', 'role', 'department', 'division', 'position', 'site', 'branch_id', 'status', 'hiring_status', 'avatar_url',
   'reports_to', 'line_manager', 'head_of_department', 'head_of_department_id', 'leave_approval_condition',
   'employee_code', 'biometric_user_id', 'code_bu', 'bu_full_name', 'handle_bu',
   'employment_type', 'employee_level', 'contract_type', 'default_work_location_id', 'working_location',

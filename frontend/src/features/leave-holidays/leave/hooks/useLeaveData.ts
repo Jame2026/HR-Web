@@ -290,9 +290,11 @@ export function useLeaveData() {
       if (data && data.length > 0) {
         const policies: LeaveTypePolicy[] = data.map((t) => ({
           type: t.code?.toLowerCase() || t.name?.toLowerCase(),
+          name: t.name,
           default_days: t.is_unpaid ? null : (t.default_days ?? null),
           is_unpaid: Boolean(t.is_unpaid),
           rate: t.rate,
+          excluded_contract_types: t.excluded_contract_types || [],
           policy_config: resolveLeaveTypePolicyConfig(t),
         }));
         setLeaveTypePolicies(policies);

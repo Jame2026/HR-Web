@@ -5,6 +5,7 @@ import {
   type LeaveTypeSetting,
   getLeaveTypeSlug,
   getStoredLeaveTypes,
+  isContractTypeExcluded,
 } from "../../services/leaveSettingsService";
 import { getLeaveTypeDisplay, stripKhmerParenthetical } from "../../utils/leaveDisplayUtils";
 import { LeaveLabourLawSelectors } from "./LeaveLabourLawSelectors";
@@ -82,12 +83,14 @@ export function LeaveFormDatesSection({
   useEffect(() => {
     if (!formData.leave_type || activeLeaveTypes.length === 0) return;
     const isValid = activeLeaveTypes.some(
-      (t) => getLeaveTypeSlug(t) === formData.leave_type
+      (t) =>
+        getLeaveTypeSlug(t) === formData.leave_type &&
+        !isContractTypeExcluded(t.excluded_contract_types, selectedEmployee)
     );
     if (!isValid) {
       setFormData((prev) => ({ ...prev, leave_type: "", category_law: "" }));
     }
-  }, [activeLeaveTypes, formData.leave_type, setFormData]);
+  }, [activeLeaveTypes, formData.leave_type, selectedEmployee, setFormData]);
 
   const handleTypeChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
     const newType = e.target.value;
@@ -123,9 +126,10 @@ export function LeaveFormDatesSection({
                 const slug = getLeaveTypeSlug(type);
                 const display = getLeaveTypeDisplay(slug);
                 const label = stripKhmerParenthetical(type.name || "") || display.fullName;
+                const excluded = isContractTypeExcluded(type.excluded_contract_types, selectedEmployee);
                 return (
-                  <option key={type.id || type.code} value={slug}>
-                    {$ui(label)}
+                  <option key={type.id || type.code} value={slug} disabled={excluded}>
+                    {excluded ? `${$ui(label)} (${$ui("Not allowed")})` : $ui(label)}
                   </option>
                 );
               })}

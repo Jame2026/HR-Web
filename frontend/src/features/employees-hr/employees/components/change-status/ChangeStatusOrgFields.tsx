@@ -7,6 +7,8 @@ import { BU_DEFAULT_EMPLOYEE_LEVELS } from "../../constants";
 import { FieldRow } from "./FieldRow";
 import { useActiveChangeStatusTypeNames } from "@/features/employees-hr/status-changes/settings/useChangeStatusTypes";
 
+const employmentTypeKey = (value: string) => value.trim().toLowerCase().replace(/[^a-z]/g, "");
+
 export const ChangeStatusOrgFields: React.FC<ChangeStatusOrgFieldsProps> = ({
   statusType, setStatusType, effectiveDate, setEffectiveDate,
   bu = "", setBu, site, setSite, division = "", setDivision,
@@ -18,6 +20,15 @@ export const ChangeStatusOrgFields: React.FC<ChangeStatusOrgFieldsProps> = ({
   const $ui = useAppUiText();
   const { typeNames } = useActiveChangeStatusTypeNames();
   const currentPosition = position !== undefined ? position : designation || "";
+
+  // Stored employee types can be cased differently from the option list (e.g. "Full-Time"
+  // vs "FULL-TIME"); match loosely and keep the saved value selectable when editing.
+  const matchedEmployeeType = EMPLOYEE_TYPES.find((type) => employmentTypeKey(type) === employmentTypeKey(employeeType));
+  const employeeTypeOptions = matchedEmployeeType
+    ? EMPLOYEE_TYPES
+    : employeeType
+      ? [employeeType, ...EMPLOYEE_TYPES]
+      : EMPLOYEE_TYPES;
 
   const handlePositionChange = (val: string) => {
     setPosition?.(val);
@@ -112,8 +123,8 @@ export const ChangeStatusOrgFields: React.FC<ChangeStatusOrgFieldsProps> = ({
       {/* Employee Type */}
       <FieldRow label={$ui("Employee Type")} required>
         <SearchableSelect
-          options={EMPLOYEE_TYPES}
-          value={employeeType}
+          options={employeeTypeOptions}
+          value={matchedEmployeeType || employeeType}
           onChange={setEmployeeType}
           placeholder={$ui("Select Employee Type")}
           searchPlaceholder="Search type..."

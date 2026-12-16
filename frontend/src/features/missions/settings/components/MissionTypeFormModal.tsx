@@ -14,7 +14,7 @@ interface MissionTypeFormModalProps {
   status: "Active" | "Disabled";
   setStatus: (val: "Active" | "Disabled") => void;
   onClose: () => void;
-  onSave: (e: React.FormEvent) => void;
+  onSave: (e: React.SubmitEvent<HTMLFormElement>) => void;
 }
 
 export const MissionTypeFormModal: React.FC<MissionTypeFormModalProps> = ({
@@ -35,8 +35,8 @@ export const MissionTypeFormModal: React.FC<MissionTypeFormModalProps> = ({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-      <div className="bg-white rounded-xl shadow-2xl border border-border max-w-md w-full overflow-hidden text-xs animate-in fade-in-50">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 font-sans backdrop-blur-xs">
+      <div className="w-full max-w-md overflow-hidden rounded-xl border border-border bg-card text-xs shadow-2xl animate-in fade-in-50">
         <div className="px-5 py-4 border-b border-border flex items-center justify-between">
           <h3 className="text-sm font-bold text-foreground">
             {editingType ? $ui("Edit Mission Type") : $ui("Add New Mission Type")}
@@ -58,7 +58,7 @@ export const MissionTypeFormModal: React.FC<MissionTypeFormModalProps> = ({
               value={code}
               onChange={(e) => setCode(e.target.value)}
               placeholder={$ui("e.g. OBT, TRN, MTG")}
-              className="w-full px-3 py-2 bg-muted border border-input rounded-md text-xs focus:outline-none focus:border-sky-500 font-mono text-foreground"
+              className="w-full rounded-md border border-input bg-muted px-3 py-2 font-mono text-xs text-foreground focus:border-primary focus:outline-none"
             />
           </div>
 
@@ -71,7 +71,7 @@ export const MissionTypeFormModal: React.FC<MissionTypeFormModalProps> = ({
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder={$ui("e.g. Official Business Trip")}
-              className="w-full px-3 py-2 bg-muted border border-input rounded-md text-xs focus:outline-none focus:border-sky-500 text-foreground"
+              className="w-full rounded-md border border-input bg-muted px-3 py-2 text-xs text-foreground focus:border-primary focus:outline-none"
             />
           </div>
 
@@ -82,7 +82,7 @@ export const MissionTypeFormModal: React.FC<MissionTypeFormModalProps> = ({
               value={remark}
               onChange={(e) => setRemark(e.target.value)}
               placeholder={$ui("Provide context on when this mission type applies...")}
-              className="w-full px-3 py-2 bg-muted border border-input rounded-md text-xs focus:outline-none focus:border-sky-500 text-foreground"
+              className="w-full rounded-md border border-input bg-muted px-3 py-2 text-xs text-foreground focus:border-primary focus:outline-none"
             />
           </div>
 
@@ -96,7 +96,7 @@ export const MissionTypeFormModal: React.FC<MissionTypeFormModalProps> = ({
                   value="Active"
                   checked={status === "Active"}
                   onChange={() => setStatus("Active")}
-                  className="text-sky-600 focus:ring-sky-500"
+                  className="accent-primary focus:ring-primary"
                 />
                 <span className="font-medium text-emerald-600 dark:text-emerald-400">{$ui("Active")}</span>
               </label>
@@ -107,7 +107,7 @@ export const MissionTypeFormModal: React.FC<MissionTypeFormModalProps> = ({
                   value="Disabled"
                   checked={status === "Disabled"}
                   onChange={() => setStatus("Disabled")}
-                  className="text-sky-600 focus:ring-sky-500"
+                  className="accent-primary focus:ring-primary"
                 />
                 <span className="font-medium text-rose-500 dark:text-rose-400">{$ui("Disabled")}</span>
               </label>
@@ -122,7 +122,7 @@ export const MissionTypeFormModal: React.FC<MissionTypeFormModalProps> = ({
             >{$ui("Cancel")}</button>
             <button
               type="submit"
-              className="px-4 py-1.5 rounded-md bg-primary hover:bg-[#1E3066] text-primary-foreground font-medium shadow-2xs"
+              className="cursor-pointer rounded-md bg-primary px-4 py-1.5 font-medium text-primary-foreground shadow-2xs transition-colors hover:bg-primary/90"
             >
               {editingType ? $ui("Update") : $ui("Save")}
             </button>

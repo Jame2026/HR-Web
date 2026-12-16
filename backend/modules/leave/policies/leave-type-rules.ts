@@ -9,7 +9,49 @@ const RESERVED_REASON_MARKERS = /\[(?:Stage:|Voided by|Cancelled by)[^\]]*\]/gi;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 type LeaveTypeRow = { code: string; name: string; is_active: boolean; eligible_for: string; excluded_contract_types: string[]; request_in_advance: boolean };
-type LeaveEmployee = { gender: string | null; contract_type: string | null };
+type LeaveEmployee = { gender: string | null; contract_type: string | null; employment_type?: string | null; employee_level?: string | null; hiring_status?: string | null; status?: string | null };
+
+const CONTRACT_FAMILY_TOKENS: ReadonlyArray<readonly string[]> = [
+  ['probation', 'probationary'],
+  ['intern', 'internship', 'trainee'],
+  ['udc', 'permanent', 'unfixed'],
+  ['fdc', 'fixed duration'],
+  ['part-time', 'part time', 'parttime'],
+  ['apprentice'],
+];
+
+function matchesContractFamily(excluded: string, candidate: string): boolean {
+  const normExcluded = excluded.replace(/[\s-]+/g, ' ');
+  const normCandidate = candidate.replace(/[\s-]+/g, ' ');
+  return CONTRACT_FAMILY_TOKENS.some((family) =>
+    family.some((token) => normExcluded.includes(token)) &&
+    family.some((token) => normCandidate.includes(token)),
+  );
+}
+
+export function isContractTypeExcluded(
+  excludedContractTypes: readonly string[] | null | undefined,
+  employee: { contract_type?: string | null; employment_type?: string | null; employee_level?: string | null; hiring_status?: string | null; status?: string | null },
+): boolean {
+  if (!excludedContractTypes?.length) return false;
+  const states = [employee.hiring_status, employee.status].map((value) => value?.trim().toLowerCase() ?? '');
+  const isOnProbationOrInternship = states.some((state) => state === 'probation' || state === 'intern' || state === 'internship');
+  const candidates = [employee.contract_type, employee.employment_type, ...(isOnProbationOrInternship ? [employee.employee_level] : [])]
+    .map((value) => value?.trim().toLowerCase() ?? '')
+    .filter(Boolean);
+  if (!candidates.length) return false;
+
+  return excludedContractTypes.some((rawExcluded) => {
+    const excluded = rawExcluded.trim().toLowerCase();
+    if (!excluded) return false;
+    return candidates.some(
+      (candidate) =>
+        candidate === excluded ||
+        matchesContractFamily(excluded, candidate) ||
+        (excluded.length >= 4 && candidate.includes(excluded)),
+    );
+  });
+}
 
 export function codesForLeaveType(value: string) {
   const key = value.trim().toLowerCase();
@@ -36,8 +78,7 @@ export function assertLeaveTypeAllowed(type: LeaveTypeRow | null, employee: Leav
   if (type.eligible_for !== 'both' && gender && ['male', 'female'].includes(gender) && gender !== type.eligible_for) {
     throw new ForbiddenError(`${type.name} is only available to ${type.eligible_for} employees`);
   }
-  const contract = employee.contract_type?.trim().toLowerCase();
-  if (contract && type.excluded_contract_types.some((excluded) => excluded.trim().toLowerCase() === contract)) {
+  if (isContractTypeExcluded(type.excluded_contract_types, employee)) {
     throw new ForbiddenError(`${type.name} is not available for this contract type`);
   }
   if (type.request_in_advance && options.ownRequest && options.startDate.slice(0, 10) < todayInPhnomPenh()) {

@@ -17,11 +17,13 @@ export interface CurrentUserEmployee {
   join_date: string | null;
   start_date: string | null;
   contract_type: string | null;
+  employee_level?: string | null;
   contract_effective_date: string | null;
   nationality: string | null;
   annual_leave_days: number | null;
   avatar_url: string | null;
   status: string | null;
+  hiring_status?: string | null;
   deleted_at: string | null;
   branch_id: string | null;
   default_work_location_id: string | null;

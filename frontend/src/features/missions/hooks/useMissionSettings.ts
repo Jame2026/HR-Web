@@ -1,6 +1,6 @@
 import { confirmAction } from '@/shared/components/ui/confirmation';
 import { uiText as appUiText } from "@/i18n/ui-text";
-import { useState, useEffect, useMemo, useRef } from "react";
+import { useState, useEffect, useMemo } from "react";
 import type { MissionTypeOption } from "../types";
 import { fetchMissionTypes, saveMissionTypes } from "../services/missionService";
 import { toast } from "@/components/Toast";
@@ -10,10 +10,6 @@ export function useMissionSettings() {
 
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
-  const [isStatusDropdownOpen, setIsStatusDropdownOpen] = useState(false);
-  const statusDropdownRef = useRef<HTMLDivElement>(null);
-
-  const [activeActionId, setActiveActionId] = useState<string | null>(null);
 
   // Modal form states
   const [modalOpen, setModalOpen] = useState(false);
@@ -61,7 +57,7 @@ export function useMissionSettings() {
     setModalOpen(true);
   };
 
-  const handleSave = async (e: React.FormEvent) => {
+  const handleSave = async (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!name.trim()) {
       toast(appUiText("Validation"), appUiText("Please enter Mission Type Name"), "error");
@@ -106,7 +102,6 @@ export function useMissionSettings() {
     );
     if (!await persistTypes(updated)) return;
     toast(appUiText("Status Updated"), appUiText("{{value0}} set to {{value1}}", { value0: (t.name), value1: (nextStatus) }), "info");
-    setActiveActionId(null);
   };
 
   const handleDelete = async (id: string) => {
@@ -114,7 +109,6 @@ export function useMissionSettings() {
     const filtered = types.filter((t) => t.id !== id);
     if (!await persistTypes(filtered)) return;
     toast(appUiText("Deleted"), appUiText("Mission type removed."), "success");
-    setActiveActionId(null);
   };
 
   const filteredTypes = useMemo(() => {
@@ -142,11 +136,6 @@ export function useMissionSettings() {
     setSearch,
     statusFilter,
     setStatusFilter,
-    isStatusDropdownOpen,
-    setIsStatusDropdownOpen,
-    statusDropdownRef,
-    activeActionId,
-    setActiveActionId,
     modalOpen,
     setModalOpen,
     editingType,
