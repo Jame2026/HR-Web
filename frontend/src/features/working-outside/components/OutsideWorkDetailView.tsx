@@ -76,7 +76,7 @@ export function OutsideWorkDetailView({
   return (
     <div
       ref={containerRef}
-      className="leave-detail-panel fixed inset-0 z-[60] overflow-y-auto overscroll-contain bg-[#f3f5f7] px-3 pt-4 pb-[calc(var(--mobile-bottom-nav-height)+env(safe-area-inset-bottom,0px))] font-sans dark:bg-slate-950 sm:px-6 md:pb-8 md:pt-6 lg:px-8 md:left-[var(--sidebar-width,280px)]"
+      className="leave-detail-panel fixed inset-0 z-[60] overflow-y-auto overscroll-contain bg-[#f3f5f7] px-3 pt-4 pb-[calc(var(--mobile-bottom-nav-height)+env(safe-area-inset-bottom,0px))] font-sans dark:bg-slate-950 sm:px-6 md:pb-8 md:pt-6 lg:px-8 md:left-[var(--sidebar-width,280px)] sidebar-aware-panel"
       style={{
         WebkitOverflowScrolling: "touch",
       }}

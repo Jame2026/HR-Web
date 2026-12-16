@@ -57,14 +57,21 @@ function LayoutContent() {
 
   const sidebarWidth = collapsed ? SIDEBAR_WIDTH.collapsed : SIDEBAR_WIDTH.expanded;
 
-  // Keep the sidebar width available to portaled full-screen form panels so they
-  // start to the right of the sidebar and leave it visible.
+  // Enable panel left transitions only after the first paint so a panel never
+  // animates its initial position across the screen.
   useEffect(() => {
-    document.body.style.setProperty("--sidebar-width", `${sidebarWidth}px`);
+    let inner = 0;
+    const outer = window.requestAnimationFrame(() => {
+      inner = window.requestAnimationFrame(() => {
+        document.documentElement.classList.add("sidebar-ready");
+      });
+    });
     return () => {
-      document.body.style.removeProperty("--sidebar-width");
+      window.cancelAnimationFrame(outer);
+      window.cancelAnimationFrame(inner);
+      document.documentElement.classList.remove("sidebar-ready");
     };
-  }, [sidebarWidth]);
+  }, []);
 
   if (!permsLoading && !role && !isBootstrapAdminEmail(user?.email)) {
     return <NotInDirectoryScreen />;

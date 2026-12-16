@@ -43,7 +43,7 @@ const coloredXfs = sourceXfs.flatMap(xf => [2, 3].map(fill => center(xf
 export const employeeXlsxStylesXml = template.stylesXml
   .replace(/(<styleSheet\b[^>]*>)/, '$1<numFmts count="1"><numFmt numFmtId="164" formatCode="dd/mm/yyyy"/></numFmts>')
   .replace(/<borders\b([^>]*)>([\s\S]*?)<\/borders>/, (_, attributes: string, borders: string) => `<borders${attributes.replace(/count="\d+"/, `count="${headerBorderId + 1}"`)}>${borders}${headerBorderXml}</borders>`)
-  .replace(/<fonts\b[^>]*>[\s\S]*?<\/fonts>/, fonts => fonts.replace(/<color\b[^>]*\/>/g, "").replace(/<name val="[^"]*"\s*\/>/g, '<name val="Poppins"/>'))
+  .replace(/<fonts\b[^>]*>[\s\S]*?<\/fonts>/, fonts => fonts.replace(/<color\b[^>]*\/>/g, "").replace(/<name val="[^"]*"\s*\/>/g, '<name val="DM Sans"/>'))
   .replace(/<fills\b[^>]*>[\s\S]*?<\/fills>/, '<fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF2F2F2"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFDAE9F8"/></patternFill></fill></fills>')
   .replace(/<cellXfs\b[^>]*>[\s\S]*?<\/cellXfs>/, `<cellXfs count="${sourceXfs.length + wrappedBodyXfs.length + coloredXfs.length}">${bodyXfs.join("")}${wrappedBodyXfs.join("")}${coloredXfs.join("")}</cellXfs>`);
 

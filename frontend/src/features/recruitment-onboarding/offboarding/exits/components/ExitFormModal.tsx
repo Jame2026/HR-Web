@@ -125,7 +125,7 @@ export const ExitFormModal = memo(function ExitFormModal({
       {/* Covers the whole screen, so the top bar and sidebar do not show behind the form. */}
       <div
         aria-hidden="true"
-        className="fixed inset-0 z-[45] bg-white md:left-[var(--sidebar-width,280px)]"
+        className="fixed inset-0 z-[45] bg-white md:left-[var(--sidebar-width,280px)] sidebar-aware-panel"
       />
       <div
         ref={dialogRef}
@@ -133,7 +133,7 @@ export const ExitFormModal = memo(function ExitFormModal({
         aria-modal="true"
         aria-label={editing ? $ui("Edit Exit Requirement Form") : $ui("Exit Requirement Form")}
         tabIndex={-1}
-        className="change-status-form fixed inset-0 z-[60] flex flex-col overflow-hidden bg-white font-display text-xs outline-none md:left-[var(--sidebar-width,280px)]"
+        className="change-status-form fixed inset-0 z-[60] flex flex-col overflow-hidden bg-white font-display text-xs outline-none md:left-[var(--sidebar-width,280px)] sidebar-aware-panel"
       >
       <div className="flex min-w-0 items-center justify-between gap-4 px-6 sm:px-8 py-2.5 border-b border-border bg-white overflow-hidden">
         <div className="min-w-0">

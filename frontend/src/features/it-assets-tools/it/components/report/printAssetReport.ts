@@ -23,14 +23,14 @@ export function assetReportHtml(doc: ReportDocument, logoUrl: string) {
     const cards = doc.cards.map((card) => `<div class="card"><div class="label">${escapeHtml(card.label)}</div>
         <div class="value">${escapeHtml(card.value)}</div>${card.caption ? `<div class="caption">${escapeHtml(card.caption)}</div>` : ''}</div>`).join('');
     const filters = doc.filters.map(([label, value]) => `<div><span>${escapeHtml(label)}</span><strong>${escapeHtml(value)}</strong></div>`).join('');
-    // The app's web fonts (Poppins, Hanuman for Khmer), so the print matches the screen.
+    // The app's web fonts (DM Sans, Hanuman for Khmer), so the print matches the screen.
     const fonts = [...document.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"][href*="fonts.googleapis.com"]')]
         .map((link) => `<link rel="stylesheet" href="${escapeHtml(link.href)}">`).join('');
     return `<!doctype html><html><head><meta charset="utf-8"><title>${escapeHtml(doc.title)}</title>${fonts}<style>
         @page { size: A4 ${detailOnly ? 'portrait' : 'landscape'}; margin: 10mm; }
         :root { --report-navy: #102a43; --report-border: #cbd5e1; }
         * { box-sizing: border-box; }
-        body { margin: 0; font-family: Poppins, Hanuman, Arial, sans-serif; font-size: 10px; color: #172033;
+        body { margin: 0; font-family: "DM Sans", Hanuman, Arial, sans-serif; font-size: 10px; color: #172033;
             -webkit-print-color-adjust: exact; print-color-adjust: exact; }
         header { display: flex; align-items: center; gap: 14px; padding-bottom: 10px; border-bottom: 2px solid var(--report-navy); }
         header img { width: 58px; height: 50px; object-fit: contain; }

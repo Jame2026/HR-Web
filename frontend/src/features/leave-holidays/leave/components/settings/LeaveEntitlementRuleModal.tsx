@@ -111,7 +111,7 @@ export const LeaveEntitlementRuleModal: React.FC<LeaveEntitlementRuleModalProps>
     <>
       <div
         aria-hidden="true"
-        className="fixed inset-0 z-[45] bg-white md:left-[var(--sidebar-width,280px)]"
+        className="fixed inset-0 z-[45] bg-white md:left-[var(--sidebar-width,280px)] sidebar-aware-panel"
       />
       <div
         ref={dialogRef}
@@ -119,7 +119,7 @@ export const LeaveEntitlementRuleModal: React.FC<LeaveEntitlementRuleModalProps>
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
-        className="change-status-form fixed inset-0 z-[60] flex flex-col overflow-hidden bg-white font-display text-xs outline-none md:left-[var(--sidebar-width,280px)]"
+        className="change-status-form fixed inset-0 z-[60] flex flex-col overflow-hidden bg-white font-display text-xs outline-none md:left-[var(--sidebar-width,280px)] sidebar-aware-panel"
       >
         <div className="flex items-center justify-between px-6 sm:px-8 py-2.5 border-b border-border bg-white">
           <h1 id={titleId} className="text-base sm:text-lg font-bold text-foreground tracking-tight">

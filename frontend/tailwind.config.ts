@@ -14,7 +14,7 @@ export default {
       },
       // The font stack lives in src/styles/fonts.css: change it there once.
       // mono also points at the same stack so every English label and number
-      // on screen uses Poppins, whatever utility class the component uses.
+      // on screen uses DM Sans, whatever utility class the component uses.
       fontFamily: {
         sans: ['var(--app-font-sans)'],
         display: ['var(--app-font-sans)'],

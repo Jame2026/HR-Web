@@ -17,10 +17,10 @@ export function resolveEmployeeKhmerFont(hasFont = isFontAvailable): EmployeeKhm
   return hasFont("Khmer OS Battambang") ? "Khmer OS Battambang" : "Hanuman";
 }
 
-/** Keep Latin runs in Poppins and give Khmer glyphs an explicit spreadsheet font. */
+/** Keep Latin runs in DM Sans and give Khmer glyphs an explicit spreadsheet font. */
 export function employeeExportTextRuns(value: string, khmerFont: EmployeeKhmerFont) {
   return (value.match(/[\u1780-\u17ff\u19e0-\u19ff]+|[^\u1780-\u17ff\u19e0-\u19ff]+/gu) || []).map(text => ({
     text,
-    font: /[\u1780-\u17ff\u19e0-\u19ff]/u.test(text) ? khmerFont : "Poppins",
+    font: /[\u1780-\u17ff\u19e0-\u19ff]/u.test(text) ? khmerFont : "DM Sans",
   }));
 }

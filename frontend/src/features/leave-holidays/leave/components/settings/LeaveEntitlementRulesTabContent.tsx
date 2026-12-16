@@ -10,12 +10,14 @@ import {
   toggleLeaveEntitlementRuleStatus,
 } from "../../services/leaveEntitlementRuleService";
 import { LeaveEntitlementRuleModal } from "./LeaveEntitlementRuleModal";
+import { LeaveEntitlementRuleForm } from "./LeaveEntitlementRuleForm";
+import type { EntitlementEmployee } from "./LeaveEntitlementEmployeesTab";
 import { Button } from "@/shared/components/ui/button";
 import { AppIcon } from "@/shared/components/ui/app-icon";
 
 interface LeaveEntitlementRulesTabContentProps {
   canModify?: boolean;
-  employees?: Array<{ id: string; nationality?: string | null }>;
+  employees?: EntitlementEmployee[];
   availableLeaveCodes?: string[];
 }
 
@@ -731,9 +733,21 @@ export const LeaveEntitlementRulesTabContent: React.FC<LeaveEntitlementRulesTabC
         </div>
       )}
 
-      {/* Create / Edit / View Modal */}
+      {modalState.open && modalState.mode !== "view" && (
+        <LeaveEntitlementRuleForm
+          key={modalState.rule?.id ?? "new"}
+          rule={modalState.rule}
+          employees={employees}
+          onBack={() => setModalState({ open: false, mode: "view", rule: null })}
+          onSave={async (ruleData) => {
+            await handleSaveRule(ruleData);
+            setModalState({ open: false, mode: "view", rule: null });
+          }}
+        />
+      )}
+
       <LeaveEntitlementRuleModal
-        isOpen={modalState.open}
+        isOpen={modalState.open && modalState.mode === "view"}
         mode={modalState.mode}
         rule={modalState.rule}
         availableLeaveCodes={availableLeaveCodes}

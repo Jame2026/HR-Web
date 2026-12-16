@@ -116,7 +116,7 @@ export function LeaveFormShell({
   const modalContent = (
     <>
       {/* Covers the whole screen, so the top bar and sidebar do not show behind the form. */}
-      <div aria-hidden="true" className="fixed inset-0 z-[45] bg-[#f3f5f7] dark:bg-slate-950 md:left-[var(--sidebar-width,280px)]" />
+      <div aria-hidden="true" className="fixed inset-0 z-[45] bg-[#f3f5f7] dark:bg-slate-950 md:left-[var(--sidebar-width,280px)] sidebar-aware-panel" />
       {/* A plain div, not <dialog>: the UA sets `height: fit-content` on dialogs, which
           stops the flex column below from ever bounding the scrollable form. */}
       <div
@@ -125,7 +125,7 @@ export function LeaveFormShell({
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
-        className={`change-status-form leave-form-panel fixed inset-0 z-[60] flex flex-col overflow-hidden bg-[#f3f5f7] dark:bg-slate-950 font-display text-xs outline-none md:left-[var(--sidebar-width,280px)] ${pageClassName || ""}`}
+        className={`change-status-form leave-form-panel fixed inset-0 z-[60] flex flex-col overflow-hidden bg-[#f3f5f7] dark:bg-slate-950 font-display text-xs outline-none md:left-[var(--sidebar-width,280px)] sidebar-aware-panel ${pageClassName || ""}`}
       >
         <LeaveFormHeader title={title} mobileTitle={mobileTitle} detailHeader={detailHeader} titleId={titleId} onBack={onBack} isSuperAdmin={isSuperAdmin} formMode={formMode} headerRight={headerRight} />
         <form

@@ -2,8 +2,8 @@ import { useStorageImage } from "@/hooks/useStorageImage";
 import { useUiText } from "@/hooks/useUiText";
 import { AppIcon } from "@/shared/components/ui/app-icon";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { useState } from "react";
-import { useSidebar } from "./SidebarContext";
+import { useEffect, useState } from "react";
+import { SIDEBAR_WIDTH, useSidebar } from "./SidebarContext";
 import { useAuth, isBootstrapAdminEmail, usePermissions } from "@/features/auth";
 import { DRAWER_GROUPS as navGroups } from "./topbar/constants";
 import { NavItem } from "./sidebar/NavItem";
@@ -84,6 +84,13 @@ export default function Sidebar() {
     : baseGroups;
 
   const isExpanded = !collapsed || hovered;
+
+  // Keep the sidebar width available to portaled full-screen panels so they
+  // track the rail's actual (expanded/collapsed/hovered) width.
+  useEffect(() => {
+    const width = isExpanded ? SIDEBAR_WIDTH.expanded : SIDEBAR_WIDTH.collapsed;
+    document.body.style.setProperty("--sidebar-width", `${width}px`);
+  }, [isExpanded]);
   const displayName = (employee && formatKhmerFullName(employee)) || user?.user_metadata?.display_name || user?.email?.split("@")[0] || tx("Employee");
   const handleSignOut = async () => {
     setSigningOut(true);

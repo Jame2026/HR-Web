@@ -121,7 +121,7 @@ export const LeaveInspectModal = memo(function LeaveInspectModal({
       role="dialog"
       aria-modal="true"
       aria-label={title}
-      className="fixed inset-0 z-[60] overflow-y-auto overscroll-contain bg-[#f3f5f7] font-sans outline-none dark:bg-slate-950 md:left-[var(--sidebar-width,280px)]"
+      className="fixed inset-0 z-[60] overflow-y-auto overscroll-contain bg-[#f3f5f7] font-sans outline-none dark:bg-slate-950 md:left-[var(--sidebar-width,280px)] sidebar-aware-panel"
       style={{ WebkitOverflowScrolling: "touch" }}
     >
       <div className="sticky top-0 z-10 border-b border-slate-200/70 bg-[#f3f5f7]/95 px-3 pb-3 pt-[calc(1rem+env(safe-area-inset-top,0px))] backdrop-blur-sm sm:px-6 md:px-8 md:pt-6 dark:border-slate-800/70 dark:bg-slate-950/95">

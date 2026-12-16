@@ -1,6 +1,6 @@
 import { prisma } from '../../../config/database.js';
 import type { Prisma } from '@prisma/client';
-import { NotFoundError } from '../../../utils/http-error.js';
+import { NotFoundError, ValidationError } from '../../../utils/http-error.js';
 import { cacheService } from '../../../services/cache.service.js';
 import {
   isMissingColumnError,
@@ -17,9 +17,14 @@ export type LeaveTypeSettingsInput = {
   color?: string | null; short_code?: string | null;
   policy_config?: Partial<LeaveTypePolicyConfig>;
 };
+const RULE_COLUMNS_WITHOUT_ENTITLEMENTS = {
+  id: true, code: true, name: true, leave_type_codes: true, total_employee: true, remark: true,
+  status: true, target_criteria: true, created_at: true, updated_at: true,
+} as const;
+
 export type LeaveRuleInput = {
   id: string; code: string; name: string; leave_type_codes: string[]; total_employee: number; remark: string;
-  status: 'Active' | 'Disabled'; target_criteria: Prisma.InputJsonValue;
+  status: 'Active' | 'Disabled'; target_criteria: Prisma.InputJsonValue; entitlements: Prisma.InputJsonValue;
 };
 
 type TypeStyle = { color: string | null; short_code: string | null };
@@ -106,15 +111,38 @@ export class LeaveSettingsDataService {
     };
   }
   listPolicies() { return prisma.leave_type_policies.findMany({ select: { type: true, default_days: true } }); }
-  listRules() { return prisma.leave_entitlement_rules.findMany({ orderBy: { created_at: 'asc' } }); }
-  saveRule(input: LeaveRuleInput) {
+  async listRules() {
+    try {
+      return await prisma.leave_entitlement_rules.findMany({ orderBy: { created_at: 'asc' } });
+    } catch (error) {
+      if (!isMissingColumnError(error)) throw error;
+      const rows = await prisma.leave_entitlement_rules.findMany({ orderBy: { created_at: 'asc' }, select: RULE_COLUMNS_WITHOUT_ENTITLEMENTS });
+      return rows.map((row) => ({ ...row, entitlements: [] }));
+    }
+  }
+  async saveRule(input: LeaveRuleInput) {
     const { id, ...data } = input;
-    return prisma.leave_entitlement_rules.upsert({ where: { id }, create: { id, ...data }, update: { ...data, updated_at: new Date() } });
+    try {
+      return await prisma.leave_entitlement_rules.upsert({ where: { id }, create: { id, ...data }, update: { ...data, updated_at: new Date() } });
+    } catch (error) {
+      if (!isMissingColumnError(error)) throw error;
+      const { entitlements, ...rest } = data;
+      if (Array.isArray(entitlements) && entitlements.length > 0) {
+        throw new ValidationError('Entitlement settings cannot be saved until the database migration 20261216100000_leave_entitlement_rule_entitlements is applied.');
+      }
+      const row = await prisma.leave_entitlement_rules.upsert({
+        where: { id },
+        create: { id, ...rest },
+        update: { ...rest, updated_at: new Date() },
+        select: RULE_COLUMNS_WITHOUT_ENTITLEMENTS,
+      });
+      return { ...row, entitlements: [] };
+    }
   }
   async toggleRule(id: string) {
     const current = await prisma.leave_entitlement_rules.findUnique({ where: { id }, select: { status: true } });
     if (!current) throw new NotFoundError('Entitlement rule not found');
-    return prisma.leave_entitlement_rules.update({ where: { id }, data: { status: current.status === 'Active' ? 'Disabled' : 'Active', updated_at: new Date() } });
+    return prisma.leave_entitlement_rules.update({ where: { id }, data: { status: current.status === 'Active' ? 'Disabled' : 'Active', updated_at: new Date() }, select: RULE_COLUMNS_WITHOUT_ENTITLEMENTS });
   }
   async deleteRule(id: string) {
     const result = await prisma.leave_entitlement_rules.deleteMany({ where: { id } });

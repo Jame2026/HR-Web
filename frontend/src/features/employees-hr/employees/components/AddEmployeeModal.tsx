@@ -171,10 +171,10 @@ export const AddEmployeeModal = memo(function AddEmployeeModal({
       {/* Covers the whole screen, so the top bar and sidebar do not show behind the form. */}
       <div
         aria-hidden="true"
-        className="fixed inset-0 z-[45] bg-white md:left-[var(--sidebar-width,280px)]"
+        className="fixed inset-0 z-[45] bg-white md:left-[var(--sidebar-width,280px)] sidebar-aware-panel"
       />
       <div
-        className="fixed inset-0 z-[60] flex flex-col bg-white overflow-hidden md:left-[var(--sidebar-width,280px)]"
+        className="fixed inset-0 z-[60] flex flex-col bg-white overflow-hidden md:left-[var(--sidebar-width,280px)] sidebar-aware-panel"
       >
       {/* Top Header */}
       <AddEmployeeHeader

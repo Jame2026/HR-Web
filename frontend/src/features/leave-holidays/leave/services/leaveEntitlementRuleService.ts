@@ -1,5 +1,20 @@
 import { api } from "@/shared/lib/apiClient";
 
+export interface LeaveEntitlementBand {
+  from_month: number;
+  to_month: number;
+  annual_days: number;
+  monthly_days: number;
+  max_request_monthly: number;
+}
+
+export interface LeaveEntitlementSetting {
+  leave_type_code: string;
+  bands: LeaveEntitlementBand[];
+}
+
+export type LeaveEntitlementTargetType = "nationality" | "contract" | "department" | "all";
+
 export interface LeaveEntitlementRule {
   id: string;
   code: string;
@@ -9,9 +24,10 @@ export interface LeaveEntitlementRule {
   remark: string;
   status: "Active" | "Disabled";
   target_criteria?: {
-    type: "nationality" | "contract" | "department" | "all";
+    type: LeaveEntitlementTargetType;
     values: string[];
   };
+  entitlements?: LeaveEntitlementSetting[];
   created_at?: string;
   updated_at?: string;
 }
@@ -80,6 +96,7 @@ export async function upsertLeaveEntitlementRule(
     remark: item.remark || "",
     status: item.status || "Active",
     target_criteria: item.target_criteria || {},
+    entitlements: item.entitlements || [],
   });
 }
 

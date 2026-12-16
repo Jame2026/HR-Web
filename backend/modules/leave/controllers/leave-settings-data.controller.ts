@@ -25,6 +25,17 @@ const ruleSchema = z.object({
   total_employee: z.number().int().min(0).max(1_000_000).default(0), remark: z.string().max(2000).default(''),
   status: z.enum(['Active', 'Disabled']),
   target_criteria: z.object({ type: z.enum(['nationality', 'contract', 'department', 'all']), values: z.array(z.string().max(200)).max(200) }).strict().or(z.object({}).strict()),
+  entitlements: z.array(z.object({
+    leave_type_code: z.string().trim().min(1).max(20),
+    bands: z.array(z.object({
+      from_month: z.number().int().min(0).max(600),
+      to_month: z.number().int().min(0).max(600),
+      annual_days: z.number().min(0).max(366),
+      monthly_days: z.number().min(0).max(31),
+      max_request_monthly: z.number().min(0).max(31),
+    }).strict().refine((band) => band.to_month === 0 || band.to_month >= band.from_month, { message: 'To Month must be 0 or not before From Month' })).min(1).max(20),
+  }).strict()).max(50).default([])
+    .refine((items) => new Set(items.map((item) => item.leave_type_code.toUpperCase())).size === items.length, { message: 'Each leave type can only be added once' }),
 }).strict();
 const proratePreviewSchema = z.object({
   employee_id: z.uuid(),
@@ -94,7 +105,15 @@ export class LeaveSettingsDataController extends BaseController {
       const input = ruleSchema.safeParse(req.body);
       if (!input.success) throw new ValidationError('Invalid leave entitlement rule', z.flattenError(input.error));
       await requireGlobalAdmin(req);
-      const saved = await leaveSettingsDataService.saveRule({ ...input.data, target_criteria: input.data.target_criteria as Prisma.InputJsonValue });
+      const leaveTypeCodes = input.data.entitlements.length
+        ? input.data.entitlements.map((item) => item.leave_type_code.toUpperCase())
+        : input.data.leave_type_codes;
+      const saved = await leaveSettingsDataService.saveRule({
+        ...input.data,
+        leave_type_codes: leaveTypeCodes,
+        target_criteria: input.data.target_criteria as Prisma.InputJsonValue,
+        entitlements: input.data.entitlements as Prisma.InputJsonValue,
+      });
       await audit(req, 'updated', 'leave_entitlement_rule', saved.id, `Saved leave entitlement rule ${saved.name} (${saved.code})`);
       return this.ok(res, saved);
     } catch (error) { next(error); }

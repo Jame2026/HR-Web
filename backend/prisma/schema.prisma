@@ -3173,6 +3173,7 @@ model leave_entitlement_rules {
   remark           String?  @default("")
   status           String   @default("Active")
   target_criteria  Json?    @default("{}")
+  entitlements     Json     @default("[]")
   created_at       DateTime @default(now()) @db.Timestamptz(6)
   updated_at       DateTime @default(now()) @db.Timestamptz(6)
 

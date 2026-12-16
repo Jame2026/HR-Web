@@ -57,28 +57,28 @@ export const WarningDetailBody = memo(function WarningDetailBody({ record }: War
 
           <div className="flex flex-col sm:flex-row sm:items-start gap-2 sm:gap-6">
             <span className="sm:w-56 text-foreground font-normal shrink-0">{$ui("Description of Violation")}</span>
-            <span className="text-foreground font-normal flex-1 font-['Kantumruy_Pro',sans-serif] leading-relaxed whitespace-pre-line">
+            <span className="text-foreground font-normal flex-1 font-sans leading-relaxed whitespace-pre-line">
               {$ui(violationText)}
             </span>
           </div>
 
           <div className="flex flex-col sm:flex-row sm:items-start gap-2 sm:gap-6">
             <span className="sm:w-56 text-foreground font-normal shrink-0">{$ui("Action to Be Taken")}</span>
-            <span className="text-foreground font-normal flex-1 font-['Kantumruy_Pro',sans-serif] leading-relaxed whitespace-pre-line">
+            <span className="text-foreground font-normal flex-1 font-sans leading-relaxed whitespace-pre-line">
               {$ui(actionText)}
             </span>
           </div>
 
           <div className="flex flex-col sm:flex-row sm:items-start gap-2 sm:gap-6">
             <span className="sm:w-56 text-foreground font-normal shrink-0">{$ui("Employee Promise")}</span>
-            <span className="text-foreground font-normal flex-1 font-['Kantumruy_Pro',sans-serif] leading-relaxed whitespace-pre-line">
+            <span className="text-foreground font-normal flex-1 font-sans leading-relaxed whitespace-pre-line">
               {$ui(promiseText)}
             </span>
           </div>
 
           <div className="flex flex-col sm:flex-row sm:items-start gap-2 sm:gap-6">
             <span className="sm:w-56 text-foreground font-normal shrink-0">{$ui("Remark")}</span>
-            <span className="text-foreground font-normal flex-1 font-['Kantumruy_Pro',sans-serif] leading-relaxed whitespace-pre-line">
+            <span className="text-foreground font-normal flex-1 font-sans leading-relaxed whitespace-pre-line">
               {cleanRemark || ""}
             </span>
           </div>

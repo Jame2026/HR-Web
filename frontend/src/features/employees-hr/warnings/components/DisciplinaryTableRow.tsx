@@ -77,14 +77,14 @@ export const DisciplinaryTableRow = memo(function DisciplinaryTableRow({
 
       {/* Description of Violation */}
       <td className="px-4 py-3 max-w-xs align-top">
-        <div className="text-foreground whitespace-pre-line line-clamp-3 leading-relaxed font-['Kantumruy_Pro',sans-serif]" title={$ui(violationText)}>
+        <div className="text-foreground whitespace-pre-line line-clamp-3 leading-relaxed font-sans" title={$ui(violationText)}>
           {$ui(violationText)}
         </div>
       </td>
 
       {/* Employee Promise */}
       <td className="px-4 py-3 max-w-xs align-top">
-        <div className="text-foreground whitespace-pre-line line-clamp-3 leading-relaxed font-['Kantumruy_Pro',sans-serif]" title={$ui(promiseText)}>
+        <div className="text-foreground whitespace-pre-line line-clamp-3 leading-relaxed font-sans" title={$ui(promiseText)}>
           {$ui(promiseText)}
         </div>
       </td>

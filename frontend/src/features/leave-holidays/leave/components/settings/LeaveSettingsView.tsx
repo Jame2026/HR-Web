@@ -16,7 +16,7 @@ interface LeaveSettingsViewProps {
   searchQuery: string;
   setSearchQuery: (q: string) => void;
   canModify?: boolean;
-  employees?: Array<{ id: string; nationality?: string | null; first_name?: string; last_name?: string; role?: string; department?: string; full_name?: string }>;
+  employees?: Array<{ id: string; nationality?: string | null; first_name?: string; last_name?: string; role?: string; department?: string; full_name?: string; contract_type?: string | null; employee_code?: string | null }>;
   availableLeaveCodes?: string[];
   onCreateNew: () => void;
   onEdit: (type: LeaveTypeSetting) => void;

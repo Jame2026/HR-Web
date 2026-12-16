@@ -462,6 +462,11 @@ html.leave-detail-open body {
   height: var(--leave-form-viewport-height, 100dvh);
 }
 
+/* Let full-screen panels follow the sidebar's expand/collapse/hover motion. */
+html.sidebar-ready .sidebar-aware-panel {
+  transition: left 300ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
 .leave-form-scroll {
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -481,9 +486,9 @@ html.leave-form-open body {
   }
 }
 
-/* Leave Type settings form: match the reference layout and use Poppins. */
+/* Leave Type settings form: match the reference layout. */
 .leave-type-form-page {
-  font-family: "Poppins", var(--app-font-khmer);
+  font-family: var(--app-font-sans);
   background: hsl(var(--background)) !important;
 }
 
