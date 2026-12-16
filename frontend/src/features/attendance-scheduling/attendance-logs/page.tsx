@@ -11,6 +11,7 @@ import { AttendanceHeader } from "./components/AttendanceHeader";
 import { AttendanceModals } from "./components/AttendanceModals";
 import { AttendanceFullViewOverlay } from "./components/AttendanceFullViewOverlay";
 import { AttendancePageContent } from "./components/AttendancePageContent";
+import { AttendanceMissionDaysProvider } from "./components/AttendanceMissionDaysProvider";
 
 export default function AttendancePage() {
   const { user } = useAuth();
@@ -95,6 +96,7 @@ export default function AttendancePage() {
   if (selectedRecord !== null) return overlayView;
 
   return (
+    <AttendanceMissionDaysProvider days={data.missionDays}>
     <div className="attendance-hub min-h-screen bg-background p-4 sm:p-7 lg:p-8 font-sans">
       {activeMainTab === "attendance" && !isTimeRequestForm && !isTimeRequestDetailOpen && (
         <AttendanceHeader
@@ -156,5 +158,6 @@ export default function AttendancePage() {
         onDeleteRecord={mutations.handleDeleteRecord}
       />
     </div>
+    </AttendanceMissionDaysProvider>
   );
 }

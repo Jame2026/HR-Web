@@ -3,6 +3,7 @@ import type { Employee, AttendanceRecord, WorkLocation } from "../types";
 import { compareBiometricIds } from "@/lib/biometricUtils";
 import { todayYMD as todayYMDLib } from "@/lib/date";
 import type { LeaveDayEntry } from "../services/attendanceLeaveService";
+import type { MissionDayEntry } from "../services/attendanceMissionDays";
 
 export interface FetchAttendanceParams {
   targetBranch: string | null;
@@ -21,6 +22,8 @@ export interface FetchAttendanceResult {
   recordEmployees: Employee[];
   /** Leave days for the same scope, already attached per employee-day by the API. */
   leaveDays: LeaveDayEntry[];
+  /** Days each employee is on an approved or pending mission, for the Status column. */
+  missionDays: MissionDayEntry[];
 }
 
 interface ApiResponse {
@@ -28,6 +31,7 @@ interface ApiResponse {
   recordEmployees?: Employee[];
   records: AttendanceRecord[];
   leaveDays?: LeaveDayEntry[];
+  missionDays?: MissionDayEntry[];
 }
 
 /**
@@ -70,7 +74,7 @@ export async function fetchAttendanceFromDb(params: FetchAttendanceParams): Prom
   } = params;
 
   if (!canViewAllBranches && (isPartnerBranchBlocked || !targetBranch)) {
-    return { records: [], employees: [], recordEmployees: [], leaveDays: [] };
+    return { records: [], employees: [], recordEmployees: [], leaveDays: [], missionDays: [] };
   }
 
   if (isLeader) {
@@ -121,7 +125,7 @@ export async function fetchAttendanceFromDb(params: FetchAttendanceParams): Prom
       return nameA.localeCompare(nameB);
     });
 
-    return { records: mapped, employees: empList, recordEmployees: recordEmpList, leaveDays: result.leaveDays ?? [] };
+    return { records: mapped, employees: empList, recordEmployees: recordEmpList, leaveDays: result.leaveDays ?? [], missionDays: result.missionDays ?? [] };
   }
 
   // Regular employee view — fetch only own records
@@ -146,8 +150,8 @@ export async function fetchAttendanceFromDb(params: FetchAttendanceParams): Prom
       return rec;
     });
 
-    return { records: mapped, employees: [empRecord], recordEmployees: [empRecord], leaveDays: result.leaveDays ?? [] };
+    return { records: mapped, employees: [empRecord], recordEmployees: [empRecord], leaveDays: result.leaveDays ?? [], missionDays: result.missionDays ?? [] };
   }
 
-  return { records: [], employees: [], recordEmployees: [], leaveDays: [] };
+  return { records: [], employees: [], recordEmployees: [], leaveDays: [], missionDays: [] };
 }

@@ -7,6 +7,7 @@ import { attendanceOperationsService } from '../services/attendance-operations.s
 import { readReasonColumns } from '../services/attendance-record-reasons.js';
 import { attachLeaveToRecords, attachOutsideRemarkToRecords } from '../services/attendance-leave-calendar.js';
 import { employeeScopeFilter } from '../services/attendance-employee-scope.js';
+import { loadMissionDays } from '../services/attendance-mission-days.js';
 import { exemptStoredRow } from '../services/attendance-reason-policy.js';
 
 const router = Router();
@@ -134,6 +135,10 @@ router.get('/employees-with-records', async (req, res, next) => {
       to: query.data.endDate,
     });
 
+    // Missions are shown in the Status column like leave; a day on mission often has no punch, so they come
+    // back as a flat list the client matches to each employee and day.
+    const missionDays = await loadMissionDays({ employeeIds: recordEmployeeIds, from: query.data.startDate, to: query.data.endDate });
+
     // An exempt employee is never reported late: the stored verdict is cleared here too,
     // so a row written before the exemption (or by a path that bypasses it) still reads
     // on time. clock_in is never altered — it keeps the real check-in time.
@@ -153,6 +158,7 @@ router.get('/employees-with-records', async (req, res, next) => {
         // Days the employee did not punch at all have no row to attach to; the client
         // generates those rows, so the leave days come back as a flat list too.
         leaveDays: leaveIndex.entries(),
+        missionDays,
         records: withOutsideRemark.map((raw: any) => {
           // One rule for the exemption, shared with the self-service read path.
           const r: any = exemptStoredRow(raw, exemptIds.has(raw.employee_id));
