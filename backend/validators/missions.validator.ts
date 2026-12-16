@@ -1,16 +1,17 @@
 import { z } from 'zod';
 import { prisma } from '../config/database.js';
 import { NotFoundError, ValidationError } from '../utils/http-error.js';
+import { MissionStatus } from '../modules/missions/constants/mission-status.enums.js';
 
 // ── Shared primitives ─────────────────────────────────────────────────────────
 export const uuidSchema   = z.uuid();
-const statusEnum          = z.enum(['todo', 'in_progress', 'done', 'cancelled']);
+const statusEnum          = z.enum([MissionStatus.Todo, MissionStatus.InProgress, MissionStatus.Done, MissionStatus.Cancelled]);
 const priorityEnum        = z.enum(['low', 'medium', 'high', 'urgent']);
 
 // ── Query schemas ─────────────────────────────────────────────────────────────
 export const ListMissionsSchema = z.object({
   employeeId:      z.string().optional(),
-  status:          z.enum([...statusEnum.options, 'pending_approval', 'rejected']).optional(),
+  status:          z.enum(MissionStatus).optional(),
   is_outside_work: z.enum(['true', 'false', 'any']).optional(),
 }).strict();
 
@@ -31,7 +32,7 @@ export const MissionCreateSchema = z.object({
   attachment_url:    z.string().optional().nullable(),
   attachment_name:   z.string().optional().nullable(),
   team_employee_ids: z.array(z.string()).optional().nullable(),
-  status:            statusEnum.default('todo'),
+  status:            statusEnum.default(MissionStatus.Todo),
   priority:          priorityEnum.default('medium'),
   due_date:          z.string().optional().nullable(),
   is_outside_work:   z.boolean().default(false).optional(),
@@ -103,6 +104,8 @@ export const EMPLOYEE_SELECT = {
   position: true,
   employee_level: true,
   bu_full_name: true,
+  code_bu: true,
+  default_work_location_id: true,
   start_date: true,
   role: true,
   branch_id: true,

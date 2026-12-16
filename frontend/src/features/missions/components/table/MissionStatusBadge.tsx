@@ -1,39 +1,31 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React from "react";
 import type { MissionRecord } from "../../types";
+import { MissionDisplayStatus } from "../../constants";
+import { missionDisplayStatus, missionStatusLabel } from "../../utils/missionStatus";
 
 interface MissionStatusBadgeProps {
-  status?: MissionRecord["status"] | string;
-  /** True when a Global Approval runs the mission: its "todo" status then means approved. */
+  status?: MissionRecord["status"];
+  /** True when a Global Approval runs the mission. Older approved missions were stored as "todo". */
   managedByGlobalApproval?: boolean;
 }
 
-export const MissionStatusBadge: React.FC<MissionStatusBadgeProps> = ({ status, managedByGlobalApproval = false }) => {
-  const $ui = useAppUiText();
-  const normStatus = (status || "").toLowerCase();
-
-  if (normStatus === "completed" || normStatus === "approved" || normStatus === "done" || (managedByGlobalApproval && normStatus === "todo")) {
-    return (
-      <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-[#26b5b5] text-white shadow-2xs">{$ui("Approved")}</span>
-    );
-  }
-
-  if (normStatus === "rejected" || normStatus === "cancelled" || normStatus === "voided") {
-    return (
-      <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-rose-500 text-white shadow-2xs">
-        {normStatus === "voided" ? $ui("Voided") : $ui("Rejected")}
-      </span>
-    );
-  }
-
-  if (normStatus === "pending_approval") {
-    return (
-      <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-amber-500 text-white shadow-2xs">{$ui("Pending Approval")}</span>
-    );
-  }
-
-  return (
-    <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-amber-500 text-white shadow-2xs">{$ui("Pending")}</span>
-  );
+/** Same colours as the Leave requests table; labels come from the shared mission status labels. */
+const STATUS_STYLE: Record<MissionDisplayStatus, { dot: string; text: string }> = {
+  [MissionDisplayStatus.Approved]: { dot: "bg-[#16A34A]", text: "text-[#15803D]" },
+  [MissionDisplayStatus.Pending]: { dot: "bg-[#D97706]", text: "text-[#B45309]" },
+  [MissionDisplayStatus.Rejected]: { dot: "bg-[#DC2626]", text: "text-[#B91C1C]" },
+  [MissionDisplayStatus.Cancelled]: { dot: "bg-[#94A3B8]", text: "text-[#64748B]" },
+  [MissionDisplayStatus.NoApproval]: { dot: "bg-[#94A3B8]", text: "text-[#64748B]" },
 };
 
+export const MissionStatusBadge: React.FC<MissionStatusBadgeProps> = ({ status, managedByGlobalApproval = false }) => {
+  const $ui = useAppUiText();
+  const style = STATUS_STYLE[missionDisplayStatus(status, managedByGlobalApproval)];
+  return (
+    <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+      <span aria-hidden="true" className={`h-2 w-2 rounded-full ${style.dot}`} />
+      <span className={`text-xs font-medium ${style.text}`}>{$ui(missionStatusLabel(status, managedByGlobalApproval))}</span>
+    </span>
+  );
+};

@@ -3,6 +3,7 @@ import React from "react";
 import type { MissionRecord } from "../../types";
 import { formatKhmerFullName } from "@/shared/lib/employeeName";
 import { formatRequestedOn, formatWeekdayDMY } from "../../utils/missionDateUtils";
+import { MissionStatusBadge } from "../table/MissionStatusBadge";
 
 interface ViewMissionBasicInfoProps {
   mission: MissionRecord;
@@ -34,17 +35,6 @@ export const ViewMissionBasicInfo: React.FC<ViewMissionBasicInfoProps> = ({ miss
   const detail = mission.description || mission.remark || subject;
   const requestedOn = formatRequestedOn(mission.created_at);
   const remark = mission.remark || detail;
-
-  // Status badge
-  const rawStatus = (mission.status || "approved").toLowerCase();
-  let statusText = "Approved";
-  // A Global Approval sets an approved mission to "todo"; without one, "todo" still means pending.
-  if (rawStatus === "todo") statusText = mission.managed_by_global_approval ? "Approved" : "Pending";
-  else if (rawStatus === "pending_approval") statusText = "Pending Approval";
-  else if (rawStatus === "rejected") statusText = "Rejected";
-  else if (rawStatus === "in_progress") statusText = "In Progress";
-  else if (rawStatus === "done" || rawStatus === "approved") statusText = "Approved";
-  else if (rawStatus === "cancelled") statusText = "Cancelled";
 
   return (
     <div className="space-y-4 pt-4">
@@ -98,9 +88,7 @@ export const ViewMissionBasicInfo: React.FC<ViewMissionBasicInfoProps> = ({ miss
         {/* Status */}
         <div className="text-foreground font-normal pt-1">{$ui("Status")}</div>
         <div className="pt-1">
-          <span className="px-3 py-1 bg-[#06b6d4] text-white text-[11px] font-semibold rounded-xs shadow-2xs inline-block">
-            {$ui(statusText)}
-          </span>
+          <MissionStatusBadge status={mission.status} managedByGlobalApproval={mission.managed_by_global_approval} />
         </div>
       </div>
     </div>

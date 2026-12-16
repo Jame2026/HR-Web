@@ -81,9 +81,20 @@ export class MissionsController extends BaseController {
     } catch (e) { next(e); }
   };
 
+  voidMission = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const body = z.object({ remark: z.string().trim().min(1).max(4000) }).strict().safeParse(req.body ?? {});
+      if (!body.success) throw new ValidationError('A void reason is required (up to 4000 characters).');
+      const data = await this.service.voidMission(req, routeParam((req.params.id as string)), body.data.remark);
+      return this.ok(res, data);
+    } catch (e) { next(e); }
+  };
+
   remove = async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const data = await this.service.deleteMission(req, routeParam((req.params.id as string)));
+      const body = z.object({ reason: z.string().trim().min(1).max(4000) }).strict().safeParse(req.body ?? {});
+      if (!body.success) throw new ValidationError('A delete reason is required (up to 4000 characters).');
+      const data = await this.service.deleteMission(req, routeParam((req.params.id as string)), body.data.reason);
       return this.ok(res, data);
     } catch (e) { next(e); }
   };

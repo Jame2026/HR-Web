@@ -2,197 +2,161 @@ import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React, { useState } from "react";
 import type { MissionRecord } from "../types";
 import { formatKhmerFullName } from "@/shared/lib/employeeName";
+import { EmployeeAvatar } from "@/features/leave-holidays/leave/components/requests/EmployeeAvatar";
 import { formatDMY, formatRequestedOn, getCalendarDays } from "../utils/missionDateUtils";
-import { MissionTypeBadge } from "./table/MissionTypeBadge";
 import { MissionStatusBadge } from "./table/MissionStatusBadge";
 import { MissionActionMenu } from "./table/MissionActionMenu";
+import { MissionDecisionDialog, type MissionDecision } from "./table/MissionDecisionDialog";
 
 export interface MissionsTableViewProps {
   missions: MissionRecord[];
   onSelectMission: (m: MissionRecord) => void;
-  onVoidMission?: (m: MissionRecord) => void;
-  onDeleteMission?: (m: MissionRecord) => void;
+  /** Approve, reject, void or delete with the reason typed in the dialog; throws to keep the dialog open. */
+  onDecision: (m: MissionRecord, action: MissionDecision, remark: string) => Promise<void>;
+  /** Position of the first row in the filtered list, so page 2 starts at 11. */
+  rowOffset?: number;
+}
+
+/** Same header and cell styles as the Leave requests table. */
+const headerCell =
+  "whitespace-nowrap px-3.5 py-3 text-left text-[11px] font-semibold uppercase tracking-wide text-[#64748B] select-none";
+const cell = "px-3.5 py-3 align-middle";
+
+const MISSION_FOR_LABELS: Record<string, string> = { daily: "Full Day", hourly: "Hourly", half_day: "Half Day" };
+
+/** "1 day", "3 days", "0.5 day" plus the time window for hourly / half-day missions. */
+function durationLine(mission: MissionRecord, $ui: ReturnType<typeof useAppUiText>): string {
+  const days = getCalendarDays(mission.from_date || mission.due_date, mission.to_date || mission.due_date);
+  const isPartDay = mission.mission_for === "hourly" || mission.mission_for === "half_day";
+  const dayText = mission.mission_for === "half_day"
+    ? $ui("0.5 day")
+    : days === 1 ? $ui("1 day") : $ui("{{value0}} days", { value0: days });
+  const time = isPartDay && mission.from_time && mission.to_time
+    ? ` · ${mission.from_time.slice(0, 5)} – ${mission.to_time.slice(0, 5)}`
+    : "";
+  return `${dayText}${time}`;
 }
 
 export const MissionsTableView: React.FC<MissionsTableViewProps> = ({
   missions,
   onSelectMission,
-  onVoidMission,
-  onDeleteMission,
+  onDecision,
+  rowOffset = 0,
 }) => {
   const $ui = useAppUiText();
-  const [activeActionId, setActiveActionId] = useState<string | null>(null);
+  const [decision, setDecision] = useState<{ mission: MissionRecord; action: MissionDecision } | null>(null);
+  const [actioningId, setActioningId] = useState<string | null>(null);
+
+  const confirmDecision = async (remark: string) => {
+    if (!decision) return;
+    setActioningId(decision.mission.id);
+    try {
+      await onDecision(decision.mission, decision.action, remark);
+    } finally {
+      setActioningId(null);
+    }
+  };
 
   return (
-    <div className="bg-white rounded-xl shadow-xs border border-border overflow-hidden">
-      <div className="overflow-x-auto min-h-[300px]">
-        <table className="w-full text-left border-collapse text-xs">
+    <div className="min-h-[220px] overflow-x-auto">
+        <table className="w-full min-w-[1040px] border-collapse text-left">
           <thead>
-            <tr className="border-b border-border text-foreground font-semibold bg-muted select-none">
-              <th className="py-3 px-4 w-12 text-center">{$ui("No.")}</th>
-              <th className="py-3 px-4">
-                <div className="inline-flex items-center gap-1 cursor-pointer">
-                  <span>{$ui("Mission Type")}</span>
-                  <i className="ri-arrow-up-down-line text-muted-foreground text-[10px]" />
-                </div>
+            <tr className="border-b border-[#E2E8F0] bg-white">
+              <th className={`${headerCell} w-14`}>{$ui("No.")}</th>
+              <th className={`${headerCell} min-w-[200px]`}>{$ui("Employee")}</th>
+              <th className={`${headerCell} min-w-[170px]`}>{$ui("Mission Type")}</th>
+              <th className={`${headerCell} min-w-[160px]`}>{$ui("Date")}</th>
+              <th className={`${headerCell} min-w-[200px]`}>{$ui("Subject")}</th>
+              <th className={`${headerCell} min-w-[160px]`}>{$ui("Remark")}</th>
+              <th className={`${headerCell} w-36 text-center`}>{$ui("Status")}</th>
+              <th className="w-16 px-2 py-3">
+                <span className="sr-only">{$ui("Actions")}</span>
               </th>
-              <th className="py-3 px-4">
-                <div className="inline-flex items-center gap-1 cursor-pointer">
-                  <span>{$ui("Employee")}</span>
-                  <i className="ri-arrow-up-down-line text-muted-foreground text-[10px]" />
-                </div>
-              </th>
-              <th className="py-3 px-4">
-                <div className="inline-flex items-center gap-1 cursor-pointer">
-                  <span>{$ui("Mission Date")}</span>
-                  <i className="ri-arrow-up-down-line text-muted-foreground text-[10px]" />
-                </div>
-              </th>
-              <th className="py-3 px-4">
-                <div className="inline-flex items-center gap-1 cursor-pointer">
-                  <span>{$ui("Mission Subject")}</span>
-                  <i className="ri-arrow-up-down-line text-muted-foreground text-[10px]" />
-                </div>
-              </th>
-              <th className="py-3 px-4">
-                <div className="inline-flex items-center gap-1 cursor-pointer">
-                  <span>{$ui("Status")}</span>
-                  <i className="ri-arrow-up-down-line text-muted-foreground text-[10px]" />
-                </div>
-              </th>
-              <th className="py-3 px-4 text-right pr-6 w-24 sticky right-0 bg-muted shadow-[-6px_0_8px_-4px_rgba(0,0,0,0.06)] z-10 select-none">{$ui("Actions")}</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-border">
+          <tbody className="bg-white">
             {missions.length === 0 ? (
               <tr>
-                <td colSpan={7} className="py-16 text-center text-muted-foreground font-medium">
+                <td colSpan={8} className="py-16 text-center text-xs font-medium text-muted-foreground">
                   <div className="flex flex-col items-center justify-center gap-2">
-                    <i className="ri-inbox-line text-3xl text-slate-300 dark:text-foreground" />
+                    <i className="ri-inbox-line text-3xl text-slate-300" aria-hidden="true" />
                     <span>{$ui("No records found")}</span>
                   </div>
                 </td>
               </tr>
             ) : (
               missions.map((mission, index) => {
-                const emp = mission.employees as any;
-                const empName = emp ? formatKhmerFullName(emp) : "—";
-                const empCode = emp?.employee_code || emp?.biometric_user_id || "—";
-                const calDays = getCalendarDays(mission.from_date || mission.due_date, mission.to_date || mission.due_date);
-                const isHourly = mission.mission_for === "hourly";
-                const isHalfDay = mission.mission_for === "half_day";
-
-                const dateRangeStr =
+                const emp = mission.employees;
+                const empName = emp ? formatKhmerFullName(emp as never) : "—";
+                const empCode = emp?.employee_code || "";
+                const dateRange =
                   mission.from_date && mission.to_date && mission.from_date !== mission.to_date
-                    ? `${formatDMY(mission.from_date)} - ${formatDMY(mission.to_date)}`
+                    ? `${formatDMY(mission.from_date)} – ${formatDMY(mission.to_date)}`
                     : formatDMY(mission.from_date || mission.to_date || mission.due_date);
-
-                const requestedOnStr = formatRequestedOn(mission.created_at);
-                const requestedByName = empName;
+                const requestedOn = formatRequestedOn(mission.created_at);
+                const remark = mission.remark?.trim() || "";
+                const approverNames = mission.approval_approver_names?.join(", ");
 
                 return (
                   <tr
                     key={mission.id}
-                    onClick={() => onSelectMission(mission)}
-                    className="hover:bg-accent transition-colors cursor-pointer group"
+                    className="border-b border-[#EEF2F6] transition-colors last:border-0 hover:bg-[#F8FAFC]"
                   >
-                    {/* 1. No */}
-                    <td className="py-3 px-4 text-center text-muted-foreground font-semibold">
-                      {index + 1}
-                    </td>
+                    <td className={`${cell} text-xs tabular-nums text-[#64748B]`}>{rowOffset + index + 1}</td>
 
-                    {/* 2. Mission Type */}
-                    <td className="py-3 px-4">
-                      <MissionTypeBadge mission={mission} />
-                    </td>
-
-                    {/* 3. Employee */}
-                    <td className="py-3 px-4">
+                    <td className={cell}>
                       <div className="flex items-center gap-2.5">
-                        {emp?.avatar_url ? (
-                          <img
-                            src={emp.avatar_url}
-                            alt={empName}
-                            className="w-8 h-8 rounded-full object-cover shrink-0 border border-border shadow-2xs"
-                          />
-                        ) : (
-                          <div className="w-8 h-8 rounded-full bg-muted text-foreground flex items-center justify-center font-bold text-xs shrink-0 border border-border shadow-2xs">
-                            {$ui(empName.slice(0, 2).toUpperCase())}
-                          </div>
-                        )}
-                        <div className="flex flex-col min-w-0">
-                          <span className="font-semibold text-foreground truncate">
-                            {empName}
-                          </span>
-                          <span className="text-[11px] text-muted-foreground font-mono">
-                            {empCode}
-                          </span>
+                        <EmployeeAvatar employee={emp} size={34} />
+                        <div className="min-w-0">
+                          <div className="truncate text-[13px] font-semibold text-[#0F172A]">{empName}</div>
+                          {empCode && <div className="mt-0.5 text-[11px] tabular-nums text-[#64748B]">{$ui("ID")} {empCode}</div>}
                         </div>
                       </div>
                     </td>
 
-                    {/* 4. Mission Date */}
-                    <td className="py-3 px-4">
-                      <div className="flex flex-col gap-1 items-start">
-                        <span className="font-medium text-foreground">
-                          {dateRangeStr}
-                        </span>
-                        <div className="flex items-center gap-1.5 flex-wrap">
-                          <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-[#3b82f6] text-white shadow-2xs">
-                            {calDays} {calDays === 1 ? $ui("Days") : $ui("Days")}
-                          </span>
-                          {isHourly && (
-                            <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800">{$ui("Hourly Window")}</span>
-                          )}
-                          <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-slate-600 text-white">
-                            {isHalfDay ? $ui("0.5 Day") : $ui("{{value0}} Day", { value0: (calDays) })}
-                          </span>
-                        </div>
+                    <td className={cell}>
+                      <div className="flex items-center gap-2">
+                        <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-[2px] bg-[#0284C7]" />
+                        <span className="text-[13px] font-medium text-[#0F172A]">{mission.mission_type || $ui("Official Mission")}</span>
                       </div>
+                      <p className="mt-0.5 pl-4 text-[11px] text-[#64748B]">{$ui(MISSION_FOR_LABELS[mission.mission_for || "daily"] || "Full Day")}</p>
                     </td>
 
-                    {/* 5. Mission Subject */}
-                    <td className="py-3 px-4">
-                      <div className="flex flex-col gap-0.5 max-w-sm">
-                        <span className="font-semibold text-foreground truncate">
-                          {mission.title || mission.description || "—"}
-                        </span>
-                        <div className="flex items-center gap-3 text-[11px] text-muted-foreground flex-wrap">
-                          {requestedOnStr && (
-                            <span>{$ui("Requested on:")}{" "}
-                              <span className="text-foreground font-medium">
-                                {requestedOnStr}
-                              </span>
-                            </span>
-                          )}
-                          {requestedByName && (
-                            <span>{$ui("Requested by:")}{" "}
-                              <span className="text-foreground font-medium">
-                                {requestedByName}
-                              </span>
-                            </span>
-                          )}
-                        </div>
-                      </div>
+                    <td className={`${cell} whitespace-nowrap`}>
+                      <div className="text-[13px] font-semibold tabular-nums text-[#0F172A]">{dateRange}</div>
+                      <div className="mt-0.5 text-[11px] text-[#64748B]">{durationLine(mission, $ui)}</div>
                     </td>
 
-                    {/* 6. Status */}
-                    <td className="py-3 px-4">
+                    <td className={cell}>
+                      <p className="max-w-[260px] truncate text-[13px] text-[#0F172A]" title={mission.title || undefined}>
+                        {mission.title || "—"}
+                      </p>
+                      {requestedOn && requestedOn !== "—" && (
+                        <div className="mt-0.5 text-[11px] tabular-nums text-[#64748B]">{$ui("Requested")} {requestedOn}</div>
+                      )}
+                    </td>
+
+                    <td className={cell}>
+                      <p className={`max-w-[220px] truncate text-[13px] ${remark ? "text-[#0F172A]" : "text-[#64748B]"}`} title={remark || undefined}>
+                        {remark || "—"}
+                      </p>
+                      {approverNames && (
+                        <div className="mt-0.5 max-w-[220px] truncate text-[11px] font-medium text-primary" title={approverNames}>
+                          {approverNames}
+                        </div>
+                      )}
+                    </td>
+
+                    <td className={`${cell} text-center`}>
                       <MissionStatusBadge status={mission.status} managedByGlobalApproval={mission.managed_by_global_approval} />
                     </td>
 
-                    {/* 7. Action Menu */}
-                    <td className="py-3 px-4 text-right pr-6 sticky right-0 bg-white group-hover:bg-accent dark:group-hover:bg-slate-800/90 shadow-[-6px_0_8px_-4px_rgba(0,0,0,0.06)] z-10">
+                    <td className="px-2 py-1 text-right">
                       <MissionActionMenu
                         mission={mission}
-                        isOpen={activeActionId === mission.id}
-                        onToggle={() =>
-                          setActiveActionId((prev) => (prev === mission.id ? null : mission.id))
-                        }
-                        onClose={() => setActiveActionId(null)}
-                        onSelectMission={onSelectMission}
-                        onVoidMission={mission.status === "pending_approval" ? undefined : onVoidMission}
-                        onDeleteMission={mission.status === "pending_approval" ? undefined : onDeleteMission}
+                        isActioning={actioningId === mission.id}
+                        onView={onSelectMission}
+                        onDecision={(m, action) => setDecision({ mission: m, action })}
                       />
                     </td>
                   </tr>
@@ -201,7 +165,14 @@ export const MissionsTableView: React.FC<MissionsTableViewProps> = ({
             )}
           </tbody>
         </table>
-      </div>
+        {decision && (
+          <MissionDecisionDialog
+            action={decision.action}
+            mission={decision.mission}
+            onClose={() => setDecision(null)}
+            onConfirm={confirmDecision}
+          />
+        )}
     </div>
   );
 };

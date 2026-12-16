@@ -18,6 +18,7 @@ const AUDIT_MODULE_ALIASES: Record<string, string> = {
   'meeting-rooms': 'meeting_rooms',
   'onboarding-checklist': 'onboarding',
   training: 'tools',
+  missions: 'tasks',
 };
 type CallerRole = ModuleRole & { name: string | null };
 type BinId = bigint | string;

@@ -7,7 +7,7 @@ import { CreateMissionEmployeeSection } from "../components/create-mission/Creat
 import { CreateMissionBasicInfoSection } from "../components/create-mission/CreateMissionBasicInfoSection";
 import { CreateMissionOtherEmployeesSection } from "../components/create-mission/CreateMissionOtherEmployeesSection";
 import { AddOtherEmployeesModal } from "../components/create-mission/AddOtherEmployeesModal";
-import { CreateMissionApproverSection } from "../components/create-mission/CreateMissionApproverSection";
+import { NoApprovalFlowNotice } from "../components/create-mission/NoApprovalFlowNotice";
 import { CreateMissionAttachmentSection } from "../components/create-mission/CreateMissionAttachmentSection";
 import { SECTION_CARD, SECTION_TITLE } from "../components/create-mission/createFormStyles";
 import { Button } from "@/shared/components/ui/button";
@@ -75,18 +75,10 @@ export default function CreateMissionPage() {
     selectedEmpName,
     supervisorName,
     headOfDepartmentName,
-    supervisorAvatarUrl,
-    supervisorPosition,
-    hodAvatarUrl,
-    hodPosition,
-    displayedSupervisorName,
-    displayedHodName,
-    isSpecificHod,
     filteredDropdownEmployees,
     handleFromDateChange,
     handleToDateChange,
     handleSubmit,
-    getApproverInitials,
   } = useCreateMissionForm();
 
   // Full-screen panel like Create Change Status for both Missions and Working Outside.
@@ -206,17 +198,7 @@ export default function CreateMissionPage() {
         {isMissionRequest && (
           <div className={SECTION_CARD}>
             <ApprovalPreview module="mission" employeeId={selectedEmployee?.id ?? ""}>
-              <CreateMissionApproverSection
-                embedded
-                supervisorAvatarUrl={supervisorAvatarUrl}
-                displayedSupervisorName={displayedSupervisorName}
-                supervisorPosition={supervisorPosition}
-                hodAvatarUrl={hodAvatarUrl}
-                displayedHodName={displayedHodName}
-                hodPosition={hodPosition}
-                isSpecificHod={isSpecificHod}
-                getApproverInitials={getApproverInitials}
-              />
+              <NoApprovalFlowNotice hasEmployee={Boolean(selectedEmployee)} />
             </ApprovalPreview>
           </div>
         )}

@@ -1,6 +1,6 @@
 import { useUiText } from "@/hooks/useUiText";
 import { memo } from "react";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/shared/components/ui/dropdown-menu";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/shared/components/ui/dropdown-menu";
 import type { TimeRequest } from "../../types";
 import type { TimeRequestDecision } from "./TimeRequestDecisionDialog";
 
@@ -10,6 +10,8 @@ interface Props {
   isActioning: boolean;
   onDecision: (request: TimeRequest, action: TimeRequestDecision) => void;
   onViewDetails?: (request: TimeRequest) => void;
+  /** Set only for users allowed to delete; opens the delete confirmation. */
+  onDelete?: (request: TimeRequest) => void;
 }
 
 const decisionItems = [
@@ -18,7 +20,7 @@ const decisionItems = [
   { action: "reject", label: "Reject this time request", icon: "ri-close-circle-line" },
 ] as const;
 
-export const TimeRequestRowActionMenu = memo(function TimeRequestRowActionMenu({ request, canApprove, isActioning, onDecision, onViewDetails }: Readonly<Props>) {
+export const TimeRequestRowActionMenu = memo(function TimeRequestRowActionMenu({ request, canApprove, isActioning, onDecision, onViewDetails, onDelete }: Readonly<Props>) {
   const $ui = useUiText();
   const itemClass = "cursor-pointer gap-2.5 text-sm";
   const canDecide = request.status === "pending" && canApprove && !isActioning;
@@ -43,6 +45,15 @@ export const TimeRequestRowActionMenu = memo(function TimeRequestRowActionMenu({
             <i className={`${icon} text-base`} aria-hidden="true" />{$ui(label)}
           </DropdownMenuItem>
         ))}
+        {onDelete && (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem disabled={isActioning} onSelect={() => onDelete(request)}
+              className={`${itemClass} text-rose-600 focus:bg-rose-50 focus:text-rose-700 dark:text-rose-400 dark:focus:bg-rose-950/40`}>
+              <i className="ri-delete-bin-line text-base" aria-hidden="true" />{$ui("Delete this time request")}
+            </DropdownMenuItem>
+          </>
+        )}
       </DropdownMenuContent>
     </DropdownMenu>
   );

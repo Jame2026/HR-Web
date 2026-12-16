@@ -188,6 +188,9 @@ export function TimeRequestsTableView(props: Readonly<TimeRequestsTableViewProps
   /**
    * Run the delete callback and show the result; refresh the list on failure.
    */
+  // Same rule as the detail page: only Super Admin may delete, and only when deleting is wired up.
+  const deleteFromRow = isSuperAdmin && onDelete ? (request: TimeRequest) => setSelectedForDelete(request) : undefined;
+
   const handleDelete = async (requestId: string) => {
     setSelectedForDelete(null);
     if (selectedDetailRequest?.id === requestId) setDetail(null);
@@ -271,7 +274,7 @@ export function TimeRequestsTableView(props: Readonly<TimeRequestsTableViewProps
                     <TimeRequestTableRow
                       key={r.id} request={reqWithAvatar} index={rowOffset + idx}
                       canApprove={canReviewRequest(r)} isActioning={actioningId === r.id}
-                      onDecision={openDecision} onViewDetails={(req) => setDetail(req)}
+                      onDecision={openDecision} onViewDetails={(req) => setDetail(req)} onDelete={deleteFromRow}
                     />
                   );
                 })
@@ -284,7 +287,7 @@ export function TimeRequestsTableView(props: Readonly<TimeRequestsTableViewProps
         {!loading && sorted.length === 0 && <div className="py-10 text-center"><p className="text-sm font-semibold">{$ui("No Time Requests Found")}</p><p className="mt-1 text-xs text-muted-foreground">{$ui("There are no requests matching your search or filters.")}</p></div>}
         {!loading && pagedRows.map((request, index) => <TimeRequestCard key={request.id} request={enrich(request)} index={rowOffset + index}
           canApprove={canReviewRequest(request)} isActioning={actioningId === request.id}
-          onDecision={openDecision} onViewDetails={setDetail} />)}
+          onDecision={openDecision} onViewDetails={setDetail} onDelete={deleteFromRow} />)}
       </div>
       {!loading && <Pagination totalCount={sorted.length} pageSize={pageSize} setPageSize={setPageSize} page={safePage} setPage={setPage} totalPages={totalPages} recordLabel="requests" embedded />}
       {decisionDialog}

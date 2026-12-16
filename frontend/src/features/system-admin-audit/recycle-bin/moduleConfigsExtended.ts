@@ -96,6 +96,21 @@ export const EXTENDED_MODULES: ModuleConfig[] = [
     detail: (r) => `Leave · ${r.start_date} to ${r.end_date} (${r.days} days)`,
   },
   {
+    table: "missions",
+    name: "Missions",
+    icon: "ri-briefcase-4-line",
+    label: (r) => {
+      const employee = r.employees_missions_employee_idToemployees;
+      const name = `${employee?.last_name || ""} ${employee?.first_name || ""}`.trim();
+      return `${name || "Employee"} (${r.title || "Mission"})`;
+    },
+    detail: (r) => {
+      const from = String(r.from_date || "").slice(0, 10);
+      const to = String(r.to_date || "").slice(0, 10);
+      return `Mission · ${r.mission_type || ""} · ${from === to ? from : `${from} to ${to}`} · Status: ${r.status || ""}`;
+    },
+  },
+  {
     table: "work_logs",
     name: "Daily Work Logs",
     icon: "ri-file-list-3-line",

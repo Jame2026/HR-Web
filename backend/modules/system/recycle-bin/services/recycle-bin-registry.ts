@@ -72,6 +72,14 @@ export const BIN_TABLES: Record<string, BinTable> = {
     module: 'leave', branchWhere: byEmployeeBranch('employees'),
     select: { ...base, leave_type: true, start_date: true, end_date: true, days: true, employees: person },
   },
+  // Filed under the mission's own branch, which may differ from the employee's for cross-BU missions.
+  missions: {
+    module: 'missions', branchWhere: byBranch,
+    select: {
+      ...base, title: true, mission_type: true, from_date: true, to_date: true, status: true, branch_id: true,
+      employees_missions_employee_idToemployees: person,
+    },
+  },
   // Other people's work logs: HR (employees module), not just self-service.
   work_logs: { module: 'employees', branchWhere: byEmployeeBranch('employees'), select: { ...base, activity: true, log_date: true } },
   user_role_assignments: {

@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { usePermissions } from "@/features/auth";
 import { useMissionsData } from "../hooks/useMissionsData";
@@ -7,6 +8,7 @@ import { MissionsTableView } from "../components/MissionsTableView";
 import { MissionDetailModal } from "../components/MissionDetailModal";
 import { MissionModal } from "../components/MissionModal";
 import { RecordsTableSkeleton } from "../components/RecordsTableSkeleton";
+import { MissionsPagination } from "../components/table/MissionsPagination";
 
 export default function MissionsPage() {
   const navigate = useNavigate();
@@ -18,10 +20,10 @@ export default function MissionsPage() {
     setSearch,
     selectedType,
     setSelectedType,
-    selectedFilter,
-    setSelectedFilter,
     selectedStatus,
     setSelectedStatus,
+    employeeFilters,
+    setEmployeeFilters,
     dateRange,
     missionTypes,
     filteredMissions,
@@ -32,10 +34,18 @@ export default function MissionsPage() {
     setSelectedMission,
     loadData,
     handleDateRangePreset,
-    handleVoidMission,
-    handleDeleteMission,
+    handleMissionDecision,
     handleExportExcel,
   } = useMissionsData();
+
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
+  const totalRows = filteredMissions.length;
+  const totalPages = Math.max(1, Math.ceil(totalRows / pageSize));
+  const safePage = Math.min(page, totalPages);
+  const pageStart = totalRows === 0 ? 0 : (safePage - 1) * pageSize + 1;
+  const pageEnd = Math.min(safePage * pageSize, totalRows);
+  const pagedMissions = filteredMissions.slice(pageStart === 0 ? 0 : pageStart - 1, pageEnd);
 
   return (
     <div className="p-4 sm:p-6 space-y-4 max-w-[1600px] mx-auto min-h-screen">
@@ -48,34 +58,48 @@ export default function MissionsPage() {
         canManageSettings={!isLineManager}
       />
 
-      {/* 2. Filter Bar with Search, Cloud Sync, and Dropdowns */}
-      <MissionsFilterBar
-        search={search}
-        onSearchChange={setSearch}
-        selectedType={selectedType}
-        onTypeChange={setSelectedType}
-        missionTypes={missionTypes}
-        selectedFilter={selectedFilter}
-        onFilterChange={setSelectedFilter}
-        selectedStatus={selectedStatus}
-        onStatusChange={setSelectedStatus}
-        dateRange={dateRange}
-        onDateRangeChange={handleDateRangePreset}
-        onExportExcel={handleExportExcel}
-        onRefresh={loadData}
-      />
+      {/* 2. One card like the Leave list: filters, table, pagination */}
+      <div className="rounded-xl border border-border bg-card">
+        <div className="border-b border-border p-4">
+          <MissionsFilterBar
+            search={search}
+            onSearchChange={(value) => { setSearch(value); setPage(1); }}
+            selectedType={selectedType}
+            onTypeChange={(value) => { setSelectedType(value); setPage(1); }}
+            missionTypes={missionTypes}
+            selectedStatus={selectedStatus}
+            onStatusChange={(value) => { setSelectedStatus(value); setPage(1); }}
+            employeeFilters={employeeFilters}
+            onEmployeeFiltersChange={(value) => { setEmployeeFilters(value); setPage(1); }}
+            dateRange={dateRange}
+            onDateRangeChange={(...args) => { handleDateRangePreset(...args); setPage(1); }}
+            onExportExcel={handleExportExcel}
+          />
+        </div>
 
-      {/* 3. Missions Table */}
-      {loading ? (
-        <RecordsTableSkeleton rows={6} />
-      ) : (
-        <MissionsTableView
-          missions={filteredMissions}
-          onSelectMission={(m) => navigate(`/missions/view/${m.id}`)}
-          onVoidMission={handleVoidMission}
-          onDeleteMission={handleDeleteMission}
-        />
-      )}
+        {loading ? (
+          <RecordsTableSkeleton rows={6} />
+        ) : (
+          <>
+            <MissionsTableView
+              missions={pagedMissions}
+              rowOffset={pageStart - 1}
+              onSelectMission={(m) => navigate(`/missions/view/${m.id}`)}
+              onDecision={handleMissionDecision}
+            />
+            <MissionsPagination
+              pageStart={pageStart}
+              pageEnd={pageEnd}
+              totalRows={totalRows}
+              page={safePage}
+              totalPages={totalPages}
+              setPage={setPage}
+              pageSize={pageSize}
+              setPageSize={setPageSize}
+            />
+          </>
+        )}
+      </div>
 
       {/* 4. Detail Modal */}
       {selectedMission && (

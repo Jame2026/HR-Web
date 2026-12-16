@@ -23,6 +23,7 @@ router.get('/:id', missionsController.getOne);
 router.get('/:id/comments', missionsController.getComments);
 router.post('/:id/comments', validateBody(MissionCommentSchema), missionsController.addComment);
 router.put('/:id', validateBody(MissionUpdateSchema), missionsController.update);
+router.post('/:id/void', missionsController.voidMission);
 router.delete('/:id', missionsController.remove);
 
 export const missionsRoutes = router;

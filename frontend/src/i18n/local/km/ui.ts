@@ -664,6 +664,7 @@ export default {
   "ui.Void this time request": "ចាត់ទុកសំណើពេលវេលានេះជាមោឃៈ",
   "ui.Approve this time request": "អនុម័តសំណើពេលវេលានេះ",
   "ui.Reject this time request": "បដិសេធសំណើពេលវេលានេះ",
+  "ui.Delete this time request": "លុបសំណើពេលវេលានេះ",
   "ui.Do you want to approve the request for {{name}}?": "តើអ្នកចង់អនុម័តសំណើសម្រាប់ {{name}} មែនទេ?",
   "ui.Reject the request for {{name}} and record why it was denied.": "បដិសេធសំណើសម្រាប់ {{name}} ហើយកត់ត្រាហេតុផលនៃការបដិសេធ។",
   "ui.Cancel the pending request for {{name}}. It will remain in the list as Cancelled.": "បោះបង់សំណើដែលកំពុងរង់ចាំសម្រាប់ {{name}}។ សំណើនេះនឹងនៅក្នុងបញ្ជីជា «បានលុបចោល»។",

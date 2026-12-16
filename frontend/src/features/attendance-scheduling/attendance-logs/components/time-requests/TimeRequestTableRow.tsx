@@ -15,6 +15,7 @@ interface TimeRequestTableRowProps {
   isActioning: boolean;
   onDecision: (request: TimeRequest, action: TimeRequestDecision) => void;
   onViewDetails?: (r: TimeRequest) => void;
+  onDelete?: (r: TimeRequest) => void;
 }
 
 const cell = "px-3.5 py-3 align-middle";
@@ -98,7 +99,7 @@ function requestTimes(request: TimeRequest) {
  * Share the same permission-aware actions between table rows and cards.
  */
 function RequestActions(props: Readonly<TimeRequestTableRowProps>) {
-  return <TimeRequestRowActionMenu request={props.request} canApprove={props.canApprove} isActioning={props.isActioning} onDecision={props.onDecision} onViewDetails={props.onViewDetails} />;
+  return <TimeRequestRowActionMenu request={props.request} canApprove={props.canApprove} isActioning={props.isActioning} onDecision={props.onDecision} onViewDetails={props.onViewDetails} onDelete={props.onDelete} />;
 }
 
 /**
