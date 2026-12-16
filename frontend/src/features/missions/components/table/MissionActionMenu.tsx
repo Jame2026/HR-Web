@@ -8,15 +8,19 @@ import {
   DropdownMenuTrigger,
 } from "@/shared/components/ui/dropdown-menu";
 import type { MissionRecord } from "../../types";
-import { MissionStatus } from "../../constants";
 import type { MissionDecision } from "./MissionDecisionDialog";
+import { missionsForAction } from "../../utils/missionActions";
 
 interface MissionActionMenuProps {
-  mission: MissionRecord;
+  /** Every employee's record of the mission; one record for a single-employee mission or a detail row. */
+  missions: MissionRecord[];
   isActioning: boolean;
-  onView: (m: MissionRecord) => void;
+  /** Leave out where the row is already the detail view. */
+  onView?: (m: MissionRecord) => void;
   /** Opens the reason dialog for approve, reject, void or delete. */
-  onDecision: (m: MissionRecord, action: MissionDecision) => void;
+  onDecision: (missions: MissionRecord[], action: MissionDecision) => void;
+  /** Leave out Approve and Reject, e.g. on one employee's row when the mission is approved once as a whole. */
+  hideApproval?: boolean;
 }
 
 const decisionItems = [
@@ -26,21 +30,18 @@ const decisionItems = [
 ] as const;
 
 /**
- * Row actions, as on the Time Request list. Approve and reject are for the approvers of the waiting step
- * (the list sends a decision version only to them). Void records a rejection: for those approvers while the
- * mission is waiting, and for anyone with access once it is approved. Delete works for any status.
+ * Row actions, as on the Time Request list. For a mission with several employees an action applies to every
+ * employee's record it is allowed on (see utils/missionActions): approve and reject to the ones waiting on you,
+ * void to the ones you may void, delete to all.
  */
-export const MissionActionMenu: React.FC<MissionActionMenuProps> = ({ mission, isActioning, onView, onDecision }) => {
+export const MissionActionMenu: React.FC<MissionActionMenuProps> = ({ missions, isActioning, onView, onDecision, hideApproval = false }) => {
   const $ui = useAppUiText();
   const itemClass = "cursor-pointer gap-2.5 text-sm";
-  const isPending = mission.status === MissionStatus.PendingApproval;
-  const isClosed = mission.status === MissionStatus.Rejected || mission.status === MissionStatus.Cancelled;
-  // isClosed also covers older Cancelled rows, which are shown as Rejected.
-  const canDecide = isPending && mission.approval_decision_version !== undefined && !isActioning;
+  const mission = missions[0];
   const enabled: Record<Exclude<MissionDecision, "delete">, boolean> = {
-    approve: canDecide,
-    reject: canDecide,
-    void: !isActioning && (isPending ? canDecide : !isClosed),
+    approve: !isActioning && missionsForAction(missions, "approve").length > 0,
+    reject: !isActioning && missionsForAction(missions, "reject").length > 0,
+    void: !isActioning && missionsForAction(missions, "void").length > 0,
   };
 
   return (
@@ -61,19 +62,21 @@ export const MissionActionMenu: React.FC<MissionActionMenuProps> = ({ mission, i
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="z-[60] min-w-56 rounded-lg bg-card shadow-lg" onClick={(event) => event.stopPropagation()}>
-        <DropdownMenuItem onSelect={() => onView(mission)} className={itemClass}>
-          <i className="ri-eye-line text-base" aria-hidden="true" />{$ui("View this mission")}
-        </DropdownMenuItem>
-        {decisionItems.map(({ action, label, icon }) => (
-          <DropdownMenuItem key={action} disabled={!enabled[action]} onSelect={() => onDecision(mission, action)} className={itemClass}>
+        {onView && (
+          <DropdownMenuItem onSelect={() => onView(mission)} className={itemClass}>
+            <i className="ri-eye-line text-base" aria-hidden="true" />{$ui("View this mission")}
+          </DropdownMenuItem>
+        )}
+        {decisionItems.filter(({ action }) => !hideApproval || (action !== "approve" && action !== "reject")).map(({ action, label, icon }) => (
+          <DropdownMenuItem key={action} disabled={!enabled[action]} onSelect={() => onDecision(missions, action)} className={itemClass}>
             <i className={`${icon} text-base`} aria-hidden="true" />{$ui(label)}
           </DropdownMenuItem>
         ))}
         <DropdownMenuSeparator />
-        {/* Any status; deleting a waiting mission also cancels its approval. */}
+        {/* Any status; the status is kept, so a restore brings the mission back as it was. */}
         <DropdownMenuItem
           disabled={isActioning}
-          onSelect={() => onDecision(mission, "delete")}
+          onSelect={() => onDecision(missions, "delete")}
           className={`${itemClass} text-rose-600 focus:bg-rose-50 focus:text-rose-700 dark:text-rose-400 dark:focus:bg-rose-950/40`}
         >
           <i className="ri-delete-bin-line text-base" aria-hidden="true" />{$ui("Delete this mission")}

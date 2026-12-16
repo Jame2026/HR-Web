@@ -4,12 +4,15 @@ import type { MissionRecord } from "../../types";
 import { formatKhmerFullName } from "@/shared/lib/employeeName";
 import { formatRequestedOn, formatWeekdayDMY } from "../../utils/missionDateUtils";
 import { MissionStatusBadge } from "../table/MissionStatusBadge";
+import { MissionGroupStatus } from "../table/MissionGroupStatus";
 
 interface ViewMissionBasicInfoProps {
   mission: MissionRecord;
+  /** Every employee's record of the mission; the status then sums them up, as in the list. */
+  members?: MissionRecord[];
 }
 
-export const ViewMissionBasicInfo: React.FC<ViewMissionBasicInfoProps> = ({ mission }) => {
+export const ViewMissionBasicInfo: React.FC<ViewMissionBasicInfoProps> = ({ mission, members }) => {
   const $ui = useAppUiText();
   const emp = mission.employees as any;
   const empName = emp ? formatKhmerFullName(emp) : "—";
@@ -88,7 +91,9 @@ export const ViewMissionBasicInfo: React.FC<ViewMissionBasicInfoProps> = ({ miss
         {/* Status */}
         <div className="text-foreground font-normal pt-1">{$ui("Status")}</div>
         <div className="pt-1">
-          <MissionStatusBadge status={mission.status} managedByGlobalApproval={mission.managed_by_global_approval} />
+          {members && members.length > 0
+            ? <MissionGroupStatus members={members} />
+            : <MissionStatusBadge status={mission.status} managedByGlobalApproval={mission.managed_by_global_approval} />}
         </div>
       </div>
     </div>

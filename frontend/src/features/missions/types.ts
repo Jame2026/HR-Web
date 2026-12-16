@@ -16,7 +16,7 @@ export interface MissionRecord extends Omit<Task, "status"> {
   from_time?: string | null;
   to_time?: string | null;
   /** Who assigned or filed the mission. */
-  assigned_by_employee?: { id?: string; first_name: string; last_name: string; display_name?: string | null } | null;
+  assigned_by_employee?: { id?: string; first_name: string; last_name: string; display_name?: string | null; employee_code?: string | null; avatar_url?: string | null } | null;
   total_days?: number;
   work_type?: string;
   work_date?: string;

@@ -1,10 +1,9 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
-import React, { useState } from "react";
+import React, { useState, type ReactNode } from "react";
 import type { Employee } from "../../types";
 import { formatKhmerFullName } from "@/shared/lib/employeeName";
 import { getApproverInitials } from "../../utils/missionDateUtils";
 import { ApprovalFlowSummary } from "@/features/system-admin-audit/approval-flows/ApprovalFlowSummary";
-import { ApprovalReviewLink } from "@/features/system-admin-audit/approval-flows/ApprovalReviewLink";
 
 interface ApproverObj {
   name: string;
@@ -24,6 +23,14 @@ interface ViewMissionTabsProps {
   managedByGlobalApproval?: boolean;
   /** Changes when the mission changes, so the approval summary reloads. */
   approvalRefreshKey?: string;
+  /** A super admin's Record: saved directly, nobody approves it. */
+  recordedDirectly?: boolean;
+  /** Replaces the first tab's built-in team table, e.g. with the employees table of a grouped mission. */
+  teamContent?: ReactNode;
+  /** Label of the first tab when teamContent is given. */
+  teamLabel?: ReactNode;
+  /** Several approvals (one per employee of the mission), each shown under its employee's name. */
+  approvalSections?: { id: string; label: string }[];
 }
 
 export const ViewMissionTabs: React.FC<ViewMissionTabsProps> = ({
@@ -32,6 +39,10 @@ export const ViewMissionTabs: React.FC<ViewMissionTabsProps> = ({
   approvalInstanceId,
   managedByGlobalApproval = false,
   approvalRefreshKey,
+  recordedDirectly = false,
+  teamContent,
+  teamLabel,
+  approvalSections,
 }) => {
   const $ui = useAppUiText();
   const [activeTab, setActiveTab] = useState<"team" | "approvers">("team");
@@ -57,7 +68,7 @@ export const ViewMissionTabs: React.FC<ViewMissionTabsProps> = ({
               ? "font-bold text-foreground border-b-2 border-[#0284c7] -mb-[1px]"
               : "text-muted-foreground hover:text-foreground dark:hover:text-slate-300 font-medium"
           }`}
-        >{$ui("Other Employee on Mission")}</button>
+        >{teamContent ? teamLabel : $ui("Other Employee on Mission")}</button>
         <button
           type="button"
           onClick={() => setActiveTab("approvers")}
@@ -70,7 +81,9 @@ export const ViewMissionTabs: React.FC<ViewMissionTabsProps> = ({
       </div>
 
       {/* Tab 1: Other Employee on Mission */}
-      {activeTab === "team" && (
+      {activeTab === "team" && teamContent}
+
+      {activeTab === "team" && !teamContent && (
         <div className="space-y-3">
           <h3 className="text-xs font-bold text-[#0284c7] uppercase tracking-wider">{$ui("EMPLOYEE ON MISSION")}</h3>
           <div className="overflow-x-auto border-t border-border text-xs">
@@ -130,12 +143,24 @@ export const ViewMissionTabs: React.FC<ViewMissionTabsProps> = ({
       )}
 
       {/* Tab 2: Approvers Information */}
-      {activeTab === "approvers" && approvalInstanceId && (
-        <div className="space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
+      {activeTab === "approvers" && approvalSections && approvalSections.length > 1 && (
+        <div className="space-y-5">
+          <div className="space-y-1">
             <h3 className="text-xs font-bold text-[#0284c7] uppercase tracking-wider">{$ui("APPROVERS INFORMATION")}</h3>
-            <ApprovalReviewLink id={approvalInstanceId} />
+            <p className="text-xs text-muted-foreground">{$ui("Any of these approvers can decide the mission. The first approval or rejection applies to every employee.")}</p>
           </div>
+          {approvalSections.map((section) => (
+            <div key={section.id} className="space-y-2">
+              <p className="text-xs font-semibold text-foreground">{section.label}</p>
+              <ApprovalFlowSummary id={section.id} refreshKey={approvalRefreshKey} />
+            </div>
+          ))}
+        </div>
+      )}
+
+      {activeTab === "approvers" && !(approvalSections && approvalSections.length > 1) && approvalInstanceId && (
+        <div className="space-y-3">
+          <h3 className="text-xs font-bold text-[#0284c7] uppercase tracking-wider">{$ui("APPROVERS INFORMATION")}</h3>
           <ApprovalFlowSummary id={approvalInstanceId} refreshKey={approvalRefreshKey} />
         </div>
       )}
@@ -147,7 +172,14 @@ export const ViewMissionTabs: React.FC<ViewMissionTabsProps> = ({
         </div>
       )}
 
-      {activeTab === "approvers" && !approvalInstanceId && !managedByGlobalApproval && (
+      {activeTab === "approvers" && !approvalInstanceId && recordedDirectly && (
+        <div className="space-y-3">
+          <h3 className="text-xs font-bold text-[#0284c7] uppercase tracking-wider border-b border-border pb-3">{$ui("APPROVERS INFO")}</h3>
+          <p className="py-2 text-xs text-muted-foreground">{$ui("Recorded directly without approval.")}</p>
+        </div>
+      )}
+
+      {activeTab === "approvers" && !approvalInstanceId && !managedByGlobalApproval && !recordedDirectly && (
         <div className="space-y-3">
           <h3 className="text-xs font-bold text-[#0284c7] uppercase tracking-wider">{$ui("APPROVERS INFORMATION")}</h3>
           <div className="border border-border rounded-sm overflow-hidden text-xs">

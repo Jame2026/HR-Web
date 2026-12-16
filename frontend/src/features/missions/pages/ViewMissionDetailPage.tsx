@@ -1,10 +1,18 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { uiText as appUiText } from "@/i18n/ui-text";
-import { useEffect, useState } from "react";
+import { formatKhmerFullName } from "@/shared/lib/employeeName";
+import { useCallback, useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { useAuth } from "@/features/auth";
 import type { MissionRecord } from "../types";
-import { fetchMissionById } from "../services/missionService";
+import { fetchAllMissions, fetchMissionById } from "../services/missionService";
+import { runMissionDecision } from "../services/missionDecisions";
+import { findMissionGroup } from "../utils/missionGroups";
+import { MissionStatus } from "../constants";
+import { ViewMissionEmployeesTable } from "../components/view-detail/ViewMissionEmployeesTable";
+import { MissionDecisionDialog, type MissionDecision } from "../components/table/MissionDecisionDialog";
+import { missionsForAction } from "../utils/missionActions";
+import { Button } from "@/shared/components/ui/button";
 import { ViewMissionHeader } from "../components/view-detail/ViewMissionHeader";
 import { ViewMissionEmployeeInfo } from "../components/view-detail/ViewMissionEmployeeInfo";
 import { ViewMissionBasicInfo } from "../components/view-detail/ViewMissionBasicInfo";
@@ -32,6 +40,17 @@ export default function ViewMissionDetailPage({
   const [mission, setMission] = useState<MissionRecord | null>(initialMission || null);
   const [loading, setLoading] = useState<boolean>(!initialMission);
   const [error, setError] = useState<string | null>(null);
+  /** Every employee's record of this mission (one record per employee, each with its own approval). */
+  const [members, setMembers] = useState<MissionRecord[]>([]);
+  const [headerDecision, setHeaderDecision] = useState<"approve" | "reject" | null>(null);
+
+  /** The employees of the mission come from the list, where records saved together are grouped. */
+  const loadMembers = useCallback(async (missionId: string) => {
+    const all = await fetchAllMissions().catch(() => [] as MissionRecord[]);
+    const group = findMissionGroup(all, missionId);
+    setMembers(group?.members ?? []);
+    return group?.members ?? [];
+  }, []);
 
   useEffect(() => {
     let isMounted = true;
@@ -41,7 +60,7 @@ export default function ViewMissionDetailPage({
       try {
         setLoading(true);
         setError(null);
-        const data = await fetchMissionById(id!);
+        const [data] = await Promise.all([fetchMissionById(id!), loadMembers(id!)]);
         if (!isMounted) return;
         if (!data) {
           setError(appUiText("Mission not found."));
@@ -60,7 +79,29 @@ export default function ViewMissionDetailPage({
     return () => {
       isMounted = false;
     };
-  }, [id]);
+  }, [id, loadMembers]);
+
+  /**
+   * Acts on one employee's record from the employees table, then reloads. When the record this page was opened
+   * with is deleted, the page moves to another employee of the mission, or back to the list if none is left.
+   */
+  const handleDecision = useCallback(async (targets: MissionRecord[], action: MissionDecision, remark: string) => {
+    if (!id) return;
+    try {
+      await runMissionDecision(targets, action, remark);
+    } finally {
+      const remaining = await loadMembers(id);
+      const stillHere = remaining.some((member) => member.id === id);
+      if (stillHere) {
+        const fresh = await fetchMissionById(id).catch(() => null);
+        if (fresh) setMission(fresh);
+      } else if (remaining.length > 0) {
+        navigate(`/missions/view/${remaining[0].id}`, { replace: true });
+      } else if (action === "delete") {
+        navigate("/missions");
+      }
+    }
+  }, [id, loadMembers, navigate]);
 
   const handleBack = () => {
     if (propOnBack) {
@@ -101,28 +142,82 @@ export default function ViewMissionDetailPage({
   const employee = mission.employees as any;
   const supervisorName = mission.approvers?.supervisor?.name;
 
+  // Approve and Reject once for the whole mission, shown to whoever the waiting step is on.
+  const decisionMembers = members.length > 0 ? members : [mission];
+  const canDecideGroup = missionsForAction(decisionMembers, "approve").length > 0;
+
+  // Each employee's approval, once per approval (records saved with one shared approval show it once).
+  const approvalSections = members
+    .filter((member, index) => member.approval_instance_id
+      && members.findIndex((other) => other.approval_instance_id === member.approval_instance_id) === index)
+    .map((member) => ({
+      id: member.approval_instance_id as string,
+      label: member.employees ? formatKhmerFullName(member.employees as never) : appUiText("Employee"),
+    }));
+
+  // One approval decides the whole mission; older team missions may still carry one per employee.
+  const groupApprovalId =
+    mission.approval_instance_id ?? members.find((member) => member.approval_instance_id)?.approval_instance_id ?? undefined;
+
   return (
     <div className="p-4 sm:p-6 max-w-[1400px] mx-auto min-h-screen space-y-6 relative pb-16">
       {/* 1. View Header */}
-      <ViewMissionHeader onBack={handleBack} />
-
-      {/* 2. Employee Info */}
-      <ViewMissionEmployeeInfo
-        employee={employee}
-        supervisorName={supervisorName}
+      <ViewMissionHeader
+        onBack={handleBack}
+        actions={canDecideGroup && (
+          <>
+            <Button type="button" variant="outline" className="border-rose-200 text-rose-700 hover:bg-rose-50" onClick={() => setHeaderDecision("reject")}>
+              <i className="ri-close-circle-line text-base" aria-hidden="true" />{$ui("Reject")}
+            </Button>
+            <Button type="button" className="bg-emerald-600 text-white hover:bg-emerald-700" onClick={() => setHeaderDecision("approve")}>
+              <i className="ri-checkbox-circle-line text-base" aria-hidden="true" />{$ui("Approve")}
+            </Button>
+          </>
+        )}
       />
+      {headerDecision && (
+        <MissionDecisionDialog
+          action={headerDecision}
+          missions={decisionMembers}
+          onClose={() => setHeaderDecision(null)}
+          onConfirm={(remark) => handleDecision(decisionMembers, headerDecision, remark)}
+        />
+      )}
 
-      {/* 3. Mission Info */}
-      <ViewMissionBasicInfo mission={mission} />
+      {members.length > 0 ? (
+        <>
+          {/* 2. Mission Info, with the creator ("Requested by") and the status of all employees */}
+          <ViewMissionBasicInfo mission={mission} members={members} />
 
-      {/* 4. Tabs: Other Employee on Mission / Approvers Information */}
-      <ViewMissionTabs
-        teamEmployees={mission.team_employees}
-        approvers={mission.approvers}
-        approvalInstanceId={mission.approval_instance_id}
-        managedByGlobalApproval={mission.managed_by_global_approval}
-        approvalRefreshKey={`${mission.status}:${mission.updated_at ?? ""}`}
-      />
+          {/* 3. Two tabs: the employees selected for the mission, and the mission's approvers */}
+          <ViewMissionTabs
+            teamLabel={<>{$ui("Employees on this Mission")} ({members.length})</>}
+            teamContent={<ViewMissionEmployeesTable members={members} onDecision={handleDecision} hideHeading />}
+            approvalInstanceId={groupApprovalId}
+            approvalSections={approvalSections}
+            managedByGlobalApproval={members.some((member) => member.managed_by_global_approval)}
+            approvalRefreshKey={members.map((member) => `${member.status}:${member.updated_at ?? ""}`).join("|")}
+            recordedDirectly={members.every((member) => member.status === MissionStatus.Record)}
+          />
+        </>
+      ) : (
+        <>
+          {/* Fallback when the mission is not in the user's list: the single record as before. */}
+          <ViewMissionEmployeeInfo
+            employee={employee}
+            supervisorName={supervisorName}
+          />
+          <ViewMissionBasicInfo mission={mission} />
+          <ViewMissionTabs
+            teamEmployees={mission.team_employees}
+            approvers={mission.approvers}
+            approvalInstanceId={mission.approval_instance_id}
+            managedByGlobalApproval={mission.managed_by_global_approval}
+            approvalRefreshKey={`${mission.status}:${mission.updated_at ?? ""}`}
+            recordedDirectly={mission.status === MissionStatus.Record}
+          />
+        </>
+      )}
 
       {/* 5. Attachment Info */}
       <ViewMissionAttachmentInfo

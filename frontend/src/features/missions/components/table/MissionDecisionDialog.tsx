@@ -17,20 +17,24 @@ export type MissionDecision = keyof typeof actions;
 
 interface Props {
   action: MissionDecision;
-  mission: MissionRecord;
+  /** The employees' records the action applies to; several for a mission with a team. */
+  missions: MissionRecord[];
   onClose: () => void;
   onConfirm: (remark: string) => Promise<void>;
 }
 
 /** Confirm dialog for approve / reject / void / delete with a required reason; blocks double submits. */
-export function MissionDecisionDialog({ action, mission, onClose, onConfirm }: Readonly<Props>) {
+export function MissionDecisionDialog({ action, missions, onClose, onConfirm }: Readonly<Props>) {
   const $ui = useAppUiText();
   const [remark, setRemark] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const busy = useRef(false);
   const { label, prompt, fieldLabel } = actions[action];
-  const name = mission.employees ? formatKhmerFullName(mission.employees as never) : $ui("this employee");
+  const [first] = missions;
+  const name = missions.length > 1
+    ? $ui("{{value0}} employees", { value0: missions.length })
+    : first?.employees ? formatKhmerFullName(first.employees as never) : $ui("this employee");
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();

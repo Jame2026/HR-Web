@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import { groupMissions } from "../utils/missionGroups";
 import { useNavigate } from "react-router-dom";
 import { usePermissions } from "@/features/auth";
 import { useMissionsData } from "../hooks/useMissionsData";
@@ -40,12 +41,14 @@ export default function MissionsPage() {
 
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
-  const totalRows = filteredMissions.length;
+  // One row per mission: records saved together for several employees are one group.
+  const groups = useMemo(() => groupMissions(filteredMissions), [filteredMissions]);
+  const totalRows = groups.length;
   const totalPages = Math.max(1, Math.ceil(totalRows / pageSize));
   const safePage = Math.min(page, totalPages);
   const pageStart = totalRows === 0 ? 0 : (safePage - 1) * pageSize + 1;
   const pageEnd = Math.min(safePage * pageSize, totalRows);
-  const pagedMissions = filteredMissions.slice(pageStart === 0 ? 0 : pageStart - 1, pageEnd);
+  const pagedGroups = groups.slice(pageStart === 0 ? 0 : pageStart - 1, pageEnd);
 
   return (
     <div className="p-4 sm:p-6 space-y-4 max-w-[1600px] mx-auto min-h-screen">
@@ -83,7 +86,7 @@ export default function MissionsPage() {
         ) : (
           <>
             <MissionsTableView
-              missions={pagedMissions}
+              groups={pagedGroups}
               rowOffset={pageStart - 1}
               onSelectMission={(m) => navigate(`/missions/view/${m.id}`)}
               onDecision={handleMissionDecision}

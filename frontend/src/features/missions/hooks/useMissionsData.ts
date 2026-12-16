@@ -6,8 +6,8 @@ import { useMyEmployee } from "@/hooks/useMyEmployee";
 import { getSubordinateEmployeeIds } from "@/lib/subordinateUtils";
 import { toast } from "@/components/Toast";
 import type { MissionRecord, MissionDateRange } from "../types";
-import { fetchAllMissions, deleteMission, voidMission } from "../services/missionService";
-import { approvalApi } from "@/features/system-admin-audit/approval-flows/api";
+import { fetchAllMissions } from "../services/missionService";
+import { runMissionDecision } from "../services/missionDecisions";
 import type { MissionDecision } from "../components/table/MissionDecisionDialog";
 import { formatKhmerFullName } from "@/shared/lib/employeeName";
 import { formatDMY } from "../utils/missionDateUtils";
@@ -224,32 +224,14 @@ export function useMissionsData() {
     []
   );
 
-  /**
-   * Approve, reject or void from the list, as Time Request does: a mission waiting for approval goes through
-   * its approval flow; void records a rejection with its reason (missions have no Cancelled status).
-   */
+  /** Approve, reject, void or delete one mission's records from the list; see runMissionDecision. */
   const handleMissionDecision = useCallback(
-    async (mission: MissionRecord, action: MissionDecision, remark: string) => {
-      if (action === "delete") {
-        await deleteMission(mission.id, remark);
-      } else if (action === "void") {
-        await voidMission(mission.id, remark);
-      } else {
-        if (!mission.approval_instance_id || mission.approval_decision_version === undefined) {
-          throw new Error(appUiText("The approval changed. Refresh and try again."));
-        }
-        const { status } = await approvalApi.submitDecision(
-          mission.approval_instance_id, action, remark, mission.approval_decision_version,
-        );
-        if (action === "approve" && status === "pending") {
-          toast(appUiText("Approval step completed"), "", "success");
-          loadData();
-          return;
-        }
+    async (missions: MissionRecord[], action: MissionDecision, remark: string) => {
+      try {
+        await runMissionDecision(missions, action, remark);
+      } finally {
+        loadData();
       }
-      const titles = { approve: "Mission approved", reject: "Mission rejected", void: "Mission voided", delete: "Mission deleted" };
-      toast(appUiText(titles[action]), "", "success");
-      loadData();
     },
     [loadData]
   );

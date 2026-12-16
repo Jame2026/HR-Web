@@ -6,10 +6,10 @@ import { prisma } from '../../../../config/database.js';
 import { getModuleAccess, assertRecordAccess, employeeScopeWhere, type ModuleAccess } from '../../../../middleware/guards/module-access.middleware.js';
 import { canAccessRecord } from '../../../../services/module-access-policy.js';
 import { ConflictError, ForbiddenError, NotFoundError } from '../../../../utils/http-error.js';
-import { findRequestApproval, getApprovalDecisionRole, readApprovalState } from '../../../approval-flows/approval-flow.service.js';
+import { getApprovalDecisionRole, readApprovalState, recordApprovalDecision } from '../../../approval-flows/approval-flow.service.js';
 import { loadApprovalListFields } from '../../../approval-flows/approval-list-fields.js';
 import { applyApprovalDecisionToModule } from '../../../approval-flows/approval-module-actions.js';
-import { createMissionWithApproval } from './mission-global-approval.js';
+import { createMissionGroupWithApproval, createMissionWithApproval, findMissionApproval, findMissionApprovalLeads, findMissionTeam } from './mission-global-approval.js';
 import { filterActiveEmployees } from '../../../../services/employee-exit-status.js';
 
 /** Refuses a mission for anyone who has left: exit status, or a staff exit that is not cancelled. */
@@ -154,7 +154,8 @@ export class MissionsService {
           return { ...mission, approval_instance_id: null };
         }));
       }
-      return Promise.all(employeeIds.map((employeeId) => createMissionWithApproval(tx, missionData(employeeId), creator)));
+      // One approval for the whole mission, from the first selected employee's flow; the others follow it.
+      return createMissionGroupWithApproval(tx, employeeIds.map(missionData), creator);
     }, { timeout: 30000 });
   }
   getMissionTypes = getMissionTypes;
@@ -173,17 +174,24 @@ export class MissionsService {
       orderBy: { created_at: 'desc' }, take: 500,
       include: {
         employees_missions_employee_idToemployees: { select: EMPLOYEE_SELECT },
-        employees_missions_assigned_byToemployees: { select: { id: true, first_name: true, last_name: true, display_name: true } },
+        employees_missions_assigned_byToemployees: { select: { id: true, first_name: true, last_name: true, display_name: true, employee_code: true, avatar_url: true } },
       },
     });
     // Same approval fields as the Time Request list: review link, approver names, and a decision version for those who can act.
-    const approvals = await loadApprovalListFields(prisma, 'mission', rows.map(row => row.id), {
-      userId: req.user!.id, employeeId: req.user!.employeeId ?? null, isSuperAdmin: Boolean(access.isSuperAdmin),
+    const user = { userId: req.user!.id, employeeId: req.user!.employeeId ?? null, isSuperAdmin: Boolean(access.isSuperAdmin) };
+    const approvals = await loadApprovalListFields(prisma, 'mission', rows.map(row => row.id), user);
+    // One approval per mission: the other employees' records show the first employee's approval.
+    const leads = await findMissionApprovalLeads(prisma, rows.filter(row => !approvals.get(row.id)?.managed_by_global_approval));
+    const leadApprovals = await loadApprovalListFields(prisma, 'mission', [...new Set(leads.values())], user);
+    const none = { approval_instance_id: null, managed_by_global_approval: false, approval_approver_names: [] };
+    return rows.map(row => {
+      const own = approvals.get(row.id);
+      const lead = leads.get(row.id);
+      return {
+        ...serializeMission(row),
+        ...(own?.managed_by_global_approval ? own : (lead && leadApprovals.get(lead)) || own || none),
+      };
     });
-    return rows.map(row => ({
-      ...serializeMission(row),
-      ...(approvals.get(row.id) ?? { approval_instance_id: null, managed_by_global_approval: false, approval_approver_names: [] }),
-    }));
   }
 
   getMission = getMission;
@@ -227,7 +235,7 @@ export class MissionsService {
       created_by: creator,
     }, creator, {
       employees_missions_employee_idToemployees: { select: EMPLOYEE_SELECT },
-      employees_missions_assigned_byToemployees: { select: { id: true, first_name: true, last_name: true, display_name: true } },
+      employees_missions_assigned_byToemployees: { select: { id: true, first_name: true, last_name: true, display_name: true, employee_code: true, avatar_url: true } },
     }));
     return serializeMission(created);
   }
@@ -236,7 +244,7 @@ export class MissionsService {
     const { mission, owner } = await loadMission(id);
     const access = await getModuleAccess(req, 'missions');
     assertRecordAccess(access, owner);
-    const approval = await findRequestApproval(prisma, 'mission', mission.id);
+    const approval = await findMissionApproval(prisma, mission);
     if (approval && approval.status !== 'approved') {
       throw new ConflictError('This mission can only be updated after approval');
     }
@@ -246,7 +254,7 @@ export class MissionsService {
       data: buildMissionUpdate(dto, mission),
       include: {
         employees_missions_employee_idToemployees: { select: EMPLOYEE_SELECT },
-        employees_missions_assigned_byToemployees: { select: { id: true, first_name: true, last_name: true, display_name: true } },
+        employees_missions_assigned_byToemployees: { select: { id: true, first_name: true, last_name: true, display_name: true, employee_code: true, avatar_url: true } },
       },
     });
     return serializeMission(updated);
@@ -267,17 +275,25 @@ export class MissionsService {
     const actor = { userId: req.user!.id, employeeId: req.user!.employeeId ?? null };
     const actorName = req.user?.email || 'Employee';
     await prisma.$transaction(async (tx) => {
-      const flow = await findRequestApproval(tx, 'mission', mission.id);
+      const flow = await findMissionApproval(tx, mission);
       if (mission.status === MissionStatus.PendingApproval) {
         if (!flow || flow.status !== 'pending') throw new ConflictError('The approval changed. Refresh and try again.');
         const state = readApprovalState(flow);
         if (!getApprovalDecisionRole(flow, state.snapshot, state.stage, actor)) {
           throw new ForbiddenError('Only an approver of this mission can void it');
         }
-        await applyApprovalDecisionToModule(tx, flow, actor, 'reject', `Voided: ${remark}`, actorName);
-        return;
+        // A void is about this employee only. While other employees of the mission still wait, only this record
+        // (and its own approval) is rejected; the rest stay open. The last one waiting closes it like a rejection.
+        const team = await findMissionTeam(tx, mission.id);
+        const othersWaiting = team.some(row => row.id !== mission.id && !row.deleted_at && row.status === MissionStatus.PendingApproval);
+        if (!othersWaiting) {
+          await applyApprovalDecisionToModule(tx, flow, actor, 'reject', `Voided: ${remark}`, actorName);
+          return;
+        }
+        if (flow.request_id === mission.id) await recordApprovalDecision(tx, flow, actor, 'reject', `Voided: ${remark}`);
+      } else {
+        assertRecordAccess(access, owner);
       }
-      assertRecordAccess(access, owner);
       const saved = await tx.missions.updateMany({
         where: { id: mission.id, status: mission.status, deleted_at: null },
         data: { status: MissionStatus.Rejected, updated_at: new Date() },
