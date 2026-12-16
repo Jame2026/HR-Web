@@ -19,12 +19,14 @@ export class MissionsController extends BaseController {
 
   submitScheduledTask = async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const body = z.object({ employeeIds: z.array(z.uuid()).min(1).max(100).superRefine((ids, ctx) => { if (new Set(ids).size !== ids.length) ctx.addIssue({ code: 'custom', message: 'Employee IDs must be unique' }); }), branchId: z.uuid().nullable(), title: z.string().trim().min(1).max(300), description: z.string().max(20000), outsideWork: z.boolean(), missionType: z.string().max(100), missionFor: z.enum(['daily', 'hourly', 'half_day']), fromDate: z.iso.date(), toDate: z.iso.date(), fromTime: z.string().nullable(), toTime: z.string().nullable(), totalDays: z.number().positive().max(365), remark: z.string().nullable(), attachmentUrl: z.string().max(4000).nullable(), attachmentName: z.string().max(500).nullable(), address: z.string().trim().max(500).nullable().optional(), latitude: z.number().min(-90).max(90).nullable().optional(), longitude: z.number().min(-180).max(180).nullable().optional(), accuracyM: z.number().int().min(0).nullable().optional() }).strict().refine((v) => (v.latitude == null) === (v.longitude == null), { message: 'Latitude and longitude must be provided together', path: ['latitude'] }).safeParse(req.body);
+      const body = z.object({ employeeIds: z.array(z.uuid()).min(1).max(100, 'A mission can include at most 100 employees').superRefine((ids, ctx) => { if (new Set(ids).size !== ids.length) ctx.addIssue({ code: 'custom', message: 'Employee IDs must be unique' }); }), branchId: z.uuid().nullable(), title: z.string().trim().min(1).max(300), description: z.string().max(20000), outsideWork: z.boolean(), missionType: z.string().max(100), missionFor: z.enum(['daily', 'hourly', 'half_day']), fromDate: z.iso.date(), toDate: z.iso.date(), fromTime: z.string().nullable(), toTime: z.string().nullable(), totalDays: z.number().positive().max(365), remark: z.string().nullable(), attachmentUrl: z.string().max(4000).nullable(), attachmentName: z.string().max(500).nullable(), address: z.string().trim().max(500).nullable().optional(), latitude: z.number().min(-90).max(90).nullable().optional(), longitude: z.number().min(-180).max(180).nullable().optional(), accuracyM: z.number().int().min(0).nullable().optional() }).strict().refine((v) => (v.latitude == null) === (v.longitude == null), { message: 'Latitude and longitude must be provided together', path: ['latitude'] }).safeParse(req.body);
       if (!body.success) throw new ValidationError('Invalid scheduled task', z.flattenError(body.error));
       const module = body.data.outsideWork ? 'attendance' : 'missions';
       const access = await getModuleAccess(req, module);
       assertRecordAccess(access, { branchId: body.data.branchId }, { allowOwn: false });
-      return this.created(res, await this.service.submitScheduledTask(access, { ...body.data, assignedBy: req.user?.employeeId || null, fromTime: body.data.fromTime, toTime: body.data.toTime }));
+      return this.created(res, await this.service.submitScheduledTask(access, {
+        ...body.data, assignedBy: req.user?.employeeId ?? null,
+      }, req.user?.id ?? null));
     } catch (error) { next(error); }
   };
 

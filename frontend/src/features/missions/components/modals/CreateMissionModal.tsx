@@ -11,6 +11,7 @@ import { LeaveEmployeeDetailsCard } from "@/features/leave-holidays";
 import { MissionInfoFields } from "../create-mission/MissionInfoFields";
 import { MissionOtherEmployeesTable } from "../create-mission/MissionOtherEmployeesTable";
 import { submitMissionTask } from "../../services/submitMission";
+import { ApprovalPreview } from "@/features/system-admin-audit/approval-flows/ApprovalPreview";
 
 interface CreateMissionModalProps {
   target: ContextMenuTarget | null;
@@ -97,6 +98,7 @@ export const CreateMissionModal = memo(function CreateMissionModal({
   }, [target?.empId]);
 
   const selectedEmployee = useMemo(() => employees.find((e) => e.id === selectedEmpId) || null, [employees, selectedEmpId]);
+
   const supervisorName = useMemo(() => {
     if (!selectedEmployee) return "—";
     const rep = (selectedEmployee as any).reports_to || (selectedEmployee as any).line_manager;
@@ -281,12 +283,14 @@ export const CreateMissionModal = memo(function CreateMissionModal({
               mainEmployeeId={selectedEmpId}
               selectedOthers={selectedOthers}
               onAddEmployee={(e) => setSelectedOthers((prev) => [...prev, e])}
+              onAddEmployees={(emps) => setSelectedOthers((prev) => [...prev, ...emps])}
               onRemoveEmployee={(id) => setSelectedOthers((prev) => prev.filter((o) => o.id !== id))}
             />
           </div>
 
           <div className="space-y-3 pt-4 border-t border-border">
             <h3 className="text-xs font-bold text-[#0284c7] uppercase tracking-wider">{$ui("APPROVER INFORMATION")}</h3>
+            <ApprovalPreview module="mission" employeeId={selectedEmpId || ""}>
             <div className="border border-border rounded-md overflow-hidden text-xs">
               <table className="w-full text-left border-collapse">
                 <thead className="bg-muted text-foreground font-semibold border-b border-border">
@@ -372,6 +376,7 @@ export const CreateMissionModal = memo(function CreateMissionModal({
                 </tbody>
               </table>
             </div>
+            </ApprovalPreview>
           </div>
 
           {/* Section 4: ATTACHMENT INFO */}

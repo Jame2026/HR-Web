@@ -133,10 +133,11 @@ export function useMissionsData() {
 
       if (selectedStatus !== "all") {
         const normStatus = (m.status || "").toLowerCase();
-        if (selectedStatus === "approved" && normStatus !== "approved" && normStatus !== "completed" && normStatus !== "done") {
+        const approvedByFlow = m.managed_by_global_approval && normStatus === "todo";
+        if (selectedStatus === "approved" && !approvedByFlow && normStatus !== "approved" && normStatus !== "completed" && normStatus !== "done") {
           return false;
         }
-        if (selectedStatus === "pending" && normStatus !== "pending" && normStatus !== "in_progress") {
+        if (selectedStatus === "pending" && normStatus !== "pending" && normStatus !== "in_progress" && normStatus !== "pending_approval") {
           return false;
         }
         if (selectedStatus === "rejected" && normStatus !== "rejected" && normStatus !== "cancelled") {

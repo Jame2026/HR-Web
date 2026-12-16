@@ -178,7 +178,7 @@ export const MissionsTableView: React.FC<MissionsTableViewProps> = ({
 
                     {/* 6. Status */}
                     <td className="py-3 px-4">
-                      <MissionStatusBadge status={mission.status} />
+                      <MissionStatusBadge status={mission.status} managedByGlobalApproval={mission.managed_by_global_approval} />
                     </td>
 
                     {/* 7. Action Menu */}
@@ -191,8 +191,8 @@ export const MissionsTableView: React.FC<MissionsTableViewProps> = ({
                         }
                         onClose={() => setActiveActionId(null)}
                         onSelectMission={onSelectMission}
-                        onVoidMission={onVoidMission}
-                        onDeleteMission={onDeleteMission}
+                        onVoidMission={mission.status === "pending_approval" ? undefined : onVoidMission}
+                        onDeleteMission={mission.status === "pending_approval" ? undefined : onDeleteMission}
                       />
                     </td>
                   </tr>

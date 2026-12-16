@@ -13,6 +13,7 @@ export interface FullEmployee {
   position?: string | null;
   employee_level?: string | null;
   department?: string | null;
+  division?: string | null;
   avatar_url?: string | null;
   join_date?: string | null;
   reports_to?: string | null;

@@ -38,7 +38,10 @@ export const ViewMissionBasicInfo: React.FC<ViewMissionBasicInfoProps> = ({ miss
   // Status badge
   const rawStatus = (mission.status || "approved").toLowerCase();
   let statusText = "Approved";
-  if (rawStatus === "todo") statusText = "Pending";
+  // A Global Approval sets an approved mission to "todo"; without one, "todo" still means pending.
+  if (rawStatus === "todo") statusText = mission.managed_by_global_approval ? "Approved" : "Pending";
+  else if (rawStatus === "pending_approval") statusText = "Pending Approval";
+  else if (rawStatus === "rejected") statusText = "Rejected";
   else if (rawStatus === "in_progress") statusText = "In Progress";
   else if (rawStatus === "done" || rawStatus === "approved") statusText = "Approved";
   else if (rawStatus === "cancelled") statusText = "Cancelled";

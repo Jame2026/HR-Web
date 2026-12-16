@@ -11,6 +11,8 @@ interface CreateMissionApproverSectionProps {
   hodPosition?: string;
   isSpecificHod: boolean;
   getApproverInitials: (name: string) => string;
+  /** Drop the outer card when a parent already draws it. */
+  embedded?: boolean;
 }
 
 export const CreateMissionApproverSection: React.FC<CreateMissionApproverSectionProps> = ({
@@ -22,10 +24,11 @@ export const CreateMissionApproverSection: React.FC<CreateMissionApproverSection
   hodPosition,
   isSpecificHod,
   getApproverInitials,
+  embedded = false,
 }) => {
   const $ui = useAppUiText();
   return (
-    <div className={SECTION_CARD}>
+    <div className={embedded ? undefined : SECTION_CARD}>
       <h3 className={`${SECTION_TITLE} mb-5`}>{$ui("APPROVER INFORMATION")}</h3>
 
       <div className="border border-border rounded-md overflow-x-auto text-xs">

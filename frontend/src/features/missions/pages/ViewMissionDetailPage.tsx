@@ -119,6 +119,9 @@ export default function ViewMissionDetailPage({
       <ViewMissionTabs
         teamEmployees={mission.team_employees}
         approvers={mission.approvers}
+        approvalInstanceId={mission.approval_instance_id}
+        managedByGlobalApproval={mission.managed_by_global_approval}
+        approvalRefreshKey={`${mission.status}:${mission.updated_at ?? ""}`}
       />
 
       {/* 5. Attachment Info */}

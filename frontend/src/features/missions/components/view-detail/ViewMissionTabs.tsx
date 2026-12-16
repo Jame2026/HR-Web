@@ -3,6 +3,8 @@ import React, { useState } from "react";
 import type { Employee } from "../../types";
 import { formatKhmerFullName } from "@/shared/lib/employeeName";
 import { getApproverInitials } from "../../utils/missionDateUtils";
+import { ApprovalFlowSummary } from "@/features/system-admin-audit/approval-flows/ApprovalFlowSummary";
+import { ApprovalReviewLink } from "@/features/system-admin-audit/approval-flows/ApprovalReviewLink";
 
 interface ApproverObj {
   name: string;
@@ -16,11 +18,20 @@ interface ViewMissionTabsProps {
     supervisor?: ApproverObj;
     headOfDepartment?: ApproverObj;
   };
+  /** Global Approval instance; when set, its steps replace the fixed approver table. */
+  approvalInstanceId?: string;
+  /** True when a Global Approval manages the mission, even if this user may not open it. */
+  managedByGlobalApproval?: boolean;
+  /** Changes when the mission changes, so the approval summary reloads. */
+  approvalRefreshKey?: string;
 }
 
 export const ViewMissionTabs: React.FC<ViewMissionTabsProps> = ({
   teamEmployees = [],
   approvers,
+  approvalInstanceId,
+  managedByGlobalApproval = false,
+  approvalRefreshKey,
 }) => {
   const $ui = useAppUiText();
   const [activeTab, setActiveTab] = useState<"team" | "approvers">("team");
@@ -69,6 +80,7 @@ export const ViewMissionTabs: React.FC<ViewMissionTabsProps> = ({
                   <th className="py-2.5 px-4 w-14 text-center font-normal">{$ui("No.")}</th>
                   <th className="py-2.5 px-4 font-normal">{$ui("Employee Code")}</th>
                   <th className="py-2.5 px-4 font-normal">{$ui("Employee Name")}</th>
+                  <th className="py-2.5 px-4 font-normal">{$ui("Division")}</th>
                   <th className="py-2.5 px-4 font-normal">{$ui("Department")}</th>
                   <th className="py-2.5 px-4 font-normal">{$ui("Position")}</th>
                 </tr>
@@ -77,7 +89,7 @@ export const ViewMissionTabs: React.FC<ViewMissionTabsProps> = ({
                 {teamEmployees.length === 0 ? (
                   <tr>
                     <td
-                      colSpan={5}
+                      colSpan={6}
                       className="py-8 text-center text-foreground font-semibold text-xs"
                     >{$ui("Empty Allotment")}</td>
                   </tr>
@@ -85,6 +97,7 @@ export const ViewMissionTabs: React.FC<ViewMissionTabsProps> = ({
                   teamEmployees.map((emp, idx) => {
                     const empName = formatKhmerFullName(emp as any);
                     const empCode = emp.employee_code || "—";
+                    const division = (emp as any).division || "—";
                     const dept = (emp as any).department || "—";
                     const desig = (emp as any).position || (emp as any).role || "—";
                     return (
@@ -103,6 +116,7 @@ export const ViewMissionTabs: React.FC<ViewMissionTabsProps> = ({
                             <span className="font-semibold text-foreground">{empName}</span>
                           </div>
                         </td>
+                        <td className="py-3 px-4 text-foreground">{division}</td>
                         <td className="py-3 px-4 text-foreground">{dept}</td>
                         <td className="py-3 px-4 text-foreground">{desig}</td>
                       </tr>
@@ -116,7 +130,24 @@ export const ViewMissionTabs: React.FC<ViewMissionTabsProps> = ({
       )}
 
       {/* Tab 2: Approvers Information */}
-      {activeTab === "approvers" && (
+      {activeTab === "approvers" && approvalInstanceId && (
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-xs font-bold text-[#0284c7] uppercase tracking-wider">{$ui("APPROVERS INFORMATION")}</h3>
+            <ApprovalReviewLink id={approvalInstanceId} />
+          </div>
+          <ApprovalFlowSummary id={approvalInstanceId} refreshKey={approvalRefreshKey} />
+        </div>
+      )}
+
+      {activeTab === "approvers" && !approvalInstanceId && managedByGlobalApproval && (
+        <div className="space-y-3">
+          <h3 className="text-xs font-bold text-[#0284c7] uppercase tracking-wider">{$ui("APPROVERS INFORMATION")}</h3>
+          <p className="py-2 text-xs text-muted-foreground">{$ui("This mission uses Global Approval.")}</p>
+        </div>
+      )}
+
+      {activeTab === "approvers" && !approvalInstanceId && !managedByGlobalApproval && (
         <div className="space-y-3">
           <h3 className="text-xs font-bold text-[#0284c7] uppercase tracking-wider">{$ui("APPROVERS INFORMATION")}</h3>
           <div className="border border-border rounded-sm overflow-hidden text-xs">

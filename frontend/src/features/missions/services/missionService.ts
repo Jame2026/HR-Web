@@ -63,6 +63,8 @@ export async function fetchMissionById(id: string): Promise<MissionRecord | null
       team_employees: item.team_employees ?? [],
       approvers: item.approvers ?? undefined,
       comments: item.comments ?? [],
+      managed_by_global_approval: item.managed_by_global_approval ?? false,
+      approval_instance_id: item.approval_instance_id ?? undefined,
     };
   } catch (err) {
     console.error(`Failed to fetch mission #${id} via backend API:`, err);

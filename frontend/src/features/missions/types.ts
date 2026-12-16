@@ -15,6 +15,11 @@ export interface MissionRecord extends Task {
   work_type?: string;
   work_date?: string;
   comments?: MissionComment[];
+  /** Set when a Global Approval flow manages this mission. */
+  managed_by_global_approval?: boolean;
+  /** Approval instance id, sent only to users allowed to view the approval. */
+  approval_instance_id?: string;
+  updated_at?: string;
   team_employees?: Employee[];
   approvers?: {
     supervisor?: {

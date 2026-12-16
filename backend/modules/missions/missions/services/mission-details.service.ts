@@ -4,18 +4,20 @@ import { getModuleAccess } from '../../../../middleware/guards/module-access.mid
 import { canAccessRecord } from '../../../../services/module-access-policy.js';
 import { ForbiddenError, ValidationError } from '../../../../utils/http-error.js';
 import { EMPLOYEE_SELECT, serializeMission, loadMission } from '../../../../validators/missions.validator.js';
+import { findRequestApproval } from '../../../approval-flows/approval-flow.service.js';
+import { canUserViewApproval } from '../../../approval-flows/approval-review.service.js';
 
 export async function getMission(req: Request, id: string) {
     const { mission, owner } = await loadMission(id);
     const access = await getModuleAccess(req, 'missions');
     if (!canAccessRecord(access, owner)) throw new ForbiddenError();
-    const full = await prisma.missions.findFirst({
+    const [full, approval] = await Promise.all([prisma.missions.findFirst({
       where: { id: mission.id },
       include: {
         employees_missions_employee_idToemployees: { select: EMPLOYEE_SELECT },
         employees_missions_assigned_byToemployees: { select: { id: true, first_name: true, last_name: true, display_name: true } },
       },
-    });
+    }), findRequestApproval(prisma, 'mission', id)]);
     const serialized = serializeMission(full ?? mission);
 
     // Resolve team employees
@@ -85,6 +87,12 @@ export async function getMission(req: Request, id: string) {
       ...serialized,
       team_employees: teamEmployees,
       comments,
+      ...(approval && {
+        managed_by_global_approval: true,
+        ...(access.isSuperAdmin || canUserViewApproval(approval, req.user!.id)
+          ? { approval_instance_id: approval.id }
+          : {}),
+      }),
       approvers: {
         supervisor: {
           name: supervisorName,

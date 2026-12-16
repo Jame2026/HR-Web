@@ -11,6 +11,7 @@ import { CreateMissionApproverSection } from "../components/create-mission/Creat
 import { CreateMissionAttachmentSection } from "../components/create-mission/CreateMissionAttachmentSection";
 import { SECTION_CARD, SECTION_TITLE } from "../components/create-mission/createFormStyles";
 import { Button } from "@/shared/components/ui/button";
+import { ApprovalPreview } from "@/features/system-admin-audit/approval-flows/ApprovalPreview";
 
 export default function CreateMissionPage() {
   const $ui = useAppUiText();
@@ -203,16 +204,21 @@ export default function CreateMissionPage() {
         )}
 
         {isMissionRequest && (
-          <CreateMissionApproverSection
-            supervisorAvatarUrl={supervisorAvatarUrl}
-            displayedSupervisorName={displayedSupervisorName}
-            supervisorPosition={supervisorPosition}
-            hodAvatarUrl={hodAvatarUrl}
-            displayedHodName={displayedHodName}
-            hodPosition={hodPosition}
-            isSpecificHod={isSpecificHod}
-            getApproverInitials={getApproverInitials}
-          />
+          <div className={SECTION_CARD}>
+            <ApprovalPreview module="mission" employeeId={selectedEmployee?.id ?? ""}>
+              <CreateMissionApproverSection
+                embedded
+                supervisorAvatarUrl={supervisorAvatarUrl}
+                displayedSupervisorName={displayedSupervisorName}
+                supervisorPosition={supervisorPosition}
+                hodAvatarUrl={hodAvatarUrl}
+                displayedHodName={displayedHodName}
+                hodPosition={hodPosition}
+                isSpecificHod={isSpecificHod}
+                getApproverInitials={getApproverInitials}
+              />
+            </ApprovalPreview>
+          </div>
         )}
 
         {/* Section 5: ATTACHMENT INFO */}
@@ -268,6 +274,7 @@ export default function CreateMissionPage() {
           mainEmployeeId={selectedEmpId}
           selectedOthers={selectedOthers}
           onAddEmployee={(emp) => setSelectedOthers((prev) => [...prev, emp])}
+          onAddEmployees={(emps) => setSelectedOthers((prev) => [...prev, ...emps])}
           otherSearch={otherSearch}
           setOtherSearch={setOtherSearch}
         />
