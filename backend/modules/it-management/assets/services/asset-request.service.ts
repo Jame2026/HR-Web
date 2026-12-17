@@ -20,7 +20,7 @@ import { assetCategoriesFor, categoryFlag, type AssetCategoryPolicy } from './as
 import { assetCategoryId } from './asset-category-membership.js';
 import { activeAssetApprover } from './asset-approval-settings.js';
 import { recordApprovalDecision, findRequestApproval, findMatchingApprovalAssignment, prepareRequestApproval, startRequestApproval } from '../../../approval-flows/approval-flow.service.js';
-import { applyAssetApproval, assetApprovalModule, assetApprovalTransitions } from './asset-global-approval.js';
+import { applyAssetApproval, assetApprovalModule, assetApprovalTransitions, matchesAssetApproval } from './asset-global-approval.js';
 import { itAssetService } from './it-asset.service.js';
 import type { getAssetAccess } from './it-asset-access.js';
 import type {
@@ -65,17 +65,22 @@ async function notifyRequestUsers(
             },
         });
 }
+function isRequester(row: AssetWorkflowRequest, user: RequestActor) {
+    return row.created_by === user.id || (!!user.employeeId && row.employee_id === user.employeeId);
+}
+
 /**
  * Projects request actions from the approval stage and caller permissions.
  */
 function buildRequestView(
     row: AssetWorkflowRequest,
-    userId: string,
+    user: RequestActor,
     manager: boolean
 ): AssetWorkflowRequest & {
     actions: AssetRequestAction[];
     transitions: Partial<Record<AssetRequestAction, AssetRequestStatus>>;
 } {
+    const userId = user.id;
     let nextApproverId: string | null = null;
     if (row.status === AssetRequestStatus.PendingBU) nextApproverId = row.bu_user_id;
     if (row.status === AssetRequestStatus.PendingFinance) nextApproverId = row.finance_user_id;
@@ -83,7 +88,7 @@ function buildRequestView(
     if (row.bu_user_id === userId) approverRole = 'bu';
     else if (row.finance_user_id === userId) approverRole = 'finance';
     const canApprove =
-        row.created_by !== userId &&
+        !isRequester(row, user) &&
         (row.approval_mode === 'OR'
             ? row.status === AssetRequestStatus.PendingEither &&
               !!approverRole &&
@@ -118,10 +123,10 @@ function requestMatchesOrgName(scope: AssetOrgScope, value?: string | null) {
  */
 async function canAccessWorkflowRequestInOrg(tx: Tx, scope: AssetOrgScope, row: AssetWorkflowRequest) {
     if (!scope.restricted) return true;
-    if (requestMatchesOrgName(scope, row.requested_for)) return true;
+    if (row.kind === 'purchase') return requestMatchesOrgName(scope, row.requested_for);
     if (!row.asset_id) return false;
     const asset = await tx.it_assets.findFirst({
-        where: { id: row.asset_id, deleted_at: null },
+        where: { id: row.asset_id, branch_id: row.branch_id, deleted_at: null },
         select: {
             employee_id: true,
             employees: {
@@ -197,7 +202,7 @@ export async function listAssetRequests(query: AssetRequestFilters, access: Asse
             module: { in: ['asset_purchase', 'asset_repair'] },
             OR: [{ participant_user_ids: { has: user.id } }, { requester_user_ids: { has: user.id } }],
         },
-        select: { id: true, request_id: true, status: true, flow_snapshot: true, decisions: true },
+        select: { id: true, request_id: true, module: true, branch_id: true, employee_id: true, status: true, flow_snapshot: true, decisions: true },
     });
     const approvalByRequest = new Map(approvals.map(approval => [approval.request_id, approval]));
     const records = await prisma.it_asset_requests.findMany({
@@ -240,23 +245,32 @@ export async function listAssetRequests(query: AssetRequestFilters, access: Asse
     }
     const inOrg = (row: AssetWorkflowRequest) =>
         !access.scopedByOrg ||
-        requestMatchesOrgName(access.orgScope, row.requested_for) ||
-        Boolean(row.asset_id && scopedAssetIds?.has(row.asset_id));
+        (row.kind === 'repair'
+            ? Boolean(row.asset_id && scopedAssetIds?.has(row.asset_id))
+            : requestMatchesOrgName(access.orgScope, row.requested_for));
+    const linkedApproval = (row: AssetWorkflowRequest) => {
+        const approval = approvalByRequest.get(row.id);
+        return approval && matchesAssetApproval(row, approval) ? approval : undefined;
+    };
     const rows = records
-        .map((record) => JSON.parse(record.value) as AssetWorkflowRequest)
+        .flatMap(record => {
+            const row = JSON.parse(record.value) as AssetWorkflowRequest;
+            return row.id === record.id && row.branch_id === record.branch_id && (!row.kind || row.employee_id === record.employee_id)
+                ? [row] : [];
+        })
         .filter((row) =>
             query.scope === 'management'
                 ? inOrg(row) || row.created_by === user.id
-                : approvalByRequest.has(row.id) || row.created_by === user.id || row.bu_user_id === user.id || row.finance_user_id === user.id
+                : linkedApproval(row) || row.created_by === user.id || row.bu_user_id === user.id || row.finance_user_id === user.id
         );
     const permitted = rows.map((row) => {
-        const approval = approvalByRequest.get(row.id);
+        const approval = linkedApproval(row);
         const view = buildRequestView(
             row,
-            user.id,
+            user,
             manager && canAccessRecord(access, { branchId: row.branch_id }, { allowOwn: false }) && inOrg(row)
         );
-        if (approval && row.approval_instance_id === approval.id && row.status === AssetRequestStatus.PendingApproval) {
+        if (approval && !isRequester(row, user) && row.status === AssetRequestStatus.PendingApproval) {
             const transitions = assetApprovalTransitions(approval, { userId: user.id, employeeId: user.employeeId ?? null });
             return { ...view, transitions, actions: Object.keys(transitions) as AssetRequestAction[], can_view_approval: true };
         }
@@ -505,6 +519,7 @@ export async function createAssetRequest(input: AssetRequestInput, access: Asset
                   where: { id: user.employeeId, deleted_at: null, status: 'active' },
               })
             : null;
+        if (user.employeeId && !employee) throw new ForbiddenError('An active employee profile is required');
         const branch = await tx.branches.findFirst({ where: { id: input.branch_id, deleted_at: null, status: 'active' } });
         if (!branch) throw new ValidationError('Select an active business unit');
         const categories = await assetCategoriesFor(tx, input.branch_id);
@@ -558,7 +573,7 @@ export async function createAssetRequest(input: AssetRequestInput, access: Asset
             row.approval_mode === 'OR' ? 'BU or Finance approval required' : 'BU approval required',
             `${row.created_by_name} submitted a ${row.kind} request for ${row.quantity} ${row.category_name}.`
         );
-        return buildRequestView(row, user.id, true);
+        return buildRequestView(row, user, true);
     };
 
     return prisma.$transaction(submitRequestInTransaction, {
@@ -636,9 +651,19 @@ async function fulfillAssetRequest(
         const category = categories?.find((item) => item.id === row.category_id);
         if (!category || category.status === 'Inactive')
             throw new ConflictError('The purchase category is no longer active');
-        for (const item of input.assets)
+        for (const item of input.assets) {
             if (item.price_currency !== row.currency)
                 throw new ValidationError('Inventory currency must match the approved request');
+            if (item.attachments?.length || (item.photo_url && item.photo_url !== row.asset_details?.photo_url))
+                throw new ValidationError('Use the approved purchase photo and add new files through inventory');
+        }
+        const sites = [...new Set(input.assets.map(item => item.site))];
+        const locations = await tx.work_locations.findMany({
+            where: { branch_id: row.branch_id, deleted_at: null, name: { in: sites } },
+            select: { name: true },
+        });
+        const validSites = new Set(locations.map(location => location.name));
+        if (sites.some(site => !validSites.has(site))) throw new ValidationError('Choose a site in the receiving business unit');
         updated.inventory_ids = await itAssetService.receiveApprovedPurchase(
             tx,
             row.branch_id,
@@ -688,6 +713,8 @@ export async function applyAssetRequestDecision(
         const record = await tx.it_asset_requests.findUnique({ where: { id } });
         if (!record) throw new NotFoundError('Asset request not found');
         const row = JSON.parse(record.value) as AssetWorkflowRequest;
+        if (row.kind && (row.id !== record.id || row.branch_id !== record.branch_id || row.employee_id !== record.employee_id))
+            throw new ConflictError('Asset request identity changed');
         const manager =
             access.hasModule &&
             !access.employeeOnly &&
@@ -698,36 +725,54 @@ export async function applyAssetRequestDecision(
             throw new ValidationError(
                 'Legacy stock requests are read-only; create a purchase or repair request'
             );
+        const { action } = input;
+        const deciding = action === AssetRequestAction.Approve || action === AssetRequestAction.Reject;
+        const approval = row.approval_instance_id
+            ? await findRequestApproval(tx, assetApprovalModule(row.kind), id)
+            : null;
+        if (row.approval_instance_id && (!approval || !matchesAssetApproval(row, approval)))
+            throw new ConflictError('Approval request changed. Refresh and try again');
+        if (deciding && isRequester(row, user))
+            throw new ForbiddenError('Self-approval is not allowed');
+        if (deciding && approval) {
+            if (!approval.participant_user_ids.includes(user.id)) throw new ForbiddenError();
+            if (row.status !== AssetRequestStatus.PendingApproval || approval.status !== 'pending')
+                throw new ConflictError('Approval is no longer pending');
+        } else if (!buildRequestView(row, user, manager).actions.includes(input.action)) {
+            throw new ForbiddenError('This action is not permitted at the current approval stage');
+        }
         if (row.revision !== input.expected_revision)
             throw new ConflictError('Request changed. Refresh and try again');
-        if (row.approval_instance_id && row.status === AssetRequestStatus.PendingApproval &&
-            (input.action === AssetRequestAction.Approve || input.action === AssetRequestAction.Reject)) {
-            const approval = await findRequestApproval(tx, assetApprovalModule(row.kind), id);
-            if (approval?.id !== row.approval_instance_id) throw new ConflictError('Approval request changed. Refresh and try again');
+        if (deciding && approval) {
             const actor = { userId: user.id, employeeId: user.employeeId ?? null };
-            const result = await recordApprovalDecision(tx, approval, actor, input.action, input.remark);
-            const updated = await applyAssetApproval(tx, approval, result, actor, input.action, input.remark, user.email || user.id);
-            const view = buildRequestView(updated, user.id, manager);
+            const result = await recordApprovalDecision(tx, approval, actor, action, input.remark);
+            const updated = await applyAssetApproval(tx, approval, result, actor, action, input.remark, user.email || user.id);
+            const view = buildRequestView(updated, user, manager);
             if (result.status !== 'pending') return view;
             const transitions = assetApprovalTransitions({ ...approval, decisions: result.decisions }, actor);
             return { ...view, transitions, actions: Object.keys(transitions) as AssetRequestAction[] };
         }
         if (access.employeeOnly) throw new ForbiddenError('Employees have view-only asset access');
-        const actions = buildRequestView(row, user.id, manager).actions;
-        if (!actions.includes(input.action))
-            throw new ForbiddenError('This action is not permitted at the current approval stage');
+        if (approval && approval.status !== 'approved')
+            throw new ConflictError('The linked approval must be approved before fulfillment');
         const nextStatus = assetRequestTransitions(row)[input.action];
         if (!nextStatus)
             throw new ForbiddenError('This action is not permitted at the current approval stage');
         const updated = { ...row, status: nextStatus, history: [...row.history] };
         const at = new Date().toISOString();
         const actor = user.email || user.id;
-        if (input.action === AssetRequestAction.Approve || input.action === AssetRequestAction.Reject) {
+        if (deciding) {
             await activeAssetApprover(tx, user.id);
             if (row.created_by === user.id || row.bu_user_id === row.finance_user_id)
                 throw new ForbiddenError('Self-approval is not allowed');
             await applyApprovalDecision(tx, row, updated, input, user, actor, at);
         } else {
+            if (input.action !== AssetRequestAction.Cancel) {
+                const branch = await tx.branches.findFirst({
+                    where: { id: row.branch_id, deleted_at: null, status: 'active' }, select: { id: true },
+                });
+                if (!branch) throw new ConflictError('The request business unit is no longer active');
+            }
             await fulfillAssetRequest(tx, row, updated, input, actor);
             updated.history.push({
                 action: input.action,
@@ -767,7 +812,7 @@ export async function applyAssetRequestDecision(
                 updated.status,
                 `${row.kind} request for ${row.category_name}: ${input.remark}`
             );
-        return buildRequestView(updated, user.id, manager);
+        return buildRequestView(updated, user, manager);
     };
 
     return prisma.$transaction(applyDecisionInTransaction, {

@@ -124,20 +124,21 @@ async function assetFolder(assetId: string, access?: AssetAccess): Promise<strin
 
 export async function assertAssetFile(
   req: Request, key: string, assetId: string | undefined,
-  purpose: 'inventory' | 'photo' | 'assignments' | 'movements',
+  purpose: 'inventory' | 'photo' | 'assignments' | 'movements' | 'purchases' | 'repairs',
 ) {
   const parsed = parseLayoutKey(key);
   const photo = parsed?.kind === 'photo' && parsed.folder === 'assets';
   const document = parsed?.kind === 'asset' && parsed.topic === 'documents';
-  if (purpose === 'assignments' || purpose === 'movements') {
+  if (purpose !== 'inventory' && purpose !== 'photo') {
     if (parsed?.kind !== 'asset' || parsed.topic !== purpose) throw new ValidationError('Invalid asset attachment');
   } else if (!photo && (purpose === 'photo' || !document)) {
     throw new ValidationError('Invalid inventory file');
   }
   if (parsed.owner === PENDING_OWNER) {
     if (!await isUploader(req, key)) throw denied();
-  } else if (!assetId || parsed.owner !== await assetFolder(assetId)) {
-    throw denied();
+  } else {
+    if (!assetId || parsed.owner !== await assetFolder(assetId)) throw denied();
+    if (purpose === 'repairs' && !await isUploader(req, key)) throw denied();
   }
 }
 

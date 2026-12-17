@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { Prisma, approval_instances } from '@prisma/client';
-import { ConflictError } from '../../../../utils/http-error.js';
-import { readApprovalState, type Actor, type ApprovalResult } from '../../../approval-flows/approval-flow.service.js';
+import { ConflictError, ForbiddenError } from '../../../../utils/http-error.js';
+import { getApprovalDecisionRole, readApprovalState, type Actor, type ApprovalResult } from '../../../approval-flows/approval-flow.service.js';
 import { findPendingApprovalStage } from '../../../approval-flows/approval-policy.js';
 import { AssetRequestAction, AssetRequestStatus } from '../constants/asset-request.enums.js';
 import type { AssetWorkflowRequest } from '../controllers/it-asset-requests.controller.js';
@@ -13,15 +13,24 @@ export function assetApprovalModule(kind: 'purchase' | 'repair') {
 
 /** Status each action leads to for this actor on a global-flow asset request; empty when it isn't their turn. */
 export function assetApprovalTransitions(
-    instance: Parameters<typeof readApprovalState>[0], actor: Actor
+    instance: Parameters<typeof readApprovalState>[0] & Pick<approval_instances, 'module' | 'employee_id'>, actor: Actor
 ): Partial<Record<AssetRequestAction, AssetRequestStatus>> {
     const { snapshot, decisions, stage } = readApprovalState(instance);
-    if (!stage || !actor.employeeId || !stage.userIds.includes(actor.userId)) return {};
+    if (!stage || getApprovalDecisionRole(instance, snapshot, stage, actor) !== 'step') return {};
     const stillPending = findPendingApprovalStage(snapshot, [...decisions, { step: stage.number, action: 'approve', userId: actor.userId }]);
     return {
         [AssetRequestAction.Approve]: stillPending ? AssetRequestStatus.PendingApproval : AssetRequestStatus.Approved,
         [AssetRequestAction.Reject]: AssetRequestStatus.Rejected,
     };
+}
+
+export function matchesAssetApproval(
+    row: AssetWorkflowRequest,
+    instance: Pick<approval_instances, 'id' | 'module' | 'request_id' | 'branch_id' | 'employee_id'>
+) {
+    return row.approval_instance_id === instance.id && row.id === instance.request_id &&
+        row.branch_id === instance.branch_id && row.employee_id === instance.employee_id &&
+        assetApprovalModule(row.kind) === instance.module;
 }
 
 /** Applies an approval result to the asset request: new status, revision and history entry, saved only if nobody changed it meanwhile. */
@@ -32,10 +41,12 @@ export async function applyAssetApproval(
     const record = await tx.it_asset_requests.findUnique({ where: { id: instance.request_id } });
     if (!record) throw new ConflictError('Asset request is no longer pending approval');
     const row = JSON.parse(record.value) as AssetWorkflowRequest;
-    if (row.approval_instance_id !== instance.id || row.status !== AssetRequestStatus.PendingApproval ||
-        assetApprovalModule(row.kind) !== instance.module) {
+    if (record.id !== row.id || record.branch_id !== row.branch_id || record.employee_id !== row.employee_id ||
+        !matchesAssetApproval(row, instance) || row.status !== AssetRequestStatus.PendingApproval) {
         throw new ConflictError('Asset request is no longer pending approval');
     }
+    if (action !== 'cancel' && row.created_by === actor.userId)
+        throw new ForbiddenError('Self-approval is not allowed');
     const statuses = {
         pending: AssetRequestStatus.PendingApproval, approved: AssetRequestStatus.Approved,
         rejected: AssetRequestStatus.Rejected, cancelled: AssetRequestStatus.Cancelled,

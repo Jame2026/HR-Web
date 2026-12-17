@@ -342,3 +342,158 @@ test('a pending assignment attachment belongs to the uploader and cannot be reus
     await api(user).post('/assignments').send(body).expect(200);
     assert.equal(events.length, 1);
 });
+
+function workflowFixture(t, { kind = 'purchase', status = 'pending_approval', approvalStatus = 'pending', legacy = false } = {}) {
+    const creator = identity(staff);
+    const reviewer = identity(staff);
+    const cc = identity(staff);
+    const person = user => ({ employeeId: user.employeeId, userIds: [user.id], name: 'Reviewer' });
+    const row = {
+        id: randomUUID(), kind, status, revision: randomUUID(), created_by: creator.id, employee_id: creator.employeeId,
+        branch_id: branch, quantity: 1, category_id: 'equipment', category_name: 'Equipment',
+        estimated_cost: 100, currency: 'USD', history: [], asset_id: kind === 'repair' ? inventoryId : undefined,
+        bu_user_id: legacy ? reviewer.id : '', finance_user_id: legacy ? cc.id : '',
+        approval_instance_id: legacy ? undefined : randomUUID(),
+    };
+    const approval = {
+        id: row.approval_instance_id, request_id: row.id, module: 'asset_' + kind,
+        branch_id: branch, employee_id: creator.employeeId, requester_user_ids: [creator.id],
+        participant_user_ids: [reviewer.id, cc.id], status: approvalStatus, version: 1, decisions: [],
+        flow_snapshot: { name: 'Equipment', stages: [
+            { number: 1, mode: 'OR', groups: [[person(reviewer)]] },
+            { number: 2, mode: 'CC', groups: [[person(cc)]] },
+        ] },
+    };
+    const record = { id: row.id, branch_id: branch, employee_id: creator.employeeId, value: JSON.stringify(row) };
+    const writes = [];
+    const db = globalThis.prisma;
+    const transaction = {
+        it_asset_requests: {
+            findUnique: async () => record,
+            findMany: async () => [record],
+            updateMany: async ({ where, data }) => {
+                assert.equal(where.value, record.value);
+                writes.push(JSON.parse(data.value));
+                return { count: 1 };
+            },
+        },
+        approval_instances: {
+            findUnique: async () => legacy ? null : approval,
+            findMany: async () => legacy ? [] : [approval],
+            updateMany: async ({ where }) => {
+                assert.equal(where.version, approval.version);
+                return { count: 1 };
+            },
+        },
+        users: { findUnique: async ({ where }) => ({ id: where.id }) },
+        employees: { findFirst: async ({ where }) => ({ id: where.id }) },
+        user_role_assignments: { findFirst: async () => ({ app_roles: staff }) },
+        notifications: { create: async () => ({}), createMany: async () => ({ count: 1 }) },
+        branches: { findFirst: async () => ({ id: branch }) },
+        system_settings: { findUnique: async () => ({ value: JSON.stringify({ categories: [{ id: 'equipment', name: 'Equipment' }] }) }) },
+        work_locations: { findMany: async () => [{ name: 'Office' }] },
+    };
+    db.it_asset_requests = transaction.it_asset_requests;
+    db.approval_instances = transaction.approval_instances;
+    db.$transaction = async callback => callback(transaction);
+    t.after(() => {
+        delete db.it_asset_requests;
+        delete db.approval_instances;
+        delete db.$transaction;
+    });
+    function decide(user, action, extra = {}) {
+        return api(user).post('/assets/requests/' + row.id + '/decisions')
+            .send({ action, expected_revision: row.revision, remark: 'Reviewed', ...extra });
+    }
+    return { row, approval, reviewer, creator, cc, decide, writes, transaction };
+}
+
+for (const kind of ['purchase', 'repair']) {
+    test(kind + ' approval requires the assigned login, employee and current revision', async t => {
+        const { creator, reviewer, cc, decide, writes } = workflowFixture(t, { kind });
+        await decide(creator, 'approve').expect(403);
+        await decide(cc, 'approve').expect(403);
+        await decide(identity(admin), 'reject').expect(403);
+        const relinked = { ...reviewer, employeeId: randomUUID() };
+        await decide(relinked, 'approve').expect(403);
+        const list = await api(relinked).get('/assets/requests').expect(200);
+        assert.deepEqual(list.body.data[0].actions, []);
+        await decide(reviewer, 'approve', { expected_revision: randomUUID() }).expect(409);
+        assert.equal(writes.length, 0);
+        await decide(reviewer, 'approve').expect(200);
+        assert.equal(writes[0].status, 'approved');
+        assert.equal(writes[0].history[0].actor_id, reviewer.id);
+    });
+
+    test(kind + ' fulfillment requires matching branch and completed approval', async t => {
+        const { decide, approval, writes } = workflowFixture(t, { kind, status: 'approved' });
+        const action = kind === 'purchase' ? 'mark_purchased' : 'start_repair';
+        await decide(identity({ ...staff, branch_id: other }), action).expect(403);
+        await decide(identity(staff), action).expect(409);
+        approval.status = 'approved';
+        approval.branch_id = other;
+        await decide(identity(staff), action).expect(409);
+        assert.equal(writes.length, 0);
+    });
+}
+
+test('legacy BU approval requires an independent reviewer and advances to Finance', async t => {
+    const { reviewer, creator, cc, decide, writes } = workflowFixture(t, { legacy: true, status: 'pending_bu' });
+    await decide(cc, 'approve').expect(403);
+    await decide({ ...reviewer, employeeId: creator.employeeId }, 'approve').expect(403);
+    await decide(reviewer, 'approve').expect(200);
+    assert.equal(writes[0].status, 'pending_finance');
+});
+
+test('purchase receipt enforces the approved cost, currency, location and photo', async t => {
+    const { decide, writes } = workflowFixture(t, { status: 'purchased', approvalStatus: 'approved' });
+    const unit = { name: 'Monitor', price: 100, price_currency: 'USD', condition: 'New', site: 'Office' };
+    for (const changes of [{ price: 101 }, { price_currency: 'EUR' }, { site: 'Other' }, { photo_url: 'https://files.invalid/photo' }]) {
+        await decide(identity(staff), 'receive', { assets: [{ ...unit, ...changes }] }).expect(400);
+    }
+    assert.equal(writes.length, 0);
+});
+
+test('repair completion requires actual cost within budget and a condition', async t => {
+    const { decide, writes } = workflowFixture(t, { kind: 'repair', status: 'in_repair', approvalStatus: 'approved' });
+    await decide(identity(staff), 'complete_repair', { actual_cost: 50 }).expect(400);
+    await decide(identity(staff), 'complete_repair', { actual_cost: 101, condition: 'Good' }).expect(400);
+    assert.equal(writes.length, 0);
+});
+
+test('request creation rejects external attachments and unauthorized branches', async () => {
+    const client = api(identity(staff));
+    const input = { kind: 'repair', branch_id: branch, asset_id: inventoryId, quantity: 1,
+        reason: 'Repair', estimated_cost: 20, currency: 'USD', required_date: null };
+    await client.post('/assets/requests').send({ ...input, branch_id: other }).expect(403);
+    await client.post('/assets/requests').send({ ...input, attachments: [
+        { name: 'Report', url: 'https://files.invalid/report.pdf' },
+    ] }).expect(400);
+});
+
+test('approved receipt records the inventory and actual cost in the request transaction', async t => {
+    const { itAssetService } = await import('../modules/it-management/assets/services/it-asset.service.ts');
+    const { decide, writes, transaction } = workflowFixture(t, { status: 'purchased', approvalStatus: 'approved' });
+    t.mock.method(itAssetService, 'receiveApprovedPurchase', async (tx, branchId, category) => {
+        assert.equal(tx, transaction);
+        assert.equal(branchId, branch);
+        assert.equal(category, 'Equipment');
+        return [inventoryId];
+    });
+    const unit = { name: 'Monitor', price: 95, price_currency: 'USD', condition: 'New', site: 'Office' };
+    await decide(identity(staff), 'receive', { assets: [unit] }).expect(200);
+    assert.deepEqual(writes[0].inventory_ids, [inventoryId]);
+    assert.equal(writes[0].actual_cost, 95);
+});
+
+test('approved repair completion updates the linked asset and records the cost', async t => {
+    const { itAssetService } = await import('../modules/it-management/assets/services/it-asset.service.ts');
+    const { decide, writes, transaction } = workflowFixture(t, { kind: 'repair', status: 'in_repair', approvalStatus: 'approved' });
+    const change = t.mock.method(itAssetService, 'changeRepairState', async () => {});
+    await decide(identity(staff), 'complete_repair', { actual_cost: 50, condition: 'Good' }).expect(200);
+    assert.equal(change.mock.callCount(), 1);
+    const [tx, id, branchId, starting, , condition] = change.mock.calls[0].arguments;
+    assert.equal(tx, transaction);
+    assert.deepEqual([id, branchId, starting, condition], [inventoryId, branch, false, 'Good']);
+    assert.equal(writes[0].actual_cost, 50);
+});

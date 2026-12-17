@@ -48,7 +48,7 @@ export async function validateInventoryFiles(
 
 export async function validateRecordFiles(
     req: Request,
-    topic: 'assignments' | 'movements',
+    topic: 'assignments' | 'movements' | 'purchases' | 'repairs',
     assetId: string | undefined,
     files?: Array<{ url: string }>,
     previous: unknown = [],
