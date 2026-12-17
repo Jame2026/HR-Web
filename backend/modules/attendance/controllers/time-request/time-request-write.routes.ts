@@ -7,7 +7,7 @@ import { syncTimeRequestAttendance } from '../../services/time-request-attendanc
 import { prisma } from '../../../../config/database.js';
 import { getRequestAccess } from '../../../../middleware/guards/module-access.middleware.js';
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../../../../utils/http-error.js';
-import { canManageTimeRequest, approvalApproverNames, audit, canViewApproval, getRequest, idParams, include, requestInput, serialize, time } from './time-request-shared.js';
+import { canManageTimeRequest, approvalApproverNames, audit, canViewApproval, getRequest, idParams, include, isTimeRequestWorkLocationAllowed, requestInput, serialize, time } from './time-request-shared.js';
 
 const attachmentInput = z.object({
   attachment_url: z.url().max(4000).refine(value => /^https?:\/\//i.test(value)),
@@ -25,12 +25,16 @@ export function registerTimeRequestWriteRoutes(router: Router) {
       if (autoApprove && !access.isSuperAdmin) throw new ForbiddenError('Only global administrators can automatically approve time requests');
       const employee = await prisma.employees.findFirst({
         where: { id: fields.employee_id, deleted_at: null },
-        select: { id: true, branch_id: true, reports_to: true, head_of_department_id: true },
+        select: { id: true, branch_id: true, default_work_location_id: true, reports_to: true, head_of_department_id: true },
       });
       if (!employee) throw new NotFoundError('Employee not found');
       if (!canFileForEmployee(access, employee)) throw new ForbiddenError('You cannot file a time request for this employee');
       assertStorageUrl(req, 'attachment_url', fields.attachment_url);
+      const date = new Date(`${fields.date}T00:00:00.000Z`);
       const { request, approvalId } = await prisma.$transaction(async tx => {
+        if (fields.work_location_id && !await isTimeRequestWorkLocationAllowed(tx, employee, fields.work_location_id, date)) {
+          throw new ValidationError('Invalid work location for this employee');
+        }
         const prepared = autoApprove ? null : await prepareRequestApproval(tx, {
           module: 'time_request', employeeId: fields.employee_id, branchId: employee.branch_id, creator: req.user!.id,
         });
@@ -38,15 +42,12 @@ export function registerTimeRequestWriteRoutes(router: Router) {
         if (!autoApprove && !prepared && fields.approver_id && fields.approver_id !== approverId) {
           throw new ValidationError('The approver must match the employee reporting line');
         }
-        if (fields.work_location_id && (!employee.branch_id || !await tx.work_locations.findFirst({
-          where: { id: fields.work_location_id, branch_id: employee.branch_id, deleted_at: null }, select: { id: true },
-        }))) throw new ValidationError('Invalid work location for this employee');
         if (!autoApprove && !prepared && (!approverId || approverId === fields.employee_id)) {
           throw new ValidationError('No supervisor or approver found for this employee');
         }
         const created = await tx.time_requests.create({ data: {
           ...fields, approver_id: autoApprove || prepared ? null : approverId,
-          branch_id: employee.branch_id, date: new Date(`${fields.date}T00:00:00.000Z`),
+          branch_id: employee.branch_id, date,
           requested_time_in: time(fields.requested_time_in), requested_time_out: time(fields.requested_time_out),
           created_by: req.user!.id, status: autoApprove ? 'record' : 'pending',
           ...(autoApprove ? { approved_by: access.employeeId, approved_at: new Date() } : {}),

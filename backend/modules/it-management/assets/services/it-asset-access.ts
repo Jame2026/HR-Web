@@ -1,8 +1,12 @@
 import type { Request } from 'express';
 import { prisma } from '../../../../config/database.js';
+import { canAccessRecord } from '../../../../services/module-access-policy.js';
 import { resolveRequestAccess } from '../../../../services/request-access-policy.js';
 import { ForbiddenError, UnauthorizedError } from '../../../../utils/http-error.js';
 import {
+    canAccessAssetInOrg,
+    canAccessEmployeeInOrg,
+    type ScopedEmployeeLike,
     isChairpersonRole,
     isLineManagerOrHeadRole,
     resolveEmployeeOrgScope,
@@ -100,4 +104,23 @@ export async function requireAssetSettingsWrite(req: Request, branchId?: string 
         throw new ForbiddenError('Your administrator role does not cover these asset settings');
     }
     return access;
+}
+
+export type AssetAccess = Awaited<ReturnType<typeof getAssetAccess>>;
+
+export function assertInventoryAccess(
+    access: AssetAccess,
+    asset: { branch_id: string | null; employee_id: string | null; employees?: ScopedEmployeeLike | null }
+) {
+    if (!canAccessRecord(access, { branchId: asset.branch_id }, { allowOwn: false }) ||
+        !canAccessAssetInOrg(access.orgScope, asset)) {
+        throw new ForbiddenError();
+    }
+}
+
+export function assertAssetRecipient(access: AssetAccess, employee: ScopedEmployeeLike & { branch_id: string | null }) {
+    if (!canAccessRecord(access, { branchId: employee.branch_id }, { allowOwn: false }) ||
+        !canAccessEmployeeInOrg(access.orgScope, employee)) {
+        throw new ForbiddenError();
+    }
 }

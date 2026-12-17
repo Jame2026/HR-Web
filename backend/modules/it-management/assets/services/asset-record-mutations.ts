@@ -13,9 +13,9 @@ import type {
     UpdateAssetRecordInput,
 } from '../controllers/it-asset-record.controller.js';
 import { syncAssetAssignment } from './asset-assignment-records.js';
-import { canAccessAssetInOrg, canAccessEmployeeInOrg } from './asset-org-scope.js';
+import { canAccessAssetInOrg } from './asset-org-scope.js';
 import { effectiveRecordDate, resolveAssetRecord } from './asset-record-state.js';
-import type { requireAssetManagement } from './it-asset-access.js';
+import { assertAssetRecipient, assertInventoryAccess, type requireAssetManagement } from './it-asset-access.js';
 import { itAssetService, type AssetRecordInfo } from './it-asset.service.js';
 
 type Transaction = Prisma.TransactionClient;
@@ -25,6 +25,7 @@ interface RecordChangeContext {
     part: AssetRecordPart;
     access: AssetAccess;
     actor: string;
+    validateFiles: (assetId: string, files: UpdateAssetRecordInput['attachments'], previous: unknown) => Promise<void>;
 }
 interface AuthorizedRecord {
     sourceEvent: audit_logs;
@@ -33,31 +34,6 @@ interface AuthorizedRecord {
     branchId: string | null;
 }
 type NormalizedUpdate = UpdateAssetRecordInput & { date: string; remark: string };
-
-/**
- * Checks access to a replacement asset or employee before starting the transaction.
- */
-async function validateReplacementAccess(access: AssetAccess, input: UpdateAssetRecordInput) {
-    let targetBranchId: string | null | undefined;
-    if (input.asset_id) {
-        const asset = await itAssetService.getScope(input.asset_id);
-        if (
-            !canAccessRecord(access, { branchId: asset.branchId }) ||
-            !canAccessAssetInOrg(access.orgScope, asset)
-        )
-            throw new ForbiddenError();
-        targetBranchId = asset.branchId;
-    }
-    if (input.employee_id) {
-        const employee = await itAssetService.getEmployeeScope(input.employee_id);
-        if (
-            !canAccessRecord(access, { branchId: employee.branch_id }) ||
-            !canAccessEmployeeInOrg(access.orgScope, employee)
-        )
-            throw new ForbiddenError();
-    }
-    return targetBranchId;
-}
 
 /**
  * Loads the selected handover event, verifies access, and rejects stale or deleted revisions.
@@ -75,7 +51,7 @@ async function loadAuthorizedRecord(
             id: eventId,
             module: 'it',
             entity_type: 'it_asset',
-            action: { in: ['Assigned', 'Returned'] },
+            action: context.part === 'return' ? 'Returned' : 'Assigned',
         },
     });
     if (!sourceEvent) throw new NotFoundError('Assignment or return record not found');
@@ -104,12 +80,13 @@ async function loadAuthorizedRecord(
  * Checks that an organization-scoped manager can access the asset tied to the event.
  */
 async function validateRecordOrganization(tx: Transaction, access: AssetAccess, sourceEvent: audit_logs) {
-    if (!access.scopedByOrg) return;
+    if (access.global) return;
     const asset = sourceEvent.entity_id
         ? await tx.it_assets.findFirst({
               where: { id: sourceEvent.entity_id, deleted_at: null },
               select: {
                   employee_id: true,
+                  branch_id: true,
                   employees: {
                       select: {
                           id: true,
@@ -122,7 +99,17 @@ async function validateRecordOrganization(tx: Transaction, access: AssetAccess, 
               },
           })
         : null;
-    if (!asset || !canAccessAssetInOrg(access.orgScope, asset, asset.employees)) throw new ForbiddenError();
+    if (!asset) throw new ForbiddenError();
+    assertInventoryAccess(access, asset);
+    const employeeId = (sourceEvent.metadata as Record<string, unknown> | null)?.employee_id;
+    if (typeof employeeId === 'string') {
+        const employee = await tx.employees.findFirst({
+            where: { id: employeeId },
+            select: { id: true, branch_id: true, department: true, division: true, reports_to: true, head_of_department_id: true },
+        });
+        if (!employee) throw new ForbiddenError();
+        assertAssetRecipient(access, employee);
+    }
 }
 
 /**
@@ -215,19 +202,28 @@ async function replaceHandover(
     record: AuthorizedRecord,
     input: NormalizedUpdate,
     actor: string,
-    targetBranchId: string | null | undefined
+    access: AssetAccess
 ) {
     const { sourceEvent, sourceMetadata, resolvedRecord } = record;
     const assetId = input.asset_id ?? sourceEvent.entity_id!;
-    const branchId =
-        targetBranchId === undefined ? (await itAssetService.getScope(assetId)).branchId : targetBranchId;
+    const employeeId = input.employee_id ?? (sourceMetadata.employee_id as string);
+    const target = await tx.it_assets.findFirst({
+        where: { id: assetId, deleted_at: null },
+        include: { employees: true },
+    });
+    if (!target) throw new NotFoundError('Asset not found');
+    assertInventoryAccess(access, target);
+    const employee = await tx.employees.findFirst({ where: { id: employeeId, deleted_at: null } });
+    if (!employee) throw new NotFoundError('Employee not found');
+    assertAssetRecipient(access, employee);
+    const branchId = target.branch_id;
     const previous = resolvedRecord.metadata as AssetRecordInfo;
     await itAssetService.reviseRecordInTransaction(
         tx,
         sourceEvent,
         resolvedRecord.revision,
         {
-            employee_id: input.employee_id ?? (sourceMetadata.employee_id as string),
+            employee_id: employeeId,
             asset_id: assetId,
             date: input.date,
             remark: input.remark,
@@ -327,15 +323,19 @@ async function forceDeleteRecord(tx: Transaction, context: RecordChangeContext, 
  * Preserves access checks, revision protection, and assignment synchronization.
  */
 export async function updateAssetRecord(context: RecordChangeContext, input: UpdateAssetRecordInput) {
-    const targetBranchId = await validateReplacementAccess(context.access, input);
     /**
      * Checks the current revision and applies the handover correction or replacement atomically.
      */
     const updateRecordInTransaction = async (tx: Prisma.TransactionClient) => {
         const record = await loadAuthorizedRecord(tx, context, input.expected_revision);
         const update = normalizeUpdate(input, record);
+        await context.validateFiles(
+            update.asset_id ?? record.sourceEvent.entity_id!,
+            input.attachments,
+            record.resolvedRecord.metadata.attachments
+        );
         if (changesHandoverIdentity(record, update))
-            return replaceHandover(tx, record, update, context.actor, targetBranchId);
+            return replaceHandover(tx, record, update, context.actor, context.access);
         await validateRecordDates(tx, record, update);
         const correction = buildCorrection(update, record.resolvedRecord.metadata);
         return appendRecordChange(tx, record, context.actor, 'Record Updated', correction);

@@ -1,3 +1,4 @@
+import { validateRecordFiles } from '../services/asset-files.js';
 import type { Request, Response, NextFunction } from 'express';
 import { Prisma } from '@prisma/client';
 import { z } from 'zod';
@@ -38,9 +39,10 @@ export class AssetTransfersController {
                 !canAccessAssetInOrg(access.orgScope, current)
             )
                 throw new ForbiddenError();
+            await validateRecordFiles(req, 'movements', id, input.attachments);
             res.json({
                 success: true,
-                data: await assetTransferService.create(id, input, req.user?.email || req.user!.id),
+                data: await assetTransferService.create(id, input, req.user?.email || req.user!.id, access),
             });
         } catch (error) {
             if (
@@ -83,22 +85,13 @@ export class AssetTransfersController {
                     attachments: metadata.attachments ?? [],
                     ...patch,
                 });
-                const asset = await tx.it_assets.findFirst({
-                    where: { id: sourceEvent.entity_id, deleted_at: null },
-                    include: { employees: true },
-                });
-                if (!asset) throw new NotFoundError('Asset not found');
-                if (
-                    !canAccessRecord(access, { branchId: asset.branch_id }) ||
-                    !canAccessRecord(access, { branchId: input.branch_id }) ||
-                    !canAccessAssetInOrg(access.orgScope, asset, asset.employees)
-                )
-                    throw new ForbiddenError();
+                await validateRecordFiles(req, 'movements', sourceEvent.entity_id, patch.attachments, metadata.attachments);
                 return assetTransferService.updateInTransaction(
                     tx,
                     sourceEvent,
                     input,
-                    req.user?.email || req.user!.id
+                    req.user?.email || req.user!.id,
+                    access
                 );
             }
 
@@ -127,26 +120,9 @@ export class AssetTransfersController {
         try {
             const eventId = z.uuid().parse(req.params.id);
             const access = await requireAssetManagement(req);
-            const event = await prisma.audit_logs.findFirst({
-                where: { id: eventId, module: 'it', entity_type: 'it_asset', action: 'Status Change' },
-                select: { entity_id: true, branch_id: true },
-            });
-            if (!event?.entity_id) throw new NotFoundError('Change status record not found');
-            const current = await itAssetService.getScope(event.entity_id);
-            /**
-             * Managers of the asset's current BU, or of the BU the change was recorded in.
-             */
-            if (
-                !(
-                    canAccessRecord(access, { branchId: current.branchId }) ||
-                    canAccessRecord(access, { branchId: event.branch_id })
-                ) ||
-                !canAccessAssetInOrg(access.orgScope, current)
-            )
-                throw new ForbiddenError();
             res.json({
                 success: true,
-                data: await assetTransferService.remove(eventId, req.user?.email || req.user!.id),
+                data: await assetTransferService.remove(eventId, req.user?.email || req.user!.id, access),
             });
         } catch (error) {
             if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2034')

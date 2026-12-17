@@ -1,10 +1,10 @@
+import { assertInventoryAccess, assertAssetRecipient, type AssetAccess } from './it-asset-access.js';
 import { syncAssetAssignment } from './asset-assignment-records.js';
 import { randomUUID } from 'node:crypto';
 import { Prisma, type audit_logs, type it_assets } from '@prisma/client';
 import { prisma } from '../../../../config/database.js';
 import {
     ConflictError,
-    ForbiddenError,
     NotFoundError,
     ValidationError,
 } from '../../../../utils/http-error.js';
@@ -13,7 +13,6 @@ import { resolveActorNames } from './asset-actor-names.js';
 import { assetCategoriesFor, applyAssetCategoryPolicy } from './asset-category-policy.js';
 import { nextAssetTag } from './asset-tagging.js';
 import { validateAssetBrand, validateAssetPurpose } from './asset-purpose-policy.js';
-import { type AssetOrgScope, canAccessAssetInOrg } from './asset-org-scope.js';
 import { resolveAssetStatus } from './asset-status-policy.js';
 
 type Tx = Prisma.TransactionClient;
@@ -35,6 +34,7 @@ interface AssetUpdateOptions {
     expectedEmployeeId?: string;
     record?: AssetRecordInfo;
     inventoryOnly?: boolean;
+    inventoryAccess?: AssetAccess;
 }
 
 export class ItAssetService {
@@ -313,13 +313,15 @@ export class ItAssetService {
     /**
      * Loads one inventory asset and its current personal assignment details.
      */
-    async details(id: string) {
+    async details(id: string, access: AssetAccess) {
         const asset = await prisma.it_assets.findFirst({
             where: { id, deleted_at: null },
             include: {
                 status_definition: true,
                 employees: {
                     select: {
+                        reports_to: true,
+                        head_of_department_id: true,
                         first_name: true,
                         last_name: true,
                         employee_code: true,
@@ -333,8 +335,14 @@ export class ItAssetService {
             },
         });
         if (!asset) throw new NotFoundError('IT asset not found');
+        assertInventoryAccess(access, asset);
         const personal = asset.employee_id ? await this.listMine(asset.employee_id) : [];
-        return { ...asset, assignment: personal.find((row) => row.id === asset.id)?.assignment ?? null };
+        let employees = null;
+        if (asset.employees) {
+            const { reports_to, head_of_department_id, ...profile } = asset.employees;
+            employees = profile;
+        }
+        return { ...asset, employees, assignment: personal.find((row) => row.id === asset.id)?.assignment ?? null };
     }
     /**
      * Loads the employee organization fields used by management permission checks.
@@ -357,10 +365,13 @@ export class ItAssetService {
     /**
      * Loads the current asset custody and organization fields used by permission checks.
      */
-    async getScope(id: string) {
+    async getScope(id: string, includeFiles = false) {
         const asset = await prisma.it_assets.findFirst({
             where: { id, deleted_at: null },
             select: {
+                id: true,
+                photo_url: includeFiles,
+                attachments: includeFiles,
                 branch_id: true,
                 employee_id: true,
                 employees: {
@@ -377,6 +388,9 @@ export class ItAssetService {
         });
         if (!asset) throw new NotFoundError('IT asset not found');
         return {
+            id: asset.id,
+            photo_url: asset.photo_url,
+            attachments: asset.attachments,
             branchId: asset.branch_id,
             employeeId: asset.employee_id,
             employee_id: asset.employee_id,
@@ -622,8 +636,7 @@ export class ItAssetService {
         employeeId: string,
         tags: string[],
         actor: string,
-        includeUnscoped = false,
-        orgScope?: AssetOrgScope
+        access: AssetAccess
     ) {
         const uniqueTags = [...new Set(tags)];
         /**
@@ -631,11 +644,12 @@ export class ItAssetService {
          */
         const assignTagsInTransaction = async (tx: Prisma.TransactionClient) => {
             const employee = await this.loadEmployee(tx, employeeId);
+            assertAssetRecipient(access, employee);
             const assets = await tx.it_assets.findMany({
                 where: {
                     asset_tag: { in: uniqueTags },
                     deleted_at: null,
-                    ...(includeUnscoped && employee.branch_id
+                    ...(access.global && employee.branch_id
                         ? { OR: [{ branch_id: employee.branch_id }, { branch_id: null }] }
                         : { branch_id: employee.branch_id }),
                 },
@@ -649,8 +663,7 @@ export class ItAssetService {
                 );
             }
             for (const asset of assets) {
-                if (orgScope?.restricted && !canAccessAssetInOrg(orgScope, asset))
-                    throw new ForbiddenError('You can only assign assets within your department or division');
+                assertInventoryAccess(access, asset);
                 if (asset.employee_id || asset.status !== 'inventory')
                     throw new ConflictError('Only unassigned inventory assets can be assigned');
                 const updated = await this.updateAssetState(tx, asset, {
@@ -665,19 +678,25 @@ export class ItAssetService {
 
         return prisma.$transaction(assignTagsInTransaction);
     }
-    /**
-     * Creates the requested inventory units atomically and validates serial-tracked quantities.
-     */
-    async create(data: Input, actor: string) {
+    private async checkInventoryBranch(tx: Tx, branchId: string) {
+        const branch = await tx.branches.findFirst({
+            where: { id: branchId, deleted_at: null, status: 'active' },
+            select: { id: true },
+        });
+        if (!branch) throw new ValidationError('Select an active business unit');
+    }
+
+    async create(data: Input, actor: string, access: AssetAccess) {
         /**
          * Creates the requested inventory units and their audit snapshots atomically.
          */
         const createInventoryInTransaction = async (tx: Prisma.TransactionClient) => {
-            if (!data.branch_id && data.employee_id)
-                data = {
-                    ...data,
-                    branch_id: (await this.loadEmployee(tx, data.employee_id as string)).branch_id,
-                };
+            if (data.employee_id) {
+                const employee = await this.loadEmployee(tx, data.employee_id as string);
+                assertAssetRecipient(access, employee);
+                data = { ...data, branch_id: data.branch_id ?? employee.branch_id };
+            }
+            if (data.branch_id) await this.checkInventoryBranch(tx, data.branch_id as string);
             const quantity = Number(data.quantity ?? 1);
             if (quantity > 1 && data.asset_tag)
                 throw new ValidationError(
@@ -703,6 +722,7 @@ export class ItAssetService {
          * Validates and creates all imported units within the same transaction.
          */
         const importInventoryInTransaction = async (tx: Prisma.TransactionClient) => {
+            await this.checkInventoryBranch(tx, branchId);
             const tags = assets
                 .map((asset) => (typeof asset.asset_tag === 'string' ? asset.asset_tag.trim() : ''))
                 .filter(Boolean);
@@ -779,12 +799,12 @@ export class ItAssetService {
     /**
      * Updates an inventory record in a serializable transaction using its expected business unit.
      */
-    async update(id: string, data: Input, actor: string, expectedBranchId: string | null) {
+    async update(id: string, data: Input, actor: string, expectedBranchId: string | null, access: AssetAccess) {
         /**
          * Applies the inventory update and its audit event within the same transaction.
          */
         const updateInventoryInTransaction = (tx: Prisma.TransactionClient) =>
-            this.updateInTransaction(tx, id, data, actor, expectedBranchId);
+            this.updateInTransaction(tx, id, data, actor, expectedBranchId, { inventoryAccess: access });
 
         return prisma.$transaction(updateInventoryInTransaction, {
             isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
@@ -835,11 +855,26 @@ export class ItAssetService {
         const { returnOnly = false, expectedEmployeeId, record = {}, inventoryOnly = false } = options;
         const existing = await tx.it_assets.findFirst({ where: { id, deleted_at: null } });
         if (!existing) throw new NotFoundError('IT asset not found');
+        if (existing.branch_id !== expectedBranchId)
+            throw new ConflictError('Asset branch changed. Refresh and try again');
+        // A former employee can still have an open handover that needs to be returned.
+        const holder = options.inventoryAccess && existing.employee_id
+            ? await tx.employees.findFirst({
+                where: { id: existing.employee_id, ...(returnOnly ? {} : { deleted_at: null }) },
+                select: { id: true, branch_id: true, department: true, division: true, reports_to: true, head_of_department_id: true },
+            })
+            : null;
+        if (options.inventoryAccess) {
+            if (existing.employee_id && !holder) throw new NotFoundError('Asset holder not found');
+            assertInventoryAccess(options.inventoryAccess, { ...existing, employees: holder });
+            if (holder) assertAssetRecipient(options.inventoryAccess, holder);
+            if (data.branch_id && data.branch_id !== existing.branch_id) {
+                await this.checkInventoryBranch(tx, data.branch_id as string);
+            }
+        }
         data = await this.prepareAssetUpdate(tx, existing, data);
         if (inventoryOnly && (existing.employee_id || existing.status !== 'inventory'))
             throw new ConflictError('Only unassigned inventory assets can be assigned');
-        if (existing.branch_id !== expectedBranchId)
-            throw new ConflictError('Asset branch changed. Refresh and try again');
         if (returnOnly && (!existing.employee_id || existing.employee_id !== expectedEmployeeId))
             throw new ConflictError('Asset assignment changed. Refresh before returning it');
         if (returnOnly && record.expected_assignment_id) {
@@ -865,7 +900,8 @@ export class ItAssetService {
             | string
             | null;
         if (employeeId) {
-            const employee = await this.loadEmployee(tx, employeeId, assigning);
+            const employee = holder ?? await this.loadEmployee(tx, employeeId, assigning);
+            if (options.inventoryAccess && assigning) assertAssetRecipient(options.inventoryAccess, employee);
             branchId ??= employee.branch_id;
         }
         const status = data.status ?? (assigning ? 'active' : returning ? 'inventory' : existing.status);
@@ -902,7 +938,8 @@ export class ItAssetService {
         employeeId: string,
         assignments: Array<AssetRecordInfo & { asset_id: string }>,
         actor: string,
-        scopes: Map<string, string | null>
+        scopes: Map<string, string | null>,
+        access: AssetAccess
     ) {
         /**
          * Validates and saves the entire assignment batch within one transaction.
@@ -917,7 +954,7 @@ export class ItAssetService {
                         { employee_id: employeeId, status: 'active' },
                         actor,
                         scopes.get(asset_id)!,
-                        { record, inventoryOnly: true }
+                        { record, inventoryOnly: true, inventoryAccess: access }
                     )
                 );
             }
@@ -936,7 +973,8 @@ export class ItAssetService {
         assets: Array<{ asset_id: string; expected_assignment_id: string | null; return_note?: string }>,
         record: AssetRecordInfo,
         actor: string,
-        scopes: Map<string, string | null>
+        scopes: Map<string, string | null>,
+        access: AssetAccess
     ) {
         /**
          * Validates cycle identities and records the entire return batch atomically.
@@ -958,6 +996,7 @@ export class ItAssetService {
                         scopes.get(asset_id)!,
                         {
                             returnOnly: true,
+                            inventoryAccess: access,
                             expectedEmployeeId: employeeId,
                             record: {
                                 ...record,

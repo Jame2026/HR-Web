@@ -3,6 +3,8 @@ import { employeeController } from '../../../employees/controllers/employee.cont
 import { authenticate } from '../../../../shared/middleware/auth.middleware.js';
 import { validateBody } from '../../../../middleware/validation.middleware.js';
 import { itAssetController } from '../controllers/it-asset.controller.js';
+import { z } from 'zod';
+import { ValidationError } from '../../../../utils/http-error.js';
 import { itAssetSchema } from '../../validators/it-asset.validator.js';
 import { assetTagging } from '../controllers/it-asset-tagging.controller.js';
 import {
@@ -26,6 +28,9 @@ import { assetStatuses } from '../controllers/it-asset-statuses.controller.js';
 
 const router = Router();
 router.use(authenticate);
+router.param('id', (_req, _res, next, id) => {
+    next(z.uuid().safeParse(id).success ? undefined : new ValidationError('Invalid asset record ID'));
+});
 router.get('/catalog', employeeController.assetCatalog);
 router.get('/employees/:id', employeeController.assets);
 router.get('/statuses', assetStatuses);
@@ -59,6 +64,6 @@ router.post('/', validateBody(itAssetSchema), itAssetController.createAssetInven
 router.put('/:id/movement-plan', assetMovementPlan);
 router.delete('/:id/movement-plan', assetMovementPlan);
 router.get('/:id', itAssetController.getAssetDetails);
-router.patch('/:id', validateBody(itAssetSchema.partial()), itAssetController.updateAssetInventory);
+router.patch('/:id', validateBody(itAssetSchema.partial().refine(body => Object.keys(body).length > 0, 'Provide asset fields to update')), itAssetController.updateAssetInventory);
 router.delete('/:id', itAssetController.deleteAssetInventory);
 export const itAssetRoutes = router;

@@ -1,3 +1,4 @@
+import { validateRecordFiles } from '../services/asset-files.js';
 import type { Request, Response, NextFunction } from 'express';
 import { Prisma } from '@prisma/client';
 import { z } from 'zod';
@@ -49,7 +50,11 @@ export async function changeAssetRecord(req: Request, res: Response, next: NextF
         const parsed = schema.safeParse(req.body);
         if (!parsed.success) throw new ValidationError('Invalid asset record request', parsed.error.flatten());
         const access = await requireAssetManagement(req);
-        const context = { assignmentId, part, access, actor: req.user?.email || req.user!.id };
+        const context = {
+            assignmentId, part, access, actor: req.user?.email || req.user!.id,
+            validateFiles: (assetId: string, files: UpdateAssetRecordInput['attachments'], previous: unknown) =>
+                validateRecordFiles(req, 'assignments', assetId, files, previous),
+        };
         const data = req.method === 'DELETE'
             ? await deleteAssetRecord(context, parsed.data)
             : await updateAssetRecord(context, parsed.data);
