@@ -14,6 +14,8 @@ import { formatDMY } from "../utils/missionDateUtils";
 import { missionDisplayStatus, missionStatusLabel } from "../utils/missionStatus";
 import { EMPTY_EMPLOYEE_FILTERS, filterMissionsByEmployee, type EmployeeFilters } from "../utils/missionEmployeeFilters";
 
+const ALL_DATES: MissionDateRange = { start: "", end: "", label: "All Dates" };
+
 export function useMissionsData() {
   const [searchParams] = useSearchParams();
   const { isAdmin, isSuperAdmin, isLineManager } = usePermissions();
@@ -28,12 +30,7 @@ export function useMissionsData() {
   /** BU, Site, Division, Department, Position, Employee Type and Employee Level, from the Filters menu. */
   const [employeeFilters, setEmployeeFilters] = useState<EmployeeFilters>(EMPTY_EMPLOYEE_FILTERS);
 
-  const currentYear = new Date().getFullYear();
-  const [dateRange, setDateRange] = useState<MissionDateRange>({
-    start: `${currentYear}-01-01`,
-    end: `${currentYear}-12-31`,
-    label: `01/01/${currentYear} - 31/12/${currentYear}`,
-  });
+  const [dateRange, setDateRange] = useState(ALL_DATES);
 
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [createMode, setCreateMode] = useState<"self" | "for_employee">("for_employee");
@@ -207,11 +204,7 @@ export function useMissionsData() {
           label: `${dStr}/${mStr}/${y}`,
         });
       } else if (preset === "all") {
-        setDateRange({
-          start: "",
-          end: "",
-          label: "All Time",
-        });
+        setDateRange(ALL_DATES);
       } else if (customStart && customEnd) {
         let s = customStart;
         let e = customEnd;
