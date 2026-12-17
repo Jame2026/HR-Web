@@ -51,18 +51,72 @@ function resolveLocationName(r: AttendanceRecord, emp: Employee | undefined): st
   );
 }
 
+const MISSING_PUNCH_DETAIL_LINES: Record<string, string[]> = {
+  "No Clock in / No Clock Out": ["No Clock in", "No Clock Out"],
+  "No Clock in": ["No Clock in"],
+  "No Clock Out": ["No Clock Out"],
+};
+
+const TIMING_CHIP_CLASS = "inline-flex h-5 w-11 shrink-0 items-center justify-center rounded-bl-[4px] rounded-tr-[4px] text-[11px] leading-none font-medium text-white";
+const LATE_CHIP_COLOR = "bg-red-600";
+const MISS_CHIP_COLOR = "bg-red-900 dark:bg-red-800";
+
 const PLAIN_STATUS_TEXT_CLASS: Record<string, string> = {
-  "No Clock in / No Clock Out": "text-red-600 dark:text-red-400",
-  "No Clock in": "text-red-600 dark:text-red-400",
-  "No Clock Out": "text-red-600 dark:text-red-400",
   "Outside Checkout": "text-emerald-700 dark:text-emerald-400",
 };
+
+function TimingStatusChip({ chipLabel, chipColor, detailLines }: {
+  readonly chipLabel: string;
+  readonly chipColor: string;
+  readonly detailLines: string[];
+}) {
+  return (
+    <span className="inline-flex items-start gap-1 whitespace-nowrap font-normal text-foreground">
+      <span className={`${TIMING_CHIP_CLASS} ${chipColor}`}>{chipLabel}</span>
+      <span className="flex flex-col text-[13px] leading-5 font-medium tabular-nums">
+        {detailLines.map((line, lineIndex) => (
+          <span key={line}>{lineIndex === 0 ? ": " : ""}{line}</span>
+        ))}
+      </span>
+    </span>
+  );
+}
 
 /** Holiday and Day Off keep a light bordered chip, with diagonal 6px corners. */
 const BORDERED_STATUS_CLASS: Record<string, string> = {
   "Holiday": "border border-violet-500 bg-violet-500 text-white dark:border-violet-400 dark:bg-violet-600",
   "Day Off": "border border-violet-800 bg-violet-800 text-white dark:border-violet-500 dark:bg-violet-900",
 };
+
+const NOT_WORKING_CHIP_CLASS = "border border-black bg-black text-white dark:border-neutral-600 dark:bg-neutral-800";
+
+const STATUS_CHIP_CLASS = "inline-flex items-center rounded-bl-[6px] rounded-tr-[6px] px-2.5 py-1 text-xs font-medium";
+
+interface NonWorkingDayDisplay {
+  title: string;
+  chipLabel: string;
+  chipClass: string;
+}
+
+function resolveNonWorkingDayDisplay(
+  isDayOff: boolean,
+  isHolidayRow: boolean,
+  holiday: Holiday | undefined,
+  $ui: UiText
+): NonWorkingDayDisplay | null {
+  if (isDayOff) {
+    return { title: $ui("OFF - Day Off"), chipLabel: $ui("Not Working"), chipClass: NOT_WORKING_CHIP_CLASS };
+  }
+  if (isHolidayRow) {
+    const holidayName = holiday?.name?.trim() || $ui("Holiday");
+    return { title: `${$ui("OFF")} - ${holidayName}`, chipLabel: $ui("Holiday"), chipClass: BORDERED_STATUS_CLASS["Holiday"] };
+  }
+  return null;
+}
+
+function withoutLeadingHourZeros(timeText: string): string {
+  return timeText.replace(/\b0(\d:)/g, "$1");
+}
 
 /** Leave takes priority; otherwise show attendance status badges. */
 function AttendanceStatusCell({
@@ -83,10 +137,26 @@ function AttendanceStatusCell({
           const timingLabel = /^(Late|Early):\s*(.*)$/.exec(b.label);
           if (timingLabel) {
             return (
-              <span key={b.label} className="inline-flex items-center gap-1 whitespace-nowrap font-normal text-foreground">
-                <span className="inline-flex h-5 w-11 shrink-0 items-center justify-center rounded-bl-[4px] rounded-tr-[4px] bg-red-600 text-[11px] leading-none font-medium text-white">{$ui(timingLabel[1]).toUpperCase()}</span>
-                <span className="text-[13px] leading-5 font-medium tabular-nums">: {$ui(timingLabel[2])}</span>
-              </span>
+              <TimingStatusChip
+                key={b.label}
+                chipLabel={$ui(timingLabel[1]).toUpperCase()}
+                chipColor={LATE_CHIP_COLOR}
+                detailLines={[$ui(timingLabel[2])]}
+              />
+            );
+          }
+          const missingPunchLines = MISSING_PUNCH_DETAIL_LINES[b.label];
+          if (missingPunchLines) {
+            return (
+              <TimingStatusChip
+                key={b.label}
+                chipLabel={$ui("Miss").toUpperCase()}
+                chipColor={MISS_CHIP_COLOR}
+                detailLines={missingPunchLines.map((line, lineIndex) => {
+                  const isLastLine = lineIndex === missingPunchLines.length - 1;
+                  return isLastLine ? $ui(line) : `${$ui(line)} /`;
+                })}
+              />
             );
           }
           const plainTextClass = PLAIN_STATUS_TEXT_CLASS[b.label];
@@ -98,7 +168,7 @@ function AttendanceStatusCell({
             return (
               <span
                 key={b.label}
-                className={`inline-flex items-center rounded-bl-[6px] rounded-tr-[6px] px-2.5 py-1 text-xs font-medium ${borderedClass}`}
+                className={`${STATUS_CHIP_CLASS} ${borderedClass}`}
               >
                 {$ui(b.label)}
               </span>
@@ -176,6 +246,12 @@ export const AttendanceTableRow = memo(function AttendanceTableRow({
     isOutsideCheckoutOnly: !hasClockIn && Boolean(outsideCheckoutDetails(r)),
   });
 
+  const isDayOff = badges.some((badge) => badge.label === "Day Off");
+  const isHolidayRow = badges.some((badge) => badge.label === "Holiday");
+  const isNonWorkingDay = isDayOff || isHolidayRow;
+  const nonWorkingDay = resolveNonWorkingDayDisplay(isDayOff, isHolidayRow, holidayMap?.get(r.date), $ui);
+  const windowRepeatsTitle = windows.length === 1
+    && withoutLeadingHourZeros(shiftTitle).endsWith(withoutLeadingHourZeros(`${windows[0].time_in} - ${windows[0].time_out}`));
   const locationName = resolveLocationName(r, emp);
 
   const sundayTint = isSunday ? " bg-blue-50/50 dark:bg-blue-950/15" : "";
@@ -222,6 +298,17 @@ export const AttendanceTableRow = memo(function AttendanceTableRow({
         </span>
       </td>
 
+      {nonWorkingDay ? (
+      <td className="hidden py-2.5 px-3 whitespace-nowrap sm:table-cell">
+        <p className="text-[11px] font-semibold text-foreground flex items-center gap-1 leading-tight" title={nonWorkingDay.title}>
+          <i className="ri-calendar-schedule-line text-primary dark:text-sky-400 text-xs shrink-0" />
+          <span className="truncate max-w-[200px]">{nonWorkingDay.title}</span>
+        </p>
+        <span className={`mt-1 ${STATUS_CHIP_CLASS} ${nonWorkingDay.chipClass}`}>
+          {nonWorkingDay.chipLabel}
+        </span>
+      </td>
+      ) : (
       <td className="hidden py-2.5 px-3 whitespace-nowrap sm:table-cell">
         <div className="flex items-center gap-1.5 flex-wrap">
           <p className="text-[11px] font-semibold text-foreground flex items-center gap-1 leading-tight" title={$ui(shiftTitle)}>
@@ -230,7 +317,7 @@ export const AttendanceTableRow = memo(function AttendanceTableRow({
           </p>
         </div>
         <div className="space-y-0.5 mt-1 text-[11px] text-foreground">
-          {windows.map((w, i) => (
+          {!windowRepeatsTitle && windows.map((w, i) => (
             <div key={w.id || i} className="flex items-center gap-1 leading-tight">
               <i className="ri-time-line text-muted-foreground text-[10px] shrink-0" />
               <span>{w.time_in} - {w.time_out}</span>
@@ -240,9 +327,11 @@ export const AttendanceTableRow = memo(function AttendanceTableRow({
             {$ui(Number(totalShiftHours).toFixed(2))}{$ui("Hours")}</p>
         </div>
       </td>
+      )}
 
       <AttendanceRowPunchCell
         record={r}
+        isNonWorkingDay={isNonWorkingDay}
         hasClockIn={hasClockIn}
         hasClockOut={hasClockOut}
         canManage={canManage}
@@ -251,14 +340,16 @@ export const AttendanceTableRow = memo(function AttendanceTableRow({
 
       <td className="hidden py-2.5 px-3 whitespace-nowrap sm:table-cell">
         <div className="flex flex-col items-start justify-center gap-1">
-          <AttendanceStatusCell
-            leave={leave}
-            hasPunchDuringLeave={clockedInDuringLeave}
-            date={r.date}
-            todayYMD={todayYMD}
-            badges={badges}
-            $ui={$ui}
-          />
+          {!isNonWorkingDay && (
+            <AttendanceStatusCell
+              leave={leave}
+              hasPunchDuringLeave={clockedInDuringLeave}
+              date={r.date}
+              todayYMD={todayYMD}
+              badges={badges}
+              $ui={$ui}
+            />
+          )}
         </div>
       </td>
 

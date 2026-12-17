@@ -106,7 +106,7 @@ export const AttendanceExportMenu = memo(function AttendanceExportMenu({
         disabled={disabled}
         aria-haspopup="menu"
         aria-expanded={open}
-        className="gap-1.5"
+        className="h-9 gap-1.5 rounded-lg bg-card md:h-10 md:text-[13px]"
         title={$ui("Export Attendance Records")}
       >
         {exporting ? (

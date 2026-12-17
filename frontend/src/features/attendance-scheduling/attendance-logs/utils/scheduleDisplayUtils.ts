@@ -2,9 +2,22 @@ import type { AttendanceRecord, Employee } from "../types";
 import type { ManagedShift } from "@/features/attendance-scheduling/attendance-logs/components/shifts-manager/types";
 import type { ScheduleTemplate } from "@/features/attendance-scheduling/schedule-templates/types";
 import { getCachedScheduleTemplates } from "./scheduleCache";
-import { buildResolvedShift, parseShiftCodeToSchedule } from "./shiftScheduleUtils";
+import { buildResolvedShift, formatWindowTime, parseShiftCodeToSchedule, time12To24 } from "./shiftScheduleUtils";
 import { resolveEmployeeDailySchedule } from "./employeeDailySchedule";
 import type { ResolvedShiftSchedule } from "./scheduleTypes";
+
+const DEFAULT_SINGLE_WEEKDAY_WINDOWS = [
+  { id: "1", time_in: "08:00 AM", time_out: "05:00 PM", total_work_hours: 8.0 },
+];
+
+const DEFAULT_SPLIT_WEEKDAY_WINDOWS = [
+  { id: "1", time_in: "08:00 AM", time_out: "12:00 PM", total_work_hours: 4.0 },
+  { id: "2", time_in: "01:00 PM", time_out: "05:00 PM", total_work_hours: 4.0 },
+];
+
+function hasLunchBreakPunches(r: AttendanceRecord | any): boolean {
+  return Boolean(r?.break_out || r?.break_in);
+}
 
 export function resolveRecordSchedule(
   r: AttendanceRecord | any,
@@ -119,22 +132,59 @@ export function resolveRecordSchedule(
   }
 
   if (isSaturday) {
-    return {
+    return withShiftPageLabel({
       shiftCode: "0812",
       shiftTitle: "08:00 AM - 12:00 PM",
       windows: [{ id: "1", time_in: "08:00 AM", time_out: "12:00 PM", total_work_hours: 4.0 }],
       totalShiftHours: 4.0,
-    };
+    }, shifts, false);
   }
 
-  return {
+  return withShiftPageLabel({
     shiftCode: "",
     shiftTitle: "08:00 AM - 05:00 PM",
-    windows: [
-      { id: "1", time_in: "08:00 AM", time_out: "12:00 PM", total_work_hours: 4.0 },
-      { id: "2", time_in: "01:00 PM", time_out: "05:00 PM", total_work_hours: 4.0 },
-    ],
+    windows: hasLunchBreakPunches(r) ? DEFAULT_SPLIT_WEEKDAY_WINDOWS : DEFAULT_SINGLE_WEEKDAY_WINDOWS,
     totalShiftHours: 8.0,
+  }, shifts, hasLunchBreakPunches(r));
+}
+
+function shiftSpan(shift: ManagedShift): { start: string | null; end: string | null } {
+  const timeTable = shift.time_table ?? [];
+  if (timeTable.length > 0) {
+    return { start: time12To24(formatWindowTime(timeTable[0].time_in)), end: time12To24(formatWindowTime(timeTable.at(-1)?.time_out)) };
+  }
+  const [displayStart, displayEnd] = (shift.time_display ?? "").split("-").map((part) => part.trim());
+  return { start: time12To24(formatWindowTime(displayStart)), end: time12To24(formatWindowTime(displayEnd)) };
+}
+
+function findShiftPageMatch(shifts: ManagedShift[], schedule: ResolvedShiftSchedule): ManagedShift | undefined {
+  const firstWindow = schedule.windows[0];
+  const lastWindow = schedule.windows.at(-1);
+  if (!firstWindow || !lastWindow) return undefined;
+  const scheduleStart = time12To24(firstWindow.time_in);
+  const scheduleEnd = time12To24(lastWindow.time_out);
+  return shifts.find((shift) => {
+    if (shift.status === "Disabled") return false;
+    const { start, end } = shiftSpan(shift);
+    return start === scheduleStart && end === scheduleEnd;
+  });
+}
+
+function withShiftPageLabel(
+  schedule: ResolvedShiftSchedule,
+  shifts: ManagedShift[],
+  keepLunchSplit: boolean
+): ResolvedShiftSchedule {
+  const matchedShift = findShiftPageMatch(shifts, schedule);
+  if (!matchedShift) return schedule;
+  const shiftPageSchedule = buildResolvedShift(matchedShift);
+  const usesSingleWindow = shiftPageSchedule.windows.length <= 1;
+  return {
+    ...schedule,
+    shiftCode: shiftPageSchedule.shiftCode,
+    shiftTitle: shiftPageSchedule.shiftTitle,
+    windows: keepLunchSplit && usesSingleWindow ? schedule.windows : shiftPageSchedule.windows,
+    totalShiftHours: shiftPageSchedule.totalShiftHours,
   };
 }
 

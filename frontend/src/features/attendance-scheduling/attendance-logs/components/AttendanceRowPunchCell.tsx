@@ -27,6 +27,7 @@ interface AttendanceRowPunchCellProps {
   hasClockIn: boolean;
   hasClockOut: boolean;
   canManage?: boolean;
+  isNonWorkingDay?: boolean;
   onEditRecord: (record: AttendanceRecord) => void;
 }
 
@@ -35,22 +36,25 @@ export const AttendanceRowPunchCell = memo(function AttendanceRowPunchCell({
   hasClockIn,
   hasClockOut,
   canManage = false,
+  isNonWorkingDay = false,
   onEditRecord,
 }: AttendanceRowPunchCellProps) {
   const $ui = useAppUiText();
+  const missingPunchText = isNonWorkingDay ? $ui("N/A") : "—";
+  const missingPunchClass = isNonWorkingDay ? "text-foreground" : "text-muted-foreground";
   const netHours = calcNetHours(r.clock_in, r.clock_out, r.break_out, r.break_in).replace(/m$/, "min");
   const reasons = attendancePunchReasons(r.notes);
   const requestedPunches = attendanceRequestedPunches(r.notes);
   const correctedTimeClass = "font-semibold text-emerald-700 dark:text-emerald-300";
 
   return (
-    <td className="hidden py-2.5 px-3 whitespace-nowrap sm:table-cell">
+    <td className="hidden py-2.5 px-2 whitespace-nowrap sm:table-cell">
       <TooltipProvider delayDuration={150}>
       <div className="flex flex-col gap-1 text-[11px] text-foreground font-sans">
       <div className="flex items-center gap-1.5">
-        <PunchTime value={hasClockIn ? formatTime(r.clock_in) : "—"} reason={reasons.clockIn} className={hasClockIn ? requestedPunches.clockIn ? correctedTimeClass : "font-semibold text-foreground" : "text-muted-foreground"} />
+        <PunchTime value={hasClockIn ? formatTime(r.clock_in) : missingPunchText} reason={reasons.clockIn} className={hasClockIn ? requestedPunches.clockIn ? correctedTimeClass : "font-semibold text-foreground" : missingPunchClass} />
         <span className="text-muted-foreground text-[10px]">→</span>
-        <PunchTime value={hasClockOut ? formatTime(r.clock_out) : "—"} reason={reasons.clockOut} className={hasClockOut ? requestedPunches.clockOut ? correctedTimeClass : "font-semibold text-foreground" : "text-muted-foreground"} />
+        <PunchTime value={hasClockOut ? formatTime(r.clock_out) : missingPunchText} reason={reasons.clockOut} className={hasClockOut ? requestedPunches.clockOut ? correctedTimeClass : "font-semibold text-foreground" : missingPunchClass} />
         <OutsideCheckoutChip record={r} />
         <OutsideWorkChip record={r} />
         <AutoCheckoutChip record={r} />

@@ -1,14 +1,16 @@
 import React from "react";
 import type { Employee, LeaveFormData, LeaveTypeBalanceStats } from "../../types";
-import { type LeaveTypeSetting, isContractTypeExcluded } from "../../services/leaveSettingsService";
+import { type LeaveTypeSetting } from "../../services/leaveSettingsService";
 import { LeaveFormEmployeeSection } from "./LeaveFormEmployeeSection";
 import { LeaveFormDatesSection } from "./LeaveFormDatesSection";
 import { LeaveFormAttachmentSection } from "./LeaveFormAttachmentSection";
 import { LeaveFormActions } from "./LeaveFormActions";
 import { LeaveFormShell } from "./LeaveFormShell";
 import { LeaveFormBalanceSummary } from "./LeaveFormBalanceSummary";
+import { LeaveFormTypeBalances } from "./LeaveFormTypeBalances";
 import { LeaveFormMobileActions } from "./LeaveFormMobileActions";
 import { getLeaveTypeDisplay } from "../../utils/leaveDisplayUtils";
+import type { LeaveBalance } from "../../utils/leaveBalance";
 
 interface DirectCreateLeaveFormProps {
   onBack: () => void;
@@ -35,6 +37,7 @@ interface DirectCreateLeaveFormProps {
   showDeductionPeriod: boolean;
   setShowDeductionPeriod: React.Dispatch<React.SetStateAction<boolean>>;
   currentStats: LeaveTypeBalanceStats;
+  getLeaveBalance: (employeeId: string, year?: number, type?: string) => LeaveBalance;
   remainingAfterLeave: number | string;
   isOverBalance: boolean;
   activeLeaveTypes: LeaveTypeSetting[];
@@ -77,6 +80,7 @@ export function DirectCreateLeaveForm({
   showDeductionPeriod,
   setShowDeductionPeriod,
   currentStats,
+  getLeaveBalance,
   remainingAfterLeave,
   isOverBalance,
   activeLeaveTypes,
@@ -93,12 +97,16 @@ export function DirectCreateLeaveForm({
   submitting,
   handleExportSlip,
 }: Readonly<DirectCreateLeaveFormProps>) {
-  const heroType = formData.leave_type || "annual";
-  const heroTypeLabel = formData.leave_type
-    ? activeTypeCfg?.label || getLeaveTypeDisplay(formData.leave_type).fullName
-    : getLeaveTypeDisplay("annual").fullName;
-  const heroYear = new Date(formData.start_date || Date.now()).getFullYear();
-  const notEligible = isContractTypeExcluded(activeTypeCfg?.excludedContractTypes, selectedEmployee);
+  const balanceYear = new Date(formData.start_date || Date.now()).getFullYear();
+  const annualBalance = selectedEmployee ? getLeaveBalance(selectedEmployee.id, balanceYear) : null;
+  const annualLeaveLabel = getLeaveTypeDisplay("annual").fullName || "Annual Leave";
+  const annualNotEligible = Boolean(annualBalance && !annualBalance.eligible);
+  const annualStats: LeaveTypeBalanceStats = {
+    balance: annualBalance?.entitlement ?? 0,
+    used: annualBalance?.used ?? 0,
+    available: annualBalance?.available ?? 0,
+    pending: 0,
+  };
   const toDayCount = (value: number | string | undefined | null) => {
     if (value === "No limit" || value === "Unlimited" || value === undefined || value === null) return 0;
     const num = Number(value);
@@ -119,13 +127,22 @@ export function DirectCreateLeaveForm({
       <div className="create-leave-page-content space-y-4">
         <LeaveFormBalanceSummary
           hasEmployee={Boolean(selectedEmployee)}
-          typeLabel={heroTypeLabel}
-          year={heroYear}
-          entitlement={toDayCount(currentStats.balance)}
-          used={toDayCount(currentStats.used)}
-          available={toDayCount(currentStats.available)}
-          notEligible={notEligible}
+          typeLabel={annualLeaveLabel}
+          year={balanceYear}
+          entitlement={toDayCount(annualBalance?.entitlement)}
+          used={toDayCount(annualBalance?.used)}
+          available={toDayCount(annualBalance?.available)}
+          notEligible={annualNotEligible}
+          notEligibleMessage={annualBalance?.reason}
         />
+
+        {selectedEmployee && annualBalance && (
+          <LeaveFormTypeBalances
+            currentStats={annualStats}
+            leaveTypeLabel={annualLeaveLabel}
+            notEligible={annualNotEligible}
+          />
+        )}
 
         <div className="create-leave-sections space-y-4">
       <LeaveFormEmployeeSection
@@ -141,11 +158,6 @@ export function DirectCreateLeaveForm({
         onSelectEmployee={onSelectEmployee}
         supervisorName={supervisorName}
         headOfDepartmentName={headOfDepartmentName}
-        currentStats={currentStats}
-        leaveTypeLabel={
-          activeTypeCfg?.label ||
-          (formData.leave_type ? getLeaveTypeDisplay(formData.leave_type).fullName : "")
-        }
       />
 
       <LeaveFormDatesSection
@@ -163,6 +175,7 @@ export function DirectCreateLeaveForm({
         handleSelectSpecialCategory={handleSelectSpecialCategory}
         handleSelectMaternityCategory={handleSelectMaternityCategory}
         handleApply90DaysMaternity={handleApply90DaysMaternity}
+        annualNotEligible={annualNotEligible}
       />
 
       <LeaveFormAttachmentSection

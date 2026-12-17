@@ -6,6 +6,7 @@ import type {
   LeaveTypePolicy,
 } from "@/features/leave-holidays";
 import { resolveEmployeeEntitlement, getLeaveTypeSlug, isConfirmedLeaveStatus } from "@/features/leave-holidays";
+import { createGetLeaveBalance } from "@/features/leave-holidays/leave/utils/leaveBalance";
 
 interface UseSelfServiceLeaveBalancesProps {
   requests: LeaveRequest[];
@@ -132,11 +133,23 @@ export function useSelfServiceLeaveBalances({
     [requests, currentYear]
   );
 
+  const getLeaveBalance = useCallback(
+    (employeeId: string, year: number = currentYear, type: string = "annual") =>
+      createGetLeaveBalance({
+        employees: allEmployees,
+        myEmployee: currentEmployee,
+        leaveTypePolicies,
+        getLeaveTypeStats,
+      })(employeeId, year, type),
+    [allEmployees, currentEmployee, leaveTypePolicies, getLeaveTypeStats, currentYear]
+  );
+
   // Prorated entitlement from the join date, minus approved + pending annual leave.
   const remainingDays = Math.max(0, annualEntitlement - vacationCommittedDays);
 
   return {
     getLeaveTypeStats,
+    getLeaveBalance,
     stats: {
       remainingDays,
       totalRequests: requests.length,

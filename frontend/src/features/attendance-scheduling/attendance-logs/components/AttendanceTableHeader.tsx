@@ -43,7 +43,7 @@ export function AttendanceTableHeader({
           <span className="inline-flex items-center gap-1">{$ui("Position")}<i className="ri-arrow-up-down-line text-[10px] text-muted-foreground" />
           </span>
         </th>
-        <th className="hidden py-2.5 px-3 min-w-[110px] text-left font-bold text-foreground whitespace-nowrap sm:table-cell">
+        <th className="hidden w-px py-2.5 px-3 min-w-[110px] text-left font-bold text-foreground whitespace-nowrap sm:table-cell">
           <span className="inline-flex items-center gap-1">{$ui("Division")}<i className="ri-arrow-up-down-line text-[10px] text-muted-foreground" />
           </span>
         </th>
@@ -55,7 +55,7 @@ export function AttendanceTableHeader({
           <span className="inline-flex items-center gap-1">{$ui("Schedules")}<i className="ri-arrow-up-down-line text-[10px] text-muted-foreground" />
           </span>
         </th>
-        <th className="hidden py-2.5 px-3 min-w-[150px] text-left font-bold text-foreground whitespace-nowrap sm:table-cell">
+        <th className="hidden w-px py-2.5 px-2 min-w-[110px] text-left font-bold text-foreground whitespace-nowrap sm:table-cell">
           <span className="inline-flex items-center gap-1">{$ui("Clock In-Out")}<i className="ri-arrow-up-down-line text-[10px] text-muted-foreground" />
           </span>
         </th>

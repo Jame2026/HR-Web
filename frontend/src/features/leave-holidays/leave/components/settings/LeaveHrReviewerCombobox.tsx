@@ -32,9 +32,9 @@ export const LeaveHrReviewerCombobox: React.FC<Props> = ({
       <div
         key={emp.id}
         onClick={() => onToggle(emp.id)}
-        className={`p-1.5 rounded-lg cursor-pointer flex items-center justify-between gap-2 transition-colors ${
+        className={`p-1.5 rounded-xl cursor-pointer flex items-center justify-between gap-2 transition-colors ${
           isSelected
-            ? "bg-blue-50 dark:bg-blue-950/60 text-[#0284c7] font-semibold"
+            ? "bg-blue-50 dark:bg-blue-950/60 text-primary font-semibold"
             : "hover:bg-accent text-foreground"
         }`}
       >
@@ -55,7 +55,7 @@ export const LeaveHrReviewerCombobox: React.FC<Props> = ({
         </div>
         <i
           className={`text-base shrink-0 ${
-            isSelected ? "ri-checkbox-circle-fill text-[#0284c7]" : "ri-checkbox-blank-circle-line text-slate-300 dark:text-foreground"
+            isSelected ? "ri-checkbox-circle-fill text-primary" : "ri-checkbox-blank-circle-line text-slate-300 dark:text-foreground"
           }`}
         />
       </div>
@@ -63,7 +63,7 @@ export const LeaveHrReviewerCombobox: React.FC<Props> = ({
   };
 
   return (
-    <div className="absolute z-50 right-0 mt-1 w-full sm:w-80 bg-white border border-border rounded-xl shadow-xl p-2 animate-in fade-in-50 duration-100">
+    <div className="absolute z-50 right-0 mt-1 w-full sm:w-80 bg-white border border-border rounded-2xl shadow-xl p-2 animate-in fade-in-50 duration-100">
       <div className="relative mb-2 flex items-center gap-1.5">
         <div className="relative flex-1">
           <i className="ri-search-line absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground text-xs" />
@@ -73,27 +73,27 @@ export const LeaveHrReviewerCombobox: React.FC<Props> = ({
             placeholder={$ui("Search staff, position, dept...")}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full pl-8 pr-2.5 py-1 bg-muted border border-border rounded-lg text-xs text-foreground focus:outline-none focus:border-[#0284c7]"
+            className="w-full pl-8 pr-2.5 py-1.5 bg-muted border border-border rounded-xl text-xs text-foreground focus:outline-none focus:border-primary"
           />
         </div>
         <button
           type="button"
           onClick={onClose}
-          className="px-2 py-1 text-xs font-semibold text-foreground hover:bg-accent rounded-lg transition-colors"
+          className="px-2.5 py-1.5 text-xs font-semibold text-foreground hover:bg-accent rounded-xl transition-colors"
         >{$ui("Done")}</button>
       </div>
 
       <div className="max-h-56 overflow-y-auto divide-y divide-border text-xs">
         <div
           onClick={onClear}
-          className={`p-2 rounded-lg cursor-pointer flex items-center justify-between transition-colors ${
+          className={`p-2 rounded-xl cursor-pointer flex items-center justify-between transition-colors ${
             isAuto
-              ? "bg-blue-50 dark:bg-blue-950/60 text-[#0284c7] font-bold"
+              ? "bg-blue-50 dark:bg-blue-950/60 text-primary font-bold"
               : "hover:bg-accent text-foreground"
           }`}
         >
           <span>{$ui("Auto (Default by Department)")}</span>
-          {isAuto && <i className="ri-checkbox-circle-fill text-[#0284c7] text-base" />}
+          {isAuto && <i className="ri-checkbox-circle-fill text-primary text-base" />}
         </div>
 
         {filteredHr.length > 0 && (

@@ -10,8 +10,9 @@ import { DirectCreateLeaveForm } from "./DirectCreateLeaveForm";
 import { LeaveFormMobileActions } from "./LeaveFormMobileActions";
 import { LeaveFormShell } from "./LeaveFormShell";
 import { LeaveFormBalanceSummary } from "./LeaveFormBalanceSummary";
+import { LeaveFormTypeBalances } from "./LeaveFormTypeBalances";
 import { getLeaveTypeDisplay } from "../../utils/leaveDisplayUtils";
-import { getLeaveTypeSlug, isContractTypeExcluded } from "../../services/leaveSettingsService";
+import type { LeaveBalance } from "../../utils/leaveBalance";
 
 export interface CreateLeaveFormProps {
   onBack: () => void;
@@ -27,6 +28,7 @@ export interface CreateLeaveFormProps {
   myApproverName: string;
   hrApprovers?: Employee[];
   getLeaveTypeStats: (empId: string, type: string) => LeaveTypeBalanceStats;
+  getLeaveBalance: (employeeId: string, year?: number, type?: string) => LeaveBalance;
   onSubmit: (e: React.SubmitEvent<HTMLFormElement>) => Promise<void>;
   formMode?: "self" | "for_employee" | "direct_create";
   isEmbedded?: boolean;
@@ -53,6 +55,7 @@ export const CreateLeaveForm = memo(function CreateLeaveForm(props: CreateLeaveF
     myApproverName,
     hrApprovers = [],
     getLeaveTypeStats,
+    getLeaveBalance,
     onSubmit,
     formMode = "self",
     isEmbedded = false,
@@ -87,22 +90,17 @@ export const CreateLeaveForm = memo(function CreateLeaveForm(props: CreateLeaveF
     );
   }
 
-  const heroType = formData.leave_type || "annual";
-  let heroStats: LeaveTypeBalanceStats = { balance: 0, used: 0, available: 0, pending: 0 };
-  if (state.selectedEmployee) {
-    heroStats = formData.leave_type
-      ? state.currentStats
-      : getLeaveTypeStats(state.selectedEmployee.id, "annual");
-  }
-  const heroTypeLabel = formData.leave_type
-    ? state.activeTypeCfg?.label || getLeaveTypeDisplay(formData.leave_type).fullName
-    : getLeaveTypeDisplay("annual").fullName;
-  const heroYear = new Date(formData.start_date || Date.now()).getFullYear();
-  const heroSetting = state.activeLeaveTypes.find((t) => getLeaveTypeSlug(t) === heroType);
-  const notEligible = isContractTypeExcluded(
-    formData.leave_type ? state.activeTypeCfg?.excludedContractTypes : heroSetting?.excluded_contract_types,
-    state.selectedEmployee
-  );
+  const balanceYear = new Date(formData.start_date || Date.now()).getFullYear();
+  const selectedEmpId = state.selectedEmployee?.id || "";
+  const annualBalance = selectedEmpId ? getLeaveBalance(selectedEmpId, balanceYear) : null;
+  const annualLeaveLabel = getLeaveTypeDisplay("annual").fullName || "Annual Leave";
+  const annualNotEligible = Boolean(annualBalance && !annualBalance.eligible);
+  const annualStats: LeaveTypeBalanceStats = {
+    balance: annualBalance?.entitlement ?? 0,
+    used: annualBalance?.used ?? 0,
+    available: annualBalance?.available ?? 0,
+    pending: 0,
+  };
 
   return (
     <LeaveFormShell
@@ -119,13 +117,22 @@ export const CreateLeaveForm = memo(function CreateLeaveForm(props: CreateLeaveF
       <div className="create-leave-page-content space-y-4">
         <LeaveFormBalanceSummary
           hasEmployee={Boolean(state.selectedEmployee)}
-          typeLabel={heroTypeLabel}
-          year={heroYear}
-          entitlement={toDayCount(heroStats.balance)}
-          used={toDayCount(heroStats.used)}
-          available={toDayCount(heroStats.available)}
-          notEligible={notEligible}
+          typeLabel={annualLeaveLabel}
+          year={balanceYear}
+          entitlement={toDayCount(annualBalance?.entitlement)}
+          used={toDayCount(annualBalance?.used)}
+          available={toDayCount(annualBalance?.available)}
+          notEligible={annualNotEligible}
+          notEligibleMessage={annualBalance?.reason}
         />
+
+        {state.selectedEmployee && annualBalance && (
+          <LeaveFormTypeBalances
+            currentStats={annualStats}
+            leaveTypeLabel={annualLeaveLabel}
+            notEligible={annualNotEligible}
+          />
+        )}
 
         <div className="create-leave-sections space-y-4">
           <LeaveFormEmployeeSection
@@ -141,12 +148,6 @@ export const CreateLeaveForm = memo(function CreateLeaveForm(props: CreateLeaveF
             onSelectEmployee={(empId) => setFormData((prev) => ({ ...prev, employee_id: empId }))}
             supervisorName={state.supervisorName}
             headOfDepartmentName={state.headOfDepartmentName}
-            currentStats={state.currentStats}
-            leaveTypeLabel={
-              state.activeTypeCfg?.label ||
-              (formData.leave_type ? getLeaveTypeDisplay(formData.leave_type).fullName : "")
-            }
-            isProbation={state.selectedEmployee?.contract_type === "probationary"}
           />
 
           <LeaveFormDatesSection
@@ -164,6 +165,7 @@ export const CreateLeaveForm = memo(function CreateLeaveForm(props: CreateLeaveF
             handleSelectSpecialCategory={state.handleSelectSpecialCategory}
             handleSelectMaternityCategory={state.handleSelectMaternityCategory}
             handleApply90DaysMaternity={state.handleApply90DaysMaternity}
+            annualNotEligible={annualNotEligible}
           />
 
           <LeaveFormAttachmentSection

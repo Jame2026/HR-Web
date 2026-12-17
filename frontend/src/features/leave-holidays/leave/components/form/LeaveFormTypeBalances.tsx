@@ -6,8 +6,8 @@ interface LeaveFormTypeBalancesProps {
   currentStats: LeaveTypeBalanceStats;
   /** Leave type name, used for the card heading (e.g. "Annual Leave Summary"). */
   leaveTypeLabel?: string;
-  /** Whether the selected employee is still on probation. */
-  isProbation?: boolean;
+  /** True when the employee is on probation or an internship contract. */
+  notEligible?: boolean;
 }
 
 const BALANCE_CARDS = [
@@ -37,7 +37,7 @@ const BALANCE_CARDS = [
 export function LeaveFormTypeBalances({
   currentStats,
   leaveTypeLabel,
-  isProbation,
+  notEligible,
 }: LeaveFormTypeBalancesProps) {
   const $ui = useAppUiText();
   const stats = currentStats || { balance: 0, used: 0, available: 0 };
@@ -59,7 +59,7 @@ export function LeaveFormTypeBalances({
   return (
     <section
       aria-label={$ui("Leave Summary")}
-      className="rounded-2xl border border-border bg-card p-3.5 shadow-sm sm:p-5 dark:border-white/10 dark:bg-slate-900/60"
+      className="hidden rounded-2xl border border-border bg-card p-3.5 shadow-sm sm:block sm:p-5 dark:border-white/10 dark:bg-slate-900/60"
     >
       <div className="flex items-center gap-3 sm:gap-4">
         <span className="grid size-11 shrink-0 place-items-center rounded-[14px] bg-[#e1ecfe] text-[#1a73e8] sm:size-12 dark:bg-blue-500/15 dark:text-blue-400">
@@ -105,9 +105,9 @@ export function LeaveFormTypeBalances({
         ))}
       </div>
 
-      {isProbation && (
+      {notEligible && (
         <p className="mt-3 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/40 dark:text-amber-300">
-          On probation — annual leave becomes available after probation ends.
+          {$ui("Annual leave becomes available after your probation period ends.")}
         </p>
       )}
     </section>

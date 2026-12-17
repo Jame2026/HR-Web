@@ -39,6 +39,8 @@ export function LeaveBalanceHeroCard({
   const leftShare =
     totalDays > 0 ? Math.min(1, Math.max(0, availableDays / totalDays)) : 0;
   const showPrompt = empty || notEligible;
+  const showLegend = !showPrompt && totalDays > 0;
+  const trackOnly = showPrompt || totalDays <= 0;
   const message = empty
     ? emptyMessage || $ui("Select an employee to see leave balance")
     : notEligibleMessage || $ui("Not eligible during probation");
@@ -56,7 +58,7 @@ export function LeaveBalanceHeroCard({
               stroke="rgba(255,255,255,0.2)"
               strokeWidth="9"
             />
-            {!showPrompt && usedDays > 0 ? (
+            {!trackOnly && usedDays > 0 ? (
               <circle
                 cx="48"
                 cy="48"
@@ -76,7 +78,7 @@ export function LeaveBalanceHeroCard({
               stroke="#7dd3fc"
               strokeWidth="9"
               strokeLinecap="round"
-              strokeDasharray={`${RING_CIRCUMFERENCE * (showPrompt ? 0 : leftShare)} ${RING_CIRCUMFERENCE}`}
+              strokeDasharray={`${RING_CIRCUMFERENCE * (trackOnly ? 0 : leftShare)} ${RING_CIRCUMFERENCE}`}
             />
           </svg>
           <div className="absolute inset-0 grid place-items-center text-center">
@@ -114,16 +116,18 @@ export function LeaveBalanceHeroCard({
               </p>
             </>
           )}
-          <div className="mt-2 flex items-center gap-3 text-[10.5px] font-medium text-white/80">
-            <span className="inline-flex items-center gap-1.5">
-              <span className="size-1.5 rounded-full bg-[#7dd3fc]" />
-              {$ui("Left")}
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <span className="size-1.5 rounded-full bg-[#fbbf24]" />
-              {$ui("used")}
-            </span>
-          </div>
+          {showLegend && (
+            <div className="mt-2 flex items-center gap-3 text-[10.5px] font-medium text-white/80">
+              <span className="inline-flex items-center gap-1.5">
+                <span className="size-1.5 rounded-full bg-[#7dd3fc]" />
+                {$ui("Left")}
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="size-1.5 rounded-full bg-[#fbbf24]" />
+                {$ui("Used")}
+              </span>
+            </div>
+          )}
         </div>
       </div>
     </div>

@@ -1,9 +1,7 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
-import { memo, useState } from "react";
+import { memo } from "react";
 import type { DatePreset, WorkLocation, AttendanceRecord, EmployeeSummaryItem } from "../types";
-import { Button } from "@/shared/components/ui/button";
-import { AppIcon } from "@/shared/components/ui/app-icon";
-import { FilterToolbar, filterSelectClassName } from "@/shared/components/ui/filter-toolbar";
+import { FilterDropdown, filterTriggerClassName } from "@/shared/components/ui/filter-dropdown";
 import { AttendanceDateRangePicker } from "./AttendanceDateRangePicker";
 import { AttendanceExportMenu } from "./AttendanceExportMenu";
 import { FilterFlyoutMenu } from "./filters/FilterFlyoutMenu";
@@ -52,9 +50,7 @@ export const AttendanceControlBar = memo(function AttendanceControlBar({
   shifts = [],
 }: AttendanceControlBarProps) {
   const $ui = useAppUiText();
-  const [showFilters, setShowFilters] = useState(false);
-
-  const activeFilterCount = [
+  const hasAdvancedFilter = [
     filterBranch && filterBranch !== "all",
     filterDivision && filterDivision !== "all",
     filterDepartment && filterDepartment !== "all",
@@ -62,10 +58,15 @@ export const AttendanceControlBar = memo(function AttendanceControlBar({
     filterEmploymentType && filterEmploymentType !== "all",
     filterEmployeeLevel,
     filterWorkLocation && filterWorkLocation !== "all",
-    filterDatePreset && filterDatePreset !== "today",
-  ].filter(Boolean).length;
+  ].some(Boolean);
+  const hasDateFilter = Boolean(filterDatePreset && filterDatePreset !== "today");
 
-  const isFiltered = Boolean(searchQuery) || activeFilterCount > 0;
+  const isFiltered = Boolean(searchQuery) || hasAdvancedFilter || hasDateFilter;
+
+  const statusOptions = [
+    { value: "all", label: $ui("All Statuses") },
+    ...Object.entries(STATUS_CONFIG).map(([key, status]) => ({ value: key, label: $ui(status.label) })),
+  ];
 
   const handleResetFilters = () => {
     setSearchQuery(""); setFilterBranch?.(""); setFilterDivision?.("all"); setFilterDepartment("all"); setFilterRole?.("all");
@@ -85,92 +86,86 @@ export const AttendanceControlBar = memo(function AttendanceControlBar({
         </span>
       </div>
 
-      <FilterToolbar
-        className="border-b-0"
-        searchValue={searchQuery}
-        onSearchChange={setSearchQuery}
-        searchPlaceholder={$ui("Search name, notes")}
-        searchAriaLabel={$ui("Search name, notes")}
-        actions={<div className="hidden flex-wrap items-center gap-2 sm:flex">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => setShowFilters((open) => !open)}
-            aria-expanded={showFilters}
-            aria-controls="attendance-records-filters"
-          >
-            <AppIcon className="ri-filter-3-line size-4" />
-            {$ui("Filters")}
-            {activeFilterCount > 0 && <span className="rounded bg-primary/10 px-1.5 text-primary tabular-nums">{activeFilterCount}</span>}
-          </Button>
-          <AttendanceExportMenu
-            activeTab="records"
-            records={records}
-            summaries={summaries}
-            isFourPunchMode={isFourPunchMode}
-            shifts={shifts}
-          />
-        </div>}
-        quickFilters={<div className="hidden flex-wrap items-center gap-2 text-xs sm:flex">
-          <select
-            aria-label={$ui("Status")}
-            value={filterStatus}
-            onChange={(event) => setFilterStatus(event.target.value)}
-            className={filterSelectClassName}
-          >
-            <option value="all">{$ui("All Statuses")}</option>
-            {Object.entries(STATUS_CONFIG).map(([key, status]) => (
-              <option key={key} value={key}>{$ui(status.label)}</option>
-            ))}
-          </select>
+      <div className="space-y-4 p-4 sm:p-5">
+        <div className="flex flex-col gap-2.5 md:flex-row md:flex-wrap md:items-center md:gap-2">
+          <div className="relative w-full md:w-auto md:max-w-sm md:flex-1">
+            <i
+              aria-hidden="true"
+              className="ri-search-line pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-base text-muted-foreground"
+            />
+            <input
+              type="search"
+              value={searchQuery}
+              onChange={(event) => setSearchQuery(event.target.value)}
+              aria-label={$ui("Search name, notes")}
+              placeholder={$ui("Search name, notes")}
+              className="h-11 w-full rounded-lg border border-border bg-card pl-9 pr-3 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-primary md:h-10"
+            />
+          </div>
 
-          <AttendanceDateRangePicker
-            filterDatePreset={filterDatePreset}
-            setFilterDatePreset={setFilterDatePreset}
-            singleDate={singleDate}
-            setSingleDate={setSingleDate}
-            fromDate={fromDate}
-            setFromDate={setFromDate}
-            toDate={toDate}
-            setToDate={setToDate}
-            todayYMD={todayYMD}
-          />
-
-          {isFiltered && (
-            <Button type="button" variant="ghost" size="sm" onClick={handleResetFilters} className="text-muted-foreground">
-              {$ui("Clear Filters")}
-            </Button>
-          )}
-        </div>}
-        advancedOpen={showFilters}
-        advancedId="attendance-records-filters"
-        advancedFilters={
-          <FilterFlyoutMenu
-            branches={branches}
-            workLocations={workLocations}
-            divisions={divisions}
-            depts={departments}
-            positions={roles}
-            employeeTypes={employmentTypes}
-            employeeLevels={employeeLevels}
-            filterBranch={filterBranch}
-            setFilterBranch={setFilterBranch}
-            filterWorkLocation={filterWorkLocation}
-            setFilterWorkLocation={setFilterWorkLocation}
-            filterDivision={filterDivision}
-            setFilterDivision={setFilterDivision}
-            filterDepartment={filterDepartment}
-            setFilterDepartment={setFilterDepartment}
-            filterRole={filterRole}
-            setFilterRole={setFilterRole}
-            filterEmploymentType={filterEmploymentType}
-            setFilterEmploymentType={setFilterEmploymentType}
-            filterEmployeeLevel={filterEmployeeLevel}
-            setFilterEmployeeLevel={setFilterEmployeeLevel}
-          />
-        }
-      />
+          <div className="hidden items-center gap-2 sm:flex sm:flex-wrap md:ml-auto">
+            <FilterDropdown
+              label={$ui("Status")}
+              value={filterStatus}
+              options={statusOptions}
+              onChange={setFilterStatus}
+            />
+            <AttendanceDateRangePicker
+              filterDatePreset={filterDatePreset}
+              setFilterDatePreset={setFilterDatePreset}
+              singleDate={singleDate}
+              setSingleDate={setSingleDate}
+              fromDate={fromDate}
+              setFromDate={setFromDate}
+              toDate={toDate}
+              setToDate={setToDate}
+              todayYMD={todayYMD}
+            />
+            <FilterFlyoutMenu
+              buttonLabel="Filters"
+              buttonClassName={`${filterTriggerClassName} md:min-w-0 shadow-none ${hasAdvancedFilter ? "border-primary text-primary" : ""}`}
+              align="end"
+              branches={branches}
+              workLocations={workLocations}
+              divisions={divisions}
+              depts={departments}
+              positions={roles}
+              employeeTypes={employmentTypes}
+              employeeLevels={employeeLevels}
+              filterBranch={filterBranch}
+              setFilterBranch={setFilterBranch}
+              filterWorkLocation={filterWorkLocation}
+              setFilterWorkLocation={setFilterWorkLocation}
+              filterDivision={filterDivision}
+              setFilterDivision={setFilterDivision}
+              filterDepartment={filterDepartment}
+              setFilterDepartment={setFilterDepartment}
+              filterRole={filterRole}
+              setFilterRole={setFilterRole}
+              filterEmploymentType={filterEmploymentType}
+              setFilterEmploymentType={setFilterEmploymentType}
+              filterEmployeeLevel={filterEmployeeLevel}
+              setFilterEmployeeLevel={setFilterEmployeeLevel}
+            />
+            <AttendanceExportMenu
+              activeTab="records"
+              records={records}
+              summaries={summaries}
+              isFourPunchMode={isFourPunchMode}
+              shifts={shifts}
+            />
+            {isFiltered && (
+              <button
+                type="button"
+                onClick={handleResetFilters}
+                className="h-9 shrink-0 rounded-full border border-transparent px-3 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-primary md:h-10 md:rounded-lg"
+              >
+                {$ui("Clear Filters")}
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
     </section>
   );
 });

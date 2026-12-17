@@ -6,7 +6,7 @@ import { AppIcon } from "@/shared/components/ui/app-icon";
 import { Button } from "@/shared/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/shared/components/ui/dropdown-menu";
 import type { AttendanceTabKey, AttendanceRecord, EmployeeSummaryItem, TimeRequest } from "../types"; import type { ManagedShift } from "./shifts-manager/types";
-import { exportAttendanceRecordsXLSX, exportTimeRequestsXLSX } from "../exportUtils"; import { toast } from "@/components/Toast";
+import { exportTimeRequestsXLSX } from "../exportUtils"; import { toast } from "@/components/Toast";
 
 interface AttendanceHeaderProps {
   activeTab?: AttendanceTabKey;
@@ -28,7 +28,7 @@ interface AttendanceHeaderProps {
   pendingTimeRequestsCount?: number;
   canManageTimeRequests?: boolean;
   isSuperAdmin?: boolean;
-  onSyncFromDevice?: () => void;
+  onSyncFromDevice?: () => void | Promise<void>;
   timeRequests?: TimeRequest[];
   onOpenTimeRequestSetting?: () => void;
   onExportTimeRequestsExcel?: () => void;
@@ -41,16 +41,13 @@ interface AttendanceHeaderProps {
 
 export const AttendanceHeader = memo(function AttendanceHeader({
   activeMainTab = "attendance",
-  setActiveMainTab,
-  records = [],
-  isFourPunchMode = false,
-  shifts = [],
   activeSubView = "records",
   onOpenCreateTimeRequest,
   onOpenCreateTimeRequestFor,
   onOpenCreateNewTimeRequest,
   canManageTimeRequests = true,
   isSuperAdmin = false,
+  onSyncFromDevice,
   timeRequests = [],
   onExportTimeRequestsExcel,
   onOpenTimeRequestSetting,
@@ -60,6 +57,7 @@ export const AttendanceHeader = memo(function AttendanceHeader({
 }: AttendanceHeaderProps) {
   const $ui = useAppUiText();
   const [timeRequestMenuOpen, setTimeRequestMenuOpen] = useState(false);
+  const [isSyncing, setIsSyncing] = useState(false);
   const timeRequestMenuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -72,14 +70,15 @@ export const AttendanceHeader = memo(function AttendanceHeader({
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  const handleExportAttendanceExcel = useCallback(async () => {
+  const handleSyncClick = useCallback(async () => {
+    if (!onSyncFromDevice) return;
+    setIsSyncing(true);
     try {
-      await exportAttendanceRecordsXLSX(records, isFourPunchMode, shifts);
-      toast(appUiText("Export Complete"), appUiText("Attendance logs exported to Excel."), "success");
-    } catch (err: any) {
-      toast(appUiText("Export Failed"), err.message || appUiText("Failed to export attendance records."), "error");
+      await onSyncFromDevice();
+    } finally {
+      setIsSyncing(false);
     }
-  }, [records, isFourPunchMode, shifts]);
+  }, [onSyncFromDevice]);
 
   const handleExportTimeRequestsExcel = useCallback(async () => {
     if (onExportTimeRequestsExcel) {
@@ -122,50 +121,42 @@ export const AttendanceHeader = memo(function AttendanceHeader({
               />
             </div>
           )}
-          {canManageTimeRequests && (
+          {canManageTimeRequests && activeSubView === "records" && onSyncFromDevice && (
+            <DropdownMenu modal={false}>
+              <DropdownMenuTrigger asChild>
+                <button
+                  type="button"
+                  className="group inline-flex shrink-0 items-center justify-center gap-2 bg-primary hover:bg-primary/90 text-primary-foreground px-4 py-2.5 rounded-xl text-xs font-bold transition-colors shadow-xs cursor-pointer whitespace-nowrap max-sm:px-3"
+                >
+                  <span>{$ui("Attendance Logs")}</span>
+                  <i className="ri-arrow-down-s-line text-xs transition-transform duration-150 group-data-[state=open]:rotate-180" aria-hidden="true" />
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-56 rounded-xl p-1">
+                <DropdownMenuItem
+                  disabled={isSyncing}
+                  onSelect={handleSyncClick}
+                  className="gap-2.5 px-3.5 py-2 text-xs font-medium"
+                >
+                  <i className={`ri-refresh-line text-sm text-muted-foreground ${isSyncing ? "animate-spin" : ""}`} aria-hidden="true" />
+                  {$ui("Sync From Device")}
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
+          {canManageTimeRequests && activeSubView !== "records" && (
           <div className="relative inline-block" ref={timeRequestMenuRef}>
             <button
               type="button"
               onClick={() => setTimeRequestMenuOpen((prev) => !prev)}
               className="inline-flex shrink-0 items-center justify-center gap-2 bg-primary hover:bg-primary/90 text-primary-foreground px-4 py-2.5 rounded-xl text-xs font-bold transition-colors shadow-xs cursor-pointer whitespace-nowrap max-sm:px-3"
             >
-              <span>{activeSubView === "time-requests" ? $ui("Time Request") : $ui("Actions")}</span>
+              <span>{$ui("Time Request")}</span>
               <i className={`ri-arrow-down-s-line text-xs transition-transform duration-150 ${timeRequestMenuOpen ? "rotate-180" : ""}`} />
             </button>
 
             {timeRequestMenuOpen && (
               <div className="absolute right-0 top-full w-72 max-w-[calc(100vw-2rem)] bg-card border border-border rounded-xl shadow-xl overflow-hidden z-50 divide-y divide-border">
-                {activeSubView === "records" ? (
-                  <>
-                    <div className="py-1">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setTimeRequestMenuOpen(false);
-                          setActiveMainTab?.("attendance-schedule");
-                        }}
-                        className="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs font-medium text-foreground hover:bg-accent transition-colors text-left cursor-pointer group"
-                      >
-                        <i className="ri-calendar-event-line text-sm text-muted-foreground group-hover:text-primary" />
-                        <span>{$ui("Schedule Request")}</span>
-                      </button>
-                    </div>
-
-                    <div>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setTimeRequestMenuOpen(false);
-                          handleExportAttendanceExcel();
-                        }}
-                        className="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs font-medium text-foreground hover:bg-accent transition-colors text-left cursor-pointer group"
-                      >
-                        <i className="ri-file-excel-2-line text-sm text-success" />
-                        <span>{$ui("Export to Excel")}</span>
-                      </button>
-                    </div>
-                  </>
-                ) : (
                   <>
                     <div className="pb-1">
                       {isSuperAdmin && onOpenCreateNewTimeRequest && (
@@ -220,7 +211,6 @@ export const AttendanceHeader = memo(function AttendanceHeader({
                       </button>
                     </div>
                   </>
-                )}
               </div>
             )}
           </div>

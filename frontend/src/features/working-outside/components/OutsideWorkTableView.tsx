@@ -18,7 +18,7 @@ export function OutsideWorkTableView({
   onCheckOut,
   onDeleteRecord,
   canManage = true,
-}: OutsideWorkTableViewProps) {
+}: Readonly<OutsideWorkTableViewProps>) {
   const $ui = useAppUiText();
   const [currentPage, setCurrentPage] = useState(1);
   const pageSize = 10;
@@ -35,8 +35,6 @@ export function OutsideWorkTableView({
   const startRecord = records.length === 0 ? 0 : (safePage - 1) * pageSize + 1;
   const endRecord = Math.min(safePage * pageSize, records.length);
 
-  // The empty state must live outside the horizontally scrolling table: the table is
-  // ~950px wide, so a cell centered on it lands far outside a 390px viewport.
   if (records.length === 0) {
     return (
       <div className="bg-white border border-border rounded-2xl shadow-xs overflow-hidden">
@@ -57,9 +55,6 @@ export function OutsideWorkTableView({
             key={r.id}
             record={r}
             onSelectRecord={onSelectRecord}
-            onCheckOut={onCheckOut}
-            onDeleteRecord={onDeleteRecord}
-            canManage={canManage}
           />
         ))}
       </ul>

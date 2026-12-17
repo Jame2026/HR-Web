@@ -118,7 +118,7 @@ export const AttendanceDateRangePicker = memo(function AttendanceDateRangePicker
 
   return (
     <div className="relative inline-flex items-center">
-      <div className={`flex h-9 items-center overflow-hidden rounded-md border shadow-sm transition-colors ${groupClassName}`}>
+      <div className={`flex h-9 items-center overflow-hidden rounded-lg border shadow-sm transition-colors md:h-10 ${groupClassName}`}>
         <button
           type="button"
           onClick={() => handleShift("prev")}

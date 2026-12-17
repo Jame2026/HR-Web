@@ -16,6 +16,7 @@ import {
 } from "../../../services/leaveApprovalGroupService";
 import { LeaveApprovalFlowStepModal } from "./LeaveApprovalFlowStepModal";
 import { LeaveApprovalFlowGroupEditor } from "./LeaveApprovalFlowGroupEditor";
+import { SettingsActionMenu } from "../SettingsActionMenu";
 import { Button } from "@/shared/components/ui/button";
 import { AppIcon } from "@/shared/components/ui/app-icon";
 
@@ -327,7 +328,7 @@ export const LeaveApprovalFlowTabContent: React.FC<LeaveApprovalFlowTabContentPr
 
       {/* Controls Bar: search on the left, Add button on the right — same as the sibling tabs */}
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-        <div className="relative w-full sm:w-80">
+        <div className="relative w-full sm:w-72">
           <i className="ri-search-line absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-xs" />
           <input
             type="text"
@@ -404,21 +405,21 @@ export const LeaveApprovalFlowTabContent: React.FC<LeaveApprovalFlowTabContentPr
 
                     {/* Scope badges share one shape; only the BUs keep the accent tint */}
                     {group.businessUnit && group.businessUnit.length > 0 && (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10.5px] font-semibold bg-primary/5 text-primary dark:bg-primary/15 border border-primary/20">
+                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10.5px] font-semibold bg-primary/5 text-primary dark:bg-primary/15 border border-primary/20">
                         <i className="ri-building-line text-xs" />
                         <span>{$ui("BU:")}{" "}{group.businessUnit.join(", ")}</span>
                       </span>
                     )}
 
                     {group.site && group.site.length > 0 && !group.site.includes("All") && (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10.5px] font-medium bg-muted text-muted-foreground border border-border">
+                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10.5px] font-medium bg-muted text-muted-foreground border border-border">
                         <i className="ri-map-pin-line text-xs" />
                         <span>{$ui("Site:")}{" "}{group.site.join(", ")}</span>
                       </span>
                     )}
 
                     {group.department && group.department.length > 0 && !group.department.includes("All") && (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10.5px] font-medium bg-muted text-muted-foreground border border-border">
+                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10.5px] font-medium bg-muted text-muted-foreground border border-border">
                         <i className="ri-community-line text-xs" />
                         <span>{$ui("Dept:")}{" "}{group.department.join(", ")}</span>
                       </span>
@@ -427,22 +428,34 @@ export const LeaveApprovalFlowTabContent: React.FC<LeaveApprovalFlowTabContentPr
 
                   {canModify && (
                     <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setActiveEditorGroup(group)}
-                        className="text-muted-foreground hover:text-primary transition-colors p-1 cursor-pointer"
-                        title={$ui("Edit Flow Group")}
-                      >
-                        <i className="ri-edit-box-line text-sm" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleDeleteGroup(group.id, group.flowName)}
-                        className="text-muted-foreground hover:text-rose-600 transition-colors p-1 cursor-pointer"
-                        title={$ui("Delete Flow Group")}
-                      >
-                        <i className="ri-delete-bin-line text-sm" />
-                      </button>
+                      <SettingsActionMenu
+                        menuId={`approval-flow-action-menu-${group.id}`}
+                        triggerTitle={$ui("Actions")}
+                        actionLabel={`${$ui("Approval Flow")} ${$ui("Actions")}`}
+                        header={
+                          <span className="font-extrabold text-xs text-foreground truncate max-w-[150px]">
+                            {group.flowName}
+                          </span>
+                        }
+                        items={[
+                          {
+                            key: "edit",
+                            label: $ui("Edit Flow Group"),
+                            icon: "ri-edit-line",
+                            tone: "indigo",
+                            onSelect: () => setActiveEditorGroup(group),
+                          },
+                          {
+                            key: "delete",
+                            label: $ui("Delete Flow Group"),
+                            icon: "ri-delete-bin-line",
+                            tone: "rose",
+                            destructive: true,
+                            onSelect: () => handleDeleteGroup(group.id, group.flowName),
+                          },
+                        ]}
+                        dividerBeforeKey="delete"
+                      />
                     </div>
                   )}
                 </div>
@@ -519,23 +532,37 @@ export const LeaveApprovalFlowTabContent: React.FC<LeaveApprovalFlowTabContentPr
                             </td>
                             {canModify && (
                               <td className="py-3 px-4 text-right">
-                                <div className="flex items-center justify-end gap-1.5">
-                                  <button
-                                    type="button"
-                                    onClick={() => handleOpenEditStepInGroup(group, idx)}
-                                    className="text-muted-foreground hover:text-primary p-1 transition-colors cursor-pointer"
-                                    title={$ui("Edit step")}
-                                  >
-                                    <i className="ri-pencil-line text-xs" />
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => handleDeleteStepFromGroup(group, idx)}
-                                    className="text-muted-foreground hover:text-rose-600 p-1 transition-colors cursor-pointer"
-                                    title={$ui("Delete step")}
-                                  >
-                                    <i className="ri-delete-bin-line text-xs" />
-                                  </button>
+                                <div className="flex items-center justify-end">
+                                  <SettingsActionMenu
+                                    menuId={`approval-step-action-menu-${group.id}-${idx}`}
+                                    triggerVariant="icon"
+                                    triggerIcon="ri-more-2-fill"
+                                    triggerTitle={$ui("Actions")}
+                                    actionLabel={`${$ui("Step")} ${$ui("Actions")}`}
+                                    header={
+                                      <span className="font-extrabold text-xs text-foreground">
+                                        {$ui("Step")} {step.step || idx + 1}
+                                      </span>
+                                    }
+                                    items={[
+                                      {
+                                        key: "edit",
+                                        label: $ui("Edit step"),
+                                        icon: "ri-edit-line",
+                                        tone: "indigo",
+                                        onSelect: () => handleOpenEditStepInGroup(group, idx),
+                                      },
+                                      {
+                                        key: "delete",
+                                        label: $ui("Delete step"),
+                                        icon: "ri-delete-bin-line",
+                                        tone: "rose",
+                                        destructive: true,
+                                        onSelect: () => handleDeleteStepFromGroup(group, idx),
+                                      },
+                                    ]}
+                                    dividerBeforeKey="delete"
+                                  />
                                 </div>
                               </td>
                             )}
@@ -557,13 +584,13 @@ export const LeaveApprovalFlowTabContent: React.FC<LeaveApprovalFlowTabContentPr
                       group.site.map((s) => (
                         <span
                           key={s}
-                          className="px-1.5 py-0.5 rounded-md bg-muted text-muted-foreground text-[11px] border border-border"
+                          className="px-2 py-0.5 rounded-full bg-muted text-muted-foreground text-[11px] border border-border"
                         >
                           {s}
                         </span>
                       ))
                     ) : (
-                      <span className="px-1.5 py-0.5 rounded-md bg-muted text-muted-foreground text-[11px] border border-border">{$ui("All")}</span>
+                      <span className="px-2 py-0.5 rounded-full bg-muted text-muted-foreground text-[11px] border border-border">{$ui("All")}</span>
                     )}
                   </div>
 
@@ -574,13 +601,13 @@ export const LeaveApprovalFlowTabContent: React.FC<LeaveApprovalFlowTabContentPr
                       group.department.map((d) => (
                         <span
                           key={d}
-                          className="px-1.5 py-0.5 rounded-md bg-muted text-muted-foreground text-[11px] border border-border"
+                          className="px-2 py-0.5 rounded-full bg-muted text-muted-foreground text-[11px] border border-border"
                         >
                           {d}
                         </span>
                       ))
                     ) : (
-                      <span className="px-1.5 py-0.5 rounded-md bg-muted text-muted-foreground text-[11px] border border-border">{$ui("All")}</span>
+                      <span className="px-2 py-0.5 rounded-full bg-muted text-muted-foreground text-[11px] border border-border">{$ui("All")}</span>
                     )}
                   </div>
 
@@ -591,13 +618,13 @@ export const LeaveApprovalFlowTabContent: React.FC<LeaveApprovalFlowTabContentPr
                       (group.position || group.designation)!.map((p) => (
                         <span
                           key={p}
-                          className="px-1.5 py-0.5 rounded-md bg-muted text-muted-foreground text-[11px] border border-border"
+                          className="px-2 py-0.5 rounded-full bg-muted text-muted-foreground text-[11px] border border-border"
                         >
                           {p}
                         </span>
                       ))
                     ) : (
-                      <span className="px-1.5 py-0.5 rounded-md bg-muted text-muted-foreground text-[11px] border border-border">{$ui("All")}</span>
+                      <span className="px-2 py-0.5 rounded-full bg-muted text-muted-foreground text-[11px] border border-border">{$ui("All")}</span>
                     )}
                   </div>
 
@@ -608,13 +635,13 @@ export const LeaveApprovalFlowTabContent: React.FC<LeaveApprovalFlowTabContentPr
                       group.employeeType.map((t) => (
                         <span
                           key={t}
-                          className="px-1.5 py-0.5 rounded-md bg-muted text-muted-foreground text-[11px] border border-border"
+                          className="px-2 py-0.5 rounded-full bg-muted text-muted-foreground text-[11px] border border-border"
                         >
                           {t}
                         </span>
                       ))
                     ) : (
-                      <span className="px-1.5 py-0.5 rounded-md bg-muted text-muted-foreground text-[11px] border border-border">{$ui("All")}</span>
+                      <span className="px-2 py-0.5 rounded-full bg-muted text-muted-foreground text-[11px] border border-border">{$ui("All")}</span>
                     )}
                   </div>
                 </div>

@@ -1,4 +1,4 @@
-import { LeaveBalanceHeroCard, LeaveBalanceStatTiles } from "../detail/LeaveBalanceSummary";
+import { LeaveBalanceHeroCard } from "../detail/LeaveBalanceSummary";
 
 interface LeaveFormBalanceSummaryProps {
   hasEmployee: boolean;
@@ -8,9 +8,10 @@ interface LeaveFormBalanceSummaryProps {
   used: number;
   available: number;
   notEligible?: boolean;
+  notEligibleMessage?: string | null;
 }
 
-/** Create Leave mobile hero + stat tiles, visually identical to View Leave Detail. */
+/** Create Leave mobile hero balance card. Ring and summary share one data source. */
 export function LeaveFormBalanceSummary({
   hasEmployee,
   typeLabel,
@@ -19,9 +20,10 @@ export function LeaveFormBalanceSummary({
   used,
   available,
   notEligible = false,
+  notEligibleMessage,
 }: LeaveFormBalanceSummaryProps) {
   return (
-    <div className="space-y-3 md:hidden">
+    <div className="md:hidden">
       <LeaveBalanceHeroCard
         typeLabel={hasEmployee ? typeLabel : ""}
         year={year}
@@ -30,11 +32,7 @@ export function LeaveFormBalanceSummary({
         available={hasEmployee ? available : 0}
         empty={!hasEmployee}
         notEligible={hasEmployee && notEligible}
-      />
-      <LeaveBalanceStatTiles
-        entitlement={hasEmployee ? entitlement : 0}
-        used={hasEmployee ? used : 0}
-        available={hasEmployee ? available : 0}
+        notEligibleMessage={notEligibleMessage || undefined}
       />
     </div>
   );

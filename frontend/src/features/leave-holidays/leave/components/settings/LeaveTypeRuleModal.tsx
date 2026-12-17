@@ -20,7 +20,7 @@ export const LeaveTypeRuleModal: React.FC<LeaveTypeRuleModalProps> = ({ type, on
                 <span className="px-2 py-0.5 rounded bg-primary text-primary-foreground font-mono font-bold text-xs">
                   {type.code}
                 </span>
-                <h3 className="font-bold text-sm text-foreground">{$ui("Leave Entitlement Rule")}</h3>
+                <h3 className="font-bold text-sm text-foreground">{$ui("Leave Type Info")}</h3>
               </div>
               <button
                 type="button"

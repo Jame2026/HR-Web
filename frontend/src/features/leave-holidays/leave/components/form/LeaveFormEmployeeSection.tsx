@@ -1,9 +1,8 @@
 import React from "react";
-import type { Employee, LeaveTypeBalanceStats } from "../../types";
+import type { Employee } from "../../types";
 import { LeaveEmployeeAutocomplete } from "./LeaveEmployeeAutocomplete";
 import { LeaveEmployeeDetailsCard } from "./LeaveEmployeeDetailsCard";
 import { LeaveFormSection } from "./LeaveFormSection";
-import { LeaveFormTypeBalances } from "./LeaveFormTypeBalances";
 
 interface LeaveFormEmployeeSectionProps {
   selectedEmployee: Employee | null;
@@ -18,10 +17,6 @@ interface LeaveFormEmployeeSectionProps {
   onSelectEmployee: (empId: string) => void;
   supervisorName?: string;
   headOfDepartmentName?: string;
-  /** Balances for the chosen leave type; the summary sits under the selected employee's details. */
-  currentStats?: LeaveTypeBalanceStats;
-  leaveTypeLabel?: string;
-  isProbation?: boolean;
 }
 
 export function LeaveFormEmployeeSection({
@@ -37,9 +32,6 @@ export function LeaveFormEmployeeSection({
   onSelectEmployee,
   supervisorName,
   headOfDepartmentName,
-  currentStats,
-  leaveTypeLabel,
-  isProbation,
 }: LeaveFormEmployeeSectionProps) {
   return (
     <LeaveFormSection title="EMPLOYEE INFO">
@@ -65,10 +57,6 @@ export function LeaveFormEmployeeSection({
             supervisorName={supervisorName}
             headOfDepartmentName={headOfDepartmentName}
           />
-
-          {currentStats && leaveTypeLabel && (
-            <LeaveFormTypeBalances currentStats={currentStats} leaveTypeLabel={leaveTypeLabel} isProbation={isProbation} />
-          )}
         </div>
       )}
     </LeaveFormSection>

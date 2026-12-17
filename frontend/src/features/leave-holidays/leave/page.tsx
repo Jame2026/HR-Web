@@ -126,6 +126,7 @@ export default function Leave() {
           myApproverName={l.myApproverName}
           hrApprovers={l.hrApprovers}
           getLeaveTypeStats={l.getLeaveTypeStats}
+          getLeaveBalance={l.getLeaveBalance}
           onSubmit={async (e) => {
             await l.handleSubmitRequest(e, { isDirectCreate: formMode === "direct_create" });
           }}

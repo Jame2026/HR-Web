@@ -88,23 +88,23 @@ export const LeaveHrReviewerSetting: React.FC<Props> = ({ canModify = true, empl
   };
 
   return (
-    <div className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <div className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
       <div>
-        <h3 className="font-bold text-foreground flex items-center gap-1.5">
+        <h3 className="text-xs font-bold text-foreground flex items-center gap-1.5">
           <span>{$ui("HR Reviewer (CC)")}</span>
           {savedSuccess && (
             <span className="text-[10px] text-emerald-600 font-semibold flex items-center gap-0.5">
               <i className="ri-check-line" />{$ui("Saved")}</span>
           )}
         </h3>
-        <p className="text-muted-foreground">{$ui("Officers reviewing leave CC notifications")}</p>
+        <p className="text-[11px] text-muted-foreground">{$ui("Officers reviewing leave CC notifications")}</p>
       </div>
 
       <div className="relative w-full sm:w-80" ref={dropdownRef}>
         <div
           onClick={() => canModify && setIsOpen((prev) => !prev)}
-          className={`w-full min-h-[34px] px-2.5 py-1 border rounded-lg bg-white flex items-center justify-between gap-1.5 text-xs cursor-pointer shadow-2xs transition-all ${
-            isOpen ? "border-[#0284c7] ring-1 ring-[#0284c7]" : "border-input hover:border-slate-400"
+          className={`w-full min-h-[38px] px-3 py-2 border rounded-xl bg-white flex items-center justify-between gap-1.5 text-xs cursor-pointer shadow-2xs transition-all ${
+            isOpen ? "border-primary ring-2 ring-primary/10" : "border-input hover:border-primary/60"
           }`}
         >
           <div className="flex flex-wrap items-center gap-1 min-w-0 py-0.5">
@@ -114,7 +114,7 @@ export const LeaveHrReviewerSetting: React.FC<Props> = ({ canModify = true, empl
               selectedEmployees.map((emp) => (
                 <span
                   key={emp.id}
-                  className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-blue-50 dark:bg-blue-950/60 border border-blue-200 dark:border-blue-900 text-[#0284c7] font-semibold text-[11px]"
+                  className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-blue-50 dark:bg-blue-950/60 border border-blue-200 dark:border-blue-900 text-primary font-semibold text-[11px]"
                 >
                   <span className="w-4 h-4 rounded-full overflow-hidden shrink-0 border border-blue-300 dark:border-blue-800">
                     {emp.avatar_url ? (

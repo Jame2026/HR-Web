@@ -89,6 +89,7 @@ export function useSelfServiceLeave({
     formData,
     setFormData,
     getLeaveTypeStats: balances.getLeaveTypeStats,
+    getLeaveBalance: balances.getLeaveBalance,
     stats: balances.stats,
     submitting: mutations.submitting,
     cancellingId: mutations.cancellingId,

@@ -39,6 +39,7 @@ export default function LeaveTab({ employeeId, employee }: Readonly<Props>) {
     myApproverName,
     hrApprovers,
     getLeaveTypeStats,
+    getLeaveBalance,
     handleSubmit,
     handleCancelRequest,
     cancellingId,
@@ -89,6 +90,7 @@ export default function LeaveTab({ employeeId, employee }: Readonly<Props>) {
           myApproverName={myApproverName}
           hrApprovers={hrApprovers}
           getLeaveTypeStats={getLeaveTypeStats}
+          getLeaveBalance={getLeaveBalance}
           onSubmit={(e) => handleSubmit(e, () => setShowForm(false))}
           formMode="self"
           isEmbedded={true}

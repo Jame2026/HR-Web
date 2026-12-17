@@ -1,7 +1,7 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import type { Employee } from "../../types";
 import { getLeaveEmployeeName, getLeaveEmployeeInitials } from "../../utils/leaveDisplayUtils";
-import { formatEmployeeDesignation } from "@/shared/lib/employeeName";
+import { getEmployeeWorkStatus } from "../../utils/leaveBalance";
 
 interface Props {
   selectedEmployee: Employee;
@@ -37,7 +37,14 @@ export function LeaveEmployeeDetailsCard({
   const empCode = selectedEmployee.employee_code || selectedEmployee.biometric_user_id || selectedEmployee.employee_id || "0";
   const department = selectedEmployee.department || "—";
   const site = selectedEmployee.site || selectedEmployee.branches?.name || selectedEmployee.branches?.location || "—";
-  const position = formatEmployeeDesignation(selectedEmployee, "—");
+  const rawPosition = (selectedEmployee.position || selectedEmployee.role || "").trim();
+  const employeeLevel = (selectedEmployee.employee_level || "").trim();
+  const position = rawPosition
+    ? employeeLevel && !rawPosition.toLowerCase().includes(employeeLevel.toLowerCase())
+      ? `${rawPosition} (${employeeLevel})`
+      : rawPosition
+    : "—";
+  const workStatus = getEmployeeWorkStatus(selectedEmployee);
   const businessUnit = selectedEmployee.bu_full_name || selectedEmployee.branches?.name || selectedEmployee.code_bu || "—";
   const joiningDate = formatDMY(selectedEmployee.join_date || selectedEmployee.start_date);
   const division = selectedEmployee.division || "—";
@@ -71,7 +78,7 @@ export function LeaveEmployeeDetailsCard({
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2">
               <h4 className="truncate text-sm font-bold text-foreground">{empName}</h4>
-              <span className="shrink-0 rounded bg-[#10b981] px-2 py-0.5 text-[9px] font-bold tracking-wide text-white shadow-2xs">{$ui("Employed")}</span>
+              <span className={`shrink-0 rounded ${workStatus.badgeClass} px-2 py-0.5 text-[9px] font-bold tracking-wide text-white shadow-2xs`}>{$ui(workStatus.label)}</span>
             </div>
             <p className="truncate text-[11px] text-muted-foreground">{empCode} · {position}</p>
           </div>
@@ -101,7 +108,7 @@ export function LeaveEmployeeDetailsCard({
               <span className="text-3xl sm:text-4xl font-bold text-foreground">{empInitials}</span>
             )}
           </div>
-          <span className="mt-2.5 px-3 py-0.5 rounded bg-[#10b981] text-white text-[10px] font-bold tracking-wide shadow-2xs">{$ui("Employed")}</span>
+          <span className={`mt-2.5 px-3 py-0.5 rounded ${workStatus.badgeClass} text-white text-[10px] font-bold tracking-wide shadow-2xs`}>{$ui(workStatus.label)}</span>
         </div>
 
         <div className="flex-1 min-w-0 w-full text-left">

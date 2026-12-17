@@ -17,6 +17,7 @@ import {
   computeAnnualAvailabilityFromRows,
   roundOneDecimal,
 } from "../utils/leaveBalanceMath";
+import { createGetLeaveBalance } from "../utils/leaveBalance";
 
 /** Annual leave carried from the previous year is capped at this many days by default. */
 export const ANNUAL_CARRY_FORWARD_CAP = 6;
@@ -199,6 +200,17 @@ export function useLeaveBalances({
     [computeAnnualAvailability, getEntitlement, getCarryForwardDays, getUsedDays, getPendingDays, leaveTypePolicies]
   );
 
+  const getLeaveBalance = useCallback(
+    (employeeId: string, year: number = currentYear, type: string = "annual") =>
+      createGetLeaveBalance({
+        employees,
+        myEmployee,
+        leaveTypePolicies,
+        getLeaveTypeStats,
+      })(employeeId, year, type),
+    [employees, myEmployee, leaveTypePolicies, getLeaveTypeStats, currentYear]
+  );
+
   const stats: LeaveStats = useMemo(() => {
     const targetEmpId = myEmployee?.id || "";
     const myAnnualUsed = targetEmpId ? getUsedDays(targetEmpId, "annual") : 0;
@@ -238,6 +250,7 @@ export function useLeaveBalances({
     getPendingDays,
     getRemaining,
     getLeaveTypeStats,
+    getLeaveBalance,
     stats,
   };
 }

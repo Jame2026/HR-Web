@@ -708,7 +708,7 @@ export const LeaveEntitlementRulesTabContent: React.FC<LeaveEntitlementRulesTabC
                 />
               </div>
               <span className="whitespace-nowrap font-medium text-foreground">
-                {openMenuRule.status === "Active" ? $ui("inactive") : $ui("active")}{$ui("this leave entitlement rule")}</span>
+                {openMenuRule.status === "Active" ? $ui("inactive") : $ui("active")} {$ui("this leave entitlement rule")}</span>
             </button>
 
             <div className="my-1 border-t border-border" />
