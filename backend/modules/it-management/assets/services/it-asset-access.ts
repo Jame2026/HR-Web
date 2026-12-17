@@ -16,9 +16,12 @@ import {
 /**
  * Employee roles use the personal asset reader, even if a legacy role grants the IT module.
  */
-export async function getAssetAccess(req: Request) {
+export async function getAssetAccess(
+    req: Request,
+    client: Pick<typeof prisma, 'user_role_assignments' | 'employees' | 'departments' | 'divisions'> = prisma
+) {
     if (!req.user?.id) throw new UnauthorizedError();
-    const assignment = await prisma.user_role_assignments.findFirst({
+    const assignment = await client.user_role_assignments.findFirst({
         where: {
             deleted_at: null,
             OR: [
@@ -58,7 +61,7 @@ export async function getAssetAccess(req: Request) {
         (configured ? category === 'employee' : /employee|staff/i.test(name) && !/admin|manager/i.test(name));
     const scopedByOrg = !isAdmin && !isChairperson && !employee && isLineManagerOrHeadRole(category, name);
     const orgScope = scopedByOrg
-        ? await resolveEmployeeOrgScope(prisma, req.user.employeeId, name)
+        ? await resolveEmployeeOrgScope(client, req.user.employeeId, name)
         : UNRESTRICTED_ORG_SCOPE(req.user.employeeId ?? null);
     const canManageSettings =
         isAdmin && access.hasModule && !employee && !isChairperson && !scopedByOrg;
@@ -66,6 +69,8 @@ export async function getAssetAccess(req: Request) {
         ...access,
         employeeAccess: resolveRequestAccess(role, 'employees', req.user),
         employeeOnly: employee,
+        // Explicit reviewer assignment can authorize Finance without granting inventory access.
+        canActOnAssetRequest: !!role && !employee && !isChairperson,
         roleName: name,
         isAdmin,
         isChairperson,

@@ -387,7 +387,9 @@ function workflowFixture(t, { kind = 'purchase', status = 'pending_approval', ap
         },
         users: { findUnique: async ({ where }) => ({ id: where.id }) },
         employees: { findFirst: async ({ where }) => ({ id: where.id }) },
-        user_role_assignments: { findFirst: async () => ({ app_roles: staff }) },
+        user_role_assignments: {
+            findFirst: async ({ where }) => ({ app_roles: roles.get(where.user_id ?? where.OR[0].user_id) }),
+        },
         notifications: { create: async () => ({}), createMany: async () => ({ count: 1 }) },
         branches: { findFirst: async () => ({ id: branch }) },
         system_settings: { findUnique: async () => ({ value: JSON.stringify({ categories: [{ id: 'equipment', name: 'Equipment' }] }) }) },
@@ -629,3 +631,66 @@ test('changing approval mode only updates untouched legacy requests in the selec
     assert.equal(updates[0].approval_mode, 'OR');
     assert.deepEqual(notices, Array(3).fill(records[0].id));
 });
+
+test('all asset, assignment, transfer and return routes require authentication', async () => {
+    const client = api();
+    for (const [prefix, router] of [
+        ['/assets', itAssetRoutes], ['/assignments', assetAssignmentRoutes],
+        ['/transfers', assetTransferRoutes], ['/returns', assetReturnRoutes],
+    ]) {
+        const routes = router.stack.filter(layer => layer.route).map(layer => layer.route);
+        assert.ok(routes.length, prefix);
+        for (const route of routes) {
+            const path = prefix + route.path.replace(':id', inventoryId);
+            for (const method of Object.keys(route.methods)) {
+                const result = await client[method](path);
+                assert.equal(result.status, 401, method + ' ' + path);
+            }
+        }
+    }
+});
+
+for (const kind of ['purchase', 'repair']) {
+    test(kind + ' read-only roles cannot decide through either approval route', async t => {
+        const { approval, reviewer, decide, writes } = workflowFixture(t, { kind });
+        const path = '/approval/reviews/' + approval.id;
+        const body = { action: 'approve', version: approval.version, remark: 'Reviewed' };
+        for (const role of [{ ...staff, category: 'employee' }, { ...staff, category: 'chairperson' }, null]) {
+            roles.set(reviewer.id, role);
+            const client = api(reviewer);
+            const review = await client.get(path).expect(200);
+            assert.equal(review.body.data.canDecide, false);
+            if (role?.category !== 'employee') {
+                const list = await client.get('/assets/requests').expect(200);
+                assert.deepEqual(list.body.data[0].actions, []);
+            }
+            await client.post(path + '/decisions').send(body).expect(403);
+            await decide(reviewer, 'approve').expect(403);
+        }
+        assert.equal(writes.length, 0);
+    });
+
+    test(kind + ' assigned Finance reviewer can decide without inventory management rights', async t => {
+        const { approval, reviewer, cc, writes } = workflowFixture(t, { kind });
+        roles.set(reviewer.id, { ...staff, name: 'Finance', allowed_modules: [] });
+        const path = '/approval/reviews/' + approval.id;
+        const body = { action: 'approve', version: approval.version, remark: 'Reviewed' };
+        const client = api(reviewer);
+        await client.get('/assets/statuses').expect(403);
+        await api(cc).post(path + '/decisions').send(body).expect(403);
+        const review = await client.get(path).expect(200);
+        assert.equal(review.body.data.canDecide, true);
+        await client.post(path + '/decisions').send(body).expect(200);
+        assert.deepEqual(writes.map(row => row.status), ['approved']);
+    });
+
+    test(kind + ' preview requires filing rights even for the signed-in employee', async t => {
+        const user = identity(staff);
+        t.mock.method(globalThis.prisma.employees, 'findFirst', async () => ({ id: user.employeeId, branch_id: branch }));
+        for (const role of [{ ...staff, category: 'employee' }, { ...staff, category: 'chairperson' },
+            { ...staff, allowed_modules: [] }, { ...staff, branch_id: other }]) {
+            roles.set(user.id, role);
+            await api(user).get('/approval/preview').query({ module: 'asset_' + kind, employeeId: user.employeeId }).expect(403);
+        }
+    });
+}

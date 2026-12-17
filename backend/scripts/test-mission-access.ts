@@ -2,11 +2,21 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Prisma } from '@prisma/client';
 import { resolveRequestAccess } from '../services/request-access-policy.js';
-import { missionReadScope, canManageMission } from '../modules/missions/missions/policies/mission-access.js';
+import { missionReadScope, canManageMission, canIncludeMissionMember } from '../modules/missions/missions/policies/mission-access.js';
 import { MissionCreateSchema, MissionUpdateSchema } from '../validators/missions.validator.js';
 
 const role = { branch_id: 'A', is_admin: false, allowed_modules: ['missions'], category: 'line_manager' };
 const manager = resolveRequestAccess(role, 'missions', { employeeId: 'manager' });
+
+test('self-service Mission teams can span business units when the requester is the lead', () => {
+  const employee = resolveRequestAccess({ ...role, category: 'employee' }, 'missions', { employeeId: 'self' });
+  const lead = { id: 'self' };
+  assert.equal(canIncludeMissionMember(employee, lead, { id: 'teammate', branch_id: 'A' }), true);
+  assert.equal(canIncludeMissionMember(employee, lead, { id: 'teammate', branch_id: 'B' }), true);
+  assert.equal(canIncludeMissionMember(employee, { id: 'other' }, { id: 'teammate', branch_id: 'B' }), false);
+  assert.equal(canIncludeMissionMember(employee, lead, { id: 'teammate', branch_id: null }), false);
+  assert.equal(canIncludeMissionMember(manager, { id: 'manager' }, { id: 'teammate', branch_id: 'B' }), false);
+});
 
 test('management requires an administrator within scope', () => {
   const admin = resolveRequestAccess({ ...role, is_admin: true }, 'missions', {});

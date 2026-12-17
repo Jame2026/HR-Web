@@ -57,12 +57,12 @@ export async function createMissionWithApproval(
  * Nothing is saved when the main employee has no flow.
  */
 export async function createMissionGroupWithApproval(
-  tx: Tx, records: Prisma.missionsUncheckedCreateInput[], creator: string | null,
+  tx: Tx, records: Prisma.missionsUncheckedCreateInput[], creator: string | null, leadInclude?: Prisma.missionsInclude,
 ) {
   const [main, ...team] = records;
   if (!main) return [];
   const savedAt = new Date();
-  const first = await createMissionWithApproval(tx, { ...main, team_employee_ids: records.map(row => row.employee_id), created_at: savedAt }, creator);
+  const first = await createMissionWithApproval(tx, { ...main, team_employee_ids: records.map(row => row.employee_id), created_at: savedAt }, creator, leadInclude);
   const rest = [];
   for (const record of team) {
     const mission = await tx.missions.create({ data: { ...record, mission_group_id: first.mission_group_id, status: MissionStatus.PendingApproval, created_at: savedAt } });

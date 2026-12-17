@@ -6,7 +6,7 @@ import { authenticate } from '../../shared/middleware/auth.middleware.js';
 import { assertRecordAccess, getModuleAccess, getRequestAccess } from '../../middleware/guards/module-access.middleware.js';
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../../utils/http-error.js';
 import { canFileForEmployee } from '../../services/request-access-policy.js';
-import { getAssetAccess } from '../it-management/assets/services/it-asset-access.js';
+import { getAssetAccess, requireAssetManagement } from '../it-management/assets/services/it-asset-access.js';
 import { canAccessEmployeeInOrg } from '../it-management/assets/services/asset-org-scope.js';
 import { cacheService } from '../../services/cache.service.js';
 import { prepareRequestApproval } from './approval-flow.service.js';
@@ -244,12 +244,10 @@ approvalFlowRoutes.get('/preview', jsonRouteHandler(async req => {
     const access = await getRequestAccess(req, previewModuleAccess[input.module]);
     if (!canFileForEmployee(access, employee)) throw new ForbiddenError('Approval preview access denied');
   } else if (input.module === 'asset_purchase' || input.module === 'asset_repair') {
-    const access = await getAssetAccess(req);
-    if (access.employeeId !== employee.id) {
-      if (access.employeeOnly || !canAccessEmployeeInOrg(access.orgScope, employee)) {
-        throw new ForbiddenError('Approval preview access denied');
-      }
-      assertRecordAccess(access, { branchId: employee.branch_id }, { allowOwn: false });
+    const access = await requireAssetManagement(req);
+    assertRecordAccess(access, { branchId: employee.branch_id }, { allowOwn: false });
+    if (access.employeeId !== employee.id && !canAccessEmployeeInOrg(access.orgScope, employee)) {
+      throw new ForbiddenError('Approval preview access denied');
     }
   } else {
     const access = await getModuleAccess(req, previewModuleAccess[input.module]);
@@ -267,7 +265,12 @@ approvalFlowRoutes.get('/reviews/:id', jsonRouteHandler(async req => {
   const user = req.user!;
   const visible = instance && (canUserViewApproval(instance, user.id) || (await getRequestAccess(req, 'admin')).isSuperAdmin);
   if (!instance || !visible) throw new NotFoundError('Approval request not found');
-  return buildApprovalReview(instance, { userId: user.id, employeeId: user.employeeId ?? null });
+  const review = buildApprovalReview(instance, { userId: user.id, employeeId: user.employeeId ?? null });
+  if ((instance.module === 'asset_purchase' || instance.module === 'asset_repair') &&
+      !(await getAssetAccess(req)).canActOnAssetRequest) {
+    return { ...review, canDecide: false, canCancel: false };
+  }
+  return review;
 }));
 
 /** Approves, rejects or cancels an approval and updates the request it belongs to. */
@@ -278,6 +281,10 @@ approvalFlowRoutes.post('/reviews/:id/decisions', jsonRouteHandler(async req => 
   const result = await prisma.$transaction(async tx => {
     const instance = await tx.approval_instances.findUnique({ where: { id } });
     if (!instance || !canUserViewApproval(instance, user.id)) throw new NotFoundError('Approval request not found');
+    if ((instance.module === 'asset_purchase' || instance.module === 'asset_repair') &&
+        !(await getAssetAccess(req, tx)).canActOnAssetRequest) {
+      throw new ForbiddenError('Asset requests are read-only for this account');
+    }
     if (instance.version !== input.version) throw new ConflictError('The approval changed. Refresh and try again.');
     const actor = { userId: user.id, employeeId: user.employeeId ?? null };
     return applyApprovalDecisionToModule(tx, instance, actor, input.action, input.remark, user.email || 'Employee');

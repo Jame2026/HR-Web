@@ -1,6 +1,17 @@
 import type { Prisma } from '@prisma/client';
 import type { RequestAccess } from '../../../../services/request-access-policy.js';
 import { ForbiddenError } from '../../../../utils/http-error.js';
+import { canAccessRecord } from '../../../../services/module-access-policy.js';
+
+/** A self-service requester can include coworkers from any business unit on a mission they lead. */
+export function canIncludeMissionMember(
+  access: RequestAccess,
+  lead: { id: string },
+  member: { id: string; branch_id: string | null },
+) {
+  return canAccessRecord(access, { employeeId: member.id, branchId: member.branch_id }) ||
+    (!access.hasModule && lead.id === access.employeeId && member.branch_id !== null);
+}
 
 export function canManageMission(access: RequestAccess, branchId: string | null) {
   return access.isSuperAdmin || Boolean(access.hasModule && access.branchAdmin && branchId && access.branchId === branchId);

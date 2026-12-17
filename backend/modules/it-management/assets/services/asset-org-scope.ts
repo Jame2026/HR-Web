@@ -85,7 +85,7 @@ function addUniqueOrg(target: Map<string, string>, value: unknown) {
  * Resolves department/division visibility for supervisors, heads of division, and heads of department.
  */
 export async function resolveEmployeeOrgScope(
-    client: PrismaClient,
+    client: Pick<PrismaClient, 'employees' | 'departments' | 'divisions'>,
     employeeId: string | null | undefined,
     roleName: string
 ): Promise<AssetOrgScope> {

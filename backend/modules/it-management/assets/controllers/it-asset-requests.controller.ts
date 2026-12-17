@@ -260,7 +260,7 @@ export async function decideAssetRequest(req: Request, res: Response, next: Next
             (input.actual_cost !== undefined || input.condition !== undefined))
             throw new ValidationError('Actual cost and condition apply only to repair completion');
         const access = await getAssetAccess(req);
-        if (access.employeeOnly) throw new ForbiddenError('Employees have view-only asset access');
+        if (!access.canActOnAssetRequest) throw new ForbiddenError('Asset requests are read-only for this account');
         const data = await applyAssetRequestDecision(id, input, access, req.user!);
         res.json({ success: true, data });
     } catch (error) {

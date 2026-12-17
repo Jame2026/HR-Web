@@ -253,7 +253,7 @@ export async function listAssetRequests(query: AssetRequestFilters, access: Asse
         return approval && matchesAssetApproval(row, approval) ? approval : undefined;
     };
     const legacyReviewer = (row: AssetWorkflowRequest) =>
-        !row.approval_instance_id && !access.employeeOnly && !access.isChairperson &&
+        !row.approval_instance_id && access.canActOnAssetRequest &&
         (access.isSuperAdmin || (!!access.branchId && access.branchId === row.branch_id)) &&
         (row.bu_user_id === user.id || row.finance_user_id === user.id);
     const rows = records
@@ -274,7 +274,7 @@ export async function listAssetRequests(query: AssetRequestFilters, access: Asse
             user,
             manager && canAccessRecord(access, { branchId: row.branch_id }, { allowOwn: false }) && inOrg(row)
         );
-        if (approval && !isRequester(row, user) && row.status === AssetRequestStatus.PendingApproval) {
+        if (approval && access.canActOnAssetRequest && !isRequester(row, user) && row.status === AssetRequestStatus.PendingApproval) {
             const transitions = assetApprovalTransitions(approval, { userId: user.id, employeeId: user.employeeId ?? null });
             return { ...view, transitions, actions: Object.keys(transitions) as AssetRequestAction[], can_view_approval: true };
         }

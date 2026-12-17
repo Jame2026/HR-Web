@@ -1,4 +1,4 @@
-import { assertMissionManager, canManageMission, missionReadScope } from '../policies/mission-access.js';
+import { assertMissionManager, canIncludeMissionMember, canManageMission, missionReadScope } from '../policies/mission-access.js';
 import { canFileForEmployee, type RequestAccess } from '../../../../services/request-access-policy.js';
 import { randomUUID } from 'node:crypto';
 import { notifyMissionAssignees, notifyMissionManagers, readMissionTeamNotice } from './mission-team-notices.js';
@@ -7,7 +7,7 @@ import { getMission, getComments, addComment } from './mission-details.service.j
 import { Request } from 'express';
 import type { Prisma } from '@prisma/client';
 import { prisma } from '../../../../config/database.js';
-import { getRequestAccess, getModuleAccess, assertRecordAccess, employeeScopeWhere, type ModuleAccess } from '../../../../middleware/guards/module-access.middleware.js';
+import { getRequestAccess, getModuleAccess, assertRecordAccess, employeeScopeWhere } from '../../../../middleware/guards/module-access.middleware.js';
 import { canAccessRecord } from '../../../../services/module-access-policy.js';
 import { ConflictError, ForbiddenError, NotFoundError } from '../../../../utils/http-error.js';
 import { getApprovalDecisionRole, readApprovalState, recordApprovalDecision } from '../../../approval-flows/approval-flow.service.js';
@@ -51,10 +51,9 @@ function resolveMissionDate(date: string | null | undefined, dueDate: string | n
 }
 
 export class MissionsService {
-  /** Team members may come from any branch or BU, as long as the user may manage each of them. */
-  private async validateTeamMembers(access: ModuleAccess, employeeIds: string[] | null | undefined) {
-    const ids = [...new Set(employeeIds ?? [])];
-    if (!ids.length) return;
+  private async validateTeamMembers(access: RequestAccess, lead: { id: string }, employeeIds: string[] | null | undefined) {
+    const ids = [...new Set(employeeIds ?? [])].filter(id => id !== lead.id);
+    if (!ids.length) return [];
     const employees = await prisma.employees.findMany({
       where: { id: { in: ids }, deleted_at: null },
       select: { id: true, branch_id: true, status: true },
@@ -62,18 +61,20 @@ export class MissionsService {
     if (employees.length !== ids.length) throw new NotFoundError('One or more mission team members were not found');
     await assertEmployeesActive(prisma, employees);
     for (const employee of employees) {
-      assertRecordAccess(access, { employeeId: employee.id, branchId: employee.branch_id });
+      if (!canIncludeMissionMember(access, lead, employee)) throw new ForbiddenError('You cannot add this employee to the mission');
     }
+    return employees;
   }
 
   async getCreationEmployees(req: Request, outsideWork: boolean, branchId?: string) {
     const access = await getRequestAccess(req, outsideWork ? 'attendance' : 'missions');
     if (!access.global && !access.hasModule && !access.employeeId) throw new ForbiddenError('Mission employee access required');
-    if (branchId && (outsideWork || access.hasModule)) assertRecordAccess(access, { branchId }, { allowOwn: false });
+    const selfServiceMission = !outsideWork && !access.hasModule;
+    if (branchId && !selfServiceMission) assertRecordAccess(access, { branchId }, { allowOwn: false });
     const where = {
       deleted_at: null,
       ...employeeScopeWhere(access),
-      ...(branchId ? { branch_id: branchId } : {}),
+      ...(branchId && !selfServiceMission ? { branch_id: branchId } : {}),
     };
     const [rows, payrollAccess] = await Promise.all([
       prisma.employees.findMany({
@@ -94,7 +95,7 @@ export class MissionsService {
       getModuleAccess(req, 'payroll'),
     ]);
     const activeRows = await filterActiveEmployees(prisma, rows);
-    return activeRows.map((employee) => {
+    const visibleEmployees = activeRows.map((employee) => {
       const canReadPay = canAccessRecord(payrollAccess, { employeeId: employee.id, branchId: employee.branch_id });
       return {
         ...employee,
@@ -105,6 +106,19 @@ export class MissionsService {
         ...(canReadPay ? {} : { tax_method: null }),
       };
     });
+    // Keep the full profile for the requester and expose only picker fields for peers.
+    const own = selfServiceMission && activeRows.find(employee => employee.id === access.employeeId);
+    if (!own) return visibleEmployees;
+    const teammates = await prisma.employees.findMany({
+      where: { branch_id: branchId ?? { not: null }, deleted_at: null, id: { not: own.id } },
+      select: {
+        id: true, first_name: true, last_name: true, display_name: true, full_name: true,
+        employee_code: true, department: true, position: true, avatar_url: true, branch_id: true,
+        bu_full_name: true, status: true, branches: { select: { name: true } },
+      },
+      orderBy: { first_name: 'asc' },
+    });
+    return [...visibleEmployees, ...await filterActiveEmployees(prisma, teammates)];
   }
 
   async submitScheduledTask(access: RequestAccess, input: { employeeIds: string[]; assignedBy: string | null; branchId: string | null; title: string; description: string; outsideWork: boolean; missionType: string; missionFor: string; fromDate: string; toDate: string; fromTime: string | null; toTime: string | null; totalDays: number; remark: string | null; attachmentUrl: string | null; attachmentName: string | null; address?: string | null; latitude?: number | null; longitude?: number | null; accuracyM?: number | null; autoApprove?: boolean }, creator: string | null, actor: { name: string; role: string } = { name: 'Administrator', role: 'Super Admin' }) {
@@ -116,11 +130,16 @@ export class MissionsService {
       });
       if (employees.length !== employeeIds.length) throw new NotFoundError('One or more scheduled employees were not found');
       await assertEmployeesActive(tx, employees);
+      const lead = employees.find(employee => employee.id === employeeIds[0]);
+      if (!input.outsideWork && (!lead || !canFileForEmployee(access, lead))) {
+        throw new ForbiddenError('You cannot file a mission for this employee');
+      }
       for (const employee of employees) {
-        if (!input.outsideWork && employee.id === employeeIds[0] && !canFileForEmployee(access, employee)) {
-          throw new ForbiddenError('You cannot file a mission for this employee');
+        if (input.outsideWork) {
+          assertRecordAccess(access, { employeeId: employee.id, branchId: employee.branch_id }, { allowOwn: false });
+        } else if (lead && !canIncludeMissionMember(access, lead, employee)) {
+          throw new ForbiddenError('You cannot add this employee to the mission');
         }
-        assertRecordAccess(access, { employeeId: employee.id, branchId: employee.branch_id }, { allowOwn: !input.outsideWork });
       }
       // Employees may come from several branches or BUs: each record is filed under its employee's own branch.
       const branchOf = new Map(employees.map((employee) => [employee.id, employee.branch_id]));
@@ -215,13 +234,13 @@ export class MissionsService {
     if (!targetOwner) throw new NotFoundError('Mission assignee not found');
     await assertEmployeesActive(prisma, [targetOwner]);
     if (!canFileForEmployee(access, targetOwner)) throw new ForbiddenError('You cannot file a mission for this employee');
-    await this.validateTeamMembers(access, dto.team_employee_ids);
+    const team = await this.validateTeamMembers(access, targetOwner, dto.team_employee_ids);
     assertStorageUrl(req, 'attachment_url', dto.attachment_url);
     // Actor identity comes from the authenticated session; never trust a caller-supplied assigned_by value.
     const assignedBy = access.employeeId ?? assignedTo;
 
     const creator = req.user?.id ?? null;
-    const created = await prisma.$transaction(tx => createMissionWithApproval(tx, {
+    const data: Prisma.missionsUncheckedCreateInput = {
       title: dto.title,
       description: dto.description ?? null,
       employee_id: assignedTo,
@@ -241,10 +260,20 @@ export class MissionsService {
       status: dto.status ?? MissionStatus.Todo,
       priority: dto.priority ?? 'medium',
       created_by: creator,
-    }, creator, {
+    };
+    const include = {
       employees_missions_employee_idToemployees: { select: EMPLOYEE_SELECT },
       employees_missions_assigned_byToemployees: { select: { id: true, first_name: true, last_name: true, display_name: true, employee_code: true, avatar_url: true } },
-    }));
+    } as const;
+    const created = await prisma.$transaction(async tx => {
+      if (!access.hasModule && team.length) {
+        if (team.length >= 100) throw new ConflictError('A mission can include at most 100 employees');
+        const records = [targetOwner, ...team].map(employee => ({ ...data, employee_id: employee.id, branch_id: employee.branch_id }));
+        const [lead] = await createMissionGroupWithApproval(tx, records, creator, include);
+        return lead;
+      }
+      return createMissionWithApproval(tx, data, creator, include);
+    }, { timeout: 30000 });
     return redactOneEmployeePay(req, serializeMission(created));
   }
 
