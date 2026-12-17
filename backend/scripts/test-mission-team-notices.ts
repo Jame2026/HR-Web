@@ -31,6 +31,7 @@ function fixture() {
     flow: { name: 'Lead flow', steps: [{ mode: 'OR', reviewers: [{ type: 'supervisor' }, { type: 'department_head' }] }] },
   }];
   const tx = {
+    departments: { findMany: () => [{ head_of_department_id: 'head' }] },
     approval_flow_assignments: { findMany: () => assignments },
     employees: {
       findFirst: () => people[0],
@@ -258,3 +259,21 @@ test('a supervisor filing for a group saves a personal assignment notice for eac
   assert.deepEqual(assigned.map(row => row.recipient_user_id).sort(), ['a', 'b', 'lead']);
   assert.ok(assigned.every(row => row.entity_id === lead.id));
 });
+
+for (const module of ['time_request', 'mission', 'leave'] as const) {
+  test(module + ' uses only the employee reporting line even when the department has a head', async () => {
+    const { tx, people } = fixture();
+    const subject = people[0];
+    subject.department = 'Operations';
+    const preview = () => prepareRequestApproval(tx, {
+      module, employeeId: subject.id, branchId: null, creator: 'creator',
+    });
+    assert.deepEqual((await preview())?.reviewerRows.map(row => row.type), ['supervisor']);
+    subject.head_of_department_id = 'head';
+    assert.deepEqual((await preview())?.reviewerRows.map(row => row.type), ['supervisor', 'department_head']);
+    delete subject.reports_to;
+    assert.deepEqual((await preview())?.reviewerRows.map(row => row.type), ['department_head']);
+    delete subject.head_of_department_id;
+    await assert.rejects(preview, /No approver found/);
+  });
+}

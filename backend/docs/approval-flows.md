@@ -69,7 +69,7 @@ For each step, each reviewer rule is resolved to people by `resolveStepReviewers
 | Rule | Resolves to |
 | --- | --- |
 | `supervisor` | The employee's `reports_to`, or their line manager found by name. |
-| `department_head` | `head_of_department_id`, the head found by name, or the department record's head for the branch. |
+| `department_head` | The employee’s `head_of_department_id` or the name stored in their `head_of_department` field. |
 | `employee` | That employee. |
 | `role` | Active employees whose user account holds the role (branch role or global role). |
 

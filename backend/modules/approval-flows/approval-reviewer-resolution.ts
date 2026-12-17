@@ -15,33 +15,18 @@ function reviewerTypeLabel(type: FlowStage['reviewers'][number]['type']) {
   return 'Specific Employee';
 }
 
-/** Employee id a rule points at: the chosen employee, the subject's supervisor, or their head of department (falling back to the department record for the branch). */
+/** Employee id a rule points at: the chosen employee, the subject's supervisor, or their head of department. */
 export async function resolveReviewerRuleEmployeeId(
-  tx: Tx, rule: FlowStage['reviewers'][number], subject: ReviewerSubject | null, branchId: string | null,
+  tx: Tx, rule: FlowStage['reviewers'][number], subject: ReviewerSubject | null,
 ): Promise<string | null> {
   if (rule.type === 'employee') return rule.target;
   if (rule.type === 'supervisor') {
     return subject?.reports_to || await resolveEmployeeIdByName(tx, subject?.line_manager);
   }
-  let employeeId = subject?.head_of_department_id || await resolveEmployeeIdByName(tx, subject?.head_of_department);
-  if (!employeeId && subject?.department) {
-    const deptClient = (tx as Partial<Pick<Tx, 'departments'>>).departments;
-    const departments = deptClient?.findMany
-      ? await deptClient.findMany({
-          where: {
-            deleted_at: null,
-            name: { equals: subject.department, mode: 'insensitive' },
-            ...(branchId ? { OR: [{ branch_id: branchId }, { branch_id: null }] } : {}),
-          },
-          select: { head_of_department_id: true, head_of_department_name: true },
-          take: 2,
-        })
-      : [];
-    if (departments.length === 1) {
-      employeeId = departments[0].head_of_department_id || await resolveEmployeeIdByName(tx, departments[0].head_of_department_name);
-    }
+  if (rule.type === 'department_head') {
+    return subject?.head_of_department_id || await resolveEmployeeIdByName(tx, subject?.head_of_department);
   }
-  return employeeId || null;
+  return null;
 }
 
 /** One reviewer rule to resolve within a flow step. */
@@ -85,7 +70,7 @@ export async function resolveStepReviewers(tx: Tx, input: StepReviewerRule): Pro
     if (!assigned.length) return skipCcOrFail('no users are assigned to this role');
     where = await buildRoleMembersWhere(tx, role, assigned);
   } else {
-    const employeeId = await resolveReviewerRuleEmployeeId(tx, rule, subject, branchId);
+    const employeeId = await resolveReviewerRuleEmployeeId(tx, rule, subject);
     if (!employeeId) {
       if (isCc) return noReviewers;
       // Not every employee has both a supervisor and a head: skip the missing one instead of blocking the request.

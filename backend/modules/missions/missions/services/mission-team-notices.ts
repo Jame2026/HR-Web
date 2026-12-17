@@ -45,7 +45,7 @@ async function managerReports(tx: Tx, members: Assignment[]) {
     const types = new Set(steps.data.flatMap(step => step.mode === 'CC' ? [] : step.reviewers.map(rule => rule.type)));
     for (const type of ['supervisor', 'department_head'] as const) {
       if (!types.has(type)) continue;
-      const id = await resolveReviewerRuleEmployeeId(tx, { type }, subject, subject.branch_id);
+      const id = await resolveReviewerRuleEmployeeId(tx, { type }, subject);
       if (!id || id === subject.id) continue;
       const ids = byManager.get(id) ?? new Set<string>();
       ids.add(subject.id);
