@@ -4,7 +4,7 @@ import { useId, useState, useEffect } from "react";
 import type { Employee, WorkLocation, AttendanceRecord } from "../../types";
 import { createTimeRequestSubmit } from "./createTimeRequestSubmit";
 import type { TimeRequestRowItem } from "./timeRequestViewUtils";
-import { useCanCreateTimeRequest } from "../../hooks/useCanCreateTimeRequest";
+import { useTimeRequestCreationAccess } from "../../hooks/useTimeRequestCreationAccess";
 import { TimeRequestFormEmployee } from "./TimeRequestFormEmployee";
 import { useTimeRequestEmployee } from "./useTimeRequestEmployee";
 import { TimeRequestFormInfo } from "./TimeRequestFormInfo";
@@ -59,9 +59,10 @@ export function CreateTimeRequestForView({
 }: Readonly<CreateTimeRequestForViewProps>) {
   const $ui = useAppUiText();
   const formId = useId();
-  const canCreateTimeRequest = useCanCreateTimeRequest();
   const [hasEntered, setHasEntered] = useState(false);
   const isSelfRequest = mode === "self";
+  const { canCreateSelf, canCreateForMember, canCreateDirect } = useTimeRequestCreationAccess(currentEmployee);
+  const canCreateTimeRequest = autoApprove ? canCreateDirect : isSelfRequest ? canCreateSelf : canCreateForMember;
   const { selectedEmployeeId, selectedEmployee, setChosenEmployeeId, employeeSearchQuery, setEmployeeSearchQuery, isEmployeeDropdownOpen, setIsEmployeeDropdownOpen, highlightedIndex, setHighlightedIndex, dropdownRef, filteredEmployees, loadingApprovers, assignedApprover, activeEmployee, supervisorDisplayName, headOfDepartmentDisplayName } = useTimeRequestEmployee(employees, currentEmployee, isSelfRequest);
   const [rows, setRows] = useState<TimeRequestRowItem[]>([]);
   const [generalRemark, setGeneralRemark] = useState<string>("");
@@ -96,7 +97,7 @@ export function CreateTimeRequestForView({
 
   const { isAllBrowseSelected, handleToggleSelectAllBrowse, handleConfirmBrowseSelection, handleAddCustomDate, handleRemoveRow, handleUpdateRowTime, handleSaveRow } = useTimeRequestBrowseActions({ employeeAttendanceLogs, browseSelectedIds, setBrowseSelectedIds, rows, setRows, selectedEmployeeId, setChosenEmployeeId, isSelfRequest, setBrowseModalOpen, customDateInput });
 
-  const handleSubmit = createTimeRequestSubmit({ autoApprove, canCreateTimeRequest, selectedEmployeeId, selectedEmployee, isSelfRequest, rows, assignedApprover, selectedFile, generalRemark, currentUserId, actorName, actorRole, setSubmitting, onSuccess });
+  const handleSubmit = createTimeRequestSubmit({ autoApprove, canCreateTimeRequest, selectedEmployeeId, selectedEmployee, isSelfRequest, rows, selectedFile, generalRemark, currentUserId, actorName, actorRole, setSubmitting, onSuccess });
 
   if (!canCreateTimeRequest) return null;
 

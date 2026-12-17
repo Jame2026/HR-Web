@@ -26,7 +26,8 @@
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev",
     "prisma:studio": "prisma studio",
-    "check:migrations": "node scripts/check-migration-safety.mjs"
+    "check:migrations": "node scripts/check-migration-safety.mjs",
+    "test:request-security": "node --import tsx --test scripts/test-request-access-policy.ts scripts/test-mission-access.ts scripts/test-mission-team-notices.ts scripts/test-time-request-access.ts scripts/test-approval-decision-security.ts scripts/test-request-security-routes.mjs"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1158.0",

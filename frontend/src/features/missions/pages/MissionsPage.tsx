@@ -3,6 +3,7 @@ import { groupMissions } from "../utils/missionGroups";
 import { useNavigate } from "react-router-dom";
 import { usePermissions } from "@/features/auth";
 import { useMissionsData } from "../hooks/useMissionsData";
+import { canManageMissionSettings } from "../utils/missionSettingsAccess";
 import { MissionsHeader } from "../components/MissionsHeader";
 import { MissionsFilterBar } from "../components/MissionsFilterBar";
 import { MissionsTableView } from "../components/MissionsTableView";
@@ -13,7 +14,8 @@ import { MissionsPagination } from "../components/table/MissionsPagination";
 
 export default function MissionsPage() {
   const navigate = useNavigate();
-  const { isEmployee, isLineManager, isSuperAdmin, loading: permissionsLoading } = usePermissions();
+  const { role, isEmployee, isSuperAdmin, loading: permissionsLoading } = usePermissions();
+  const showCreateForEmployee = !permissionsLoading && (isSuperAdmin || (role !== null && !isEmployee));
 
   const {
     loading,
@@ -56,11 +58,11 @@ export default function MissionsPage() {
       <MissionsHeader
         onCreateNewMission={() => navigate("/missions/create?mode=new")}
         canCreateNewMission={isSuperAdmin}
-        showCreateForEmployee={!permissionsLoading && !isEmployee}
+        showCreateForEmployee={showCreateForEmployee}
         onCreateMissionRequestFor={() => navigate("/missions/create?mode=for_employee")}
         onCreateMissionRequest={() => navigate("/missions/create?mode=self")}
         onOpenSettings={() => navigate("/missions/settings")}
-        canManageSettings={!isLineManager}
+        canManageSettings={!permissionsLoading && canManageMissionSettings(role)}
       />
 
       {/* 2. One card like the Leave list: filters, table, pagination */}

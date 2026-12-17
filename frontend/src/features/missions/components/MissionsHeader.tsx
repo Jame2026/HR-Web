@@ -35,7 +35,7 @@ export const MissionsHeader: React.FC<MissionsHeaderProps> = ({
   showCreateForEmployee = false,
   hideMissionMenu = false,
   onOpenSettings,
-  canManageSettings = true,
+  canManageSettings = false,
   onCreateForEmployee,
   onCreateSelf,
   onGoToSettings,

@@ -22,8 +22,7 @@ interface AttendanceHeaderProps {
   onOpenCreateTimeRequestFor?: () => void;
   onOpenCreateNewTimeRequest?: () => void;
   pendingTimeRequestsCount?: number;
-  canManageTimeRequests?: boolean;
-  isSuperAdmin?: boolean;
+  canSyncAttendance?: boolean;
   onSyncFromDevice?: () => void | Promise<void>;
   // On phones the search moves up beside the section button; the filter toolbar
   // renders its own copy from `sm` upward.
@@ -38,8 +37,7 @@ export const AttendanceHeader = memo(function AttendanceHeader({
   onOpenCreateTimeRequest,
   onOpenCreateTimeRequestFor,
   onOpenCreateNewTimeRequest,
-  canManageTimeRequests = true,
-  isSuperAdmin = false,
+  canSyncAttendance = false,
   onSyncFromDevice,
   searchValue = "",
   onSearchChange,
@@ -94,7 +92,7 @@ export const AttendanceHeader = memo(function AttendanceHeader({
               />
             </div>
           )}
-          {canManageTimeRequests && activeSubView === "records" && onSyncFromDevice && (
+          {canSyncAttendance && activeSubView === "records" && onSyncFromDevice && (
             <DropdownMenu modal={false}>
               <DropdownMenuTrigger asChild>
                 <button
@@ -117,7 +115,7 @@ export const AttendanceHeader = memo(function AttendanceHeader({
               </DropdownMenuContent>
             </DropdownMenu>
           )}
-          {canManageTimeRequests && activeSubView !== "records" && (
+          {(onOpenCreateTimeRequest || onOpenCreateTimeRequestFor || onOpenCreateNewTimeRequest) && activeSubView !== "records" && (
           <div className="relative inline-block" ref={timeRequestMenuRef}>
             <button
               type="button"
@@ -132,7 +130,7 @@ export const AttendanceHeader = memo(function AttendanceHeader({
               <div className="absolute right-0 top-full w-72 max-w-[calc(100vw-2rem)] bg-card border border-border rounded-xl shadow-xl overflow-hidden z-50 divide-y divide-border">
                   <>
                     <div className="pb-1">
-                      {isSuperAdmin && onOpenCreateNewTimeRequest && (
+                      {onOpenCreateNewTimeRequest && (
                         <button
                           type="button"
                           onClick={() => {
@@ -145,29 +143,29 @@ export const AttendanceHeader = memo(function AttendanceHeader({
                           <span>{$ui("Create New Time Request")}</span>
                         </button>
                       )}
-                      <button
+                      {onOpenCreateTimeRequest && <button
                         type="button"
                         onClick={() => {
                           setTimeRequestMenuOpen(false);
-                          onOpenCreateTimeRequest?.();
+                          onOpenCreateTimeRequest();
                         }}
                         className="w-full flex items-center gap-2.5 px-3.5 py-2.5 text-sm font-normal text-foreground hover:bg-accent transition-colors text-left cursor-pointer group"
                       >
                         <i className="ri-file-add-line text-base text-muted-foreground" />
                         <span>{$ui("Create Time Request")}</span>
-                      </button>
+                      </button>}
 
-                      <button
+                      {onOpenCreateTimeRequestFor && <button
                         type="button"
                         onClick={() => {
                           setTimeRequestMenuOpen(false);
-                          onOpenCreateTimeRequestFor?.();
+                          onOpenCreateTimeRequestFor();
                         }}
                         className="w-full flex items-center gap-2.5 px-3.5 py-2.5 text-sm font-normal text-foreground hover:bg-accent transition-colors text-left cursor-pointer group"
                       >
                         <i className="ri-user-shared-line text-base text-muted-foreground" />
                         <span>{$ui("Create Time Request for Member")}</span>
-                      </button>
+                      </button>}
                     </div>
 
                   </>

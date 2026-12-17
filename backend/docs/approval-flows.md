@@ -102,7 +102,7 @@ File: `approval-decision.ts`
 | A reviewer of the waiting step | Approve or reject |
 | An eligible Mission or Time Request CC | Approve or reject immediately, skipping remaining steps. |
 | The requester | Cancel |
-| A Time Request approver or CC | Void, through the Time Request void action (`allowCancel`) |
+| A Time Request approver or CC | Void, through the Time Request void action with an active employee account |
 
 `getApprovalDecisionRole` returns `'step'`, `'cc'` or `null` for the signed-in user. The subject (`instance.employee_id`) cannot approve or reject. For a group mission this check covers the lead. A teammate with an independent reviewer role may still qualify. The engine checks the current step before CC, so a dual-role reviewer's regular step takes precedence. CC eligibility uses the entire snapshot, regardless of notification timing. The decision also requires an active employee record.
 

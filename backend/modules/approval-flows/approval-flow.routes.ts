@@ -5,6 +5,7 @@ import { prisma } from '../../config/database.js';
 import { authenticate } from '../../shared/middleware/auth.middleware.js';
 import { assertRecordAccess, getModuleAccess, getRequestAccess } from '../../middleware/guards/module-access.middleware.js';
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../../utils/http-error.js';
+import { canFileForEmployee } from '../../services/request-access-policy.js';
 import { cacheService } from '../../services/cache.service.js';
 import { prepareRequestApproval } from './approval-flow.service.js';
 import { loadApprovalSettings } from './approval-settings.service.js';
@@ -233,12 +234,17 @@ const previewModuleAccess = {
 approvalFlowRoutes.get('/preview', jsonRouteHandler(async req => {
   const input = previewQuerySchema.parse(req.query);
   const employee = await prisma.employees.findFirst({
-    where: { id: input.employeeId, deleted_at: null }, select: { id: true, branch_id: true },
+    where: { id: input.employeeId, deleted_at: null }, select: { id: true, branch_id: true, reports_to: true, head_of_department_id: true },
   });
   if (!employee) throw new NotFoundError('Employee not found');
   const user = req.user!;
-  const access = await getModuleAccess(req, previewModuleAccess[input.module]);
-  assertRecordAccess(access, { employeeId: employee.id, branchId: employee.branch_id });
+  if (input.module === 'mission' || input.module === 'time_request') {
+    const access = await getRequestAccess(req, previewModuleAccess[input.module]);
+    if (!canFileForEmployee(access, employee)) throw new ForbiddenError('Approval preview access denied');
+  } else {
+    const access = await getModuleAccess(req, previewModuleAccess[input.module]);
+    assertRecordAccess(access, { employeeId: employee.id, branchId: employee.branch_id });
+  }
   const prepared = await prepareRequestApproval(prisma, {
     module: input.module, employeeId: employee.id, branchId: employee.branch_id, creator: user.id, leaveDays: input.leaveDays,
   });

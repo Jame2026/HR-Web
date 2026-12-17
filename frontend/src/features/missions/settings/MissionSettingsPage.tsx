@@ -1,6 +1,7 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { Link, useNavigate } from "react-router-dom";
 import { usePermissions } from "@/features/auth";
+import { canManageMissionSettings } from "../utils/missionSettingsAccess";
 import { useMissionSettings } from "../hooks/useMissionSettings";
 import { MissionTypeTable } from "./components/MissionTypeTable";
 import { MissionTypeFormModal } from "./components/MissionTypeFormModal";
@@ -23,7 +24,7 @@ function getStatusFilterLabel(statusFilter: string, $ui: (key: string) => string
 export default function MissionSettingsPage() {
   const $ui = useAppUiText();
   const navigate = useNavigate();
-  const { isAdmin, isSuperAdmin, loading: permsLoading } = usePermissions();
+  const { role, loading: permsLoading } = usePermissions();
 
   const {
     filteredTypes,
@@ -49,7 +50,9 @@ export default function MissionSettingsPage() {
     handleDelete,
   } = useMissionSettings();
 
-  if (!permsLoading && !isAdmin && !isSuperAdmin) {
+  if (permsLoading) return <p role="status" className="p-6 text-sm text-muted-foreground">{$ui("Loading...")}</p>;
+
+  if (!canManageMissionSettings(role)) {
     return (
       <div className="min-h-screen bg-background p-6 font-sans">
         <div className="mx-auto max-w-md space-y-3 rounded-2xl border border-border bg-card p-6 text-center shadow-sm">

@@ -1,7 +1,7 @@
 import { canManageTimeRequest } from './time-request-shared.js';
 import type { Router } from 'express';
 import { z } from 'zod';
-import { readApprovalState, getApprovalDecisionRole, findRequestApproval } from '../../../approval-flows/approval-flow.service.js';
+import { findRequestApproval } from '../../../approval-flows/approval-flow.service.js';
 import { applyApprovalDecisionToModule } from '../../../approval-flows/approval-module-actions.js';
 import { syncTimeRequestAttendance } from '../../services/time-request-attendance.js';
 import { prisma } from '../../../../config/database.js';
@@ -80,9 +80,7 @@ export function registerTimeRequestDecisionRoutes(router: Router) {
         const updated = await prisma.$transaction(async (tx) => {
           const flow = await findRequestApproval(tx, 'time_request', request.id);
           if (!flow || flow.status !== 'pending') throw new ConflictError('Time request was already decided or deleted');
-          const state = readApprovalState(flow);
-          if (!getApprovalDecisionRole(flow, state.snapshot, state.stage, actor)) throw new ForbiddenError('Only an approver or CC of this request can void it');
-          await applyApprovalDecisionToModule(tx, flow, actor, 'cancel', body.data.remark, req.user?.email || 'Employee', true);
+          await applyApprovalDecisionToModule(tx, flow, actor, 'cancel', body.data.remark, req.user?.email || 'Employee', 'reviewerVoid');
           return tx.time_requests.findUniqueOrThrow({ where: { id: request.id }, include });
         });
         await audit(req, 'updated', updated, `Voided Time Request through the approval flow. Remark: ${body.data.remark}`);
