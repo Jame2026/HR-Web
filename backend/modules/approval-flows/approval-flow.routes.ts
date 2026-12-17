@@ -3,7 +3,7 @@ import { Prisma } from '@prisma/client';
 import { z } from 'zod';
 import { prisma } from '../../config/database.js';
 import { authenticate } from '../../shared/middleware/auth.middleware.js';
-import { assertRecordAccess, getModuleAccess } from '../../middleware/guards/module-access.middleware.js';
+import { assertRecordAccess, getModuleAccess, getRequestAccess } from '../../middleware/guards/module-access.middleware.js';
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../../utils/http-error.js';
 import { cacheService } from '../../services/cache.service.js';
 import { prepareRequestApproval } from './approval-flow.service.js';
@@ -54,7 +54,7 @@ function jsonRouteHandler(action: (req: Request) => Promise<unknown>): RequestHa
 /** Allows only global Super Admins; everyone else gets 403. */
 const requireGlobalSuperAdmin: RequestHandler = async (req, _res, next) => {
   try {
-    const access = await getModuleAccess(req, 'admin');
+    const access = await getRequestAccess(req, 'admin');
     if (!access.isSuperAdmin || !access.global) throw new ForbiddenError('Only global Super Admins can manage approval flows');
     next();
   } catch (error) { next(error); }
@@ -249,7 +249,7 @@ approvalFlowRoutes.get('/preview', jsonRouteHandler(async req => {
 approvalFlowRoutes.get('/reviews/:id', jsonRouteHandler(async req => {
   const instance = await prisma.approval_instances.findUnique({ where: { id: z.uuid().parse(req.params.id) } });
   const user = req.user!;
-  const visible = instance && (canUserViewApproval(instance, user.id) || (await getModuleAccess(req, 'admin')).isSuperAdmin);
+  const visible = instance && (canUserViewApproval(instance, user.id) || (await getRequestAccess(req, 'admin')).isSuperAdmin);
   if (!instance || !visible) throw new NotFoundError('Approval request not found');
   return buildApprovalReview(instance, { userId: user.id, employeeId: user.employeeId ?? null });
 }));

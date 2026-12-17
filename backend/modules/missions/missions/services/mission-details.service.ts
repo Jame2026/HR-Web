@@ -1,6 +1,6 @@
 import type { Request } from 'express';
 import { prisma } from '../../../../config/database.js';
-import { getModuleAccess } from '../../../../middleware/guards/module-access.middleware.js';
+import { getRequestAccess } from '../../../../middleware/guards/module-access.middleware.js';
 import { canAccessRecord } from '../../../../services/module-access-policy.js';
 import { ForbiddenError, ValidationError } from '../../../../utils/http-error.js';
 import { EMPLOYEE_SELECT, serializeMission, loadMission } from '../../../../validators/missions.validator.js';
@@ -10,7 +10,7 @@ import { canUserViewApproval } from '../../../approval-flows/approval-review.ser
 
 export async function getMission(req: Request, id: string) {
     const { mission, owner } = await loadMission(id);
-    const access = await getModuleAccess(req, 'missions');
+    const access = await getRequestAccess(req, 'missions');
     if (!canAccessRecord(access, owner)) throw new ForbiddenError();
     const [full, approval] = await Promise.all([prisma.missions.findFirst({
       where: { id: mission.id },
@@ -111,7 +111,7 @@ export async function getMission(req: Request, id: string) {
 
 export async function getComments(req: Request, id: string) {
     const { owner } = await loadMission(id);
-    const access = await getModuleAccess(req, 'missions');
+    const access = await getRequestAccess(req, 'missions');
     if (!canAccessRecord(access, owner)) throw new ForbiddenError();
 
     const row = await prisma.system_settings.findUnique({
@@ -131,7 +131,7 @@ export async function getComments(req: Request, id: string) {
 
 export async function addComment(req: Request, id: string, content: string) {
     const { owner } = await loadMission(id);
-    const access = await getModuleAccess(req, 'missions');
+    const access = await getRequestAccess(req, 'missions');
     if (!canAccessRecord(access, owner)) throw new ForbiddenError();
     if (!content?.trim()) throw new ValidationError('Comment cannot be empty');
 

@@ -4,7 +4,7 @@ import { readApprovalState, getApprovalDecisionRole, findRequestApproval } from 
 import { applyApprovalDecisionToModule } from '../../../approval-flows/approval-module-actions.js';
 import { syncTimeRequestAttendance } from '../../services/time-request-attendance.js';
 import { prisma } from '../../../../config/database.js';
-import { assertRecordAccess, getModuleAccess } from '../../../../middleware/guards/module-access.middleware.js';
+import { assertRecordAccess, getRequestAccess } from '../../../../middleware/guards/module-access.middleware.js';
 import { ConflictError, ForbiddenError, ValidationError } from '../../../../utils/http-error.js';
 import { audit, decisionRemark, getRequest, idParams, include, isAssignedReviewer, serialize } from './time-request-shared.js';
 import { notifyTimeRequestHrReviewers } from './time-request-hr-reviewers.js';
@@ -19,7 +19,7 @@ export function registerTimeRequestDecisionRoutes(router: Router) {
       if (!body.success) throw new ValidationError('An approval reason is required (up to 4000 characters).');
       const request = await getRequest(parsed.data.id);
       if (await findRequestApproval(prisma, 'time_request', request.id)) throw new ConflictError('Open the approval flow to review this request');
-      const access = await getModuleAccess(req, 'attendance');
+      const access = await getRequestAccess(req, 'attendance');
       assertRecordAccess(access, { employeeId: request.employee_id, branchId: request.branch_id }, { allowOwn: false });
       if (request.status !== 'pending') throw new ConflictError(`Time request is already ${request.status}`);
       if (request.employee_id === access.employeeId && !access.isSuperAdmin) throw new ForbiddenError('Self-approval is not allowed');
@@ -49,7 +49,7 @@ export function registerTimeRequestDecisionRoutes(router: Router) {
       if (!parsed.success || !body.success) throw new ValidationError('Invalid rejection data');
       const request = await getRequest(parsed.data.id);
       if (await findRequestApproval(prisma, 'time_request', request.id)) throw new ConflictError('Open the approval flow to review this request');
-      const access = await getModuleAccess(req, 'attendance');
+      const access = await getRequestAccess(req, 'attendance');
       assertRecordAccess(access, { employeeId: request.employee_id, branchId: request.branch_id }, { allowOwn: false });
       if (request.status !== 'pending') throw new ConflictError(`Time request is already ${request.status}`);
       if (request.employee_id === access.employeeId && !access.isSuperAdmin) throw new ForbiddenError('Self-rejection is not allowed');
@@ -88,7 +88,7 @@ export function registerTimeRequestDecisionRoutes(router: Router) {
         await notifyTimeRequestHrReviewers(updated, 'voided', req.user?.id);
         return res.json({ success: true, data: serialize(updated) });
       }
-      const access = await getModuleAccess(req, 'attendance');
+      const access = await getRequestAccess(req, 'attendance');
       assertRecordAccess(access, { employeeId: request.employee_id, branchId: request.branch_id }, { allowOwn: false });
       const isSupervisor = isAssignedReviewer(request, access.employeeId);
       if (!access.isSuperAdmin && (request.employee_id === access.employeeId || (!isSupervisor && !access.global))) {
@@ -114,7 +114,7 @@ export function registerTimeRequestDecisionRoutes(router: Router) {
       const body = requiredReason.strict().safeParse(req.body ?? {});
       if (!body.success) throw new ValidationError('A delete reason is required (up to 4000 characters).');
       const request = await getRequest(parsed.data.id);
-      const access = await getModuleAccess(req, 'attendance');
+      const access = await getRequestAccess(req, 'attendance');
       const ownPending = request.employee_id === access.employeeId && request.status === 'pending';
       if (!ownPending) assertRecordAccess(access, { employeeId: request.employee_id, branchId: request.branch_id }, { allowOwn: false });
       const reason = body.data.reason;

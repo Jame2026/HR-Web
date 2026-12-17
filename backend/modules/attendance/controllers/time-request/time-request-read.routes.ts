@@ -5,7 +5,7 @@ import { loadAttendanceDay } from '../../services/self-attendance-context.js';
 import { attachLeaveToRecords, loadHolidayDates } from '../../services/attendance-leave-calendar.js';
 import { adjustmentSchedule } from '../../services/time-request-calculation.js';
 import { prisma } from '../../../../config/database.js';
-import { assertRecordAccess, getModuleAccess } from '../../../../middleware/guards/module-access.middleware.js';
+import { assertRecordAccess, getRequestAccess } from '../../../../middleware/guards/module-access.middleware.js';
 import { NotFoundError, ValidationError } from '../../../../utils/http-error.js';
 import { approvalApproverNames, canViewApproval, include, listFilters, listScope, serialize } from './time-request-shared.js';
 
@@ -21,7 +21,7 @@ export function registerTimeRequestReadRoutes(router: Router) {
     try {
       const input = listFilters.safeParse(req.query);
       if (!input.success) throw new ValidationError('Invalid time-request filters');
-      const access = await getModuleAccess(req, 'attendance');
+      const access = await getRequestAccess(req, 'attendance');
       const scope = listScope(access);
       if (scope === null) return res.json({ success: true, data: [] });
       const where: any = { deleted_at: null, ...scope };
@@ -59,7 +59,7 @@ export function registerTimeRequestReadRoutes(router: Router) {
       const input = z.object({ employeeId: z.uuid(), date: z.iso.date() }).safeParse(req.query);
       if (!input.success) throw new ValidationError('Invalid schedule filters');
       const { employeeId, date } = input.data;
-      const access = await getModuleAccess(req, 'attendance');
+      const access = await getRequestAccess(req, 'attendance');
       const employee = await prisma.employees.findFirst({ where: { id: employeeId, deleted_at: null }, select: { branch_id: true } });
       if (!employee) throw new NotFoundError('Employee not found');
       assertRecordAccess(access, { employeeId, branchId: employee.branch_id });
