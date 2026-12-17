@@ -3,7 +3,7 @@ import type { Request, Response, NextFunction } from 'express';
 import { Prisma } from '@prisma/client';
 import { z } from 'zod';
 import { prisma } from '../../../../config/database.js';
-import { requireAssetManagement } from '../services/it-asset-access.js';
+import { requireAssetManagement, requireAssetSettingsWrite } from '../services/it-asset-access.js';
 import { canAccessRecord } from '../../../../services/module-access-policy.js';
 import { ConflictError, ForbiddenError, ValidationError } from '../../../../utils/http-error.js';
 import {
@@ -32,10 +32,8 @@ export async function assetApprovalSettings(req: Request, res: Response, next: N
             ? assetApprovalSettingsWriteSchema.parse(req.body)
             : z.object({ branchId: z.uuid() }).strict().parse(req.query);
         const branchId = 'branch_id' in input ? input.branch_id : input.branchId;
-        const access = await requireAssetManagement(req);
+        const access = write ? await requireAssetSettingsWrite(req, branchId) : await requireAssetManagement(req);
         if (!canAccessRecord(access, { branchId }, { allowOwn: false })) throw new ForbiddenError();
-        if (write && !access.isAdmin)
-            throw new ForbiddenError('An administrator must configure asset approvers');
         /**
          * Saves approvers and synchronizes pending approval rules in one version-checked transaction.
          */
@@ -52,8 +50,8 @@ export async function assetApprovalSettings(req: Request, res: Response, next: N
                 where: { id: branchId, deleted_at: null, status: 'active' },
             });
             if (!branch) throw new ValidationError('Business unit must be active');
-            await activeAssetApprover(tx, input.bu_user_id);
-            await activeAssetApprover(tx, input.finance_user_id);
+            await activeAssetApprover(tx, input.bu_user_id, branchId);
+            await activeAssetApprover(tx, input.finance_user_id, branchId);
             const data = {
                 branch_id: branchId,
                 bu_user_id: input.bu_user_id,
@@ -86,8 +84,8 @@ export async function assetApprovalSettings(req: Request, res: Response, next: N
                   isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
                   timeout: 30000,
               });
-        const candidates = access.isAdmin ? await assetApproverCandidates(prisma) : [];
-        res.json({ success: true, data: { settings, candidates, canConfigure: access.isAdmin } });
+        const candidates = access.canManageSettings ? await assetApproverCandidates(prisma, branchId) : [];
+        res.json({ success: true, data: { settings, candidates, canConfigure: access.canManageSettings } });
     } catch (error) {
         if (error instanceof z.ZodError)
             return next(new ValidationError('Invalid approver settings', error.flatten()));

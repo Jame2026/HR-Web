@@ -252,6 +252,10 @@ export async function listAssetRequests(query: AssetRequestFilters, access: Asse
         const approval = approvalByRequest.get(row.id);
         return approval && matchesAssetApproval(row, approval) ? approval : undefined;
     };
+    const legacyReviewer = (row: AssetWorkflowRequest) =>
+        !row.approval_instance_id && !access.employeeOnly && !access.isChairperson &&
+        (access.isSuperAdmin || (!!access.branchId && access.branchId === row.branch_id)) &&
+        (row.bu_user_id === user.id || row.finance_user_id === user.id);
     const rows = records
         .flatMap(record => {
             const row = JSON.parse(record.value) as AssetWorkflowRequest;
@@ -261,7 +265,7 @@ export async function listAssetRequests(query: AssetRequestFilters, access: Asse
         .filter((row) =>
             query.scope === 'management'
                 ? inOrg(row) || row.created_by === user.id
-                : linkedApproval(row) || row.created_by === user.id || row.bu_user_id === user.id || row.finance_user_id === user.id
+                : linkedApproval(row) || row.created_by === user.id || legacyReviewer(row)
         );
     const permitted = rows.map((row) => {
         const approval = linkedApproval(row);
@@ -384,8 +388,8 @@ async function loadSubmissionApprovers(tx: Tx, branchId: string, userId: string)
         throw new ForbiddenError(
             'Requesters cannot approve their own requests; configure independent BU and Finance approvers'
         );
-    const bu = await activeAssetApprover(tx, config.bu_user_id),
-        finance = await activeAssetApprover(tx, config.finance_user_id);
+    const bu = await activeAssetApprover(tx, config.bu_user_id, branchId),
+        finance = await activeAssetApprover(tx, config.finance_user_id, branchId);
     return { config, bu, finance };
 }
 
@@ -618,7 +622,7 @@ async function applyApprovalDecision(
         remark: input.remark,
     });
     if (updated.status === AssetRequestStatus.PendingFinance) {
-        await activeAssetApprover(tx, row.finance_user_id);
+        await activeAssetApprover(tx, row.finance_user_id, row.branch_id);
         await notifyRequestUsers(
             tx,
             row,
@@ -762,7 +766,7 @@ export async function applyAssetRequestDecision(
         const at = new Date().toISOString();
         const actor = user.email || user.id;
         if (deciding) {
-            await activeAssetApprover(tx, user.id);
+            await activeAssetApprover(tx, user.id, row.branch_id);
             if (row.created_by === user.id || row.bu_user_id === row.finance_user_id)
                 throw new ForbiddenError('Self-approval is not allowed');
             await applyApprovalDecision(tx, row, updated, input, user, actor, at);

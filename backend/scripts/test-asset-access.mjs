@@ -497,3 +497,135 @@ test('approved repair completion updates the linked asset and records the cost',
     assert.deepEqual([id, branchId, starting, condition], [inventoryId, branch, false, 'Good']);
     assert.equal(writes[0].actual_cost, 50);
 });
+
+test('branch settings and shared catalogs enforce distinct write scopes', async () => {
+    const local = api(identity(admin));
+    const models = { branch_id: branch, version: null, models: [] };
+    await local.get('/assets/branch-models').query({ branchId: other }).expect(403);
+    await local.put('/assets/branch-models').send({ ...models, branch_id: other }).expect(403);
+    await api(identity(staff)).put('/assets/branch-models').send(models).expect(403);
+    await local.get('/assets/tagging').query({ branchId: other }).expect(403);
+    for (const [route, field] of [['brands', 'brands'], ['purposes', 'purposes'], ['status-types', 'statusTypes']]) {
+        await local.put('/assets/' + route).send({ branch_id: branch, version: null, [field]: [] }).expect(403);
+    }
+});
+
+test('general settings exclude asset keys and reject mixed writes before saving', async t => {
+    const { systemSettingsService } = await import('../modules/system/settings/services/system-settings.service.ts');
+    const db = globalThis.prisma;
+    const keys = ['it_asset_categories', 'it_asset_tagging:' + branch, 'it_asset_branch_models:' + other];
+    db.system_settings = { findMany: async () => [...keys, 'language'].map(key => ({ key })) };
+    t.after(() => { delete db.system_settings; });
+    assert.deepEqual(await systemSettingsService.list(null), [{ key: 'language' }]);
+    for (const key of keys) {
+        const entries = [{ key: 'language', value: 'en' }, { key, value: '{}' }];
+        await assert.rejects(systemSettingsService.update({ entries }, 'Test', 'Admin'), { statusCode: 403 });
+    }
+});
+
+function approvalSettingsFixture(t) {
+    const db = globalThis.prisma;
+    const accounts = [staff, { ...admin, branch_id: null }, { ...staff, branch_id: other },
+        { ...staff, category: 'employee' }, { ...staff, category: 'chairperson' }, staff,
+        { ...staff, branch_id: null }].map((role, i) => ({
+        user_id: randomUUID(), email: 'user' + i + '@example.invalid', app_roles: role,
+    }));
+    const users = accounts.map(({ user_id, email }, i) => ({
+        id: user_id, email, deleted_at: i === 5 ? new Date() : null, banned_until: null,
+    }));
+    const assignments = [...accounts, { ...accounts[2], app_roles: staff }];
+    let settings = null;
+    db.it_asset_approval_settings = {
+        findUnique: async () => settings,
+        create: async ({ data }) => { settings = data; },
+    };
+    db.users = {
+        findMany: async () => users,
+        findUnique: async ({ where }) => users.find(user => user.id === where.id),
+    };
+    db.user_role_assignments.findMany = async () => assignments;
+    db.employees.findMany = async () => [{ id: randomUUID(), branch_id: branch, email: accounts[6].email }];
+    db.$transaction = async callback => callback({
+        ...db,
+        branches: { findFirst: async () => ({ id: branch }) },
+        user_role_assignments: { findFirst: async ({ where }) => assignments.find(a => a.user_id === where.user_id) },
+    });
+    t.after(() => {
+        delete db.it_asset_approval_settings;
+        delete db.users;
+        delete db.user_role_assignments.findMany;
+        delete db.employees.findMany;
+        delete db.$transaction;
+    });
+    return users.map(user => user.id);
+}
+
+test('approver directory uses current branch, employee fallback and active roles', async t => {
+    const [local, globalAdmin, , , , , linked] = approvalSettingsFixture(t);
+    const path = '/assets/approval-settings';
+    await api(identity(admin)).get(path).query({ branchId: other }).expect(403);
+    const operator = await api(identity(staff)).get(path).query({ branchId: branch }).expect(200);
+    assert.deepEqual(operator.body.data.candidates, []);
+    assert.equal(operator.body.data.canConfigure, false);
+    const result = await api(identity(admin)).get(path).query({ branchId: branch }).expect(200);
+    assert.deepEqual(result.body.data.candidates.map(item => item.id), [local, globalAdmin, linked]);
+});
+
+test('approval settings reject unauthorized, duplicate, out-of-scope and stale updates', async t => {
+    const [local, globalAdmin, moved, employee, chair, deleted] = approvalSettingsFixture(t);
+    const input = { branch_id: branch, expected_revision: null, bu_user_id: local, finance_user_id: globalAdmin };
+    const path = '/assets/approval-settings';
+    const user = identity(admin);
+    const client = api(user);
+    await api(identity(staff)).put(path).send(input).expect(403);
+    await client.put(path).send({ ...input, branch_id: other }).expect(403);
+    for (const userId of [moved, employee, chair]) {
+        await client.put(path).send({ ...input, finance_user_id: userId }).expect(403);
+    }
+    for (const userId of [local, deleted]) {
+        await client.put(path).send({ ...input, finance_user_id: userId }).expect(400);
+    }
+    const result = await client.put(path).send(input).expect(200);
+    assert.equal(result.body.data.settings.updated_by, user.id);
+    await client.put(path).send(input).expect(409);
+});
+
+test('legacy approval rechecks a reviewer who has moved to a different branch', async t => {
+    const { transaction, reviewer, decide, writes } = workflowFixture(t, { legacy: true, status: 'pending_bu' });
+    const moved = { ...staff, branch_id: other };
+    roles.set(reviewer.id, moved);
+    transaction.user_role_assignments.findFirst = async () => ({ app_roles: moved });
+    const result = await api(reviewer).get('/assets/requests').expect(200);
+    assert.deepEqual(result.body.data, []);
+    await decide(reviewer, 'approve').expect(403);
+    assert.deepEqual(writes, []);
+});
+
+test('changing approval mode only updates untouched legacy requests in the selected branch', async () => {
+    const { syncPendingAssetApprovalRules } = await import('../modules/it-management/assets/services/asset-approval-settings.ts');
+    const employee = randomUUID();
+    const records = [{}, { branch_id: other }, { approval_instance_id: randomUUID() },
+        { history: [{ action: 'bu_approve' }] }].map(changes => {
+        const row = { id: randomUUID(), branch_id: branch, employee_id: employee, kind: 'purchase',
+            status: 'pending_bu', created_by: randomUUID(), bu_user_id: randomUUID(), finance_user_id: randomUUID(),
+            history: [], ...changes };
+        return { id: row.id, employee_id: employee, branch_id: branch, value: JSON.stringify(row) };
+    });
+    const updates = [];
+    const notices = [];
+    const tx = {
+        it_asset_requests: {
+            findMany: async () => records,
+            updateMany: async ({ where, data }) => {
+                assert.equal(where.branch_id, branch);
+                updates.push(JSON.parse(data.value));
+                return { count: 1 };
+            },
+        },
+        notifications: { create: async ({ data }) => notices.push(data.entity_id) },
+    };
+    await syncPendingAssetApprovalRules(tx, branch, 'OR', { id: randomUUID(), name: 'Admin' });
+    assert.deepEqual(updates.map(row => row.id), [records[0].id]);
+    assert.equal(updates[0].approval_mode, 'OR');
+    assert.deepEqual(notices, Array(3).fill(records[0].id));
+});

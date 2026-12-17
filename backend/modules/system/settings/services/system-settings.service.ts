@@ -7,6 +7,7 @@ const SECRET = /(pass(word)?|secret|token|api[_-]?key|private[_-]?key|redis_url)
 export const isSecretSetting = (key: string) => SECRET.test(key);
 const RESTRICTED = /^(tg_chat_|smtp_|redis_)|_chat_id$/i;
 export const isRestrictedSetting = (key: string) => isSecretSetting(key) || RESTRICTED.test(key);
+const isAssetSetting = (key: string) => /^it_asset_/i.test(key);
 const RESERVED = /^(tg_chat_|redis_)/i;
 
 export class SystemSettingsService {
@@ -14,11 +15,11 @@ export class SystemSettingsService {
     return prisma.system_settings.findMany({
       where: keys ? { key: { in: keys.slice(0, 200) } } : {},
       orderBy: { key: 'asc' },
-    });
+    }).then(rows => rows.filter(row => !isAssetSetting(row.key)));
   }
 
   async update(input: SystemSettingsUpdate, actorName: string, actorRole: string) {
-    const reserved = input.entries.find((entry) => RESERVED.test(entry.key));
+    const reserved = input.entries.find((entry) => isAssetSetting(entry.key) || RESERVED.test(entry.key));
     if (reserved) throw new ForbiddenError(`The ${reserved.key} setting is managed by the system and cannot be changed here`);
     const latestByKey = new Map(input.entries.map((entry) => [entry.key, entry]));
     const entries = [...latestByKey.values()].filter((entry) => !(isSecretSetting(entry.key) && entry.value === ''));
