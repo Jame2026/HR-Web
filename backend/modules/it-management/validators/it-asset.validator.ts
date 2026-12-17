@@ -50,8 +50,14 @@ export const itAssetSchema = z
         employee_id: z.uuid().nullable().optional(),
         status: z.enum(['inventory', 'active', 'maintenance', 'retired']).optional(),
         asset_status_id: z.uuid().nullable().optional(),
-        photo_url: z.string().nullable().optional(),
-        attachments: z.array(z.unknown()).optional(),
+        photo_url: z.string().max(4000).nullable().optional(),
+        attachments: z.array(z.object({
+            name: z.string().trim().min(1).max(255),
+            url: z.string().trim().min(1).max(4000),
+            size: z.number().int().nonnegative().optional(),
+            type: z.string().max(255).optional(),
+            key: z.string().min(1).max(1024).optional(),
+        }).strict()).max(100).optional(),
     })
     .strict();
 
@@ -69,6 +75,10 @@ export const assetImportSchema = z
             .max(100),
     })
     .strict()
+    .refine(
+        input => input.assets.reduce((count, row) => count + (row.attachments?.length ?? 0), 0) <= 100,
+        { message: 'Import up to 100 attachments per batch', path: ['assets'] },
+    )
     .refine(
         (input) => {
             const tags = input.assets.map((asset) => asset.asset_tag?.trim().toLowerCase()).filter(Boolean);

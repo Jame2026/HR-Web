@@ -5,7 +5,7 @@ import { useAttendance } from "./hooks/useAttendance";
 import { useAttendanceLogNavigation } from "./hooks/useAttendanceLogNavigation";
 import { useAttendancePageNavigation } from "./hooks/useAttendancePageNavigation";
 import { useAttendanceTimeRequests } from "./hooks/useAttendanceTimeRequests";
-import { useCanCreateTimeRequest } from "./hooks/useCanCreateTimeRequest";
+import { useTimeRequestCreationAccess } from "./hooks/useTimeRequestCreationAccess";
 import { useShiftsManager } from "./components/shifts-manager/useShiftsManager";
 import { AttendanceHeader } from "./components/AttendanceHeader";
 import { AttendanceModals } from "./components/AttendanceModals";
@@ -15,13 +15,17 @@ import { AttendanceMissionDaysProvider } from "./components/AttendanceMissionDay
 
 export default function AttendancePage() {
   const { user } = useAuth();
-  const { can, isSuperAdmin, isAdmin, isLineManager } = usePermissions();
-  const canCreateTimeRequest = useCanCreateTimeRequest();
+  const { can, role, loading: permissionsLoading, isEmployee, isSuperAdmin, isAdmin, isLineManager } = usePermissions();
+  const canSyncAttendance = !permissionsLoading && Boolean(role) && !isEmployee &&
+    (isSuperAdmin || ((isAdmin || isLineManager) && can("attendance")));
+  const attendance = useAttendance();
+  const { canCreateSelf, canCreateForMember, canCreateDirect } = useTimeRequestCreationAccess(attendance.data.myEmployee);
   const navigation = useAttendancePageNavigation({
     canAttendance: isSuperAdmin || can("attendance"),
     canShifts: isSuperAdmin || can("shifts"),
-    canCreateTimeRequest,
-    canAutoApproveTimeRequest: isSuperAdmin,
+    canCreateSelf,
+    canCreateForMember,
+    canCreateDirect,
   });
   const {
     searchParams, activeMainTab, activeSubView, isTimeRequestForm,
@@ -31,7 +35,6 @@ export default function AttendancePage() {
   const [timeLogInitialEmployeeId, setTimeLogInitialEmployeeId] = useState<string | undefined>(undefined);
   const scheduleTemplates = useScheduleTemplates(activeMainTab === "schedule-templates");
   const shiftsManager = useShiftsManager(activeMainTab === "shifts" || activeMainTab === "attendance-schedule");
-  const attendance = useAttendance();
   const {
     canManage, canViewAll, userBranchName, userBranchId, isFourPunchMode,
     selectedRecord, setSelectedRecord, editingRecord, setEditingRecord,
@@ -113,12 +116,11 @@ export default function AttendancePage() {
           shifts={shiftsManager.shifts}
           activeSubView={activeSubView}
           onSelectSubView={handleSelectSubView}
-          onOpenCreateTimeRequest={() => handleSelectSubView("request")}
-          onOpenCreateTimeRequestFor={() => handleSelectSubView("request-for")}
-          onOpenCreateNewTimeRequest={() => handleSelectSubView("request-new")}
+          onOpenCreateTimeRequest={canCreateSelf ? () => handleSelectSubView("request") : undefined}
+          onOpenCreateTimeRequestFor={canCreateForMember ? () => handleSelectSubView("request-for") : undefined}
+          onOpenCreateNewTimeRequest={canCreateDirect ? () => handleSelectSubView("request-new") : undefined}
           pendingTimeRequestsCount={requests.pendingTimeRequestsCount}
-          canManageTimeRequests={canCreateTimeRequest}
-          isSuperAdmin={isSuperAdmin}
+          canSyncAttendance={canSyncAttendance}
           onSyncFromDevice={requests.handleSyncFromDevice}
           searchValue={filters.searchQuery}
           onSearchChange={filters.setSearchQuery}
@@ -134,7 +136,7 @@ export default function AttendancePage() {
         currentUserId={user?.id}
         isSuperAdmin={isSuperAdmin}
         isAdmin={isAdmin}
-        canCreateTimeRequest={canCreateTimeRequest}
+        canCreateTimeRequest={canCreateSelf || canCreateForMember || canCreateDirect}
         onOpenTimeLog={handleOpenTimeLog}
         onViewAttendanceLog={handleViewAttendanceLog}
       />

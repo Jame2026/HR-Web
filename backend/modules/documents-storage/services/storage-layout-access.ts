@@ -8,7 +8,7 @@ import {
   ASSET_REQUEST_TOPICS, EMPLOYEE_TOPIC_MODULES, PENDING_OWNER, UPLOAD_PURPOSES, cleanFileName, datedFileName,
   folderSafeCode, isFixedNamePurpose, isUuid, parseLayoutKey, purposeFolder, slugify, type UploadPurpose, type UploadPurposeName,
 } from '../../../utils/storage-layout.js';
-import { requireAssetManagement, requireAssetRead } from '../../it-management/assets/services/it-asset-access.js';
+import { assertInventoryAccess, requireAssetManagement, requireAssetRead, type AssetAccess } from '../../it-management/assets/services/it-asset-access.js';
 import { documentService } from './document.service.js';
 
 type Action = 'read' | 'write';
@@ -61,6 +61,16 @@ async function isUploader(req: Request, key: string): Promise<boolean> {
   return metadata?.[UPLOADER] === userId(req);
 }
 
+export async function assertMissionUpload(req: Request, key: string, employeeId: string) {
+  const file = parseLayoutKey(key);
+  if (file?.kind !== 'employee' || file.topic !== 'missions') throw new ValidationError('Invalid mission file');
+  const owner = await employeeByFolder(file.owner);
+  if (owner?.id !== employeeId) throw denied();
+  const info = await storageService.getObjectInfo(key);
+  if (info?.metadata?.[UPLOADER] !== userId(req)) throw denied();
+  if (info.size === undefined || info.size > 10 * 1024 * 1024) throw new ValidationError('Maximum 10 MB per file.');
+}
+
 /** One record per code; the code is the folder name only while it stays unique. */
 async function employeeFolder(employee: EmployeeOwner): Promise<string> {
   const code = folderSafeCode(employee.employee_code);
@@ -108,11 +118,38 @@ async function nameFolder(id: string, name: string, others: { id: string; name: 
   return slug && !others.some((other) => other.id !== id && slugify(other.name) === slug) ? slug : id;
 }
 
-async function assetFolder(assetId: string): Promise<string> {
-  const asset = await prisma.it_assets.findFirst({ where: { id: assetId, deleted_at: null }, select: { id: true, asset_tag: true } });
+async function assetFolder(assetId: string, access?: AssetAccess): Promise<string> {
+  const asset = await prisma.it_assets.findFirst({
+    where: { id: assetId, deleted_at: null },
+    select: {
+      id: true, asset_tag: true, branch_id: true, employee_id: true,
+      employees: { select: { department: true, division: true, reports_to: true, head_of_department_id: true } },
+    },
+  });
   if (!asset) throw new NotFoundError('Asset not found');
+  if (access) assertInventoryAccess(access, asset);
   const tag = folderSafeCode(asset.asset_tag);
   return tag && await prisma.it_assets.count({ where: { asset_tag: tag } }) === 1 ? tag : asset.id;
+}
+
+export async function assertAssetFile(
+  req: Request, key: string, assetId: string | undefined,
+  purpose: 'inventory' | 'photo' | 'assignments' | 'movements' | 'purchases' | 'repairs',
+) {
+  const parsed = parseLayoutKey(key);
+  const photo = parsed?.kind === 'photo' && parsed.folder === 'assets';
+  const document = parsed?.kind === 'asset' && parsed.topic === 'documents';
+  if (purpose !== 'inventory' && purpose !== 'photo') {
+    if (parsed?.kind !== 'asset' || parsed.topic !== purpose) throw new ValidationError('Invalid asset attachment');
+  } else if (!photo && (purpose === 'photo' || !document)) {
+    throw new ValidationError('Invalid inventory file');
+  }
+  if (parsed.owner === PENDING_OWNER) {
+    if (!await isUploader(req, key)) throw denied();
+  } else {
+    if (!assetId || parsed.owner !== await assetFolder(assetId)) throw denied();
+    if (purpose === 'repairs' && !await isUploader(req, key)) throw denied();
+  }
 }
 
 /** Authorizes an upload and returns the owner folder name it is filed under. */
@@ -147,8 +184,9 @@ async function resolveUploadOwner(req: Request, purpose: UploadPurposeName, owne
     }
     case 'asset':
     case 'asset-photo': {
-      if (!(rule.owner === 'asset' && ASSET_REQUEST_TOPICS.has(rule.topic!))) await requireAssetManagement(req);
-      return targetId ? assetFolder(targetId) : PENDING_OWNER;
+      const requestFile = rule.owner === 'asset' && ASSET_REQUEST_TOPICS.has(rule.topic!);
+      const access = requestFile ? undefined : await requireAssetManagement(req);
+      return targetId ? assetFolder(targetId, access) : PENDING_OWNER;
     }
     case 'company': {
       if (!await hasAnyModule(req, ['documents']) || !await documentService.canManageDocuments(userId(req), req.user?.email)) throw denied();

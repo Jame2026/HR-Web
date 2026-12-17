@@ -3,7 +3,8 @@ import React, { useState, type ReactNode } from "react";
 import type { Employee } from "../../types";
 import { formatKhmerFullName } from "@/shared/lib/employeeName";
 import { getApproverInitials } from "../../utils/missionDateUtils";
-import { ApprovalFlowSummary } from "@/features/system-admin-audit/approval-flows/ApprovalFlowSummary";
+import { ApprovalFlowSummary, ApprovalProgressTable } from "@/features/system-admin-audit/approval-flows/ApprovalFlowSummary";
+import type { ApprovalProgress } from "@/features/system-admin-audit/approval-flows/types";
 
 interface ApproverObj {
   name: string;
@@ -19,6 +20,7 @@ interface ViewMissionTabsProps {
   };
   /** Global Approval instance; when set, its steps replace the fixed approver table. */
   approvalInstanceId?: string;
+  approvalProgress?: ApprovalProgress;
   /** True when a Global Approval manages the mission, even if this user may not open it. */
   managedByGlobalApproval?: boolean;
   /** Changes when the mission changes, so the approval summary reloads. */
@@ -37,6 +39,7 @@ export const ViewMissionTabs: React.FC<ViewMissionTabsProps> = ({
   teamEmployees = [],
   approvers,
   approvalInstanceId,
+  approvalProgress,
   managedByGlobalApproval = false,
   approvalRefreshKey,
   recordedDirectly = false,
@@ -168,7 +171,9 @@ export const ViewMissionTabs: React.FC<ViewMissionTabsProps> = ({
       {activeTab === "approvers" && !approvalInstanceId && managedByGlobalApproval && (
         <div className="space-y-3">
           <h3 className="text-xs font-bold text-[#0284c7] uppercase tracking-wider">{$ui("APPROVERS INFORMATION")}</h3>
-          <p className="py-2 text-xs text-muted-foreground">{$ui("This mission uses Global Approval.")}</p>
+          {approvalProgress
+            ? <ApprovalProgressTable review={approvalProgress} />
+            : <p className="py-2 text-xs text-muted-foreground">{$ui("This mission uses Global Approval.")}</p>}
         </div>
       )}
 

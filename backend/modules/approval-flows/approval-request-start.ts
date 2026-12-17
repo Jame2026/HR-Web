@@ -1,5 +1,5 @@
 import { ConflictError } from '../../utils/http-error.js';
-import { employeeDisplayName, resolveReviewerAccounts, type ReviewerPerson, type ReviewerSubject } from './approval-account-lookup.js';
+import { employeeDisplayName, resolveReviewerAccounts, type ReviewerSubject } from './approval-account-lookup.js';
 import { flowSchema, findPendingApprovalStage, type ApprovalModule, type FlowSnapshot, type FlowStage } from './approval-policy.js';
 import { findMatchingApprovalAssignment } from './approval-assignment-matching.js';
 import { resolveStepReviewers } from './approval-reviewer-resolution.js';
@@ -25,7 +25,7 @@ async function resolveFlowStep(
   tx: Tx, input: ApprovalRequestInput, step: FlowStage, stageNumber: number,
   subject: ReviewerSubject | null, excludedCreator: string | null,
 ) {
-  const groups: ReviewerPerson[][] = [];
+  const groups: FlowSnapshot['stages'][number]['groups'] = [];
   const rows: ReviewerRow[] = [];
   const unassigned: string[] = [];
   let excludedSelfOrCreator = false;
@@ -42,7 +42,10 @@ async function resolveFlowStep(
     const people = resolved.people.filter(person => !seenInStep.has(person.employeeId));
     people.forEach(person => seenInStep.add(person.employeeId));
     if (!people.length) continue;
-    groups.push(people.map(({ employeeId, name, userIds }) => ({ employeeId, name, userIds })));
+    groups.push(people.map(({ employeeId, name, userIds }) => ({
+      employeeId, name, userIds,
+      ...(input.module === 'mission' && { reviewerType: rule.type }),
+    })));
     rows.push({ number: stageNumber, mode: step.mode, type: rule.type, title: rule.title, people: people.map(({ name, position }) => ({ name, position })) });
   }
   return { groups, rows, unassigned, excludedSelfOrCreator };

@@ -28,7 +28,16 @@ export function EditTimeRequestPunchModal({ row, employee, workLocations, onSave
   const savingRef = useRef(false);
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
-  const workLocationId = draft.workLocationId || getDefaultLogSiteId(employee, workLocations);
+  const originalSite = draft.date === row.date ? row.originalWorkLocationId : undefined;
+  const allowedSites = workLocations.filter(site =>
+    site.branch_id === employee?.branch_id || site.id === employee?.default_work_location_id || site.id === originalSite
+  );
+  const draftSite = draft.workLocationId;
+  const canKeepDraftSite = draftSite === "" || (draftSite && (
+    draftSite === originalSite || draftSite === employee?.default_work_location_id ||
+    allowedSites.some(site => site.id === draftSite)
+  ));
+  const workLocationId = canKeepDraftSite ? draftSite : originalSite ?? getDefaultLogSiteId(employee, allowedSites);
   useEffect(() => {
     const previous = document.activeElement as HTMLElement | null;
     dialogRef.current?.focus();
@@ -107,11 +116,11 @@ export function EditTimeRequestPunchModal({ row, employee, workLocations, onSave
                       {$ui(label)}
                     </label>
                     {enabled && <div className="grid grid-cols-[90px_minmax(0,1fr)] items-center gap-x-4 gap-y-4 sm:grid-cols-[130px_minmax(0,1fr)]">
-                      <label htmlFor={`${prefix}-site`} className="text-right">{$ui("Log Site")} <span className="text-rose-500">*</span></label>
-                      <select id={`${prefix}-site`} value={workLocationId} onChange={(event) => setField("workLocationId", event.target.value)} required={workLocations.length > 0} className={inputClass}>
-                        <option value="" disabled>{$ui("Select site")}</option>
-                        {workLocationId && !workLocations.some((site) => site.id === workLocationId) && <option value={workLocationId}>{employee?.site || workLocationId}</option>}
-                        {workLocations.map((site) => <option key={site.id} value={site.id}>{site.name}</option>)}
+                      <label htmlFor={`${prefix}-site`} className="text-right">{$ui("Log Site")}</label>
+                      <select id={`${prefix}-site`} value={workLocationId} onChange={(event) => setField("workLocationId", event.target.value)} className={inputClass}>
+                        <option value="">{$ui("Default")}</option>
+                        {workLocationId && !allowedSites.some((site) => site.id === workLocationId) && <option value={workLocationId}>{employee?.site || workLocationId}</option>}
+                        {allowedSites.map((site) => <option key={site.id} value={site.id}>{site.name}</option>)}
                       </select>
                       <label htmlFor={`${prefix}-date`} className="text-right">{$ui("Date")} <span className="text-rose-500">*</span></label>
                       <DatePickerDMY id={`${prefix}-date`} value={draft.date} required onChange={(value) => setField("date", value)} className={`${inputClass} pr-9`} />

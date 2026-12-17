@@ -10,6 +10,7 @@ export interface TimeRequestRowItem {
   newClockOut: string;
   remark: string;
   workLocationId?: string;
+  originalWorkLocationId?: string;
   clockInRemark?: string;
   clockOutRemark?: string;
   clockInEnabled?: boolean;
@@ -17,16 +18,14 @@ export interface TimeRequestRowItem {
   resolvedSchedule?: TimeRequestSchedule | null;
 }
 
-/** Default site for logging: the employee's default location, else the one site matching their site name (preferring their branch). */
+/** Default site for logging: the employee's assigned location or an unambiguous site in their branch. */
 export function getDefaultLogSiteId(employee: Employee | null, sites: WorkLocation[]): string {
   if (employee?.default_work_location_id) return employee.default_work_location_id;
 
   const siteName = employee?.site?.trim().toLowerCase();
   if (!siteName) return "";
 
-  const matches = sites.filter(site => site.name.trim().toLowerCase() === siteName);
-  const branchMatches = matches.filter(site => site.branch_id === employee?.branch_id);
-  if (branchMatches.length === 1) return branchMatches[0].id;
+  const matches = sites.filter(site => site.branch_id === employee?.branch_id && site.name.trim().toLowerCase() === siteName);
   return matches.length === 1 ? matches[0].id : "";
 }
 

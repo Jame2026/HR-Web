@@ -11,8 +11,10 @@ import { runMissionDecision } from "../services/missionDecisions";
 import type { MissionDecision } from "../components/table/MissionDecisionDialog";
 import { formatKhmerFullName } from "@/shared/lib/employeeName";
 import { formatDMY } from "../utils/missionDateUtils";
-import { missionDisplayStatus, missionStatusLabel } from "../utils/missionStatus";
+import { missionDisplayStatus } from "../utils/missionStatus";
 import { EMPTY_EMPLOYEE_FILTERS, filterMissionsByEmployee, type EmployeeFilters } from "../utils/missionEmployeeFilters";
+
+const ALL_DATES: MissionDateRange = { start: "", end: "", label: "All Dates" };
 
 export function useMissionsData() {
   const [searchParams] = useSearchParams();
@@ -28,12 +30,7 @@ export function useMissionsData() {
   /** BU, Site, Division, Department, Position, Employee Type and Employee Level, from the Filters menu. */
   const [employeeFilters, setEmployeeFilters] = useState<EmployeeFilters>(EMPTY_EMPLOYEE_FILTERS);
 
-  const currentYear = new Date().getFullYear();
-  const [dateRange, setDateRange] = useState<MissionDateRange>({
-    start: `${currentYear}-01-01`,
-    end: `${currentYear}-12-31`,
-    label: `01/01/${currentYear} - 31/12/${currentYear}`,
-  });
+  const [dateRange, setDateRange] = useState(ALL_DATES);
 
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [createMode, setCreateMode] = useState<"self" | "for_employee">("for_employee");
@@ -207,11 +204,7 @@ export function useMissionsData() {
           label: `${dStr}/${mStr}/${y}`,
         });
       } else if (preset === "all") {
-        setDateRange({
-          start: "",
-          end: "",
-          label: "All Time",
-        });
+        setDateRange(ALL_DATES);
       } else if (customStart && customEnd) {
         let s = customStart;
         let e = customEnd;
@@ -245,42 +238,13 @@ export function useMissionsData() {
       return;
     }
 
-    const headers = [
-      "No",
-      "Mission Type",
-      "Employee Name",
-      "Employee Code",
-      "Department",
-      "From Date",
-      "To Date",
-      "Duration",
-      "Mission Subject",
-      "Status",
-    ];
-
-    const rows = filteredMissions.map((m, idx) => {
-      const emp = m.employees as any;
-      const empName = emp ? formatKhmerFullName(emp) : "";
-      const empCode = emp?.employee_code || emp?.biometric_user_id || "";
-      const dept = emp?.department || "";
-      const from = m.from_date || m.due_date || "";
-      const to = m.to_date || m.due_date || "";
-      const dur = m.mission_for || "daily";
-      const subject = m.title || m.description || "";
-      const status = appUiText(missionStatusLabel(m.status, m.managed_by_global_approval));
-
-      return [
-        idx + 1,
-        m.mission_type || "Official Mission",
-        empName, empCode, dept, from, to, dur, subject, status,
-      ];
-    });
-
     try {
-      const XLSX = await import("xlsx");
-      const workbook = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet([headers, ...rows]), "Missions");
-      await XLSX.writeFile(workbook, `missions_${new Date().toISOString().slice(0, 10)}.xlsx`);
+      const [{ downloadXlsx }, { buildMissionExport, missionExportFilename }, approvalRows] = await Promise.all([
+        import("@/lib/xlsx"),
+        import("../utils/missionExport"),
+        fetchAllMissions(true),
+      ]);
+      downloadXlsx(buildMissionExport(filteredMissions, approvalRows), missionExportFilename());
       toast.success(appUiText("Missions list exported successfully"));
     } catch {
       toast.error(appUiText("Failed to export records"));

@@ -17,19 +17,19 @@ export function useCreateMissionForm() {
   const location = useLocation();
   const { user } = useAuth();
   const { employee: myEmployee } = useMyEmployee();
-  const { isSuperAdmin } = usePermissions();
+  const { isEmployee, isSuperAdmin } = usePermissions();
 
   const isWorkingOutside = searchParams.get("type") === "working-outside" || location.pathname.startsWith("/working-outside/");
   const mode = searchParams.get("mode") || (location.pathname.endsWith("/request") ? "self" : "create"); // "self" | "for_employee" | "create"
-  const isSelfMode = mode === "self";
-  const isMissionRequest = mode === "self" || mode === "for_employee";
+  const isSelfMode = mode === "self" || (!isWorkingOutside && isEmployee);
+  const isMissionRequest = isSelfMode || mode === "for_employee";
   /** "Create New Mission" (super admin only, like Time Request): saved already approved, for self or others. */
   const autoApprove = mode === "new" && !isWorkingOutside && isSuperAdmin;
 
   const pageTitle = useMemo(() => {
     if (isWorkingOutside && isSelfMode) return "Working Outside Request";
     if (isWorkingOutside) return "Create Working Outside";
-    if (mode === "self") return "Mission Request";
+    if (isSelfMode) return "Mission Request";
     if (mode === "for_employee") return "Mission Request For";
     if (mode === "new") return "Create New Mission";
     return "Create Mission";
@@ -97,9 +97,7 @@ export function useCreateMissionForm() {
   const [otherSearch, setOtherSearch] = useState("");
 
   // Attachment
-  const [attachmentFile, setAttachmentFile] = useState<File | null>(null);
-  const [isDragOver, setIsDragOver] = useState(false);
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [attachmentFiles, setAttachmentFiles] = useState<File[]>([]);
 
   // Rate toggle
   const [showSalary, setShowSalary] = useState(false);
@@ -242,7 +240,7 @@ export function useCreateMissionForm() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const finalEmpId = selectedEmpId || myEmployee?.id;
+    const finalEmpId = !isWorkingOutside && isSelfMode ? myEmployee?.id : selectedEmpId || myEmployee?.id;
     if (!finalEmpId) {
       toast(appUiText("Validation"), appUiText("Please select an employee"), "error");
       return;
@@ -259,7 +257,7 @@ export function useCreateMissionForm() {
       toast(appUiText("Validation"), appUiText("Capture the current work site GPS location"), "error");
       return;
     }
-    if (isWorkingOutside && !attachmentFile) {
+    if (isWorkingOutside && !attachmentFiles.length) {
       toast(appUiText("Validation"), appUiText("Please attach a supporting file"), "error");
       return;
     }
@@ -282,7 +280,7 @@ export function useCreateMissionForm() {
         fromDate: outsideDate,
         toDate: isWorkingOutside ? outsideDate : toDate,
         totalDays: isWorkingOutside ? 1 : totalDays,
-        attachmentFile,
+        attachmentFiles,
         fromTime,
         toTime,
         isOutsideWork: isWorkingOutside,
@@ -356,11 +354,8 @@ export function useCreateMissionForm() {
     setIsAddOtherModalOpen,
     otherSearch,
     setOtherSearch,
-    attachmentFile,
-    setAttachmentFile,
-    isDragOver,
-    setIsDragOver,
-    fileInputRef,
+    attachmentFiles,
+    setAttachmentFiles,
     showSalary,
     setShowSalary,
     submitting,

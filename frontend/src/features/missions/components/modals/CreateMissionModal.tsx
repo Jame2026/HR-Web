@@ -6,7 +6,8 @@ import { api } from "@/shared/lib/apiClient";
 import { toast } from "@/components/Toast";
 import { useAuth } from "@/features/auth";
 import type { ContextMenuTarget, FullEmployee } from "@/features/attendance-scheduling";
-import { CellLeaveEmployeeCard, CellLeaveAttachment } from "@/features/attendance-scheduling";
+import { CreateMissionAttachmentSection } from "../create-mission/CreateMissionAttachmentSection";
+import { CellLeaveEmployeeCard } from "@/features/attendance-scheduling";
 import { LeaveEmployeeDetailsCard } from "@/features/leave-holidays";
 import { MissionInfoFields } from "../create-mission/MissionInfoFields";
 import { MissionOtherEmployeesTable } from "../create-mission/MissionOtherEmployeesTable";
@@ -47,7 +48,7 @@ export const CreateMissionModal = memo(function CreateMissionModal({
   const [fromTime, setFromTime] = useState("08:00 AM");
   const [toTime, setToTime] = useState("05:00 PM");
   const [selectedOthers, setSelectedOthers] = useState<FullEmployee[]>([]);
-  const [attachmentFile, setAttachmentFile] = useState<File | null>(null);
+  const [attachmentFiles, setAttachmentFiles] = useState<File[]>([]);
   const [submitting, setSubmitting] = useState(false);
 
   const modalTitle = useMemo(() => {
@@ -137,7 +138,7 @@ export const CreateMissionModal = memo(function CreateMissionModal({
         fromDate,
         toDate,
         totalDays,
-        attachmentFile,
+        attachmentFiles,
         fromTime,
         toTime,
       });
@@ -216,7 +217,7 @@ export const CreateMissionModal = memo(function CreateMissionModal({
           </div>
 
           {/* Section 4: ATTACHMENT INFO */}
-          <CellLeaveAttachment attachmentFile={attachmentFile} setAttachmentFile={setAttachmentFile} />
+          <CreateMissionAttachmentSection files={attachmentFiles} onChange={setAttachmentFiles} />
 
           {/* Footer Action */}
           <div className="pt-4 border-t border-border flex items-center justify-between">

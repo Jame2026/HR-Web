@@ -81,6 +81,7 @@ export function useTimeRequestBrowseActions({ employeeAttendanceLogs, browseSele
         newClockOut: origOut !== "N/A" ? origOut : "",
         remark: "",
         workLocationId: rec.work_location_id || rec.work_location?.id || "",
+        originalWorkLocationId: rec.work_location_id || rec.work_location?.id || undefined,
         resolvedSchedule: shiftInfo.resolvedSchedule,
       });
     });
@@ -168,6 +169,7 @@ export function useTimeRequestBrowseActions({ employeeAttendanceLogs, browseSele
       ]);
       if (currentSelection.current.employeeId !== selectedEmployeeId) return;
       next = { ...updated, schedule: getShiftDetailsForDate(updated.date, schedule).title, resolvedSchedule: schedule,
+        originalWorkLocationId: record?.work_location_id || record?.work_location?.id || undefined,
         originalClockIn: formatClockTimeString(record?.clock_in), originalClockOut: formatClockTimeString(record?.clock_out) };
     }
     setRows((previous) => previous.map((row) => row.id === next.id ? next : row));

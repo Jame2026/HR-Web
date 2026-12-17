@@ -1,8 +1,12 @@
 import type { Request } from 'express';
 import { prisma } from '../../../../config/database.js';
-import { resolveModuleAccess } from '../../../../services/module-access-policy.js';
+import { canAccessRecord } from '../../../../services/module-access-policy.js';
+import { resolveRequestAccess } from '../../../../services/request-access-policy.js';
 import { ForbiddenError, UnauthorizedError } from '../../../../utils/http-error.js';
 import {
+    canAccessAssetInOrg,
+    canAccessEmployeeInOrg,
+    type ScopedEmployeeLike,
     isChairpersonRole,
     isLineManagerOrHeadRole,
     resolveEmployeeOrgScope,
@@ -12,15 +16,18 @@ import {
 /**
  * Employee roles use the personal asset reader, even if a legacy role grants the IT module.
  */
-export async function getAssetAccess(req: Request) {
+export async function getAssetAccess(
+    req: Request,
+    client: Pick<typeof prisma, 'user_role_assignments' | 'employees' | 'departments' | 'divisions'> = prisma
+) {
     if (!req.user?.id) throw new UnauthorizedError();
-    const assignment = await prisma.user_role_assignments.findFirst({
+    const assignment = await client.user_role_assignments.findFirst({
         where: {
             deleted_at: null,
             OR: [
                 { user_id: req.user.id },
                 ...(req.user.email
-                    ? [{ email: { equals: req.user.email, mode: 'insensitive' as const } }]
+                    ? [{ user_id: null, email: { equals: req.user.email, mode: 'insensitive' as const } }]
                     : []),
             ],
         },
@@ -44,35 +51,28 @@ export async function getAssetAccess(req: Request) {
             .toLowerCase()
             .replace(/[\s-]+/g, '_') || '';
     const name = role?.name || req.user.role || '';
-    const isAdmin = Boolean(
-        role?.is_admin || category === 'super_admin' || /^super\s*admin$/i.test(name.trim())
-    );
-    const isSuperAdmin = Boolean(
-        category === 'super_admin' ||
-            /^super\s*admin$/i.test(name.trim()) ||
-            (role?.is_admin && !role.branch_id)
-    );
+    const access = resolveRequestAccess(role, 'it-management', req.user);
+    const { isSuperAdmin } = access;
+    const isAdmin = role?.is_admin === true;
     const isChairperson = !isSuperAdmin && isChairpersonRole(category, name);
     const configured = ['super_admin', 'admin', 'chairperson', 'line_manager', 'employee'].includes(category);
     const employee =
         !isSuperAdmin &&
         (configured ? category === 'employee' : /employee|staff/i.test(name) && !/admin|manager/i.test(name));
     const scopedByOrg = !isAdmin && !isChairperson && !employee && isLineManagerOrHeadRole(category, name);
-    const access = resolveModuleAccess(role ? { ...role, is_admin: isAdmin } : role, 'it-management', {
-        employeeId: req.user.employeeId,
-        branchId: req.user.branchId,
-    });
     const orgScope = scopedByOrg
-        ? await resolveEmployeeOrgScope(prisma, req.user.employeeId, name)
+        ? await resolveEmployeeOrgScope(client, req.user.employeeId, name)
         : UNRESTRICTED_ORG_SCOPE(req.user.employeeId ?? null);
     const canManageSettings =
-        !employee && !isChairperson && !scopedByOrg && (isSuperAdmin || access.hasModule);
+        isAdmin && access.hasModule && !employee && !isChairperson && !scopedByOrg;
     return {
         ...access,
+        employeeAccess: resolveRequestAccess(role, 'employees', req.user),
         employeeOnly: employee,
+        // Explicit reviewer assignment can authorize Finance without granting inventory access.
+        canActOnAssetRequest: !!role && !employee && !isChairperson,
         roleName: name,
         isAdmin,
-        isSuperAdmin,
         isChairperson,
         scopedByOrg,
         canManageSettings,
@@ -102,8 +102,30 @@ export async function requireAssetManagement(req: Request) {
 /**
  * Requires permission to configure Asset settings after checking management access.
  */
-export async function requireAssetSettingsWrite(req: Request) {
+export async function requireAssetSettingsWrite(req: Request, branchId?: string | null) {
     const access = await requireAssetManagement(req);
     if (!access.canManageSettings) throw new ForbiddenError('Only administrators can modify asset settings');
+    if (!access.isSuperAdmin && (!branchId || branchId !== access.branchId)) {
+        throw new ForbiddenError('Your administrator role does not cover these asset settings');
+    }
     return access;
+}
+
+export type AssetAccess = Awaited<ReturnType<typeof getAssetAccess>>;
+
+export function assertInventoryAccess(
+    access: AssetAccess,
+    asset: { branch_id: string | null; employee_id: string | null; employees?: ScopedEmployeeLike | null }
+) {
+    if (!canAccessRecord(access, { branchId: asset.branch_id }, { allowOwn: false }) ||
+        !canAccessAssetInOrg(access.orgScope, asset)) {
+        throw new ForbiddenError();
+    }
+}
+
+export function assertAssetRecipient(access: AssetAccess, employee: ScopedEmployeeLike & { branch_id: string | null }) {
+    if (!canAccessRecord(access, { branchId: employee.branch_id }, { allowOwn: false }) ||
+        !canAccessEmployeeInOrg(access.orgScope, employee)) {
+        throw new ForbiddenError();
+    }
 }

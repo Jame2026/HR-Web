@@ -1,3 +1,4 @@
+import { validateRecordFiles } from '../services/asset-files.js';
 import type { Request, Response, NextFunction } from 'express';
 import { Prisma } from '@prisma/client';
 import { z } from 'zod';
@@ -55,12 +56,17 @@ export class AssetHandoversController {
             )
                 throw new ForbiddenError();
             const branches = await getAuthorizedAssetBranches(access, input.assignments);
+            const checked = new Set<string>();
+            for (const item of input.assignments) {
+                await validateRecordFiles(req, 'assignments', item.asset_id, item.attachments, [], checked);
+            }
             const actor = req.user?.email || req.user!.id;
             const data = await itAssetService.assignBatch(
                 input.employee_id,
                 input.assignments,
                 actor,
-                branches
+                branches,
+                access
             );
             res.json({ success: true, data });
         } catch (error) {
@@ -76,13 +82,16 @@ export class AssetHandoversController {
             const input = batchReturnSchema.parse(body);
             const access = await requireAssetManagement(req);
             const branches = await getAuthorizedAssetBranches(access, input.assets);
+            const owner = input.assets.length === 1 ? input.assets[0].asset_id : undefined;
+            await validateRecordFiles(req, 'assignments', owner, input.attachments);
             const actor = req.user?.email || req.user!.id;
             const data = await itAssetService.returnBatch(
                 input.employee_id,
                 input.assets,
                 { date: input.date, remark: input.remark, attachments: input.attachments },
                 actor,
-                branches
+                branches,
+                access
             );
             res.json({ success: true, data });
         } catch (error) {
@@ -112,12 +121,11 @@ export class AssetHandoversController {
                     input.data.employee_id,
                     input.data.asset_tags,
                     req.user?.email || req.user!.id,
-                    access.global,
-                    access.orgScope
+                    access
                 ),
             });
         } catch (error) {
-            next(error);
+            handleHandoverError(error, next);
         }
     }
 }

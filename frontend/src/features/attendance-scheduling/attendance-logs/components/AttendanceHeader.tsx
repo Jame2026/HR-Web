@@ -1,5 +1,5 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
-import { memo, useState, useRef, useEffect, useCallback } from "react";
+import { memo, useState, useCallback } from "react";
 import { PageHeader } from "@/shared/components/ui/PageHeader";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/shared/components/ui/dropdown-menu";
 import type { AttendanceTabKey, AttendanceRecord, EmployeeSummaryItem } from "../types"; import type { ManagedShift } from "./shifts-manager/types";
@@ -22,8 +22,7 @@ interface AttendanceHeaderProps {
   onOpenCreateTimeRequestFor?: () => void;
   onOpenCreateNewTimeRequest?: () => void;
   pendingTimeRequestsCount?: number;
-  canManageTimeRequests?: boolean;
-  isSuperAdmin?: boolean;
+  canSyncAttendance?: boolean;
   onSyncFromDevice?: () => void | Promise<void>;
   // On phones the search moves up beside the section button; the filter toolbar
   // renders its own copy from `sm` upward.
@@ -38,27 +37,14 @@ export const AttendanceHeader = memo(function AttendanceHeader({
   onOpenCreateTimeRequest,
   onOpenCreateTimeRequestFor,
   onOpenCreateNewTimeRequest,
-  canManageTimeRequests = true,
-  isSuperAdmin = false,
+  canSyncAttendance = false,
   onSyncFromDevice,
   searchValue = "",
   onSearchChange,
   searchPlaceholder,
 }: AttendanceHeaderProps) {
   const $ui = useAppUiText();
-  const [timeRequestMenuOpen, setTimeRequestMenuOpen] = useState(false);
   const [isSyncing, setIsSyncing] = useState(false);
-  const timeRequestMenuRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const handleClickOutside = (e: MouseEvent) => {
-      if (timeRequestMenuRef.current && !timeRequestMenuRef.current.contains(e.target as Node)) {
-        setTimeRequestMenuOpen(false);
-      }
-    };
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, []);
 
   const handleSyncClick = useCallback(async () => {
     if (!onSyncFromDevice) return;
@@ -94,7 +80,7 @@ export const AttendanceHeader = memo(function AttendanceHeader({
               />
             </div>
           )}
-          {canManageTimeRequests && activeSubView === "records" && onSyncFromDevice && (
+          {canSyncAttendance && activeSubView === "records" && onSyncFromDevice && (
             <DropdownMenu modal={false}>
               <DropdownMenuTrigger asChild>
                 <button
@@ -117,63 +103,38 @@ export const AttendanceHeader = memo(function AttendanceHeader({
               </DropdownMenuContent>
             </DropdownMenu>
           )}
-          {canManageTimeRequests && activeSubView !== "records" && (
-          <div className="relative inline-block" ref={timeRequestMenuRef}>
-            <button
-              type="button"
-              onClick={() => setTimeRequestMenuOpen((prev) => !prev)}
-              className="inline-flex shrink-0 items-center justify-center gap-2 bg-primary hover:bg-primary/90 text-primary-foreground px-4 py-2.5 rounded-xl text-xs font-bold transition-colors shadow-xs cursor-pointer whitespace-nowrap max-sm:px-3"
-            >
-              <span>{$ui("Time Request")}</span>
-              <i className={`ri-arrow-down-s-line text-xs transition-transform duration-150 ${timeRequestMenuOpen ? "rotate-180" : ""}`} />
-            </button>
-
-            {timeRequestMenuOpen && (
-              <div className="absolute right-0 top-full w-72 max-w-[calc(100vw-2rem)] bg-card border border-border rounded-xl shadow-xl overflow-hidden z-50 divide-y divide-border">
-                  <>
-                    <div className="pb-1">
-                      {isSuperAdmin && onOpenCreateNewTimeRequest && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setTimeRequestMenuOpen(false);
-                            onOpenCreateNewTimeRequest();
-                          }}
-                          className="w-full flex items-center gap-2.5 px-3.5 py-2.5 text-sm font-normal text-foreground hover:bg-accent transition-colors text-left cursor-pointer group"
-                        >
-                          <i className="ri-add-circle-line text-base text-muted-foreground" />
-                          <span>{$ui("Create New Time Request")}</span>
-                        </button>
-                      )}
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setTimeRequestMenuOpen(false);
-                          onOpenCreateTimeRequest?.();
-                        }}
-                        className="w-full flex items-center gap-2.5 px-3.5 py-2.5 text-sm font-normal text-foreground hover:bg-accent transition-colors text-left cursor-pointer group"
-                      >
-                        <i className="ri-file-add-line text-base text-muted-foreground" />
-                        <span>{$ui("Create Time Request")}</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setTimeRequestMenuOpen(false);
-                          onOpenCreateTimeRequestFor?.();
-                        }}
-                        className="w-full flex items-center gap-2.5 px-3.5 py-2.5 text-sm font-normal text-foreground hover:bg-accent transition-colors text-left cursor-pointer group"
-                      >
-                        <i className="ri-user-shared-line text-base text-muted-foreground" />
-                        <span>{$ui("Create Time Request for Member")}</span>
-                      </button>
-                    </div>
-
-                  </>
-              </div>
-            )}
-          </div>
+          {(onOpenCreateTimeRequest || onOpenCreateTimeRequestFor || onOpenCreateNewTimeRequest) && activeSubView !== "records" && (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button
+                  type="button"
+                  className="group inline-flex shrink-0 items-center justify-center gap-2 bg-primary hover:bg-primary/90 text-primary-foreground px-4 py-2.5 rounded-xl text-xs font-bold transition-colors shadow-xs cursor-pointer whitespace-nowrap max-sm:px-3"
+                >
+                  <span>{$ui("Time Request")}</span>
+                  <i className="ri-arrow-down-s-line text-xs transition-transform duration-150 group-data-[state=open]:rotate-180" aria-hidden="true" />
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-72 max-w-[calc(100vw-2rem)] rounded-xl">
+                {onOpenCreateNewTimeRequest && (
+                  <DropdownMenuItem onSelect={onOpenCreateNewTimeRequest}>
+                    <i className="ri-add-circle-line text-base text-muted-foreground" aria-hidden="true" />
+                    {$ui("Create New Time Request")}
+                  </DropdownMenuItem>
+                )}
+                {onOpenCreateTimeRequest && (
+                  <DropdownMenuItem onSelect={onOpenCreateTimeRequest}>
+                    <i className="ri-file-add-line text-base text-muted-foreground" aria-hidden="true" />
+                    {$ui("Create Time Request")}
+                  </DropdownMenuItem>
+                )}
+                {onOpenCreateTimeRequestFor && (
+                  <DropdownMenuItem onSelect={onOpenCreateTimeRequestFor}>
+                    <i className="ri-user-shared-line text-base text-muted-foreground" aria-hidden="true" />
+                    {$ui("Create Time Request for Member")}
+                  </DropdownMenuItem>
+                )}
+              </DropdownMenuContent>
+            </DropdownMenu>
           )}
         </>
       }

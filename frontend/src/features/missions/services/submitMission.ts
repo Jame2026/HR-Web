@@ -1,5 +1,5 @@
 import { api } from "@/shared/lib/apiClient";
-import { uploadFileToS3 } from "@/lib/s3-storage";
+import { missionFileFields, uploadMissionFiles } from "./missionAttachments";
 import { notifyMissionInvitation } from "./missionNotificationService";
 import type { FullEmployee } from "@/features/attendance-scheduling";
 
@@ -16,7 +16,7 @@ export interface SubmitMissionTaskParams {
   fromDate: string;
   toDate: string;
   totalDays: number;
-  attachmentFile?: File | null;
+  attachmentFiles: File[];
   fromTime?: string;
   toTime?: string;
   isOutsideWork?: boolean;
@@ -39,7 +39,7 @@ export async function submitMissionTask(params: SubmitMissionTaskParams) {
     fromDate,
     toDate,
     totalDays,
-    attachmentFile,
+    attachmentFiles,
     fromTime,
     toTime,
     isOutsideWork,
@@ -48,15 +48,8 @@ export async function submitMissionTask(params: SubmitMissionTaskParams) {
     autoApprove,
   } = params;
 
-  let uploadedUrl: string | null = null;
-  if (attachmentFile) {
-    try {
-      const up = await uploadFileToS3(attachmentFile, { purpose: "mission", ownerId: selectedEmpId || undefined });
-      if (up?.url) uploadedUrl = up.url;
-    } catch (uploadErr) {
-      console.warn("Failed to upload mission attachment to AWS S3:", uploadErr);
-    }
-  }
+  const uploads = await uploadMissionFiles(attachmentFiles, selectedEmpId);
+  const { attachmentUrl, attachmentName } = missionFileFields(uploads);
 
   const assigneeIds = Array.from(new Set([selectedEmpId, ...selectedOthers.map((o) => o.id)]));
 
@@ -68,8 +61,7 @@ export async function submitMissionTask(params: SubmitMissionTaskParams) {
   if (missionType) taskDesc = `Type: ${missionType} (${missionFor.toUpperCase()})${timeInfo}\n\n${taskDesc}`;
   if (remark.trim()) taskDesc += `\n\nRemark: ${remark.trim()}`;
   if (selectedOthers.length > 0) taskDesc += `\n\nTeam: ${selectedOthers.map((o) => `${o.last_name} ${o.first_name}`).join(", ")}`;
-  if (uploadedUrl) taskDesc += `\n\nAttachment: ${uploadedUrl}`;
-  else if (attachmentFile) taskDesc += `\n\nAttachment: ${attachmentFile.name}`;
+  if (isOutsideWork && attachmentUrl) taskDesc += `\n\nAttachment: ${attachmentUrl}`;
 
   const todayStr = new Date().toISOString().slice(0, 10);
   const startDate = fromDate || toDate || todayStr;
@@ -98,8 +90,8 @@ export async function submitMissionTask(params: SubmitMissionTaskParams) {
     toTime: (missionFor === "hourly" || missionFor === "half_day") ? toTime || null : null,
     totalDays: totalDays || 1,
     remark: remark.trim() || null,
-    attachmentUrl: uploadedUrl,
-    attachmentName: attachmentFile ? attachmentFile.name : null,
+    attachmentUrl,
+    attachmentName,
     address: workLocation?.address || null,
     latitude: workLocation?.latitude ?? null,
     longitude: workLocation?.longitude ?? null,

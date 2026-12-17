@@ -61,11 +61,8 @@ export default function CreateMissionPage() {
     setIsAddOtherModalOpen,
     otherSearch,
     setOtherSearch,
-    attachmentFile,
-    setAttachmentFile,
-    isDragOver,
-    setIsDragOver,
-    fileInputRef,
+    attachmentFiles,
+    setAttachmentFiles,
     showSalary,
     setShowSalary,
     submitting,
@@ -208,11 +205,9 @@ export default function CreateMissionPage() {
         {/* Section 5: ATTACHMENT INFO */}
         <CreateMissionAttachmentSection
           required={isWorkingOutside}
-          attachmentFile={attachmentFile}
-          setAttachmentFile={setAttachmentFile}
-          isDragOver={isDragOver}
-          setIsDragOver={setIsDragOver}
-          fileInputRef={fileInputRef}
+          single={isWorkingOutside}
+          files={attachmentFiles}
+          onChange={setAttachmentFiles}
         />
 
         {/* Footer Actions — same as Create Change Status (primary first, then Discard) */}

@@ -92,7 +92,9 @@ export const MissionsTableView: React.FC<MissionsTableViewProps> = ({
                 // assigned_by is the employee of whoever created the mission; the row shows them, the detail page lists the employees.
                 const creator = mission.assigned_by_employee ?? null;
                 const creatorName = creator ? formatKhmerFullName(creator as never) : "—";
-                const employeeCount = members.length;
+                const employeeCount = mission.mission_employee_count ?? new Set(
+                  members.flatMap(member => [member.assigned_to, ...(member.team_employee_ids ?? [])]).filter(Boolean)
+                ).size;
                 const dateRange =
                   mission.from_date && mission.to_date && mission.from_date !== mission.to_date
                     ? `${formatDMY(mission.from_date)} – ${formatDMY(mission.to_date)}`

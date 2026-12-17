@@ -22,6 +22,10 @@ function colToLetter(colIndex: number): string {
 }
 
 function buildCellXml(cellVal: unknown, cellRef: string, styleAttr: string): string {
+  if (cellVal instanceof Date && Number.isFinite(cellVal.getTime())) {
+    const serial = (cellVal.getTime() - Date.UTC(1899, 11, 30)) / 86400000;
+    return `<c r="${cellRef}" s="4" t="n"><v>${serial}</v></c>`;
+  }
   if (cellVal === null || cellVal === undefined || cellVal === "") {
     return `<c r="${cellRef}"${styleAttr}/>`;
   } else if (typeof cellVal === "number" && !isNaN(cellVal)) {
@@ -92,6 +96,7 @@ function buildSheetXml(ws: WorkSheet): string {
 
 const STYLES_XML = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+  <numFmts count="1"><numFmt numFmtId="164" formatCode="dd/mm/yyyy"/></numFmts>
   <fonts count="2">
     <font><sz val="10"/><name val="Segoe UI"/></font>
     <font><b/><sz val="10"/><color rgb="FF1E293B"/><name val="Segoe UI"/></font>
@@ -108,11 +113,12 @@ const STYLES_XML = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
   <cellStyleXfs count="1">
     <xf numFmtId="0" fontId="0" fillId="0" borderId="0"/>
   </cellStyleXfs>
-  <cellXfs count="4">
+  <cellXfs count="5">
     <xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
     <xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1"/>
     <xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf>
     <xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf>
+    <xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>
   </cellXfs>
 </styleSheet>`;
 

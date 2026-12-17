@@ -1,6 +1,6 @@
 import { Prisma, type audit_logs, type it_assets } from '@prisma/client';
 import { prisma } from '../../../../config/database.js';
-import { ConflictError, NotFoundError, ValidationError } from '../../../../utils/http-error.js';
+import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../../../../utils/http-error.js';
 import { applyTransferLocation } from './asset-transfer-location.js';
 import { resolveAssetRecord } from './asset-record-state.js';
 import { resolveAssetStatus } from './asset-status-policy.js';
@@ -10,7 +10,37 @@ import {
     SHARED_ASSET_SETTING_KEYS,
 } from './shared-asset-settings.js';
 
+import { assertInventoryAccess, type AssetAccess } from './it-asset-access.js';
+import { canAccessRecord } from '../../../../services/module-access-policy.js';
+
 type Tx = Prisma.TransactionClient;
+
+function assertTransferBranches(access: AssetAccess, ...branches: unknown[]) {
+    if (access.global) return;
+    for (const branchId of branches) {
+        if (typeof branchId !== 'string' || !canAccessRecord(access, { branchId }, { allowOwn: false })) {
+            throw new ForbiddenError('Transfer outside your business unit');
+        }
+    }
+}
+
+async function authorizedTransferAsset(tx: Tx, id: string, access: AssetAccess) {
+    const asset = await tx.it_assets.findFirst({
+        where: { id, deleted_at: null },
+        include: { employees: { select: { reports_to: true, head_of_department_id: true, department: true, division: true } } },
+    });
+    if (!asset) throw new NotFoundError('Asset not found');
+    assertInventoryAccess(access, asset);
+    return asset;
+}
+
+async function validateDestinationSite(tx: Tx, input: { branch_id: string; site: string }) {
+    const site = await tx.work_locations.findFirst({
+        where: { branch_id: input.branch_id, name: input.site, deleted_at: null },
+        select: { id: true },
+    });
+    if (!site) throw new ValidationError('Choose a site in the selected business unit');
+}
 
 /**
  * Preserves lifecycle status and rejects a transfer if custody or business unit changed concurrently.
@@ -162,10 +192,7 @@ async function validateTransferCorrection(
         );
     if (input.branch_id === metadata.from_branch_id && input.site === (metadata.from_site ?? ''))
         throw new ValidationError('Transfer destination must differ from its original location');
-    const destinationSite = await tx.work_locations.findFirst({
-        where: { branch_id: input.branch_id, name: input.site, deleted_at: null },
-    });
-    if (!destinationSite) throw new ValidationError('Choose a site in the selected business unit');
+    await validateDestinationSite(tx, input);
     if (asset.branch_id !== input.branch_id && (asset.asset_tag || asset.serial_number)) {
         const conflict = await findDestinationConflict(tx, asset, input.branch_id);
         if (conflict)
@@ -209,13 +236,13 @@ export class AssetTransferService {
      * a movement entry. Applied immediately; the effective date is kept for history.
      * Logged as the DB-allowed 'Status Change' action; its `status_type` marks it as an asset Change Status.
      */
-    async create(id: string, input: CreateTransferInput, actor: string) {
+    async create(id: string, input: CreateTransferInput, actor: string, access: AssetAccess) {
         /**
          * Moves inventory and records its original transfer snapshot atomically.
          */
         const createTransferInTransaction = async (tx: Prisma.TransactionClient) => {
-            const asset = await tx.it_assets.findFirst({ where: { id, deleted_at: null } });
-            if (!asset) throw new NotFoundError('IT asset not found');
+            const asset = await authorizedTransferAsset(tx, id, access);
+            assertTransferBranches(access, input.branch_id);
             if (asset.branch_id !== input.expected_branch_id)
                 throw new ConflictError('Asset changed. Refresh and try again');
             const transfer = { ...input, site: input.site.trim() };
@@ -231,9 +258,12 @@ export class AssetTransferService {
             const branchIds = [transfer.branch_id];
             if (asset.branch_id) branchIds.unshift(asset.branch_id);
             const branches = await tx.branches.findMany({
-                where: { id: { in: branchIds } },
+                where: { id: { in: branchIds }, deleted_at: null, status: 'active' },
                 select: { id: true, name: true },
             });
+            if (!branches.some(branch => branch.id === transfer.branch_id))
+                throw new ValidationError('Choose an active business unit');
+            await validateDestinationSite(tx, transfer);
             const updatedAsset = await updateTransferredAsset(tx, asset, transfer.branch_id, transfer.site);
             await tx.audit_logs.create({
                 data: {
@@ -260,16 +290,14 @@ export class AssetTransferService {
     /**
      * Correct a transfer while keeping its source evidence and original location intact.
      */
-    async updateInTransaction(tx: Tx, sourceEvent: audit_logs, input: UpdateTransferInput, actor: string) {
+    async updateInTransaction(tx: Tx, sourceEvent: audit_logs, input: UpdateTransferInput, actor: string, access: AssetAccess) {
         const resolvedRecord = await resolveAssetRecord(tx, sourceEvent);
         const metadata = resolvedRecord.metadata;
         if (resolvedRecord.deleted || resolvedRecord.revision !== input.expected_revision)
             throw new ConflictError('Transfer changed. Refresh and try again');
         if (!sourceEvent.entity_id || !metadata.status_type) throw new NotFoundError('Transfer not found');
-        const asset = await tx.it_assets.findFirst({
-            where: { id: sourceEvent.entity_id, deleted_at: null },
-        });
-        if (!asset) throw new NotFoundError('Asset not found');
+        assertTransferBranches(access, sourceEvent.branch_id, metadata.from_branch_id, metadata.to_branch_id, input.branch_id);
+        const asset = await authorizedTransferAsset(tx, sourceEvent.entity_id, access);
         const transferType = await getTransferType(
             tx,
             asset.branch_id,
@@ -312,7 +340,7 @@ export class AssetTransferService {
      * Deletes an asset Change Status entry from the movement history. Audit-safe: the original event is
      * kept and a 'Record Deleted' change marks it deleted. The asset itself is not moved back.
      */
-    async remove(eventId: string, actor: string) {
+    async remove(eventId: string, actor: string, access: AssetAccess) {
         /**
          * Marks the transfer record deleted without undoing its applied inventory location.
          */
@@ -321,9 +349,11 @@ export class AssetTransferService {
                 where: { id: eventId, module: 'it', entity_type: 'it_asset', action: 'Status Change' },
             });
             const metadata = sourceEvent?.metadata as Record<string, unknown> | null;
-            if (!sourceEvent || !metadata?.status_type)
+            if (!sourceEvent?.entity_id || !metadata?.status_type)
                 throw new NotFoundError('Change status record not found');
             const resolvedRecord = await resolveAssetRecord(tx, sourceEvent);
+            assertTransferBranches(access, sourceEvent.branch_id, metadata.from_branch_id, resolvedRecord.metadata.to_branch_id);
+            await authorizedTransferAsset(tx, sourceEvent.entity_id, access);
             if (resolvedRecord.deleted)
                 throw new ConflictError('This record was already deleted. Refresh and try again');
             return tx.audit_logs.create({

@@ -23,7 +23,7 @@ async function uploadRequestAttachment(file: File | null, employeeId: string | u
 interface Props {
   autoApprove?: boolean;
   canCreateTimeRequest: boolean; selectedEmployeeId: string; selectedEmployee: Employee | null;
-  isSelfRequest: boolean; rows: TimeRequestRowItem[]; assignedApprover: Employee | null;
+  isSelfRequest: boolean; rows: TimeRequestRowItem[];
   selectedFile: File | null; generalRemark: string; currentUserId?: string | null;
   actorName: string; actorRole: string; setSubmitting: Dispatch<SetStateAction<boolean>>; onSuccess: () => void;
 }
@@ -31,12 +31,12 @@ interface Props {
 type SubmitProps = Readonly<Props>;
 
 /**
- * Validate the draft; direct corrections do not require an approver.
+ * Validate the draft before the server resolves the approver.
  */
-function validateSubmission({ canCreateTimeRequest, selectedEmployeeId, selectedEmployee, isSelfRequest, rows, assignedApprover, autoApprove }: SubmitProps): { approverId: string | null } | null {
+function validateSubmission({ canCreateTimeRequest, selectedEmployeeId, selectedEmployee, isSelfRequest, rows }: SubmitProps): boolean {
   if (!canCreateTimeRequest) {
-    toast(appUiText("Access Denied"), appUiText("Employees cannot create Time Requests. Please contact HR."), "error");
-    return null;
+    toast(appUiText("Access Denied"), "", "error");
+    return false;
   }
 
   if (!selectedEmployeeId || !selectedEmployee) {
@@ -44,21 +44,20 @@ function validateSubmission({ canCreateTimeRequest, selectedEmployeeId, selected
       ? "No employee profile is linked to your account. Please contact HR."
       : "Please select an employee.";
     toast(appUiText("Validation Error"), message, "error");
-    return null;
+    return false;
   }
 
   if (rows.length === 0) {
     toast(appUiText("Validation Error"), appUiText("Please add at least one date in Time Request Info via 'Browse'."), "error");
-    return null;
+    return false;
   }
 
   if (rows.some((row) => !row.newClockIn && !row.newClockOut)) {
     toast(appUiText("Validation Error"), appUiText("Enter at least one requested time for each date."), "error");
-    return null;
+    return false;
   }
 
-  const approverId = !autoApprove && assignedApprover?.id !== selectedEmployeeId ? assignedApprover?.id ?? null : null;
-  return { approverId };
+  return true;
 }
 
 /**
@@ -77,7 +76,7 @@ function getRowReason(remark: string, generalRemark: string, isSelfRequest: bool
 /**
  * Create one request per date sequentially; earlier successes remain if a later date fails.
  */
-async function submitRows(props: SubmitProps, approverId: string | null, attachmentUrl: string | null, attachmentName: string | null): Promise<void> {
+async function submitRows(props: SubmitProps, attachmentUrl: string | null, attachmentName: string | null): Promise<void> {
   const { selectedEmployeeId, selectedEmployee, rows, generalRemark, isSelfRequest, currentUserId, actorName, actorRole } = props;
   for (const item of rows) {
     const remark = getRequestedPunchRemarks(item);
@@ -87,7 +86,6 @@ async function submitRows(props: SubmitProps, approverId: string | null, attachm
         employee_id: selectedEmployeeId,
         auto_approve: Boolean(props.autoApprove),
         branch_id: selectedEmployee?.branch_id || null,
-        approver_id: approverId,
         date: item.date,
         work_location_id: item.workLocationId || null,
         request_type: item.newClockIn && item.newClockOut ? "both" : item.newClockIn ? "in" : "out",
@@ -124,13 +122,12 @@ export function createTimeRequestSubmit(props: SubmitProps) {
  * Validate, upload, and submit the draft, applying authorized direct corrections immediately.
  */
 async function submitTimeRequest(props: SubmitProps): Promise<void> {
-  const validated = validateSubmission(props);
-  if (!validated) return;
+  if (!validateSubmission(props)) return;
 
   props.setSubmitting(true);
   try {
     const { attachmentUrl, attachmentName } = await uploadRequestAttachment(props.selectedFile, props.selectedEmployeeId || undefined);
-    await submitRows(props, validated.approverId, attachmentUrl, attachmentName);
+    await submitRows(props, attachmentUrl, attachmentName);
 
     toast(
       appUiText("Time Request Created"),

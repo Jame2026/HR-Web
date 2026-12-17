@@ -4,7 +4,7 @@ import { useId, useState, useEffect } from "react";
 import type { Employee, WorkLocation, AttendanceRecord } from "../../types";
 import { createTimeRequestSubmit } from "./createTimeRequestSubmit";
 import type { TimeRequestRowItem } from "./timeRequestViewUtils";
-import { useCanCreateTimeRequest } from "../../hooks/useCanCreateTimeRequest";
+import { useTimeRequestCreationAccess } from "../../hooks/useTimeRequestCreationAccess";
 import { TimeRequestFormEmployee } from "./TimeRequestFormEmployee";
 import { useTimeRequestEmployee } from "./useTimeRequestEmployee";
 import { TimeRequestFormInfo } from "./TimeRequestFormInfo";
@@ -59,11 +59,13 @@ export function CreateTimeRequestForView({
 }: Readonly<CreateTimeRequestForViewProps>) {
   const $ui = useAppUiText();
   const formId = useId();
-  const canCreateTimeRequest = useCanCreateTimeRequest();
   const [hasEntered, setHasEntered] = useState(false);
   const isSelfRequest = mode === "self";
+  const { canCreateSelf, canCreateForMember, canCreateDirect } = useTimeRequestCreationAccess(currentEmployee);
+  const canCreateTimeRequest = autoApprove ? canCreateDirect : isSelfRequest ? canCreateSelf : canCreateForMember;
   const { selectedEmployeeId, selectedEmployee, setChosenEmployeeId, employeeSearchQuery, setEmployeeSearchQuery, isEmployeeDropdownOpen, setIsEmployeeDropdownOpen, highlightedIndex, setHighlightedIndex, dropdownRef, filteredEmployees, loadingApprovers, assignedApprover, activeEmployee, supervisorDisplayName, headOfDepartmentDisplayName } = useTimeRequestEmployee(employees, currentEmployee, isSelfRequest);
   const [rows, setRows] = useState<TimeRequestRowItem[]>([]);
+  const hasTimeRequestInfo = rows.length > 0 && rows.every(row => row.newClockIn || row.newClockOut);
   const [generalRemark, setGeneralRemark] = useState<string>("");
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -96,7 +98,7 @@ export function CreateTimeRequestForView({
 
   const { isAllBrowseSelected, handleToggleSelectAllBrowse, handleConfirmBrowseSelection, handleAddCustomDate, handleRemoveRow, handleUpdateRowTime, handleSaveRow } = useTimeRequestBrowseActions({ employeeAttendanceLogs, browseSelectedIds, setBrowseSelectedIds, rows, setRows, selectedEmployeeId, setChosenEmployeeId, isSelfRequest, setBrowseModalOpen, customDateInput });
 
-  const handleSubmit = createTimeRequestSubmit({ autoApprove, canCreateTimeRequest, selectedEmployeeId, selectedEmployee, isSelfRequest, rows, assignedApprover, selectedFile, generalRemark, currentUserId, actorName, actorRole, setSubmitting, onSuccess });
+  const handleSubmit = createTimeRequestSubmit({ autoApprove, canCreateTimeRequest, selectedEmployeeId, selectedEmployee, isSelfRequest, rows, selectedFile, generalRemark, currentUserId, actorName, actorRole, setSubmitting, onSuccess });
 
   if (!canCreateTimeRequest) return null;
 
@@ -155,7 +157,7 @@ export function CreateTimeRequestForView({
           <div className="flex items-center gap-2.5 pt-1">
             <button
               type="submit"
-              disabled={submitting || (!autoApprove && loadingApprovers) || !selectedEmployee || !selectedFile}
+              disabled={submitting || (!autoApprove && loadingApprovers) || !selectedEmployee || !selectedFile || !hasTimeRequestInfo}
               aria-busy={submitting}
               className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#0077b6] enabled:hover:bg-[#005a8c] text-white rounded text-xs font-semibold transition-all shadow-2xs cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
             >

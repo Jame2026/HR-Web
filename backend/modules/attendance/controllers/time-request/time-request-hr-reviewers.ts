@@ -1,14 +1,14 @@
 import type { Router } from 'express';
 import { z } from 'zod';
 import { prisma } from '../../../../config/database.js';
-import { getModuleAccess } from '../../../../middleware/guards/module-access.middleware.js';
+import { getRequestAccess } from '../../../../middleware/guards/module-access.middleware.js';
 import { ForbiddenError, ValidationError } from '../../../../utils/http-error.js';
 
 const hrReviewerSettingKey = 'time_request_hr_reviewer_ids';
 const reviewerIdsSchema = z.array(z.uuid()).max(50);
 
-async function requireApprovalSettingsAccess(req: Parameters<typeof getModuleAccess>[0]) {
-  const access = await getModuleAccess(req, 'attendance');
+async function requireApprovalSettingsAccess(req: Parameters<typeof getRequestAccess>[0]) {
+  const access = await getRequestAccess(req, 'attendance');
   if (!access.global || !access.isSuperAdmin) throw new ForbiddenError('Only global Super Admins can manage Time Request approval settings');
 }
 

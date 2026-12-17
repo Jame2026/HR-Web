@@ -1,5 +1,5 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
-import { memo, useState, useRef, useEffect } from "react";
+import { memo } from "react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/shared/components/ui/dropdown-menu";
 import type { ITTabType } from "../types";
 
@@ -19,18 +19,6 @@ export const ITHeader = memo(function ITHeader({
     registerList = false,
 }: ITHeaderProps) {
     const $ui = useAppUiText();
-    const [showAssetMenu, setShowAssetMenu] = useState(false);
-    const menuRef = useRef<HTMLDivElement>(null);
-
-    useEffect(() => {
-        const handleClickOutside = (e: MouseEvent) => {
-            if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
-                setShowAssetMenu(false);
-            }
-        };
-        document.addEventListener("mousedown", handleClickOutside);
-        return () => document.removeEventListener("mousedown", handleClickOutside);
-    }, []);
 
     return (
         <div className="flex items-center justify-between gap-4 mb-4 select-none">
@@ -76,55 +64,29 @@ export const ITHeader = memo(function ITHeader({
                         )}
                     </>
                 ) : (
-                    <div className="relative" ref={menuRef}>
-                        <button
-                            type="button"
-                            onClick={() => setShowAssetMenu((prev) => !prev)}
-                            className="asset-action inline-flex items-center gap-2 bg-primary hover:bg-[#1E2E5D] text-primary-foreground px-3.5 py-1.5 rounded-lg text-xs font-medium transition-all shadow-none cursor-pointer active:scale-98"
-                        >
-                            <span>{$ui("New")}</span>
-                            <i className="ri-arrow-down-s-line text-xs ml-0.5" aria-hidden="true" />
-                        </button>
-
-                        {showAssetMenu && (
-                            <div className="absolute right-0 mt-2 w-max whitespace-nowrap bg-white rounded-lg shadow-md border border-border py-1.5 z-40 animate-in fade-in zoom-in-95 duration-100 text-xs">
-                                {/* Popover Triangle Arrow Pointer */}
-                                <div className="absolute -top-1.5 right-6 w-3 h-3 bg-white border-t border-l border-border rotate-45 z-40" />
-
-                                <button
-                                    type="button"
-                                    onClick={() => {
-                                        onOpenAssetModal();
-                                        setShowAssetMenu(false);
-                                    }}
-                                    className="w-full px-4 py-2 text-left text-foreground hover:bg-accent flex items-center gap-2.5 font-medium relative z-50 cursor-pointer"
-                                >
-                                    <i
-                                        className="ri-add-circle-line text-muted-foreground text-base"
-                                        aria-hidden="true"
-                                    />
-                                    <span className="text-foreground text-xs">{$ui("Register Asset")}</span>
-                                </button>
-
-                                {onOpenSettings && (
-                                    <button
-                                        type="button"
-                                        onClick={() => {
-                                            onOpenSettings();
-                                            setShowAssetMenu(false);
-                                        }}
-                                        className="w-full px-4 py-2 text-left text-foreground hover:bg-accent flex items-center gap-2.5 font-medium relative z-50 cursor-pointer"
-                                    >
-                                        <i
-                                            className="ri-settings-3-line text-muted-foreground text-base"
-                                            aria-hidden="true"
-                                        />
-                                        <span className="text-foreground text-xs">{$ui("Setting")}</span>
-                                    </button>
-                                )}
-                            </div>
-                        )}
-                    </div>
+                    <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                            <button
+                                type="button"
+                                className="asset-action group inline-flex items-center gap-2 bg-primary hover:bg-[#1E2E5D] text-primary-foreground px-3.5 py-1.5 rounded-lg text-xs font-medium transition-all shadow-none cursor-pointer active:scale-98"
+                            >
+                                <span>{$ui("New")}</span>
+                                <i className="ri-arrow-down-s-line ml-0.5 text-xs transition-transform group-data-[state=open]:rotate-180" aria-hidden="true" />
+                            </button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent data-asset-popup="" align="end">
+                            <DropdownMenuItem onSelect={onOpenAssetModal}>
+                                <i className="ri-add-circle-line text-base text-muted-foreground" aria-hidden="true" />
+                                {$ui("Register Asset")}
+                            </DropdownMenuItem>
+                            {onOpenSettings && (
+                                <DropdownMenuItem onSelect={onOpenSettings}>
+                                    <i className="ri-settings-3-line text-base text-muted-foreground" aria-hidden="true" />
+                                    {$ui("Setting")}
+                                </DropdownMenuItem>
+                            )}
+                        </DropdownMenuContent>
+                    </DropdownMenu>
                 ))}
             </div>
         </div>

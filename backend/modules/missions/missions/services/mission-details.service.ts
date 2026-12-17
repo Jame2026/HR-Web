@@ -1,17 +1,16 @@
 import type { Request } from 'express';
 import { prisma } from '../../../../config/database.js';
-import { getModuleAccess } from '../../../../middleware/guards/module-access.middleware.js';
-import { canAccessRecord } from '../../../../services/module-access-policy.js';
-import { ForbiddenError, ValidationError } from '../../../../utils/http-error.js';
+import { getRequestAccess } from '../../../../middleware/guards/module-access.middleware.js';
+import { missionReadScope, canManageMission } from '../policies/mission-access.js';
+import { ValidationError } from '../../../../utils/http-error.js';
 import { EMPLOYEE_SELECT, serializeMission, loadMission } from '../../../../validators/missions.validator.js';
 import { redactOneEmployeePay } from '../policies/mission-pay.js';
-import { findMissionApproval } from './mission-global-approval.js';
-import { canUserViewApproval } from '../../../approval-flows/approval-review.service.js';
+import { findMissionApproval, findMissionTeam } from './mission-global-approval.js';
+import { buildApprovalProgress, canUserViewApproval } from '../../../approval-flows/approval-review.service.js';
 
 export async function getMission(req: Request, id: string) {
-    const { mission, owner } = await loadMission(id);
-    const access = await getModuleAccess(req, 'missions');
-    if (!canAccessRecord(access, owner)) throw new ForbiddenError();
+    const access = await getRequestAccess(req, 'missions');
+    const { mission, owner } = await loadMission(id, await missionReadScope(prisma, access, req.user!.id));
     const [full, approval] = await Promise.all([prisma.missions.findFirst({
       where: { id: mission.id },
       include: {
@@ -21,14 +20,36 @@ export async function getMission(req: Request, id: string) {
     }), findMissionApproval(prisma, mission)]);
     const serialized = serializeMission(full ?? mission);
 
-    // Resolve team employees
-    let teamEmployees: any[] = [];
-    if (Array.isArray(serialized.team_employee_ids) && serialized.team_employee_ids.length > 0) {
-      teamEmployees = await prisma.employees.findMany({
-        where: { id: { in: serialized.team_employee_ids }, deleted_at: null },
-        select: EMPLOYEE_SELECT,
-      });
+    // Return roster summaries after authorizing the opened record. Teammates
+    // don't need access to the other members' individual mission records.
+    const listedEmployeeIds = Array.isArray(serialized.team_employee_ids) ? serialized.team_employee_ids : [];
+    const legacyRosterIds = new Set([mission.employee_id, ...listedEmployeeIds]);
+    let teamRecords: { employee_id: string; status: string }[] = [];
+    if (access.employeeId === owner.employeeId) {
+      if (mission.mission_group_id) {
+        teamRecords = await prisma.missions.findMany({
+          where: { mission_group_id: mission.mission_group_id, deleted_at: null },
+          select: { employee_id: true, status: true },
+        });
+      } else if (legacyRosterIds.size > 1) {
+        teamRecords = (await findMissionTeam(prisma, id))
+          .filter(member => !member.deleted_at && legacyRosterIds.has(member.employee_id));
+      }
     }
+    const teamStatus = new Map(teamRecords.map(member => [member.employee_id, member.status]));
+    const employeeIds = [...new Set([...listedEmployeeIds, ...teamStatus.keys()])];
+
+    const teamEmployees = employeeIds.length > 0
+      ? await prisma.employees.findMany({
+        where: { id: { in: employeeIds }, deleted_at: null },
+        select: { id: true, full_name: true, display_name: true, first_name: true, last_name: true, employee_code: true, department: true, division: true, position: true, employee_level: true, avatar_url: true },
+      })
+      : [];
+
+    const teamRoster = teamEmployees.flatMap(employee => {
+      const status = teamStatus.get(employee.id);
+      return status ? [{ employee_id: employee.id, employees: employee, status, managed_by_global_approval: Boolean(approval) }] : [];
+    });
 
     // Resolve comments
     let comments: any[] = [];
@@ -86,13 +107,18 @@ export async function getMission(req: Request, id: string) {
 
     return redactOneEmployeePay(req, {
       ...serialized,
+      can_manage_mission: canManageMission(access, owner.branchId),
+      can_comment: canManageMission(access, owner.branchId) || access.employeeId === owner.employeeId || Boolean(approval && canUserViewApproval(approval, req.user!.id)),
       team_employees: teamEmployees,
+      team_roster: teamRoster,
       comments,
       ...(approval && {
         managed_by_global_approval: true,
         ...(access.isSuperAdmin || canUserViewApproval(approval, req.user!.id)
           ? { approval_instance_id: approval.id }
-          : {}),
+          : access.employeeId === owner.employeeId
+            ? { approval_progress: buildApprovalProgress(approval) }
+            : {}),
       }),
       approvers: {
         supervisor: {
@@ -110,9 +136,8 @@ export async function getMission(req: Request, id: string) {
   }
 
 export async function getComments(req: Request, id: string) {
-    const { owner } = await loadMission(id);
-    const access = await getModuleAccess(req, 'missions');
-    if (!canAccessRecord(access, owner)) throw new ForbiddenError();
+    const access = await getRequestAccess(req, 'missions');
+    await loadMission(id, await missionReadScope(prisma, access, req.user!.id));
 
     const row = await prisma.system_settings.findUnique({
       where: { key: `mission_comments:${id}` },
@@ -130,9 +155,8 @@ export async function getComments(req: Request, id: string) {
   }
 
 export async function addComment(req: Request, id: string, content: string) {
-    const { owner } = await loadMission(id);
-    const access = await getModuleAccess(req, 'missions');
-    if (!canAccessRecord(access, owner)) throw new ForbiddenError();
+    const access = await getRequestAccess(req, 'missions');
+    await loadMission(id, await missionReadScope(prisma, access, req.user!.id, 'comment'));
     if (!content?.trim()) throw new ValidationError('Comment cannot be empty');
 
     const settingKey = `mission_comments:${id}`;

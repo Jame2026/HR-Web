@@ -42,6 +42,7 @@ export type RoleCategoryKey = "super_admin" | "admin" | "chairperson" | "line_ma
 export interface UsePermissionsReturn {
   role: UserRole | null;
   loading: boolean;
+  lookupFailed: boolean;
   can: (module: string) => boolean;
   isAdmin: boolean;
   isSuperAdmin: boolean;

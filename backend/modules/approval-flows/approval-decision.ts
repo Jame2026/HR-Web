@@ -21,20 +21,20 @@ export function readApprovalState(instance: Pick<approval_instances, 'flow_snaps
  * the next reviewers, CCs or requester. A CC decision (Time Request, Mission) is final.
  */
 export async function recordApprovalDecision(
-  tx: Tx, instance: approval_instances, actor: Actor, action: 'approve' | 'reject' | 'cancel', remark: string, allowCancel = false,
+  tx: Tx, instance: approval_instances, actor: Actor, action: 'approve' | 'reject' | 'cancel', remark: string, cancelMode: 'requester' | 'reviewerVoid' = 'requester',
 ) {
   const { snapshot, decisions, stage } = readApprovalState(instance);
   if (!stage) throw new ConflictError('This approval request is no longer pending');
-  if (action === 'cancel') {
-    if (!allowCancel && !instance.requester_user_ids.includes(actor.userId)) throw new ForbiddenError('Only the requester can cancel this approval');
-  }
-  const role = action === 'cancel' ? null : getApprovalDecisionRole(instance, snapshot, stage, actor);
-  if (action !== 'cancel') {
-    if (!role) throw new ForbiddenError('You cannot decide this approval step');
+  const reviewerVoid = action === 'cancel' && cancelMode === 'reviewerVoid';
+  const role = getApprovalDecisionRole(instance, snapshot, stage, actor);
+  if (action === 'cancel' && !reviewerVoid) {
+    if (!instance.requester_user_ids.includes(actor.userId)) throw new ForbiddenError('Only the requester can cancel this approval');
+  } else {
+    if (!role || (reviewerVoid && instance.module !== 'time_request')) throw new ForbiddenError('You cannot decide this approval step');
     const active = await tx.employees.findFirst({ where: { id: actor.employeeId!, deleted_at: null, status: 'active' }, select: { id: true } });
     if (!active) throw new ForbiddenError('An active employee account is required');
   }
-  const byCc = role === 'cc';
+  const byCc = action !== 'cancel' && role === 'cc';
   const step = byCc ? findActorCcStepNumber(snapshot, actor)! : stage.number;
   const now = new Date();
   const nextDecisions = [...decisions, { step, userId: actor.userId, employeeId: actor.employeeId, action, remark, at: now.toISOString() }];

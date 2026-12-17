@@ -185,12 +185,12 @@ Use **View** on an assignment to see its full details.
 
 | Message or problem | Cause | Fix |
 | --- | --- | --- |
-| *This employee has no Line Supervisor assigned* (or Head of Department) | The flow needs a supervisor or head, but the employee has none. | Set Reports To or the department head on the employee or department. |
+| *This employee has no Line Supervisor assigned* (or Head of Department) | The flow needs a supervisor or head, but the employee has none. | Set Reports To or the department head on the employee profile. |
 | Request fails with an approver error | A reviewer resolves to nobody: inactive employee, empty role, or no login account. | Fix the employee or role, or change the flow. |
 | *Step X already uses AND/OR* | Reviewers with the same step number must share one condition. | Use a different step number or match the condition. |
 | *The approval changed. Refresh and try again.* | Two people acted on the same request at once. | Refresh the page and act again. |
 | No approval flow is assigned for missions | No active assignment covers the main employee. | Check the module, employee scope, assignment and flow activation. |
-| A supervisor or department head is missing from the preview | The engine skips an unassigned reporting line if another eligible group remains. | Correct the employee or department record before submitting. |
+| A supervisor or department head is missing from the preview | The engine skips an unassigned reporting line if another eligible group remains. | Set the supervisor or department head directly on the employee profile before submitting. |
 | A manager cannot open a team notice | The personal notice, mission or current reporting relationship is unavailable. | Check the linked account, reporting lines and whether the records were deleted. |
 | Changing a flow did not affect a pending request | Approvers are frozen when the request is submitted. | Expected. Only new requests use the updated flow. |
 | Module shows *Needs database update* | The database does not accept the module code yet. | Ask a developer to run the migrations. |

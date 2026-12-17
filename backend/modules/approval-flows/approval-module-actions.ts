@@ -15,10 +15,10 @@ type Action = 'approve' | 'reject' | 'cancel';
  * (leave, mission, asset or time request).
  */
 export async function applyApprovalDecisionToModule(
-  tx: Tx, instance: approval_instances, actor: Actor, action: Action, remark: string, actorName: string, allowCancel = false,
+  tx: Tx, instance: approval_instances, actor: Actor, action: Action, remark: string, actorName: string, cancelMode: 'requester' | 'reviewerVoid' = 'requester',
 ) {
   const module = moduleSchema.parse(instance.module);
-  const result = await recordApprovalDecision(tx, instance, actor, action, remark, allowCancel);
+  const result = await recordApprovalDecision(tx, instance, actor, action, remark, cancelMode);
   if (module === 'leave') {
     await applyLeaveApproval(tx, instance, result, actor, remark, actorName);
     return result;

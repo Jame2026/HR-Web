@@ -1,11 +1,13 @@
+import { assertStorageUrl } from '../../../documents-storage/services/storage-url-policy.js';
+import { canFileForEmployee } from '../../../../services/request-access-policy.js';
 import type { Router } from 'express';
 import { z } from 'zod';
 import { findRequestApproval, prepareRequestApproval, startRequestApproval } from '../../../approval-flows/approval-flow.service.js';
 import { syncTimeRequestAttendance } from '../../services/time-request-attendance.js';
 import { prisma } from '../../../../config/database.js';
-import { assertRecordAccess, getModuleAccess } from '../../../../middleware/guards/module-access.middleware.js';
+import { getRequestAccess } from '../../../../middleware/guards/module-access.middleware.js';
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../../../../utils/http-error.js';
-import { approvalApproverNames, audit, canViewApproval, getRequest, idParams, include, requestInput, serialize, time } from './time-request-shared.js';
+import { canManageTimeRequest, approvalApproverNames, audit, canViewApproval, getRequest, idParams, include, isTimeRequestWorkLocationAllowed, requestInput, serialize, time } from './time-request-shared.js';
 
 const attachmentInput = z.object({
   attachment_url: z.url().max(4000).refine(value => /^https?:\/\//i.test(value)),
@@ -17,27 +19,35 @@ export function registerTimeRequestWriteRoutes(router: Router) {
     try {
       const input = requestInput.safeParse(req.body);
       if (!input.success) throw new ValidationError('Invalid time-request data');
-      const access = await getModuleAccess(req, 'attendance');
+      const access = await getRequestAccess(req, 'attendance');
       if (!access.hasModule && input.data.employee_id !== access.employeeId) throw new ForbiddenError('You do not have permission to create time requests');
       const { auto_approve: autoApprove, ...fields } = input.data;
-      if (autoApprove && !access.global) throw new ForbiddenError('Only global administrators can automatically approve time requests');
+      if (autoApprove && !access.isSuperAdmin) throw new ForbiddenError('Only global administrators can automatically approve time requests');
       const employee = await prisma.employees.findFirst({
         where: { id: fields.employee_id, deleted_at: null },
-        select: { branch_id: true, reports_to: true },
+        select: { id: true, branch_id: true, default_work_location_id: true, reports_to: true, head_of_department_id: true },
       });
       if (!employee) throw new NotFoundError('Employee not found');
-      assertRecordAccess(access, { employeeId: input.data.employee_id, branchId: employee.branch_id });
+      if (!canFileForEmployee(access, employee)) throw new ForbiddenError('You cannot file a time request for this employee');
+      assertStorageUrl(req, 'attachment_url', fields.attachment_url);
+      const date = new Date(`${fields.date}T00:00:00.000Z`);
       const { request, approvalId } = await prisma.$transaction(async tx => {
+        if (fields.work_location_id && !await isTimeRequestWorkLocationAllowed(tx, employee, fields.work_location_id, date)) {
+          throw new ValidationError('Invalid work location for this employee');
+        }
         const prepared = autoApprove ? null : await prepareRequestApproval(tx, {
-          module: 'time_request', employeeId: fields.employee_id, branchId: fields.branch_id || employee.branch_id, creator: req.user!.id,
+          module: 'time_request', employeeId: fields.employee_id, branchId: employee.branch_id, creator: req.user!.id,
         });
-        const approverId = fields.approver_id || employee.reports_to;
+        const approverId = employee.reports_to || employee.head_of_department_id;
+        if (!autoApprove && !prepared && fields.approver_id && fields.approver_id !== approverId) {
+          throw new ValidationError('The approver must match the employee reporting line');
+        }
         if (!autoApprove && !prepared && (!approverId || approverId === fields.employee_id)) {
           throw new ValidationError('No supervisor or approver found for this employee');
         }
         const created = await tx.time_requests.create({ data: {
           ...fields, approver_id: autoApprove || prepared ? null : approverId,
-          branch_id: fields.branch_id || employee.branch_id, date: new Date(`${fields.date}T00:00:00.000Z`),
+          branch_id: employee.branch_id, date,
           requested_time_in: time(fields.requested_time_in), requested_time_out: time(fields.requested_time_out),
           created_by: req.user!.id, status: autoApprove ? 'record' : 'pending',
           ...(autoApprove ? { approved_by: access.employeeId, approved_at: new Date() } : {}),
@@ -61,10 +71,14 @@ export function registerTimeRequestWriteRoutes(router: Router) {
       const body = attachmentInput.safeParse(req.body);
       if (!parsed.success || !body.success) throw new ValidationError('Invalid attachment data');
       const request = await getRequest(parsed.data.id);
-      const access = await getModuleAccess(req, 'attendance');
-      assertRecordAccess(access, { employeeId: request.employee_id, branchId: request.branch_id });
+      const access = await getRequestAccess(req, 'attendance');
+      if (!canManageTimeRequest(access, request.branch_id) &&
+          (request.status !== 'pending' || (request.employee_id !== access.employeeId && request.created_by !== req.user!.id))) {
+        throw new ForbiddenError('Attachment update denied');
+      }
+      assertStorageUrl(req, 'attachment_url', body.data.attachment_url, request.attachment_url);
       const updated = await prisma.$transaction(async (tx) => {
-        const saved = await tx.time_requests.updateMany({ where: { id: request.id, deleted_at: null }, data: { ...body.data, updated_at: new Date() } });
+        const saved = await tx.time_requests.updateMany({ where: { id: request.id, deleted_at: null, status: request.status }, data: { ...body.data, updated_at: new Date() } });
         if (!saved.count) throw new ConflictError('Time request was deleted');
         return tx.time_requests.findUniqueOrThrow({ where: { id: request.id }, include });
       });

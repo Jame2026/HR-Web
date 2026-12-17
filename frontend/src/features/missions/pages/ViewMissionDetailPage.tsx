@@ -40,7 +40,7 @@ export default function ViewMissionDetailPage({
   const [mission, setMission] = useState<MissionRecord | null>(initialMission || null);
   const [loading, setLoading] = useState<boolean>(!initialMission);
   const [error, setError] = useState<string | null>(null);
-  /** Every employee's record of this mission (one record per employee, each with its own approval). */
+  /** Individual mission records visible to the signed-in user. */
   const [members, setMembers] = useState<MissionRecord[]>([]);
   const [headerDecision, setHeaderDecision] = useState<"approve" | "reject" | null>(null);
 
@@ -144,6 +144,8 @@ export default function ViewMissionDetailPage({
 
   // Approve and Reject once for the whole mission, shown to whoever the waiting step is on.
   const decisionMembers = members.length > 0 ? members : [mission];
+  const roster = mission.team_roster ?? [];
+  const rosterCount = new Set([...decisionMembers.map(member => member.assigned_to), ...roster.map(member => member.employee_id)]).size;
   const canDecideGroup = missionsForAction(decisionMembers, "approve").length > 0;
 
   // Each employee's approval, once per approval (records saved with one shared approval show it once).
@@ -184,20 +186,21 @@ export default function ViewMissionDetailPage({
         />
       )}
 
-      {members.length > 0 ? (
+      {members.length > 0 || roster.length > 0 ? (
         <>
           {/* 2. Mission Info, with the creator ("Requested by") and the status of all employees */}
           <ViewMissionBasicInfo mission={mission} members={members} />
 
           {/* 3. Two tabs: the employees selected for the mission, and the mission's approvers */}
           <ViewMissionTabs
-            teamLabel={<>{$ui("Employees on this Mission")} ({members.length})</>}
-            teamContent={<ViewMissionEmployeesTable members={members} onDecision={handleDecision} hideHeading />}
+            teamLabel={<>{$ui("Employees on this Mission")} ({rosterCount})</>}
+            teamContent={<ViewMissionEmployeesTable members={decisionMembers} roster={roster} onDecision={handleDecision} hideHeading />}
             approvalInstanceId={groupApprovalId}
+            approvalProgress={mission.approval_progress}
             approvalSections={approvalSections}
-            managedByGlobalApproval={members.some((member) => member.managed_by_global_approval)}
-            approvalRefreshKey={members.map((member) => `${member.status}:${member.updated_at ?? ""}`).join("|")}
-            recordedDirectly={members.every((member) => member.status === MissionStatus.Record)}
+            managedByGlobalApproval={mission.managed_by_global_approval || decisionMembers.some((member) => member.managed_by_global_approval)}
+            approvalRefreshKey={decisionMembers.map((member) => `${member.status}:${member.updated_at ?? ""}`).join("|")}
+            recordedDirectly={decisionMembers.every((member) => member.status === MissionStatus.Record)}
           />
         </>
       ) : (
@@ -212,6 +215,7 @@ export default function ViewMissionDetailPage({
             teamEmployees={mission.team_employees}
             approvers={mission.approvers}
             approvalInstanceId={mission.approval_instance_id}
+            approvalProgress={mission.approval_progress}
             managedByGlobalApproval={mission.managed_by_global_approval}
             approvalRefreshKey={`${mission.status}:${mission.updated_at ?? ""}`}
             recordedDirectly={mission.status === MissionStatus.Record}
@@ -221,6 +225,7 @@ export default function ViewMissionDetailPage({
 
       {/* 5. Attachment Info */}
       <ViewMissionAttachmentInfo
+        canEdit={Boolean(mission.can_manage_mission && ["approved", "record"].includes(mission.status))}
         missionId={mission.id}
         employeeId={mission.assigned_to || null}
         attachmentUrl={mission.attachment_url}
@@ -234,6 +239,7 @@ export default function ViewMissionDetailPage({
 
       {/* 6. Comments */}
       <ViewMissionComments
+        canComment={mission.can_comment === true}
         missionId={mission.id}
         initialComments={mission.comments}
         currentUserAvatar={user?.user_metadata?.avatar_url}

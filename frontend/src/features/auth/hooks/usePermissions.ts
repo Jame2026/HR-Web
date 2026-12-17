@@ -40,31 +40,29 @@ export function getRoleCategory(role: UserRole | null, userEmail?: string | null
 let cachedRole: UserRole | null = null;
 let cachedUid: string | null = null;
 let hasResolvedRole = false;
-let pendingRolePromise: Promise<UserRole | null> | null = null;
+let roleLookupFailed = false;
+type RoleLookup = { role: UserRole | null; failed: boolean };
+let pendingRoleRequest: { userId: string; result: Promise<RoleLookup> } | null = null;
 
-type RoleListener = (role: UserRole | null) => void;
+type RoleListener = (lookup: RoleLookup) => void;
 const listeners = new Set<RoleListener>();
 
 let activeRolePollUid: string | null = null;
 let rolePollTimer: ReturnType<typeof setInterval> | null = null;
 
-async function fetchUserRole(currentUser: { id: string; email?: string | null }, force = false): Promise<UserRole | null> {
+async function fetchUserRole(currentUser: { id: string; email?: string | null }, force = false): Promise<RoleLookup> {
   if (!force && cachedUid === currentUser.id && hasResolvedRole) {
-    return cachedRole;
+    return { role: cachedRole, failed: roleLookupFailed };
   }
-  if (pendingRolePromise) {
-    return pendingRolePromise;
+  if (pendingRoleRequest?.userId === currentUser.id) {
+    return pendingRoleRequest.result;
   }
 
-  pendingRolePromise = (async () => {
+  const lookup = async (): Promise<RoleLookup> => {
     try {
       // 1. Bootstrap Super Admin full bypass
       if (isBootstrapAdminEmail(currentUser.email)) {
-        const fallbackRole = bootstrapAdminRole();
-        cachedRole = fallbackRole;
-        cachedUid = currentUser.id;
-        hasResolvedRole = true;
-        return fallbackRole;
+        return { role: bootstrapAdminRole(), failed: false };
       }
 
       // 2. Parallelize Employee Status Check & Role Assignment queries
@@ -72,8 +70,12 @@ async function fetchUserRole(currentUser: { id: string; email?: string | null },
 
       const [empCheck, assignment] = await Promise.all([
         empPromise,
-        api.get<any | null>("/reference/my-role"),
+        api.get<unknown>("/reference/my-role"),
       ]);
+
+      if (assignment !== null && (typeof assignment !== "object" || !("app_roles" in assignment))) {
+        throw new Error("Invalid role lookup response");
+      }
 
       const isEmpInactive = Boolean(empCheck && (empCheck.status === "inactive" || empCheck.status === "terminated"));
       const branchInfo = (empCheck as any)?.branches;
@@ -84,40 +86,38 @@ async function fetchUserRole(currentUser: { id: string; email?: string | null },
       );
 
       if (isEmpInactive || isBranchInvalid) {
-        cachedRole = null;
-        cachedUid = currentUser.id;
-        hasResolvedRole = true;
-        return null;
+        return { role: null, failed: false };
       }
 
       // Load user role assignment
-      const userRole = toUserRole(assignment);
-
-      cachedRole = userRole || null;
-      cachedUid = currentUser.id;
-      hasResolvedRole = true;
-      return cachedRole;
+      return { role: toUserRole(assignment), failed: false };
     } catch (err) {
       console.error("Failed to resolve user permissions:", err);
       if (cachedUid === currentUser.id && hasResolvedRole) {
-        return cachedRole;
+        return { role: cachedRole, failed: true };
       }
-      cachedRole = null;
+      return { role: null, failed: true };
+    }
+  };
+  const result = lookup().then(value => {
+    if (pendingRoleRequest?.result === result) {
+      cachedRole = value.role;
       cachedUid = currentUser.id;
       hasResolvedRole = true;
-      return null;
-    } finally {
-      pendingRolePromise = null;
+      roleLookupFailed = value.failed;
+      pendingRoleRequest = null;
     }
-  })();
+    return value;
+  });
+  pendingRoleRequest = { userId: currentUser.id, result };
 
-  return pendingRolePromise;
+  return result;
 }
 
-function notifyListeners(role: UserRole | null) {
+function notifyListeners(lookup: RoleLookup) {
   listeners.forEach((fn) => {
     try {
-      fn(role);
+      fn(lookup);
     } catch {
       // ignore listener errors
     }
@@ -130,7 +130,7 @@ function ensureRolePolling(currentUser: { id: string; email?: string | null }) {
   activeRolePollUid = currentUser.id;
   rolePollTimer = setInterval(async () => {
     const refreshed = await fetchUserRole(currentUser, true);
-    notifyListeners(refreshed);
+    if (activeRolePollUid === currentUser.id) notifyListeners(refreshed);
   }, 30_000);
 }
 
@@ -148,10 +148,12 @@ export function usePermissions(): UsePermissionsReturn {
   const [loading, setLoading] = useState<boolean>(() => {
     return !(user && cachedUid === user.id && hasResolvedRole);
   });
+  const [lookupFailed, setLookupFailed] = useState(() => Boolean(user && cachedUid === user.id && roleLookupFailed));
 
   useEffect(() => {
-    const onRoleChange: RoleListener = (updatedRole) => {
-      setRole(updatedRole);
+    const onRoleChange: RoleListener = (lookup) => {
+      setRole(lookup.role);
+      setLookupFailed(lookup.failed);
       setLoading(false);
     };
     listeners.add(onRoleChange);
@@ -164,16 +166,20 @@ export function usePermissions(): UsePermissionsReturn {
     if (authLoading) return;
     if (!user) {
       setRole(null);
+      setLookupFailed(false);
       setLoading(false);
       cachedRole = null;
       cachedUid = null;
       hasResolvedRole = false;
+      roleLookupFailed = false;
+      pendingRoleRequest = null;
       stopRolePolling();
       return;
     }
 
     if (cachedUid === user.id && hasResolvedRole) {
       setRole(cachedRole);
+      setLookupFailed(roleLookupFailed);
       setLoading(false);
       ensureRolePolling(user);
       return;
@@ -181,12 +187,13 @@ export function usePermissions(): UsePermissionsReturn {
 
     setLoading(true);
     let cancelled = false;
-    fetchUserRole(user).then((resolvedRole) => {
+    fetchUserRole(user).then((lookup) => {
       if (!cancelled) {
-        setRole(resolvedRole);
+        setRole(lookup.role);
+        setLookupFailed(lookup.failed);
         setLoading(false);
+        ensureRolePolling(user);
       }
-      ensureRolePolling(user);
     });
 
     return () => {
@@ -269,6 +276,7 @@ export function usePermissions(): UsePermissionsReturn {
   return {
     role,
     loading,
+    lookupFailed,
     can,
     isAdmin,
     isSuperAdmin,
@@ -287,7 +295,8 @@ export function invalidatePermissionsCache() {
   cachedRole = null;
   cachedUid = null;
   hasResolvedRole = false;
-  pendingRolePromise = null;
+  roleLookupFailed = false;
+  pendingRoleRequest = null;
   invalidateCurrentUserEmployeeCache();
   stopRolePolling();
 }

@@ -11,6 +11,7 @@ import { z } from 'zod';
 import { ForbiddenError, ConflictError, ValidationError } from '../../../../utils/http-error.js';
 import { canAccessRecord } from '../../../../services/module-access-policy.js';
 import { getAssetAccess, requireAssetManagement } from '../services/it-asset-access.js';
+import { validateRecordFiles } from '../services/asset-files.js';
 import { itAssetSchema } from '../../validators/it-asset.validator.js';
 
 interface History {
@@ -223,15 +224,22 @@ export async function assetRequests(req: Request, res: Response, next: NextFunct
             })
             .strict()
             .parse(req.query);
-        const access = await getAssetAccess(req);
+        const access = req.method === 'GET' ? await getAssetAccess(req) : await requireAssetManagement(req);
         if (access.employeeOnly) throw new ForbiddenError('Employees have view-only asset access');
         if (req.method === 'GET') {
             const data = await listAssetRequests(query, access, req.user!);
             res.json({ success: true, data });
             return;
         }
-        await requireAssetManagement(req);
         const input = inputSchema.parse(req.body);
+        if (!canAccessRecord(access, { branchId: input.branch_id }, { allowOwn: false })) throw new ForbiddenError();
+        const photo = input.asset_details?.photo_url;
+        const files = photo ? [...input.attachments, { url: photo }] : input.attachments;
+        if (input.kind === 'repair') {
+            await validateRecordFiles(req, 'repairs', input.asset_id, files);
+        } else {
+            await validateRecordFiles(req, 'purchases', undefined, files);
+        }
         const data = await createAssetRequest(input, access, req.user!);
         res.status(201).json({ success: true, data });
     } catch (error) {
@@ -246,8 +254,13 @@ export async function decideAssetRequest(req: Request, res: Response, next: Next
     try {
         const id = z.uuid().parse(req.params.id);
         const input = decisionSchema.parse(req.body);
+        if (input.action !== AssetRequestAction.Receive && input.assets !== undefined)
+            throw new ValidationError('Inventory items are only accepted when receiving a purchase');
+        if (input.action !== AssetRequestAction.CompleteRepair &&
+            (input.actual_cost !== undefined || input.condition !== undefined))
+            throw new ValidationError('Actual cost and condition apply only to repair completion');
         const access = await getAssetAccess(req);
-        if (access.employeeOnly) throw new ForbiddenError('Employees have view-only asset access');
+        if (!access.canActOnAssetRequest) throw new ForbiddenError('Asset requests are read-only for this account');
         const data = await applyAssetRequestDecision(id, input, access, req.user!);
         res.json({ success: true, data });
     } catch (error) {
