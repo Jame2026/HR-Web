@@ -57,8 +57,8 @@ export const exportToPDF = (
     )
     .join("");
 
-  const html = `<!DOCTYPE html><html><head><title>${module?.label || "Report"} - HRM_OPS</title><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,100..1000;1,9..40,100..1000&family=Hanuman:wght@400;700&display=swap"><style>
-    body{font-family:'DM Sans',Hanuman,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;margin:0;padding:24px;color:#0f172a}
+  const html = `<!DOCTYPE html><html><head><title>${module?.label || "Report"} - HRM_OPS</title><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanuman:wght@400;700&display=swap"><style>
+    body{font-family:'Aptos', 'Open Sans',Hanuman,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;margin:0;padding:24px;color:#0f172a}
     h1{font-size:20px;font-weight:700;margin:0 0 4px 0;color:#1e293b}
     p{font-size:12px;color:#64748b;margin:0 0 16px 0}
     table{width:100%;border-collapse:collapse;margin-top:12px}

@@ -93,7 +93,7 @@ export function exportMovementsPDF(movements: EmployeeMovement[], title = "Emplo
     <title>${title}</title>
     <style>
       @page { size: landscape; margin: 8mm; }
-      body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; margin: 0; padding: 12px; color: #1e293b; }
+      body { font-family: 'Aptos', 'Open Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; margin: 0; padding: 12px; color: #1e293b; }
       .header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #253C7D; padding-bottom: 10px; margin-bottom: 12px; }
       .title { font-size: 16px; font-weight: 800; color: #253C7D; margin: 0 0 4px 0; }
       .subtitle { font-size: 10.5px; color: #64748b; margin: 0; }

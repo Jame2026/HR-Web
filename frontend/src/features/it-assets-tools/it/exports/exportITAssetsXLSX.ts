@@ -76,12 +76,12 @@ function columnName(index: number): string {
 }
 
 // Header look matches the employee export: sections alternate light gray / light blue on both header rows,
-// bold black DM Sans, thin gray borders, centered.
+// bold black Aptos, thin gray borders, centered.
 // Cell styles: 0 default, 1 header gray, 2 header blue, 3 data, 4 data wrapped, 5 money.
 const STYLES_XML = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
 <numFmts count="1"><numFmt numFmtId="164" formatCode="#,##0.00"/></numFmts>
-<fonts count="2"><font><sz val="10"/><name val="DM Sans"/></font><font><b/><sz val="11"/><name val="DM Sans"/></font></fonts>
+<fonts count="2"><font><sz val="10"/><name val="Aptos"/></font><font><b/><sz val="11"/><name val="Aptos"/></font></fonts>
 <fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF2F2F2"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFDAE9F8"/></patternFill></fill></fills>
 <borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color rgb="FFB8B8B8"/></left><right style="thin"><color rgb="FFB8B8B8"/></right><top style="thin"><color rgb="FFB8B8B8"/></top><bottom style="thin"><color rgb="FFB8B8B8"/></bottom><diagonal/></border></borders>
 <cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>

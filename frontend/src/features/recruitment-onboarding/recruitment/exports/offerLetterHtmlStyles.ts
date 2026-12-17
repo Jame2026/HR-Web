@@ -2,7 +2,7 @@ export const offerLetterHtmlStyles = `
   @page { size: A4 portrait; margin: 0mm; }
   *, *:before, *:after { box-sizing: border-box; }
   body {
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    font-family: 'Aptos', 'Open Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
     margin: 0; padding: 0; color: #0f172a; background: #ffffff; font-size: 11.5px; line-height: 1.5;
   }
   table.print-page-layout { width: 100%; border-collapse: collapse; border: none; margin: 0; padding: 0; }

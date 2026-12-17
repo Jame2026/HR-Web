@@ -2,7 +2,7 @@ export const SINGLE_EMPLOYEE_PDF_STYLES = `
   @page { size: A4 portrait; margin: 12mm; }
   * { box-sizing: border-box; }
   body {
-    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    font-family: 'Aptos', 'Open Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
     margin: 0; padding: 0; color: #0f172a; background: #fff; font-size: 9.5px; line-height: 1.4;
   }
   .page-header {

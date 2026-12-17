@@ -47,7 +47,7 @@ export default function PayslipTab({ employeeId, employeeName }: Props) {
   const downloadPayslip = (p: Payslip) => {
     const gross = Number(p.base_salary) + Number(p.bonus);
     const html = `<!DOCTYPE html><html><head><title>Payslip ${escapeHtml(p.month)}</title><style>
-      body{font-family:Arial,sans-serif;padding:40px;max-width:600px;margin:0 auto;color:#111}
+      body{font-family:'Aptos', 'Open Sans', Arial,sans-serif;padding:40px;max-width:600px;margin:0 auto;color:#111}
       h2{font-size:22px;margin-bottom:2px}p.sub{color:#666;font-size:13px;margin-bottom:30px}
       .row{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid #f0f0f0;font-size:14px}
       .row.total{font-weight:bold;font-size:16px;border-top:2px solid #111;border-bottom:none;margin-top:10px}

@@ -1,3 +1,4 @@
+import { withAppPrintFont } from "@/lib/appPrintFont";
 import { openPrintWindow } from "@/lib/printWindow";
 
 export function printHtmlDocument(html: string): boolean {
@@ -16,7 +17,7 @@ export function printHtmlDocument(html: string): boolean {
     const doc = iframe.contentWindow?.document || iframe.contentDocument;
     if (doc) {
       doc.open();
-      doc.write(html);
+      doc.write(withAppPrintFont(html));
       doc.close();
 
       setTimeout(() => {

@@ -49,7 +49,7 @@ export function exportExpensesPDF(expenses: Expense[], title = "Corporate Expens
     <title>${title}</title>
     <style>
       @page { size: A4 landscape; margin: 15mm; }
-      body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; margin: 0; padding: 24px; color: #1e293b; }
+      body { font-family: 'Aptos', 'Open Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; margin: 0; padding: 24px; color: #1e293b; }
       .header-box { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #253C7D; padding-bottom: 14px; margin-bottom: 18px; }
       h1 { font-size: 20px; font-weight: 800; color: #253C7D; margin: 0 0 4px 0; }
       .meta { font-size: 11px; color: #64748b; }

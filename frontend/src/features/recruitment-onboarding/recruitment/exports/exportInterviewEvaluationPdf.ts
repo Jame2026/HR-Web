@@ -1,3 +1,4 @@
+import { withAppPrintFont } from "@/lib/appPrintFont";
 import {
   resolveDocumentBranding,
   getOfficialCompanyNameKhmer,
@@ -185,7 +186,7 @@ export function exportInterviewEvaluationPdf(
       </script>
     `;
     const printableHtml = baseHtml.replace("</body>", `${autoPrintScript}</body>`);
-    const blob = new Blob([printableHtml], { type: "text/html;charset=utf-8" });
+    const blob = new Blob([withAppPrintFont(printableHtml)], { type: "text/html;charset=utf-8" });
     const blobUrl = URL.createObjectURL(blob);
     const printWindow = window.open(blobUrl, "_blank");
     if (printWindow) {

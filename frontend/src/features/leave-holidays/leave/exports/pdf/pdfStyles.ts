@@ -17,7 +17,7 @@ export const PDF_STYLES = `
   }
 
   body {
-    font-family: 'Inter', 'Kantumruy Pro', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-family: 'Aptos', 'Open Sans', 'Kantumruy Pro', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     margin: 0;
     padding: 20px 28px;
     color: #0f172a;

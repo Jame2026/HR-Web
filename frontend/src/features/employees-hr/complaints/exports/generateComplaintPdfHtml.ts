@@ -1,3 +1,4 @@
+import { withAppPrintFont } from "@/lib/appPrintFont";
 import type { ComplaintSuggestion } from "../types";
 import { formatDateDMY, formatMultilinePreview } from "@/features/employees-hr/warnings/utils/formatters";
 import { formatKhmerFullName } from "@/shared/lib/employeeName";
@@ -39,12 +40,12 @@ export function generateComplaintPdfHtml(item: ComplaintSuggestion, branchName?:
   <title>Complaint_Report_${refCode}</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,100..1000;1,9..40,100..1000&family=Kantumruy+Pro:ital,wght@0,300..700;1,300..700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Kantumruy+Pro:ital,wght@0,300..700;1,300..700&display=swap" rel="stylesheet">
   <style>
-    @import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,100..1000;1,9..40,100..1000&family=Kantumruy+Pro:ital,wght@0,300..700;1,300..700&display=swap');
+    @import url('https://fonts.googleapis.com/css2?family=Kantumruy+Pro:ital,wght@0,300..700;1,300..700&display=swap');
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      font-family: 'DM Sans', 'Kantumruy Pro', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      font-family: 'Aptos', 'Open Sans', 'Kantumruy Pro', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
       color: #1e293b; background: #f8fafc; line-height: 1.8; font-size: 12px;
       -webkit-print-color-adjust: exact; print-color-adjust: exact;
     }
@@ -207,7 +208,7 @@ export function exportComplaintPdf(item: ComplaintSuggestion, branchName?: strin
       <\/script>
     `;
     const printableHtml = baseHtml.replace("</body>", `${autoPrintScript}</body>`);
-    const blob = new Blob([printableHtml], { type: "text/html;charset=utf-8" });
+    const blob = new Blob([withAppPrintFont(printableHtml)], { type: "text/html;charset=utf-8" });
     const blobUrl = URL.createObjectURL(blob);
     const printWindow = window.open(blobUrl, "_blank");
     if (printWindow) { printWindow.focus(); return true; }

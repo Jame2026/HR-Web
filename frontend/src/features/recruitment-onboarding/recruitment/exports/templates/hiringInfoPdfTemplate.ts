@@ -16,7 +16,7 @@ export function buildHiringInfoPdfHtml(candidate: Candidate): string {
   <title>Hiring Information - ${candidate.full_name || "Candidate"}</title>
   <style>
     @page { size: A4 portrait; margin: 0 !important; }
-    * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; }
+    * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; font-family: 'Aptos', 'Open Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; }
     html, body { margin: 0 !important; padding: 0; background: #fff; }
     body { padding: 12mm 14mm !important; color: #0f172a; font-size: 9.5pt; line-height: 1.35; }
     .header { display: flex; align-items: center; justify-content: space-between; border-bottom: 2px solid #253c7d; padding-bottom: 8px; margin-bottom: 12px; }

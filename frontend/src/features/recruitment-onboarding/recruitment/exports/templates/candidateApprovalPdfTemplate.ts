@@ -53,7 +53,7 @@ export function buildCandidateApprovalHtml(
   <title>Candidate Approval Form - ${approval.form_number}</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@400;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@400;600;700&display=swap" rel="stylesheet">
   <style>
     ${candidateApprovalPdfStyles}
   </style>
@@ -67,13 +67,13 @@ export function buildCandidateApprovalHtml(
           <img src="${branding.logo}" style="width: 48px; height: 48px; object-fit: contain;" alt="Brand Logo" />
         </div>
         <div style="font-size: 8.5px; line-height: 1.3; color: #111;">
-          <div style="font-family: 'Kantumruy Pro', sans-serif; font-size: 10.5px; font-weight: bold; color: #111;">
+          <div style="font-family: 'Aptos', 'Open Sans', 'Kantumruy Pro', sans-serif; font-size: 10.5px; font-weight: bold; color: #111;">
             ${branding.companyKhmer || getOfficialCompanyNameKhmer()}
           </div>
           <div style="font-weight: bold; font-size: 9.5px; margin-bottom: 1px;">
             ${branding.companyName || getOfficialCompanyNameEnglish()}
           </div>
-          <div style="font-family: 'Kantumruy Pro', sans-serif; font-size: 7.5px; color: #222;">
+          <div style="font-family: 'Aptos', 'Open Sans', 'Kantumruy Pro', sans-serif; font-size: 7.5px; color: #222;">
             ផ្ទះលេខ TK Roundabout លេខ 6 ជាន់ទី 2 ការិយាល័យលេខ A2-06F, ផ្លូវលេខ 289, 12 សង្កាត់ បឹងកក់ទី 2, ខណ្ឌទួលគោក, ភ្នំពេញ, កម្ពុជា
           </div>
           <div style="font-size: 7.5px; color: #222;">

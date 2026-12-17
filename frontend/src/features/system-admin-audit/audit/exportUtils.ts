@@ -68,7 +68,7 @@ export const exportPDF = (logs: AuditLog[], setExporting: (f: ExportFormat | nul
     .join("");
 
   const html = `<!DOCTYPE html><html><head><title>Audit Log</title><style>
-    body{font-family:Arial,sans-serif;margin:0;padding:24px;color:#111}
+    body{font-family:'Aptos', 'Open Sans', Arial,sans-serif;margin:0;padding:24px;color:#111}
     h1{font-size:20px;margin-bottom:4px}p{font-size:12px;color:#666;margin-bottom:20px}
     table{width:100%;border-collapse:collapse}
     th{text-align:left;padding:8px 10px;background:#f5f5f5;font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:#666}

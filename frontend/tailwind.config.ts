@@ -14,13 +14,23 @@ export default {
       },
       // The font stack lives in src/styles/fonts.css: change it there once.
       // mono also points at the same stack so every English label and number
-      // on screen uses DM Sans, whatever utility class the component uses.
+      // on screen uses Aptos, whatever utility class the component uses.
       fontFamily: {
         sans: ['var(--app-font-sans)'],
         display: ['var(--app-font-sans)'],
         serif: ['var(--app-font-sans)'],
         mono: ['var(--app-font-sans)'],
         khmer: ['var(--app-font-khmer)'],
+      },
+      fontSize: {
+        "page-title": ["var(--type-page-title-size)", { lineHeight: "var(--type-page-title-leading)", fontWeight: "var(--type-page-title-weight)" }],
+        "section-title": ["var(--type-section-title-size)", { lineHeight: "var(--type-section-title-leading)", fontWeight: "var(--type-section-title-weight)" }],
+        "card-title": ["var(--type-card-title-size)", { lineHeight: "var(--type-card-title-leading)", fontWeight: "var(--type-card-title-weight)" }],
+        "table-header": ["var(--type-table-header-size)", { lineHeight: "var(--type-table-header-leading)", fontWeight: "var(--type-table-header-weight)" }],
+        "table-cell": ["var(--type-table-cell-size)", { lineHeight: "var(--type-table-cell-leading)", fontWeight: "var(--type-table-cell-weight)" }],
+        "form-label": ["var(--type-form-label-size)", { lineHeight: "var(--type-form-label-leading)", fontWeight: "var(--type-form-label-weight)" }],
+        "input-text": ["var(--type-input-size)", { lineHeight: "var(--type-input-leading)", fontWeight: "var(--type-input-weight)" }],
+        helper: ["var(--type-helper-size)", { lineHeight: "var(--type-helper-leading)", fontWeight: "var(--type-helper-weight)" }],
       },
       colors: {
         border: "hsl(var(--border) / <alpha-value>)",

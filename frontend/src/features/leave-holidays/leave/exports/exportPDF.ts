@@ -1,3 +1,4 @@
+import { withAppPrintFont } from "@/lib/appPrintFont";
 import type { LeaveRequest } from "../types";
 import { openPrintWindow, escapeDeep, escapeHtml } from "@/lib/printWindow";
 import { buildLeavePdfDocument } from "./pdf/pdfDocumentTemplate";
@@ -26,7 +27,7 @@ export function exportLeavePDF(
  */
 function openBlobPrintWindow(html: string): boolean {
   try {
-    const blob = new Blob([html], { type: "text/html;charset=utf-8" });
+    const blob = new Blob([withAppPrintFont(html)], { type: "text/html;charset=utf-8" });
     const blobUrl = URL.createObjectURL(blob);
     const printWindow = window.open(blobUrl, "_blank");
 

@@ -1,3 +1,4 @@
+import { withAppPrintFont } from "./appPrintFont";
 export function escapeHtml(value: unknown): string {
   return String(value ?? "")
     .replace(/&/g, "&amp;")
@@ -8,7 +9,7 @@ export function escapeHtml(value: unknown): string {
 }
 
 export function openPrintWindow(html: string, closeAfterPrint = false): boolean {
-  const url = URL.createObjectURL(new Blob([html], { type: "text/html" }));
+  const url = URL.createObjectURL(new Blob([withAppPrintFont(html)], { type: "text/html" }));
   const printWindow = window.open(url, "_blank");
   if (!printWindow) {
     URL.revokeObjectURL(url);

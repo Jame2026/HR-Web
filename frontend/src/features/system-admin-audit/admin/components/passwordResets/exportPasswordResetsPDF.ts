@@ -22,7 +22,7 @@ export function exportPasswordResetsPDF(requests: PasswordResetRequest[]): void 
 
   const html = `<!doctype html><html><head><meta charset="utf-8"/><title>Password Reset Requests</title>
   <style>
-    body { font-family: 'Segoe UI', Arial, sans-serif; color: #172033; padding: 24px; font-size: 12px; }
+    body { font-family: 'Aptos', 'Open Sans', 'Segoe UI', Arial, sans-serif; color: #172033; padding: 24px; font-size: 12px; }
     h1 { font-size: 16px; margin: 0 0 4px; }
     .muted { color: #64748B; font-size: 10px; }
     table { width: 100%; border-collapse: collapse; margin-top: 16px; }

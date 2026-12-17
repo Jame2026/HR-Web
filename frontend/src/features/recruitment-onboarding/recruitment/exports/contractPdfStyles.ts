@@ -8,7 +8,7 @@ export const contractPdfStyles = `
     padding: 0 !important;
     background: #f1f5f9;
     color: #1e293b;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    font-family: 'Aptos', 'Open Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
     font-size: 12.5px;
     line-height: 1.6;
     -webkit-print-color-adjust: exact !important;
@@ -55,7 +55,7 @@ export const contractPdfStyles = `
     flex-shrink: 0;
   }
   .company-khmer {
-    font-family: 'Kantumruy Pro', sans-serif;
+    font-family: 'Aptos', 'Open Sans', 'Kantumruy Pro', sans-serif;
     font-size: 12.5px;
     font-weight: 700;
     color: #0f172a;

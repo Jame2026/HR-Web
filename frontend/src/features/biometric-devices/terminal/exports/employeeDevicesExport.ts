@@ -1,3 +1,4 @@
+import { withAppPrintFont } from "@/lib/appPrintFont";
 import { utils, writeFile } from "@/lib/xlsx";
 
 export interface EmployeeDeviceExportRow {
@@ -75,6 +76,6 @@ export function exportEmployeeDevicesPDF(rows: EmployeeDeviceExportRow[]) {
     <tbody>${tableRows || '<tr><td colspan="9">No employee records</td></tr>'}</tbody></table>
     <script>window.addEventListener('load', () => window.print());</script>
     </body></html>`;
-  printWindow.location.href = URL.createObjectURL(new Blob([html], { type: "text/html;charset=utf-8" }));
+  printWindow.location.href = URL.createObjectURL(new Blob([withAppPrintFont(html)], { type: "text/html;charset=utf-8" }));
   return true;
 }

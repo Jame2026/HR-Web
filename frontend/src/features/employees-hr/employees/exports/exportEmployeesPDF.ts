@@ -93,7 +93,7 @@ export function exportEmployeesPDF(
       @page { size: A4 landscape; margin: 10mm; }
       * { box-sizing: border-box; }
       body {
-        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        font-family: 'Aptos', 'Open Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
         margin: 0; padding: 0; color: #0f172a; background: #fff; font-size: 8.5px; line-height: 1.35;
       }
       .header-box {

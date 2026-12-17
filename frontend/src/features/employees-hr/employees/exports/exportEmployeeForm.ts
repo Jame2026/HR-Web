@@ -1,3 +1,4 @@
+import { withAppPrintFont } from "@/lib/appPrintFont";
 import type { EmployeeFormState } from "../types";
 import hanumanRegularUrl from "@fontsource/hanuman/files/hanuman-khmer-400-normal.woff2?url";
 import hanumanBoldUrl from "@fontsource/hanuman/files/hanuman-khmer-700-normal.woff2?url";
@@ -12,7 +13,7 @@ export function buildEmployeeFormPdfHtml(form: EmployeeFormState, generatedAt = 
   const fontStyles = `<style>
     @font-face{font-family:Hanuman;src:url("${escape(hanumanRegularUrl)}") format("woff2");font-weight:400;unicode-range:U+1780-17FF,U+19E0-19FF,U+200C-200D,U+25CC}
     @font-face{font-family:Hanuman;src:url("${escape(hanumanBoldUrl)}") format("woff2");font-weight:600 900;unicode-range:U+1780-17FF,U+19E0-19FF,U+200C-200D,U+25CC}
-    html body{font-family:Arial,Hanuman,sans-serif;line-height:1.7}
+    html body{font-family:'Aptos', 'Open Sans', Arial,Hanuman,sans-serif;line-height:1.7}
   </style>`;
   return `<!doctype html><html><head><meta charset="utf-8"><title>${escape(title)}</title>${fontStyles}
     <style>@page{size:A4;margin:14mm}body{font:11px Arial,"Noto Sans Khmer",sans-serif;color:#0f172a}h1{font-size:20px;margin-bottom:6px}h2{font-size:14px;margin:22px 0 8px;padding:8px 10px;background:#e2e8f0;border-left:4px solid #334155;break-after:avoid}section{margin-top:18px}section:first-of-type{margin-top:12px}table{border-collapse:collapse;width:100%;table-layout:fixed}th,td{border:1px solid #cbd5e1;padding:7px;text-align:left;vertical-align:top;overflow-wrap:anywhere;white-space:pre-wrap}tbody th{width:38%;font-weight:600;background:#f8fafc}thead th{background:#f1f5f9;font-weight:700}tr{break-inside:avoid}thead{display:table-header-group}.generated{color:#64748b;font-size:10px}</style>
@@ -30,7 +31,7 @@ export function exportEmployeeFormPdf(form: EmployeeFormState): void {
     iframe.remove();
     throw new Error("Unable to open print preview");
   }
-  iframe.src = URL.createObjectURL(new Blob([buildEmployeeFormPdfHtml(form)], { type: "text/html;charset=utf-8" }));
+  iframe.src = URL.createObjectURL(new Blob([withAppPrintFont(buildEmployeeFormPdfHtml(form))], { type: "text/html;charset=utf-8" }));
   printWindow.addEventListener("afterprint", () => iframe.remove(), { once: true });
   const printWhenReady = async () => {
     try {

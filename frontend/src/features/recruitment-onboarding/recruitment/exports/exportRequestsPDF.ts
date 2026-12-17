@@ -1,3 +1,4 @@
+import { withAppPrintFont } from "@/lib/appPrintFont";
 import type { HiringRequest } from "../types";
 import { openPrintWindow, escapeHtml } from "@/lib/printWindow";
 import { resolveDocumentBranding } from "@/services/formLogoService";
@@ -40,7 +41,7 @@ export function exportRequestsPDF(requests: HiringRequest[], title = "Employee R
     <title>${title}</title>
     <style>
       @page { size: A4 landscape; margin: 0mm; }
-      body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; margin: 0; padding: 0; color: #1e293b; }
+      body { font-family: 'Aptos', 'Open Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; margin: 0; padding: 0; color: #1e293b; }
       table.print-page-layout { width: 100%; border-collapse: collapse; border: none; margin: 0; padding: 0; }
       table.print-page-layout > thead { display: table-header-group; }
       table.print-page-layout > tfoot { display: table-footer-group; }
@@ -139,7 +140,7 @@ export function exportRequestsPDF(requests: HiringRequest[], title = "Employee R
     const doc = iframe.contentWindow?.document || iframe.contentDocument;
     if (doc) {
       doc.open();
-      doc.write(html);
+      doc.write(withAppPrintFont(html));
       doc.close();
 
       setTimeout(() => {

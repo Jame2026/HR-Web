@@ -10,7 +10,7 @@ export function getPdfPrintStyles(statusBadge: StatusBadgeStyle): string {
     @page { size: A4 portrait; margin: 0mm; }
     *, *:before, *:after { box-sizing: border-box; }
     body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      font-family: 'Aptos', 'Open Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
       margin: 0; padding: 0; color: #0f172a; background: #ffffff;
       font-size: 11.5px; line-height: 1.45;
     }

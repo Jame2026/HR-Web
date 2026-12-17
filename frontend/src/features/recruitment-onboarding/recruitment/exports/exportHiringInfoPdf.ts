@@ -1,3 +1,4 @@
+import { withAppPrintFont } from "@/lib/appPrintFont";
 import { uiText as appUiText } from "@/i18n/ui-text";
 import type { Candidate } from "../types";
 import { buildHiringInfoPdfHtml } from "./templates/hiringInfoPdfTemplate";
@@ -30,7 +31,7 @@ export function exportHiringInfoPdf(candidate: Candidate): void {
     }
 
     doc.open();
-    doc.write(html);
+    doc.write(withAppPrintFont(html));
     doc.close();
 
     // Set title on iframe and parent so browser names the PDF after the candidate instead of generic HRM_OPS

@@ -59,8 +59,8 @@ export function DataTable<T extends { id?: string | number }>({
         className="overflow-x-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
         style={maxHeight ? { maxHeight, overflowY: 'auto' } : undefined}
       >
-        <table aria-busy={isLoading} className={`w-full text-left text-sm ${stickyHeader ? 'border-separate border-spacing-0' : ''}`}>
-          <thead className={`text-xs font-medium text-muted-foreground ${stickyHeader ? '' : 'border-b border-border bg-muted/60'}`}>
+        <table aria-busy={isLoading} className={`w-full text-left text-table-cell ${stickyHeader ? 'border-separate border-spacing-0' : ''}`}>
+          <thead className={`text-table-header text-muted-foreground ${stickyHeader ? '' : 'border-b border-border bg-muted/60'}`}>
             <tr>
               {columns.map((col, idx) => (
                 <th

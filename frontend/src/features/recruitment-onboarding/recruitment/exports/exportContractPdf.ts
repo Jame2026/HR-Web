@@ -1,3 +1,4 @@
+import { withAppPrintFont } from "@/lib/appPrintFont";
 import type { EmploymentContract } from "../types/contractTypes";
 import {
   getOfficialFormLogo,
@@ -183,7 +184,7 @@ export function exportContractPdf(contract: EmploymentContract): boolean {
     `;
     const printableHtml = baseHtml.replace("</body>", `${autoPrintScript}</body>`);
 
-    const blob = new Blob([printableHtml], { type: "text/html;charset=utf-8" });
+    const blob = new Blob([withAppPrintFont(printableHtml)], { type: "text/html;charset=utf-8" });
     const blobUrl = URL.createObjectURL(blob);
     const fallbackWindow = window.open(blobUrl, "_blank");
     if (fallbackWindow) {

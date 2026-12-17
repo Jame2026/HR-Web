@@ -38,7 +38,7 @@ export const interviewEvaluationPdfStyles = `
     color: #111;
   }
   .company-name-kh {
-    font-family: 'Kantumruy Pro', sans-serif;
+    font-family: 'Aptos', 'Open Sans', 'Kantumruy Pro', sans-serif;
     font-size: 11px;
     font-weight: bold;
   }

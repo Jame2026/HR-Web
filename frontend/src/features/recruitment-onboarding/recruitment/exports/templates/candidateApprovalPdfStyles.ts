@@ -9,7 +9,7 @@ export const candidateApprovalPdfStyles = `
     print-color-adjust: exact;
   }
   body {
-    font-family: 'Inter', 'Kantumruy Pro', sans-serif;
+    font-family: 'Aptos', 'Open Sans', 'Kantumruy Pro', sans-serif;
     color: #111;
     margin: 0;
     padding: 0;

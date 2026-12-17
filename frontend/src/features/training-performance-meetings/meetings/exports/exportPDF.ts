@@ -1,3 +1,4 @@
+import { withAppPrintFont } from "@/lib/appPrintFont";
 import type { Booking, MeetingRoom } from "../types";
 import { getRoomFloor } from "../roomUtils";
 import { openPrintWindow, escapeHtml } from "@/lib/printWindow";
@@ -17,7 +18,7 @@ function printHtmlDocument(html: string): boolean {
     const doc = iframe.contentWindow?.document || iframe.contentDocument;
     if (doc) {
       doc.open();
-      doc.write(html);
+      doc.write(withAppPrintFont(html));
       doc.close();
 
       setTimeout(() => {
@@ -96,7 +97,7 @@ export function exportMeetingRoomsPDF(
     <title>${title}</title>
     <style>
       @page { size: A4 landscape; margin: 15mm; }
-      body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; margin: 0; padding: 24px; color: #1e293b; }
+      body { font-family: 'Aptos', 'Open Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; margin: 0; padding: 24px; color: #1e293b; }
       .header-box { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #253C7D; padding-bottom: 14px; margin-bottom: 18px; }
       h1 { font-size: 20px; font-weight: 800; color: #253C7D; margin: 0 0 4px 0; }
       .meta { font-size: 11px; color: #64748b; }

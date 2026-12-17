@@ -44,7 +44,7 @@ export const exportChecklistPDF = (hire: OnboardingHire, tasks: ChecklistTask[])
         margin: 15mm;
       }
       body {
-        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        font-family: 'Aptos', 'Open Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
         margin: 0;
         padding: 0;
         color: #0f172a;

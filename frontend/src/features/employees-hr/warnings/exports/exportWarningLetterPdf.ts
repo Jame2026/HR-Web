@@ -1,3 +1,4 @@
+import { withAppPrintFont } from "@/lib/appPrintFont";
 import type { DisciplinaryRecord } from "../types";
 import { formatDateDMY, formatMultilinePreview } from "../utils/formatters";
 import { formatKhmerFullName } from "@/shared/lib/employeeName";
@@ -57,9 +58,9 @@ export function generateWarningLetterHtml(record: DisciplinaryRecord, profile?: 
   <title></title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Kantumruy+Pro:ital,wght@0,300..700;1,300..700&family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Kantumruy+Pro:ital,wght@0,300..700;1,300..700&display=swap" rel="stylesheet">
   <style>
-    @import url('https://fonts.googleapis.com/css2?family=Kantumruy+Pro:ital,wght@0,300..700;1,300..700&family=Inter:wght@300;400;500;600;700;800&display=swap');
+    @import url('https://fonts.googleapis.com/css2?family=Kantumruy+Pro:ital,wght@0,300..700;1,300..700&display=swap');
 
     * {
       box-sizing: border-box;
@@ -67,7 +68,7 @@ export function generateWarningLetterHtml(record: DisciplinaryRecord, profile?: 
       padding: 0;
     }
     body {
-      font-family: 'Kantumruy Pro', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      font-family: 'Aptos', 'Open Sans', 'Kantumruy Pro', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
       color: #1e293b;
       background: #f8fafc;
       line-height: 1.8;
@@ -498,7 +499,7 @@ export function exportWarningLetterPdf(record: DisciplinaryRecord, profile?: any
       </script>
     `;
     const printableHtml = baseHtml.replace("</body>", `${autoPrintScript}</body>`);
-    const blob = new Blob([printableHtml], { type: "text/html;charset=utf-8" });
+    const blob = new Blob([withAppPrintFont(printableHtml)], { type: "text/html;charset=utf-8" });
     const blobUrl = URL.createObjectURL(blob);
     const printWindow = window.open(blobUrl, "_blank");
     if (printWindow) {

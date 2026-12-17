@@ -1,3 +1,4 @@
+import { withAppPrintFont } from "@/lib/appPrintFont";
 import type { Employee, LeaveFormData, LeaveTypeBalanceStats } from "../types";
 import { LEAVE_TYPE_CONFIG } from "../constants";
 import { getLeaveEmployeeName } from "../utils/leaveDisplayUtils";
@@ -50,7 +51,7 @@ export function exportLeaveApplicationSlip({
   <style>
     @page { size: A4 portrait; margin: 15mm 20mm; }
     body {
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      font-family: 'Aptos', 'Open Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
       margin: 0;
       padding: 24px;
       color: #0f172a;
@@ -298,6 +299,6 @@ export function exportLeaveApplicationSlip({
 </body>
 </html>`;
 
-  printWindow.location.href = URL.createObjectURL(new Blob([html], { type: "text/html;charset=utf-8" }));
+  printWindow.location.href = URL.createObjectURL(new Blob([withAppPrintFont(html)], { type: "text/html;charset=utf-8" }));
   return true;
 }

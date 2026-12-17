@@ -1,3 +1,4 @@
+import { withAppPrintFont } from "@/lib/appPrintFont";
 import type { OfferLetter } from "../types";
 import { generateOfferLetterHtml, escapeHtml } from "./offerLetterHtmlTemplate";
 
@@ -24,7 +25,7 @@ export function exportOfferLetterPdf(
       </script>
     `;
     const printableHtml = baseHtml.replace("</body>", `${autoPrintScript}</body>`);
-    const blob = new Blob([printableHtml], { type: "text/html;charset=utf-8" });
+    const blob = new Blob([withAppPrintFont(printableHtml)], { type: "text/html;charset=utf-8" });
     const blobUrl = URL.createObjectURL(blob);
     const printWindow = window.open(blobUrl, "_blank");
     if (printWindow) {
@@ -47,7 +48,7 @@ export function previewOfferLetterHtml(
     const baseHtml = generateOfferLetterHtml(offer, buLogoCustom, isHrDivisionContext);
 
     const banner = `
-    <div class="no-print" style="position: sticky; top: 0; z-index: 99999; background: #1e293b; color: #ffffff; padding: 12px 24px; display: flex; align-items: center; justify-content: space-between; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.15); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">
+    <div class="no-print" style="position: sticky; top: 0; z-index: 99999; background: #1e293b; color: #ffffff; padding: 12px 24px; display: flex; align-items: center; justify-content: space-between; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.15); font-family: 'Aptos', 'Open Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">
       <div style="display: flex; align-items: center; gap: 12px;">
         <span style="font-weight: 800; font-size: 13.5px; color: #f8fafc; letter-spacing: -0.01em;">
           Formal Offer &amp; Acceptance Record — ${escapeHtml(offer.offer_number || "OFF-RECORD")}
@@ -68,7 +69,7 @@ export function previewOfferLetterHtml(
   `;
 
     const previewHtml = baseHtml.replace("<body>", `<body>${banner}`);
-    const blob = new Blob([previewHtml], { type: "text/html;charset=utf-8" });
+    const blob = new Blob([withAppPrintFont(previewHtml)], { type: "text/html;charset=utf-8" });
     const blobUrl = URL.createObjectURL(blob);
 
     const previewWindow = window.open(blobUrl, "_blank");
