@@ -265,7 +265,7 @@ The subject cannot approve or reject. Regular steps exclude the creator’s logi
 - [ ] Submit the same details twice. Confirm distinct group IDs, then approve one submission and verify the other remains pending. Check a legacy null-group row with the same details stays separate.
 - [ ] Have HR file for another employee and decide as CC while the first step waits. Verify the recorded reviewer, final team statuses and notifications to waiting approvers.
 - [ ] Open a team notice as a manager with no reviewer assignment. Check that only their reports appear, with no approval controls. Verify an unrelated account cannot open it.
-- [ ] Verify direct Super Admin recording creates `record` rows and team notices without an approval instance.
+- [ ] Verify direct Super Admin recording creates `record` rows without an approval instance. Verify the lead’s supervisor and department head can open the notice for a solo mission. A manager shared by the lead and teammates should receive one combined notice.
 - [ ] Confirm that an intermediate approval leaves the group pending without a final team notice. Check final rejection and cancellation separately.
 
 ## Files touched per module (summary)

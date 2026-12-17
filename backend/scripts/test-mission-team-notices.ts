@@ -79,9 +79,9 @@ test('group creation keeps manager notices separate from the lead approval', asy
 
 test('one notice per manager across reporting roles, scoped to their own team', async () => {
   const { tx, lead, members, notices } = fixture();
-  for (const member of members) member.status = 'record';
+  for (const row of [lead, ...members]) row.status = 'record';
   await notifyMissionManagers(tx, lead, members, 'record');
-  assert.deepEqual(notices.map(row => row.recipient_user_id).sort(), ['head', 'manager']);
+  assert.deepEqual(notices.map(row => row.recipient_user_id).sort(), ['head', 'lead-manager', 'manager']);
   assert.match(notices.find(row => row.recipient_user_id === 'manager')!.message!, /A, B/);
   const view = await readMissionTeamNotice(tx, lead.id, 'head');
   assert.deepEqual(view.team, [{ name: 'B', status: 'record' }]);
@@ -97,9 +97,36 @@ test('a link requires both a personal notice and a current reporting relationshi
   await assert.rejects(readMissionTeamNotice(tx, lead.id, 'head'), NotFoundError);
 });
 
-test('no notifications for a solo mission or a deleted team member', async () => {
-  const { tx, lead, members, notices } = fixture();
+test('a solo direct record notifies the lead supervisor and department head with a working read-only link', async () => {
+  const { tx, lead, stored, notices, people } = fixture();
+  stored.splice(1);
+  lead.status = 'record';
+  lead.mission_group_id = randomUUID();
+  lead.team_employee_ids = [lead.employee_id];
+  people[0].head_of_department_id = 'head';
   await notifyMissionManagers(tx, lead, [], 'record');
+  assert.deepEqual(notices.map(row => row.recipient_user_id).sort(), ['head', 'lead-manager']);
+  for (const id of ['lead-manager', 'head']) {
+    const view = await readMissionTeamNotice(tx, lead.id, id);
+    assert.deepEqual(view.team, [{ name: 'Leader', status: 'record' }]);
+  }
+  people[0].reports_to = 'other';
+  await assert.rejects(readMissionTeamNotice(tx, lead.id, 'lead-manager'), NotFoundError);
+});
+
+test('a shared supervisor receives one combined notice for the lead and additional employees', async () => {
+  const { tx, lead, members, notices, people } = fixture();
+  people[0].reports_to = 'manager';
+  for (const row of [lead, ...members]) row.status = 'record';
+  await notifyMissionManagers(tx, lead, members, 'record');
+  assert.equal(notices.filter(row => row.recipient_user_id === 'manager').length, 1);
+  const view = await readMissionTeamNotice(tx, lead.id, 'manager');
+  assert.deepEqual(view.team.map(row => row.name), ['Leader', 'A', 'B']);
+});
+
+test('no extra notifications for a solo approval request or a deleted team member', async () => {
+  const { tx, lead, members, notices } = fixture();
+  await notifyMissionManagers(tx, lead, [], 'pending_approval');
   await notifyMissionManagers(tx, lead, [{ ...members[0], deleted_at: new Date() }], 'approved');
   assert.equal(notices.length, 0);
 });

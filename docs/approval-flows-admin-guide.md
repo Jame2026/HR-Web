@@ -115,6 +115,8 @@ If HR approves while step 1 is waiting, all six pending records become **Approve
 | Main employee’s reviewers | An approval request when their regular step opens. CC notifications follow step order. | Decide according to their role in the flow. |
 | Each teammate’s supervisor and department head | A **Mission team update** when submitted or recorded directly, and another when the shared approval finishes. | Open a read-only summary with the leader, schedule, mission type and current status of their own team members. |
 
+**Create New Mission** also sends a read-only notice to the main employee’s supervisor and department head, even for a single employee. Use **Mission Request** or **Mission Request For** when approval is required.
+
 Each manager gets one combined team notice per event, even if they supervise several teammates or hold both positions. The system checks reporting relationships again when the notice opens. Existing approval roles remain separate. **Do not add managers as CC just to keep them informed.**
 
 ### Mission outcomes

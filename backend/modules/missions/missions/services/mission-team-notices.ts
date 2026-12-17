@@ -48,9 +48,14 @@ async function managerReports(tx: Tx, members: Assignment[]) {
   return reports;
 }
 
-/** The first employee owns the approval. Additional employees' managers receive information only. */
+/** Direct records have no approval to notify the lead's managers. Include them in the same FYI batch. */
+function noticeSubjects(lead: Assignment, teammates: Assignment[]) {
+  return lead.status === MissionStatus.Record ? [lead, ...teammates] : teammates;
+}
+
 export async function notifyMissionManagers(tx: Tx, lead: missions, members: missions[], status: string) {
-  const reports = await managerReports(tx, members.filter(row => !row.deleted_at && row.id !== lead.id));
+  const teammates = members.filter(row => !row.deleted_at && row.id !== lead.id);
+  const reports = await managerReports(tx, noticeSubjects(lead, teammates));
   if (!reports.size) return;
   const label = status === MissionStatus.PendingApproval ? 'pending approval' : status === MissionStatus.Record ? 'recorded' : status;
   await tx.notifications.createMany({ data: [...reports].map(([recipient_user_id, team]) => ({
@@ -82,7 +87,7 @@ export async function readMissionTeamNotice(tx: Tx, id: string, userId: string) 
     },
     select: { employee_id: true, status: true },
   });
-  const team = (await managerReports(tx, members)).get(userId);
+  const team = (await managerReports(tx, noticeSubjects(lead, members))).get(userId);
   if (!team?.length) throw missing;
   return {
     title: lead.title, missionType: lead.mission_type, leader: employeeDisplayName(lead.employees_missions_employee_idToemployees),
