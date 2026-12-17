@@ -1,3 +1,4 @@
+import { getRequestAccess } from '../../../../middleware/guards/module-access.middleware.js';
 import type { Request } from 'express';
 import { prisma } from '../../../../config/database.js';
 import { ForbiddenError } from '../../../../utils/http-error.js';
@@ -39,18 +40,8 @@ export async function getMissionTypes() {
 
 export async function saveMissionTypes(req: Request, types: unknown[]) {
     if (!req.user?.id) throw new ForbiddenError('Authentication required');
-    const assignment = await prisma.user_role_assignments.findFirst({
-      where: {
-        deleted_at: null,
-        OR: [
-          { user_id: req.user.id },
-          ...(req.user.email ? [{ email: { equals: req.user.email, mode: 'insensitive' as const } }] : []),
-        ],
-      },
-      select: { app_roles: { select: { is_admin: true } } },
-      orderBy: { updated_at: 'desc' },
-    });
-    if (!assignment?.app_roles?.is_admin) throw new ForbiddenError('Only administrators can change mission types');
+    const access = await getRequestAccess(req, 'missions');
+    if (!access.isSuperAdmin) throw new ForbiddenError('Only super administrators can change global mission types');
     const val = JSON.stringify(types);
     await prisma.system_settings.upsert({
       where: { key: 'mission_types' },

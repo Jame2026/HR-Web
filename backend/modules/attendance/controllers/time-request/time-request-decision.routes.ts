@@ -1,3 +1,4 @@
+import { canManageTimeRequest } from './time-request-shared.js';
 import type { Router } from 'express';
 import { z } from 'zod';
 import { readApprovalState, getApprovalDecisionRole, findRequestApproval } from '../../../approval-flows/approval-flow.service.js';
@@ -116,11 +117,11 @@ export function registerTimeRequestDecisionRoutes(router: Router) {
       const request = await getRequest(parsed.data.id);
       const access = await getRequestAccess(req, 'attendance');
       const ownPending = request.employee_id === access.employeeId && request.status === 'pending';
-      if (!ownPending) assertRecordAccess(access, { employeeId: request.employee_id, branchId: request.branch_id }, { allowOwn: false });
+      if (!ownPending && !canManageTimeRequest(access, request.branch_id)) throw new ForbiddenError('Time request deletion denied');
       const reason = body.data.reason;
       await prisma.$transaction(async tx => {
         const deleted = await tx.time_requests.updateMany({
-          where: { id: request.id, deleted_at: null },
+          where: { id: request.id, deleted_at: null, status: request.status },
           data: { deleted_at: new Date(), updated_at: new Date() },
         });
         if (!deleted.count) throw new ConflictError('This time request was already deleted');

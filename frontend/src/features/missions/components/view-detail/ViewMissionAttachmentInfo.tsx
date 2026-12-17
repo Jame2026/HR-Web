@@ -6,6 +6,7 @@ import { AttachmentRow } from "@/shared/components/ui/AttachmentRow";
 
 interface ViewMissionAttachmentInfoProps {
   missionId: string;
+  canEdit: boolean;
   /** The employee the mission belongs to; uploads are filed under them. */
   employeeId?: string | null;
   attachmentUrl?: string | null;
@@ -15,6 +16,7 @@ interface ViewMissionAttachmentInfoProps {
 
 export const ViewMissionAttachmentInfo: React.FC<ViewMissionAttachmentInfoProps> = ({
   missionId,
+  canEdit,
   employeeId,
   attachmentUrl: initialUrl,
   attachmentName: initialName,
@@ -86,9 +88,9 @@ export const ViewMissionAttachmentInfo: React.FC<ViewMissionAttachmentInfoProps>
               name={currentName || $ui("Attached Document")}
               url={currentUrl}
               removeLabel={$ui("Remove attachment")}
-              onRemove={isUploading ? undefined : () => void handleRemove()}
+              onRemove={!canEdit || isUploading ? undefined : () => void handleRemove()}
             />
-          ) : (
+          ) : !canEdit ? "—" : (
             <div
               onClick={() => fileInputRef.current?.click()}
               className="border border-dashed border-input rounded-sm p-5 text-center flex items-center justify-center gap-2 hover:bg-accent transition-colors cursor-pointer text-muted-foreground"
@@ -103,6 +105,7 @@ export const ViewMissionAttachmentInfo: React.FC<ViewMissionAttachmentInfoProps>
           <input
             ref={fileInputRef}
             type="file"
+            disabled={!canEdit}
             onChange={handleFileSelect}
             className="hidden"
           />

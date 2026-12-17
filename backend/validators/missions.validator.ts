@@ -1,3 +1,4 @@
+import type { Prisma } from '@prisma/client';
 import { z } from 'zod';
 import { prisma } from '../config/database.js';
 import { NotFoundError, ValidationError } from '../utils/http-error.js';
@@ -5,7 +6,6 @@ import { MissionStatus } from '../modules/missions/constants/mission-status.enum
 
 // ── Shared primitives ─────────────────────────────────────────────────────────
 export const uuidSchema   = z.uuid();
-const statusEnum          = z.enum([MissionStatus.Todo, MissionStatus.InProgress, MissionStatus.Done]);
 const priorityEnum        = z.enum(['low', 'medium', 'high', 'urgent']);
 
 // ── Query schemas ─────────────────────────────────────────────────────────────
@@ -18,7 +18,6 @@ export const ListMissionsSchema = z.object({
 // ── Body schemas ──────────────────────────────────────────────────────────────
 export const MissionCreateSchema = z.object({
   assigned_to:       z.string().trim().min(1),
-  assigned_by:       z.string().trim().min(1).optional(),
   title:             z.string().trim().min(1).max(255),
   description:       z.string().trim().max(5000).nullable().optional(),
   mission_type:      z.string().trim().optional(),
@@ -31,32 +30,16 @@ export const MissionCreateSchema = z.object({
   remark:            z.string().trim().optional().nullable(),
   attachment_url:    z.string().optional().nullable(),
   attachment_name:   z.string().optional().nullable(),
-  team_employee_ids: z.array(z.string()).optional().nullable(),
-  status:            statusEnum.default(MissionStatus.Todo),
+  team_employee_ids: z.array(uuidSchema).max(100).optional().nullable(),
+  status:            z.literal(MissionStatus.Todo).default(MissionStatus.Todo),
   priority:          priorityEnum.default('medium'),
   due_date:          z.string().optional().nullable(),
   is_outside_work:   z.boolean().default(false).optional(),
 }).strict();
 
 export const MissionUpdateSchema = z.object({
-  title:             z.string().trim().min(1).max(255).optional(),
-  description:       z.string().trim().max(5000).nullable().optional(),
-  mission_type:      z.string().trim().optional(),
-  mission_for:       z.enum(['daily', 'hourly', 'half_day']).optional(),
-  from_date:         z.string().optional().nullable(),
-  to_date:           z.string().optional().nullable(),
-  from_time:         z.string().optional().nullable(),
-  to_time:           z.string().optional().nullable(),
-  total_days:        z.number().optional().nullable(),
-  remark:            z.string().trim().optional().nullable(),
-  attachment_url:    z.string().optional().nullable(),
-  attachment_name:   z.string().optional().nullable(),
-  team_employee_ids: z.array(z.string()).optional().nullable(),
-  status:            statusEnum.optional(),
-  priority:          priorityEnum.optional(),
-  due_date:          z.string().nullable().optional(),
-  completed_at:      z.string().nullable().optional(),
-  is_outside_work:   z.boolean().optional(),
+  attachment_url: z.string().max(4000).nullable(),
+  attachment_name: z.string().max(500).nullable().optional(),
 }).strict();
 
 export const MissionTypeSchema = z.object({
@@ -181,10 +164,10 @@ export function serializeMission(m: any) {
   };
 }
 
-export async function loadMission(id: string) {
+export async function loadMission(id: string, scope: Prisma.missionsWhereInput = {}) {
   if (!uuidSchema.safeParse(id).success) throw new ValidationError('Invalid mission ID');
   const mission = await prisma.missions.findFirst({
-    where: { id, deleted_at: null },
+    where: { id, deleted_at: null, AND: scope },
     include: { employees_missions_employee_idToemployees: { select: { id: true, branch_id: true } } },
   });
   if (!mission) throw new NotFoundError('Mission not found');

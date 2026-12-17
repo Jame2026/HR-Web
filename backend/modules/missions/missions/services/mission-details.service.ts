@@ -1,17 +1,16 @@
 import type { Request } from 'express';
 import { prisma } from '../../../../config/database.js';
 import { getRequestAccess } from '../../../../middleware/guards/module-access.middleware.js';
-import { canAccessRecord } from '../../../../services/module-access-policy.js';
-import { ForbiddenError, ValidationError } from '../../../../utils/http-error.js';
+import { missionReadScope, canManageMission } from '../policies/mission-access.js';
+import { ValidationError } from '../../../../utils/http-error.js';
 import { EMPLOYEE_SELECT, serializeMission, loadMission } from '../../../../validators/missions.validator.js';
 import { redactOneEmployeePay } from '../policies/mission-pay.js';
 import { findMissionApproval } from './mission-global-approval.js';
 import { canUserViewApproval } from '../../../approval-flows/approval-review.service.js';
 
 export async function getMission(req: Request, id: string) {
-    const { mission, owner } = await loadMission(id);
     const access = await getRequestAccess(req, 'missions');
-    if (!canAccessRecord(access, owner)) throw new ForbiddenError();
+    const { mission, owner } = await loadMission(id, await missionReadScope(prisma, access, req.user!.id));
     const [full, approval] = await Promise.all([prisma.missions.findFirst({
       where: { id: mission.id },
       include: {
@@ -26,7 +25,7 @@ export async function getMission(req: Request, id: string) {
     if (Array.isArray(serialized.team_employee_ids) && serialized.team_employee_ids.length > 0) {
       teamEmployees = await prisma.employees.findMany({
         where: { id: { in: serialized.team_employee_ids }, deleted_at: null },
-        select: EMPLOYEE_SELECT,
+        select: { id: true, full_name: true, display_name: true, first_name: true, last_name: true, employee_code: true, department: true, division: true, position: true, avatar_url: true },
       });
     }
 
@@ -86,6 +85,8 @@ export async function getMission(req: Request, id: string) {
 
     return redactOneEmployeePay(req, {
       ...serialized,
+      can_manage_mission: canManageMission(access, owner.branchId),
+      can_comment: canManageMission(access, owner.branchId) || access.employeeId === owner.employeeId || Boolean(approval && canUserViewApproval(approval, req.user!.id)),
       team_employees: teamEmployees,
       comments,
       ...(approval && {
@@ -110,9 +111,8 @@ export async function getMission(req: Request, id: string) {
   }
 
 export async function getComments(req: Request, id: string) {
-    const { owner } = await loadMission(id);
     const access = await getRequestAccess(req, 'missions');
-    if (!canAccessRecord(access, owner)) throw new ForbiddenError();
+    await loadMission(id, await missionReadScope(prisma, access, req.user!.id));
 
     const row = await prisma.system_settings.findUnique({
       where: { key: `mission_comments:${id}` },
@@ -130,9 +130,8 @@ export async function getComments(req: Request, id: string) {
   }
 
 export async function addComment(req: Request, id: string, content: string) {
-    const { owner } = await loadMission(id);
     const access = await getRequestAccess(req, 'missions');
-    if (!canAccessRecord(access, owner)) throw new ForbiddenError();
+    await loadMission(id, await missionReadScope(prisma, access, req.user!.id, 'comment'));
     if (!content?.trim()) throw new ValidationError('Comment cannot be empty');
 
     const settingKey = `mission_comments:${id}`;

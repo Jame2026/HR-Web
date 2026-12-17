@@ -24,7 +24,7 @@ export class MissionsController extends BaseController {
       if (!body.success) throw new ValidationError('Invalid scheduled task', z.flattenError(body.error));
       const module = body.data.outsideWork ? 'attendance' : 'missions';
       const access = await getRequestAccess(req, module);
-      assertRecordAccess(access, { branchId: body.data.branchId }, { allowOwn: false });
+      if (body.data.outsideWork) assertRecordAccess(access, { branchId: body.data.branchId }, { allowOwn: false });
       assertStorageUrl(req, 'attachmentUrl', body.data.attachmentUrl);
       // Like Time Request's "Create New": only a super admin may skip the approval flow.
       if (body.data.autoApprove && (body.data.outsideWork || !access.isSuperAdmin)) {

@@ -1,12 +1,13 @@
+import { assertStorageUrl } from '../../../documents-storage/services/storage-url-policy.js';
 import { canFileForEmployee } from '../../../../services/request-access-policy.js';
 import type { Router } from 'express';
 import { z } from 'zod';
 import { findRequestApproval, prepareRequestApproval, startRequestApproval } from '../../../approval-flows/approval-flow.service.js';
 import { syncTimeRequestAttendance } from '../../services/time-request-attendance.js';
 import { prisma } from '../../../../config/database.js';
-import { assertRecordAccess, getRequestAccess } from '../../../../middleware/guards/module-access.middleware.js';
+import { getRequestAccess } from '../../../../middleware/guards/module-access.middleware.js';
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../../../../utils/http-error.js';
-import { approvalApproverNames, audit, canViewApproval, getRequest, idParams, include, requestInput, serialize, time } from './time-request-shared.js';
+import { canManageTimeRequest, approvalApproverNames, audit, canViewApproval, getRequest, idParams, include, requestInput, serialize, time } from './time-request-shared.js';
 
 const attachmentInput = z.object({
   attachment_url: z.url().max(4000).refine(value => /^https?:\/\//i.test(value)),
@@ -28,11 +29,18 @@ export function registerTimeRequestWriteRoutes(router: Router) {
       });
       if (!employee) throw new NotFoundError('Employee not found');
       if (!canFileForEmployee(access, employee)) throw new ForbiddenError('You cannot file a time request for this employee');
+      assertStorageUrl(req, 'attachment_url', fields.attachment_url);
       const { request, approvalId } = await prisma.$transaction(async tx => {
         const prepared = autoApprove ? null : await prepareRequestApproval(tx, {
           module: 'time_request', employeeId: fields.employee_id, branchId: employee.branch_id, creator: req.user!.id,
         });
-        const approverId = fields.approver_id || employee.reports_to;
+        const approverId = employee.reports_to || employee.head_of_department_id;
+        if (!autoApprove && !prepared && fields.approver_id && fields.approver_id !== approverId) {
+          throw new ValidationError('The approver must match the employee reporting line');
+        }
+        if (fields.work_location_id && (!employee.branch_id || !await tx.work_locations.findFirst({
+          where: { id: fields.work_location_id, branch_id: employee.branch_id, deleted_at: null }, select: { id: true },
+        }))) throw new ValidationError('Invalid work location for this employee');
         if (!autoApprove && !prepared && (!approverId || approverId === fields.employee_id)) {
           throw new ValidationError('No supervisor or approver found for this employee');
         }
@@ -63,9 +71,13 @@ export function registerTimeRequestWriteRoutes(router: Router) {
       if (!parsed.success || !body.success) throw new ValidationError('Invalid attachment data');
       const request = await getRequest(parsed.data.id);
       const access = await getRequestAccess(req, 'attendance');
-      assertRecordAccess(access, { employeeId: request.employee_id, branchId: request.branch_id });
+      if (!canManageTimeRequest(access, request.branch_id) &&
+          (request.status !== 'pending' || (request.employee_id !== access.employeeId && request.created_by !== req.user!.id))) {
+        throw new ForbiddenError('Attachment update denied');
+      }
+      assertStorageUrl(req, 'attachment_url', body.data.attachment_url, request.attachment_url);
       const updated = await prisma.$transaction(async (tx) => {
-        const saved = await tx.time_requests.updateMany({ where: { id: request.id, deleted_at: null }, data: { ...body.data, updated_at: new Date() } });
+        const saved = await tx.time_requests.updateMany({ where: { id: request.id, deleted_at: null, status: request.status }, data: { ...body.data, updated_at: new Date() } });
         if (!saved.count) throw new ConflictError('Time request was deleted');
         return tx.time_requests.findUniqueOrThrow({ where: { id: request.id }, include });
       });

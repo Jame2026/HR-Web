@@ -221,6 +221,7 @@ export default function ViewMissionDetailPage({
 
       {/* 5. Attachment Info */}
       <ViewMissionAttachmentInfo
+        canEdit={Boolean(mission.can_manage_mission && ["approved", "record"].includes(mission.status))}
         missionId={mission.id}
         employeeId={mission.assigned_to || null}
         attachmentUrl={mission.attachment_url}
@@ -234,6 +235,7 @@ export default function ViewMissionDetailPage({
 
       {/* 6. Comments */}
       <ViewMissionComments
+        canComment={mission.can_comment === true}
         missionId={mission.id}
         initialComments={mission.comments}
         currentUserAvatar={user?.user_metadata?.avatar_url}

@@ -1,3 +1,4 @@
+import { assertMissionManager, canManageMission, missionReadScope } from '../policies/mission-access.js';
 import { canFileForEmployee, type RequestAccess } from '../../../../services/request-access-policy.js';
 import { randomUUID } from 'node:crypto';
 import { notifyMissionAssignees, notifyMissionManagers, readMissionTeamNotice } from './mission-team-notices.js';
@@ -12,7 +13,7 @@ import { ConflictError, ForbiddenError, NotFoundError } from '../../../../utils/
 import { getApprovalDecisionRole, readApprovalState, recordApprovalDecision } from '../../../approval-flows/approval-flow.service.js';
 import { loadApprovalListFields } from '../../../approval-flows/approval-list-fields.js';
 import { applyApprovalDecisionToModule } from '../../../approval-flows/approval-module-actions.js';
-import { createMissionGroupWithApproval, createMissionWithApproval, findMissionApproval, findMissionApprovalLeads, findMissionTeam, missionGroupScope } from './mission-global-approval.js';
+import { createMissionGroupWithApproval, createMissionWithApproval, findMissionApproval, findMissionApprovalLeads, findMissionTeam } from './mission-global-approval.js';
 import { assertStorageUrl } from '../../../documents-storage/services/storage-url-policy.js';
 import { redactEmployeePay, redactOneEmployeePay } from '../policies/mission-pay.js';
 import { filterActiveEmployees } from '../../../../services/employee-exit-status.js';
@@ -25,14 +26,6 @@ async function assertEmployeesActive(db: Prisma.TransactionClient, employees: { 
   }
 }
 
-const ASSIGNEE_STATUSES = new Set(['in_progress', 'done']);
-
-function assertAssigneeUpdate(dto: MissionUpdateDTO) {
-  const changed = Object.entries(dto).filter(([, value]) => value !== undefined).map(([key]) => key);
-  if (changed.some((key) => key !== 'status') || !dto.status || !ASSIGNEE_STATUSES.has(dto.status)) {
-    throw new ForbiddenError('You can only mark your own mission as in progress or done');
-  }
-}
 
 import {
   EMPLOYEE_SELECT, serializeMission, loadMission, parseDate, uuidSchema,
@@ -51,17 +44,6 @@ async function resolveEmployeeId(value: string): Promise<string> {
   return emp.id;
 }
 
-function buildMissionUpdate(dto: MissionUpdateDTO, mission: { from_date: Date; to_date: Date }) {
-  const fields = [
-    'title', 'description', 'mission_type', 'mission_for', 'from_time', 'to_time',
-    'total_days', 'remark', 'attachment_url', 'attachment_name', 'status', 'priority',
-  ] as const;
-  const data: Record<string, unknown> = Object.fromEntries(fields.filter((field) => dto[field] !== undefined).map((field) => [field, dto[field]]));
-  if (dto.from_date !== undefined) data.from_date = dto.from_date ? parseDate(dto.from_date) : mission.from_date;
-  if (dto.to_date !== undefined) data.to_date = dto.to_date ? parseDate(dto.to_date) : mission.to_date;
-  if (dto.team_employee_ids !== undefined) data.team_employee_ids = dto.team_employee_ids ?? [];
-  return { ...data, updated_at: new Date() };
-}
 
 function resolveMissionDate(date: string | null | undefined, dueDate: string | null | undefined) {
   if (date) return parseDate(date);
@@ -87,7 +69,7 @@ export class MissionsService {
   async getCreationEmployees(req: Request, outsideWork: boolean, branchId?: string) {
     const access = await getRequestAccess(req, outsideWork ? 'attendance' : 'missions');
     if (!access.global && !access.hasModule && !access.employeeId) throw new ForbiddenError('Mission employee access required');
-    if (branchId) assertRecordAccess(access, { branchId }, { allowOwn: false });
+    if (branchId && (outsideWork || access.hasModule)) assertRecordAccess(access, { branchId }, { allowOwn: false });
     const where = {
       deleted_at: null,
       ...employeeScopeWhere(access),
@@ -138,7 +120,7 @@ export class MissionsService {
         if (!input.outsideWork && employee.id === employeeIds[0] && !canFileForEmployee(access, employee)) {
           throw new ForbiddenError('You cannot file a mission for this employee');
         }
-        assertRecordAccess(access, { employeeId: employee.id, branchId: employee.branch_id }, { allowOwn: false });
+        assertRecordAccess(access, { employeeId: employee.id, branchId: employee.branch_id }, { allowOwn: !input.outsideWork });
       }
       // Employees may come from several branches or BUs: each record is filed under its employee's own branch.
       const branchOf = new Map(employees.map((employee) => [employee.id, employee.branch_id]));
@@ -191,27 +173,15 @@ export class MissionsService {
       employees_missions_employee_idToemployees: { select: EMPLOYEE_SELECT },
       employees_missions_assigned_byToemployees: { select: { id: true, first_name: true, last_name: true, display_name: true, employee_code: true, avatar_url: true } },
     } as const;
-    const scoped = await prisma.missions.findMany({
+    const rows = await prisma.missions.findMany({
       where: {
         deleted_at: null,
         ...(resolvedId ? { employee_id: resolvedId } : {}),
         ...(query.status ? { status: query.status } : {}),
-        employees_missions_employee_idToemployees: employeeScopeWhere(access),
+        AND: await missionReadScope(prisma, access, req.user!.id),
       },
       orderBy: { created_at: 'desc' }, take: 500, include,
     });
-    // A mission's team may come from other branches or BUs. Whoever sees one employee's record of a mission
-    // (e.g. the main employee's supervisor who approves it) also sees the rest of its team, saved with it.
-    const seen = new Set(scoped.map(row => row.id));
-    const team = resolvedId || !scoped.length ? [] : await prisma.missions.findMany({
-      where: {
-        deleted_at: null, id: { notIn: [...seen] },
-        ...(query.status ? { status: query.status } : {}),
-        ...missionGroupScope(scoped),
-      },
-      include,
-    });
-    const rows = [...scoped, ...team].sort((a, b) => b.created_at.getTime() - a.created_at.getTime());
     // Same approval fields as the Time Request list: review link, approver names, and a decision version for those who can act.
     const user = { userId: req.user!.id, employeeId: req.user!.employeeId ?? null, isSuperAdmin: Boolean(access.isSuperAdmin) };
     const approvals = await loadApprovalListFields(prisma, 'mission', rows.map(row => row.id), user);
@@ -224,6 +194,7 @@ export class MissionsService {
       const lead = leads.get(row.id);
       return {
         ...serializeMission(row),
+        can_manage_mission: canManageMission(access, row.employees_missions_employee_idToemployees.branch_id),
         ...(own?.managed_by_global_approval ? own : (lead && leadApprovals.get(lead)) || own || none),
       };
     }));
@@ -243,7 +214,6 @@ export class MissionsService {
     });
     if (!targetOwner) throw new NotFoundError('Mission assignee not found');
     await assertEmployeesActive(prisma, [targetOwner]);
-    assertRecordAccess(access, { employeeId: targetOwner.id, branchId: targetOwner.branch_id }, { allowOwn: false });
     if (!canFileForEmployee(access, targetOwner)) throw new ForbiddenError('You cannot file a mission for this employee');
     await this.validateTeamMembers(access, dto.team_employee_ids);
     assertStorageUrl(req, 'attachment_url', dto.attachment_url);
@@ -281,19 +251,15 @@ export class MissionsService {
   async updateMission(req: Request, id: string, dto: MissionUpdateDTO) {
     const { mission, owner } = await loadMission(id);
     const access = await getRequestAccess(req, 'missions');
-    if (!canAccessRecord(access, owner, { allowOwn: false })) {
-      assertRecordAccess(access, owner);
-      assertAssigneeUpdate(dto);
-    }
+    assertMissionManager(access, owner.branchId);
     assertStorageUrl(req, 'attachment_url', dto.attachment_url, mission.attachment_url);
     const approval = await findMissionApproval(prisma, mission);
-    if (approval && approval.status !== 'approved') {
+    if ((mission.status !== MissionStatus.Approved && mission.status !== MissionStatus.Record) || (approval && approval.status !== 'approved')) {
       throw new ConflictError('This mission can only be updated after approval');
     }
-    if (dto.team_employee_ids !== undefined) await this.validateTeamMembers(access, dto.team_employee_ids);
     const updated = await prisma.missions.update({
-      where: { id: mission.id },
-      data: buildMissionUpdate(dto, mission),
+      where: { id: mission.id, deleted_at: null, status: mission.status },
+      data: { attachment_url: dto.attachment_url, attachment_name: dto.attachment_name ?? null, updated_at: new Date() },
       include: {
         employees_missions_employee_idToemployees: { select: EMPLOYEE_SELECT },
         employees_missions_assigned_byToemployees: { select: { id: true, first_name: true, last_name: true, display_name: true, employee_code: true, avatar_url: true } },
@@ -312,7 +278,8 @@ export class MissionsService {
   async voidMission(req: Request, id: string, remark: string) {
     const { mission, owner } = await loadMission(id);
     const access = await getRequestAccess(req, 'missions');
-    if (!canAccessRecord(access, owner)) throw new ForbiddenError();
+    if (mission.status !== MissionStatus.PendingApproval) assertMissionManager(access, owner.branchId);
+    if (mission.status === MissionStatus.Cancelled) throw new ConflictError('This mission is already cancelled');
     if (mission.status === MissionStatus.Rejected) throw new ConflictError('This mission is already rejected');
     const actor = { userId: req.user!.id, employeeId: req.user!.employeeId ?? null };
     const actorName = req.user?.email || 'Employee';
@@ -337,8 +304,7 @@ export class MissionsService {
           return;
         }
         if (flow.request_id === mission.id) await recordApprovalDecision(tx, flow, actor, 'reject', `Voided: ${remark}`);
-      } else {
-        assertRecordAccess(access, owner);
+
       }
       const saved = await tx.missions.updateMany({
         where: { id: mission.id, status: mission.status, deleted_at: null },
@@ -365,7 +331,7 @@ export class MissionsService {
   async deleteMission(req: Request, id: string, reason: string) {
     const { mission, owner } = await loadMission(id);
     const access = await getRequestAccess(req, 'missions');
-    assertRecordAccess(access, owner, { allowOwn: false });
+    assertMissionManager(access, owner.branchId);
     const actor = req.user?.email ?? req.user?.id ?? null;
     await prisma.$transaction(async (tx) => {
       const deleted = await tx.missions.updateMany({

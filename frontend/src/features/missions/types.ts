@@ -3,6 +3,8 @@ import type { MissionStatus } from "./constants";
 export { MISSION_FILTER_LABELS, MISSION_STATUS_LABELS } from "./constants";
 
 export interface MissionRecord extends Omit<Task, "status"> {
+  can_manage_mission?: boolean;
+  can_comment?: boolean;
   status: MissionStatus;
   remark?: string | null;
   attachment_url?: string | null;

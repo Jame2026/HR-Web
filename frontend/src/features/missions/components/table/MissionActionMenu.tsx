@@ -75,7 +75,7 @@ export const MissionActionMenu: React.FC<MissionActionMenuProps> = ({ missions, 
         <DropdownMenuSeparator />
         {/* Any status; the status is kept, so a restore brings the mission back as it was. */}
         <DropdownMenuItem
-          disabled={isActioning}
+          disabled={isActioning || !missions.every(m => m.can_manage_mission)}
           onSelect={() => onDecision(missions, "delete")}
           className={`${itemClass} text-rose-600 focus:bg-rose-50 focus:text-rose-700 dark:text-rose-400 dark:focus:bg-rose-950/40`}
         >

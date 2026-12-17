@@ -6,14 +6,14 @@ import type { MissionDecision } from "../components/table/MissionDecisionDialog"
 export const canDecideMission = (mission: MissionRecord) =>
   mission.status === MissionStatus.PendingApproval && mission.approval_decision_version !== undefined;
 
-/** Void records a rejection: those approvers while waiting; anyone with access once it is no longer waiting. */
+/** Void records a rejection: those approvers while waiting; administrators once it is no longer waiting. */
 export function canVoidMission(mission: MissionRecord): boolean {
   if (mission.status === MissionStatus.PendingApproval) return canDecideMission(mission);
-  return mission.status !== MissionStatus.Rejected && mission.status !== MissionStatus.Cancelled;
+  return mission.can_manage_mission === true && mission.status !== MissionStatus.Rejected && mission.status !== MissionStatus.Cancelled;
 }
 
 /** The records of a mission an action applies to; Delete applies to every employee. */
 export function missionsForAction(missions: readonly MissionRecord[], action: MissionDecision): MissionRecord[] {
-  if (action === "delete") return [...missions];
+  if (action === "delete") return missions.every(m => m.can_manage_mission) ? [...missions] : [];
   return missions.filter(action === "void" ? canVoidMission : canDecideMission);
 }

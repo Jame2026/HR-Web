@@ -1,3 +1,5 @@
+import type { RequestAccess } from '../../../../services/request-access-policy.js';
+import type { Prisma } from '@prisma/client';
 import { z } from 'zod';
 import { readApprovalState } from '../../../approval-flows/approval-flow.service.js';
 import { prisma } from '../../../../config/database.js';
@@ -115,9 +117,30 @@ export function approvalApproverNames(approval: Parameters<typeof readApprovalSt
   return [...new Set(names)];
 }
 
-export function listScope(access: ModuleAccess): Record<string, string> | null {
-  if (access.global) return {};
-  if (access.hasModule) return access.branchId ? { branch_id: access.branchId } : {};
-  if (access.employeeId) return { employee_id: access.employeeId };
-  return null;
+export function canManageTimeRequest(access: RequestAccess, branchId: string | null) {
+  return access.isSuperAdmin || Boolean(access.hasModule && access.branchAdmin && branchId && access.branchId === branchId);
+}
+
+export async function listScope(access: RequestAccess, userId: string, db: Prisma.TransactionClient = prisma): Promise<Prisma.time_requestsWhereInput> {
+  if (access.isSuperAdmin) return {};
+  const OR: Prisma.time_requestsWhereInput[] = [{ created_by: userId }];
+  if (access.employeeId) OR.push({ employee_id: access.employeeId });
+  if (access.hasModule && access.branchId) {
+    if (access.branchAdmin) OR.push({ branch_id: access.branchId });
+    else if (access.employeeId) OR.push({
+      branch_id: access.branchId, OR: [
+        { approver_id: access.employeeId },
+        { employees_time_requests_employee_idToemployees: { OR: [
+          { reports_to: access.employeeId }, { head_of_department_id: access.employeeId },
+        ] } },
+      ],
+    });
+  }
+  const approvals = await db.approval_instances.findMany({
+    where: { module: 'time_request', OR: [
+      { participant_user_ids: { has: userId } }, { requester_user_ids: { has: userId } },
+    ] }, select: { request_id: true },
+  });
+  if (approvals.length) OR.push({ id: { in: approvals.map(row => row.request_id) } });
+  return { OR };
 }

@@ -5,12 +5,14 @@ import { addMissionComment } from "../../services/missionService";
 import { formatRequestedOn } from "../../utils/missionDateUtils";
 
 interface ViewMissionCommentsProps {
+  canComment: boolean;
   missionId: string;
   initialComments?: MissionComment[];
   currentUserAvatar?: string;
 }
 
 export const ViewMissionComments: React.FC<ViewMissionCommentsProps> = ({
+  canComment,
   missionId,
   initialComments = [],
   currentUserAvatar,
@@ -42,7 +44,7 @@ export const ViewMissionComments: React.FC<ViewMissionCommentsProps> = ({
       <h3 className="text-xs font-bold text-[#0284c7] uppercase tracking-wider">{$ui("COMMENTS")}</h3>
 
       {/* Input row matching screenshot */}
-      <div className="flex items-center gap-3">
+      {canComment && <div className="flex items-center gap-3">
         {/* Vertical blue accent pill */}
         <div className="w-1 h-9 bg-[#0284c7] rounded-full shrink-0" />
 
@@ -75,7 +77,7 @@ export const ViewMissionComments: React.FC<ViewMissionCommentsProps> = ({
             </button>
           </div>
         </form>
-      </div>
+      </div>}
 
       {/* List of comments */}
       {comments.length > 0 && (

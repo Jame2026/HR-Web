@@ -1,3 +1,4 @@
+import { canFileForEmployee } from '../../../../services/request-access-policy.js';
 import type { Router } from 'express';
 import { z } from 'zod';
 import { readApprovalState, getApprovalDecisionRole } from '../../../approval-flows/approval-flow.service.js';
@@ -5,8 +6,8 @@ import { loadAttendanceDay } from '../../services/self-attendance-context.js';
 import { attachLeaveToRecords, loadHolidayDates } from '../../services/attendance-leave-calendar.js';
 import { adjustmentSchedule } from '../../services/time-request-calculation.js';
 import { prisma } from '../../../../config/database.js';
-import { assertRecordAccess, getRequestAccess } from '../../../../middleware/guards/module-access.middleware.js';
-import { NotFoundError, ValidationError } from '../../../../utils/http-error.js';
+import { getRequestAccess } from '../../../../middleware/guards/module-access.middleware.js';
+import { ForbiddenError, NotFoundError, ValidationError } from '../../../../utils/http-error.js';
 import { approvalApproverNames, canViewApproval, include, listFilters, listScope, serialize } from './time-request-shared.js';
 
 function dateRangeWhere(startDate?: string, endDate?: string) {
@@ -22,8 +23,7 @@ export function registerTimeRequestReadRoutes(router: Router) {
       const input = listFilters.safeParse(req.query);
       if (!input.success) throw new ValidationError('Invalid time-request filters');
       const access = await getRequestAccess(req, 'attendance');
-      const scope = listScope(access);
-      if (scope === null) return res.json({ success: true, data: [] });
+      const scope = await listScope(access, req.user!.id);
       const where: any = { deleted_at: null, ...scope };
       if (input.data.branchId && access.global) where.branch_id = input.data.branchId;
       if (input.data.status && input.data.status !== 'all') where.status = input.data.status;
@@ -60,9 +60,9 @@ export function registerTimeRequestReadRoutes(router: Router) {
       if (!input.success) throw new ValidationError('Invalid schedule filters');
       const { employeeId, date } = input.data;
       const access = await getRequestAccess(req, 'attendance');
-      const employee = await prisma.employees.findFirst({ where: { id: employeeId, deleted_at: null }, select: { branch_id: true } });
+      const employee = await prisma.employees.findFirst({ where: { id: employeeId, deleted_at: null }, select: { id: true, branch_id: true, reports_to: true, head_of_department_id: true } });
       if (!employee) throw new NotFoundError('Employee not found');
-      assertRecordAccess(access, { employeeId, branchId: employee.branch_id });
+      if (!canFileForEmployee(access, employee)) throw new ForbiddenError('Schedule access denied');
       const attendance = await prisma.attendance_records.findFirst({ where: { employee_id: employeeId, date: new Date(`${date}T00:00:00Z`), deleted_at: null }, select: { work_location_id: true } });
       const { ctx, assignmentRules } = await loadAttendanceDay(employeeId, date, prisma, attendance?.work_location_id);
       const [{ rows: [day] }, holidays] = await Promise.all([

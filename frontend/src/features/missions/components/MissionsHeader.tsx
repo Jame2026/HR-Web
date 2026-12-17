@@ -32,6 +32,7 @@ export const MissionsHeader: React.FC<MissionsHeaderProps> = ({
   canCreateNewMission = false,
   onCreateMissionRequest,
   onCreateMissionRequestFor,
+  showCreateForEmployee = false,
   hideMissionMenu = false,
   onOpenSettings,
   canManageSettings = true,
@@ -75,10 +76,12 @@ export const MissionsHeader: React.FC<MissionsHeaderProps> = ({
                 <i className="ri-file-add-line text-muted-foreground text-base" />
                 {$ui("Create Mission Request")}
               </DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => onCreateMissionRequestFor()}>
-                <i className="ri-user-shared-line text-muted-foreground text-base" />
-                {$ui("Create Mission Request For")}
-              </DropdownMenuItem>
+              {showCreateForEmployee && (
+                <DropdownMenuItem onSelect={() => onCreateMissionRequestFor()}>
+                  <i className="ri-user-shared-line text-muted-foreground text-base" />
+                  {$ui("Create Mission Request For")}
+                </DropdownMenuItem>
+              )}
             </DropdownMenuContent>
           </DropdownMenu>
         )}
