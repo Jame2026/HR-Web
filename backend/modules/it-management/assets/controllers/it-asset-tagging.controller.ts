@@ -30,7 +30,7 @@ export async function assetTagging(req: Request, res: Response, next: NextFuncti
         const write = req.method === 'PUT';
         const input = write ? assetTaggingWriteSchema.parse(req.body) : readSchema.parse(req.query);
         const branchId = 'branch_id' in input ? input.branch_id : input.branchId;
-        const access = write ? await requireAssetSettingsWrite(req) : await requireAssetRead(req);
+        const access = write ? await requireAssetSettingsWrite(req, branchId) : await requireAssetRead(req);
         if (!canAccessRecord(access, { branchId }, { allowOwn: false })) throw new ForbiddenError();
         /**
          * Reads tagging configuration or saves a version-checked replacement.

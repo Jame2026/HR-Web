@@ -452,6 +452,7 @@ export default function ITManagement() {
                         onBack={() => handleSelectTab("assets")}
                         businessUnitSettings={businessUnitSettings}
                         canManage={it.canManageSettings}
+                        canManageShared={it.canManageSettings && it.accessScope.tier === "all"}
                         initialSection={
                             params.get("detail")?.startsWith("category-type:") ? "types" :
                             it.tab === "categories" || params.get("detail")?.startsWith("category:") ? "category" : undefined
@@ -463,7 +464,7 @@ export default function ITManagement() {
                                 categories={it.categories}
                                 onSaveCategories={it.saveCategories}
                                 assets={it.viewAssets}
-                                canManage={it.canManageSettings}
+                                canManage={it.canManageSettings && it.accessScope.tier === "all"}
                                 onSelectCategory={(categoryName) => {
                                     it.setAssetSearch(categoryName);
                                     handleSelectTab("assets");

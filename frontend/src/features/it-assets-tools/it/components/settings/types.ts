@@ -10,6 +10,7 @@ export interface AssetInventorySettingsProps {
     businessUnitSettings?: ReactNode;
     onBack: () => void;
     canManage?: boolean;
+    canManageShared: boolean;
     branchId?: string | null;
     onStatusChanged?: () => void | Promise<void>;
 }

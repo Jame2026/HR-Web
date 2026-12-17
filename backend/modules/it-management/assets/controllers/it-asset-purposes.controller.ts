@@ -150,7 +150,7 @@ function createAssetOptionsHandler({
         try {
             const input = req.method === 'PUT' ? schemas[listKey].parse(req.body) : null;
             const branchId = input ? input.branch_id ?? null : query.parse(req.query).branchId ?? null;
-            const access = input ? await requireAssetSettingsWrite(req) : await requireAssetRead(req);
+            const access = input ? await requireAssetSettingsWrite(req, shared ? null : branchId) : await requireAssetRead(req);
             if (!shared && (!branchId || !canAccessRecord(access, { branchId }, { allowOwn: false })))
                 throw new ForbiddenError();
             if (!input) {

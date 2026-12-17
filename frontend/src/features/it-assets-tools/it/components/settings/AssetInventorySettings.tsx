@@ -44,6 +44,7 @@ function isInventoryTab(section: Section): section is SettingsTabType {
 export const AssetInventorySettings: React.FC<AssetInventorySettingsProps> = memo(function AssetInventorySettings({
     onBack,
     canManage = true,
+    canManageShared,
     branchId,
     initialSection,
     businessUnitSettings,
@@ -73,12 +74,12 @@ export const AssetInventorySettings: React.FC<AssetInventorySettingsProps> = mem
         formRemark, setFormRemark, formBranchId, setFormBranchId, branchOptions, handleOpenAdd, handleOpenEdit, handleDelete, importSettings,
         settingItems, handleSave, currentItems, loading, saving, loadError, reload, ready, canManageLocations,
     } = useInventorySettings(
-        canManage,
+        section === 'locations' ? canManage : canManageShared,
         isInventoryTab(section) ? section : defaultInventoryTab,
         branchId,
     );
     const isLocations = activeTab === 'locations';
-    const canManageCurrentTab = canManage && (!isLocations || canManageLocations);
+    const canManageCurrentTab = isLocations ? canManage && canManageLocations : canManageShared;
     // Keep the inventory list in step when the section changes through the URL (e.g. browser Back).
     useEffect(() => {
         if (!saving && isInventoryTab(section) && activeTab !== section) handleTabChange(section);
@@ -117,7 +118,7 @@ export const AssetInventorySettings: React.FC<AssetInventorySettingsProps> = mem
                 ))}
             </nav>
 
-            {section === 'asset-statuses' ? <AssetStatusSettings canManage={canManage} onChanged={onStatusChanged} /> : section === 'business-units' ? businessUnitSettings : section === 'category' || section === 'types' || section === 'tagging' ? (
+            {section === 'asset-statuses' ? <AssetStatusSettings canManage={canManageShared} onChanged={onStatusChanged} /> : section === 'business-units' ? businessUnitSettings : section === 'category' || section === 'types' || section === 'tagging' ? (
                 renderCategorySettings(section)
             ) : section === 'approvers' ? (
                 branchId ? (
@@ -174,7 +175,7 @@ export const AssetInventorySettings: React.FC<AssetInventorySettingsProps> = mem
                         statusFilter={statusFilter}
                         onStatusChange={setStatusFilter}
                         importControl={
-                            canManage && !isLocations ? (
+                            canManageShared && !isLocations ? (
                                 <AssetSettingsImport
                                     key={`import-${activeTab}`}
                                     current={settingItems}

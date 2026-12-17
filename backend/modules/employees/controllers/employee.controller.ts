@@ -153,7 +153,7 @@ export class EmployeeController extends BaseController {
       if (!query.success) throw new ValidationError('Invalid asset catalog filters', z.flattenError(query.error));
       const assetAccess = await getAssetAccess(req);
       if (assetAccess.employeeOnly) throw new ForbiddenError('Employees can only view their assigned assets');
-      const access = await getModuleAccess(req, 'employees');
+      const access = assetAccess.employeeAccess;
       if (!access.global && !access.hasModule) throw new ForbiddenError('Employee management access is required');
       if (query.data.branchId) assertRecordAccess(access, { branchId: query.data.branchId }, { allowOwn: false });
       const branchId = query.data.branchId || (access.global ? null : access.branchId);
@@ -170,7 +170,7 @@ export class EmployeeController extends BaseController {
       const employee = await this.service.getEmployeeById(id.data);
       if (assetAccess.scopedByOrg && assetAccess.employeeId !== id.data && !canAccessEmployeeInOrg(assetAccess.orgScope, employee))
         throw new ForbiddenError('You can only view assets within your department or division');
-      const access = await getModuleAccess(req, 'employees');
+      const access = assetAccess.employeeAccess;
       assertRecordAccess(access, { employeeId: id.data, branchId: employee.branch_id ?? null }, { allowOwn: true });
       // Super admins see everything; other roles follow their asset module permission and business-unit/org scope.
       return this.ok(res, await this.service.listEmployeeAssets(id.data, (branchId) =>
