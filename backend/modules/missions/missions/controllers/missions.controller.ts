@@ -64,6 +64,14 @@ export class MissionsController extends BaseController {
     } catch (e) { next(e); }
   };
 
+  getTeamNotice = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const id = z.uuid().parse(req.params.id);
+      res.setHeader('Cache-Control', 'private, no-store');
+      return this.ok(res, await this.service.getTeamNotice(id, req.user!.id));
+    } catch (error) { next(error); }
+  };
+
   getOne = async (req: Request, res: Response, next: NextFunction) => {
     try {
       const data = await this.service.getMission(req, routeParam((req.params.id as string)));

@@ -1,3 +1,4 @@
+import { notifyMissionManagers } from './mission-team-notices.js';
 import type { Prisma } from '@prisma/client';
 import { ConflictError } from '../../../../utils/http-error.js';
 import { findRequestApproval, prepareRequestApproval, readApprovalState, startRequestApproval, type Actor, type ApprovalResult } from '../../../approval-flows/approval-flow.service.js';
@@ -64,6 +65,7 @@ export async function createMissionGroupWithApproval(
     const mission = await tx.missions.create({ data: { ...record, status: MissionStatus.PendingApproval, created_at: savedAt } });
     rest.push({ ...mission, approval_instance_id: first.approval_instance_id });
   }
+  await notifyMissionManagers(tx, first, rest, MissionStatus.PendingApproval);
   return [first, ...rest];
 }
 
@@ -169,6 +171,11 @@ export async function applyMissionApproval(tx: Tx, id: string, result: ApprovalR
     where: { id: { in: waiting.map((row) => row.id) }, status: MissionStatus.PendingApproval },
     data: { status, updated_at: result.at },
   });
+  const lead = waiting.find(row => row.id === id)!;
+  if (Array.isArray(lead.team_employee_ids) && lead.team_employee_ids[0] === lead.employee_id) {
+    const members = waiting.filter(row => row.created_at.getTime() === lead.created_at.getTime());
+    await notifyMissionManagers(tx, lead, members, status);
+  }
   const others = await tx.approval_instances.findMany({
     where: { module: 'mission', status: 'pending', request_id: { in: waiting.filter((row) => row.id !== id).map((row) => row.id) } },
   });

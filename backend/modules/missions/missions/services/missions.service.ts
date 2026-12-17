@@ -1,3 +1,4 @@
+import { notifyMissionManagers, readMissionTeamNotice } from './mission-team-notices.js';
 import { getMissionTypes, saveMissionTypes } from './mission-types.service.js';
 import { getMission, getComments, addComment } from './mission-details.service.js';
 import { Request } from 'express';
@@ -142,8 +143,9 @@ export class MissionsService {
       if (input.autoApprove) {
         // Super admin "Create New Mission": saved as Record with no approval flow (like Time Request); the audit log records who did it.
         if (!access.isSuperAdmin) throw new ForbiddenError('Only super administrators can automatically approve missions');
-        return Promise.all(employeeIds.map(async (employeeId) => {
-          const mission = await tx.missions.create({ data: { ...missionData(employeeId), status: MissionStatus.Record } });
+        const created_at = new Date();
+        const records = await Promise.all(employeeIds.map(async (employeeId) => {
+          const mission = await tx.missions.create({ data: { ...missionData(employeeId), created_at, status: MissionStatus.Record } });
           await tx.audit_logs.create({ data: {
             // audit_logs only accepts set module names and actions; missions are logged under 'tasks'.
             module: 'tasks', action: 'approved', entity_type: 'mission', entity_id: mission.id,
@@ -153,6 +155,8 @@ export class MissionsService {
           } });
           return { ...mission, approval_instance_id: null };
         }));
+        await notifyMissionManagers(tx, records[0], records.slice(1), MissionStatus.Record);
+        return records;
       }
       // One approval for the whole mission, from the main employee's flow (sent first); the team follows it.
       return createMissionGroupWithApproval(tx, employeeIds.map(missionData), creator);
@@ -208,6 +212,7 @@ export class MissionsService {
   }
 
   getMission = getMission;
+  getTeamNotice = (id: string, userId: string) => readMissionTeamNotice(prisma, id, userId);
   getComments = getComments;
   addComment = addComment;
 

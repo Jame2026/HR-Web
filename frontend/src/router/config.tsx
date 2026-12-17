@@ -88,6 +88,7 @@ const Documents = lazy(() => import("@/features/documents/page"));
 const Movements = lazy(() => import("@/features/employees-hr/status-changes/page"));
 const AdminPortal = lazy(() => import("@/features/system-admin-audit").then((feature) => feature.loadAdminPage()));
 const ApprovalFlows = lazy(() => import("@/features/system-admin-audit/approval-flows/page"));
+const MissionTeamNotice = lazy(() => import("@/features/missions/pages/MissionTeamNoticePage"));
 const ApprovalReview = lazy(() => import("@/features/system-admin-audit/approval-flows/ApprovalReviewPage"));
 const ApprovalRequestRedirect = lazy(() => import("@/features/system-admin-audit/approval-flows/ApprovalRequestRedirect"));
 const RecycleBin = lazy(() => import("@/features/system-admin-audit").then((feature) => feature.loadRecycleBinPage()));
@@ -195,6 +196,10 @@ const routes: RouteObject[] = [
       {
         path: "admin/approval-flows",
         element: <Suspense fallback={fallback}><RequireAdmin><PageTransition><ApprovalFlows /></PageTransition></RequireAdmin></Suspense>,
+      },
+      {
+        path: "mission-team-notice/:id",
+        element: <Suspense fallback={fallback}><PageTransition><MissionTeamNotice /></PageTransition></Suspense>,
       },
       {
         path: "approval-review/:id",

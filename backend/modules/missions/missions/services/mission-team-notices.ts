@@ -1,0 +1,87 @@
+import type { Prisma, missions } from '@prisma/client';
+import { NotFoundError } from '../../../../utils/http-error.js';
+import { employeeDisplayName, resolveReviewerAccounts, reviewerSubjectSelect } from '../../../approval-flows/approval-account-lookup.js';
+import { resolveReviewerRuleEmployeeId } from '../../../approval-flows/approval-reviewer-resolution.js';
+import { MissionStatus } from '../../constants/mission-status.enums.js';
+
+type Tx = Prisma.TransactionClient;
+type Assignment = Pick<missions, 'employee_id' | 'status'>;
+const title = 'Mission team update';
+const day = (date: Date) => date.toISOString().slice(0, 10);
+
+/** Resolve reporting lines independently of the approval snapshot. One entry per account, even across departments. */
+async function managerReports(tx: Tx, members: Assignment[]) {
+  const reports = new Map<string, { name: string; status: string }[]>();
+  if (!members.length) return reports;
+  const subjects = await tx.employees.findMany({
+    where: { id: { in: members.map(row => row.employee_id) }, deleted_at: null }, select: reviewerSubjectSelect,
+  });
+  const byManager = new Map<string, Set<string>>();
+  for (const subject of subjects) {
+    for (const type of ['supervisor', 'department_head'] as const) {
+      const id = await resolveReviewerRuleEmployeeId(tx, { type }, subject, subject.branch_id);
+      if (!id || id === subject.id) continue;
+      const ids = byManager.get(id) ?? new Set<string>();
+      ids.add(subject.id);
+      byManager.set(id, ids);
+    }
+  }
+  if (!byManager.size) return reports;
+  const managers = await tx.employees.findMany({
+    where: { id: { in: [...byManager.keys()] }, deleted_at: null, status: 'active' }, select: reviewerSubjectSelect,
+  });
+  const accounts = await resolveReviewerAccounts(tx, managers);
+  const byUser = new Map<string, Set<string>>();
+  for (const manager of accounts) {
+    for (const userId of manager.userIds) {
+      const ids = byUser.get(userId) ?? new Set<string>();
+      byManager.get(manager.employeeId)?.forEach(id => ids.add(id));
+      byUser.set(userId, ids);
+    }
+  }
+  const statuses = new Map(members.map(row => [row.employee_id, row.status]));
+  for (const [userId, ids] of byUser) {
+    reports.set(userId, subjects.filter(subject => ids.has(subject.id)).map(subject => ({
+      name: employeeDisplayName(subject), status: statuses.get(subject.id)!,
+    })));
+  }
+  return reports;
+}
+
+/** The first employee owns the approval. Additional employees' managers receive information only. */
+export async function notifyMissionManagers(tx: Tx, lead: missions, members: missions[], status: string) {
+  const reports = await managerReports(tx, members.filter(row => !row.deleted_at && row.id !== lead.id));
+  if (!reports.size) return;
+  const label = status === MissionStatus.PendingApproval ? 'pending approval' : status === MissionStatus.Record ? 'recorded' : status;
+  await tx.notifications.createMany({ data: [...reports].map(([recipient_user_id, team]) => ({
+    title, source: 'system', type: 'info', recipient_user_id, entity_id: lead.id, branch_id: lead.branch_id,
+    message: `${lead.title} · ${label} · ${day(lead.from_date)} – ${day(lead.to_date)}. Team members: ${team.map(row => row.name).join(', ')}. For information only.`,
+  })) });
+}
+
+/** A notification alone cannot grant access. Recheck current reporting lines and return only the recipient's reports. */
+export async function readMissionTeamNotice(tx: Tx, id: string, userId: string) {
+  const missing = new NotFoundError('Mission notice not found');
+  const notice = await tx.notifications.findFirst({
+    where: { source: 'system', title, recipient_user_id: userId, entity_id: id }, select: { id: true },
+  });
+  if (!notice) throw missing;
+  const lead = await tx.missions.findFirst({
+    where: { id, deleted_at: null },
+    include: { employees_missions_employee_idToemployees: { select: { display_name: true, first_name: true, last_name: true } } },
+  });
+  if (!lead || !Array.isArray(lead.team_employee_ids) || lead.team_employee_ids[0] !== lead.employee_id) throw missing;
+  const members = await tx.missions.findMany({
+    where: {
+      id: { not: id }, deleted_at: null, created_at: lead.created_at, assigned_by: lead.assigned_by,
+      team_employee_ids: { equals: lead.team_employee_ids },
+    },
+    select: { employee_id: true, status: true },
+  });
+  const team = (await managerReports(tx, members)).get(userId);
+  if (!team?.length) throw missing;
+  return {
+    title: lead.title, missionType: lead.mission_type, leader: employeeDisplayName(lead.employees_missions_employee_idToemployees),
+    fromDate: day(lead.from_date), toDate: day(lead.to_date), fromTime: lead.from_time, toTime: lead.to_time, team,
+  };
+}

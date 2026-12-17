@@ -12,6 +12,10 @@ export function getNotificationTarget(
   title?: string | null,
   message?: string | null
 ): { path: string; module: string } | null {
+  // Like approval reviews, the backend checks the individual recipient, independent of module access.
+  if (source === "system" && title === "Mission team update") {
+    return entityId ? { path: `/mission-team-notice/${encodeURIComponent(entityId)}`, module: "approval_flow" } : null;
+  }
   if (source === "system" && title?.startsWith("Approval Flow: ")) {
     return entityId ? { path: `/approval-request/${encodeURIComponent(entityId)}`, module: "approval_flow" } : null;
   }

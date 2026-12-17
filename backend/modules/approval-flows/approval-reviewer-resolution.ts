@@ -16,7 +16,7 @@ function reviewerTypeLabel(type: FlowStage['reviewers'][number]['type']) {
 }
 
 /** Employee id a rule points at: the chosen employee, the subject's supervisor, or their head of department (falling back to the department record for the branch). */
-async function resolveReviewerRuleEmployeeId(
+export async function resolveReviewerRuleEmployeeId(
   tx: Tx, rule: FlowStage['reviewers'][number], subject: ReviewerSubject | null, branchId: string | null,
 ): Promise<string | null> {
   if (rule.type === 'employee') return rule.target;
