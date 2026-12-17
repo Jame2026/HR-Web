@@ -12,6 +12,7 @@ import { canAccessRecord } from '../../../../services/module-access-policy.js';
 import { ConflictError, ForbiddenError, NotFoundError } from '../../../../utils/http-error.js';
 import { getApprovalDecisionRole, readApprovalState, recordApprovalDecision } from '../../../approval-flows/approval-flow.service.js';
 import { loadApprovalListFields } from '../../../approval-flows/approval-list-fields.js';
+import { loadMissionExportApprovals } from './mission-export-approvals.js';
 import { applyApprovalDecisionToModule } from '../../../approval-flows/approval-module-actions.js';
 import { createMissionGroupWithApproval, createMissionWithApproval, findMissionApproval, findMissionApprovalLeads, findMissionTeam } from './mission-global-approval.js';
 import { validateMissionAttachments } from '../services/mission-attachment-access.js';
@@ -214,12 +215,14 @@ export class MissionsService {
     // One approval per mission: the other employees' records show the first employee's approval.
     const leads = await findMissionApprovalLeads(prisma, rows.filter(row => !approvals.get(row.id)?.managed_by_global_approval));
     const leadApprovals = await loadApprovalListFields(prisma, 'mission', [...new Set(leads.values())], user);
+    const exportApprovals = query.include_export_approvals ? await loadMissionExportApprovals(prisma, rows, leads, user) : undefined;
     const none = { approval_instance_id: null, managed_by_global_approval: false, approval_approver_names: [] };
     return redactEmployeePay(req, rows.map(row => {
       const own = approvals.get(row.id);
       const lead = leads.get(row.id);
       return {
         ...serializeMission(row),
+        ...(exportApprovals && { export_approvals: exportApprovals.get(row.id) }),
         mission_employee_count: row.mission_group_id ? countByGroup.get(row.mission_group_id) : undefined,
         can_manage_mission: canManageMission(access, row.employees_missions_employee_idToemployees.branch_id),
         ...(own?.managed_by_global_approval ? own : (lead && leadApprovals.get(lead)) || own || none),

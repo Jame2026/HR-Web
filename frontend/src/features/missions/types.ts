@@ -31,6 +31,7 @@ export interface MissionRecord extends Omit<Task, "status"> {
   /** Approval instance id, sent only to users allowed to view the approval. */
   approval_instance_id?: string | null;
   approval_progress?: ApprovalProgress;
+  export_approvals?: { supervisor: MissionExportReviewer[]; department_head: MissionExportReviewer[] };
   /** Who the mission is waiting on, or who approved or rejected it. */
   approval_approver_names?: string[];
   /** Sent only to users who can approve, reject or void the waiting step now. */
@@ -51,6 +52,14 @@ export interface MissionRecord extends Omit<Task, "status"> {
     };
   };
 }
+
+export type MissionExportReviewer = {
+  name: string;
+  status: string;
+  requestedAt: string;
+  actionAt?: string;
+  reason?: string;
+};
 
 export type MissionRosterMember = Pick<MissionRecord, "employees" | "status" | "managed_by_global_approval"> & {
   employee_id: string;

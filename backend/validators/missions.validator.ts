@@ -13,6 +13,7 @@ export const ListMissionsSchema = z.object({
   employeeId:      z.string().optional(),
   status:          z.enum(MissionStatus).optional(),
   is_outside_work: z.enum(['true', 'false', 'any']).optional(),
+  include_export_approvals: z.literal('true').optional(),
 }).strict();
 
 // ── Body schemas ──────────────────────────────────────────────────────────────

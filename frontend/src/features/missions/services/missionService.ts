@@ -7,7 +7,7 @@ const ymd = (value: unknown): string =>
 export function parseMissionRecord(t: any): MissionRecord {
   const desc = t.description || "";
   let mission_type = t.mission_type || t.work_type || "";
-  let mission_for: "daily" | "hourly" | "half_day" = "daily";
+  let mission_for: MissionRecord["mission_for"] = t.mission_for;
 
   const typeMatch = desc.match(/(?:Type|Task Type):\s*([^\n\(\]]+)/i);
   if (typeMatch && typeMatch[1]) {
@@ -15,8 +15,8 @@ export function parseMissionRecord(t: any): MissionRecord {
   }
 
   const modeMatch = desc.match(/\((DAILY|HOURLY|HALF_DAY)\)/i);
-  if (modeMatch && modeMatch[1]) {
-    mission_for = modeMatch[1].toLowerCase() as any;
+  if (mission_for !== "daily" && mission_for !== "hourly" && mission_for !== "half_day") {
+    mission_for = (modeMatch?.[1].toLowerCase() as MissionRecord["mission_for"]) ?? "daily";
   }
 
   // The server returns the mission's own from_date/to_date. Only fall back to
@@ -36,9 +36,11 @@ export function parseMissionRecord(t: any): MissionRecord {
   };
 }
 
-export async function fetchAllMissions(): Promise<MissionRecord[]> {
+export async function fetchAllMissions(includeExportApprovals = false): Promise<MissionRecord[]> {
   try {
-    const list = await api.get<any[]>("/missions?is_outside_work=any");
+    const query = new URLSearchParams({ is_outside_work: "any" });
+    if (includeExportApprovals) query.set("include_export_approvals", "true");
+    const list = await api.get<any[]>(`/missions?${query}`);
     return (list || [])
       .map(parseMissionRecord)
       .filter((m) => {

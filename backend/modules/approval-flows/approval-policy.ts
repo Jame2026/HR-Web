@@ -56,7 +56,12 @@ export const assignmentSchema = z.object({
   is_active: z.boolean(),
 }).strict();
 
-const reviewerSnapshot = z.object({ employeeId: z.uuid(), userIds: z.array(z.string()).min(1), name: z.string() });
+const reviewerSnapshot = z.object({
+  employeeId: z.uuid(),
+  userIds: z.array(z.string()).min(1),
+  name: z.string(),
+  reviewerType: z.enum(['supervisor', 'department_head', 'employee', 'role']).optional(),
+});
 export const snapshotSchema = z.object({
   name: z.string(),
   orderedCc: z.literal(true).optional(),
