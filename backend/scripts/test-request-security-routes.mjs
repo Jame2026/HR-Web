@@ -69,3 +69,37 @@ test('employee can withdraw their pending time request with an audit entry', asy
     .send({ reason: 'Submitted in error' }).expect(200);
   assert.deepEqual(calls, [{ id: record, status: 'pending', deleted_at: null }, 'audit']);
 });
+
+test('mission attachments support legacy URLs and bounded collections without changing the database', async () => {
+  const { missionAttachments } = await import('../modules/missions/missions/services/mission-attachments.ts');
+  const files = Array.from({ length: 10 }, (_, i) => ({ url: 'https://storage.invalid/' + i, name: i + '.pdf' }));
+  assert.deepEqual(missionAttachments(null), []);
+  assert.deepEqual(missionAttachments(files[0].url, files[0].name), [files[0]]);
+  assert.deepEqual(missionAttachments(JSON.stringify(files)), files);
+  for (const invalid of ['[', '[]', '[{}]', JSON.stringify([files[0], files[0]]),
+    JSON.stringify([...files, { url: 'other', name: 'extra' }])]) {
+    assert.throws(() => missionAttachments(invalid), { statusCode: 400 });
+  }
+});
+
+test('every added mission file must belong to the uploader and the mission employee', async t => {
+  const { validateMissionAttachments } = await import('../modules/missions/missions/services/mission-attachment-access.ts');
+  const { storageService } = await import('../shared/storage/storage.service.ts');
+  const user = randomUUID();
+  const req = { user: { id: user }, headers: {} };
+  db.employees.findUnique = async ({ where }) => ({ id: where.id });
+  t.after(() => { delete db.employees.findUnique; });
+  t.mock.method(storageService, 'keyFromPublicUrl', url => url.startsWith('https://storage.invalid/') ? new URL(url).pathname.slice(1) : null);
+  t.mock.method(storageService, 'getObjectInfo', async key => ({
+    metadata: { 'uploaded-by': key.endsWith('foreign.pdf') ? reviewer : user },
+    size: key.endsWith('large.pdf') ? 11 * 1024 * 1024 : 200,
+  }));
+  const file = name => ({ name, url: 'https://storage.invalid/private/employees/' + employee + '/missions/' + name });
+  const pair = second => JSON.stringify([file('first.pdf'), second]);
+  await validateMissionAttachments(req, employee, pair(file('second.pdf')));
+  await validateMissionAttachments(req, employee, pair(file('foreign.pdf')), file('foreign.pdf').url);
+  await assert.rejects(validateMissionAttachments(req, employee, pair(file('foreign.pdf'))), { statusCode: 403 });
+  await assert.rejects(validateMissionAttachments(req, employee, pair(file('large.pdf'))), { statusCode: 400 });
+  await assert.rejects(validateMissionAttachments(req, reviewer, pair(file('second.pdf'))), { statusCode: 403 });
+  await assert.rejects(validateMissionAttachments(req, employee, pair({ name: 'bad', url: 'https://other.invalid/test' })), { statusCode: 400 });
+});

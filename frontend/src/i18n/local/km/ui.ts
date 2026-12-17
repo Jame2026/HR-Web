@@ -1,4 +1,9 @@
 export default {
+  "ui.Select one file.": "សូមជ្រើសរើសឯកសារមួយ។",
+  "ui.Choose files with different names.": "សូមជ្រើសរើសឯកសារដែលមានឈ្មោះខុសគ្នា។",
+  "ui.Maximum 10 MB per file.": "ឯកសារនីមួយៗអាចមានទំហំអតិបរមា ១០ MB។",
+  "ui.Maximum 10 attachments.": "អាចភ្ជាប់ឯកសារបានច្រើនបំផុត ១០។",
+  "ui.Drop files here or": "ទម្លាក់ឯកសារនៅទីនេះ ឬ",
   "ui.Error: No Clock Out": "កំហុស៖ មិនមានម៉ោងចេញ",
   "ui.Created by": "បង្កើតដោយ",
   "ui.Rejected by": "បដិសេធដោយ",
@@ -273,6 +278,8 @@ export default {
   "ui.Set Up Onboarding Requirements": "កំណត់តម្រូវការចូលដំណើរការ",
   "ui.Verifying access permissions...": "ផ្ទៀងផ្ទាត់ការអនុញ្ញាតចូលប្រើ...",
   "ui.Access Restricted": "ការចូលប្រើត្រូវបានរឹតបន្តឹង",
+  "ui.Unable to load permissions": "មិនអាចផ្ទុកសិទ្ធិចូលប្រើបាន",
+  "ui.The app could not verify your access. Please try again.": "កម្មវិធីមិនអាចផ្ទៀងផ្ទាត់សិទ្ធិចូលប្រើរបស់អ្នកបានទេ។ សូមព្យាយាមម្ដងទៀត។",
   "ui.Your account (": "គណនីរបស់អ្នក (",
   "ui.) is not registered or has no active role assigned in": ") មិនត្រូវបានចុះឈ្មោះ ឬមិនមានតួនាទីសកម្មដែលត្រូវបានចាត់តាំងនៅក្នុង",
   "ui.User Management": "ការគ្រប់គ្រងអ្នកប្រើប្រាស់",

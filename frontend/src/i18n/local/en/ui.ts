@@ -1,4 +1,9 @@
 export default {
+  "ui.Select one file.": "Select one file.",
+  "ui.Choose files with different names.": "Choose files with different names.",
+  "ui.Maximum 10 MB per file.": "Maximum 10 MB per file.",
+  "ui.Maximum 10 attachments.": "Maximum 10 attachments.",
+  "ui.Drop files here or": "Drop files here or",
   "ui.Error: No Clock Out": "Error: No Clock Out",
   "ui.Created by": "Created by",
   "ui.Rejected by": "Rejected by",
@@ -272,6 +277,8 @@ export default {
   "ui.Set Up Onboarding Requirements": "Set Up Onboarding Requirements",
   "ui.Verifying access permissions...": "Verifying access permissions...",
   "ui.Access Restricted": "Access Restricted",
+  "ui.Unable to load permissions": "Unable to load permissions",
+  "ui.The app could not verify your access. Please try again.": "The app could not verify your access. Please try again.",
   "ui.Your account (": "Your account (",
   "ui.) is not registered or has no active role assigned in": ") is not registered or has no active role assigned in",
   "ui.User Management": "User Management",

@@ -117,10 +117,14 @@ export class StorageService {
   }
 
   async getObjectMetadata(key: string): Promise<Record<string, string> | undefined> {
+    return (await this.getObjectInfo(key))?.metadata;
+  }
+
+  async getObjectInfo(key: string) {
     this.assertConfigured();
     try {
       const result = await this.internal.send(new HeadObjectCommand({ Bucket: env.S3_BUCKET, Key: key }));
-      return result.Metadata;
+      return { metadata: result.Metadata, size: result.ContentLength };
     } catch (error) {
       if (error instanceof Error && (error.name === 'NotFound' || error.name === 'NoSuchKey')) return undefined;
       throw error;

@@ -2,6 +2,7 @@ import type { ApiResponse } from '../types/api.types';
 import { getStoredSession, refreshSession } from '@/lib/session';
 
 const BASE_URL = import.meta.env.VITE_API_BASE_URL || '/api/v1';
+const NGROK_HOST_SUFFIXES = ['.ngrok-free.dev', '.ngrok-free.app', '.ngrok.io', '.ngrok.app', '.ngrok.dev'];
 
 export class ApiClientError extends Error {
   statusCode: number;
@@ -46,6 +47,11 @@ async function executeRequest<T>(
   }
 
   const url = endpoint.startsWith('http') ? endpoint : `${BASE_URL}${endpoint}`;
+  if (typeof window !== 'undefined' &&
+      NGROK_HOST_SUFFIXES.some(suffix => window.location.hostname.endsWith(suffix)) &&
+      new URL(url, window.location.href).origin === window.location.origin) {
+    headers.set('ngrok-skip-browser-warning', '1');
+  }
 
   const promise = fetch(url, { ...options, headers })
     .then(async (response) => {

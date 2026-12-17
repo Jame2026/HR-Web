@@ -1,3 +1,4 @@
+import { missionAttachments } from './mission-attachments.js';
 import { randomUUID } from 'node:crypto';
 import { notifyMissionAssignees, notifyMissionManagers } from './mission-team-notices.js';
 import type { Prisma } from '@prisma/client';
@@ -31,7 +32,7 @@ function startMissionApproval(tx: Tx, prepared: Awaited<ReturnType<typeof prepar
       { label: 'To Date', value: mission.to_date.toISOString().slice(0, 10) },
       { label: 'Description', value: mission.description || '' },
     ],
-    ...(mission.attachment_url && { attachments: [{ name: mission.attachment_name || 'Attachment', url: mission.attachment_url }] }),
+    ...(mission.attachment_url && { attachments: missionAttachments(mission.attachment_url, mission.attachment_name) }),
   });
 }
 

@@ -61,6 +61,16 @@ async function isUploader(req: Request, key: string): Promise<boolean> {
   return metadata?.[UPLOADER] === userId(req);
 }
 
+export async function assertMissionUpload(req: Request, key: string, employeeId: string) {
+  const file = parseLayoutKey(key);
+  if (file?.kind !== 'employee' || file.topic !== 'missions') throw new ValidationError('Invalid mission file');
+  const owner = await employeeByFolder(file.owner);
+  if (owner?.id !== employeeId) throw denied();
+  const info = await storageService.getObjectInfo(key);
+  if (info?.metadata?.[UPLOADER] !== userId(req)) throw denied();
+  if (info.size === undefined || info.size > 10 * 1024 * 1024) throw new ValidationError('Maximum 10 MB per file.');
+}
+
 /** One record per code; the code is the folder name only while it stays unique. */
 async function employeeFolder(employee: EmployeeOwner): Promise<string> {
   const code = folderSafeCode(employee.employee_code);

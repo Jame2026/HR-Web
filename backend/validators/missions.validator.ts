@@ -28,8 +28,8 @@ export const MissionCreateSchema = z.object({
   to_time:           z.string().optional().nullable(),
   total_days:        z.number().optional().nullable(),
   remark:            z.string().trim().optional().nullable(),
-  attachment_url:    z.string().optional().nullable(),
-  attachment_name:   z.string().optional().nullable(),
+  attachment_url:    z.string().max(50000).optional().nullable(),
+  attachment_name:   z.string().max(500).optional().nullable(),
   team_employee_ids: z.array(uuidSchema).max(100).optional().nullable(),
   status:            z.literal(MissionStatus.Todo).default(MissionStatus.Todo),
   priority:          priorityEnum.default('medium'),
@@ -38,7 +38,7 @@ export const MissionCreateSchema = z.object({
 }).strict();
 
 export const MissionUpdateSchema = z.object({
-  attachment_url: z.string().max(4000).nullable(),
+  attachment_url: z.string().max(50000).nullable(),
   attachment_name: z.string().max(500).nullable().optional(),
 }).strict();
 

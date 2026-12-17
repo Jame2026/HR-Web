@@ -10,7 +10,7 @@ export default function ProtectedRoute({ children }: Readonly<{ children: ReactN
   const $ui = useAppUiText();
   const { pathname } = useLocation();
   const { user, loading: authLoading, logout } = useAuth();
-  const { role, loading: permLoading } = usePermissions();
+  const { role, loading: permLoading, lookupFailed } = usePermissions();
 
   // Two separate waits: the session itself, then the role that the module guards
   // need. A null `user` before the session resolves means "not known yet", not
@@ -41,13 +41,29 @@ export default function ProtectedRoute({ children }: Readonly<{ children: ReactN
           </div>
 
           <div className="space-y-2">
-            <h2 className="text-lg font-bold text-foreground">{$ui("Access Restricted")}</h2>
-            <p className="text-xs text-foreground leading-relaxed">{$ui("Your account (")}<span className="font-semibold text-foreground">{user.email || $ui("Employee")}</span>{$ui(") is not registered or has no active role assigned in")}{" "}<strong>{$ui("User Management")}</strong>.
-            </p>
-            <p className="text-[11.5px] text-muted-foreground">{$ui("Please contact your HR Administrator or System Administrator to grant access.")}</p>
+            <h2 className="text-lg font-bold text-foreground">{$ui(lookupFailed ? "Unable to load permissions" : "Access Restricted")}</h2>
+            {lookupFailed ? (
+              <p role="alert" className="text-xs text-foreground leading-relaxed">
+                {$ui("The app could not verify your access. Please try again.")}
+              </p>
+            ) : (
+              <>
+                <p className="text-xs text-foreground leading-relaxed">{$ui("Your account (")}<span className="font-semibold text-foreground">{user.email || $ui("Employee")}</span>{$ui(") is not registered or has no active role assigned in")}{" "}<strong>{$ui("User Management")}</strong>.</p>
+                <p className="text-[11.5px] text-muted-foreground">{$ui("Please contact your HR Administrator or System Administrator to grant access.")}</p>
+              </>
+            )}
           </div>
 
-          <div className="pt-2">
+          <div className="space-y-2 pt-2">
+            {lookupFailed && (
+              <button
+                type="button"
+                onClick={() => window.location.reload()}
+                className="w-full rounded-lg border border-border bg-card px-4 py-2.5 text-xs font-semibold text-foreground hover:bg-muted"
+              >
+                {$ui("Retry")}
+              </button>
+            )}
             <button
               type="button"
               onClick={() => logout()}

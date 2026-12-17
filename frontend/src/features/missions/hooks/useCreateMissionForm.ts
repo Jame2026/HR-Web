@@ -97,9 +97,7 @@ export function useCreateMissionForm() {
   const [otherSearch, setOtherSearch] = useState("");
 
   // Attachment
-  const [attachmentFile, setAttachmentFile] = useState<File | null>(null);
-  const [isDragOver, setIsDragOver] = useState(false);
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [attachmentFiles, setAttachmentFiles] = useState<File[]>([]);
 
   // Rate toggle
   const [showSalary, setShowSalary] = useState(false);
@@ -259,7 +257,7 @@ export function useCreateMissionForm() {
       toast(appUiText("Validation"), appUiText("Capture the current work site GPS location"), "error");
       return;
     }
-    if (isWorkingOutside && !attachmentFile) {
+    if (isWorkingOutside && !attachmentFiles.length) {
       toast(appUiText("Validation"), appUiText("Please attach a supporting file"), "error");
       return;
     }
@@ -282,7 +280,7 @@ export function useCreateMissionForm() {
         fromDate: outsideDate,
         toDate: isWorkingOutside ? outsideDate : toDate,
         totalDays: isWorkingOutside ? 1 : totalDays,
-        attachmentFile,
+        attachmentFiles,
         fromTime,
         toTime,
         isOutsideWork: isWorkingOutside,
@@ -356,11 +354,8 @@ export function useCreateMissionForm() {
     setIsAddOtherModalOpen,
     otherSearch,
     setOtherSearch,
-    attachmentFile,
-    setAttachmentFile,
-    isDragOver,
-    setIsDragOver,
-    fileInputRef,
+    attachmentFiles,
+    setAttachmentFiles,
     showSalary,
     setShowSalary,
     submitting,

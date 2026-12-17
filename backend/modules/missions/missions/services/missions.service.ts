@@ -14,7 +14,7 @@ import { getApprovalDecisionRole, readApprovalState, recordApprovalDecision } fr
 import { loadApprovalListFields } from '../../../approval-flows/approval-list-fields.js';
 import { applyApprovalDecisionToModule } from '../../../approval-flows/approval-module-actions.js';
 import { createMissionGroupWithApproval, createMissionWithApproval, findMissionApproval, findMissionApprovalLeads, findMissionTeam } from './mission-global-approval.js';
-import { assertStorageUrl } from '../../../documents-storage/services/storage-url-policy.js';
+import { validateMissionAttachments } from '../services/mission-attachment-access.js';
 import { redactEmployeePay, redactOneEmployeePay } from '../policies/mission-pay.js';
 import { filterActiveEmployees } from '../../../../services/employee-exit-status.js';
 
@@ -235,7 +235,7 @@ export class MissionsService {
     await assertEmployeesActive(prisma, [targetOwner]);
     if (!canFileForEmployee(access, targetOwner)) throw new ForbiddenError('You cannot file a mission for this employee');
     const team = await this.validateTeamMembers(access, targetOwner, dto.team_employee_ids);
-    assertStorageUrl(req, 'attachment_url', dto.attachment_url);
+    await validateMissionAttachments(req, assignedTo, dto.attachment_url);
     // Actor identity comes from the authenticated session; never trust a caller-supplied assigned_by value.
     const assignedBy = access.employeeId ?? assignedTo;
 
@@ -281,7 +281,7 @@ export class MissionsService {
     const { mission, owner } = await loadMission(id);
     const access = await getRequestAccess(req, 'missions');
     assertMissionManager(access, owner.branchId);
-    assertStorageUrl(req, 'attachment_url', dto.attachment_url, mission.attachment_url);
+    await validateMissionAttachments(req, mission.employee_id, dto.attachment_url, mission.attachment_url);
     const approval = await findMissionApproval(prisma, mission);
     if ((mission.status !== MissionStatus.Approved && mission.status !== MissionStatus.Record) || (approval && approval.status !== 'approved')) {
       throw new ConflictError('This mission can only be updated after approval');
