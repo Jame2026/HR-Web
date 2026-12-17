@@ -10091,5 +10091,7 @@ export default {
   "ui.Type or pick a value": "Type or pick a value",
   "ui.Add at least one value, or no employee will match.": "Add at least one value, or no employee will match.",
   "ui.{{count}} employees match this rule": "{{count}} employees match this rule",
-  "ui.Search employee": "Search employee"
+  "ui.Search employee": "Search employee",
+  "ui.Open menu": "Open menu",
+  "ui.Working outside records": "Working outside records"
 };

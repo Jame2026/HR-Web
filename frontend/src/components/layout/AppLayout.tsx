@@ -11,6 +11,7 @@ import { useAuth, usePermissions, isBootstrapAdminEmail } from "@/features/auth"
 import GeofenceCheckInAlert from "@/components/GeofenceCheckInAlert";
 import { UrgentAnnouncementAlert } from "@/features/notifications-announcements";
 import ScrollToTopButton from "@/components/ScrollToTopButton";
+import { bindSessionSnapshotsTo } from "@/shared/lib/sessionSnapshot";
 
 function NotInDirectoryScreen() {
   const $ui = useAppUiText();
@@ -37,6 +38,7 @@ function LayoutContent() {
   const location = useLocation();
   const { collapsed } = useSidebar();
   const { user } = useAuth();
+  bindSessionSnapshotsTo(user?.id ?? "");
   const { role, loading: permsLoading } = usePermissions();
 
 

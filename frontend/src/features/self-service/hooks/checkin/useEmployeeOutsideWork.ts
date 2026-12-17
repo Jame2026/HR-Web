@@ -2,6 +2,9 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { api } from "@/shared/lib/apiClient";
 import type { OutsideWorkTask } from "../../types";
 import { syncMultiDayOutsideWorkAttendance } from "@/features/working-outside";
+import { readSessionSnapshot, writeSessionSnapshot } from "@/shared/lib/sessionSnapshot";
+
+const outsideWorkSnapshotKey = (employeeId: string, today: string) => `outside-work:${employeeId}:${today}`;
 
 type OutsideWorkApiRecord = OutsideWorkTask & { work_date?: string | null; created_at?: string | null };
 
@@ -30,8 +33,13 @@ export function useEmployeeOutsideWork(
   timezone: string,
   onAttendanceSyncNeeded?: () => void
 ) {
-  const [activeOutsideWork, setActiveOutsideWork] = useState<OutsideWorkTask | null>(null);
-  const [todayOutsideWork, setTodayOutsideWork] = useState<OutsideWorkTask | null>(null);
+  const [initialTask] = useState(() =>
+    employeeId ? readSessionSnapshot<OutsideWorkTask | null>(outsideWorkSnapshotKey(employeeId, today)) ?? null : null
+  );
+  const [activeOutsideWork, setActiveOutsideWork] = useState<OutsideWorkTask | null>(
+    () => (initialTask?.work_status === "checked_in" ? initialTask : null)
+  );
+  const [todayOutsideWork, setTodayOutsideWork] = useState<OutsideWorkTask | null>(initialTask);
   const lastTaskFetchRef = useRef<{ empId: string; date: string }>({ empId: "", date: "" });
   const timezoneRef = useRef(timezone);
   timezoneRef.current = timezone;
@@ -45,6 +53,7 @@ export function useEmployeeOutsideWork(
         `/working-outside?employeeId=${encodeURIComponent(employeeId)}`
       );
       const task = pickOutsideWorkForToday(data, today);
+      writeSessionSnapshot(outsideWorkSnapshotKey(employeeId, today), task);
       setTodayOutsideWork(task);
       setActiveOutsideWork(task?.work_status === "checked_in" ? task : null);
 

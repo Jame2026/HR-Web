@@ -30,6 +30,10 @@ export default {
         "table-cell": ["var(--type-table-cell-size)", { lineHeight: "var(--type-table-cell-leading)", fontWeight: "var(--type-table-cell-weight)" }],
         "form-label": ["var(--type-form-label-size)", { lineHeight: "var(--type-form-label-leading)", fontWeight: "var(--type-form-label-weight)" }],
         "input-text": ["var(--type-input-size)", { lineHeight: "var(--type-input-leading)", fontWeight: "var(--type-input-weight)" }],
+        "nav-menu-item": ["var(--nav-menu-item-size)", { lineHeight: "20px", fontWeight: "var(--nav-menu-item-weight)" }],
+        "nav-group-label": ["var(--nav-group-label-size)", { lineHeight: "16px", fontWeight: "var(--nav-group-label-weight)" }],
+        "nav-tab": ["var(--nav-tab-size)", { lineHeight: "20px", fontWeight: "var(--nav-tab-weight)" }],
+        "nav-breadcrumb": ["var(--nav-breadcrumb-size)", { lineHeight: "18px" }],
         helper: ["var(--type-helper-size)", { lineHeight: "var(--type-helper-leading)", fontWeight: "var(--type-helper-weight)" }],
       },
       colors: {

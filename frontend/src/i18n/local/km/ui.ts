@@ -10116,5 +10116,7 @@ export default {
   "ui.Type or pick a value": "វាយ ឬជ្រើសរើសតម្លៃ",
   "ui.Add at least one value, or no employee will match.": "សូមបន្ថែមតម្លៃយ៉ាងហោចណាស់មួយ បើមិនដូច្នោះទេ គ្មានបុគ្គលិកណាត្រូវគ្នាទេ។",
   "ui.{{count}} employees match this rule": "បុគ្គលិក {{count}} នាក់ត្រូវនឹងវិធាននេះ",
-  "ui.Search employee": "ស្វែងរកបុគ្គលិក"
+  "ui.Search employee": "ស្វែងរកបុគ្គលិក",
+  "ui.Open menu": "បើកម៉ឺនុយ",
+  "ui.Working outside records": "កំណត់ត្រាការងារក្រៅការិយាល័យ"
 };

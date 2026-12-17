@@ -24,7 +24,7 @@ export const PageHeader: React.FC<PageHeaderProps> = ({
     <div data-motion="panel" className="mb-6 flex flex-col gap-4 border-b border-border/70 pb-5 sm:flex-row sm:items-center sm:justify-between">
       <div>
         {breadcrumbs && breadcrumbs.length > 0 && (
-          <nav aria-label={$ui("Breadcrumb")} className="mb-1.5 flex items-center gap-1.5 text-xs text-muted-foreground">
+          <nav aria-label={$ui("Breadcrumb")} className="mb-1.5 flex items-center gap-1.5 text-nav-breadcrumb text-muted-foreground">
             {breadcrumbs.map((crumb, idx) => (
               <React.Fragment key={idx}>
                 {idx > 0 && <span aria-hidden="true">/</span>}

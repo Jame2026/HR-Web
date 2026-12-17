@@ -13,10 +13,17 @@ interface MobileNotificationsViewProps {
   onMarkRead: (id: string) => void;
   onDeleteNotification: (id: string) => void;
   onOpenNotification: (n: Notification) => void;
+  isNavigable?: (n: Notification) => boolean;
 }
 
 function getCategoryIconConfig(title: string, message: string, source: string, type: string) {
   const c = `${title} ${message} ${source}`.toLowerCase();
+  if (c.includes("mission")) {
+    return { icon: "ri-plane-line", color: "text-indigo-600 dark:text-indigo-400", bg: "bg-indigo-50 dark:bg-indigo-950/50" };
+  }
+  if (c.includes("attendance") || source === "attendance") {
+    return { icon: "ri-fingerprint-line", color: "text-primary dark:text-sky-300", bg: "bg-blue-50 dark:bg-sky-950/50" };
+  }
   if (c.includes("update") || c.includes("version") || source === "system") {
     return { icon: "ri-restart-line", color: "text-emerald-500 dark:text-emerald-400", bg: "bg-emerald-50 dark:bg-emerald-950/50" };
   }
@@ -46,6 +53,7 @@ export const MobileNotificationsView = memo(function MobileNotificationsView({
   onMarkRead,
   onDeleteNotification,
   onOpenNotification,
+  isNavigable,
 }: MobileNotificationsViewProps) {
   const $ui = useAppUiText();
   const navigate = useNavigate();
@@ -113,11 +121,13 @@ export const MobileNotificationsView = memo(function MobileNotificationsView({
           notifications.map((n) => {
             const style = getCategoryIconConfig(n.title, n.message, n.source, n.type);
             const isMenuOpen = activeMenuId === n.id;
+            const navigable = isNavigable ? isNavigable(n) : false;
 
             return (
               <div
                 key={n.id}
-                className={`py-4 flex items-start gap-3.5 relative transition-colors ${
+                onClick={() => onOpenNotification(n)}
+                className={`py-4 flex items-start gap-3.5 relative transition-colors ${navigable ? "cursor-pointer active:bg-accent/40" : ""} ${
                   !n.is_read ? "bg-blue-50/25 dark:bg-sky-950/30 -mx-4 px-4 rounded-xl" : ""
                 }`}
               >
@@ -125,7 +135,7 @@ export const MobileNotificationsView = memo(function MobileNotificationsView({
                   <i className={style.icon} />
                 </div>
 
-                <div className="flex-1 min-w-0 cursor-pointer" onClick={() => onOpenNotification(n)}>
+                <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2">
                     <h2 className={`text-[14px] leading-tight ${!n.is_read ? "font-bold text-foreground" : "font-semibold text-foreground"}`}>
                       {$ui(stripEmojis(n.title))}
@@ -136,7 +146,8 @@ export const MobileNotificationsView = memo(function MobileNotificationsView({
                   <p className="text-[11px] text-muted-foreground mt-1.5 font-medium">{$ui(relativeTime(n.created_at))}</p>
                 </div>
 
-                <div className="relative shrink-0 pt-0.5">
+                <div className="relative shrink-0 pt-0.5 flex items-center gap-1">
+                  {navigable && <i className="ri-arrow-right-s-line text-slate-300 text-sm" />}
                   <button
                     type="button"
                     onClick={(e) => {

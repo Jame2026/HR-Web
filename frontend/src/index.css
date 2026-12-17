@@ -48,6 +48,12 @@
   --radius: 0.75rem;
 }
 
+@media (max-width: 520px) {
+  :root {
+    --mobile-bottom-nav-height: 4.75rem;
+  }
+}
+
 .dark {
   --background: 225 18% 9%;
   --foreground: 0 0% 100%;

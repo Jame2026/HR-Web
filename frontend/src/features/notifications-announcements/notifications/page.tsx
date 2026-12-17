@@ -83,6 +83,7 @@ export default function Notifications() {
           onMarkRead={markRead}
           onDeleteNotification={deleteNotification}
           onOpenNotification={openNotification}
+          isNavigable={isNavigable}
         />
       </div>
 

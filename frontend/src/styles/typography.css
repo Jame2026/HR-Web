@@ -23,6 +23,27 @@
   --type-helper-size: 12px;
   --type-helper-weight: 400;
   --type-helper-leading: 16px;
+
+  --nav-item-size: 14px;
+  --nav-item-weight: 500;
+  --nav-subitem-size: 13px;
+  --nav-subitem-weight: 400;
+  --nav-active-weight: 600;
+  --nav-group-label-size: 12px;
+  --nav-group-label-weight: 600;
+  --nav-tab-size: 14px;
+  --nav-tab-weight: 500;
+  --nav-menu-item-size: 14px;
+  --nav-menu-item-weight: 400;
+  --nav-breadcrumb-size: 13px;
+  --nav-mobile-item-size: 15px;
+  --nav-mobile-item-weight: 500;
+  --nav-mobile-subitem-size: 14px;
+  --nav-mobile-subitem-weight: 400;
+  --nav-mobile-caption-size: 13px;
+  --nav-mobile-dock-label-size: 12px;
+  --nav-mobile-dock-label-compact-size: 11px;
+  --nav-mobile-dock-label-weight: 600;
 }
 
 @media (min-width: 768px) {
@@ -32,7 +53,7 @@
     line-height: var(--type-page-title-leading) !important;
   }
 
-  h2 {
+  h2:not(.mobile-drawer-title, .mobile-drawer-sheet-title) {
     font-size: var(--type-section-title-size) !important;
     font-weight: var(--type-section-title-weight) !important;
     line-height: var(--type-section-title-leading) !important;

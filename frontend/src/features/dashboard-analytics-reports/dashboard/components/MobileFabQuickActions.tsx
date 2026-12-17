@@ -22,7 +22,7 @@ export const MobileFabQuickActions = memo(function MobileFabQuickActions({
 
   return (
     <div
-      className="lg:hidden fixed bottom-20 right-4 z-40 flex flex-col items-end gap-2"
+      className="lg:hidden fixed bottom-[calc(var(--mobile-bottom-nav-height)+env(safe-area-inset-bottom,0px)+0.75rem)] right-4 z-40 flex flex-col items-end gap-2 md:bottom-6"
       ref={fabRef as React.RefObject<HTMLDivElement>}
     >
       {/* Backdrop overlay when open */}

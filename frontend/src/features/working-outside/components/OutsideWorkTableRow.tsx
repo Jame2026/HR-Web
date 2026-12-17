@@ -2,7 +2,8 @@ import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { useRef, useState, useEffect, useCallback } from "react";
 import { createPortal } from "react-dom";
 import type { MissionRecord } from "../types";
-import { formatDateDDMMYYYY, formatTime, formatDuration } from "../utils";
+import { describeOutsideWorkRecord } from "./outsideWorkRecordView";
+import { OutsideWorkStatusBadge } from "./OutsideWorkStatusBadge";
 import { calculateFlexibleMenuPosition } from "@/features/missions";
 
 interface OutsideWorkTableRowProps {
@@ -27,26 +28,22 @@ export function OutsideWorkTableRow({
   canManage,
 }: OutsideWorkTableRowProps) {
   const $ui = useAppUiText();
-  const dateRaw = r.work_checked_in_at || r.from_date || r.created_at;
-  const { date, weekday } = formatDateDDMMYYYY(dateRaw);
-  const checkInTime = formatTime(r.work_checked_in_at);
-  const checkOutTime = formatTime(r.work_checked_out_at);
-  const duration = formatDuration(r.work_checked_in_at, r.work_checked_out_at);
-  const isCheckedOut = r.work_status === "checked_out" || r.status === "done";
-  const isCheckedIn = r.work_status === "checked_in";
-
-  const emp = r.employees;
-  const empName =
-    emp?.display_name?.trim() ||
-    (emp?.first_name || emp?.last_name ? `${emp.first_name || ""} ${emp.last_name || ""}`.trim() : "") ||
-    emp?.full_name?.trim() ||
-    "—";
-  const initials = (
-    emp?.first_name && emp?.last_name
-      ? `${emp.first_name[0]}${emp.last_name[0]}`
-      : empName.slice(0, 2)
-  ).toUpperCase();
-  const empCode = emp?.employee_code || "";
+  const {
+    date,
+    weekday,
+    checkInTime,
+    checkOutTime,
+    duration,
+    status,
+    isCheckedIn,
+    empName,
+    initials,
+    empCode,
+    avatarUrl,
+    position,
+    division,
+    department,
+  } = describeOutsideWorkRecord(r);
 
   const buttonRef = useRef<HTMLButtonElement>(null);
   const [coords, setCoords] = useState<{ top: number; left: number } | null>(null);
@@ -61,7 +58,7 @@ export function OutsideWorkTableRow({
     if (!isMenuOpen) return;
     updateMenuPosition();
     const handleScrollOrResize = () => updateMenuPosition();
-    const handleOutsideClick = (e: MouseEvent) => {
+    const handleOutsideClick = (e: PointerEvent) => {
       if (buttonRef.current && !buttonRef.current.contains(e.target as Node)) {
         const menuEl = document.getElementById(`outside-work-menu-${r.id}`);
         if (menuEl && !menuEl.contains(e.target as Node)) {
@@ -71,11 +68,11 @@ export function OutsideWorkTableRow({
     };
     window.addEventListener("scroll", handleScrollOrResize, true);
     window.addEventListener("resize", handleScrollOrResize);
-    document.addEventListener("mousedown", handleOutsideClick);
+    document.addEventListener("pointerdown", handleOutsideClick);
     return () => {
       window.removeEventListener("scroll", handleScrollOrResize, true);
       window.removeEventListener("resize", handleScrollOrResize);
-      document.removeEventListener("mousedown", handleOutsideClick);
+      document.removeEventListener("pointerdown", handleOutsideClick);
     };
   }, [isMenuOpen, onCloseMenu, updateMenuPosition, r.id]);
 
@@ -92,8 +89,8 @@ export function OutsideWorkTableRow({
       <td className="py-3 px-3.5 whitespace-nowrap">
         <div className="flex items-center gap-2.5">
           <div className="w-8 h-8 rounded-full bg-slate-200 dark:bg-slate-700 text-foreground flex items-center justify-center font-bold text-xs shrink-0 overflow-hidden ring-1 ring-black/5 dark:ring-white/10">
-            {emp?.avatar_url ? (
-              <img src={emp.avatar_url} alt={empName} loading="lazy" decoding="async" className="w-full h-full object-cover" />
+            {avatarUrl ? (
+              <img src={avatarUrl} alt={empName} loading="lazy" decoding="async" className="w-full h-full object-cover" />
             ) : (
               <span>{initials}</span>
             )}
@@ -114,20 +111,20 @@ export function OutsideWorkTableRow({
       </td>
 
       <td className="py-3 px-3.5 whitespace-nowrap">
-        <span className="font-medium text-foreground text-xs truncate max-w-[150px] block" title={emp?.position || emp?.role || "—"}>
-          {emp?.position || emp?.role || "—"}
+        <span className="font-medium text-foreground text-xs truncate max-w-[150px] block" title={position}>
+          {position}
         </span>
       </td>
 
       <td className="py-3 px-3.5 whitespace-nowrap">
-        <span className="font-medium text-foreground text-xs truncate max-w-[140px] block" title={emp?.division || "—"}>
-          {emp?.division || "—"}
+        <span className="font-medium text-foreground text-xs truncate max-w-[140px] block" title={division}>
+          {division}
         </span>
       </td>
 
       <td className="py-3 px-3.5 whitespace-nowrap">
-        <span className="font-medium text-foreground text-xs truncate max-w-[140px] block" title={emp?.department || "—"}>
-          {emp?.department || "—"}
+        <span className="font-medium text-foreground text-xs truncate max-w-[140px] block" title={department}>
+          {department}
         </span>
       </td>
 
@@ -144,15 +141,7 @@ export function OutsideWorkTableRow({
       </td>
 
       <td className="py-3 px-3.5 whitespace-nowrap">
-        {isCheckedOut ? (
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-100/70 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300">
-            <i className="ri-checkbox-circle-fill text-emerald-600 text-xs" />{$ui("Done")}</span>
-        ) : isCheckedIn ? (
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
-            <span className="w-1.5 h-1.5 rounded-full bg-blue-600 animate-pulse" />{$ui("In Progress")}</span>
-        ) : (
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800">{$ui("Pending")}</span>
-        )}
+        <OutsideWorkStatusBadge status={status} />
       </td>
 
       <td className="py-3 px-4 text-right whitespace-nowrap sticky right-0 bg-white group-hover:bg-accent dark:group-hover:bg-slate-800/90 shadow-[-6px_0_8px_-4px_rgba(0,0,0,0.06)] z-10">

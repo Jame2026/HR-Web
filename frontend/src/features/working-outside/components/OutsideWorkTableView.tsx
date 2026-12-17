@@ -2,6 +2,7 @@ import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { useState, useMemo } from "react";
 import type { MissionRecord } from "@/features/missions";
 import { OutsideWorkTableRow } from "./OutsideWorkTableRow";
+import { OutsideWorkRecordCard } from "./OutsideWorkRecordCard";
 
 interface OutsideWorkTableViewProps {
   records: MissionRecord[];
@@ -38,7 +39,7 @@ export function OutsideWorkTableView({
   // ~950px wide, so a cell centered on it lands far outside a 390px viewport.
   if (records.length === 0) {
     return (
-      <div className="hidden bg-white border border-border rounded-2xl shadow-xs overflow-hidden sm:block">
+      <div className="bg-white border border-border rounded-2xl shadow-xs overflow-hidden">
         <div className="flex min-h-[240px] flex-col items-center justify-center px-5 py-12 text-center text-muted-foreground">
           <i className="ri-map-pin-user-line mb-2 text-3xl text-slate-300 dark:text-foreground" />
           <p className="text-sm font-semibold text-foreground">{$ui("No working outside records")}</p>
@@ -50,7 +51,20 @@ export function OutsideWorkTableView({
 
   return (
     <div className="bg-white border border-border rounded-2xl shadow-xs overflow-hidden">
-      <div className="overflow-x-auto">
+      <ul className="space-y-3 bg-muted/40 p-3 sm:hidden" aria-label={$ui("Working outside records")}>
+        {paginatedRecords.map((r) => (
+          <OutsideWorkRecordCard
+            key={r.id}
+            record={r}
+            onSelectRecord={onSelectRecord}
+            onCheckOut={onCheckOut}
+            onDeleteRecord={onDeleteRecord}
+            canManage={canManage}
+          />
+        ))}
+      </ul>
+
+      <div className="hidden overflow-x-auto sm:block">
         <table className="w-full text-left border-collapse">
           <thead className="max-sm:[&_th]:whitespace-nowrap">
             <tr className="bg-muted border-b border-border text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
@@ -93,17 +107,20 @@ export function OutsideWorkTableView({
               type="button"
               disabled={safePage <= 1}
               onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-              className="p-1.5 rounded-lg border border-border bg-white text-foreground hover:bg-accent disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+              className="inline-flex items-center justify-center p-1.5 max-sm:size-10 rounded-lg border border-border bg-white text-foreground hover:bg-accent disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
             >
               <i className="ri-arrow-left-s-line text-sm" />
             </button>
+
+            <span className="min-w-16 text-center text-xs font-semibold text-foreground tabular-nums sm:hidden">{safePage} / {totalPages}</span>
+
 
             {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
               <button
                 key={page}
                 type="button"
                 onClick={() => setCurrentPage(page)}
-                className={`w-7 h-7 rounded-lg text-xs font-semibold transition-colors ${
+                className={`hidden sm:inline-flex items-center justify-center w-7 h-7 rounded-lg text-xs font-semibold transition-colors ${
                   safePage === page
                     ? "bg-[#0284c7] text-white shadow-2xs"
                     : "text-foreground hover:bg-accent"
@@ -117,7 +134,7 @@ export function OutsideWorkTableView({
               type="button"
               disabled={safePage >= totalPages}
               onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-              className="p-1.5 rounded-lg border border-border bg-white text-foreground hover:bg-accent disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+              className="inline-flex items-center justify-center p-1.5 max-sm:size-10 rounded-lg border border-border bg-white text-foreground hover:bg-accent disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
             >
               <i className="ri-arrow-right-s-line text-sm" />
             </button>

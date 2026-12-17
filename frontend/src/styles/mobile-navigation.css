@@ -14,6 +14,14 @@
   background: rgba(255, 255, 255, 0.95);
   -webkit-backdrop-filter: blur(12px);
   backdrop-filter: blur(12px);
+  transform: translate3d(0, 0, 0);
+  transition: transform 200ms ease, visibility 0s linear 0s;
+}
+
+.mobile-glass-dock[data-keyboard-open="true"] {
+  visibility: hidden;
+  transform: translate3d(0, 100%, 0);
+  transition: transform 200ms ease, visibility 0s linear 200ms;
 }
 
 .mobile-glass-nav {
@@ -79,7 +87,7 @@
 .mobile-glass-item {
   display: flex;
   min-width: 0;
-  min-height: 52px;
+  min-height: 56px;
   flex-direction: column;
   align-items: center;
   justify-content: center;
@@ -122,8 +130,8 @@
 
 /* AppIcon carries a fixed size utility, so the dock sizes it by specificity. */
 .mobile-glass-nav .mobile-glass-icon {
-  width: 24px;
-  height: 24px;
+  width: 26px;
+  height: 26px;
   transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -134,8 +142,8 @@
 .mobile-glass-label {
   max-width: 100%;
   overflow: hidden;
-  font-size: 12px;
-  font-weight: 500;
+  font-size: var(--nav-mobile-dock-label-size);
+  font-weight: var(--nav-mobile-dock-label-weight);
   line-height: 1.3;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -152,21 +160,22 @@
     border-radius: 22px;
   }
   .mobile-glass-item {
-    min-height: 48px;
+    min-height: 52px;
     gap: 2px;
     padding: 3px 2px;
     border-radius: 22px;
   }
   .mobile-glass-nav .mobile-glass-icon {
-    width: 22px;
-    height: 22px;
+    width: 24px;
+    height: 24px;
   }
   .mobile-glass-label {
-    font-size: 10px;
+    font-size: var(--nav-mobile-dock-label-compact-size);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .mobile-glass-dock,
   .mobile-glass-selection,
   .mobile-glass-item,
   .mobile-glass-icon {

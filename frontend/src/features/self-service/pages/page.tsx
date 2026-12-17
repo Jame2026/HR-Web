@@ -30,7 +30,7 @@ export default function SelfServicePage() {
     unreadCount,
   } = useSelfServiceData();
 
-  const [mobileViewMode, setMobileViewMode] = useState<"presence" | "tab">("presence");
+  const mobileViewMode: "presence" | "tab" = searchParams.get("tab") ? "tab" : "presence";
   const [isMobile, setIsMobile] = useState(() => typeof window !== "undefined" && window.innerWidth < 768);
 
   useEffect(() => {
@@ -38,15 +38,6 @@ export default function SelfServicePage() {
     window.addEventListener("resize", handleResize);
     return () => window.removeEventListener("resize", handleResize);
   }, []);
-
-  useEffect(() => {
-    const tabParam = searchParams.get("tab");
-    if (tabParam) {
-      setMobileViewMode("tab");
-    } else {
-      setMobileViewMode("presence");
-    }
-  }, [searchParams]);
 
   const employeeName = selectedEmployee ? formatKhmerFullName(selectedEmployee) : "";
 
@@ -100,10 +91,7 @@ export default function SelfServicePage() {
               employee={selectedEmployee}
               managerName={managerName}
               activeTab={activeTab}
-              setActiveTab={(tab) => {
-                setActiveTab(tab);
-                setMobileViewMode("tab");
-              }}
+              setActiveTab={setActiveTab}
               unreadCount={unreadCount}
               pendingLeaveCount={pendingLeaveCount}
               checkInData={checkInData}

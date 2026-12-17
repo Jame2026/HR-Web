@@ -53,7 +53,7 @@ const DropdownMenuRadioItem = React.forwardRef<
   React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.RadioItem>
 >(({ className, children, ...props }, ref) => (
   <DropdownMenuPrimitive.RadioItem ref={ref}
-    className={cn('relative flex min-h-11 cursor-pointer select-none items-center rounded-md py-2 pl-3 pr-9 text-sm outline-none focus:bg-accent focus:text-accent-foreground data-[state=checked]:bg-primary/5 data-[disabled]:pointer-events-none data-[disabled]:opacity-50', className)} {...props}>
+    className={cn('relative flex min-h-11 cursor-pointer select-none items-center rounded-md py-2 pl-3 pr-9 text-nav-menu-item outline-none focus:bg-accent focus:text-accent-foreground data-[state=checked]:bg-primary/5 data-[disabled]:pointer-events-none data-[disabled]:opacity-50', className)} {...props}>
     {children}
     <DropdownMenuPrimitive.ItemIndicator className="absolute right-3 flex items-center text-primary">
       <FluentIcon name="checkmark" className="size-4" />
@@ -142,7 +142,7 @@ const DropdownMenuItem = React.forwardRef<
   <DropdownMenuPrimitive.Item
     ref={ref}
     className={cn(
-      "relative flex cursor-pointer select-none items-center gap-2 rounded-sm px-2.5 py-2 text-sm outline-none transition-colors focus:bg-accent focus:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0",
+      "relative flex cursor-pointer select-none items-center gap-2 rounded-sm px-2.5 py-2 text-nav-menu-item outline-none transition-colors focus:bg-accent focus:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0",
       inset && "pl-8",
       className
     )}
@@ -157,7 +157,7 @@ const DropdownMenuLabel = React.forwardRef<
 >(({ className, inset, ...props }, ref) => (
   <DropdownMenuPrimitive.Label
     ref={ref}
-    className={cn("px-2.5 py-2 text-xs font-semibold text-muted-foreground", inset && "pl-8", className)}
+    className={cn("px-2.5 py-2 text-nav-group-label text-muted-foreground", inset && "pl-8", className)}
     {...props}
   />
 ));

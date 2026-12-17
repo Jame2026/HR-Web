@@ -11,8 +11,13 @@ import { SELF_SERVICE_TABS } from "../constants";
 import { recordTable } from "@/shared/api/recordTable";
 import { asResult } from "@/shared/api/recordLookups";
 import { fetchEmployeeById } from "@/features/employees-hr";
+import { readSessionSnapshot, writeSessionSnapshot } from "@/shared/lib/sessionSnapshot";
 
 const managerCache = new Map<string, string>();
+
+type SummarySnapshot = { pendingLeaveCount: number; latestPayslip: any | null };
+
+const summarySnapshotKey = (employeeId: string) => `summary:${employeeId}`;
 
 function resolveSelfServiceTab(tab: string | null) {
   return !tab || tab === "checkin" ? "attendance" : tab;
@@ -28,6 +33,9 @@ export function useSelfServiceData() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [selectedEmployee, setSelectedEmployee] = useState<Employee | null>(
     () => (getSynchronousCurrentUserEmployee(user?.email) as unknown as Employee | null) || null
+  );
+  const [initialSummary] = useState(() =>
+    selectedEmployee?.id ? readSessionSnapshot<SummarySnapshot>(summarySnapshotKey(selectedEmployee.id)) : undefined
   );
   const [activeTab, setActiveTabState] = useState(() => resolveSelfServiceTab(searchParams.get("tab")));
 
@@ -48,11 +56,13 @@ export function useSelfServiceData() {
   const quickCheckOut = searchParams.get("quickCheckOut") === "1";
   const [loading, setLoading] = useState(() => !getSynchronousCurrentUserEmployee(user?.email));
   const [noOwnRecord, setNoOwnRecord] = useState(false);
-  const [managerName, setManagerName] = useState<string>("");
+  const [managerName, setManagerName] = useState<string>(
+    () => (selectedEmployee?.reports_to && managerCache.get(selectedEmployee.reports_to)) || ""
+  );
 
   const [todayAttendance] = useState<any | null>(null);
-  const [pendingLeaveCount, setPendingLeaveCount] = useState(0);
-  const [latestPayslip, setLatestPayslip] = useState<any | null>(null);
+  const [pendingLeaveCount, setPendingLeaveCount] = useState(() => initialSummary?.pendingLeaveCount ?? 0);
+  const [latestPayslip, setLatestPayslip] = useState<any | null>(() => initialSummary?.latestPayslip ?? null);
   const [activeOutsideWork] = useState<{ title: string; work_checked_in_at: string } | null>(null);
 
   useEffect(() => {
@@ -105,13 +115,16 @@ export function useSelfServiceData() {
           api.get<any[]>(`/leaves?employeeId=${encodeURIComponent(selectedEmployee.id)}`),
           recordTable("payroll_records").select("*").eq("employee_id", selectedEmployee.id).order("month", { ascending: false }).limit(1).maybeSingle(),
         ]);
-        setPendingLeaveCount((leaveRes || []).filter((leave: any) => leave.status === "pending").length);
-        setLatestPayslip((payRes as any).data || null);
+        const nextSummary: SummarySnapshot = {
+          pendingLeaveCount: (leaveRes || []).filter((leave: any) => leave.status === "pending").length,
+          latestPayslip: (payRes as any).data || null,
+        };
+        writeSessionSnapshot(summarySnapshotKey(selectedEmployee.id), nextSummary);
+        setPendingLeaveCount(nextSummary.pendingLeaveCount);
+        setLatestPayslip(nextSummary.latestPayslip);
         lastSummaryFetchRef.current = { key: fetchKey, time: Date.now() };
       } catch (error) {
         console.error("Failed to load self-service summary:", error);
-        setPendingLeaveCount(0);
-        setLatestPayslip(null);
       } finally {
         inFlightSummaryPromise.current = null;
       }

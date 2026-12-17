@@ -11,14 +11,22 @@ import type { OutsideWorkRecord } from "@/features/self-service";
 import { formatDMY } from "@/features/missions";
 import { formatKhmerFullName } from "@/shared/lib/employeeName";
 import { fetchOutsideCheckoutContext, type OutsideCheckoutContext, fetchAllOutsideWork, deleteOutsideWork } from "../services/outsideWorkService";
+import { readSessionSnapshot, writeSessionSnapshot } from "@/shared/lib/sessionSnapshot";
+
+type WorkingOutsideSnapshot = { records: MissionRecord[]; checkoutContext: OutsideCheckoutContext | null };
+
+const WORKING_OUTSIDE_SNAPSHOT_KEY = "working-outside";
 
 export function useWorkingOutsideData() {
   const { isLineManager, isAdmin, isSuperAdmin, isEmployee, loading: permissionsLoading } = usePermissions();
   const { employee: myEmployee } = useMyEmployee();
 
-  const [records, setRecords] = useState<MissionRecord[]>([]);
-  const [checkoutContext, setCheckoutContext] = useState<OutsideCheckoutContext | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [initialSnapshot] = useState(() => readSessionSnapshot<WorkingOutsideSnapshot>(WORKING_OUTSIDE_SNAPSHOT_KEY));
+  const [records, setRecords] = useState<MissionRecord[]>(() => initialSnapshot?.records ?? []);
+  const [checkoutContext, setCheckoutContext] = useState<OutsideCheckoutContext | null>(
+    () => initialSnapshot?.checkoutContext ?? null
+  );
+  const [loading, setLoading] = useState(() => !initialSnapshot);
   const [loadError, setLoadError] = useState<string | null>(null);
   const activeOutsideRecord = useMemo(() => {
     if (!myEmployee?.id) return null;
@@ -30,16 +38,21 @@ export function useWorkingOutsideData() {
   const isSupervisorOnly = Boolean(isLineManager && !isAdmin && !isSuperAdmin);
 
   const loadData = useCallback(async () => {
-    setLoading(true);
+    if (!readSessionSnapshot<WorkingOutsideSnapshot>(WORKING_OUTSIDE_SNAPSHOT_KEY)) setLoading(true);
     setLoadError(null);
     try {
       const [data, context] = await Promise.allSettled([fetchAllOutsideWork(), fetchOutsideCheckoutContext()]);
-      if (data.status === 'fulfilled') setRecords(data.value);
-      else {
+      const previous = readSessionSnapshot<WorkingOutsideSnapshot>(WORKING_OUTSIDE_SNAPSHOT_KEY);
+      const nextContext = context.status === 'fulfilled' ? context.value : null;
+      if (data.status === 'fulfilled') {
+        setRecords(data.value);
+        writeSessionSnapshot<WorkingOutsideSnapshot>(WORKING_OUTSIDE_SNAPSHOT_KEY, { records: data.value, checkoutContext: nextContext });
+      } else {
         // Keep whatever is on screen; a failed refresh must not look like "no records".
         setLoadError((data.reason as Error)?.message || appUiText("Failed to load working outside records"));
+        if (previous) writeSessionSnapshot<WorkingOutsideSnapshot>(WORKING_OUTSIDE_SNAPSHOT_KEY, { ...previous, checkoutContext: nextContext });
       }
-      setCheckoutContext(context.status === 'fulfilled' ? context.value : null);
+      setCheckoutContext(nextContext);
     } catch (err) {
       console.error("Failed to load working outside records:", err);
       setLoadError((err as Error)?.message || appUiText("Failed to load working outside records"));

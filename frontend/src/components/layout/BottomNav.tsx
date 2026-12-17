@@ -1,9 +1,36 @@
-import type { CSSProperties } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { useUiText } from "@/hooks/useUiText";
 import { AppIcon } from "@/shared/components/ui/app-icon";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useMobileNavGesture } from "./useMobileNavGesture";
 import { usePermissions } from "@/features/auth";
+
+const NON_TEXT_INPUT_TYPES = new Set(["checkbox", "radio", "range", "color", "file", "button", "submit", "reset", "image", "hidden"]);
+
+function opensSoftKeyboard(element: EventTarget | null) {
+  if (!(element instanceof HTMLElement)) return false;
+  if (element.isContentEditable || element instanceof HTMLTextAreaElement) return true;
+  if (element instanceof HTMLInputElement) return !NON_TEXT_INPUT_TYPES.has(element.type) && !element.readOnly;
+  return false;
+}
+
+function useSoftKeyboardOpen() {
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    const coarsePointer = window.matchMedia("(pointer: coarse)");
+    const sync = () => setOpen(coarsePointer.matches && opensSoftKeyboard(document.activeElement));
+    const syncAfterFocusMoves = () => window.setTimeout(sync, 0);
+    document.addEventListener("focusin", sync);
+    document.addEventListener("focusout", syncAfterFocusMoves);
+    return () => {
+      document.removeEventListener("focusin", sync);
+      document.removeEventListener("focusout", syncAfterFocusMoves);
+    };
+  }, []);
+
+  return open;
+}
 
 export default function BottomNav() {
   const tx = useUiText();
@@ -81,9 +108,10 @@ export default function BottomNav() {
   });
 
   const pill = preview ? position : resolvedActiveIndex;
+  const isTyping = useSoftKeyboardOpen();
 
   return (
-    <div className="mobile-bottom-nav mobile-glass-dock">
+    <div className="mobile-bottom-nav mobile-glass-dock" data-keyboard-open={isTyping}>
       <nav
         className="mobile-glass-nav"
         aria-label={tx("Mobile Navigation")}
