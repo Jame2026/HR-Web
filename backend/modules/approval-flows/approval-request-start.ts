@@ -32,8 +32,10 @@ async function resolveFlowStep(
   const seenInStep = new Set<string>();
   for (const rule of step.reviewers) {
     if (input.module === 'leave' && input.leaveDays !== undefined && input.leaveDays < (rule.minimumLeaveDays ?? 0)) continue;
+    // A supervisor may file a mission for a direct report and act on the assigned supervisor step.
+    const creator = input.module === 'mission' && rule.type === 'supervisor' ? null : excludedCreator;
     const resolved = await resolveStepReviewers(tx, {
-      stageNumber, rule, subject, branchId: input.branchId, creator: excludedCreator, isCc: step.mode === 'CC',
+      stageNumber, rule, subject, branchId: input.branchId, creator, isCc: step.mode === 'CC',
     });
     if (resolved.excludedSelfOrCreator) excludedSelfOrCreator = true;
     if (resolved.unassigned) unassigned.push(resolved.unassigned);

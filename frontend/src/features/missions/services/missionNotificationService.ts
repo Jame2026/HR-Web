@@ -27,7 +27,7 @@ export interface MissionNotificationPayload {
   taskId?: string | null;
 }
 
-export async function notifyMissionInvitation(payload: MissionNotificationPayload) {
+export async function notifyMissionInvitation(payload: MissionNotificationPayload, sendEmployeeNotices: boolean) {
   const {
     missionTitle,
     missionType = "Official Mission",
@@ -77,6 +77,8 @@ export async function notifyMissionInvitation(payload: MissionNotificationPayloa
   } catch (err) {
     console.warn("Failed to dispatch mission Telegram notification:", err);
   }
+
+  if (!sendEmployeeNotices) return;
 
   // 2. Send system notification to employee accounts if they have an active user account
   const allEmployees = [primaryEmployee, ...teamMembers];

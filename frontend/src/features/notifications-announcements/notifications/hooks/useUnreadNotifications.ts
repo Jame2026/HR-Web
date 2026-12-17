@@ -150,8 +150,9 @@ export function useUnreadNotifications() {
     // beats flashing a wrong number that then jumps.
     if (permsLoading) return 0;
     return rows.filter((n) => {
+      if (n.recipient_user_id) return n.recipient_user_id === user?.id;
       if (targetBranch && n.branch_id && n.branch_id !== targetBranch) return false;
-      return n.recipient_user_id === user?.id || canSeeNotification(n.source, can);
+      return canSeeNotification(n.source, can);
     }).length;
   }, [rows, can, permsLoading, user?.id, targetBranch]);
 

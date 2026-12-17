@@ -11,6 +11,21 @@ type Assignment = Pick<missions, 'employee_id' | 'status'>;
 const title = 'Mission team update';
 const day = (date: Date) => date.toISOString().slice(0, 10);
 
+/** Save assignment notices independently of the filing user's recruitment and notification permissions. */
+export async function notifyMissionAssignees(tx: Tx, mission: missions, employeeIds: string[]) {
+  const employees = await tx.employees.findMany({
+    where: { id: { in: employeeIds }, deleted_at: null }, select: reviewerSubjectSelect,
+  });
+  const accounts = await resolveReviewerAccounts(tx, employees);
+  const recipients = new Set(accounts.flatMap(account => account.userIds));
+  if (!recipients.size) return;
+  await tx.notifications.createMany({ data: [...recipients].map(recipient_user_id => ({
+    source: 'system', type: 'info', title: 'Mission / Outside Work Assignment',
+    message: `You have been assigned to "${mission.title}" (${mission.mission_type}). Schedule: ${day(mission.from_date)} – ${day(mission.to_date)}.`,
+    entity_id: mission.id, recipient_user_id, branch_id: mission.branch_id,
+  })) });
+}
+
 /** Resolve reporting lines independently of the approval snapshot. One entry per account, even across departments. */
 async function managerReports(tx: Tx, members: Assignment[]) {
   const reports = new Map<string, { name: string; status: string }[]>();

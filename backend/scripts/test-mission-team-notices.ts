@@ -1,3 +1,4 @@
+import { prepareRequestApproval } from '../modules/approval-flows/approval-request-start.js';
 // Run with backend/node_modules/.bin/tsx --test backend/scripts/test-mission-team-notices.ts
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
@@ -225,4 +226,35 @@ test('each teammate follows their own assigned manager rules, excluding CC and u
   await assert.rejects(readMissionTeamNotice(tx, lead.id, 'manager'), NotFoundError);
   await notifyMissionManagers(tx, lead, members, 'approved');
   assert.equal(notices.length, 2);
+});
+
+test('filing supervisor receives the regular mission approval for their direct report', async () => {
+  const { tx, lead, notices, assignments, people } = fixture();
+  const result = await createMissionGroupWithApproval(tx, [{
+    employee_id: lead.employee_id, title: lead.title, from_date: lead.from_date, to_date: lead.to_date,
+  }], 'lead-manager');
+  assert.equal(result[0].status, 'pending_approval');
+  assert.ok(notices.some(row => row.recipient_user_id === 'lead-manager' && row.title?.includes('Approval required')));
+  const input = {module: 'mission' as const, employeeId: lead.employee_id, branchId: null, creator: 'lead-manager'};
+  people[0].head_of_department_id = 'head';
+  assignments[0].flow.steps[0].mode = 'AND';
+  const prepared = await prepareRequestApproval(tx, input);
+  assert.deepEqual(prepared?.snapshot.stages[0].groups.map(group => group[0].employeeId), ['lead-manager', 'head']);
+  // A creator matching only the department-head rule still needs another eligible approver.
+  people[0].reports_to = undefined;
+  people[0].head_of_department_id = 'lead-manager';
+  await assert.rejects(prepareRequestApproval(tx, input), /No eligible approver/);
+});
+
+test('a supervisor filing for a group saves a personal assignment notice for each linked employee', async () => {
+  const { tx, lead, members, notices } = fixture();
+  const accounts = ['lead-manager', 'manager', 'head', 'lead', 'a', 'b'];
+  Object.assign(tx.user_role_assignments, { findMany: () => accounts.map(user_id => ({ user_id })) });
+  const rows = [lead, ...members].map(({ id, employee_id, title, from_date, to_date }) => ({
+    id, employee_id, title, from_date, to_date, mission_type: 'Official Mission',
+  }));
+  await createMissionGroupWithApproval(tx, rows, 'lead-manager');
+  const assigned = notices.filter(row => row.title === 'Mission / Outside Work Assignment');
+  assert.deepEqual(assigned.map(row => row.recipient_user_id).sort(), ['a', 'b', 'lead']);
+  assert.ok(assigned.every(row => row.entity_id === lead.id));
 });

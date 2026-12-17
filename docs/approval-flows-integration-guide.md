@@ -235,7 +235,7 @@ Pass `allowCancel = true` only for an approver/CC void like Time Request's (`tim
 
 ### Reviewer permissions across modules
 
-The subject cannot approve or reject. Regular steps exclude the creator’s login except for Time Requests. CC rules retain the creator, so HR can decide a mission filed for another employee when configured as CC. The current regular step takes precedence if an account qualifies for both roles.
+The subject cannot approve or reject. Regular steps exclude the filing login except on Time Requests and the Mission Line Supervisor rule. A supervisor filing for a direct report can approve at that configured step. CC rules retain the creator, so HR can decide a mission filed for another employee when configured as CC. The current regular step takes precedence if an account qualifies for both roles.
 
 [Decision logic](../backend/modules/approval-flows/approval-decision.ts) restricts final CC decisions to `CC_DECIDES_MODULES` (Mission and Time Request). CC step numbers determine notification timing. They do not delay decision authority. Leave a new module out of that set if CC is informational only.
 

@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { notifyMissionManagers, readMissionTeamNotice } from './mission-team-notices.js';
+import { notifyMissionAssignees, notifyMissionManagers, readMissionTeamNotice } from './mission-team-notices.js';
 import { getMissionTypes, saveMissionTypes } from './mission-types.service.js';
 import { getMission, getComments, addComment } from './mission-details.service.js';
 import { Request } from 'express';
@@ -157,6 +157,7 @@ export class MissionsService {
           } });
           return { ...mission, approval_instance_id: null };
         }));
+        await notifyMissionAssignees(tx, records[0], employeeIds);
         await notifyMissionManagers(tx, records[0], records.slice(1), MissionStatus.Record);
         return records;
       }

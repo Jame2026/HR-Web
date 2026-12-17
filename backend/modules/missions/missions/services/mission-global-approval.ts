@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { notifyMissionManagers } from './mission-team-notices.js';
+import { notifyMissionAssignees, notifyMissionManagers } from './mission-team-notices.js';
 import type { Prisma } from '@prisma/client';
 import { ConflictError } from '../../../../utils/http-error.js';
 import { findRequestApproval, prepareRequestApproval, readApprovalState, startRequestApproval, type Actor, type ApprovalResult } from '../../../approval-flows/approval-flow.service.js';
@@ -45,6 +45,8 @@ export async function createMissionWithApproval(
   const prepared = await prepareMissionApproval(tx, data.employee_id, data.branch_id ?? null, creator);
   const mission = await tx.missions.create({ data: { ...data, mission_group_id: randomUUID(), status: MissionStatus.PendingApproval }, include });
   const approval = await startMissionApproval(tx, prepared, mission);
+  const team = Array.isArray(mission.team_employee_ids) ? mission.team_employee_ids.filter((id): id is string => typeof id === 'string') : [];
+  await notifyMissionAssignees(tx, mission, [mission.employee_id, ...team]);
   return { ...mission, approval_instance_id: approval.id };
 }
 
@@ -60,7 +62,7 @@ export async function createMissionGroupWithApproval(
   const [main, ...team] = records;
   if (!main) return [];
   const savedAt = new Date();
-  const first = await createMissionWithApproval(tx, { ...main, created_at: savedAt }, creator);
+  const first = await createMissionWithApproval(tx, { ...main, team_employee_ids: records.map(row => row.employee_id), created_at: savedAt }, creator);
   const rest = [];
   for (const record of team) {
     const mission = await tx.missions.create({ data: { ...record, mission_group_id: first.mission_group_id, status: MissionStatus.PendingApproval, created_at: savedAt } });

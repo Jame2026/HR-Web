@@ -103,6 +103,7 @@ HR selects Kos Koeuk first and adds five other employees. The system checks Kos 
 
 If HR approves while step 1 is waiting, all six pending records become **Approved**. The history credits HR. The waiting supervisor receives the result. The department head at step 2 can see the result on refresh but does not receive a separate notification just for being a future approver.
 
+- A direct supervisor can use **Mission Request For** and then approve at their configured Line Supervisor step. Submission leaves the mission pending.
 - HR can decide a mission filed for someone else if their account is configured as CC. An HR job title alone grants no decision rights.
 - The main employee cannot decide their own mission. An additional employee who also appears in the lead’s flow can still qualify as a reviewer.
 - If a person is both a waiting approver and a CC, their action counts as a regular approval first. Other required approvals can remain outstanding.
@@ -111,7 +112,7 @@ If HR approves while step 1 is waiting, all six pending records become **Approve
 
 | Recipient | What they receive | What they can do |
 | --- | --- | --- |
-| Main employee and teammates | The form attempts an individual assignment notice for each linked account after saving. | See their assignment. The notice grants no approval rights. |
+| Main employee and teammates | The backend saves an individual assignment notice for each linked account when it creates the mission. | See their assignment. The notice grants no approval rights. |
 | Main employee’s reviewers | An approval request when their regular step opens. CC notifications follow step order. | Decide according to their role in the flow. |
 | Each teammate’s supervisor and department head | A **Mission team update** when submitted or recorded directly, and another when the shared approval finishes. | Open a read-only summary with the leader, schedule, mission type and current status of their own team members. |
 

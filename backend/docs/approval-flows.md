@@ -76,7 +76,7 @@ For each step, each reviewer rule is resolved to people by `resolveStepReviewers
 Rules when resolving:
 
 - The employee the request is for is never their own approver.
-- Regular steps exclude the filing login except for Time Requests. CC resolution retains the creator. HR configured as Mission CC can decide a request filed for someone else. The subject exclusion still applies at decision time.
+- Regular steps exclude the filing login except on Time Requests and the Mission Line Supervisor rule. A supervisor filing for a direct report can approve at that configured step. CC resolution retains the creator. HR configured as Mission CC can decide a request filed for someone else. The subject exclusion still applies at decision time.
 - A missing supervisor or head is skipped, not an error. If that leaves no approver at all, the request fails with *"this employee has no Line Supervisor assigned"* (or Head of Department).
 - A CC rule that finds nobody is skipped quietly. An approval rule that finds nobody (inactive employee, empty role, no login account) stops the request with a clear error.
 - The same person matched by two rules of one step is listed once.
@@ -154,7 +154,7 @@ A deleted lead blocks the decision. Deleted teammates still follow the result so
 ### Three notification paths
 
 1. The approval engine sends review and result notifications using the frozen snapshot.
-2. The [mission form service](../../frontend/src/features/missions/services/missionNotificationService.ts) attempts individual assignment notices for linked employees and a Telegram group announcement after submission. Delivery failures do not undo the save.
+2. Mission creation writes individual assignment notices for linked employee accounts in the same transaction. The [mission form service](../../frontend/src/features/missions/services/missionNotificationService.ts) attempts the Telegram group announcement after submission.
 3. [Mission team notices](../modules/missions/missions/services/mission-team-notices.ts) reuse the ordered active Mission assignments and select a flow per teammate. Only supervisor and department head rules in AND or OR steps generate manager notices. Missing assignments produce no manager notice. Direct records include the lead in recipient resolution and read-only access checks because there is no approval instance. The backend writes one personal `system` notification per manager account per event in the transaction. Events include group submission, direct recording and a final shared decision. Intermediate approvals and individual teammate voids do not trigger this notice.
 
 The exact title `Mission team update` and lead ID route to [the read-only page](../../frontend/src/features/missions/pages/MissionTeamNoticePage.tsx) at `/mission-team-notice/:id`. The endpoint checks the notice recipient, reloads the non-deleted lead and matching teammates, and rechecks current flow eligibility and reporting lines. It returns only the recipient’s current team names and statuses with the mission title, type, leader and schedule. It grants no access to comments, attachments or decision actions. Managers gain no entry in `participant_user_ids` or `requester_user_ids` from these notices.

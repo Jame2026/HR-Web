@@ -129,7 +129,7 @@ export async function submitMissionTask(params: SubmitMissionTaskParams) {
       teamMembers: selectedOthers,
       detail: detail.trim(),
       remark: remark.trim() || undefined,
-    });
+    }, Boolean(isOutsideWork));
   } catch (notifErr) {
     console.warn("Failed to send mission notification (non-blocking):", notifErr);
   }
