@@ -1,6 +1,8 @@
 import type { Prisma, missions } from '@prisma/client';
 import { NotFoundError } from '../../../../utils/http-error.js';
 import { employeeDisplayName, resolveReviewerAccounts, reviewerSubjectSelect } from '../../../approval-flows/approval-account-lookup.js';
+import { loadActiveAssignments, selectApprovalAssignment } from '../../../approval-flows/approval-assignment-matching.js';
+import { flowSchema } from '../../../approval-flows/approval-policy.js';
 import { resolveReviewerRuleEmployeeId } from '../../../approval-flows/approval-reviewer-resolution.js';
 import { MissionStatus } from '../../constants/mission-status.enums.js';
 
@@ -13,12 +15,21 @@ const day = (date: Date) => date.toISOString().slice(0, 10);
 async function managerReports(tx: Tx, members: Assignment[]) {
   const reports = new Map<string, { name: string; status: string }[]>();
   if (!members.length) return reports;
+  const assignments = await loadActiveAssignments(tx, 'mission');
+  if (!assignments.length) return reports;
   const subjects = await tx.employees.findMany({
     where: { id: { in: members.map(row => row.employee_id) }, deleted_at: null }, select: reviewerSubjectSelect,
   });
   const byManager = new Map<string, Set<string>>();
   for (const subject of subjects) {
+    const assignment = selectApprovalAssignment(assignments, subject);
+    if (!assignment) continue;
+    const steps = flowSchema.shape.steps.safeParse(assignment.flow.steps);
+    if (!steps.success) continue;
+    // CC and other reviewer rules belong to the approval process, never to the manager FYI list.
+    const types = new Set(steps.data.flatMap(step => step.mode === 'CC' ? [] : step.reviewers.map(rule => rule.type)));
     for (const type of ['supervisor', 'department_head'] as const) {
+      if (!types.has(type)) continue;
       const id = await resolveReviewerRuleEmployeeId(tx, { type }, subject, subject.branch_id);
       if (!id || id === subject.id) continue;
       const ids = byManager.get(id) ?? new Set<string>();

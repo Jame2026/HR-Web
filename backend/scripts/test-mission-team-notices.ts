@@ -10,7 +10,7 @@ import { NotFoundError } from '../utils/http-error.js';
 
 function fixture() {
   const notices: Prisma.notificationsCreateManyInput[] = [];
-  const people: { id: string; display_name: string; reports_to?: string; head_of_department_id?: string }[] = [
+  const people: { id: string; display_name: string; department?: string; reports_to?: string; head_of_department_id?: string }[] = [
     { id: 'lead', reports_to: 'lead-manager', display_name: 'Leader' },
     { id: 'a', reports_to: 'manager', head_of_department_id: 'manager', display_name: 'A' },
     { id: 'b', reports_to: 'manager', head_of_department_id: 'head', display_name: 'B' },
@@ -25,10 +25,12 @@ function fixture() {
   })) as missions[];
   const [lead, ...members] = rows;
   const stored = [...rows];
+  const assignments = [{
+    flow_id: 'flow', departments: [] as string[],
+    flow: { name: 'Lead flow', steps: [{ mode: 'OR', reviewers: [{ type: 'supervisor' }, { type: 'department_head' }] }] },
+  }];
   const tx = {
-    approval_flow_assignments: { findMany: () => [{
-      flow_id: 'flow', flow: { name: 'Lead flow', steps: [{ mode: 'OR', reviewers: [{ type: 'supervisor' }] }] },
-    }] },
+    approval_flow_assignments: { findMany: () => assignments },
     employees: {
       findFirst: () => people[0],
       findMany: ({ where }: { where: { id: string | { in: string[] } } }) =>
@@ -60,7 +62,7 @@ function fixture() {
       },
     },
   } as unknown as Prisma.TransactionClient;
-  return { tx, lead, members, notices, people, stored };
+  return { tx, lead, members, notices, people, stored, assignments };
 }
 
 test('group creation keeps manager notices separate from the lead approval', async () => {
@@ -199,4 +201,28 @@ test('mixed list resolves each follower to the approval in its own submission', 
     OR: [{ mission_group_id: { in: [leads[1].mission_group_id] } }],
   });
   assert.equal(missionGroupScope([followers[0]]).OR?.[0].mission_group_id, null);
+});
+
+test('each teammate follows their own assigned manager rules, excluding CC and unmatched employees', async () => {
+  const { tx, lead, members, people, notices, assignments } = fixture();
+  people[1].department = 'IT';
+  people[1].head_of_department_id = 'head';
+  people[2].department = 'HR';
+  people[3].reports_to = 'lead-manager';
+  assignments[0].departments = ['IT'];
+  assignments[0].flow.steps = [
+    { mode: 'OR', reviewers: [{ type: 'supervisor' }] },
+    { mode: 'CC', reviewers: [{ type: 'department_head' }] },
+  ];
+  assignments.push({ flow_id: 'hr', departments: ['HR'], flow: {
+    name: 'HR', steps: [{ mode: 'AND', reviewers: [{ type: 'department_head' }] }],
+  } });
+  await notifyMissionManagers(tx, lead, members, 'pending_approval');
+  assert.deepEqual(notices.map(row => row.recipient_user_id).sort(), ['head', 'manager']);
+  assert.deepEqual((await readMissionTeamNotice(tx, lead.id, 'manager')).team.map(row => row.name), ['A']);
+  assert.deepEqual((await readMissionTeamNotice(tx, lead.id, 'head')).team.map(row => row.name), ['B']);
+  assignments.length = 0;
+  await assert.rejects(readMissionTeamNotice(tx, lead.id, 'manager'), NotFoundError);
+  await notifyMissionManagers(tx, lead, members, 'approved');
+  assert.equal(notices.length, 2);
 });
