@@ -1,4 +1,5 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
+import { Popover, PopoverAnchor, PopoverContent } from "@/shared/components/ui/popover";
 import React, { useState, useEffect, useRef, useMemo } from "react";
 
 export interface SearchableSelectOption {
@@ -14,11 +15,14 @@ export interface SearchableSelectProps {
   readonly onChange: (value: string) => void;
   readonly placeholder?: string;
   readonly searchPlaceholder?: string;
+  readonly onSearchChange?: (query: string) => void;
+  readonly selectedLabel?: string;
   readonly disabled?: boolean;
   readonly required?: boolean;
   readonly className?: string;
   readonly buttonClassName?: string;
   readonly showClear?: boolean;
+  readonly portalled?: boolean;
   readonly id?: string;
   readonly name?: string;
 }
@@ -39,11 +43,14 @@ export function SearchableSelect({
   onChange,
   placeholder = "Select an option...",
   searchPlaceholder = "Type to search...",
+  onSearchChange,
+  selectedLabel,
   disabled = false,
   required = false,
   className = "w-full",
   buttonClassName,
   showClear = false,
+  portalled = false,
   id,
   name,
 }: SearchableSelectProps) {
@@ -66,11 +73,16 @@ export function SearchableSelect({
 
   const filteredOptions = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    if (!q) return normalizedOptions;
+    if (!q || onSearchChange) return normalizedOptions;
     return normalizedOptions.filter((opt) => {
       return [opt.label, opt.value, opt.sublabel, opt.badge].some((field) => (field ?? "").toLowerCase().includes(q));
     });
-  }, [normalizedOptions, searchQuery]);
+  }, [normalizedOptions, searchQuery, onSearchChange]);
+
+  const updateSearch = (query: string) => {
+    setSearchQuery(query);
+    onSearchChange?.(query);
+  };
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
@@ -79,22 +91,24 @@ export function SearchableSelect({
         setIsOpen(false);
       }
     };
-    if (isOpen) {
+    if (isOpen && !portalled) {
       document.addEventListener("mousedown", handleClickOutside);
     }
     return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, [isOpen]);
+  }, [isOpen, portalled]);
 
   useEffect(() => {
-    if (isOpen) {
+    if (isOpen && !portalled) {
       setSearchQuery("");
       setTimeout(() => searchInputRef.current?.focus(), 30);
     }
-  }, [isOpen]);
+  }, [isOpen, portalled]);
 
   const handleSelect = (val: string) => {
     onChange(val);
+    updateSearch("");
     setIsOpen(false);
+    triggerRef.current?.focus();
   };
 
   const focusOption = (direction: 1 | -1) => {
@@ -112,6 +126,7 @@ export function SearchableSelect({
     if (!isOpen) {
       if (e.key === "Enter" || e.key === " " || e.key === "ArrowDown") {
         e.preventDefault();
+        updateSearch("");
         setIsOpen(true);
       }
       return;
@@ -134,8 +149,8 @@ export function SearchableSelect({
     }
   };
 
-  return (
-    <div className={`relative ${className}`} ref={containerRef}>
+  const trigger = (
+    <>
       {required && (
         <input type="text" id={id} name={name} value={value} required readOnly className="sr-only" tabIndex={-1} />
       )}
@@ -157,14 +172,17 @@ export function SearchableSelect({
         id={required ? undefined : id}
         type="button"
         disabled={disabled}
-        onClick={() => setIsOpen((prev) => !prev)}
+        onClick={() => {
+          updateSearch("");
+          setIsOpen((prev) => !prev);
+        }}
         onKeyDown={handleKeyDown}
         className={`w-full flex items-center justify-between gap-2 px-3 py-1.5 bg-card border rounded text-xs text-left transition-colors cursor-pointer ${getButtonStateClass(disabled, isOpen)} ${buttonClassName ?? ""}`}
         aria-haspopup="listbox"
         aria-expanded={isOpen}
       >
-        <span className={`truncate ${!selectedOption ? "text-muted-foreground" : "font-medium"}`}>
-          {selectedOption ? selectedOption.label : placeholder}
+        <span className={`truncate ${selectedOption || selectedLabel ? "font-medium" : "text-muted-foreground"}`}>
+          {selectedOption?.label || selectedLabel || placeholder}
         </span>
         <span className="flex items-center gap-1 shrink-0">
           <i
@@ -176,60 +194,94 @@ export function SearchableSelect({
         </span>
       </button>
 
+    </>
+  );
+
+  const dropdown = (
+    <>
+      <div className="px-2 pb-1.5 border-b border-border">
+        <div className="relative">
+          <i aria-hidden="true" className="ri-search-line absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground text-xs pointer-events-none" />
+          <input
+            ref={searchInputRef}
+            type="text"
+            value={searchQuery}
+            aria-label={$ui(searchPlaceholder)}
+            onKeyDown={handleKeyDown}
+            onChange={(e) => {
+              updateSearch(e.target.value);
+            }}
+            placeholder={$ui(searchPlaceholder)}
+            className="w-full !pl-9 pr-7 py-2 bg-muted border border-border rounded-lg text-xs text-foreground placeholder-slate-400 focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
+          />
+          {searchQuery && (
+            <button
+              type="button"
+              aria-label={$ui("Clear search")}
+              onClick={() => {
+                updateSearch("");
+                searchInputRef.current?.focus();
+              }}
+              className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground cursor-pointer"
+            >
+              <i aria-hidden="true" className="ri-close-circle-fill text-xs" />
+            </button>
+          )}
+        </div>
+      </div>
+
+      {filteredOptions.length === 0 ? (
+        <p className="px-3 py-4 text-center text-muted-foreground">{$ui("No matching options found")}</p>
+      ) : (
+        <div role="listbox" aria-label={$ui(placeholder)} className="min-h-0 max-h-56 overflow-y-auto py-1">
+          {filteredOptions.map((option, index) => (
+            <button
+              key={`${option.value}:${option.label}:${option.sublabel ?? ""}:${option.badge ?? ""}`}
+              ref={(element) => { optionRefs.current[index] = element; }}
+              type="button"
+              role="option"
+              aria-selected={option.value === value}
+              data-option-index={index}
+              onClick={() => handleSelect(option.value)}
+              onKeyDown={handleKeyDown}
+              className="flex w-full cursor-pointer items-center px-3 py-2 text-left text-xs text-foreground hover:bg-accent focus:bg-accent focus:outline-none"
+            >
+              {[option.label, option.badge, option.sublabel].filter(Boolean).join(" · ")}
+            </button>
+          ))}
+        </div>
+      )}
+    </>
+  );
+
+  if (portalled) {
+    return (
+      <Popover open={isOpen} onOpenChange={setIsOpen}>
+        <PopoverAnchor className={`relative ${className}`}>{trigger}</PopoverAnchor>
+        <PopoverContent
+          align="start"
+          className="z-[60] flex max-h-[var(--radix-popover-content-available-height)] w-[var(--radix-popover-trigger-width)] min-w-[200px] max-w-[calc(100vw-1rem)] flex-col rounded-xl bg-card px-0 py-1.5 text-xs shadow-xl"
+          onOpenAutoFocus={event => {
+            event.preventDefault();
+            searchInputRef.current?.focus();
+          }}
+          onCloseAutoFocus={event => {
+            event.preventDefault();
+            triggerRef.current?.focus();
+          }}
+        >
+          {dropdown}
+        </PopoverContent>
+      </Popover>
+    );
+  }
+
+  return (
+    <div className={`relative ${className}`} ref={containerRef}>
+      {trigger}
       {isOpen && (
         <div className="absolute left-0 top-full mt-1 w-full min-w-[200px] bg-card border border-border rounded-xl shadow-xl z-50 py-1.5 text-xs animate-in fade-in-50 zoom-in-95 duration-100">
-          <div className="px-2 pb-1.5 border-b border-border">
-            <div className="relative">
-              <i aria-hidden="true" className="ri-search-line absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground text-xs pointer-events-none" />
-              <input
-                ref={searchInputRef}
-                type="text"
-                value={searchQuery}
-                aria-label={$ui(searchPlaceholder)}
-                onKeyDown={handleKeyDown}
-                onChange={(e) => {
-                  setSearchQuery(e.target.value);
-                }}
-                placeholder={$ui(searchPlaceholder)}
-                className="w-full !pl-9 pr-7 py-2 bg-muted border border-border rounded-lg text-xs text-foreground placeholder-slate-400 focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
-              />
-              {searchQuery && (
-                <button
-                  type="button"
-                  aria-label={$ui("Clear search")}
-                  onClick={() => {
-                    setSearchQuery("");
-                    searchInputRef.current?.focus();
-                  }}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground cursor-pointer"
-                >
-                  <i aria-hidden="true" className="ri-close-circle-fill text-xs" />
-                </button>
-              )}
-            </div>
-          </div>
-
-          {filteredOptions.length === 0 ? (
-            <p className="px-3 py-4 text-center text-muted-foreground">{$ui("No matching options found")}</p>
-          ) : (
-            <div role="listbox" aria-label={$ui(placeholder)} className="max-h-56 overflow-y-auto py-1">
-              {filteredOptions.map((option, index) => (
-                <button
-                  key={`${option.value}:${option.label}:${option.sublabel ?? ""}:${option.badge ?? ""}`}
-                  ref={(element) => { optionRefs.current[index] = element; }}
-                  type="button"
-                  role="option"
-                  aria-selected={option.value === value}
-                  data-option-index={index}
-                  onClick={() => handleSelect(option.value)}
-                  onKeyDown={handleKeyDown}
-                  className="flex w-full cursor-pointer items-center px-3 py-2 text-left text-xs text-foreground hover:bg-accent focus:bg-accent focus:outline-none"
-                >
-                  {[option.label, option.badge, option.sublabel].filter(Boolean).join(" · ")}
-                </button>
-              ))}
-            </div>
-          )}
+          {dropdown}
         </div>
       )}
     </div>

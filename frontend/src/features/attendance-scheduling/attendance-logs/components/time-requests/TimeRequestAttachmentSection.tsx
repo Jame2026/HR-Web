@@ -1,5 +1,5 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
-import { useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
 interface Props { formId: string; selectedFile: File | null; setSelectedFile: (file: File | null) => void }
 
@@ -9,6 +9,14 @@ interface Props { formId: string; selectedFile: File | null; setSelectedFile: (f
 export function TimeRequestAttachmentSection({ formId, selectedFile, setSelectedFile }: Readonly<Props>) {
   const $ui = useAppUiText();
   const fileInputRef = useRef<HTMLInputElement>(null);
+  // Local preview link for the chosen file; it is uploaded only on submit.
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  useEffect(() => {
+    if (!selectedFile) return setPreviewUrl(null);
+    const url = URL.createObjectURL(selectedFile);
+    setPreviewUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [selectedFile]);
   return (
           <div className="space-y-4">
             <h2 className="text-sm font-bold text-[#0077b6] dark:text-sky-400 uppercase tracking-wider">{$ui("ATTACHMENT INFO")}</h2>
@@ -29,20 +37,28 @@ export function TimeRequestAttachmentSection({ formId, selectedFile, setSelected
                 />
 
                 {selectedFile ? (
-                  <div className="flex items-center justify-between p-3 bg-muted border border-border rounded-xl text-xs">
-                    <div className="flex items-center gap-2 text-foreground font-medium truncate">
-                      <i className="ri-file-text-line text-primary text-base" />
-                      <span className="truncate">{selectedFile.name}</span>
+                  <div className="flex items-center bg-muted border border-border rounded-xl text-xs overflow-hidden">
+                    <a
+                      href={previewUrl ?? undefined}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      title={$ui("View attachment")}
+                      className="group flex min-w-0 flex-1 items-center gap-2 p-3 text-foreground font-medium transition-colors hover:bg-muted-foreground/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
+                    >
+                      <i className="ri-file-text-line text-primary text-base" aria-hidden="true" />
+                      <span className="truncate text-[#0077b6] underline-offset-2 group-hover:underline dark:text-sky-400">{selectedFile.name}</span>
                       <span className="text-[10px] text-muted-foreground">
                         ({$ui((selectedFile.size / 1024).toFixed(1))}{$ui("KB)")}</span>
-                    </div>
+                      <i className="ri-eye-line ml-auto shrink-0 text-sm text-[#0077b6] dark:text-sky-400" aria-hidden="true" />
+                    </a>
                     <button
                       type="button"
                       onClick={() => {
                         if (fileInputRef.current) fileInputRef.current.value = "";
                         setSelectedFile(null);
                       }}
-                      className="text-rose-500 hover:text-rose-700 p-1 cursor-pointer"
+                      aria-label={$ui("Remove")}
+                      className="text-rose-500 hover:text-rose-700 p-3 cursor-pointer"
                     >
                       <i className="ri-close-line text-sm" />
                     </button>

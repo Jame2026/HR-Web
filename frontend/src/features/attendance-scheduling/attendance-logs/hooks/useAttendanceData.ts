@@ -7,6 +7,7 @@ import type { Employee, AttendanceRecord, WorkLocation, BiometricDevice } from "
 import { attendanceCache } from "../services/attendanceCacheService";
 import { fetchAttendanceFromDb } from "./attendanceDataFetcher";
 import type { LeaveDayEntry } from "../services/attendanceLeaveService";
+import type { MissionDayEntry } from "../services/attendanceMissionDays";
 
 export function useAttendanceData(
   isLeader: boolean,
@@ -42,6 +43,7 @@ export function useAttendanceData(
   // Leave is fetched beside the punches: a day on leave may have no attendance row,
   // so it cannot be attached to anything the listing returns.
   const [leaveDays, setLeaveDays] = useState<LeaveDayEntry[]>([]);
+  const [missionDays, setMissionDays] = useState<MissionDayEntry[]>([]);
 
   const isMountedRef = useRef(true);
   const isFetchingRef = useRef(false);
@@ -109,7 +111,7 @@ export function useAttendanceData(
         const cachedMe = user?.email ? await attendanceCache.getMyEmployee(user.email) : null;
         const currentEmp = cachedMe || fallbackEmployee || myEmployeeRef.current;
 
-        const { records: resRecords, employees: resEmployees, recordEmployees: resRecordEmployees, leaveDays: resLeaveDays } = await fetchAttendanceFromDb({
+        const { records: resRecords, employees: resEmployees, recordEmployees: resRecordEmployees, leaveDays: resLeaveDays, missionDays: resMissionDays } = await fetchAttendanceFromDb({
           targetBranch,
           isLeader,
           canViewAllBranches,
@@ -130,6 +132,7 @@ export function useAttendanceData(
         // Leave days arrive with the listing, scoped to the same employees, so the
         // table and the records can never disagree about who is on leave.
         setLeaveDays(resLeaveDays);
+        setMissionDays(resMissionDays);
 
         attendanceCache.setCachedAttendance(cacheKey, { records: resRecords, employees: resEmployees, recordEmployees: resRecordEmployees });
       } catch (err) {
@@ -164,6 +167,6 @@ export function useAttendanceData(
     records, setRecords, employees, setEmployees, recordEmployees, setRecordEmployees, myEmployee, setMyEmployee,
     workLocations, branches, divisions, depts, positions, employeeTypes, employeeLevels,
     biometricDevices, loading, targetBranch, isPartnerBranchBlocked,
-    userBranchName, userBranchId, fetchData, leaveDays,
+    userBranchName, userBranchId, fetchData, leaveDays, missionDays,
   };
 }

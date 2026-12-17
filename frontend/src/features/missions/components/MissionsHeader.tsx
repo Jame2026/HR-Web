@@ -12,6 +12,8 @@ import {
 interface MissionsHeaderProps {
   title?: string;
   onCreateNewMission: () => void;
+  /** Super admins only: "Create New Mission" saves the mission already approved. */
+  canCreateNewMission?: boolean;
   onCreateMissionRequest: () => void;
   onCreateMissionRequestFor: () => void;
   hideMissionMenu?: boolean;
@@ -27,6 +29,7 @@ interface MissionsHeaderProps {
 export const MissionsHeader: React.FC<MissionsHeaderProps> = ({
   title = "Missions",
   onCreateNewMission,
+  canCreateNewMission = false,
   onCreateMissionRequest,
   onCreateMissionRequestFor,
   hideMissionMenu = false,
@@ -62,10 +65,12 @@ export const MissionsHeader: React.FC<MissionsHeaderProps> = ({
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-72 rounded-lg">
-              <DropdownMenuItem onSelect={() => onCreateNewMission()}>
-                <i className="ri-add-circle-line text-muted-foreground text-base" />
-                {$ui("Create New Mission")}
-              </DropdownMenuItem>
+              {canCreateNewMission && (
+                <DropdownMenuItem onSelect={() => onCreateNewMission()}>
+                  <i className="ri-add-circle-line text-muted-foreground text-base" />
+                  {$ui("Create New Mission")}
+                </DropdownMenuItem>
+              )}
               <DropdownMenuItem onSelect={() => onCreateMissionRequest()}>
                 <i className="ri-file-add-line text-muted-foreground text-base" />
                 {$ui("Create Mission Request")}

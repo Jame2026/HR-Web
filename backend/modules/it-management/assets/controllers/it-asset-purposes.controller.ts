@@ -20,6 +20,31 @@ const option = z
         status: z.enum(['Active', 'Inactive']),
     })
     .strict();
+/** Request body schemas for saving each option catalog; `shared` catalogs take an optional branch_id. Used by the handler and the API docs. */
+export function assetOptionsWriteSchemas(shared: boolean) {
+    const settings = z
+        .object({
+            branch_id: shared ? z.uuid().nullable().optional() : z.uuid(),
+            version: z.string().nullable(),
+        })
+        .strict();
+    const options = z.array(option).max(500);
+    const schemas = {
+        purposes: settings
+            .extend({ purposes: options })
+            .transform(({ purposes, ...input }) => ({ ...input, items: purposes })),
+        models: settings
+            .extend({ models: options })
+            .transform(({ models, ...input }) => ({ ...input, items: models })),
+        brands: settings
+            .extend({ brands: options })
+            .transform(({ brands, ...input }) => ({ ...input, items: brands })),
+        statusTypes: settings
+            .extend({ statusTypes: options })
+            .transform(({ statusTypes, ...input }) => ({ ...input, items: statusTypes })),
+    };
+    return schemas;
+}
 /**
  * Creates a settings handler while keeping shared and business-unit storage rules explicit.
  */
@@ -36,31 +61,11 @@ function createAssetOptionsHandler({
     shared?: boolean;
     defaults?: Array<z.infer<typeof option>>;
 }) {
-    const settings = z
-        .object({
-            branch_id: shared ? z.uuid().nullable().optional() : z.uuid(),
-            version: z.string().nullable(),
-        })
-        .strict();
-    const options = z.array(option).max(500);
-    const unique = (items: z.infer<typeof options>) =>
+    const schemas = assetOptionsWriteSchemas(shared);
+    const unique = (items: Array<z.infer<typeof option>>) =>
         new Set(items.map((item) => item.id)).size === items.length &&
         new Set(items.map((item) => item.name.toLowerCase())).size === items.length;
     const duplicateMessage = `${label} names and IDs must be unique`;
-    const schemas = {
-        purposes: settings
-            .extend({ purposes: options })
-            .transform(({ purposes, ...input }) => ({ ...input, items: purposes })),
-        models: settings
-            .extend({ models: options })
-            .transform(({ models, ...input }) => ({ ...input, items: models })),
-        brands: settings
-            .extend({ brands: options })
-            .transform(({ brands, ...input }) => ({ ...input, items: brands })),
-        statusTypes: settings
-            .extend({ statusTypes: options })
-            .transform(({ statusTypes, ...input }) => ({ ...input, items: statusTypes })),
-    };
     const query = z.object({ branchId: shared ? z.uuid().optional() : z.uuid() }).strict();
     const conflict = () => new ConflictError(`${label} options changed. Reload before saving`);
 

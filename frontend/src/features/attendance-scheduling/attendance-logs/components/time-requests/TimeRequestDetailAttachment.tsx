@@ -5,6 +5,7 @@ import { saveTimeRequestAttachment } from "../../services/timeRequestService";
 import type { TimeRequest } from "../../types";
 import { api } from "@/shared/lib/apiClient";
 
+/** Attachment in the request detail: opens the file, and lets the user upload or replace it. */
 export function TimeRequestDetailAttachment({ request, onSaved }: { request: TimeRequest; onSaved?: (request: TimeRequest) => void }) {
   const $ui = useUiText();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -65,13 +66,14 @@ export function TimeRequestDetailAttachment({ request, onSaved }: { request: Tim
       {uploading ? <span role="status" className="inline-flex items-center gap-2"><span aria-hidden="true" className="size-4 rounded-full border-2 border-primary/20 border-t-primary motion-safe:animate-spin" />{$ui("Uploading...")}</span> : <><i className="ri-upload-cloud-line text-base" aria-hidden="true" /><span>{$ui("Drop file here or")}{" "}<span className="font-medium text-primary underline">{$ui("Browse")}</span></span></>}
     </button>
     {(uploading || attachment.attachment_url) && (
-      <button type="button" disabled={uploading || opening} onClick={() => void openAttachment()} className="flex w-full cursor-pointer items-center gap-3 px-2 py-1.5 text-left transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-wait">
+      <button type="button" disabled={uploading || opening} onClick={() => void openAttachment()} title={uploading ? undefined : $ui("View attachment")} className="group flex w-full cursor-pointer items-center gap-3 px-2 py-1.5 text-left transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-wait">
         <i className={`${/\.pdf$/i.test(uploadFile?.name || attachment.attachment_name || "") ? "ri-file-pdf-2-line" : "ri-file-text-line"} shrink-0 text-3xl text-foreground`} aria-hidden="true" />
         <span className="block min-w-0 flex-1 space-y-1.5">
           <span className="flex items-center justify-between gap-3 text-xs">
-            <span className="min-w-0 truncate text-left font-medium text-foreground" title={uploadFile?.name || attachment.attachment_name || undefined}>
+            <span className={`min-w-0 truncate text-left font-medium ${uploading ? "text-foreground" : "text-[#0077b6] underline-offset-2 group-hover:underline dark:text-sky-400"}`} title={uploadFile?.name || attachment.attachment_name || undefined}>
               {opening ? $ui("Opening...") : uploadFile?.name || attachment.attachment_name || $ui("View attachment")}
             </span>
+            {!uploading && <i className="ri-eye-line ml-auto shrink-0 text-sm text-[#0077b6] dark:text-sky-400" aria-hidden="true" />}
             {(uploadFile || savedSize !== null) && <span className="shrink-0 text-[11px] tabular-nums text-muted-foreground">{Math.max(1, Math.round((uploadFile?.size ?? savedSize ?? 0) / 1024))} KB</span>}
           </span>
           <span role="progressbar" aria-label={$ui("Attachment upload progress")} aria-valuemin={0} aria-valuemax={100} aria-valuenow={uploading ? progress : 100} className="block h-1.5 overflow-hidden bg-muted">

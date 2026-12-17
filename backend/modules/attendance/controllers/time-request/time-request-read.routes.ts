@@ -1,0 +1,77 @@
+import type { Router } from 'express';
+import { z } from 'zod';
+import { readApprovalState, getApprovalDecisionRole } from '../../../approval-flows/approval-flow.service.js';
+import { loadAttendanceDay } from '../../services/self-attendance-context.js';
+import { attachLeaveToRecords, loadHolidayDates } from '../../services/attendance-leave-calendar.js';
+import { adjustmentSchedule } from '../../services/time-request-calculation.js';
+import { prisma } from '../../../../config/database.js';
+import { assertRecordAccess, getModuleAccess } from '../../../../middleware/guards/module-access.middleware.js';
+import { NotFoundError, ValidationError } from '../../../../utils/http-error.js';
+import { approvalApproverNames, canViewApproval, include, listFilters, listScope, serialize } from './time-request-shared.js';
+
+function dateRangeWhere(startDate?: string, endDate?: string) {
+  return {
+    ...(startDate ? { gte: new Date(`${startDate}T00:00:00.000Z`) } : {}),
+    ...(endDate ? { lte: new Date(`${endDate}T00:00:00.000Z`) } : {}),
+  };
+}
+
+export function registerTimeRequestReadRoutes(router: Router) {
+  router.get('/', async (req, res, next) => {
+    try {
+      const input = listFilters.safeParse(req.query);
+      if (!input.success) throw new ValidationError('Invalid time-request filters');
+      const access = await getModuleAccess(req, 'attendance');
+      const scope = listScope(access);
+      if (scope === null) return res.json({ success: true, data: [] });
+      const where: any = { deleted_at: null, ...scope };
+      if (input.data.branchId && access.global) where.branch_id = input.data.branchId;
+      if (input.data.status && input.data.status !== 'all') where.status = input.data.status;
+      if (input.data.startDate || input.data.endDate) where.date = dateRangeWhere(input.data.startDate, input.data.endDate);
+      const requests = await prisma.time_requests.findMany({ where, include, orderBy: { created_at: 'desc' } });
+      const approvals = await prisma.approval_instances.findMany({
+        where: { module: 'time_request', request_id: { in: requests.map(request => request.id) } },
+        select: {
+          id: true, request_id: true, status: true, version: true, flow_snapshot: true, decisions: true,
+          participant_user_ids: true, requester_user_ids: true, module: true, employee_id: true,
+        },
+      });
+      const approvalsByRequest = new Map(approvals.map(approval => [approval.request_id, approval]));
+      const user = req.user!;
+      return res.json({ success: true, data: requests.map(request => {
+        const approval = approvalsByRequest.get(request.id);
+        const state = approval?.status === 'pending' && request.status === 'pending' ? readApprovalState(approval) : null;
+        const canDecide = Boolean(approval && state &&
+          getApprovalDecisionRole(approval, state.snapshot, state.stage, { userId: user.id, employeeId: user.employeeId ?? null }));
+        return {
+          ...serialize(request),
+          approval_instance_id: approval?.id ?? null,
+          can_view_approval: canViewApproval(approval, user.id, access),
+          approval_approver_names: approval ? approvalApproverNames(approval) : [],
+          ...(approval && canDecide && { approval_decision_version: approval.version }),
+        };
+      }) });
+    } catch (error) { next(error); }
+  });
+
+  router.get('/schedule', async (req, res, next) => {
+    try {
+      const input = z.object({ employeeId: z.uuid(), date: z.iso.date() }).safeParse(req.query);
+      if (!input.success) throw new ValidationError('Invalid schedule filters');
+      const { employeeId, date } = input.data;
+      const access = await getModuleAccess(req, 'attendance');
+      const employee = await prisma.employees.findFirst({ where: { id: employeeId, deleted_at: null }, select: { branch_id: true } });
+      if (!employee) throw new NotFoundError('Employee not found');
+      assertRecordAccess(access, { employeeId, branchId: employee.branch_id });
+      const attendance = await prisma.attendance_records.findFirst({ where: { employee_id: employeeId, date: new Date(`${date}T00:00:00Z`), deleted_at: null }, select: { work_location_id: true } });
+      const { ctx, assignmentRules } = await loadAttendanceDay(employeeId, date, prisma, attendance?.work_location_id);
+      const [{ rows: [day] }, holidays] = await Promise.all([
+        attachLeaveToRecords([{ employee_id: employeeId, date }], { employeeIds: [employeeId], from: date, to: date, branchId: employee.branch_id }),
+        loadHolidayDates(date, date, employee.branch_id),
+      ]);
+      return res.json({ success: true, data: {
+        ...adjustmentSchedule(ctx, assignmentRules), leave: day?.leave ?? null, isHoliday: holidays.has(date),
+      } });
+    } catch (error) { next(error); }
+  });
+}

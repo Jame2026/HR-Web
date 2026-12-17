@@ -6,6 +6,7 @@ interface RecycleBinActionMenuProps {
   item: BinItem;
   isAdmin: boolean;
   working: boolean;
+  onView: (item: BinItem) => void;
   onRestore: (item: BinItem) => void;
   onConfirmDelete: (item: BinItem) => void;
 }
@@ -14,6 +15,7 @@ export function RecycleBinActionMenu({
   item,
   isAdmin,
   working,
+  onView,
   onRestore,
   onConfirmDelete,
 }: RecycleBinActionMenuProps) {
@@ -46,7 +48,18 @@ export function RecycleBinActionMenu({
       </button>
 
       {open && (
-        <div className="absolute right-0 top-full mt-1 w-36 bg-white rounded-lg shadow-lg border border-border py-1 z-50 animate-in fade-in zoom-in-95 duration-100 text-xs">
+        <div className="absolute right-0 top-full mt-1 w-40 bg-white rounded-lg shadow-lg border border-border py-1 z-50 animate-in fade-in zoom-in-95 duration-100 text-xs">
+          <button
+            type="button"
+            onClick={() => {
+              setOpen(false);
+              onView(item);
+            }}
+            className="w-full text-left px-3 py-1.5 text-foreground hover:bg-accent flex items-center gap-2 cursor-pointer font-medium"
+          >
+            <i className="ri-eye-line text-[#0088cc] text-sm" />
+            <span>{$ui("View details")}</span>
+          </button>
           <button
             type="button"
             onClick={() => {

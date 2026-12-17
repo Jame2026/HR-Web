@@ -19,6 +19,8 @@ import {
 import { assetCategoriesFor, categoryFlag, type AssetCategoryPolicy } from './asset-category-policy.js';
 import { assetCategoryId } from './asset-category-membership.js';
 import { activeAssetApprover } from './asset-approval-settings.js';
+import { recordApprovalDecision, findRequestApproval, findMatchingApprovalAssignment, prepareRequestApproval, startRequestApproval } from '../../../approval-flows/approval-flow.service.js';
+import { applyAssetApproval, assetApprovalModule, assetApprovalTransitions } from './asset-global-approval.js';
 import { itAssetService } from './it-asset.service.js';
 import type { getAssetAccess } from './it-asset-access.js';
 import type {
@@ -142,15 +144,22 @@ async function canAccessWorkflowRequestInOrg(tx: Tx, scope: AssetOrgScope, row: 
 export async function getAssetRequestOptions(branchId: string, user: RequestActor) {
     const categories = await assetCategoriesFor(prisma, branchId);
     const settings = await prisma.it_asset_approval_settings.findUnique({ where: { branch_id: branchId } });
-    const branch = await prisma.branches.findFirst({ where: { id: branchId, deleted_at: null } });
+    const branch = await prisma.branches.findFirst({ where: { id: branchId, deleted_at: null, status: 'active' } });
     const requester = user.employeeId
         ? await prisma.employees.findFirst({ where: { id: user.employeeId, deleted_at: null } })
         : null;
+    const globalApprovals = branch ? await Promise.all((['purchase', 'repair'] as const).map(async kind => {
+        const match = await findMatchingApprovalAssignment(prisma, {
+            module: assetApprovalModule(kind), employeeId: requester?.id ?? null, businessUnit: branch.company_name || branch.name,
+        });
+        return [kind, !!match] as const;
+    })) : [];
     return {
         business_unit: branch?.name || '',
         approval_mode: settings?.approval_mode || 'AND',
         requester: requester ? `${requester.last_name} ${requester.first_name}` : user.email || '',
         configured: !!settings,
+        global_approvals: Object.fromEntries(globalApprovals),
         categories: (categories ?? [])
             .filter(
                 (category) =>
@@ -183,16 +192,25 @@ export async function listAssetRequests(query: AssetRequestFilters, access: Asse
             !canAccessRecord(access, { branchId: query.branchId }, { allowOwn: false }))
     )
         throw new ForbiddenError();
+    const approvals = await prisma.approval_instances.findMany({
+        where: {
+            module: { in: ['asset_purchase', 'asset_repair'] },
+            OR: [{ participant_user_ids: { has: user.id } }, { requester_user_ids: { has: user.id } }],
+        },
+        select: { id: true, request_id: true, status: true, flow_snapshot: true, decisions: true },
+    });
+    const approvalByRequest = new Map(approvals.map(approval => [approval.request_id, approval]));
     const records = await prisma.it_asset_requests.findMany({
         where:
             query.scope === 'management'
                 ? allBranches
                     ? {}
                     : { branch_id: query.branchId! }
-                : {
+                : access.employeeOnly ? { id: { in: [...approvalByRequest.keys()] } } : {
                       OR: [
                           { employee_id: user.employeeId || '00000000-0000-0000-0000-000000000000' },
                           { value: { contains: user.id } },
+                          ...(approvalByRequest.size ? [{ id: { in: [...approvalByRequest.keys()] } }] : []),
                       ],
                   },
     });
@@ -229,15 +247,21 @@ export async function listAssetRequests(query: AssetRequestFilters, access: Asse
         .filter((row) =>
             query.scope === 'management'
                 ? inOrg(row) || row.created_by === user.id
-                : row.created_by === user.id || row.bu_user_id === user.id || row.finance_user_id === user.id
+                : approvalByRequest.has(row.id) || row.created_by === user.id || row.bu_user_id === user.id || row.finance_user_id === user.id
         );
-    const permitted = rows.map((row) =>
-        buildRequestView(
+    const permitted = rows.map((row) => {
+        const approval = approvalByRequest.get(row.id);
+        const view = buildRequestView(
             row,
             user.id,
             manager && canAccessRecord(access, { branchId: row.branch_id }, { allowOwn: false }) && inOrg(row)
-        )
-    );
+        );
+        if (approval && row.approval_instance_id === approval.id && row.status === AssetRequestStatus.PendingApproval) {
+            const transitions = assetApprovalTransitions(approval, { userId: user.id, employeeId: user.employeeId ?? null });
+            return { ...view, transitions, actions: Object.keys(transitions) as AssetRequestAction[], can_view_approval: true };
+        }
+        return { ...view, can_view_approval: !!access.isSuperAdmin || !!approval };
+    });
     return permitted.sort((a, b) => b.created_at.localeCompare(a.created_at));
 }
 
@@ -332,10 +356,6 @@ async function loadRepairRequestAsset(
  * Verifies the submission business unit and loads independent active approvers.
  */
 async function loadSubmissionApprovers(tx: Tx, branchId: string, userId: string) {
-    const branch = await tx.branches.findFirst({
-        where: { id: branchId, deleted_at: null, status: 'active' },
-    });
-    if (!branch) throw new ValidationError('Select an active business unit');
     const config = await tx.it_asset_approval_settings.findUnique({
         where: { branch_id: branchId },
     });
@@ -401,7 +421,7 @@ function validateRequestCategory(
 interface RequestSubmission {
     user: RequestActor;
     employee: Pick<employees, 'id' | 'first_name' | 'last_name'> | null;
-    approvers: Awaited<ReturnType<typeof loadSubmissionApprovers>>;
+    approvers: Awaited<ReturnType<typeof loadSubmissionApprovers>> | null;
     category: AssetCategoryPolicy;
     assetDetails: Partial<AssetWorkflowRequest>;
     requestedFor: string | null;
@@ -446,17 +466,17 @@ function buildSubmittedRequest(
         currency: input.currency,
         required_date: input.required_date,
         attachments: input.attachments,
-        status:
+        status: !approvers ? AssetRequestStatus.PendingApproval :
             approvers.config.approval_mode === 'OR'
                 ? AssetRequestStatus.PendingEither
                 : AssetRequestStatus.PendingBU,
-        approval_mode: approvers.config.approval_mode === 'OR' ? 'OR' : 'AND',
+        ...(approvers && { approval_mode: approvers.config.approval_mode === 'OR' ? 'OR' : 'AND' }),
         revision: randomUUID(),
         created_at: new Date().toISOString(),
-        bu_user_id: approvers.bu.id,
-        bu_name: approvers.bu.name,
-        finance_user_id: approvers.finance.id,
-        finance_name: approvers.finance.name,
+        bu_user_id: approvers?.bu.id ?? '',
+        bu_name: approvers?.bu.name ?? '',
+        finance_user_id: approvers?.finance.id ?? '',
+        finance_name: approvers?.finance.name ?? '',
         history: [
             {
                 action: 'submitted',
@@ -485,7 +505,8 @@ export async function createAssetRequest(input: AssetRequestInput, access: Asset
                   where: { id: user.employeeId, deleted_at: null, status: 'active' },
               })
             : null;
-        const approvers = await loadSubmissionApprovers(tx, input.branch_id, user.id);
+        const branch = await tx.branches.findFirst({ where: { id: input.branch_id, deleted_at: null, status: 'active' } });
+        if (!branch) throw new ValidationError('Select an active business unit');
         const categories = await assetCategoriesFor(tx, input.branch_id);
         let categoryId = input.category_id;
         let assetDetails: Partial<AssetWorkflowRequest> = {};
@@ -495,6 +516,11 @@ export async function createAssetRequest(input: AssetRequestInput, access: Asset
         } else if (input.asset_id)
             throw new ValidationError('Purchase requests cannot reference an existing asset');
         const category = validateRequestCategory(categories, categoryId, input);
+        const prepared = await prepareRequestApproval(tx, {
+            module: assetApprovalModule(input.kind), employeeId: employee?.id ?? null,
+            branchId: input.branch_id, creator: user.id, businessUnit: branch.company_name || branch.name,
+        });
+        const approvers = prepared ? null : await loadSubmissionApprovers(tx, input.branch_id, user.id);
         const row = buildSubmittedRequest(input, {
             user,
             employee,
@@ -503,6 +529,20 @@ export async function createAssetRequest(input: AssetRequestInput, access: Asset
             assetDetails,
             requestedFor,
         });
+        if (prepared) {
+            const approval = await startRequestApproval(tx, prepared, row.id, {
+                title: row.asset_name || row.category_name,
+                fields: [
+                    { label: 'Business Unit', value: branch.name },
+                    { label: 'Quantity', value: String(row.quantity) },
+                    { label: 'Estimated Cost', value: `${row.currency} ${row.estimated_cost}` },
+                    { label: 'Reason', value: row.reason },
+                    ...(row.repair_work ? [{ label: 'Repair Work', value: row.repair_work }] : []),
+                ],
+                attachments: row.attachments,
+            });
+            row.approval_instance_id = approval.id;
+        }
         await tx.it_asset_requests.create({
             data: {
                 id: row.id,
@@ -511,7 +551,7 @@ export async function createAssetRequest(input: AssetRequestInput, access: Asset
                 value: JSON.stringify(row),
             },
         });
-        await notifyRequestUsers(
+        if (approvers) await notifyRequestUsers(
             tx,
             row,
             row.approval_mode === 'OR' ? [approvers.bu.id, approvers.finance.id] : [approvers.bu.id],
@@ -650,6 +690,7 @@ export async function applyAssetRequestDecision(
         const row = JSON.parse(record.value) as AssetWorkflowRequest;
         const manager =
             access.hasModule &&
+            !access.employeeOnly &&
             !access.isChairperson &&
             canAccessRecord(access, { branchId: row.branch_id }, { allowOwn: false }) &&
             (!access.scopedByOrg || (await canAccessWorkflowRequestInOrg(tx, access.orgScope, row)));
@@ -659,6 +700,19 @@ export async function applyAssetRequestDecision(
             );
         if (row.revision !== input.expected_revision)
             throw new ConflictError('Request changed. Refresh and try again');
+        if (row.approval_instance_id && row.status === AssetRequestStatus.PendingApproval &&
+            (input.action === AssetRequestAction.Approve || input.action === AssetRequestAction.Reject)) {
+            const approval = await findRequestApproval(tx, assetApprovalModule(row.kind), id);
+            if (approval?.id !== row.approval_instance_id) throw new ConflictError('Approval request changed. Refresh and try again');
+            const actor = { userId: user.id, employeeId: user.employeeId ?? null };
+            const result = await recordApprovalDecision(tx, approval, actor, input.action, input.remark);
+            const updated = await applyAssetApproval(tx, approval, result, actor, input.action, input.remark, user.email || user.id);
+            const view = buildRequestView(updated, user.id, manager);
+            if (result.status !== 'pending') return view;
+            const transitions = assetApprovalTransitions({ ...approval, decisions: result.decisions }, actor);
+            return { ...view, transitions, actions: Object.keys(transitions) as AssetRequestAction[] };
+        }
+        if (access.employeeOnly) throw new ForbiddenError('Employees have view-only asset access');
         const actions = buildRequestView(row, user.id, manager).actions;
         if (!actions.includes(input.action))
             throw new ForbiddenError('This action is not permitted at the current approval stage');
@@ -708,7 +762,7 @@ export async function applyAssetRequestDecision(
                 tx,
                 updated,
                 [row.bu_user_id, row.finance_user_id].filter(
-                    (recipientId) => recipientId !== user.id && recipientId !== row.created_by
+                    (recipientId) => recipientId && recipientId !== user.id && recipientId !== row.created_by
                 ),
                 updated.status,
                 `${row.kind} request for ${row.category_name}: ${input.remark}`

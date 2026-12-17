@@ -15,6 +15,8 @@ import { AttendanceRowPunchCell } from "./AttendanceRowPunchCell";
 import { AttendanceRowActions } from "./AttendanceRowActions";
 import { AttendanceRowEmployeeCell } from "./AttendanceRowEmployeeCell";
 import { LeaveRowBadge } from "./LeaveRowBadge";
+import { MissionRowBadge } from "./MissionRowBadge";
+import { useMissionDay } from "../services/attendanceMissionDays";
 import { clockedInDuringLeave as isClockedInDuringLeave } from "../services/attendanceLeaveIndex";
 import { attendanceRowBadges, type AttendanceRowBadge } from "../utils/attendanceRowBadges";
 import { outsideCheckoutDetails } from "../outsideCheckoutDetails";
@@ -118,10 +120,12 @@ function withoutLeadingHourZeros(timeText: string): string {
   return timeText.replace(/\b0(\d:)/g, "$1");
 }
 
-/** Leave takes priority; otherwise show attendance status badges. */
-function AttendanceStatusCell({
-  leave, hasPunchDuringLeave, date, todayYMD, badges, $ui,
+/** Leave takes priority, then a mission that day; otherwise show attendance status badges. */
+export function AttendanceStatusCell({
+  leave, hasPunchDuringLeave, date, todayYMD, badges, $ui, employeeId,
 }: {
+  /** Set to show the employee's mission that day (from the attendance mission days). */
+  readonly employeeId?: string;
   readonly leave: AttendanceRecord["leave"];
   readonly hasPunchDuringLeave: boolean;
   readonly date: string;
@@ -129,7 +133,9 @@ function AttendanceStatusCell({
   readonly badges: AttendanceRowBadge[];
   readonly $ui: UiText;
 }) {
+  const mission = useMissionDay(employeeId, date);
   if (leave) return <LeaveRowBadge leave={leave} hasPunchDuringLeave={hasPunchDuringLeave} />;
+  if (mission) return <MissionRowBadge mission={mission} />;
   if (date <= todayYMD && badges.length > 0) {
     return (
       <>
@@ -344,6 +350,7 @@ export const AttendanceTableRow = memo(function AttendanceTableRow({
             <AttendanceStatusCell
               leave={leave}
               hasPunchDuringLeave={clockedInDuringLeave}
+              employeeId={r.employee_id}
               date={r.date}
               todayYMD={todayYMD}
               badges={badges}

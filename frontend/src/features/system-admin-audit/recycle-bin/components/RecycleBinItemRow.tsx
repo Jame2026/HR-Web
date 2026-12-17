@@ -1,4 +1,4 @@
-import { getUiLocale } from "@/i18n/locale";
+import { formatDateTime } from "../formatDateTime";
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import type { BinItem } from "../types";
@@ -12,6 +12,7 @@ interface RecycleBinItemRowProps {
   working: boolean;
   selected: boolean;
   onToggleSelect: (item: BinItem) => void;
+  onView: (item: BinItem) => void;
   onRestore: (item: BinItem) => void;
   onConfirmDelete: (item: BinItem) => void;
 }
@@ -22,19 +23,13 @@ export const RecycleBinItemRow = memo(function RecycleBinItemRow({
   working,
   selected,
   onToggleSelect,
+  onView,
   onRestore,
   onConfirmDelete,
 }: RecycleBinItemRowProps) {
   const $ui = useAppUiText();
   const cfg = getModuleConfig(item.table);
-  const deletedDate = new Date(item.deleted_at).toLocaleString(getUiLocale("en-US"), {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-    hour12: true,
-  });
+  const deletedDate = formatDateTime(item.deleted_at);
 
   return (
     <tr className={`transition-colors text-xs ${selected ? "bg-blue-50/50" : "hover:bg-accent"}`}>
@@ -53,7 +48,13 @@ export const RecycleBinItemRow = memo(function RecycleBinItemRow({
       {/* Record Title & Detail */}
       <td className="py-3 px-4">
         <div className="flex flex-col gap-0.5">
-          <span className="font-semibold text-foreground text-[13px]">{$ui(item.label)}</span>
+          <button
+            type="button"
+            onClick={() => onView(item)}
+            className="w-fit cursor-pointer text-left font-semibold text-foreground text-[13px] hover:text-[#0088cc] hover:underline"
+          >
+            {$ui(item.label)}
+          </button>
           {item.detail && <span className="text-muted-foreground text-xs">{item.detail}</span>}
         </div>
       </td>
@@ -83,6 +84,7 @@ export const RecycleBinItemRow = memo(function RecycleBinItemRow({
           item={item}
           isAdmin={isAdmin}
           working={working}
+          onView={onView}
           onRestore={onRestore}
           onConfirmDelete={onConfirmDelete}
         />

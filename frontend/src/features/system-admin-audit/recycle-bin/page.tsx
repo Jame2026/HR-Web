@@ -6,6 +6,11 @@ import { RecycleBinListView } from "./components/RecycleBinListView";
 import { RecycleBinConfirmModal } from "./components/RecycleBinConfirmModal";
 import { PartnerBranchPrivacyShield } from "@/components/PartnerBranchPrivacyShield";
 import { useRecycleBin } from "./hooks/useRecycleBin";
+import { ALL_BRANCHES } from "./hooks/useRecycleBinData";
+import { RecycleBinBranchSelect } from "./components/RecycleBinBranchSelect";
+import { RecycleBinDetailDrawer } from "./components/RecycleBinDetailDrawer";
+import { useCallback, useMemo, useState } from "react";
+import type { BinItem } from "./types";
 
 export default function RecycleBinPage() {
   const $ui = useAppUiText();
@@ -15,8 +20,11 @@ export default function RecycleBinPage() {
     restore, selectedIds, toggleSelectItem, toggleSelectAll,
     clearSelection, handleBulkRestore, handleConfirmBulkDelete,
     handleConfirmDeleteSingle, handleExecuteDelete, isPartnerBranchBlocked,
-    userBranchName, userBranchId,
+    userBranchName, userBranchId, canPickBranch, binBranch, setBinBranch, branchOptions,
   } = useRecycleBin();
+  const [viewing, setViewing] = useState<BinItem | null>(null);
+  const closeDetail = useCallback(() => setViewing(null), []);
+  const branchNames = useMemo(() => new Map(branchOptions.map((branch) => [branch.id, branch.name])), [branchOptions]);
 
   if (isPartnerBranchBlocked) {
     return (
@@ -58,6 +66,14 @@ export default function RecycleBinPage() {
               totalCount={items.length}
               counts={counts}
             />
+            {canPickBranch && (
+              <RecycleBinBranchSelect
+                value={binBranch ?? ALL_BRANCHES}
+                allValue={ALL_BRANCHES}
+                branches={branchOptions}
+                onChange={(branchId) => { clearSelection(); setBinBranch(branchId); }}
+              />
+            )}
           </div>
 
           {/* 4. Unified Data Table View */}
@@ -70,13 +86,25 @@ export default function RecycleBinPage() {
             onToggleSelect={toggleSelectItem}
             onToggleSelectAll={toggleSelectAll}
             onClearSelection={clearSelection}
+            onView={setViewing}
             onRestore={restore}
             onBulkRestore={handleBulkRestore}
             onConfirmDelete={handleConfirmDeleteSingle}
             onConfirmBulkDelete={handleConfirmBulkDelete}
           />
 
-          {/* 5. Delete Confirm Dialog */}
+          {/* 5. Detail panel from the right */}
+          <RecycleBinDetailDrawer
+            item={viewing}
+            isAdmin={isAdmin}
+            working={working}
+            branchNames={branchNames}
+            onClose={closeDetail}
+            onRestore={restore}
+            onConfirmDelete={handleConfirmDeleteSingle}
+          />
+
+          {/* 6. Delete Confirm Dialog */}
           <RecycleBinConfirmModal
             confirming={confirming}
             working={working}

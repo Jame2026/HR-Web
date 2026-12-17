@@ -22,7 +22,9 @@ export function useNotificationsData() {
     setLoading(true);
     // The server returns the caller's personal notifications plus company-wide and own-branch broadcasts.
     const { data } = await asResult(api.get<Notification[]>("/notifications?limit=100"));
-    setNotifs(((data || []) as Notification[]).filter((n) => !n.branch_id || n.branch_id === targetBranch));
+    setNotifs(((data || []) as Notification[]).filter((n) =>
+      n.recipient_user_id === user.id || !n.branch_id || n.branch_id === targetBranch
+    ));
     setLoading(false);
   }, [user?.id, isPartnerBranchBlocked, targetBranch]);
 

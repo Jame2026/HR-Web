@@ -1,7 +1,7 @@
-import { confirmAction } from '@/shared/components/ui/confirmation';
+import { useSearchParams, useLocation } from "react-router-dom";
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { uiText as appUiText } from "@/i18n/ui-text";
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, useCallback, useRef } from "react";
 import type { TimeRequest, Employee, WorkLocation } from "../../types";
 import { TimeRequestDecisionDialog, type TimeRequestDecision } from "./TimeRequestDecisionDialog";
 import { voidTimeRequest } from "../../services/timeRequestApprovalService";
@@ -19,8 +19,9 @@ interface TimeRequestsTableViewProps {
   requests: TimeRequest[]; loading: boolean; currentEmployee: Employee | null;
   isSuperAdmin: boolean;
   onApprove: (request: TimeRequest, remark: string) => Promise<TimeRequest>;
-  onReject: (requestId: string, reason: string) => Promise<void>;
-  onDelete?: (requestId: string) => Promise<void>;
+  onReject: (request: TimeRequest, reason: string) => Promise<void>;
+  /** Soft-deletes with the reason typed in the delete dialog. */
+  onDelete?: (requestId: string, reason: string) => Promise<void>;
   onRefresh: () => void; onCreateNewRequest: () => void; canCreateTimeRequest: boolean;
   onDetailViewChange?: (isOpen: boolean) => void;
   employees?: Employee[]; branches?: { id: string; name: string }[]; workLocations?: WorkLocation[];
@@ -34,6 +35,8 @@ interface TimeRequestsTableViewProps {
  */
 export function TimeRequestsTableView(props: Readonly<TimeRequestsTableViewProps>) {
   const $ui = useAppUiText();
+  const [urlParams, setUrlParams] = useSearchParams();
+  const highlightedRequestId = urlParams.get("highlight");
   const {
     requests, loading, currentEmployee, isSuperAdmin, onApprove, onReject, onDelete,
     onRefresh,
@@ -46,6 +49,7 @@ export function TimeRequestsTableView(props: Readonly<TimeRequestsTableViewProps
   const [listFilters, setListFilters] = useState(INITIAL_TIME_REQUEST_FILTERS);
   const [decision, setDecision] = useState<{ request: TimeRequest; action: TimeRequestDecision } | null>(null);
   const [selectedForDelete, setSelectedForDelete] = useState<TimeRequest | null>(null);
+  const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
   const [selectedDetailRequest, setSelectedDetailRequest] = useState<TimeRequest | null>(null);
   const [actioningId, setActioningId] = useState<string | null>(null);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
@@ -70,10 +74,10 @@ export function TimeRequestsTableView(props: Readonly<TimeRequestsTableViewProps
   /**
    * Fill missing avatars from the employee directory without changing the source request.
    */
-  const enrich = (r: TimeRequest) => {
+  const enrich = useCallback((r: TimeRequest) => {
     const avatar = r.employees?.avatar_url || empMap.get(r.employee_id)?.avatar_url;
     return avatar && !r.employees?.avatar_url ? { ...r, employees: { ...r.employees, avatar_url: avatar } as any } : r;
-  };
+  }, [empMap]);
 
   /**
    * Filter all requests before sorting, pagination, and export.
@@ -119,6 +123,7 @@ export function TimeRequestsTableView(props: Readonly<TimeRequestsTableViewProps
    * Show decisions to Super Admins and to assigned reviewers for other employees.
    */
   const canReviewRequest = (r: TimeRequest) => {
+    if (r.approval_instance_id) return r.approval_decision_version !== undefined;
     const isTarget = currentEmployee?.id === r.employee_id;
     const isAssigned = Boolean(currentEmployee && (
       r.approver_id === currentEmployee.id || r.employees?.reports_to === currentEmployee.id
@@ -134,16 +139,46 @@ export function TimeRequestsTableView(props: Readonly<TimeRequestsTableViewProps
     onDetailViewChange?.(Boolean(req));
   };
 
+  // Clicking "Time Request" in the sidebar navigates to this same URL: go back to the list.
+  const location = useLocation();
+  const lastLocationKeyRef = useRef(location.key);
+  const ignoreNextLocationRef = useRef(false);
+  useEffect(() => {
+    if (lastLocationKeyRef.current === location.key) return;
+    lastLocationKeyRef.current = location.key;
+    if (ignoreNextLocationRef.current) {
+      ignoreNextLocationRef.current = false;
+      return;
+    }
+    if (new URLSearchParams(location.search).has("highlight")) return;
+    setSelectedDetailRequest(null);
+    onDetailViewChange?.(false);
+  }, [location.key, location.search, onDetailViewChange]);
+
+  useEffect(() => {
+    if (!highlightedRequestId || loading) return;
+    const request = requests.find(row => row.id === highlightedRequestId);
+    if (!request) return;
+    setSelectedDetailRequest(enrich(request));
+    onDetailViewChange?.(true);
+    ignoreNextLocationRef.current = true;
+    setUrlParams(current => {
+      const next = new URLSearchParams(current);
+      next.delete("highlight");
+      return next;
+    }, { replace: true });
+  }, [highlightedRequestId, loading, requests, enrich, onDetailViewChange, setUrlParams]);
+
   const openDecision = (request: TimeRequest, action: TimeRequestDecision) => setDecision({ request, action });
 
   const submitDecision = async (request: TimeRequest, action: TimeRequestDecision, remark: string) => {
     setActioningId(request.id);
     try {
       const updated = action === "approve" ? await onApprove(request, remark) : null;
-      if (action === "reject") await onReject(request.id, remark);
+      if (action === "reject") await onReject(request, remark);
       if (action === "void") await voidTimeRequest(request.id, remark);
       const titles = { approve: "Request Approved", reject: "Request Rejected", void: "Request Voided" };
-      toast(appUiText(titles[action]), "", "success");
+      toast(appUiText(updated?.status === "pending" ? "Approval step completed" : titles[action]), "", "success");
       if (!updated) onRefresh();
       if (selectedDetailRequest?.id === request.id) setDetail(null);
     } finally {
@@ -154,13 +189,19 @@ export function TimeRequestsTableView(props: Readonly<TimeRequestsTableViewProps
   /**
    * Run the delete callback and show the result; refresh the list on failure.
    */
-  const handleDelete = async (requestId: string) => {
+  // Same rule as the detail page: only Super Admin may delete, and only when deleting is wired up.
+  const deleteFromRow = isSuperAdmin && onDelete ? (request: TimeRequest) => setSelectedForDelete(request) : undefined;
+
+  const handleDelete = async (reason: string) => {
+    const request = selectedForDelete;
+    if (!request) return;
+    const requestId = request.id;
     setSelectedForDelete(null);
     if (selectedDetailRequest?.id === requestId) setDetail(null);
     setActioningId(requestId);
     try {
-      if (onDelete) await onDelete(requestId);
-      toast(appUiText("Request Deleted"), appUiText("Time request has been deleted."), "success");
+      if (onDelete) await onDelete(requestId, reason);
+      toast(appUiText("Request Deleted"), appUiText("Moved to the Recycle Bin."), "success");
     } catch (err: any) {
       toast(appUiText("Delete Failed"), err.message || appUiText("Failed to delete time request."), "error");
       onRefresh();
@@ -168,21 +209,34 @@ export function TimeRequestsTableView(props: Readonly<TimeRequestsTableViewProps
   };
 
   /**
-   * Confirm bulk deletion, then clear selection and refresh on success.
+   * Delete every selected request with one reason, then clear the selection and refresh.
    */
-  const handleBulkDelete = async () => {
+  const handleBulkDelete = () => {
+    if (onDelete && selectedIds.size > 0) setBulkDeleteOpen(true);
+  };
+
+  const confirmBulkDelete = async (reason: string) => {
     const ids = Array.from(selectedIds);
-    if (!onDelete || ids.length === 0 || !await confirmAction(appUiText("Delete {{value0}} selected time request{{value1}}?", { value0: (ids.length), value1: (ids.length === 1 ? "" : "s") }))) return;
+    if (!onDelete || ids.length === 0) return;
     setActioningId("bulk-delete");
     try {
-      await Promise.all(ids.map((id) => onDelete(id)));
+      await Promise.all(ids.map((id) => onDelete(id, reason)));
       setSelectedIds(new Set());
-      toast(appUiText("Requests Deleted"), appUiText("{{value0}} time requests deleted.", { value0: (ids.length) }), "success");
+      setBulkDeleteOpen(false);
+      toast(appUiText("Requests Deleted"), appUiText("{{value0}} time requests moved to the Recycle Bin.", { value0: (ids.length) }), "success");
       onRefresh();
     } catch (err: any) {
       toast(appUiText("Bulk Delete Failed"), err.message || appUiText("Failed to delete."), "error");
+      onRefresh();
     } finally { setActioningId(null); }
   };
+
+  const deleteModals = (
+    <>
+      <TimeRequestDeleteModal isOpen={Boolean(selectedForDelete)} request={selectedForDelete} isActioning={actioningId === selectedForDelete?.id} onClose={() => setSelectedForDelete(null)} onConfirm={handleDelete} />
+      <TimeRequestDeleteModal isOpen={bulkDeleteOpen} request={null} count={selectedIds.size} isActioning={actioningId === "bulk-delete"} onClose={() => setBulkDeleteOpen(false)} onConfirm={confirmBulkDelete} />
+    </>
+  );
 
   const decisionDialog = decision && (
     <TimeRequestDecisionDialog
@@ -206,7 +260,7 @@ export function TimeRequestsTableView(props: Readonly<TimeRequestsTableViewProps
           onRequestUpdated={(updated) => { setDetail(updated); onRefresh(); }}
         />
         {decisionDialog}
-        <TimeRequestDeleteModal isOpen={Boolean(selectedForDelete)} request={selectedForDelete} isActioning={actioningId === selectedForDelete?.id} onClose={() => setSelectedForDelete(null)} onConfirm={handleDelete} />
+        {deleteModals}
       </div>
     );
   }
@@ -237,7 +291,7 @@ export function TimeRequestsTableView(props: Readonly<TimeRequestsTableViewProps
                     <TimeRequestTableRow
                       key={r.id} request={reqWithAvatar} index={rowOffset + idx}
                       canApprove={canReviewRequest(r)} isActioning={actioningId === r.id}
-                      onDecision={openDecision} onViewDetails={(req) => setDetail(req)}
+                      onDecision={openDecision} onViewDetails={(req) => setDetail(req)} onDelete={deleteFromRow}
                     />
                   );
                 })
@@ -250,11 +304,11 @@ export function TimeRequestsTableView(props: Readonly<TimeRequestsTableViewProps
         {!loading && sorted.length === 0 && <div className="py-10 text-center"><p className="text-sm font-semibold">{$ui("No Time Requests Found")}</p><p className="mt-1 text-xs text-muted-foreground">{$ui("There are no requests matching your search or filters.")}</p></div>}
         {!loading && pagedRows.map((request, index) => <TimeRequestCard key={request.id} request={enrich(request)} index={rowOffset + index}
           canApprove={canReviewRequest(request)} isActioning={actioningId === request.id}
-          onDecision={openDecision} onViewDetails={setDetail} />)}
+          onDecision={openDecision} onViewDetails={setDetail} onDelete={deleteFromRow} />)}
       </div>
       {!loading && <Pagination totalCount={sorted.length} pageSize={pageSize} setPageSize={setPageSize} page={safePage} setPage={setPage} totalPages={totalPages} recordLabel="requests" embedded />}
       {decisionDialog}
-      <TimeRequestDeleteModal isOpen={Boolean(selectedForDelete)} request={selectedForDelete} isActioning={actioningId === selectedForDelete?.id} onClose={() => setSelectedForDelete(null)} onConfirm={handleDelete} />
+      {deleteModals}
     </div>
   );
 }

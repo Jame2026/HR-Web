@@ -1,0 +1,73 @@
+import { useEffect, useState, type ReactNode } from "react";
+import { useUiText } from "@/hooks/useUiText";
+import { ApproversCardsView } from "@/features/leave-holidays/leave/components/form/ApproversCardsView";
+import { ApproversTableView } from "@/features/leave-holidays/leave/components/form/ApproversTableView";
+import type { ComponentProps } from "react";
+import { approvalApi, expandApprovalDisplaySteps, reviewerTypeLabels, type ApprovalModule, type ApprovalPreviewData } from "./api";
+
+/** "Approvers Info" section that shows approval steps as a table or as cards. */
+export function ApprovalPreviewViews({ steps, name }: {
+  steps: ComponentProps<typeof ApproversTableView>["steps"]; name?: string;
+}) {
+  const $ui = useUiText();
+  const [view, setView] = useState<"table" | "cards">("table");
+
+  return <section aria-label={$ui("Approvers Info")} className="space-y-4">
+    <h2 className="text-sm font-bold uppercase tracking-wider text-[#0077b6] dark:text-sky-400">{$ui("Approvers Info")}</h2>
+    <div className="flex flex-wrap items-center gap-2">
+      {name && <p className="text-xs font-semibold text-muted-foreground">{name}</p>}
+      <div className="ml-auto inline-flex items-center gap-1 rounded-lg border border-border bg-muted p-0.5">
+        {([
+          ["table", "Table", "ri-table-line"],
+          ["cards", "Cards", "ri-layout-grid-line"],
+        ] as const).map(([value, label, icon]) => (
+          <button key={value} type="button" aria-pressed={view === value} onClick={() => setView(value)}
+            className={`flex items-center gap-1 rounded px-2 py-0.5 text-[10.5px] font-semibold ${view === value ? "bg-card text-primary shadow-sm" : "text-muted-foreground hover:text-foreground"}`}>
+            <i className={`${icon} text-xs`} aria-hidden="true" />{$ui(label)}
+          </button>
+        ))}
+      </div>
+    </div>
+    {view === "table" ? <ApproversTableView steps={steps} showFirstCondition /> : <ApproversCardsView steps={steps} notificationPreview />}
+  </section>;
+}
+
+/** Loads the approval flow a new request would use and shows it; renders `children` when no global flow applies. */
+export function ApprovalPreview({ module, employeeId, leaveDays, children }: {
+  module: ApprovalModule; employeeId: string; leaveDays?: number; children: ReactNode;
+}) {
+  const $ui = useUiText();
+  const key = `${module}:${employeeId}:${leaveDays ?? ""}`;
+  const [result, setResult] = useState<{ key: string; flow?: ApprovalPreviewData | null; error?: string }>();
+  useEffect(() => {
+    if (!employeeId) return;
+    let active = true;
+    void approvalApi.getPreview(module, employeeId, leaveDays)
+      .then(flow => { if (active) setResult({ key, flow }); })
+      .catch((cause: Error) => { if (active) setResult({ key, error: cause.message }); });
+    return () => { active = false; };
+  }, [key, module, employeeId, leaveDays]);
+
+  if (!employeeId) return <>{children}</>;
+  if (result?.key !== key) return <p role="status" className="text-sm text-muted-foreground">{$ui("Loading approver...")}</p>;
+  if (result.error) return <p role="alert" className="text-sm text-destructive">{result.error}</p>;
+  if (!result.flow) return <>{children}</>;
+  const steps = result.flow.reviewerRows?.map((row, index) => ({
+    id: `${row.number}-${index}`,
+    approvalCondition: row.mode,
+    flowTitle: row.title || $ui(row.mode === "CC" ? "Notified to" : "Approved by"),
+    flowType: $ui(reviewerTypeLabels[row.type]),
+    description: row.people.map(person => person.name).join(", "),
+    position: row.people.length === 1 ? row.people[0].position : undefined,
+  })) ?? expandApprovalDisplaySteps(result.flow.stages).map(row => ({
+    id: String(row.step),
+    approvalCondition: row.mode,
+    flowTitle: $ui(row.mode === "CC" ? "Notified to" : "Approved by"),
+    flowType: "—",
+    description: row.reviewers.join(", "),
+  }));
+  const preview = <ApprovalPreviewViews steps={steps} name={result.flow.name} />;
+  return module === "leave"
+    ? <div className="rounded-2xl border border-border bg-card p-4 shadow-sm sm:p-6">{preview}</div>
+    : preview;
+}

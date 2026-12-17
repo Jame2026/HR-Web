@@ -1,22 +1,23 @@
-import { confirmAction } from '@/shared/components/ui/confirmation';
 import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { useSearchParams } from "react-router-dom";
 import { usePermissions } from "@/features/auth";
 import { useMyEmployee } from "@/hooks/useMyEmployee";
-import { useBranchScope } from "@/context/BranchContext";
 import { getSubordinateEmployeeIds } from "@/lib/subordinateUtils";
 import { toast } from "@/components/Toast";
 import type { MissionRecord, MissionDateRange } from "../types";
-import { fetchAllMissions, updateMissionStatus, deleteMission } from "../services/missionService";
+import { fetchAllMissions } from "../services/missionService";
+import { runMissionDecision } from "../services/missionDecisions";
+import type { MissionDecision } from "../components/table/MissionDecisionDialog";
 import { formatKhmerFullName } from "@/shared/lib/employeeName";
 import { formatDMY } from "../utils/missionDateUtils";
+import { missionDisplayStatus, missionStatusLabel } from "../utils/missionStatus";
+import { EMPTY_EMPLOYEE_FILTERS, filterMissionsByEmployee, type EmployeeFilters } from "../utils/missionEmployeeFilters";
 
 export function useMissionsData() {
   const [searchParams] = useSearchParams();
   const { isAdmin, isSuperAdmin, isLineManager } = usePermissions();
   const { employee: myEmployee } = useMyEmployee();
-  const { targetBranch } = useBranchScope();
 
   const [missions, setMissions] = useState<MissionRecord[]>([]);
   const [loading, setLoading] = useState(true);
@@ -24,6 +25,8 @@ export function useMissionsData() {
   const [selectedType, setSelectedType] = useState("");
   const [selectedFilter, setSelectedFilter] = useState("all");
   const [selectedStatus, setSelectedStatus] = useState("all");
+  /** BU, Site, Division, Department, Position, Employee Type and Employee Level, from the Filters menu. */
+  const [employeeFilters, setEmployeeFilters] = useState<EmployeeFilters>(EMPTY_EMPLOYEE_FILTERS);
 
   const currentYear = new Date().getFullYear();
   const [dateRange, setDateRange] = useState<MissionDateRange>({
@@ -80,25 +83,16 @@ export function useMissionsData() {
     if (isSupervisorOnly && myEmployee) {
       const allEmps = list.map((m) => m.employees).filter(Boolean) as any[];
       const subIds = getSubordinateEmployeeIds(allEmps, myEmployee, true);
-      list = list.filter((m) => m.assigned_to && subIds.has(m.assigned_to));
+      // Keep a whole mission when one of its employees is a subordinate: its team may report to others.
+      const saveKey = (m: MissionRecord) => m.mission_group_id ?? `legacy:${m.assigned_by ?? ""}|${m.created_at ?? ""}|${m.title ?? ""}`;
+      const visible = new Set(list.filter((m) => m.assigned_to && subIds.has(m.assigned_to)).map(saveKey));
+      list = list.filter((m) => visible.has(saveKey(m)));
     }
 
-    if (targetBranch) {
-      // The server already scopes rows by role. This client-side branch filter
-      // only trims cross-branch noise, so it must never hide a row just
-      // because its employee payload omits branch info, nor hide a mission the
-      // current user created/owns.
-      list = list.filter((m) => {
-        const row = m as any;
-        if (myEmployee?.id && (row.assigned_to === myEmployee.id || row.employee_id === myEmployee.id)) return true;
-        const emp = m.employees as any;
-        const rowBranch = row.branch_id ?? emp?.branch_id ?? emp?.default_branch_id ?? null;
-        return !rowBranch || rowBranch === targetBranch;
-      });
-    }
-
+    // No branch filter here, as on Time Request: the server already limits rows to what the user may see,
+    // missions can span BUs, and the Filters menu narrows by BU.
     return list;
-  }, [missions, isSupervisorOnly, myEmployee, targetBranch]);
+  }, [missions, isSupervisorOnly, myEmployee]);
 
   // Unique mission types
   const missionTypes = useMemo(() => {
@@ -113,7 +107,7 @@ export function useMissionsData() {
 
   // Multi-facet filtering
   const filteredMissions = useMemo(() => {
-    return scopedMissions.filter((m) => {
+    return filterMissionsByEmployee(scopedMissions, employeeFilters).filter((m) => {
       if (selectedType && (m.mission_type || "").trim() !== selectedType) {
         return false;
       }
@@ -132,19 +126,8 @@ export function useMissionsData() {
       }
 
       if (selectedStatus !== "all") {
-        const normStatus = (m.status || "").toLowerCase();
-        if (selectedStatus === "approved" && normStatus !== "approved" && normStatus !== "completed" && normStatus !== "done") {
-          return false;
-        }
-        if (selectedStatus === "pending" && normStatus !== "pending" && normStatus !== "in_progress") {
-          return false;
-        }
-        if (selectedStatus === "rejected" && normStatus !== "rejected" && normStatus !== "cancelled") {
-          return false;
-        }
-        if (selectedStatus === "voided" && normStatus !== "voided") {
-          return false;
-        }
+        const shown = missionDisplayStatus(m.status, m.managed_by_global_approval);
+        if (shown !== selectedStatus) return false;
       }
 
       if (dateRange.start || dateRange.end) {
@@ -182,7 +165,7 @@ export function useMissionsData() {
 
       return true;
     });
-  }, [scopedMissions, selectedType, selectedFilter, selectedStatus, dateRange, search]);
+  }, [scopedMissions, employeeFilters, selectedType, selectedFilter, selectedStatus, dateRange, search]);
 
   const handleDateRangePreset = useCallback(
     (preset: string, customStart?: string, customEnd?: string, customLabel?: string) => {
@@ -244,45 +227,13 @@ export function useMissionsData() {
     []
   );
 
-  const handleVoidMission = useCallback(
-    async (mission: MissionRecord) => {
-      const confirmed = await confirmAction(
-        appUiText("Are you sure you want to void this mission for {{value0}}?", { value0: ((mission.employees as any)?.first_name || "this employee") })
-      );
-      if (!confirmed) return;
-
+  /** Approve, reject, void or delete one mission's records from the list; see runMissionDecision. */
+  const handleMissionDecision = useCallback(
+    async (missions: MissionRecord[], action: MissionDecision, remark: string) => {
       try {
-        await updateMissionStatus(mission.id, "cancelled");
-        toast.success(appUiText("Mission has been voided successfully"));
+        await runMissionDecision(missions, action, remark);
+      } finally {
         loadData();
-      } catch (err: any) {
-        console.error("Failed to void mission:", err);
-        toast.error(err?.message || appUiText("Failed to void mission"));
-      }
-    },
-    [loadData]
-  );
-
-  const handleDeleteMission = useCallback(
-    async (mission: MissionRecord) => {
-      const empName = (mission.employees as any)?.first_name || "this employee";
-      // Same right-side confirmation card as Change Status deletion.
-      const confirmed = await confirmAction({
-        title: appUiText("Delete this record?"),
-        message: appUiText("Are you sure you want to delete this mission for {{value0}}? This action cannot be undone.", { value0: (empName) }),
-        confirmLabel: appUiText("Delete"),
-        tone: "danger",
-        placement: "right",
-      });
-      if (!confirmed) return;
-
-      try {
-        await deleteMission(mission.id);
-        toast.success(appUiText("Mission has been deleted successfully"));
-        loadData();
-      } catch (err: any) {
-        console.error("Failed to delete mission:", err);
-        toast.error(err?.message || appUiText("Failed to delete mission"));
       }
     },
     [loadData]
@@ -316,7 +267,7 @@ export function useMissionsData() {
       const to = m.to_date || m.due_date || "";
       const dur = m.mission_for || "daily";
       const subject = m.title || m.description || "";
-      const status = m.status || "";
+      const status = appUiText(missionStatusLabel(m.status, m.managed_by_global_approval));
 
       return [
         idx + 1,
@@ -346,6 +297,8 @@ export function useMissionsData() {
     setSelectedFilter,
     selectedStatus,
     setSelectedStatus,
+    employeeFilters,
+    setEmployeeFilters,
     dateRange,
     missionTypes,
     filteredMissions,
@@ -356,8 +309,7 @@ export function useMissionsData() {
     setSelectedMission,
     loadData,
     handleDateRangePreset,
-    handleVoidMission,
-    handleDeleteMission,
+    handleMissionDecision,
     handleExportExcel,
   };
 }

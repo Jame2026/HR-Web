@@ -63,6 +63,8 @@ export async function fetchMissionById(id: string): Promise<MissionRecord | null
       team_employees: item.team_employees ?? [],
       approvers: item.approvers ?? undefined,
       comments: item.comments ?? [],
+      managed_by_global_approval: item.managed_by_global_approval ?? false,
+      approval_instance_id: item.approval_instance_id ?? undefined,
     };
   } catch (err) {
     console.error(`Failed to fetch mission #${id} via backend API:`, err);
@@ -79,12 +81,17 @@ export async function updateMissionAttachment(id: string, payload: { attachment_
   await api.put(`/missions/${id}`, payload);
 }
 
-export async function deleteMission(id: string): Promise<void> {
-  await api.delete(`/missions/${id}`);
+/** Soft-deletes a mission; the reason is kept in the audit log. */
+export async function deleteMission(id: string, reason: string): Promise<void> {
+  await api.delete(`/missions/${id}`, { body: JSON.stringify({ reason }) });
 }
 
-export async function updateMissionStatus(id: string, status: string): Promise<void> {
-  await api.put(`/missions/${id}`, { status });
+/**
+ * Voids a mission; it is recorded as Rejected with the reason. While waiting, only an approver of the waiting
+ * step may; once approved, anyone who may edit it.
+ */
+export async function voidMission(id: string, remark: string): Promise<void> {
+  await api.post(`/missions/${id}/void`, { remark });
 }
 
 export async function fetchMissionTypes(): Promise<MissionTypeOption[]> {

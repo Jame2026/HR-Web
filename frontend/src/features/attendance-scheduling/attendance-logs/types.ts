@@ -147,6 +147,11 @@ export interface MatrixDay {
 }
 
 export interface TimeRequest {
+  approval_instance_id?: string | null;
+  approval_decision_version?: number;
+  can_view_approval?: boolean;
+  /** Flow requests: current step's approvers while pending, otherwise everyone who decided. */
+  approval_approver_names?: string[];
   id: string;
   employee_id: string;
   branch_id?: string | null;

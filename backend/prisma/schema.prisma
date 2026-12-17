@@ -3352,6 +3352,7 @@ model missions {
   total_days                               Decimal?   @default(1) @db.Decimal(5, 2)
   attachment_url                           String?
   attachment_name                          String?
+  mission_group_id                         String?    @db.Uuid
   team_employee_ids                        Json?      @default("[]")
   status                                   String     @default("todo")
   priority                                 String     @default("medium")
@@ -3364,6 +3365,7 @@ model missions {
   employees_missions_employee_idToemployees employees  @relation("missions_employee_idToemployees", fields: [employee_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   branches                                 branches?  @relation(fields: [branch_id], references: [id], onDelete: SetNull, onUpdate: NoAction)
 
+  @@index([mission_group_id], map: "idx_missions_group_id")
   @@index([employee_id])
   @@index([assigned_by])
   @@index([branch_id])
@@ -3457,5 +3459,72 @@ model al_carry_forwards {
 
   @@unique([employee_id, from_year], map: "al_carry_forwards_employee_year_key")
   @@index([to_year, employee_id], map: "al_carry_forwards_to_year_idx")
+  @@schema("public")
+}
+
+/// Database-enforced module code format and RLS are defined in migration SQL.
+model approval_modules {
+  code          String  @id
+  name          String
+  is_registered Boolean @default(true)
+
+  @@schema("public")
+}
+
+model approval_flows {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name        String
+  steps       Json
+  is_active   Boolean  @default(true)
+  created_by  String   @db.Uuid
+  created_at  DateTime @default(now()) @db.Timestamptz(6)
+  updated_at  DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+  assignments approval_flow_assignments[]
+  instances   approval_instances[]
+
+  @@schema("public")
+}
+
+model approval_flow_assignments {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  flow_id        String   @db.Uuid
+  module         String
+  priority       Int
+  business_units String[] @default([])
+  sites          String[] @default([])
+  departments    String[] @default([])
+  positions           String[] @default([])
+  employee_types      String[] @default([])
+  approval_conditions String[] @default([])
+  is_active           Boolean  @default(true)
+  created_at     DateTime @default(now()) @db.Timestamptz(6)
+  updated_at     DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+  flow           approval_flows @relation(fields: [flow_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
+
+  @@unique([module, priority])
+  @@schema("public")
+}
+
+model approval_instances {
+  id                   String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  flow_id              String    @db.Uuid
+  module               String
+  request_id           String    @db.Uuid
+  employee_id          String?   @db.Uuid
+  requester_user_ids   String[]  @default([])
+  participant_user_ids String[]  @default([])
+  branch_id            String?   @db.Uuid
+  request_summary      Json
+  flow_snapshot        Json
+  current_step         Int?
+  status               String    @default("pending")
+  decisions            Json      @default("[]")
+  version              Int       @default(0)
+  created_at           DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at           DateTime  @default(now()) @updatedAt @db.Timestamptz(6)
+  completed_at         DateTime? @db.Timestamptz(6)
+  flow                 approval_flows @relation(fields: [flow_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
+
+  @@unique([module, request_id])
   @@schema("public")
 }

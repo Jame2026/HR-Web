@@ -1,4 +1,5 @@
 import type { ModuleConfig } from "./types";
+import { formatDateTime } from "./formatDateTime";
 
 export const CORE_MODULES: ModuleConfig[] = [
   {
@@ -68,7 +69,7 @@ export const CORE_MODULES: ModuleConfig[] = [
     table: "interviews",
     name: "Interviews",
     icon: "ri-calendar-event-line",
-    label: (r) => `Interview · ${r.scheduled_at ? new Date(r.scheduled_at).toLocaleString() : "—"}`,
+    label: (r) => `Interview · ${formatDateTime(r.scheduled_at)}`,
     detail: () => "Scheduled interview",
   },
 ];

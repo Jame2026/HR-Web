@@ -1,12 +1,8 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
-import { uiText as appUiText } from "@/i18n/ui-text";
 import { memo, useState, useRef, useEffect, useCallback } from "react";
 import { PageHeader } from "@/shared/components/ui/PageHeader";
-import { AppIcon } from "@/shared/components/ui/app-icon";
-import { Button } from "@/shared/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/shared/components/ui/dropdown-menu";
-import type { AttendanceTabKey, AttendanceRecord, EmployeeSummaryItem, TimeRequest } from "../types"; import type { ManagedShift } from "./shifts-manager/types";
-import { exportTimeRequestsXLSX } from "../exportUtils"; import { toast } from "@/components/Toast";
+import type { AttendanceTabKey, AttendanceRecord, EmployeeSummaryItem } from "../types"; import type { ManagedShift } from "./shifts-manager/types";
 
 interface AttendanceHeaderProps {
   activeTab?: AttendanceTabKey;
@@ -20,7 +16,7 @@ interface AttendanceHeaderProps {
   summaries?: EmployeeSummaryItem[];
   isFourPunchMode?: boolean;
   shifts?: ManagedShift[];
-  activeSubView?: "records" | "time-requests" | "request" | "request-for" | "request-new" | "request-settings";
+  activeSubView?: "records" | "time-requests" | "request" | "request-for" | "request-new";
   onSelectSubView?: (subView: "records" | "time-requests" | "request" | "request-for" | "request-new") => void;
   onOpenCreateTimeRequest?: () => void;
   onOpenCreateTimeRequestFor?: () => void;
@@ -29,9 +25,6 @@ interface AttendanceHeaderProps {
   canManageTimeRequests?: boolean;
   isSuperAdmin?: boolean;
   onSyncFromDevice?: () => void | Promise<void>;
-  timeRequests?: TimeRequest[];
-  onOpenTimeRequestSetting?: () => void;
-  onExportTimeRequestsExcel?: () => void;
   // On phones the search moves up beside the section button; the filter toolbar
   // renders its own copy from `sm` upward.
   searchValue?: string;
@@ -48,9 +41,6 @@ export const AttendanceHeader = memo(function AttendanceHeader({
   canManageTimeRequests = true,
   isSuperAdmin = false,
   onSyncFromDevice,
-  timeRequests = [],
-  onExportTimeRequestsExcel,
-  onOpenTimeRequestSetting,
   searchValue = "",
   onSearchChange,
   searchPlaceholder,
@@ -79,23 +69,6 @@ export const AttendanceHeader = memo(function AttendanceHeader({
       setIsSyncing(false);
     }
   }, [onSyncFromDevice]);
-
-  const handleExportTimeRequestsExcel = useCallback(async () => {
-    if (onExportTimeRequestsExcel) {
-      onExportTimeRequestsExcel();
-      return;
-    }
-    if (!timeRequests || timeRequests.length === 0) {
-      toast(appUiText("No Data"), appUiText("There are no time requests to export."), "info");
-      return;
-    }
-    try {
-      await exportTimeRequestsXLSX(timeRequests);
-      toast(appUiText("Export Complete"), appUiText("Time requests report exported to Excel."), "success");
-    } catch (err: any) {
-      toast(appUiText("Export Failed"), err.message || appUiText("Failed to export time requests."), "error");
-    }
-  }, [onExportTimeRequestsExcel, timeRequests]);
 
   if (activeMainTab !== "attendance") {
     return null;
@@ -197,44 +170,10 @@ export const AttendanceHeader = memo(function AttendanceHeader({
                       </button>
                     </div>
 
-                    <div>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setTimeRequestMenuOpen(false);
-                          handleExportTimeRequestsExcel();
-                        }}
-                        className="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs font-medium text-foreground hover:bg-accent transition-colors text-left cursor-pointer group"
-                      >
-                        <i className="ri-file-excel-2-line text-sm text-success" />
-                        <span>{$ui("Export to Excel")}</span>
-                      </button>
-                    </div>
                   </>
               </div>
             )}
           </div>
-          )}
-          {activeSubView === "time-requests" && isSuperAdmin && onOpenTimeRequestSetting && (
-            <DropdownMenu onOpenChange={(open) => { if (open) setTimeRequestMenuOpen(false); }}>
-              <DropdownMenuTrigger asChild>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="icon"
-                  aria-label={$ui("Time Request Settings")}
-                  className="size-9 shrink-0 rounded-xl"
-                >
-                  <AppIcon className="ri-more-line" aria-hidden="true" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-56 rounded-lg">
-                <DropdownMenuItem onSelect={onOpenTimeRequestSetting}>
-                  <i className="ri-settings-3-line text-base text-muted-foreground" aria-hidden="true" />
-                  {$ui("Time Request Settings")}
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
           )}
         </>
       }

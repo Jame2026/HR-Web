@@ -16,7 +16,7 @@ export const assetStatusInput = z
         is_active: z.boolean(),
     })
     .strict();
-const updateInput = assetStatusInput.extend({ version: z.number().int().positive() });
+export const assetStatusUpdateInput = assetStatusInput.extend({ version: z.number().int().positive() });
 const deleteInput = z.object({ version: z.coerce.number().int().positive() }).strict();
 
 /**
@@ -39,7 +39,7 @@ export async function assetStatuses(req: Request, res: Response, next: NextFunct
             ? assetStatusInput.parse(req.body)
             : deleting
             ? deleteInput.parse(req.query)
-            : updateInput.parse(req.body);
+            : assetStatusUpdateInput.parse(req.body);
         /**
          * Applies a status definition change while protecting its version and inventory references.
          */

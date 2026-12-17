@@ -32,6 +32,7 @@ interface Props {
   onConfirm: (remark: string) => Promise<void>;
 }
 
+/** Confirm dialog for approve / reject / void with a remark; blocks double submits. */
 export function TimeRequestDecisionDialog({ action, request, onClose, onConfirm }: Readonly<Props>) {
   const $ui = useUiText();
   const [remark, setRemark] = useState("");
@@ -69,7 +70,7 @@ export function TimeRequestDecisionDialog({ action, request, onClose, onConfirm 
             <span>{$ui(fieldLabel)}<span className="text-destructive"> *</span></span>
             <textarea
               rows={3}
-              maxLength={4000}
+              maxLength={request.approval_instance_id ? 2000 : 4000}
               required
               disabled={submitting}
               value={remark}

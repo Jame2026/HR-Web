@@ -57,7 +57,7 @@ function useSlideTransition(open: boolean, exitMs: number) {
 }
 
 /** Groups and items the current user may see, in menu order. */
-function getVisibleGroups(can: MobileDrawerProps["can"], isEmployee: boolean | undefined, canOpenRecycleBin: boolean): DrawerGroup[] {
+function getVisibleGroups(can: MobileDrawerProps["can"], isEmployee: boolean | undefined, canOpenRecycleBin: boolean, canManageApprovalFlows: boolean): DrawerGroup[] {
   const groups = DRAWER_GROUPS.map((group) => ({
     ...group,
     items: group.items
@@ -66,9 +66,11 @@ function getVisibleGroups(can: MobileDrawerProps["can"], isEmployee: boolean | u
         item.children
           ? {
               ...item,
-              children: item.children.filter((child) =>
-                child.path === "/recycle-bin" ? canOpenRecycleBin : can(child.module || item.module)
-              ),
+              children: item.children.filter((child) => {
+                if (child.path === "/recycle-bin") return canOpenRecycleBin;
+                if (child.path === "/admin/approval-flows") return canManageApprovalFlows;
+                return can(child.module || item.module);
+              }),
             }
           : item
       )
@@ -325,7 +327,7 @@ const MobileDrawer = memo(function MobileDrawer({
   const touchCurrentX = useRef(0);
   const isDragging = useRef(false);
 
-  const groups = useMemo(() => getVisibleGroups(can, isEmployee, canOpenRecycleBin), [can, isEmployee, canOpenRecycleBin]);
+  const groups = useMemo(() => getVisibleGroups(can, isEmployee, canOpenRecycleBin, isSuperAdmin), [can, isEmployee, canOpenRecycleBin, isSuperAdmin]);
   const canSwitchBranch = isSuperAdmin || isHrDivision || (Boolean(isBranchAdmin) && visibleBranches.length > 1);
   const branchLabel = effectiveBranchName || userBranchName || tx("No BU");
 

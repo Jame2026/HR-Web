@@ -12,7 +12,7 @@ import {
 import { requireAssetManagement } from '../services/it-asset-access.js';
 import { canAccessAssetInOrg, canAccessEmployeeInOrg } from '../services/asset-org-scope.js';
 
-const planSchema = z
+export const assetMovementPlanSchema = z
     .object({
         expected_revision: z.uuid().nullable(),
         employee_id: z.uuid(),
@@ -29,7 +29,7 @@ export async function assetMovementPlan(req: Request, res: Response, next: NextF
     try {
         const assetId = z.uuid().parse(req.params.id);
         const cancelling = req.method === 'DELETE';
-        const input = (cancelling ? planSchema.pick({ expected_revision: true }) : planSchema).parse(
+        const input = (cancelling ? assetMovementPlanSchema.pick({ expected_revision: true }) : assetMovementPlanSchema).parse(
             req.body
         );
         const access = await requireAssetManagement(req);
@@ -60,7 +60,7 @@ export async function assetMovementPlan(req: Request, res: Response, next: NextF
             if ((active?.id ?? null) !== input.expected_revision)
                 throw new ConflictError('Next recipient changed. Refresh and try again');
             if (cancelling && !active) throw new ConflictError('There is no pending transfer');
-            const plan = !cancelling ? planSchema.parse(input) : null;
+            const plan = !cancelling ? assetMovementPlanSchema.parse(input) : null;
             const employee = plan
                 ? await tx.employees.findFirst({ where: { id: plan.employee_id, deleted_at: null } })
                 : null;

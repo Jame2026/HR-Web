@@ -6,10 +6,11 @@ import { CreateMissionEmployeeSection } from "../components/create-mission/Creat
 import { CreateMissionBasicInfoSection } from "../components/create-mission/CreateMissionBasicInfoSection";
 import { CreateMissionOtherEmployeesSection } from "../components/create-mission/CreateMissionOtherEmployeesSection";
 import { AddOtherEmployeesModal } from "../components/create-mission/AddOtherEmployeesModal";
-import { CreateMissionApproverSection } from "../components/create-mission/CreateMissionApproverSection";
+import { NoApprovalFlowNotice } from "../components/create-mission/NoApprovalFlowNotice";
 import { CreateMissionAttachmentSection } from "../components/create-mission/CreateMissionAttachmentSection";
 import { SECTION_CARD, SECTION_TITLE } from "../components/create-mission/createFormStyles";
 import { Button } from "@/shared/components/ui/button";
+import { ApprovalPreview } from "@/features/system-admin-audit/approval-flows/ApprovalPreview";
 
 export default function CreateMissionPage() {
   const $ui = useAppUiText();
@@ -18,6 +19,7 @@ export default function CreateMissionPage() {
     navigate,
     isSelfMode,
     isMissionRequest,
+    autoApprove,
     isWorkingOutside,
     pageTitle,
     employees,
@@ -71,18 +73,10 @@ export default function CreateMissionPage() {
     selectedEmpName,
     supervisorName,
     headOfDepartmentName,
-    supervisorAvatarUrl,
-    supervisorPosition,
-    hodAvatarUrl,
-    hodPosition,
-    displayedSupervisorName,
-    displayedHodName,
-    isSpecificHod,
     filteredDropdownEmployees,
     handleFromDateChange,
     handleToDateChange,
     handleSubmit,
-    getApproverInitials,
   } = useCreateMissionForm();
 
   // Full-screen panel like Create Change Status for both Missions and Working Outside.
@@ -195,17 +189,20 @@ export default function CreateMissionPage() {
           />
         )}
 
-        {isMissionRequest && (
-          <CreateMissionApproverSection
-            supervisorAvatarUrl={supervisorAvatarUrl}
-            displayedSupervisorName={displayedSupervisorName}
-            supervisorPosition={supervisorPosition}
-            hodAvatarUrl={hodAvatarUrl}
-            displayedHodName={displayedHodName}
-            hodPosition={hodPosition}
-            isSpecificHod={isSpecificHod}
-            getApproverInitials={getApproverInitials}
-          />
+        {isMissionRequest && !autoApprove && (
+          <div className={SECTION_CARD}>
+            <ApprovalPreview module="mission" employeeId={selectedEmployee?.id ?? ""}>
+              <NoApprovalFlowNotice hasEmployee={Boolean(selectedEmployee)} />
+            </ApprovalPreview>
+          </div>
+        )}
+
+        {/* A super admin's new mission is saved as Record: no approval flow, said in the same card. */}
+        {autoApprove && (
+          <section className={SECTION_CARD}>
+            <h2 className={`${SECTION_TITLE} border-b border-border pb-3`}>{$ui("APPROVERS INFO")}</h2>
+            <p className="pt-4 text-sm text-muted-foreground">{$ui("Recorded directly without approval.")}</p>
+          </section>
         )}
 
         {/* Section 5: ATTACHMENT INFO */}
@@ -234,7 +231,7 @@ export default function CreateMissionPage() {
             ) : (
               <>
                 <i className="ri-save-line text-base" />
-                <span>{isSelfMode ? $ui("Submit Request") : isWorkingOutside ? $ui("Create Working Outside") : $ui("Submit Mission")}</span>
+                <span>{isSelfMode ? $ui("Submit Request") : isWorkingOutside ? $ui("Create Working Outside") : autoApprove ? $ui("Create Mission") : $ui("Submit Mission")}</span>
               </>
             )}
           </Button>
@@ -261,6 +258,7 @@ export default function CreateMissionPage() {
           mainEmployeeId={selectedEmpId}
           selectedOthers={selectedOthers}
           onAddEmployee={(emp) => setSelectedOthers((prev) => [...prev, emp])}
+          onAddEmployees={(emps) => setSelectedOthers((prev) => [...prev, ...emps])}
           otherSearch={otherSearch}
           setOtherSearch={setOtherSearch}
         />

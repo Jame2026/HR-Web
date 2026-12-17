@@ -1,0 +1,103 @@
+import { useEffect, useState } from "react";
+import { useUiText } from "@/hooks/useUiText";
+import { ApprovalReviewLink } from "./ApprovalReviewLink";
+import { approvalApi, expandApprovalDisplaySteps, type ApprovalReview } from "./api";
+
+type RowStatus = { label: string; tone: string; at?: string; remark?: string };
+
+const tones = {
+  approved: "bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300",
+  rejected: "bg-rose-50 text-rose-700 dark:bg-rose-950 dark:text-rose-300",
+  cancelled: "bg-muted text-muted-foreground",
+  waiting: "bg-amber-50 text-amber-700 dark:bg-amber-950 dark:text-amber-300",
+  idle: "text-muted-foreground",
+};
+const decisionLabels: Record<string, [string, string]> = {
+  approve: ["Approved", tones.approved],
+  reject: ["Rejected", tones.rejected],
+  cancel: ["Voided", tones.cancelled],
+};
+
+/** Text style for the condition cell: a CC chip, amber for OR, violet for AND. */
+function conditionTextClass(mode: string) {
+  if (mode === "CC") return "inline-flex rounded border border-sky-200 bg-sky-50 px-2 py-0.5 text-sky-700 dark:border-sky-800 dark:bg-sky-950/60 dark:text-sky-300";
+  return mode === "OR" ? "text-amber-600 dark:text-amber-400" : "text-violet-600 dark:text-violet-400";
+}
+
+/** Work out one row's state from the saved decisions and where the flow is now. */
+function stepRowStatus(review: ApprovalReview, stageNumber: number, mode: string, reviewers: string[]): RowStatus {
+  const decision = [...review.decisions].reverse()
+    .find(item => item.step === stageNumber && reviewers.includes(item.reviewer));
+  if (decision) {
+    const [label, tone] = decisionLabels[decision.action] ?? [decision.action, tones.idle];
+    return { label, tone, at: decision.at, remark: decision.remark };
+  }
+  if (review.status === "pending") {
+    if (review.currentStep === stageNumber) return { label: "Waiting", tone: tones.waiting };
+    return { label: mode === "CC" ? "Will be notified" : "Not started", tone: tones.idle };
+  }
+  if (mode === "CC") return { label: "Notified", tone: tones.idle };
+  return { label: "Skipped", tone: tones.idle };
+}
+
+/** Formats a timestamp as dd/mm/yyyy hh:mm in Cambodia time. */
+const formatCambodiaDateTime = (value: string) => new Date(value).toLocaleString("en-GB", {
+  timeZone: "Asia/Phnom_Penh", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit",
+});
+
+/**
+ * Inline view of a request's approval flow: each step, its reviewers, and who approved, rejected or voided it.
+ * `refreshKey` reloads the flow when the request changes (e.g. after a decision).
+ */
+export function ApprovalFlowSummary({ id, refreshKey }: { id: string; refreshKey?: string }) {
+  const $ui = useUiText();
+  const [result, setResult] = useState<{ key: string; review?: ApprovalReview; error?: string }>();
+  const key = `${id}:${refreshKey ?? ""}`;
+
+  useEffect(() => {
+    let active = true;
+    void approvalApi.getReview(id)
+      .then(review => { if (active) setResult({ key, review }); })
+      .catch((cause: Error) => { if (active) setResult({ key, error: cause.message }); });
+    return () => { active = false; };
+  }, [id, key]);
+
+  if (result?.key !== key) return <p role="status" className="py-2 text-muted-foreground">{$ui("Loading approval flow...")}</p>;
+  if (!result.review) return <div className="space-y-2"><p role="alert" className="text-destructive">{result.error}</p><ApprovalReviewLink id={id} /></div>;
+  const { review } = result;
+  const rows = expandApprovalDisplaySteps(review.stages);
+
+  return <div className="space-y-3">
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <p className="text-xs font-semibold text-muted-foreground">{review.name}</p>
+      <ApprovalReviewLink id={id} />
+    </div>
+    <div className="overflow-x-auto border border-border">
+      <table className="w-full border-collapse text-left text-xs">
+        <thead className="border-b border-border bg-muted font-semibold text-foreground">
+          <tr>
+            <th scope="col" className="w-12 px-3 py-2.5 text-center">{$ui("No.", { context: "row_number" })}</th>
+            <th scope="col" className="w-32 px-3 py-2.5">{$ui("Approval condition")}</th>
+            <th scope="col" className="px-3 py-2.5">{$ui("Approver")}</th>
+            <th scope="col" className="w-32 px-3 py-2.5">{$ui("Status")}</th>
+            <th scope="col" className="w-40 px-3 py-2.5">{$ui("Date")}</th>
+            <th scope="col" className="px-3 py-2.5">{$ui("Remark")}</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-border">
+          {rows.map(row => {
+            const status = stepRowStatus(review, row.stageNumber, row.mode, row.reviewers);
+            return <tr key={`${row.stageNumber}-${row.step}`} className={review.status === "pending" && review.currentStep === row.stageNumber ? "bg-amber-50/40 dark:bg-amber-950/20" : undefined}>
+              <td className="px-3 py-2.5 text-center text-muted-foreground">{row.step}</td>
+              <td className="px-3 py-2.5 font-bold"><span className={conditionTextClass(row.mode)}>{row.mode}</span></td>
+              <td className="px-3 py-2.5 font-medium text-foreground">{row.reviewers.join(", ")}</td>
+              <td className="px-3 py-2.5"><span className={`inline-flex px-2 py-0.5 text-[11px] font-medium ${status.tone}`}>{$ui(status.label)}</span></td>
+              <td className="px-3 py-2.5 tabular-nums text-muted-foreground">{status.at ? formatCambodiaDateTime(status.at) : "—"}</td>
+              <td className="px-3 py-2.5 whitespace-pre-wrap break-words text-muted-foreground">{status.remark || "—"}</td>
+            </tr>;
+          })}
+        </tbody>
+      </table>
+    </div>
+  </div>;
+}

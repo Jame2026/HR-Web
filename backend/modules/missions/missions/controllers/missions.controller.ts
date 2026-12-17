@@ -4,7 +4,7 @@ import { BaseController } from '../../../../controllers/base.controller.js';
 import { MissionsService, missionsService } from '../services/missions.service.js';
 import { z } from 'zod';
 import { getModuleAccess, assertRecordAccess } from '../../../../middleware/guards/module-access.middleware.js';
-import { ValidationError } from '../../../../utils/http-error.js';
+import { ForbiddenError, ValidationError } from '../../../../utils/http-error.js';
 import { assertStorageUrl } from '../../../documents-storage/services/storage-url-policy.js';
 import { MissionCommentSchema } from '../../../../validators/missions.validator.js';
 import type {
@@ -20,13 +20,19 @@ export class MissionsController extends BaseController {
 
   submitScheduledTask = async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const body = z.object({ employeeIds: z.array(z.uuid()).min(1).max(100).superRefine((ids, ctx) => { if (new Set(ids).size !== ids.length) ctx.addIssue({ code: 'custom', message: 'Employee IDs must be unique' }); }), branchId: z.uuid().nullable(), title: z.string().trim().min(1).max(300), description: z.string().max(20000), outsideWork: z.boolean(), missionType: z.string().max(100), missionFor: z.enum(['daily', 'hourly', 'half_day']), fromDate: z.iso.date(), toDate: z.iso.date(), fromTime: z.string().nullable(), toTime: z.string().nullable(), totalDays: z.number().positive().max(365), remark: z.string().nullable(), attachmentUrl: z.string().max(4000).nullable(), attachmentName: z.string().max(500).nullable(), address: z.string().trim().max(500).nullable().optional(), latitude: z.number().min(-90).max(90).nullable().optional(), longitude: z.number().min(-180).max(180).nullable().optional(), accuracyM: z.number().int().min(0).nullable().optional() }).strict().refine((v) => (v.latitude == null) === (v.longitude == null), { message: 'Latitude and longitude must be provided together', path: ['latitude'] }).safeParse(req.body);
+      const body = z.object({ employeeIds: z.array(z.uuid()).min(1).max(100, 'A mission can include at most 100 employees').superRefine((ids, ctx) => { if (new Set(ids).size !== ids.length) ctx.addIssue({ code: 'custom', message: 'Employee IDs must be unique' }); }), branchId: z.uuid().nullable(), title: z.string().trim().min(1).max(300), description: z.string().max(20000), outsideWork: z.boolean(), missionType: z.string().max(100), missionFor: z.enum(['daily', 'hourly', 'half_day']), fromDate: z.iso.date(), toDate: z.iso.date(), fromTime: z.string().nullable(), toTime: z.string().nullable(), totalDays: z.number().positive().max(365), remark: z.string().nullable(), attachmentUrl: z.string().max(4000).nullable(), attachmentName: z.string().max(500).nullable(), address: z.string().trim().max(500).nullable().optional(), latitude: z.number().min(-90).max(90).nullable().optional(), longitude: z.number().min(-180).max(180).nullable().optional(), accuracyM: z.number().int().min(0).nullable().optional(), autoApprove: z.boolean().optional().default(false) }).strict().refine((v) => (v.latitude == null) === (v.longitude == null), { message: 'Latitude and longitude must be provided together', path: ['latitude'] }).safeParse(req.body);
       if (!body.success) throw new ValidationError('Invalid scheduled task', z.flattenError(body.error));
       const module = body.data.outsideWork ? 'attendance' : 'missions';
       const access = await getModuleAccess(req, module);
       assertRecordAccess(access, { branchId: body.data.branchId }, { allowOwn: false });
       assertStorageUrl(req, 'attachmentUrl', body.data.attachmentUrl);
-      return this.created(res, await this.service.submitScheduledTask(access, { ...body.data, assignedBy: req.user?.employeeId || null, fromTime: body.data.fromTime, toTime: body.data.toTime }));
+      // Like Time Request's "Create New": only a super admin may skip the approval flow.
+      if (body.data.autoApprove && (body.data.outsideWork || !access.isSuperAdmin)) {
+        throw new ForbiddenError('Only super administrators can automatically approve missions');
+      }
+      return this.created(res, await this.service.submitScheduledTask(access, {
+        ...body.data, assignedBy: req.user?.employeeId ?? null,
+      }, req.user?.id ?? null, { name: req.user?.email || 'Administrator', role: req.user?.role || 'Super Admin' }));
     } catch (error) { next(error); }
   };
 
@@ -60,6 +66,14 @@ export class MissionsController extends BaseController {
     } catch (e) { next(e); }
   };
 
+  getTeamNotice = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const id = z.uuid().parse(req.params.id);
+      res.setHeader('Cache-Control', 'private, no-store');
+      return this.ok(res, await this.service.getTeamNotice(id, req.user!.id));
+    } catch (error) { next(error); }
+  };
+
   getOne = async (req: Request, res: Response, next: NextFunction) => {
     try {
       const data = await this.service.getMission(req, routeParam((req.params.id as string)));
@@ -81,9 +95,20 @@ export class MissionsController extends BaseController {
     } catch (e) { next(e); }
   };
 
+  voidMission = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const body = z.object({ remark: z.string().trim().min(1).max(4000) }).strict().safeParse(req.body ?? {});
+      if (!body.success) throw new ValidationError('A void reason is required (up to 4000 characters).');
+      const data = await this.service.voidMission(req, routeParam((req.params.id as string)), body.data.remark);
+      return this.ok(res, data);
+    } catch (e) { next(e); }
+  };
+
   remove = async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const data = await this.service.deleteMission(req, routeParam((req.params.id as string)));
+      const body = z.object({ reason: z.string().trim().min(1).max(4000) }).strict().safeParse(req.body ?? {});
+      if (!body.success) throw new ValidationError('A delete reason is required (up to 4000 characters).');
+      const data = await this.service.deleteMission(req, routeParam((req.params.id as string)), body.data.reason);
       return this.ok(res, data);
     } catch (e) { next(e); }
   };

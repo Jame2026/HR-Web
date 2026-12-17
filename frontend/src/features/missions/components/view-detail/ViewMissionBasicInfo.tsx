@@ -3,12 +3,16 @@ import React from "react";
 import type { MissionRecord } from "../../types";
 import { formatKhmerFullName } from "@/shared/lib/employeeName";
 import { formatRequestedOn, formatWeekdayDMY } from "../../utils/missionDateUtils";
+import { MissionStatusBadge } from "../table/MissionStatusBadge";
+import { MissionGroupStatus } from "../table/MissionGroupStatus";
 
 interface ViewMissionBasicInfoProps {
   mission: MissionRecord;
+  /** Every employee's record of the mission; the status then sums them up, as in the list. */
+  members?: MissionRecord[];
 }
 
-export const ViewMissionBasicInfo: React.FC<ViewMissionBasicInfoProps> = ({ mission }) => {
+export const ViewMissionBasicInfo: React.FC<ViewMissionBasicInfoProps> = ({ mission, members }) => {
   const $ui = useAppUiText();
   const emp = mission.employees as any;
   const empName = emp ? formatKhmerFullName(emp) : "—";
@@ -34,14 +38,6 @@ export const ViewMissionBasicInfo: React.FC<ViewMissionBasicInfoProps> = ({ miss
   const detail = mission.description || mission.remark || subject;
   const requestedOn = formatRequestedOn(mission.created_at);
   const remark = mission.remark || detail;
-
-  // Status badge
-  const rawStatus = (mission.status || "approved").toLowerCase();
-  let statusText = "Approved";
-  if (rawStatus === "todo") statusText = "Pending";
-  else if (rawStatus === "in_progress") statusText = "In Progress";
-  else if (rawStatus === "done" || rawStatus === "approved") statusText = "Approved";
-  else if (rawStatus === "cancelled") statusText = "Cancelled";
 
   return (
     <div className="space-y-4 pt-4">
@@ -95,9 +91,9 @@ export const ViewMissionBasicInfo: React.FC<ViewMissionBasicInfoProps> = ({ miss
         {/* Status */}
         <div className="text-foreground font-normal pt-1">{$ui("Status")}</div>
         <div className="pt-1">
-          <span className="px-3 py-1 bg-[#06b6d4] text-white text-[11px] font-semibold rounded-xs shadow-2xs inline-block">
-            {$ui(statusText)}
-          </span>
+          {members && members.length > 0
+            ? <MissionGroupStatus members={members} />
+            : <MissionStatusBadge status={mission.status} managedByGlobalApproval={mission.managed_by_global_approval} />}
         </div>
       </div>
     </div>

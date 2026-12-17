@@ -18,7 +18,7 @@ const condition = z
         status: z.enum(['Active', 'Inactive']),
     })
     .strict();
-const writeSchema = z
+export const assetConditionsWriteSchema = z
     .object({
         branch_id: z.uuid().nullable().optional(),
         version: z.string().nullable(),
@@ -39,7 +39,7 @@ export async function assetConditions(req: Request, res: Response, next: NextFun
     try {
         const write = req.method === 'PUT';
         const parsed = write
-            ? writeSchema.safeParse(req.body)
+            ? assetConditionsWriteSchema.safeParse(req.body)
             : z.object({ branchId: z.uuid().optional() }).strict().safeParse(req.query);
         if (!parsed.success)
             throw new ValidationError('Invalid asset conditions request', parsed.error.flatten());

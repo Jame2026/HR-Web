@@ -179,6 +179,7 @@ export const TaskOutsideWorkMissionForm = memo(function TaskOutsideWorkMissionFo
         mainEmployeeId={primaryEmpId}
         selectedOthers={otherTeamMembers as any}
         onAddEmployee={(emp) => setOtherTeamMembers((prev) => [...prev, emp as any])}
+        onAddEmployees={(emps) => setOtherTeamMembers((prev) => [...prev, ...(emps as any[])])}
         onRemoveEmployee={(id) => setOtherTeamMembers((prev) => prev.filter((o) => o.id !== id))}
       />
 

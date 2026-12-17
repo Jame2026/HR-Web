@@ -1,3 +1,4 @@
+import { approvalFlowRoutes } from '../modules/approval-flows/approval-flow.routes.js';
 import { assetAssignmentRoutes } from '../modules/it-management/assets/routes/asset-assignments.routes.js';
 import { assetReturnRoutes } from '../modules/it-management/assets/routes/asset-returns.routes.js';
 import { assetTransferRoutes } from '../modules/it-management/assets/routes/asset-transfers.routes.js';
@@ -44,6 +45,7 @@ const protectedRouter = Router();
 protectedRouter.use(authenticate);
 
 protectedRouter.use('/shell', shellRoutes);
+protectedRouter.use('/approval-flows', approvalFlowRoutes);
 protectedRouter.use('/reference', referenceRoutes);
 protectedRouter.use('/employees', employeeRoutes);
 protectedRouter.use('/organization', organizationRoutes);

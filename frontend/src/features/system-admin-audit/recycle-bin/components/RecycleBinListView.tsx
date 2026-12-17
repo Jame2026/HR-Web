@@ -12,6 +12,7 @@ interface RecycleBinListViewProps {
   onToggleSelect: (item: BinItem) => void;
   onToggleSelectAll: () => void;
   onClearSelection: () => void;
+  onView: (item: BinItem) => void;
   onRestore: (item: BinItem) => void;
   onBulkRestore: () => void;
   onConfirmDelete: (item: BinItem) => void;
@@ -27,6 +28,7 @@ export const RecycleBinListView = memo(function RecycleBinListView({
   onToggleSelect,
   onToggleSelectAll,
   onClearSelection,
+  onView,
   onRestore,
   onBulkRestore,
   onConfirmDelete,
@@ -127,6 +129,7 @@ export const RecycleBinListView = memo(function RecycleBinListView({
                   working={working}
                   selected={selectedIds.has(key)}
                   onToggleSelect={onToggleSelect}
+                  onView={onView}
                   onRestore={onRestore}
                   onConfirmDelete={onConfirmDelete}
                 />

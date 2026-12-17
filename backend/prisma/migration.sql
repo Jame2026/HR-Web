@@ -7760,3 +7760,88 @@ create policy rbac_api_password_reset_update on public.password_reset_requests f
 drop policy if exists rbac_api_audit_insert on public.audit_logs;
 create policy rbac_api_audit_insert on public.audit_logs for insert to rbac_api
   with check (module = 'roles' and public.rbac_is_role_manager());
+CREATE TABLE IF NOT EXISTS public.approval_modules (
+  code text PRIMARY KEY CHECK (code ~ '^[a-z][a-z0-9_]{0,59}$'),
+  name text NOT NULL,
+  is_registered boolean NOT NULL DEFAULT true
+);
+
+ALTER TABLE public.approval_modules ENABLE ROW LEVEL SECURITY;
+
+INSERT INTO public.approval_modules (code, name)
+VALUES ('time_request', 'Time Request'), ('leave', 'Leave Request')
+ON CONFLICT (code) DO NOTHING;
+
+CREATE TABLE IF NOT EXISTS public.approval_flows (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  name text NOT NULL,
+  steps jsonb NOT NULL,
+  is_active boolean NOT NULL DEFAULT true,
+  created_by uuid NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS public.approval_flow_assignments (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  flow_id uuid NOT NULL REFERENCES public.approval_flows(id) ON DELETE RESTRICT ON UPDATE NO ACTION,
+  module text NOT NULL,
+  priority integer NOT NULL,
+  business_units text[] NOT NULL DEFAULT '{}',
+  sites text[] NOT NULL DEFAULT '{}',
+  departments text[] NOT NULL DEFAULT '{}',
+  positions text[] NOT NULL DEFAULT '{}',
+  employee_types text[] NOT NULL DEFAULT '{}',
+  is_active boolean NOT NULL DEFAULT true,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  CONSTRAINT approval_flow_assignments_module_check CHECK (module ~ '^[a-z][a-z0-9_]{0,59}$')
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS approval_flow_assignments_module_priority_key
+  ON public.approval_flow_assignments (module, priority);
+
+CREATE TABLE IF NOT EXISTS public.approval_instances (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  flow_id uuid NOT NULL REFERENCES public.approval_flows(id) ON DELETE RESTRICT ON UPDATE NO ACTION,
+  module text NOT NULL,
+  request_id uuid NOT NULL,
+  employee_id uuid,
+  requester_user_ids text[] NOT NULL DEFAULT '{}',
+  participant_user_ids text[] NOT NULL DEFAULT '{}',
+  branch_id uuid,
+  request_summary jsonb NOT NULL,
+  flow_snapshot jsonb NOT NULL,
+  current_step integer,
+  status text NOT NULL DEFAULT 'pending',
+  decisions jsonb NOT NULL DEFAULT '[]',
+  version integer NOT NULL DEFAULT 0,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  completed_at timestamptz,
+  CONSTRAINT approval_instances_module_check CHECK (module ~ '^[a-z][a-z0-9_]{0,59}$'),
+  CONSTRAINT approval_instances_status_check CHECK (status IN ('pending','approved','rejected','cancelled'))
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS approval_instances_module_request_id_key
+  ON public.approval_instances (module, request_id);
+
+ALTER TABLE public.approval_flows ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.approval_flow_assignments ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.approval_instances ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE public.approval_flow_assignments
+  ADD COLUMN IF NOT EXISTS approval_conditions text[] NOT NULL DEFAULT '{}';
+
+COMMENT ON TABLE public.time_request_approval_groups IS
+  'DEPRECATED: replaced by approval_flows and approval_flow_assignments. No longer read or written; kept for history.';
+COMMENT ON TABLE public.time_request_approval_progress IS
+  'DEPRECATED: replaced by approval_instances. No longer read or written; kept for history.';
+
+-- The assignment Approval Condition filter is no longer used: each flow's step modes (AND/OR)
+-- are matched to the employee's approval condition. The column is kept for existing data.
+COMMENT ON COLUMN "approval_flow_assignments"."approval_conditions" IS 'DEPRECATED: ignored when matching; the flow step modes decide AND/OR.';
+
+-- Keep existing rows ungrouped. The application assigns one UUID per submission.
+ALTER TABLE public.missions ADD COLUMN IF NOT EXISTS mission_group_id uuid;
+CREATE INDEX IF NOT EXISTS idx_missions_group_id ON public.missions (mission_group_id);

@@ -19,10 +19,12 @@ router.get('/creation-context', missionsController.getCreationContext);
 router.get('/', validateQuery(ListMissionsSchema), missionsController.list);
 router.post('/', validateBody(MissionCreateSchema), missionsController.create);
 router.post('/scheduled-task', missionsController.submitScheduledTask);
+router.get('/:id/team-notice', missionsController.getTeamNotice);
 router.get('/:id', missionsController.getOne);
 router.get('/:id/comments', missionsController.getComments);
 router.post('/:id/comments', validateBody(MissionCommentSchema), missionsController.addComment);
 router.put('/:id', validateBody(MissionUpdateSchema), missionsController.update);
+router.post('/:id/void', missionsController.voidMission);
 router.delete('/:id', missionsController.remove);
 
 export const missionsRoutes = router;

@@ -40,6 +40,7 @@ export const CreateMissionOtherEmployeesSection: React.FC<CreateMissionOtherEmpl
               <th className="py-2.5 px-4 w-12 text-center">{$ui("No.")}</th>
               <th className="py-2.5 px-4">{$ui("Employee Code")}</th>
               <th className="py-2.5 px-4">{$ui("Employee Name")}</th>
+              <th className="py-2.5 px-4">{$ui("Division")}</th>
               <th className="py-2.5 px-4">{$ui("Department")}</th>
               <th className="py-2.5 px-4">{$ui("Position")}</th>
               <th className="py-2.5 px-4 w-12 text-center"></th>
@@ -49,7 +50,7 @@ export const CreateMissionOtherEmployeesSection: React.FC<CreateMissionOtherEmpl
             {selectedOthers.length === 0 ? (
               <tr>
                 <td
-                  colSpan={6}
+                  colSpan={7}
                   className="py-4 px-4 text-center bg-white text-muted-foreground select-none font-normal"
                 >{$ui("Empty Allotment")}</td>
               </tr>
@@ -71,6 +72,9 @@ export const CreateMissionOtherEmployeesSection: React.FC<CreateMissionOtherEmpl
                     </td>
                     <td className="py-2.5 px-4 font-bold text-foreground">
                       {name}
+                    </td>
+                    <td className="py-2.5 px-4 text-foreground">
+                      {emp.division || "—"}
                     </td>
                     <td className="py-2.5 px-4 text-foreground">
                       {emp.department || "—"}

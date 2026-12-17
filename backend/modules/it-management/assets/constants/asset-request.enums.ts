@@ -2,6 +2,7 @@
  * Values are persisted in request JSON and returned unchanged by the API.
  */
 export enum AssetRequestStatus {
+    PendingApproval = 'pending_approval',
     PendingBU = 'pending_bu',
     PendingFinance = 'pending_finance',
     PendingEither = 'pending_either',

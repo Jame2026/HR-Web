@@ -5,6 +5,8 @@ import type { AttendanceRecord, Employee } from "../../types";
 import { formatClockTimeString, getShiftDetailsForDate } from "./timeRequestViewUtils";
 import { formatKhmerFullName } from "@/shared/lib/employeeName";
 import { formatDMY } from "../../exports";
+import { TimeRequestBrowseStatus } from "./TimeRequestBrowseStatus";
+import type { TimeRequestSchedule } from "./timeRequestViewUtils";
 
 interface Props {
   employeeAttendanceLogs: AttendanceRecord[]; selectedEmployee: Employee | null;
@@ -19,14 +21,15 @@ export function TimeRequestBrowseTable({ employeeAttendanceLogs, selectedEmploye
   const $ui = useAppUiText();
   return (
             <div className="border border-border rounded-xl overflow-hidden max-h-96 overflow-y-auto">
-              <table className="w-full min-w-[760px] table-fixed text-left border-collapse text-xs">
+              <table className="w-full min-w-[980px] table-fixed text-left border-collapse text-xs">
                 <colgroup>
                   <col className="w-10" />
                   <col className="w-12" />
+                  <col className="w-28" />
                   <col />
                   <col />
                   <col />
-                  <col />
+                  <col className="w-72" />
                 </colgroup>
                 <thead className="sticky top-0 z-10 bg-muted border-b border-border">
                   <tr className="text-[11px] font-semibold text-foreground">
@@ -63,12 +66,13 @@ export function TimeRequestBrowseTable({ employeeAttendanceLogs, selectedEmploye
                         <i className="ri-arrow-up-down-line text-[10px] text-muted-foreground" />
                       </div>
                     </th>
+                    <th className="py-2.5 px-4">{$ui("Status")}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
                   {employeeAttendanceLogs.length === 0 ? (
                     <tr>
-                      <td colSpan={6} className="py-12 text-center text-xs text-muted-foreground">{$ui("No attendance logs found for this date.")}</td>
+                      <td colSpan={7} className="py-12 text-center text-xs text-muted-foreground">{$ui("No attendance logs found for this date.")}</td>
                     </tr>
                   ) : (
                     employeeAttendanceLogs.map((log, idx) => {
@@ -77,7 +81,8 @@ export function TimeRequestBrowseTable({ employeeAttendanceLogs, selectedEmploye
                       const dayOfWeekStr = d.toLocaleDateString(getUiLocale("en-US"), { weekday: "short" });
                       const isChecked = Boolean(browseSelectedIds[log.id.toString()]);
                       const emp = (log.employees as Employee) || selectedEmployee;
-                      const shiftInfo = (log as AttendanceRecord & { shift_info?: ReturnType<typeof getShiftDetailsForDate> }).shift_info || getShiftDetailsForDate(log.date);
+                      const browseLog = log as AttendanceRecord & { shift_info?: ReturnType<typeof getShiftDetailsForDate>; browse_schedule?: TimeRequestSchedule };
+                      const shiftInfo = browseLog.shift_info || getShiftDetailsForDate(log.date);
 
                       return (
                         <tr
@@ -165,6 +170,11 @@ export function TimeRequestBrowseTable({ employeeAttendanceLogs, selectedEmploye
                                 ? $ui("{{value0}} - {{value1}}", { value0: (formatClockTimeString(log.clock_in)), value1: (formatClockTimeString(log.clock_out)) })
                                 : "N/A - N/A"}
                             </p>
+                          </td>
+
+                          {/* Status Column: same rules as Attendance Logs */}
+                          <td className="py-3 px-4">
+                            <TimeRequestBrowseStatus log={log} schedule={browseLog.browse_schedule} hours={shiftInfo.hours} />
                           </td>
                         </tr>
                       );

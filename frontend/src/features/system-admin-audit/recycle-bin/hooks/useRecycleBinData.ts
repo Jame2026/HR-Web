@@ -6,15 +6,25 @@ import { toast } from "@/components/Toast";
 import { MODULES } from "../constants";
 import type { BinItem, ModuleCount } from "../types";
 
+export const ALL_BRANCHES = "all";
+
 export function useRecycleBinData() {
-  const { userBranchId, userBranchName, targetBranch, isPartnerBranchBlocked } = useBranchScope();
+  const { userBranchId, userBranchName, targetBranch, isPartnerBranchBlocked, isSuperAdmin, isHrDivision, visibleBranches } = useBranchScope();
+  /**
+   * Admins who see every branch pick one here, or all of them; it starts on all rather than the branch
+   * remembered from other pages, so nothing is hidden by a filter the page does not show.
+   * Everyone else stays on their own branch, which the server enforces anyway.
+   */
+  const canPickBranch = Boolean(isSuperAdmin || isHrDivision);
+  const [pickedBranch, setPickedBranch] = useState<string>(ALL_BRANCHES);
+  const binBranch = canPickBranch ? pickedBranch : (targetBranch ?? null);
 
   const [items, setItems] = useState<BinItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState("all");
 
   const loadItems = useCallback(async () => {
-    if (isPartnerBranchBlocked || !targetBranch) {
+    if (isPartnerBranchBlocked || !binBranch) {
       setItems([]);
       setLoading(false);
       return;
@@ -23,7 +33,8 @@ export function useRecycleBinData() {
     // The server returns only tables and branches the caller may see.
     let byTable: Record<string, any[]> = {};
     try {
-      byTable = (await api.get<Record<string, any[]>>(`/recycle-bin?branchId=${encodeURIComponent(targetBranch)}`)) || {};
+      const query = binBranch === ALL_BRANCHES ? "" : `?branchId=${encodeURIComponent(binBranch)}`;
+      byTable = (await api.get<Record<string, any[]>>(`/recycle-bin${query}`)) || {};
     } catch (err: any) {
       toast(appUiText("Error"), err?.message || appUiText("Failed to load the recycle bin."), "error");
     }
@@ -52,7 +63,7 @@ export function useRecycleBinData() {
           localList
             .filter((o) => o.deleted_at && !flat.some((f) => f.id === o.id))
             .forEach((o) => {
-              if (targetBranch && o.branch_id && o.branch_id !== targetBranch) return;
+              if (binBranch !== ALL_BRANCHES && o.branch_id && o.branch_id !== binBranch) return;
               flat.push({
                 table: "offer_letters",
                 id: o.id,
@@ -70,7 +81,7 @@ export function useRecycleBinData() {
     flat.sort((a, b) => (a.deleted_at < b.deleted_at ? 1 : -1));
     setItems(flat);
     setLoading(false);
-  }, [isPartnerBranchBlocked, targetBranch]);
+  }, [isPartnerBranchBlocked, binBranch]);
 
   useEffect(() => {
     loadItems();
@@ -102,5 +113,9 @@ export function useRecycleBinData() {
     userBranchId,
     targetBranch,
     loadItems,
+    canPickBranch,
+    binBranch,
+    setBinBranch: setPickedBranch,
+    branchOptions: visibleBranches,
   };
 }

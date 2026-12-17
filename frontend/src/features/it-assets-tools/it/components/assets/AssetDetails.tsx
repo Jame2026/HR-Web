@@ -317,6 +317,7 @@ export function AssetDetails({ asset, onClose, personal = false, employee, onAtt
                                                 name={item.name}
                                                 url={item.url}
                                                 size={item.size}
+                                                clickable
                                                 removeLabel={$ui('Remove attachment')}
                                                 onRemove={
                                                     onAttachmentsChange && attachmentBusy !== item.url
