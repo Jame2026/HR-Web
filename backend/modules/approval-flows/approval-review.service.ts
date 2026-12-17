@@ -33,6 +33,21 @@ export function buildApprovalPreview(prepared: PreparedRequestApproval) {
   };
 }
 
+/** The saved approval steps and their progress for a member of the underlying request. */
+export function buildApprovalProgress(instance: approval_instances) {
+  const { snapshot, decisions, stage } = readApprovalState(instance);
+  return {
+    status: instance.status,
+    name: snapshot.name,
+    currentStep: stage?.number ?? null,
+    stages: serializeSnapshotStages(snapshot.stages),
+    decisions: decisions.map(decision => ({
+      step: decision.step, action: decision.action, at: decision.at,
+      reviewer: deciderName(snapshot, decision.employeeId),
+    })),
+  };
+}
+
 /** The review page data for one approval, including whether this user can decide or cancel now. */
 export function buildApprovalReview(instance: approval_instances, actor: Actor) {
   const { snapshot, decisions, stage } = readApprovalState(instance);

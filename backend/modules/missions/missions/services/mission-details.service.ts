@@ -6,7 +6,7 @@ import { ValidationError } from '../../../../utils/http-error.js';
 import { EMPLOYEE_SELECT, serializeMission, loadMission } from '../../../../validators/missions.validator.js';
 import { redactOneEmployeePay } from '../policies/mission-pay.js';
 import { findMissionApproval, findMissionTeam } from './mission-global-approval.js';
-import { canUserViewApproval } from '../../../approval-flows/approval-review.service.js';
+import { buildApprovalProgress, canUserViewApproval } from '../../../approval-flows/approval-review.service.js';
 
 export async function getMission(req: Request, id: string) {
     const access = await getRequestAccess(req, 'missions');
@@ -116,7 +116,9 @@ export async function getMission(req: Request, id: string) {
         managed_by_global_approval: true,
         ...(access.isSuperAdmin || canUserViewApproval(approval, req.user!.id)
           ? { approval_instance_id: approval.id }
-          : {}),
+          : access.employeeId === owner.employeeId
+            ? { approval_progress: buildApprovalProgress(approval) }
+            : {}),
       }),
       approvers: {
         supervisor: {

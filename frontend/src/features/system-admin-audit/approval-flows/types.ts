@@ -30,3 +30,6 @@ export type ApprovalReview = {
   decisions: { step: number | null; action: string; remark: string; at: string; reviewer: string }[];
   canDecide: boolean; canCancel: boolean; version: number;
 };
+export type ApprovalProgress = Pick<ApprovalReview, "name" | "status" | "currentStep" | "stages"> & {
+  decisions: (Omit<ApprovalReview["decisions"][number], "remark"> & { remark?: string })[];
+};

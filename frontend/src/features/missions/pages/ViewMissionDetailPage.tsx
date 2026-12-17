@@ -196,8 +196,9 @@ export default function ViewMissionDetailPage({
             teamLabel={<>{$ui("Employees on this Mission")} ({rosterCount})</>}
             teamContent={<ViewMissionEmployeesTable members={decisionMembers} roster={roster} onDecision={handleDecision} hideHeading />}
             approvalInstanceId={groupApprovalId}
+            approvalProgress={mission.approval_progress}
             approvalSections={approvalSections}
-            managedByGlobalApproval={decisionMembers.some((member) => member.managed_by_global_approval)}
+            managedByGlobalApproval={mission.managed_by_global_approval || decisionMembers.some((member) => member.managed_by_global_approval)}
             approvalRefreshKey={decisionMembers.map((member) => `${member.status}:${member.updated_at ?? ""}`).join("|")}
             recordedDirectly={decisionMembers.every((member) => member.status === MissionStatus.Record)}
           />
@@ -214,6 +215,7 @@ export default function ViewMissionDetailPage({
             teamEmployees={mission.team_employees}
             approvers={mission.approvers}
             approvalInstanceId={mission.approval_instance_id}
+            approvalProgress={mission.approval_progress}
             managedByGlobalApproval={mission.managed_by_global_approval}
             approvalRefreshKey={`${mission.status}:${mission.updated_at ?? ""}`}
             recordedDirectly={mission.status === MissionStatus.Record}
