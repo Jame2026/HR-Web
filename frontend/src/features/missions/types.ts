@@ -16,6 +16,7 @@ export interface MissionRecord extends Omit<Task, "status"> {
   team_members?: string[];
   mission_group_id?: string | null;
   team_employee_ids?: string[];
+  mission_employee_count?: number;
   from_time?: string | null;
   to_time?: string | null;
   /** Who assigned or filed the mission. */
@@ -34,6 +35,7 @@ export interface MissionRecord extends Omit<Task, "status"> {
   approval_decision_version?: number;
   updated_at?: string;
   team_employees?: Employee[];
+  team_roster?: MissionRosterMember[];
   approvers?: {
     supervisor?: {
       name: string;
@@ -47,6 +49,10 @@ export interface MissionRecord extends Omit<Task, "status"> {
     };
   };
 }
+
+export type MissionRosterMember = Pick<MissionRecord, "employees" | "status" | "managed_by_global_approval"> & {
+  employee_id: string;
+};
 
 export interface MissionComment {
   id: string;

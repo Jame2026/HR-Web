@@ -2,7 +2,7 @@ import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { useState } from "react";
 import { formatEmployeePosition, formatKhmerFullName } from "@/shared/lib/employeeName";
 import { EmployeeAvatar } from "@/features/leave-holidays/leave/components/requests/EmployeeAvatar";
-import type { MissionRecord } from "../../types";
+import type { MissionRecord, MissionRosterMember } from "../../types";
 import { missionsForAction } from "../../utils/missionActions";
 import { MissionStatusBadge } from "../table/MissionStatusBadge";
 import { MissionActionMenu } from "../table/MissionActionMenu";
@@ -11,6 +11,7 @@ import { MissionDecisionDialog, type MissionDecision } from "../table/MissionDec
 interface ViewMissionEmployeesTableProps {
   /** Every employee's record of this mission. */
   members: MissionRecord[];
+  roster?: MissionRosterMember[];
   /** Approve, reject, void or delete with the reason from the dialog; throws to keep the dialog open. */
   onDecision: (missions: MissionRecord[], action: MissionDecision, remark: string) => Promise<void>;
   /** Hide the section heading when a tab already names the table. */
@@ -21,13 +22,18 @@ const headerCell = "whitespace-nowrap px-3.5 py-2.5 text-left text-[11px] font-s
 const cell = "px-3.5 py-3 align-middle";
 
 /**
- * The employees selected for the mission. Each has their own record and approval, so each row shows that
- * employee's status and has its own actions; the approvers are on the Approvers Information tab.
+ * Displays team status and offers actions for mission records the user can access.
  */
-export function ViewMissionEmployeesTable({ members, onDecision, hideHeading = false }: Readonly<ViewMissionEmployeesTableProps>) {
+export function ViewMissionEmployeesTable({ members, roster = [], onDecision, hideHeading = false }: Readonly<ViewMissionEmployeesTableProps>) {
   const $ui = useAppUiText();
   const [decision, setDecision] = useState<{ id: string; missions: MissionRecord[]; action: MissionDecision } | null>(null);
   const [actioningId, setActioningId] = useState<string | null>(null);
+  const recordsByEmployee = new Map(members.map(member => [member.assigned_to, member]));
+  const rows = [
+    ...[...recordsByEmployee].map(([employeeId, record]) => ({ employeeId, member: record, record })),
+    ...roster.filter(member => !recordsByEmployee.has(member.employee_id))
+      .map(member => ({ employeeId: member.employee_id, member, record: undefined })),
+  ];
 
   const confirmDecision = async (remark: string) => {
     if (!decision) return;
@@ -43,7 +49,7 @@ export function ViewMissionEmployeesTable({ members, onDecision, hideHeading = f
     <div className="space-y-3">
       {!hideHeading && (
         <h2 className="text-xs font-bold uppercase tracking-wider text-[#0284c7]">
-          {$ui("EMPLOYEES ON THIS MISSION")} <span className="font-semibold text-[#64748B]">({members.length})</span>
+          {$ui("EMPLOYEES ON THIS MISSION")} <span className="font-semibold text-[#64748B]">({rows.length})</span>
         </h2>
       )}
       <div className="overflow-x-auto rounded-sm border border-border bg-white shadow-2xs">
@@ -60,13 +66,13 @@ export function ViewMissionEmployeesTable({ members, onDecision, hideHeading = f
             </tr>
           </thead>
           <tbody>
-            {members.map((member, index) => {
+            {rows.map(({ employeeId, member, record }, index) => {
               const employee = member.employees as Record<string, any> | undefined;
               const name = employee ? formatKhmerFullName(employee as never) : "—";
               const code = employee?.employee_code || employee?.biometric_user_id || "";
               const position = formatEmployeePosition(employee?.position || employee?.role, employee?.employee_level) || "—";
               return (
-                <tr key={member.id} className="border-b border-[#EEF2F6] last:border-0 hover:bg-[#F8FAFC]">
+                <tr key={employeeId} className="border-b border-[#EEF2F6] last:border-0 hover:bg-[#F8FAFC]">
                   <td className={`${cell} text-xs tabular-nums text-[#64748B]`}>{index + 1}</td>
                   <td className={cell}>
                     <div className="flex items-center gap-2.5">
@@ -84,12 +90,12 @@ export function ViewMissionEmployeesTable({ members, onDecision, hideHeading = f
                     <MissionStatusBadge status={member.status} managedByGlobalApproval={member.managed_by_global_approval} />
                   </td>
                   <td className="px-2 py-1 text-right">
-                    <MissionActionMenu
-                      missions={[member]}
+                    {record && <MissionActionMenu
+                      missions={[record]}
                       hideApproval
-                      isActioning={actioningId === member.id}
-                      onDecision={(list, action) => setDecision({ id: member.id, missions: missionsForAction(list, action), action })}
-                    />
+                      isActioning={actioningId === record.id}
+                      onDecision={(list, action) => setDecision({ id: record.id, missions: missionsForAction(list, action), action })}
+                    />}
                   </td>
                 </tr>
               );

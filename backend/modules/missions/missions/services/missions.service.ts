@@ -201,6 +201,13 @@ export class MissionsService {
       },
       orderBy: { created_at: 'desc' }, take: 500, include,
     });
+    const groupIds = [...new Set(rows.flatMap(row => row.mission_group_id ? [row.mission_group_id] : []))];
+    const teamCounts = groupIds.length ? await prisma.missions.groupBy({
+      by: ['mission_group_id'],
+      where: { mission_group_id: { in: groupIds }, deleted_at: null },
+      _count: { _all: true },
+    }) : [];
+    const countByGroup = new Map(teamCounts.map(team => [team.mission_group_id, team._count._all]));
     // Same approval fields as the Time Request list: review link, approver names, and a decision version for those who can act.
     const user = { userId: req.user!.id, employeeId: req.user!.employeeId ?? null, isSuperAdmin: Boolean(access.isSuperAdmin) };
     const approvals = await loadApprovalListFields(prisma, 'mission', rows.map(row => row.id), user);
@@ -213,6 +220,7 @@ export class MissionsService {
       const lead = leads.get(row.id);
       return {
         ...serializeMission(row),
+        mission_employee_count: row.mission_group_id ? countByGroup.get(row.mission_group_id) : undefined,
         can_manage_mission: canManageMission(access, row.employees_missions_employee_idToemployees.branch_id),
         ...(own?.managed_by_global_approval ? own : (lead && leadApprovals.get(lead)) || own || none),
       };
