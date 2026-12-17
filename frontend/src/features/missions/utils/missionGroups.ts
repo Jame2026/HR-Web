@@ -1,11 +1,8 @@
 import type { MissionRecord } from "../types";
 
-/**
- * Missions saved together for several employees. The database keeps one record per employee, so each
- * person has their own approval; the list and the detail page show them as one mission.
- */
+/** One row per employee, sharing the main employee's approval for new submissions. */
 export interface MissionGroup {
-  /** Stable id for React keys and selection: the id of the first record. */
+  /** Stable UUID for new groups, or the first record ID for legacy groups. */
   id: string;
   /** The record the row's shared fields come from (subject, dates, type, creator). */
   lead: MissionRecord;
@@ -13,7 +10,7 @@ export interface MissionGroup {
   members: MissionRecord[];
 }
 
-/** Records of one save are written within a few seconds of each other. */
+/** Legacy rows have no group ID and may have different save times. */
 const SAME_SAVE_WINDOW_MS = 2 * 60 * 1000;
 
 /** Fields every record of one save shares; the team list holds all employees of the mission. */
@@ -33,8 +30,22 @@ const createdAt = (mission: MissionRecord) => new Date(mission.created_at || 0).
  */
 export function groupMissions(missions: readonly MissionRecord[]): MissionGroup[] {
   const groups: MissionGroup[] = [];
+  const byId = new Map<string, MissionGroup>();
   const open = new Map<string, MissionGroup[]>();
   for (const mission of missions) {
+    const id = mission.mission_group_id;
+    if (id) {
+      const group = byId.get(id);
+      if (group) {
+        group.members.push(mission);
+        if (mission.assigned_to === mission.team_employee_ids?.[0]) group.lead = mission;
+      } else {
+        const created = { id, lead: mission, members: [mission] };
+        byId.set(id, created);
+        groups.push(created);
+      }
+      continue;
+    }
     const signature = saveSignature(mission);
     const teamSize = mission.team_employee_ids?.length ?? 0;
     const candidates = teamSize > 1 ? open.get(signature) ?? [] : [];

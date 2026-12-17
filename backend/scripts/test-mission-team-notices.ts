@@ -1,9 +1,11 @@
 // Run with backend/node_modules/.bin/tsx --test backend/scripts/test-mission-team-notices.ts
 import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+import { recordApprovalDecision } from '../modules/approval-flows/approval-decision.js';
 import { test } from 'node:test';
-import type { Prisma, missions } from '@prisma/client';
+import type { Prisma, missions, approval_instances } from '@prisma/client';
 import { notifyMissionManagers, readMissionTeamNotice } from '../modules/missions/missions/services/mission-team-notices.js';
-import { applyMissionApproval, createMissionGroupWithApproval } from '../modules/missions/missions/services/mission-global-approval.js';
+import { applyMissionApproval, createMissionGroupWithApproval, findMissionApprovalLeads, missionGroupScope } from '../modules/missions/missions/services/mission-global-approval.js';
 import { NotFoundError } from '../utils/http-error.js';
 
 function fixture() {
@@ -17,11 +19,12 @@ function fixture() {
   ];
   const ids = ['lead', 'a', 'b', 'c'];
   const rows = ids.map(employee_id => ({
-    id: 'row-' + employee_id, employee_id, status: 'pending_approval', team_employee_ids: ids,
+    id: 'row-' + employee_id, employee_id, mission_group_id: null, status: 'pending_approval', team_employee_ids: ids,
     title: 'Branch visit', created_at: new Date(0), from_date: new Date(0), to_date: new Date(0),
     deleted_at: null, description: 'Private', attachment_url: 'Private',
   })) as missions[];
   const [lead, ...members] = rows;
+  const stored = [...rows];
   const tx = {
     approval_flow_assignments: { findMany: () => [{
       flow_id: 'flow', flow: { name: 'Lead flow', steps: [{ mode: 'OR', reviewers: [{ type: 'supervisor' }] }] },
@@ -42,18 +45,22 @@ function fixture() {
       create: ({ data }: { data: missions }) => data,
       findFirst: () => ({ ...lead, employees_missions_employee_idToemployees: people[0] }),
       findUnique: () => lead,
-      findMany: ({ where }: { where: { id?: unknown } }) => where.id ? members : rows,
-      updateMany: ({ data }: { data: { status: string } }) => rows.forEach(row => { row.status = data.status; }),
+      findMany: ({ where }: { where: Prisma.missionsWhereInput }) => stored.filter(row =>
+        (where.mission_group_id === undefined || row.mission_group_id === where.mission_group_id)
+        && (!where.id || row.id !== lead.id)),
+      updateMany: ({ data, where }: { data: { status: string }; where: { id: { in: string[] } } }) =>
+        stored.filter(row => where.id.in.includes(row.id)).forEach(row => { row.status = data.status; }),
     },
     approval_instances: {
       findMany: () => [],
+      updateMany: () => ({ count: 1 }),
       create: ({ data }: { data: { participant_user_ids: string[] } }) => {
         assert.deepEqual(data.participant_user_ids, ['lead-manager']);
         return { ...data, id: 'approval' };
       },
     },
   } as unknown as Prisma.TransactionClient;
-  return { tx, lead, members, notices, people };
+  return { tx, lead, members, notices, people, stored };
 }
 
 test('group creation keeps manager notices separate from the lead approval', async () => {
@@ -62,6 +69,8 @@ test('group creation keeps manager notices separate from the lead approval', asy
     employee_id: row.employee_id, id: row.id, title: row.title, from_date: row.from_date, to_date: row.to_date,
   })), 'creator');
   assert.equal(saved.length, 4);
+  assert.ok(saved[0].mission_group_id);
+  assert.ok(saved.every(row => row.mission_group_id === saved[0].mission_group_id));
   assert.ok(saved.every(row => row.approval_instance_id === 'approval'));
   assert.deepEqual(notices.map(row => [row.recipient_user_id, row.entity_id]), [
     ['lead-manager', 'approval'], ['manager', lead.id], ['head', lead.id],
@@ -107,3 +116,60 @@ for (const status of ['pending', 'approved', 'rejected', 'cancelled'] as const) 
     }
   });
 }
+
+test('identical submissions generate distinct group IDs', async () => {
+  const { tx, stored } = fixture();
+  const input = stored.map(({ employee_id, title, from_date, to_date }) => ({ employee_id, title, from_date, to_date }));
+  const first = await createMissionGroupWithApproval(tx, input, 'creator');
+  const second = await createMissionGroupWithApproval(tx, input, 'creator');
+  assert.notEqual(first[0].mission_group_id, second[0].mission_group_id);
+});
+
+for (const legacy of [true, false]) {
+  test(`HR CC closes only the target ${legacy ? 'legacy' : 'UUID'} submission and its manager notice`, async () => {
+    const { tx, lead, stored, members } = fixture();
+    const groupId = legacy ? null : randomUUID();
+    for (const row of stored) row.mission_group_id = groupId;
+    const other = stored.map(row => ({ ...row, id: randomUUID(), mission_group_id: 'other' }));
+    stored.push(...other);
+    if (!legacy) {
+      stored.push({ ...other[1], id: randomUUID(), mission_group_id: null });
+      members[0].created_at = new Date(300_000);
+      members[0].title = 'Updated title';
+    }
+    const person = (name: string) => ({ employeeId: randomUUID(), userIds: [name], name });
+    const hr = person('hr');
+    const instance = {
+      module: 'mission', employee_id: lead.employee_id, status: 'pending', requester_user_ids: ['hr'],
+      decisions: [], version: 0, flow_snapshot: { name: 'Mission', orderedCc: true, stages: [
+        { number: 1, mode: 'AND', groups: [[person('supervisor')], [person('head')]] },
+        { number: 2, mode: 'CC', groups: [[hr]] },
+      ] },
+    } as unknown as approval_instances;
+    const actor = { employeeId: hr.employeeId, userId: 'hr' };
+    const decision = await recordApprovalDecision(tx, instance, actor, 'approve', 'Approved by HR');
+    assert.equal(decision.byCc, true);
+    await applyMissionApproval(tx, lead.id, decision, actor, 'Approved by HR');
+    for (const row of stored) {
+      assert.equal(row.status, row.mission_group_id === groupId ? 'approved' : 'pending_approval');
+    }
+    const view = await readMissionTeamNotice(tx, lead.id, 'manager');
+    assert.deepEqual(view.team.map(row => row.status), ['approved', 'approved']);
+  });
+}
+
+test('mixed list resolves each follower to the approval in its own submission', async () => {
+  const { lead, members } = fixture();
+  const leads = [null, randomUUID(), randomUUID()].map(mission_group_id => ({ ...lead, id: randomUUID(), mission_group_id }));
+  const followers = leads.map(row => ({ ...members[0], id: randomUUID(), mission_group_id: row.mission_group_id }));
+  const tx = {
+    missions: { findMany: () => [...leads, ...followers] },
+    approval_instances: { findMany: () => leads.map(row => ({ request_id: row.id })) },
+  } as unknown as Prisma.TransactionClient;
+  const resolved = await findMissionApprovalLeads(tx, followers);
+  followers.forEach((row, index) => assert.equal(resolved.get(row.id), leads[index].id));
+  assert.deepEqual(missionGroupScope([followers[1], followers[1]]), {
+    OR: [{ mission_group_id: { in: [leads[1].mission_group_id] } }],
+  });
+  assert.equal(missionGroupScope([followers[0]]).OR?.[0].mission_group_id, null);
+});

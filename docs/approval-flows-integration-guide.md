@@ -227,9 +227,10 @@ Pass `allowCancel = true` only for an approver/CC void like Time Request's (`tim
 ### Mission implementation notes
 
 - [Group creation](../backend/modules/missions/missions/services/mission-global-approval.ts) prepares the lead’s flow once. The first employee owns the approval. The remaining records follow it. [Mission decisions](../frontend/src/features/missions/services/missionDecisions.ts) submit one approve or reject action for the group.
+- Use the server-generated `mission_group_id` to group newly saved records. Keep the first employee’s row ID as the approval request ID. The client does not supply a group ID. Legacy matching applies only between null-group records.
 - The shared review accepts requester cancellation, which stores `cancelled`. The separate Mission Void action records `rejected`. Avoid copying the Time Request `allowCancel` behavior into Mission Void.
 - [Team notices](../backend/modules/missions/missions/services/mission-team-notices.ts) are read-only. Keep their recipients out of the approval snapshot unless they independently qualify as reviewers. Adding recipients to CC gives them final decision rights for Missions and Time Requests.
-- [Legacy migration](../backend/scripts/start-legacy-mission-approvals.ts) targets non-deleted `todo` and `in_progress` missions without an existing approval. It runs in reporting mode by default. It does not migrate `done` or `cancelled` records.
+- [Legacy migration](../backend/scripts/start-legacy-mission-approvals.ts) targets non-deleted `todo` and `in_progress` missions with a null group ID and no existing approval. It runs in reporting mode by default. It does not migrate `done` or `cancelled` records.
 - Run the [mission notice tests](../backend/scripts/test-mission-team-notices.ts) from `backend/` with `node --import tsx scripts/test-mission-team-notices.ts`. These use mock data.
 
 ### Reviewer permissions across modules
@@ -261,6 +262,7 @@ The subject cannot approve or reject. Regular steps exclude the creator’s logi
 ## Mission regression checks
 
 - [ ] Submit a lead and five teammates. Verify six mission rows, one pending instance and one combined notice per eligible manager account.
+- [ ] Submit the same details twice. Confirm distinct group IDs, then approve one submission and verify the other remains pending. Check a legacy null-group row with the same details stays separate.
 - [ ] Have HR file for another employee and decide as CC while the first step waits. Verify the recorded reviewer, final team statuses and notifications to waiting approvers.
 - [ ] Open a team notice as a manager with no reviewer assignment. Check that only their reports appear, with no approval controls. Verify an unrelated account cannot open it.
 - [ ] Verify direct Super Admin recording creates `record` rows and team notices without an approval instance.

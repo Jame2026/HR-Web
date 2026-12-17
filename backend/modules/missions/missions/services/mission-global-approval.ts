@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { notifyMissionManagers } from './mission-team-notices.js';
 import type { Prisma } from '@prisma/client';
 import { ConflictError } from '../../../../utils/http-error.js';
@@ -42,7 +43,7 @@ export async function createMissionWithApproval(
   tx: Tx, data: Prisma.missionsUncheckedCreateInput, creator: string | null, include?: Prisma.missionsInclude,
 ) {
   const prepared = await prepareMissionApproval(tx, data.employee_id, data.branch_id ?? null, creator);
-  const mission = await tx.missions.create({ data: { ...data, status: MissionStatus.PendingApproval }, include });
+  const mission = await tx.missions.create({ data: { ...data, mission_group_id: randomUUID(), status: MissionStatus.PendingApproval }, include });
   const approval = await startMissionApproval(tx, prepared, mission);
   return { ...mission, approval_instance_id: approval.id };
 }
@@ -50,8 +51,8 @@ export async function createMissionWithApproval(
 /**
  * Saves one mission for its main employee (chosen in Employee Info, sent first) and their team. Only the main
  * employee's record starts an approval, from the main employee's own flow; the team members' records have none
- * and take its result (see applyMissionApproval). All records share one created_at, which is how a team record
- * finds the approval it follows (see findMissionApproval). Nothing is saved when the main employee has no flow.
+ * and take its result (see applyMissionApproval). The lead generates the group UUID shared by all members.
+ * Nothing is saved when the main employee has no flow.
  */
 export async function createMissionGroupWithApproval(
   tx: Tx, records: Prisma.missionsUncheckedCreateInput[], creator: string | null,
@@ -62,31 +63,49 @@ export async function createMissionGroupWithApproval(
   const first = await createMissionWithApproval(tx, { ...main, created_at: savedAt }, creator);
   const rest = [];
   for (const record of team) {
-    const mission = await tx.missions.create({ data: { ...record, status: MissionStatus.PendingApproval, created_at: savedAt } });
+    const mission = await tx.missions.create({ data: { ...record, mission_group_id: first.mission_group_id, status: MissionStatus.PendingApproval, created_at: savedAt } });
     rest.push({ ...mission, approval_instance_id: first.approval_instance_id });
   }
   await notifyMissionManagers(tx, first, rest, MissionStatus.PendingApproval);
   return [first, ...rest];
 }
 
-type MissionKey = { id: string; assigned_by: string | null; created_at: Date; title: string };
+type MissionKey = Pick<Prisma.missionsGetPayload<object>, 'id' | 'mission_group_id' | 'assigned_by' | 'created_at' | 'title'>;
 
-/** Records saved together within this window, with the same details, are one mission (as the list groups them). */
+function saveKey(row: MissionKey) {
+  return row.mission_group_id ?? JSON.stringify([row.assigned_by, row.created_at, row.title]);
+}
+
+/** Scope team expansion and approval lookup to the same submission. Legacy keys never match UUID rows. */
+export function missionGroupScope(rows: MissionKey[]): Prisma.missionsWhereInput {
+  const groups = new Set<string>();
+  const legacy = new Map<string, Prisma.missionsWhereInput>();
+  for (const row of rows) {
+    if (row.mission_group_id) groups.add(row.mission_group_id);
+    else legacy.set(saveKey(row), { assigned_by: row.assigned_by, created_at: row.created_at, title: row.title });
+  }
+  const OR: Prisma.missionsWhereInput[] = [];
+  if (groups.size) OR.push({ mission_group_id: { in: [...groups] } });
+  if (legacy.size) OR.push({ mission_group_id: null, OR: [...legacy.values()] });
+  return { OR };
+}
+
+// Older submissions could save each member at a slightly different time.
 const SAME_SAVE_WINDOW_MS = 2 * 60 * 1000;
 const teamKey = (ids: unknown) => (Array.isArray(ids) ? ids.map(String) : []).sort().join(',');
 const timeKey = (value: string | null) => value ?? '';
 
-/**
- * Every employee's record of the mission, this one included: same creator, title, type, dates, times and team,
- * saved within two minutes. Deleted records are included, so they follow the mission's result.
- */
+/** Include soft-deleted members so restoring them preserves the decision. */
 export async function findMissionTeam(tx: Tx, id: string) {
   const mission = await tx.missions.findUnique({ where: { id } });
   if (!mission) return [];
+  if (mission.mission_group_id) {
+    return tx.missions.findMany({ where: { mission_group_id: mission.mission_group_id } });
+  }
   const around = mission.created_at.getTime();
   const candidates = await tx.missions.findMany({
     where: {
-      assigned_by: mission.assigned_by, title: mission.title, mission_type: mission.mission_type, mission_for: mission.mission_for,
+      mission_group_id: null, assigned_by: mission.assigned_by, title: mission.title, mission_type: mission.mission_type, mission_for: mission.mission_for,
       from_date: mission.from_date, to_date: mission.to_date,
       created_at: { gte: new Date(around - SAME_SAVE_WINDOW_MS), lte: new Date(around + SAME_SAVE_WINDOW_MS) },
     },
@@ -102,7 +121,7 @@ export async function findMissionApproval(tx: Tx, mission: MissionKey) {
   const own = await findRequestApproval(tx, 'mission', mission.id);
   if (own) return own;
   const sameSave = await tx.missions.findMany({
-    where: { id: { not: mission.id }, assigned_by: mission.assigned_by, created_at: mission.created_at, title: mission.title },
+    where: { id: { not: mission.id }, ...missionGroupScope([mission]) },
     select: { id: true },
   });
   if (!sameSave.length) return null;
@@ -117,17 +136,20 @@ export async function findMissionApprovalLeads(tx: Tx, missions: MissionKey[]) {
   const leads = new Map<string, string>();
   if (!missions.length) return leads;
   const sameSave = await tx.missions.findMany({
-    where: { OR: missions.map((mission) => ({ assigned_by: mission.assigned_by, created_at: mission.created_at, title: mission.title })) },
-    select: { id: true, assigned_by: true, created_at: true, title: true },
+    where: missionGroupScope(missions),
+    select: { id: true, mission_group_id: true, assigned_by: true, created_at: true, title: true },
   });
   const withApproval = new Set((await tx.approval_instances.findMany({
     where: { module: 'mission', request_id: { in: sameSave.map((row) => row.id) } }, select: { request_id: true },
   })).map((row) => row.request_id));
+  const leadByGroup = new Map<string, string>();
+  for (const row of sameSave) {
+    const key = saveKey(row);
+    if (withApproval.has(row.id) && !leadByGroup.has(key)) leadByGroup.set(key, row.id);
+  }
   for (const mission of missions) {
-    const lead = sameSave.find((row) => row.id !== mission.id && withApproval.has(row.id)
-      && row.assigned_by === mission.assigned_by && row.title === mission.title
-      && row.created_at.getTime() === mission.created_at.getTime());
-    if (lead) leads.set(mission.id, lead.id);
+    const lead = leadByGroup.get(saveKey(mission));
+    if (lead && lead !== mission.id) leads.set(mission.id, lead);
   }
   return leads;
 }
@@ -140,6 +162,7 @@ export async function findMissionApprovalLeads(tx: Tx, missions: MissionKey[]) {
 export async function startApprovalForExistingMission(tx: Tx, missionId: string) {
   const mission = await tx.missions.findFirst({ where: { id: missionId, deleted_at: null } });
   if (!mission) throw new ConflictError('Mission not found');
+  if (mission.mission_group_id) throw new ConflictError('Only legacy missions can start a separate approval');
   if (!LEGACY_UNAPPROVED_MISSION_STATUSES.includes(mission.status)) throw new ConflictError(`Mission status is ${mission.status}`);
   if (await findRequestApproval(tx, 'mission', mission.id)) throw new ConflictError('Mission already has an approval');
   const prepared = await prepareMissionApproval(tx, mission.employee_id, mission.branch_id, mission.created_by);
@@ -172,8 +195,8 @@ export async function applyMissionApproval(tx: Tx, id: string, result: ApprovalR
     data: { status, updated_at: result.at },
   });
   const lead = waiting.find(row => row.id === id)!;
-  if (Array.isArray(lead.team_employee_ids) && lead.team_employee_ids[0] === lead.employee_id) {
-    const members = waiting.filter(row => row.created_at.getTime() === lead.created_at.getTime());
+  if (lead.mission_group_id || (Array.isArray(lead.team_employee_ids) && lead.team_employee_ids[0] === lead.employee_id)) {
+    const members = lead.mission_group_id ? waiting : waiting.filter(row => row.created_at.getTime() === lead.created_at.getTime());
     await notifyMissionManagers(tx, lead, members, status);
   }
   const others = await tx.approval_instances.findMany({

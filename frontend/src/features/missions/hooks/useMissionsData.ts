@@ -84,7 +84,7 @@ export function useMissionsData() {
       const allEmps = list.map((m) => m.employees).filter(Boolean) as any[];
       const subIds = getSubordinateEmployeeIds(allEmps, myEmployee, true);
       // Keep a whole mission when one of its employees is a subordinate: its team may report to others.
-      const saveKey = (m: MissionRecord) => `${m.assigned_by ?? ""}|${m.created_at ?? ""}|${m.title ?? ""}`;
+      const saveKey = (m: MissionRecord) => m.mission_group_id ?? `legacy:${m.assigned_by ?? ""}|${m.created_at ?? ""}|${m.title ?? ""}`;
       const visible = new Set(list.filter((m) => m.assigned_to && subIds.has(m.assigned_to)).map(saveKey));
       list = list.filter((m) => visible.has(saveKey(m)));
     }

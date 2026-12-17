@@ -143,9 +143,11 @@ The [mission service](../modules/missions/missions/services/missions.service.ts)
 
 ### Group identity and status
 
-[Mission approval helpers](../modules/missions/missions/services/mission-global-approval.ts) save one row per employee with the same `created_at`. Only the lead owns an `approval_instances` row. The list and detail helpers locate the lead by matching `assigned_by`, title and exact creation time when a follower has no approval of its own.
+[Mission approval helpers](../modules/missions/missions/services/mission-global-approval.ts) save one row per employee. The server generates one `missions.mission_group_id` UUID per submission, including single missions and Super Admin direct records. Only the lead owns an `approval_instances` row for a standard submission. Review APIs still take the approval instance ID and mission detail routes still take the individual row ID.
 
-**Known limitation** — Final decisions use `findMissionTeam`, which matches assignment, title, type, duration mode, dates, times and sorted team IDs within two minutes of the selected row. Separate submissions with identical details can therefore share a result. Older groups with several approvals also close their remaining pending instances on the first final decision.
+The list, approval lookup, decisions, void handling and manager notices use exact group membership for new rows. Identical titles, dates, teams and submission times can belong to separate groups. The [migration](../prisma/migrations/20261217120000_add_mission_group_id/migration.sql) indexes the nullable column and leaves existing rows unchanged.
+
+**Legacy rows** with a null group ID can match only other null-group rows. List and approval lookup match creator, title and exact creation time. Final decisions still compare mission details and team IDs within two minutes, so identical older submissions can share a result. Older groups with several approvals close their remaining pending instances on the first final decision.
 
 A deleted lead blocks the decision. Deleted teammates still follow the result so restoration preserves the group outcome. A final decision writes `approved`, `rejected` or `cancelled`. Void writes `rejected`. Attendance reads non-deleted `approved` and `record` rows as OBT.
 

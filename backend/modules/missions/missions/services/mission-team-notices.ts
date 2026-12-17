@@ -70,11 +70,15 @@ export async function readMissionTeamNotice(tx: Tx, id: string, userId: string) 
     where: { id, deleted_at: null },
     include: { employees_missions_employee_idToemployees: { select: { display_name: true, first_name: true, last_name: true } } },
   });
-  if (!lead || !Array.isArray(lead.team_employee_ids) || lead.team_employee_ids[0] !== lead.employee_id) throw missing;
+  if (!lead) throw missing;
+  const legacyTeam = Array.isArray(lead.team_employee_ids) ? lead.team_employee_ids : [];
+  if (!lead.mission_group_id && legacyTeam[0] !== lead.employee_id) throw missing;
   const members = await tx.missions.findMany({
     where: {
-      id: { not: id }, deleted_at: null, created_at: lead.created_at, assigned_by: lead.assigned_by,
-      team_employee_ids: { equals: lead.team_employee_ids },
+      id: { not: id }, deleted_at: null, mission_group_id: lead.mission_group_id,
+      ...(!lead.mission_group_id && {
+        created_at: lead.created_at, assigned_by: lead.assigned_by, team_employee_ids: { equals: legacyTeam },
+      }),
     },
     select: { employee_id: true, status: true },
   });

@@ -28,7 +28,7 @@ function employeeName(employee: { display_name: string | null; first_name: strin
 async function main() {
   const { apply, missionId } = parseArgs(process.argv.slice(2));
   const candidates = await prisma.missions.findMany({
-    where: { deleted_at: null, status: { in: [...LEGACY_UNAPPROVED_MISSION_STATUSES] }, ...(missionId ? { id: missionId } : {}) },
+    where: { mission_group_id: null, deleted_at: null, status: { in: [...LEGACY_UNAPPROVED_MISSION_STATUSES] }, ...(missionId ? { id: missionId } : {}) },
     orderBy: { created_at: 'asc' },
     select: {
       id: true, title: true, created_at: true,

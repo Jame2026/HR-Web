@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { notifyMissionManagers, readMissionTeamNotice } from './mission-team-notices.js';
 import { getMissionTypes, saveMissionTypes } from './mission-types.service.js';
 import { getMission, getComments, addComment } from './mission-details.service.js';
@@ -10,7 +11,7 @@ import { ConflictError, ForbiddenError, NotFoundError } from '../../../../utils/
 import { getApprovalDecisionRole, readApprovalState, recordApprovalDecision } from '../../../approval-flows/approval-flow.service.js';
 import { loadApprovalListFields } from '../../../approval-flows/approval-list-fields.js';
 import { applyApprovalDecisionToModule } from '../../../approval-flows/approval-module-actions.js';
-import { createMissionGroupWithApproval, createMissionWithApproval, findMissionApproval, findMissionApprovalLeads, findMissionTeam } from './mission-global-approval.js';
+import { createMissionGroupWithApproval, createMissionWithApproval, findMissionApproval, findMissionApprovalLeads, findMissionTeam, missionGroupScope } from './mission-global-approval.js';
 import { filterActiveEmployees } from '../../../../services/employee-exit-status.js';
 
 /** Refuses a mission for anyone who has left: exit status, or a staff exit that is not cancelled. */
@@ -144,8 +145,9 @@ export class MissionsService {
         // Super admin "Create New Mission": saved as Record with no approval flow (like Time Request); the audit log records who did it.
         if (!access.isSuperAdmin) throw new ForbiddenError('Only super administrators can automatically approve missions');
         const created_at = new Date();
+        const mission_group_id = randomUUID();
         const records = await Promise.all(employeeIds.map(async (employeeId) => {
-          const mission = await tx.missions.create({ data: { ...missionData(employeeId), created_at, status: MissionStatus.Record } });
+          const mission = await tx.missions.create({ data: { ...missionData(employeeId), created_at, mission_group_id, status: MissionStatus.Record } });
           await tx.audit_logs.create({ data: {
             // audit_logs only accepts set module names and actions; missions are logged under 'tasks'.
             module: 'tasks', action: 'approved', entity_type: 'mission', entity_id: mission.id,
@@ -188,8 +190,7 @@ export class MissionsService {
       where: {
         deleted_at: null, id: { notIn: [...seen] },
         ...(query.status ? { status: query.status } : {}),
-        OR: [...new Map(scoped.map(row => [`${row.assigned_by}|${row.created_at.toISOString()}|${row.title}`,
-          { assigned_by: row.assigned_by, created_at: row.created_at, title: row.title }])).values()],
+        ...missionGroupScope(scoped),
       },
       include,
     });

@@ -12,6 +12,7 @@ export interface MissionRecord extends Omit<Task, "status"> {
   from_date?: string;
   to_date?: string;
   team_members?: string[];
+  mission_group_id?: string | null;
   team_employee_ids?: string[];
   from_time?: string | null;
   to_time?: string | null;
