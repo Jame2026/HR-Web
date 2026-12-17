@@ -10,9 +10,9 @@ Settings page: **Administration → Approval Flows** (`/admin/approval-flows`, S
 | `asset_purchase` | Yes |
 | `asset_repair` | Yes |
 | `leave` | No: uses its own leave approval for now |
-| `mission` | No: uses its own mission approval for now |
+| `mission` | Yes, with one shared approval per standard mission submission |
 
-Only modules in `requestStartModules` (`approval-policy.ts`) can get new assignments. Leave and mission still have code paths in the engine (`applyLeaveApproval`, `applyMissionApproval`) so they can be connected later.
+Only modules in `requestStartModules` (`approval-policy.ts`) can get new assignments. Leave has an apply function but still uses its own submission process. See the [admin guide](../../docs/approval-flows-admin-guide.md) for setup and the [integration guide](../../docs/approval-flows-integration-guide.md) for adding a module.
 
 ## Words used in this guide
 
@@ -23,7 +23,7 @@ Only modules in `requestStartModules` (`approval-policy.ts`) can get new assignm
 | **Reviewer rule** | Who reviews inside a step: `supervisor`, `department_head`, a specific `employee`, or a `role`. Each rule becomes one **group** of people. |
 | **AND step** | Every group must approve. |
 | **OR step** | One group approving is enough. |
-| **CC step** | Notified only; does not block the flow. On Time Requests a CC reviewer may also approve, reject or void, and that decision is final. |
+| **CC step** | Never blocks progression. On Missions and Time Requests, an eligible CC may also approve or reject immediately. Either action ends the flow. |
 | **Assignment** | Links a flow to a module, with an optional scope (business unit, site, department, position, employee type) and an **Order** (`priority`). |
 | **Instance** | One request going through approval. Holds a frozen **snapshot** of the reviewers, the decisions so far, and the status. |
 
@@ -58,7 +58,7 @@ File: `approval-assignment-matching.ts`
 1. Load the module's active assignments whose flow is also active, sorted by Order (lowest first).
 2. Keep those whose scope matches the employee. An empty filter, or one containing `All`, matches everyone. Matching ignores case.
 3. Among those, prefer a flow whose approval steps all use the employee's own condition. That is the employee's `leave_approval_condition`: `AND`, otherwise `OR`. A flow mixing AND and OR suits everyone.
-4. If none fits the condition, take the first scoped one. If nothing is left, there is no flow and the module uses its old behaviour.
+4. If none fits the condition, take the first scoped one. If no scope matches, return `null`. Standard mission submission fails with a conflict. Time Requests and asset requests can use their module-specific fallback approvers.
 
 ### 2. Build the snapshot: `prepareRequestApproval`
 
@@ -76,7 +76,7 @@ For each step, each reviewer rule is resolved to people by `resolveStepReviewers
 Rules when resolving:
 
 - The employee the request is for is never their own approver.
-- The person who filed the request is left out of approval steps, **except on Time Requests**: a supervisor who files for a team member stays an approver.
+- Regular steps exclude the filing login except for Time Requests. CC resolution retains the creator. HR configured as Mission CC can decide a request filed for someone else. The subject exclusion still applies at decision time.
 - A missing supervisor or head is skipped, not an error. If that leaves no approver at all, the request fails with *"this employee has no Line Supervisor assigned"* (or Head of Department).
 - A CC rule that finds nobody is skipped quietly. An approval rule that finds nobody (inactive employee, empty role, no login account) stops the request with a clear error.
 - The same person matched by two rules of one step is listed once.
@@ -100,18 +100,19 @@ File: `approval-decision.ts`
 | Who | Can do |
 | --- | --- |
 | A reviewer of the waiting step | Approve or reject |
-| A CC reviewer (Time Request only) | Approve, reject or void; **final**, the remaining steps are skipped |
+| An eligible Mission or Time Request CC | Approve or reject immediately, skipping remaining steps. |
 | The requester | Cancel |
 | A Time Request approver or CC | Void, through the Time Request void action (`allowCancel`) |
 
-`getApprovalDecisionRole` returns `'step'`, `'cc'` or `null` for the signed-in user. The employee the request is for can never decide it.
+`getApprovalDecisionRole` returns `'step'`, `'cc'` or `null` for the signed-in user. The subject (`instance.employee_id`) cannot approve or reject. For a group mission this check covers the lead. A teammate with an independent reviewer role may still qualify. The engine checks the current step before CC, so a dual-role reviewer's regular step takes precedence. CC eligibility uses the entire snapshot, regardless of notification timing. The decision also requires an active employee record.
 
 What happens next:
 
 - **Approve**: when the step is complete (AND: every group; OR: one group), the next step waits. Its reviewers get *Approval required*, and CC steps in between get *Step reached (CC)*. After the last step the status becomes `approved`.
 - **Reject**: `rejected` straight away.
 - **Cancel**: `cancelled`.
-- When the request finishes, the requester and the CCs are notified. If a CC or a void closed it, the approvers still waiting are told too.
+- The creator and subject accounts in `requester_user_ids` receive the result. With ordered CC, approval or a CC decision notifies all CCs. Regular rejection or cancellation reaches only earlier CC steps.
+- A CC decision or a non-requester cancellation also notifies the remaining reviewers of the current step. Future regular steps receive no closure notification solely for being in the snapshot.
 
 **Optimistic locking:** each save checks `version` and increments it. If two people act at once, the second gets *"The approval changed. Refresh and try again."*
 
@@ -126,7 +127,35 @@ Runs `recordApprovalDecision`, then updates the module's own request in the same
 | `time_request` | Sets the request status. On approval, writes the punches with `syncTimeRequestAttendance`. Adds an audit log entry. |
 | `asset_purchase`, `asset_repair` | `applyAssetApproval` (`it-management/assets/services/asset-global-approval.ts`) |
 | `leave` | `applyLeaveApproval` (`leave/services/leave-global-approval.ts`), not connected yet |
-| `mission` | `applyMissionApproval` (`missions/missions/services/mission-global-approval.ts`), not connected yet |
+| `mission` | `applyMissionApproval` keeps pending records at `pending_approval` or applies the final status to the waiting team. |
+
+## Mission integration
+
+The [mission service](../modules/missions/missions/services/missions.service.ts) validates employees and access before saving a scheduled mission. Outside Work follows a separate path.
+
+| Route under `/api/v1` | Behavior |
+| --- | --- |
+| `POST /missions/scheduled-task` | For a mission, the first `employeeIds` entry determines the flow. A Super Admin can set `autoApprove` to create audited `record` rows without an approval. |
+| `POST /missions` | Single-record creation via `createMissionWithApproval`. |
+| `POST /approval-flows/reviews/:id/decisions` | Takes an **approval instance ID**. Validates visibility and version before recording a decision and applying it to the mission. |
+| `POST /missions/:id/void` | Takes a **mission row ID** and reason. Voiding the pending lead of a shared mission rejects the group. Voiding a pending follower rejects that row alone. |
+| `GET /missions/:id/team-notice` | Takes the **lead mission ID**. Returns a limited read-only summary to a personal notice recipient with a current reporting relationship. |
+
+### Group identity and status
+
+[Mission approval helpers](../modules/missions/missions/services/mission-global-approval.ts) save one row per employee with the same `created_at`. Only the lead owns an `approval_instances` row. The list and detail helpers locate the lead by matching `assigned_by`, title and exact creation time when a follower has no approval of its own.
+
+**Known limitation** — Final decisions use `findMissionTeam`, which matches assignment, title, type, duration mode, dates, times and sorted team IDs within two minutes of the selected row. Separate submissions with identical details can therefore share a result. Older groups with several approvals also close their remaining pending instances on the first final decision.
+
+A deleted lead blocks the decision. Deleted teammates still follow the result so restoration preserves the group outcome. A final decision writes `approved`, `rejected` or `cancelled`. Void writes `rejected`. Attendance reads non-deleted `approved` and `record` rows as OBT.
+
+### Three notification paths
+
+1. The approval engine sends review and result notifications using the frozen snapshot.
+2. The [mission form service](../../frontend/src/features/missions/services/missionNotificationService.ts) attempts individual assignment notices for linked employees and a Telegram group announcement after submission. Delivery failures do not undo the save.
+3. [Mission team notices](../modules/missions/missions/services/mission-team-notices.ts) resolve each additional employee’s supervisor and department head using that employee’s branch. The backend writes one personal `system` notification per manager account per event in the transaction. Events include group submission, direct recording and a final shared decision. Intermediate approvals and individual teammate voids do not trigger this notice.
+
+The exact title `Mission team update` and lead ID route to [the read-only page](../../frontend/src/features/missions/pages/MissionTeamNoticePage.tsx) at `/mission-team-notice/:id`. The endpoint checks the notice recipient, reloads the non-deleted lead and matching teammates, and resolves reporting lines again. It returns only the recipient’s current team names and statuses with the mission title, type, leader and schedule. It grants no access to comments, attachments or decision actions. Managers gain no entry in `participant_user_ids` or `requester_user_ids` from these notices.
 
 ## API
 
@@ -175,6 +204,7 @@ Folder: `backend/modules/approval-flows/`
 | `approval-account-lookup.ts` | Finds login accounts for employees, role members, and employees by name |
 | `approval-request-start.ts` | `prepareRequestApproval`, `startRequestApproval` |
 | `approval-decision.ts` | `findRequestApproval`, `readApprovalState`, `recordApprovalDecision`, `getApprovalDecisionRole` |
+| `approval-list-fields.ts` | Review visibility, approver names and the decision version for eligible reviewers |
 | `approval-notifications.ts` | `notifyApprovalUsers`, `getCcUserIdsBetweenSteps` |
 | `approval-module-actions.ts` | `applyApprovalDecisionToModule` |
 | `approval-module-settings.ts` | Module storage and the database module check |
@@ -217,10 +247,4 @@ Folder: `frontend/src/features/system-admin-audit/approval-flows/`
 
 ## Connecting a new module
 
-1. Add the code to `moduleSchema` and `moduleLabels` in `approval-policy.ts`, then to `requestStartModules`.
-2. Make sure the database check constraints accept the code. The Modules tab shows *Needs database update* until they do.
-3. In the module's create handler, inside its transaction: call `prepareRequestApproval`. If it returns a value, create the request, then call `startRequestApproval(tx, prepared, requestId, summary)`. If it returns `null`, keep the module's old approval.
-4. Write an `apply…Approval` function that updates the module's request from the `ApprovalResult`, and add a branch for it in `applyApprovalDecisionToModule`.
-5. Add the module's page to `approvalRequestPath.ts`, and its permission to `previewModuleAccess` in `approval-flow.routes.ts`.
-6. On the frontend: show `ApprovalPreview` on the create form, and `ApprovalFlowSummary` / `ApprovalReviewLink` in the detail view.
-7. Connect the module on the Modules tab and assign a flow.
+Follow the [integration guide](../../docs/approval-flows-integration-guide.md). Decide what happens when no assignment matches before enabling new assignments in `requestStartModules`.

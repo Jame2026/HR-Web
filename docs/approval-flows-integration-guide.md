@@ -1,39 +1,28 @@
-# Approval Flows: Connecting Another Module
+# Connecting another module to approval flows
 
-How to make another request type (Leave, Mission, or a new module) use the shared approval engine.
+Use this guide to connect a new request type. The examples use a hypothetical Overtime module. For an existing integration, see [how Missions work](../backend/docs/approval-flows.md#mission-integration).
 
 - Admin setup (flows, assignments): [approval-flows-admin-guide.md](approval-flows-admin-guide.md)
 - Engine design, tables and API: [backend/docs/approval-flows.md](../backend/docs/approval-flows.md)
 
-**Reference implementations** (copy their pattern):
+## Reference implementations
 
 | Module | Create side | Decision side |
 | --- | --- | --- |
 | Time Request | `backend/modules/attendance/controllers/time-request.controller.ts` (`POST /`) | Inline branch in `approval-module-actions.ts` |
 | Asset Purchase / Repair | `backend/modules/it-management/assets/services/asset-request.service.ts` | `asset-global-approval.ts` → `applyAssetApproval` |
-| Mission | `backend/modules/missions/missions/services/mission-global-approval.ts` → `createMissionWithApproval` | `applyMissionApproval` (same file) |
+| Mission | `backend/modules/missions/missions/services/mission-global-approval.ts` → `createMissionGroupWithApproval` or `createMissionWithApproval` | `applyMissionApproval` (same file) |
 
 ---
 
-## Current status
-
-| Module code | Engine code ready | Connected to request page | Left to do |
-| --- | --- | --- | --- |
-| `time_request` | Yes | Yes | Nothing |
-| `asset_purchase` | Yes | Yes | Nothing |
-| `asset_repair` | Yes | Yes | Nothing |
-| `leave` | Yes (`applyLeaveApproval`) | No | Steps 3, 6, 7, 8 |
-| `mission` | Yes (`applyMissionApproval`) | Yes | Nothing |
-| New module | No | No | All steps |
-
----
+Time Request, Asset Purchase, Asset Repair and Mission can start global approvals. Leave has an apply function but still uses its own submission process. Check `requestStartModules` before enabling assignments.
 
 ## The pattern in one picture
 
 ```
 CREATE (module's own route, ONE transaction)
   prepared = prepareRequestApproval(tx, {...})
-  ├─ null      → no flow assigned → keep the module's old approval
+  ├─ null      → no flow assigned → stop or use an explicit module fallback
   └─ prepared  → create the request row (status pending)
                  startRequestApproval(tx, prepared, request.id, summary)
 
@@ -54,7 +43,7 @@ The approval is linked to the request by `(module, request_id)`, which is unique
 File: `backend/modules/approval-flows/approval-policy.ts`
 
 ```ts
-export const moduleSchema = z.enum(['time_request', 'leave', 'mission', 'asset_purchase', 'asset_repair', 'overtime']);
+export const moduleSchema = z.enum(['time_request', 'leave', 'mission', 'asset_purchase', 'asset_repair', 'mission', 'overtime']);
 
 export const moduleLabels: Record<ApprovalModule, string> = {
   // ...
@@ -62,7 +51,7 @@ export const moduleLabels: Record<ApprovalModule, string> = {
 };
 ```
 
-Code rules: lowercase, starts with a letter, only `a-z 0-9 _`, at most 60 characters. The database checks this pattern, so no migration is needed for a code that follows it.
+Code rules: lowercase, starts with a letter, only `a-z 0-9 _`, at most 60 characters. Check the deployed database constraints. Older databases may still enforce a fixed list of module codes.
 
 > Skip this step for `leave` and `mission`: they are already registered.
 
@@ -91,7 +80,7 @@ const result = await prisma.$transaction(async tx => {
   });
 
   if (!prepared) {
-    // No active assignment matches: keep the module's old approval path.
+    // This example permits a fallback. Missions throw ConflictError here.
     return createWithOldApproval(tx, input);
   }
 
@@ -104,7 +93,7 @@ const result = await prisma.$transaction(async tx => {
     ],
     // attachments: [{ name: 'File', url }],
   });
-  return { request, approvalId: approval.id };
+  return { request, approval_instance_id: approval.id };
 });
 ```
 
@@ -112,8 +101,8 @@ Points to keep:
 
 - **Call `prepareRequestApproval` before creating the row.** It throws a `ConflictError` with a clear message when nobody can approve. That error should reach the user and roll back the transaction.
 - **The summary** (`title`, `fields`, `attachments`) is what reviewers see on the review page and in notifications. Keep it short and readable.
-- **Keep the fallback** (`prepared === null`) until every branch has an assignment.
-- Return `approval_instance_id` and `can_view_approval` in the response, as Time Request does.
+- **Choose a missing-assignment policy.** Standard Missions throw `ConflictError` when `prepared === null`. Time Requests and assets support fallback approvers. Never silently approve an unmatched request.
+- Use `loadApprovalListFields` for lists that follow the Mission pattern. It supplies a review ID for authorized viewers and `approval_decision_version` for eligible decision makers. Recheck authorization on the server.
 
 ### 4. Write the apply function
 
@@ -154,9 +143,9 @@ Rules for this function:
 
 - **Guard with `status: 'pending'` in the `where`**, and throw when `count` is 0. This stops double processing.
 - `result.status === 'pending'` means a middle step was approved. Usually nothing changes on the module side.
-- Map statuses if your module uses other names (Mission maps `approved` to `todo`).
+- Map engine status to module status. A pending mission uses `pending_approval`. Final approval writes `approved`.
 - Write an audit log entry if the module has one (see Time Request and Leave).
-- Notifications are sent by the engine. Do not send your own.
+- Let the engine notify approval participants. Keep any informational notifications separate from reviewer resolution and decision rights.
 
 ### 5. Route decisions to it
 
@@ -178,7 +167,7 @@ Add the branch **before** the Time Request code at the bottom of the function: t
 File: `backend/modules/approval-flows/approval-policy.ts`
 
 ```ts
-export const requestStartModules: ReadonlySet<string> = new Set(['time_request', 'asset_purchase', 'asset_repair', 'overtime']);
+export const requestStartModules: ReadonlySet<string> = new Set(['time_request', 'asset_purchase', 'asset_repair', 'mission', 'overtime']);
 ```
 
 Add the module only **after step 3 is deployed**. Otherwise admins can assign flows that are never used.
@@ -212,7 +201,7 @@ Use the shared components from `@/features/system-admin-audit/approval-flows/`, 
 
 For leave, pass `leaveDays` to `ApprovalPreview` so "Minimum leave days" rules show correctly.
 
-Hide or disable the module's **old** approve / reject buttons when the request has an `approval_instance_id`. Decisions must go through the review page, so that the engine records them.
+Disable legacy decision paths for requests managed by global approval, including when the viewer cannot see the approval ID. Both the review page and inline actions can call `approvalApi.submitDecision(instanceId, action, remark, version)`. On a conflict, reload the review before retrying.
 
 ### 9. Cancel and void (if the module has them)
 
@@ -235,32 +224,47 @@ Pass `allowCancel = true` only for an approver/CC void like Time Request's (`tim
 - The employee's `leave_approval_condition` (AND/OR) already steers which flow is picked.
 - The old leave approval (`leave` approval groups) stays as the fallback when no flow matches.
 
-**Mission**
-- `applyMissionApproval` expects status `pending_approval` and turns an approved mission into `todo`.
-- Create the mission with status `pending_approval` when a flow applies.
+### Mission implementation notes
 
-**Any module**
-- The requester is never an approver of their own request. Only Time Request keeps a supervisor who files for a team member as an approver (`excludedCreator` in `approval-request-start.ts`). If the new module needs the same, add it there.
+- [Group creation](../backend/modules/missions/missions/services/mission-global-approval.ts) prepares the lead’s flow once. The first employee owns the approval. The remaining records follow it. [Mission decisions](../frontend/src/features/missions/services/missionDecisions.ts) submit one approve or reject action for the group.
+- The shared review accepts requester cancellation, which stores `cancelled`. The separate Mission Void action records `rejected`. Avoid copying the Time Request `allowCancel` behavior into Mission Void.
+- [Team notices](../backend/modules/missions/missions/services/mission-team-notices.ts) are read-only. Keep their recipients out of the approval snapshot unless they independently qualify as reviewers. Adding recipients to CC gives them final decision rights for Missions and Time Requests.
+- [Legacy migration](../backend/scripts/start-legacy-mission-approvals.ts) targets non-deleted `todo` and `in_progress` missions without an existing approval. It runs in reporting mode by default. It does not migrate `done` or `cancelled` records.
+- Run the [mission notice tests](../backend/scripts/test-mission-team-notices.ts) from `backend/` with `node --import tsx scripts/test-mission-team-notices.ts`. These use mock data.
+
+### Reviewer permissions across modules
+
+The subject cannot approve or reject. Regular steps exclude the creator’s login except for Time Requests. CC rules retain the creator, so HR can decide a mission filed for another employee when configured as CC. The current regular step takes precedence if an account qualifies for both roles.
+
+[Decision logic](../backend/modules/approval-flows/approval-decision.ts) restricts final CC decisions to `CC_DECIDES_MODULES` (Mission and Time Request). CC step numbers determine notification timing. They do not delay decision authority. Leave a new module out of that set if CC is informational only.
 
 ---
 
 ## Test checklist
 
-- [ ] No assignment → request uses the old approval and nothing breaks.
+- [ ] No assignment → verify the chosen fallback or a clear error with no saved rows.
 - [ ] Assignment exists → `approval_instances` row created in the same transaction as the request.
 - [ ] Create fails → no request row and no approval row are left behind.
 - [ ] **Approvers Info** on the create form matches the approvers after submitting.
 - [ ] AND step: waits for every group. OR step: one group is enough.
-- [ ] CC reviewers notified and not blocking.
+- [ ] CC never blocks a step. Verify final CC decisions for Missions and Time Requests and notification-only behavior for assets.
 - [ ] Last approval → module request becomes approved, and its side effects run once.
 - [ ] Reject → module request rejected with the remark.
 - [ ] Requester cancel → module request cancelled.
 - [ ] Two approvers at once → second one gets *The approval changed. Refresh and try again.*
-- [ ] Employee with no supervisor → clear error, nothing saved.
-- [ ] Old approve buttons hidden for requests that use a flow.
+- [ ] Missing supervisor → skip that rule if another eligible group remains. Fail submission when no regular approver remains.
+- [ ] Inline and review page decisions enforce the same permissions and version checks.
 - [ ] Review page link (`/approval-request/:id`) opens the right request.
 
 ---
+
+## Mission regression checks
+
+- [ ] Submit a lead and five teammates. Verify six mission rows, one pending instance and one combined notice per eligible manager account.
+- [ ] Have HR file for another employee and decide as CC while the first step waits. Verify the recorded reviewer, final team statuses and notifications to waiting approvers.
+- [ ] Open a team notice as a manager with no reviewer assignment. Check that only their reports appear, with no approval controls. Verify an unrelated account cannot open it.
+- [ ] Verify direct Super Admin recording creates `record` rows and team notices without an approval instance.
+- [ ] Confirm that an intermediate approval leaves the group pending without a final team notice. Check final rejection and cancellation separately.
 
 ## Files touched per module (summary)
 
