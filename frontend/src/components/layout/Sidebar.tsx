@@ -13,12 +13,14 @@ import { formatKhmerFullName } from "@/shared/lib/employeeName";
 import { assetNavigationItems } from "@/features/it-assets-tools/it/assetNavigationItems";
 import { useSidebarHover } from "./sidebar/useSidebarHover";
 
-const getAssetGroup = (canManage: boolean) => ({
+const getAssetGroup = (canManage: boolean, isEmployee: boolean) => ({
   path: "/assets",
   label: "Assets",
   icon: "ri-computer-line",
   module: "assets",
-  children: assetNavigationItems.filter((item) => canManage || !item.manageOnly).map(({ key, label, icon, action }) => ({ path: `/assets?tab=${key}${action ? `&action=${action}` : ""}`, label, icon })),
+  children: isEmployee ? undefined : assetNavigationItems
+    .filter((item) => canManage || !item.manageOnly)
+    .map(({ key, label, icon, action }) => ({ path: `/assets?tab=${key}${action ? `&action=${action}` : ""}`, label, icon })),
 });
 
 export default function Sidebar() {
@@ -34,9 +36,9 @@ export default function Sidebar() {
   const [signingOut, setSigningOut] = useState(false);
   const { hovered, ...hoverHandlers } = useSidebarHover();
 
-  const showAssetGroup = !isEmployee && can("assets");
+  const showAssetGroup = can("assets");
   const canManageAssets = !permissionsLoading && !isEmployee && !isChairperson && can("assets");
-  const assetGroup = getAssetGroup(canManageAssets);
+  const assetGroup = getAssetGroup(canManageAssets, isEmployee);
   const baseGroups = navGroups
     .map((g) => ({
       ...g,
@@ -79,7 +81,7 @@ export default function Sidebar() {
   const visibleGroups = showAssetGroup
     ? baseGroups.flatMap((g) =>
         g.label === "Operations"
-          ? [g, { label: "Assets", items: [assetGroup] }]
+          ? [...(g.items.length ? [g] : []), { label: "Assets", items: [assetGroup] }]
           : [g],
       )
     : baseGroups;

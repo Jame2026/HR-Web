@@ -98,12 +98,10 @@ function getVisibleGroups(can: MobileDrawerProps["can"], isEmployee: boolean | u
       });
     }
   }
-  // Mirror the desktop sidebar: expose Assets as its own group (with its action
-  // children) for users who can manage assets, instead of nesting it under
-  // Operations.
-  if (!isEmployee && can("assets")) {
-    const children = assetNavigationItems
-      .filter((item) => can("assets") && (can("it-management") || !item.manageOnly))
+  // Employees open their assigned assets directly from the drawer.
+  if (can("assets")) {
+    const children = isEmployee ? undefined : assetNavigationItems
+      .filter((item) => can("it-management") || !item.manageOnly)
       .map((item) => ({
         path: `/assets?tab=${item.key}${item.action ? `&action=${item.action}` : ""}`,
         label: item.label,
