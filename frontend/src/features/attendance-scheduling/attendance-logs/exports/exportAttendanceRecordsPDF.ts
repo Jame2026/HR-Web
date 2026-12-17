@@ -1,15 +1,13 @@
 import type { AttendanceRecord } from "../types";
-import type { ManagedShift } from "@/features/attendance-scheduling/attendance-logs/components/shifts-manager/types";
-import { mapRecordToExportRow } from "./attendanceExportRowData";
+import { mapRecordToExportRow, type AttendanceExportContext } from "./attendanceExportRowData";
 import { openPrintWindow, escapeDeep, escapeHtml } from "@/lib/printWindow";
 
 export function exportAttendanceRecordsPDF(
   records: AttendanceRecord[],
   title = "Time & Attendance Records Report",
   isFourPunchMode: boolean = false,
-  shifts: ManagedShift[] = []
+  context: AttendanceExportContext = {}
 ): boolean {
-  records = escapeDeep(records);
   title = escapeHtml(title);
   const total = records.length;
   const ontimeCount = records.filter((r) => !r.status || r.status === "ontime" || r.status === "present").length;
@@ -18,14 +16,15 @@ export function exportAttendanceRecordsPDF(
   const errorCount = records.filter((r) => !r.clock_in || (!r.clock_out && r.date < new Date().toISOString().slice(0, 10))).length;
 
   const renderStatusBadge = (status: string) => {
-    if (!status) return `<span style="color:#94a3b8;font-size:7.5px">—</span>`;
+    if (!status || status === "—") return `<span style="color:#94a3b8;font-size:7.5px">—</span>`;
     const s = status.toLowerCase();
     let style = "background:#f1f5f9;color:#475569;border:1px solid #cbd5e1;";
-    if (s.includes("holiday")) style = "background:#eff6ff;color:#1e40af;border:1px solid #bfdbfe;";
-    else if (s.includes("error")) style = "background:#fff1f2;color:#be123c;border:1px solid #fecdd3;";
+    if (s.startsWith("miss")) style = "background:#7f1d1d;color:#ffffff;border:1px solid #7f1d1d;";
+    else if (s.startsWith("late") || s.startsWith("early")) style = "background:#dc2626;color:#ffffff;border:1px solid #dc2626;";
+    else if (s === "not working") style = "background:#000000;color:#ffffff;border:1px solid #000000;";
+    else if (s === "holiday") style = "background:#8b5cf6;color:#ffffff;border:1px solid #8b5cf6;";
+    else if (s.startsWith("obt")) style = "background:#f97316;color:#ffffff;border:1px solid #f97316;";
     else if (s.includes("working now")) style = "background:#ecfdf5;color:#047857;border:1px solid #a7f3d0;";
-    else if (s.includes("late")) style = "background:#fffbeb;color:#b45309;border:1px solid #fde68a;";
-    else if (s.includes("early")) style = "background:#fff7ed;color:#c2410c;border:1px solid #fed7aa;";
     else if (s.includes("remote")) style = "background:#f0fdfa;color:#0f766e;border:1px solid #99f6e4;";
 
     return `<span style="display:inline-block;padding:1.5px 5px;border-radius:3px;font-size:7.5px;font-weight:700;${style}">${status}</span>`;
@@ -33,7 +32,7 @@ export function exportAttendanceRecordsPDF(
 
   const rowsHtml = records.length > 0
     ? records.map((r, idx) => {
-        const row = mapRecordToExportRow(r, idx, shifts);
+        const row = escapeDeep(mapRecordToExportRow(r, idx, context));
         const punchCell = isFourPunchMode
           ? `<div style="font-size:7.5px;color:#334155">${row.clockIn} - ${row.breakOut}</div><div style="font-size:7.5px;color:#334155">${row.breakIn} - ${row.clockOut}</div>`
           : `<span style="font-weight:600;color:#0f172a;font-size:8px">${row.clockIn} - ${row.clockOut}</span>`;

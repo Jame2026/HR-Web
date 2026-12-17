@@ -36,7 +36,7 @@ export default function Settings() {
   }
 
   return (
-    <div className="p-6 lg:p-10 min-h-screen bg-white transition-colors">
+    <div className="p-3 sm:p-4 lg:p-5 min-h-screen bg-white transition-colors">
       <div className="mb-8">
         <h1 className="text-2xl md:text-3xl font-bold text-[#1A1A1A] dark:text-slate-100">{$ui("System Settings")}</h1>
         <p className="text-[13px] text-muted-foreground mt-1">{$ui("Manage browser preferences and system configuration.")}</p>

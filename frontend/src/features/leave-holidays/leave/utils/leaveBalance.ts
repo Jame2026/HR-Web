@@ -6,6 +6,7 @@ import {
 } from "../services/leaveSettingsService";
 import { calculateAnnualLeaveFromJoinDate } from "./annualLeaveProrateUtils";
 import { roundOneDecimal } from "./leaveBalanceMath";
+import { getEmployeeWorkStatus, type EmployeeWorkStatus } from "./employeeWorkStatus";
 
 export interface LeaveBalance {
   eligible: boolean;
@@ -14,48 +15,7 @@ export interface LeaveBalance {
   used: number;
   available: number;
   accrued: number;
-}
-
-export type EmployeeWorkStatusKey = "probation" | "intern" | "employed";
-
-export interface EmployeeWorkStatus {
-  key: EmployeeWorkStatusKey;
-  label: string;
-  badgeClass: string;
-}
-
-type EmployeeStatusFacts = Pick<
-  Employee,
-  "contract_type" | "employment_type" | "employee_level" | "hiring_status" | "status"
->;
-
-/**
- * One place that decides whether an employee is on probation, an intern,
- * or a confirmed employee. Used by the status badge and annual leave eligibility.
- */
-export function getEmployeeWorkStatus(employee?: EmployeeStatusFacts | null): EmployeeWorkStatus {
-  const tokens = [
-    employee?.contract_type,
-    employee?.employment_type,
-    employee?.employee_level,
-    employee?.hiring_status,
-    employee?.status,
-  ]
-    .map((value) => (value || "").trim().toLowerCase())
-    .filter(Boolean);
-
-  if (tokens.some((value) => value.includes("probation"))) {
-    return { key: "probation", label: "Probation", badgeClass: "bg-amber-500" };
-  }
-  if (tokens.some((value) => /intern|trainee/.test(value))) {
-    return { key: "intern", label: "Intern", badgeClass: "bg-sky-600" };
-  }
-  return { key: "employed", label: "Employed", badgeClass: "bg-[#10b981]" };
-}
-
-export function isEmployeeOnProbationOrInternship(employee?: EmployeeStatusFacts | null): boolean {
-  const key = getEmployeeWorkStatus(employee).key;
-  return key === "probation" || key === "intern";
+  workStatus: EmployeeWorkStatus;
 }
 
 function toNumber(value: number | string | undefined | null): number {
@@ -106,6 +66,7 @@ export function createGetLeaveBalance(deps: LeaveBalanceDeps) {
       deps.employees.find((e) => e.id === employeeId) ||
       (deps.myEmployee?.id === employeeId ? deps.myEmployee : null);
     const stats = deps.getLeaveTypeStats(employeeId, type);
+    const workStatus = getEmployeeWorkStatus(employee, annualPolicyConfig(deps.leaveTypePolicies));
 
     if (slug !== "annual") {
       const entitlement = roundOneDecimal(toNumber(stats.balance));
@@ -116,11 +77,12 @@ export function createGetLeaveBalance(deps: LeaveBalanceDeps) {
         used: roundOneDecimal(toNumber(stats.used)),
         available: Math.max(0, roundOneDecimal(toNumber(stats.available))),
         accrued: entitlement,
+        workStatus,
       };
     }
 
     const accrued = calculateAccruedAnnualDays(employee, year, deps.leaveTypePolicies);
-    if (isEmployeeOnProbationOrInternship(employee)) {
+    if (workStatus.key !== "employed") {
       return {
         eligible: false,
         reason: "Not eligible during probation",
@@ -128,6 +90,7 @@ export function createGetLeaveBalance(deps: LeaveBalanceDeps) {
         used: 0,
         available: 0,
         accrued,
+        workStatus,
       };
     }
 
@@ -138,6 +101,7 @@ export function createGetLeaveBalance(deps: LeaveBalanceDeps) {
       used: roundOneDecimal(toNumber(stats.used)),
       available: Math.max(0, roundOneDecimal(toNumber(stats.available))),
       accrued,
+      workStatus,
     };
   };
 }

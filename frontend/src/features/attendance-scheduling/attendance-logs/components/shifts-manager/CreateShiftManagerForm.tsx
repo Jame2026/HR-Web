@@ -103,7 +103,7 @@ export const CreateShiftManagerForm = memo(function CreateShiftManagerForm({
   };
 
   return (
-    <div className="attendance-hub min-h-screen bg-[#F8F9FB] dark:bg-slate-950 p-4 sm:p-6 lg:p-8 font-sans space-y-6">
+    <div className="attendance-hub min-h-screen bg-[#F8F9FB] dark:bg-slate-950 p-3 sm:p-4 lg:p-5 font-sans space-y-6">
       {/* Top Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>

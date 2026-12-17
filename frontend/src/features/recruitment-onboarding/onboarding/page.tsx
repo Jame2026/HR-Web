@@ -18,7 +18,7 @@ export default function Onboarding() {
 
   if (o.isPartnerBranchBlocked) {
     return (
-      <div className="min-h-screen bg-[#F8F9FB] p-5 sm:p-7 lg:p-8 font-sans">
+      <div className="min-h-screen bg-[#F8F9FB] p-3 sm:p-4 lg:p-5 font-sans">
         <OnboardingHeader
           onStartOnboarding={() => {}}
           requests={[]}
@@ -34,7 +34,7 @@ export default function Onboarding() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F8F9FB] p-5 sm:p-7 lg:p-8 font-sans">
+    <div className="min-h-screen bg-[#F8F9FB] p-3 sm:p-4 lg:p-5 font-sans">
       <OnboardingHeader
         onStartOnboarding={o.openStartOnboarding}
         requests={o.filteredRequests}

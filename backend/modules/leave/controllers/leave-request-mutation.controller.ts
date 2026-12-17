@@ -83,6 +83,7 @@ export class LeaveRequestMutationController {
         employeeId: target.id, leaveType: input.leave_type, startDate: input.start_date, endDate: input.end_date,
         days: requestDays, reason: cleanLeaveReason(input.reason), status: input.status,
         period: period ? { period, start_minute: period === 'daily' ? null : input.start_minute ?? null, end_minute: period === 'daily' ? null : input.end_minute ?? null } : undefined,
+        approval: { creatorUserId: req.user?.id ?? null, branchId: target.branch_id },
       });
       if (input.status === 'approved' && req.user?.employeeId) {
         // Direct approval must still record who approved it, so the row shows an approver.
@@ -121,7 +122,7 @@ export class LeaveRequestMutationController {
       if (leaves.some((leave) => leave.employee_id === access.employeeId)) throw new ForbiddenError('Self-approval is not allowed');
       const notPending = leaves.filter((leave) => leave.status.toLowerCase() !== 'pending');
       if (notPending.length) throw new ConflictError(`${notPending.length} selected request(s) are not pending`);
-      const { count } = await this.service.bulkApprove(ids, req.user?.employeeId ?? null);
+      const { count } = await this.service.bulkApprove(ids, { userId: req.user!.id, employeeId: req.user?.employeeId ?? null });
       if (count !== ids.length) throw new ConflictError('Some requests were changed by someone else; reload and try again');
       await this.service.audit(req, 'approved', null, `Bulk approved ${count} leave requests`, null);
       invalidate();
@@ -148,7 +149,8 @@ export class LeaveRequestMutationController {
       const actorName = voidedByOther ? await this.service.actorName(req) : undefined;
       const label = voidedByOther ? `Voided by ${actorName}` : 'Cancelled by employee';
       const reason = note ? `${leave.reason || ''}\n\n[${label}: ${note}]`.trim() : leave.reason;
-      const { count } = await this.service.cancel(leave.id, leave.status, reason);
+      const remark = note || (voidedByOther ? `Voided by ${actorName}` : 'Cancelled by employee');
+      const { count } = await this.service.cancel(leave.id, leave.status, reason, { userId: req.user!.id, employeeId: req.user?.employeeId ?? null }, remark);
       if (!count) throw new ConflictError('Leave request was changed by someone else');
       const auditNote = note ? `: ${note}` : '';
       invalidate();

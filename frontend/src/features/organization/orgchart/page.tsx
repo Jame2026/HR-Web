@@ -61,7 +61,7 @@ export default function OrgChart() {
 
   if (isPartnerBranchBlocked) {
     return (
-      <div className="p-6 lg:p-10 min-h-screen bg-[#F8F9FB] dark:bg-slate-950 font-sans transition-colors">
+      <div className="p-3 sm:p-4 lg:p-5 min-h-screen bg-[#F8F9FB] dark:bg-slate-950 font-sans transition-colors">
         <OrgChartHeader
           employeeCount={0}
           deptCount={0}
@@ -81,7 +81,7 @@ export default function OrgChart() {
   }
 
   return (
-    <div className="p-6 lg:p-10 min-h-screen bg-[#F8F9FB] dark:bg-slate-950 font-sans transition-colors">
+    <div className="p-3 sm:p-4 lg:p-5 min-h-screen bg-[#F8F9FB] dark:bg-slate-950 font-sans transition-colors">
       {/* Header */}
       <OrgChartHeader
         employeeCount={employees.length}

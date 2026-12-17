@@ -35,7 +35,7 @@ export default function TrainingPage() {
 
   if (isPartnerBranchBlocked) {
     return (
-      <div className="min-h-screen bg-[#F8F8F7] p-6 font-sans">
+      <div className="min-h-screen bg-[#F8F8F7] p-3 sm:p-4 lg:p-5 font-sans">
         <TrainingHeader
           activeTab={activeTab}
           setActiveTab={setActiveTab}
@@ -60,7 +60,7 @@ export default function TrainingPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F8F8F7] dark:bg-slate-950 p-4 sm:p-6 font-sans">
+    <div className="min-h-screen bg-[#F8F8F7] dark:bg-slate-950 p-3 sm:p-4 lg:p-5 font-sans">
       {/* Mobile Coming Soon View */}
       <div className="block md:hidden min-h-[65vh] flex flex-col items-center justify-center p-6 text-center">
         <div className="w-16 h-16 rounded-2xl bg-sky-50 dark:bg-sky-950/50 text-primary dark:text-sky-400 flex items-center justify-center text-3xl mb-4 shadow-sm border border-sky-100 dark:border-sky-900/50">

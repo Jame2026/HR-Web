@@ -203,6 +203,7 @@ export async function notifySubmittedLeave(params: {
       requester: params.currentEmployee,
       actorName: params.actorName,
       isDirectHr: params.isDirectHr,
+      approversNotifiedByServer: true,
     });
   } catch (notifyErr) {
     console.warn("Notification error (leave request was saved):", notifyErr);

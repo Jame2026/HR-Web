@@ -127,7 +127,7 @@ export function HolidaysView({ onBackToLeave }: HolidaysViewProps) {
 
   if (settingsOpen) return <HolidaySettingsView onBack={() => setSettingsOpen(false)} />;
 
-  return <main className="min-h-screen bg-muted p-4 text-foreground dark:bg-slate-950 dark:text-slate-100 sm:p-6">
+  return <main className="min-h-screen bg-muted p-3 sm:p-4 lg:p-5 text-foreground dark:bg-slate-950 dark:text-slate-100">
     <header className="mb-7 flex items-center justify-between">
       <h1 className="text-[28px] font-normal text-muted-foreground">{$ui("Holidays")}</h1>
       <div className="relative">

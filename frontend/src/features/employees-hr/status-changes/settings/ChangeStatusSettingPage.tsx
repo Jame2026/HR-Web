@@ -49,7 +49,7 @@ export default function ChangeStatusSettingPage() {
 
   if (!permsLoading && !isAdmin && !isSuperAdmin) {
     return (
-      <div className="min-h-screen bg-[#f8fafc] dark:bg-slate-950 p-6 font-sans">
+      <div className="min-h-screen bg-[#f8fafc] dark:bg-slate-950 p-3 sm:p-4 lg:p-5 font-sans">
         <div className="p-6 bg-white border border-border rounded-2xl max-w-md mx-auto text-center space-y-3 shadow-sm">
           <i className="ri-shield-keyhole-line text-3xl text-rose-500" />
           <h3 className="text-base font-bold text-foreground">{$ui("Permission Denied")}</h3>
@@ -61,7 +61,7 @@ export default function ChangeStatusSettingPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#f8fafc] dark:bg-slate-950 p-4 sm:p-6 lg:p-8 w-full space-y-4 font-sans">
+    <div className="min-h-screen bg-[#f8fafc] dark:bg-slate-950 p-3 sm:p-4 lg:p-5 w-full space-y-4 font-sans">
       <div className="flex items-center justify-between pb-1">
         <h1 className="text-xl font-normal text-foreground tracking-tight">{$ui("Change Status Setting")}</h1>
         <Link

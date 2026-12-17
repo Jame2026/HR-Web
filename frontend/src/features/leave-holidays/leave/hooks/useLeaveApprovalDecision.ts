@@ -1,5 +1,6 @@
 import { useState, useCallback, useRef, useEffect } from "react";
 import { api } from "@/shared/lib/apiClient";
+import { approvalApi } from "@/features/system-admin-audit/approval-flows/api";
 import { canUserActOnRequest } from "../utils/leaveApprovalChain";
 import { invalidateLeaveDecisionTrail } from "../services/leaveRequestService";
 import { useLeaveDeletion } from "./useLeaveDeletion";
@@ -59,7 +60,7 @@ export function useLeaveApprovalDecision(props: UseLeaveApprovalDecisionProps) {
   const prefetchedStateRef = useRef<{ requestId: string; actorId: string; promise: Promise<LeaveDecisionState> } | null>(null);
 
   useEffect(() => {
-    if (!showApprovalModal || !selectedRequest || !myEmployeeId || selectedRequest.status !== "pending") {
+    if (!showApprovalModal || !selectedRequest || !myEmployeeId || selectedRequest.status !== "pending" || selectedRequest.managed_by_global_approval) {
       prefetchedStateRef.current = null;
       return;
     }
@@ -102,6 +103,29 @@ export function useLeaveApprovalDecision(props: UseLeaveApprovalDecisionProps) {
 
       const action = isApprove ? "approve" : "reject";
       const note = approvalNote || "";
+
+      if (selectedRequest.managed_by_global_approval) {
+        const instanceId = selectedRequest.approval_instance_id;
+        const version = selectedRequest.approval_decision_version;
+        if (!instanceId || version === undefined) {
+          setToast({ type: "error", message: "The approval changed. Refresh and try again." });
+          return;
+        }
+        const remark = note.trim() || (isApprove ? "Approved" : "Rejected");
+        const { status } = await approvalApi.submitDecision(instanceId, action, remark, version);
+        invalidateLeaveDecisionTrail(selectedRequest.id);
+        setRequests?.((prev) => prev.map((row) => (row.id === selectedRequest.id ? { ...row, status } : row)));
+        const flowMessage = status === "pending"
+          ? "Approval step completed. Forwarded to the next approver."
+          : status === "approved"
+            ? `Leave request approved by ${actorName}.`
+            : `Leave request rejected by ${actorName}`;
+        setToast({ type: status === "rejected" ? "error" : "success", message: flowMessage });
+        setShowApprovalModal(false);
+        setApprovalNote("");
+        void loadData(true);
+        return;
+      }
       let pending = pendingDecisionRef.current;
       if (!pending || pending.requestId !== selectedRequest.id || pending.actorId !== myEmployeeId || pending.action !== action || pending.note !== note) {
         pendingDecisionRef.current = null;

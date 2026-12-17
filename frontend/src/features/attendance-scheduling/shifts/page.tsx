@@ -23,7 +23,7 @@ export default function Shifts() {
 
   if (shiftsState.isPartnerBranchBlocked) {
     return (
-      <div className="min-h-screen bg-[#FAFAFA] p-6 lg:p-10">
+      <div className="min-h-screen bg-[#FAFAFA] p-3 sm:p-4 lg:p-5">
         <PartnerBranchPrivacyShield
           moduleName="Shift Schedules"
           userBranchName={shiftsState.userBranchName}
@@ -37,7 +37,7 @@ export default function Shifts() {
     <div className="min-h-screen bg-[#FAFAFA] flex">
       {/* Main Content Area */}
       <div className={`flex-1 min-w-0 transition-all duration-200 ${shiftsState.selectedShift ? "sm:mr-[380px] lg:mr-[400px]" : ""}`}>
-        <div className="p-6 lg:p-10">
+        <div className="p-3 sm:p-4 lg:p-5">
           {shiftsState.viewMode === "roster" ? (
             <AttendanceScheduleMatrixView
               onNavigateToShifts={() => shiftsState.setViewMode("list")}

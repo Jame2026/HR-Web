@@ -31,7 +31,7 @@ export default function Announcements() {
 
   if (data.isPartnerBranchBlocked) {
     return (
-      <div className="min-h-screen bg-background p-5 font-sans dark:bg-slate-900 sm:p-7 lg:p-8">
+      <div className="min-h-screen bg-background p-3 sm:p-4 lg:p-5 font-sans dark:bg-slate-900">
         <AnnouncementHeader canManage={false} onOpenCreateModal={() => {}} />
         <PartnerBranchPrivacyShield moduleName="Announcements & Bulletins" userBranchName={userBranchName} hasNoBranch={!userBranchId} />
       </div>
@@ -54,7 +54,7 @@ export default function Announcements() {
         />
       </div>
 
-      <div className="hidden min-h-screen bg-[#f8f9fc] p-6 font-sans dark:bg-background md:block lg:p-8">
+      <div className="hidden min-h-screen bg-[#f8f9fc] p-3 sm:p-4 lg:p-5 font-sans dark:bg-background md:block">
         <AnnouncementHeader canManage={canManage} onOpenCreateModal={openCreateModal} />
 
         <FilterBar

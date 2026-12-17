@@ -6,7 +6,7 @@ export function SelfServiceLoadingSkeleton() {
   const $ui = useAppUiText();
   return (
     <div
-      className="w-full min-h-screen bg-background p-4 sm:p-6 lg:p-8 flex flex-col gap-5"
+      className="w-full min-h-screen bg-background p-3 sm:p-4 lg:p-5 flex flex-col gap-5"
       aria-busy="true"
       aria-label={$ui("Loading self-service")}
       role="status"

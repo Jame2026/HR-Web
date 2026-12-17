@@ -21,7 +21,7 @@ export default function Payroll() {
 
   if (p.isPartnerBranchBlocked) {
     return (
-      <div className="min-h-screen bg-[#F8F9FB] dark:bg-slate-950 p-5 sm:p-7 lg:p-8 font-sans">
+      <div className="min-h-screen bg-[#F8F9FB] dark:bg-slate-950 p-3 sm:p-4 lg:p-5 font-sans">
         <PayrollHeader
           periodMode={p.periodMode}
           selectedMonth={p.selectedMonth}
@@ -40,7 +40,7 @@ export default function Payroll() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F8F9FB] dark:bg-slate-950 p-5 sm:p-7 lg:p-8 font-sans">
+    <div className="min-h-screen bg-[#F8F9FB] dark:bg-slate-950 p-3 sm:p-4 lg:p-5 font-sans">
       <PayrollHeader
         periodMode={p.periodMode}
         selectedMonth={p.selectedMonth}

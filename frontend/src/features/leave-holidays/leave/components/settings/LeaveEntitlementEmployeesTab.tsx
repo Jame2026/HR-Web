@@ -2,6 +2,7 @@ import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { AppIcon } from "@/shared/components/ui/app-icon";
 import React, { useMemo, useState } from "react";
 import type { LeaveEntitlementTargetType } from "../../services/leaveEntitlementRuleService";
+import { matchesEntitlementTarget } from "../../utils/leaveEntitlementRuleBand";
 import { ADD_BUTTON_CLASS, FORM_INPUT_CLASS, FormRow, FormSelect, LeaveTypeSectionCard } from "./LeaveTypeFormControls";
 
 export interface EntitlementEmployee {
@@ -21,32 +22,6 @@ interface LeaveEntitlementEmployeesTabProps {
   onTargetTypeChange: (type: LeaveEntitlementTargetType) => void;
   onValuesChange: (values: string[]) => void;
   employees: EntitlementEmployee[];
-}
-
-const LOCAL_TOKENS = ["khmer", "cambodian", "cambodia", "local"];
-const FOREIGN_TOKENS = ["expat", "foreigner", "non-cambodian", "foreign"];
-
-function fieldFor(type: LeaveEntitlementTargetType, emp: EntitlementEmployee): string {
-  if (type === "nationality") return (emp.nationality || "Khmer").trim().toLowerCase();
-  if (type === "contract") return (emp.contract_type || "").trim().toLowerCase();
-  if (type === "department") return (emp.department || "").trim().toLowerCase();
-  return "";
-}
-
-function matchesEntitlementTarget(
-  type: LeaveEntitlementTargetType,
-  values: string[],
-  emp: EntitlementEmployee
-): boolean {
-  if (type === "all") return true;
-  const field = fieldFor(type, emp);
-  return values.some((raw) => {
-    const value = raw.trim().toLowerCase();
-    if (!value) return false;
-    if (type === "nationality" && FOREIGN_TOKENS.includes(value)) return !LOCAL_TOKENS.includes(field);
-    if (type === "nationality" && LOCAL_TOKENS.includes(value)) return LOCAL_TOKENS.includes(field);
-    return field === value;
-  });
 }
 
 function employeeName(emp: EntitlementEmployee): string {

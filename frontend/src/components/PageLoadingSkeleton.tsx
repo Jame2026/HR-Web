@@ -8,10 +8,10 @@ export default function PageLoadingSkeleton() {
   const $ui = useAppUiText();
   return (
     <main
-      className="w-full p-4 sm:p-6 lg:p-8"
+      className="w-full p-3 sm:p-4 lg:p-5"
       aria-busy="true"
     >
-      <div className="mx-auto max-w-screen-2xl space-y-6">
+      <div className="space-y-6">
         <section className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="space-y-3">
             <SkeletonBlock className="h-7 w-48" />

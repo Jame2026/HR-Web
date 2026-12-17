@@ -1,7 +1,6 @@
 import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useCallback } from "react";
 import { toast } from "@/components/Toast";
-import { logActivity } from "@/lib/audit";
 import { MODULES } from "../constants";
 import type { BinItem } from "../types";
 import { restoreSingleItem, deleteForeverSingleItem } from "./recycleBinActionHandlers";
@@ -24,7 +23,7 @@ export function useRecycleBinMutations({
       const error = await restoreSingleItem(item);
       setWorking(false);
       if (error) {
-        toast(appUiText("Error"), appUiText("Failed to restore item"), "error");
+        toast(appUiText("Error"), error.message || appUiText("Failed to restore item"), "error");
         return;
       }
       toast(
@@ -32,16 +31,6 @@ export function useRecycleBinMutations({
         appUiText("\"{{value0}}\" is back in {{value1}}.", { value0: (item.label), value1: (MODULES.find((m) => m.table === item.table)?.name) }),
         "success"
       );
-      logActivity({
-        module: "settings",
-        action: "updated",
-        entityType: item.table,
-        entityId: String(item.id),
-        actorName: "Admin",
-        actorRole: "Admin",
-        description: `Restored record "${item.label}" from Recycle Bin (${item.table})`,
-        branchId: item.raw?.branch_id || undefined,
-      });
       setConfirming(null);
       loadItems();
     },
@@ -60,14 +49,6 @@ export function useRecycleBinMutations({
       } else {
         toast(appUiText("Success"), appUiText("Restored {{value0}} item(s) successfully.", { value0: (items.length) }), "success");
       }
-      logActivity({
-        module: "settings",
-        action: "updated",
-        entityType: "multiple",
-        actorName: "Admin",
-        actorRole: "Admin",
-        description: `Bulk restored ${items.length} records from Recycle Bin`,
-      });
       setConfirming(null);
       loadItems();
     },
@@ -87,25 +68,15 @@ export function useRecycleBinMutations({
       setWorking(false);
 
       const failed = results.filter(Boolean).length;
+      const failure = results.find(Boolean) as Error | undefined;
       if (failed > 0) {
-        toast(appUiText("Partial Success"), appUiText("Deleted {{value0}} of {{value1}} items.", { value0: (items.length - failed), value1: (items.length) }), "warning");
-      } else {
-        toast(appUiText("Deleted forever"), appUiText("{{value0}} item(s) permanently erased.", { value0: (items.length) }), "success");
+        const title = failed === items.length ? appUiText("Error") : appUiText("Partial Success");
+        toast(title, `${appUiText("Deleted {{value0}} of {{value1}} items.", { value0: items.length - failed, value1: items.length })} ${failure?.message || ""}`, failed === items.length ? "error" : "warning");
+        setConfirming(items.filter((_item, index) => Boolean(results[index])));
+        await loadItems();
+        return;
       }
-
-      items.forEach((item) => {
-        logActivity({
-          module: "settings",
-          action: "deleted",
-          entityType: item.table,
-          entityId: String(item.id),
-          actorName: "Admin",
-          actorRole: "Admin",
-          description: `Permanently deleted record "${item.label}" (${item.table})`,
-          branchId: item.raw?.branch_id || undefined,
-        });
-      });
-
+      toast(appUiText("Deleted forever"), appUiText("{{value0}} item(s) permanently erased.", { value0: items.length }), "success");
       setConfirming(null);
       loadItems();
     },

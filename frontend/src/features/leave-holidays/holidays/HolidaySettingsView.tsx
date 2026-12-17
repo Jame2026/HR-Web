@@ -89,7 +89,7 @@ export function HolidaySettingsView({ onBack }: Readonly<{ onBack: () => void }>
       toast(appUiText("Error"), error instanceof Error ? error.message : appUiText("Unable to sync holiday types"), "error");
     } finally { setSaving(false); }
   };
-  return <main className="min-h-screen bg-[#F8F9FB] p-4 dark:bg-slate-950 sm:p-8">
+  return <main className="min-h-screen bg-[#F8F9FB] p-3 sm:p-4 lg:p-5 dark:bg-slate-950">
     <header className="mb-6 flex justify-between"><h1 className="text-2xl text-[#5A6A85]">{$ui("Holiday Settings")}</h1><button type="button" onClick={onBack} className="rounded bg-slate-200 px-3 py-2 text-xs">{$ui("Back")}</button></header>
     <section className="rounded-xl border bg-white p-5 dark:bg-slate-900">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b pb-4">

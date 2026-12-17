@@ -51,7 +51,7 @@ export default function MissionSettingsPage() {
 
   if (!permsLoading && !isAdmin && !isSuperAdmin) {
     return (
-      <div className="min-h-screen bg-background p-6 font-sans">
+      <div className="min-h-screen bg-background p-3 sm:p-4 lg:p-5 font-sans">
         <div className="mx-auto max-w-md space-y-3 rounded-2xl border border-border bg-card p-6 text-center shadow-sm">
           <i className="ri-shield-keyhole-line text-3xl text-destructive" aria-hidden="true" />
           <h3 className="text-base font-bold text-foreground">{$ui("Permission Denied")}</h3>
@@ -69,7 +69,7 @@ export default function MissionSettingsPage() {
   const hasActiveFilters = Boolean(search.trim() || statusFilter !== "all");
 
   return (
-    <div className="min-h-screen w-full space-y-5 bg-background p-4 font-sans sm:p-6 lg:p-8">
+    <div className="min-h-screen w-full space-y-5 bg-background p-3 sm:p-4 lg:p-5 font-sans">
       {/* Top Header */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
         <h1 className="text-sm font-bold uppercase tracking-wider text-primary">

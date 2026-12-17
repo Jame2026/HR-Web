@@ -305,6 +305,7 @@ export function useLeaveMutations({
             requester,
             actorName,
             isDirectHr: isApplicantDirectHr(requester, isSelfSubmission && isSuperAdmin),
+            approversNotifiedByServer: newStatus === "pending",
           }).catch((notifyErr) => {
             console.warn("Notification error after leave creation:", notifyErr);
           }),

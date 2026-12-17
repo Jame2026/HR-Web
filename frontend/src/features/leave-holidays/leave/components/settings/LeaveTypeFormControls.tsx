@@ -57,7 +57,7 @@ export const FormSelect: React.FC<FormSelectProps> = ({
       >
         <SelectValue />
       </SelectTrigger>
-      <SelectContent className="z-[70] rounded-lg">
+      <SelectContent className="z-[100] rounded-lg">
         {options.map((option) => (
           <SelectItem key={option.value} value={option.value} className="rounded-md">
             {$ui(option.label)}

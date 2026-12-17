@@ -22,7 +22,7 @@ export default function PayrollApproval() {
 
   if (p.isPartnerBranchBlocked) {
     return (
-      <div className="min-h-screen bg-[#F8F9FB] dark:bg-slate-900 p-5 sm:p-7 lg:p-8 font-sans">
+      <div className="min-h-screen bg-[#F8F9FB] dark:bg-slate-900 p-3 sm:p-4 lg:p-5 font-sans">
         <PayrollApprovalHeader
           canManage={false}
           onOpenCreate={() => {}}
@@ -37,7 +37,7 @@ export default function PayrollApproval() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F8F9FB] dark:bg-slate-900 p-5 sm:p-7 lg:p-8 font-sans">
+    <div className="min-h-screen bg-[#F8F9FB] dark:bg-slate-900 p-3 sm:p-4 lg:p-5 font-sans">
       <PayrollApprovalHeader
         canManage={p.canManage}
         branchName={activeBranchName}

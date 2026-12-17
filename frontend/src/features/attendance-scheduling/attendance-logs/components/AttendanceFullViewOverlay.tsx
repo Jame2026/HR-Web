@@ -61,7 +61,7 @@ export const AttendanceFullViewOverlay = memo(function AttendanceFullViewOverlay
 
   if (isPartnerBranchBlocked) {
     return (
-      <div className="attendance-hub min-h-screen bg-background p-5 sm:p-7 lg:p-8 font-sans">
+      <div className="attendance-hub min-h-screen bg-background p-3 sm:p-4 lg:p-5 font-sans">
         <AttendanceHeader
           activeTab={activeTab}
           dateRangeBounds={dateRangeBounds}

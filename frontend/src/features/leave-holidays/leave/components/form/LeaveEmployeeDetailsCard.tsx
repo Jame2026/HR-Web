@@ -1,12 +1,14 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import type { Employee } from "../../types";
 import { getLeaveEmployeeName, getLeaveEmployeeInitials } from "../../utils/leaveDisplayUtils";
-import { getEmployeeWorkStatus } from "../../utils/leaveBalance";
+import type { EmployeeWorkStatus } from "../../utils/employeeWorkStatus";
+import { getEmployeeWorkStatus } from "../../utils/employeeWorkStatus";
 
 interface Props {
   selectedEmployee: Employee;
   supervisorName?: string;
   headOfDepartmentName?: string;
+  workStatus?: EmployeeWorkStatus;
 }
 
 function formatDMY(dateStr?: string | null): string {
@@ -30,6 +32,7 @@ export function LeaveEmployeeDetailsCard({
   selectedEmployee,
   supervisorName,
   headOfDepartmentName,
+  workStatus: providedWorkStatus,
 }: Props) {
   const $ui = useAppUiText();
   const empName = getLeaveEmployeeName(selectedEmployee);
@@ -44,7 +47,7 @@ export function LeaveEmployeeDetailsCard({
       ? `${rawPosition} (${employeeLevel})`
       : rawPosition
     : "—";
-  const workStatus = getEmployeeWorkStatus(selectedEmployee);
+  const workStatus = providedWorkStatus ?? getEmployeeWorkStatus(selectedEmployee, null);
   const businessUnit = selectedEmployee.bu_full_name || selectedEmployee.branches?.name || selectedEmployee.code_bu || "—";
   const joiningDate = formatDMY(selectedEmployee.join_date || selectedEmployee.start_date);
   const division = selectedEmployee.division || "—";

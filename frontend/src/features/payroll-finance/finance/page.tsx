@@ -52,7 +52,7 @@ export default function FinancePage() {
 
   if (isPartnerBranchBlocked) {
     return (
-      <div className="min-h-screen bg-[#F8F9FB] dark:bg-slate-900 p-5 sm:p-7 lg:p-8 font-sans">
+      <div className="min-h-screen bg-[#F8F9FB] dark:bg-slate-900 p-3 sm:p-4 lg:p-5 font-sans">
         <FinanceHeader
           canManage={false}
 
@@ -68,7 +68,7 @@ export default function FinancePage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F8F9FB] dark:bg-slate-900 p-5 sm:p-7 lg:p-8 font-sans">
+    <div className="min-h-screen bg-[#F8F9FB] dark:bg-slate-900 p-3 sm:p-4 lg:p-5 font-sans">
       <FinanceHeader
         canManage={canManage}
         branchName={activeBranchName}

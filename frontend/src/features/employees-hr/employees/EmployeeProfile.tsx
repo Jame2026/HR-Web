@@ -91,7 +91,7 @@ export default function EmployeeProfile() {
   }
 
   return (
-    <div className="p-4 sm:p-6 lg:p-8 min-h-screen bg-[#F7F9FA] dark:bg-slate-950 font-sans">
+    <div className="p-3 sm:p-4 lg:p-5 min-h-screen bg-[#F7F9FA] dark:bg-slate-950 font-sans">
       <EmployeeDetailHeader employee={employee} />
 
       <div className="flex flex-col lg:flex-row items-start gap-6">

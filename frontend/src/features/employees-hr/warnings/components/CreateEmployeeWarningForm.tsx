@@ -105,7 +105,7 @@ export const CreateEmployeeWarningForm = memo(function CreateEmployeeWarningForm
           </button>
         </div>
 
-        <form ref={formScrollRef} onSubmit={onSubmit} className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-white px-6 py-4 sm:px-8 sm:py-5">
+        <form ref={formScrollRef} onSubmit={onSubmit} className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-white px-3 py-4 sm:px-4 sm:py-4 lg:px-5">
           <div className="w-full space-y-4">
             {/* 1. EMPLOYEE INFO */}
             <WarningEmployeeField

@@ -98,7 +98,7 @@ export default function ExitSettingsPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#f8fafc] dark:bg-slate-950 p-4 sm:p-6 font-sans">
+    <div className="min-h-screen bg-[#f8fafc] dark:bg-slate-950 p-3 sm:p-4 lg:p-5 font-sans">
       <ExitSettingsHeader />
 
       <ExitSettingsTabs

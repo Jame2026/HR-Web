@@ -12,8 +12,10 @@ import {
 import { LeaveEntitlementRuleModal } from "./LeaveEntitlementRuleModal";
 import { LeaveEntitlementRuleForm } from "./LeaveEntitlementRuleForm";
 import type { EntitlementEmployee } from "./LeaveEntitlementEmployeesTab";
+import { matchesEntitlementTarget } from "../../utils/leaveEntitlementRuleBand";
 import { Button } from "@/shared/components/ui/button";
 import { AppIcon } from "@/shared/components/ui/app-icon";
+import { SettingsActionMenu, type SettingsActionItem } from "./SettingsActionMenu";
 
 interface LeaveEntitlementRulesTabContentProps {
   canModify?: boolean;
@@ -37,14 +39,6 @@ export const LeaveEntitlementRulesTabContent: React.FC<LeaveEntitlementRulesTabC
   const [showFilterDropdown, setShowFilterDropdown] = useState(false);
   const [showStatusDropdown, setShowStatusDropdown] = useState(false);
 
-  // Settings Action Menu State
-  const [openMenuRule, setOpenMenuRule] = useState<LeaveEntitlementRule | null>(null);
-  const [menuCoords, setMenuCoords] = useState<{
-    top: number;
-    left: number;
-    openUpward: boolean;
-  } | null>(null);
-
   const filterBtnRef = useRef<HTMLButtonElement | null>(null);
   const statusBtnRef = useRef<HTMLButtonElement | null>(null);
 
@@ -59,49 +53,28 @@ export const LeaveEntitlementRulesTabContent: React.FC<LeaveEntitlementRulesTabC
     rule: null,
   });
 
-  // Calculate dynamic employee counts based on real workforce data
-  const dynamicEmployeeCounts = useMemo(() => {
-    let localCount = 0;
-    let expatCount = 0;
-
-    employees.forEach((emp) => {
-      const nat = (emp.nationality || "Khmer").toLowerCase().trim();
-      const isExpat =
-        nat.includes("expat") ||
-        nat.includes("foreign") ||
-        (nat !== "khmer" && nat !== "cambodian" && nat !== "cambodia");
-
-      if (isExpat) {
-        expatCount++;
-      } else {
-        localCount++;
-      }
-    });
-
-    return {
-      Local: localCount > 0 ? localCount : 130,
-      Expat: expatCount > 0 ? expatCount : 3,
-    };
-  }, [employees]);
+  // Count real employees that match each rule's target criteria
+  const ruleEmployeeCount = useCallback(
+    (rule: LeaveEntitlementRule | null | undefined): number => {
+      if (!rule) return 0;
+      const criteria = rule.target_criteria;
+      if (!criteria?.type) return employees.length;
+      return employees.filter((emp) =>
+        matchesEntitlementTarget(criteria.type, criteria.values || [], emp)
+      ).length;
+    },
+    [employees]
+  );
 
   // Load rules from service
   const loadRules = useCallback(async () => {
     setLoading(true);
     try {
-      const data = await fetchLeaveEntitlementRules();
-      const enriched = data.map((r) => {
-        const codeKey = r.code as keyof typeof dynamicEmployeeCounts;
-        const dynamicCount = dynamicEmployeeCounts[codeKey];
-        return {
-          ...r,
-          total_employee: dynamicCount ?? r.total_employee ?? 0,
-        };
-      });
-      setRules(enriched);
+      setRules(await fetchLeaveEntitlementRules());
     } finally {
       setLoading(false);
     }
-  }, [dynamicEmployeeCounts]);
+  }, []);
 
   useEffect(() => {
     loadRules();
@@ -120,14 +93,6 @@ export const LeaveEntitlementRulesTabContent: React.FC<LeaveEntitlementRulesTabC
       const target = e.target as HTMLElement;
 
       if (
-        !target.closest("#entitlement-rule-action-menu") &&
-        !target.closest(".settings-action-btn")
-      ) {
-        setOpenMenuRule(null);
-        setMenuCoords(null);
-      }
-
-      if (
         !target.closest("#filter-dropdown-menu") &&
         !target.closest(".filter-dropdown-btn")
       ) {
@@ -143,8 +108,6 @@ export const LeaveEntitlementRulesTabContent: React.FC<LeaveEntitlementRulesTabC
     };
 
     const handleWindowScroll = () => {
-      setOpenMenuRule(null);
-      setMenuCoords(null);
       setShowFilterDropdown(false);
       setShowStatusDropdown(false);
     };
@@ -174,36 +137,6 @@ export const LeaveEntitlementRulesTabContent: React.FC<LeaveEntitlementRulesTabC
       return matchSearch && matchFilter && matchStatus;
     });
   }, [rules, searchQuery, filterCode, statusFilter]);
-
-  // Open Settings action dropdown with viewport safety & upward flipping
-  const handleOpenSettingsMenu = (
-    e: React.MouseEvent<HTMLButtonElement>,
-    item: LeaveEntitlementRule
-  ) => {
-    e.stopPropagation();
-    if (openMenuRule?.id === item.id) {
-      setOpenMenuRule(null);
-      setMenuCoords(null);
-      return;
-    }
-
-    const rect = e.currentTarget.getBoundingClientRect();
-    const spaceBelow = window.innerHeight - rect.bottom;
-    const menuHeight = 240;
-    const openUpward = spaceBelow < menuHeight;
-    const menuWidth = 280;
-    const left = Math.max(
-      12,
-      Math.min(window.innerWidth - menuWidth - 16, rect.right - menuWidth)
-    );
-
-    setOpenMenuRule(item);
-    setMenuCoords({
-      top: openUpward ? rect.top - 8 : rect.bottom + 8,
-      left,
-      openUpward,
-    });
-  };
 
   // Actions
   const handleSaveRule = async (
@@ -343,7 +276,7 @@ export const LeaveEntitlementRulesTabContent: React.FC<LeaveEntitlementRulesTabC
                       </div>
                       <div className="flex items-center gap-1.5">
                         <span className="text-[11px] px-2 py-0.5 rounded-full bg-muted font-mono">
-                          {r.total_employee ?? 0}
+                          {ruleEmployeeCount(r)}
                         </span>
                         {filterCode === r.code && (
                           <i className="ri-check-line text-emerald-600 font-bold" />
@@ -545,7 +478,7 @@ export const LeaveEntitlementRulesTabContent: React.FC<LeaveEntitlementRulesTabC
 
                     {/* Total Employee */}
                     <td className="py-3 px-4 text-center font-bold text-foreground font-mono">
-                      {item.total_employee ?? 0}
+                      {ruleEmployeeCount(item)}
                     </td>
 
                     {/* Remark */}
@@ -575,29 +508,38 @@ export const LeaveEntitlementRulesTabContent: React.FC<LeaveEntitlementRulesTabC
 
                     {/* Settings Action Button */}
                     <td className="py-3 px-4 text-center">
-                      <button
-                        type="button"
-                        onClick={(e) => handleOpenSettingsMenu(e, item)}
-                        className={`settings-action-btn px-2.5 py-1.5 text-xs font-bold rounded-xl border transition-all shadow-2xs inline-flex items-center gap-1 cursor-pointer ${
-                          openMenuRule?.id === item.id
-                            ? "bg-slate-900 text-white border-slate-900 dark:bg-white dark:text-foreground"
-                            : "bg-white border-border text-foreground hover:border-primary hover:text-primary"
-                        }`}
-                        title={$ui("Settings")}
-                      >
-                        <i
-                          className={`ri-equalizer-line text-sm ${
-                            openMenuRule?.id === item.id
-                              ? "text-white dark:text-foreground"
-                              : "text-primary dark:text-blue-400"
-                          }`}
-                        />
-                        <i
-                          className={`ri-arrow-down-s-line text-xs transition-transform duration-150 ${
-                            openMenuRule?.id === item.id ? "rotate-180" : ""
-                          }`}
-                        />
-                      </button>
+                      <SettingsActionMenu
+                        menuId={`entitlement-rule-action-menu-${item.id}`}
+                        triggerTitle={$ui("Settings")}
+                        actionLabel={`${$ui("Rule")} ${$ui("Actions")}`}
+                        items={[
+                          {
+                            key: "view",
+                            label: $ui("View this leave entitlement rule"),
+                            icon: "ri-eye-line",
+                            onSelect: () => setModalState({ open: true, mode: "view", rule: item }),
+                          },
+                          {
+                            key: "edit",
+                            label: $ui("Edit this leave entitlement rule"),
+                            icon: "ri-edit-line",
+                            onSelect: () => setModalState({ open: true, mode: "edit", rule: item }),
+                          },
+                          {
+                            key: "toggle",
+                            label: $ui(item.status === "Active" ? "Inactive this leave entitlement rule" : "Active this leave entitlement rule"),
+                            icon: item.status === "Active" ? "ri-toggle-line" : "ri-toggle-fill",
+                            onSelect: () => handleToggleStatus(item.id),
+                          },
+                          {
+                            key: "delete",
+                            label: $ui("Delete this leave entitlement rule"),
+                            icon: "ri-delete-bin-line",
+                            destructive: true,
+                            onSelect: () => handleDeleteRule(item.id, item.code),
+                          },
+                        ] satisfies SettingsActionItem[]}
+                      />
                     </td>
                   </tr>
                 ))}
@@ -606,132 +548,6 @@ export const LeaveEntitlementRulesTabContent: React.FC<LeaveEntitlementRulesTabC
           </div>
         )}
       </div>
-
-      {/* FIXED VIEWPORT ACTION MENU (Immune to table clipping, auto-flips upwards) */}
-      {openMenuRule && menuCoords && (
-        <div
-          id="entitlement-rule-action-menu"
-          style={{
-            position: "fixed",
-            top: menuCoords.openUpward ? "auto" : `${menuCoords.top}px`,
-            bottom: menuCoords.openUpward
-              ? `${window.innerHeight - menuCoords.top}px`
-              : "auto",
-            left: `${menuCoords.left}px`,
-            width: "280px",
-          }}
-          className="z-[9999] bg-white border border-border rounded-2xl shadow-2xl p-1.5 animate-in fade-in zoom-in-95 duration-150 text-left select-none ring-1 ring-black/10 dark:ring-white/10"
-        >
-          {/* Header indicator with profile name & status badge */}
-          <div className="px-3 py-2 border-b border-border flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <span className="font-extrabold text-xs text-foreground">
-                {openMenuRule.code}
-              </span>
-              <span
-                className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                  openMenuRule.status === "Active"
-                    ? "bg-emerald-50 text-emerald-700 border border-emerald-200/80"
-                    : "bg-muted text-muted-foreground border border-border"
-                }`}
-              >
-                {openMenuRule.status}
-              </span>
-            </div>
-            <span className="text-[10px] text-muted-foreground font-semibold uppercase tracking-wider">{$ui("Rule Actions")}</span>
-          </div>
-
-          <div className="p-1 space-y-0.5">
-            {/* Action 1: View */}
-            <button
-              type="button"
-              onClick={() => {
-                setModalState({
-                  open: true,
-                  mode: "view",
-                  rule: openMenuRule,
-                });
-                setOpenMenuRule(null);
-                setMenuCoords(null);
-              }}
-              className="w-full px-2.5 py-2 text-left text-foreground hover:bg-accent rounded-xl flex items-center gap-2.5 cursor-pointer font-medium text-xs group transition-colors"
-            >
-              <div className="w-7 h-7 rounded-lg bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
-                <i className="ri-eye-line text-sm" />
-              </div>
-              <span className="whitespace-nowrap font-medium text-foreground">{$ui("view this leave entitlement rule")}</span>
-            </button>
-
-            {/* Action 2: Edit */}
-            <button
-              type="button"
-              onClick={() => {
-                setModalState({
-                  open: true,
-                  mode: "edit",
-                  rule: openMenuRule,
-                });
-                setOpenMenuRule(null);
-                setMenuCoords(null);
-              }}
-              className="w-full px-2.5 py-2 text-left text-foreground hover:bg-accent rounded-xl flex items-center gap-2.5 cursor-pointer font-medium text-xs group transition-colors"
-            >
-              <div className="w-7 h-7 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
-                <i className="ri-edit-line text-sm" />
-              </div>
-              <span className="whitespace-nowrap font-medium text-foreground">{$ui("edit this leave entitlement rule")}</span>
-            </button>
-
-            {/* Action 3: Inactive / Active */}
-            <button
-              type="button"
-              onClick={() => {
-                handleToggleStatus(openMenuRule.id);
-                setOpenMenuRule(null);
-                setMenuCoords(null);
-              }}
-              className="w-full px-2.5 py-2 text-left text-foreground hover:bg-accent rounded-xl flex items-center gap-2.5 cursor-pointer font-medium text-xs group transition-colors"
-            >
-              <div
-                className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform ${
-                  openMenuRule.status === "Active"
-                    ? "bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400"
-                    : "bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400"
-                }`}
-              >
-                <i
-                  className={
-                    openMenuRule.status === "Active"
-                      ? "ri-toggle-line text-sm"
-                      : "ri-toggle-fill text-sm"
-                  }
-                />
-              </div>
-              <span className="whitespace-nowrap font-medium text-foreground">
-                {openMenuRule.status === "Active" ? $ui("inactive") : $ui("active")} {$ui("this leave entitlement rule")}</span>
-            </button>
-
-            <div className="my-1 border-t border-border" />
-
-            {/* Action 4: Delete */}
-            <button
-              type="button"
-              onClick={() => {
-                const target = openMenuRule;
-                setOpenMenuRule(null);
-                setMenuCoords(null);
-                handleDeleteRule(target.id, target.code);
-              }}
-              className="w-full px-2.5 py-2 text-left text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-xl flex items-center gap-2.5 cursor-pointer font-medium text-xs group transition-colors"
-            >
-              <div className="w-7 h-7 rounded-lg bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
-                <i className="ri-delete-bin-line text-sm" />
-              </div>
-              <span className="whitespace-nowrap font-semibold text-rose-600 dark:text-rose-400">{$ui("delete this leave entitlement rule")}</span>
-            </button>
-          </div>
-        </div>
-      )}
 
       {modalState.open && modalState.mode !== "view" && (
         <LeaveEntitlementRuleForm
@@ -751,13 +567,7 @@ export const LeaveEntitlementRulesTabContent: React.FC<LeaveEntitlementRulesTabC
         mode={modalState.mode}
         rule={modalState.rule}
         availableLeaveCodes={availableLeaveCodes}
-        totalEmployeesCount={
-          modalState.rule?.total_employee ??
-          dynamicEmployeeCounts[
-            (modalState.rule?.code as keyof typeof dynamicEmployeeCounts) || "Local"
-          ] ??
-          0
-        }
+        totalEmployeesCount={ruleEmployeeCount(modalState.rule)}
         onClose={() => setModalState({ open: false, mode: "view", rule: null })}
         onSave={handleSaveRule}
       />

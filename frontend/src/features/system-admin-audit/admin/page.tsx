@@ -11,7 +11,7 @@ export default function AdminPortal() {
   const admin = useAdmin();
 
   return (
-    <div className="min-h-screen bg-[#F8F8F7] dark:bg-slate-950 p-4 md:p-6">
+    <div className="min-h-screen bg-[#F8F8F7] dark:bg-slate-950 p-3 sm:p-4 lg:p-5">
       {/* Toast Notification */}
       {admin.toast && (
         <div

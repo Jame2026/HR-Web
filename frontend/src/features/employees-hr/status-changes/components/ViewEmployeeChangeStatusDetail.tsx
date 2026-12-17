@@ -112,7 +112,7 @@ export const ViewEmployeeChangeStatusDetail: React.FC<ViewEmployeeChangeStatusDe
   const rateItems = useMergedRateItems(Array.isArray(values.rate_items) ? values.rate_items : []);
 
   return (
-    <div className="min-h-screen bg-white p-4 sm:p-6 font-sans space-y-6">
+    <div className="min-h-screen bg-white p-3 sm:p-4 lg:p-5 font-sans space-y-6">
       <div className="flex items-center justify-between pb-3 border-b border-border">
         <h1 className="text-xl font-normal text-foreground tracking-tight sm:text-2xl">{$ui("View Employee Change Status Detail")}</h1>
         <Button

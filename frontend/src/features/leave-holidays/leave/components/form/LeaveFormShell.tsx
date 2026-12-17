@@ -102,10 +102,10 @@ export function LeaveFormShell({
 
   if (isEmbedded) {
     return (
-      <div className="w-full pb-6 font-sans">
-        <div className="mx-auto w-full overflow-hidden border border-border bg-white dark:bg-card shadow-xs sm:my-5 sm:max-w-6xl sm:rounded-2xl">
+      <div className="w-full p-3 pb-6 font-sans sm:p-4 lg:p-5">
+        <div className="mx-auto w-full overflow-hidden border border-border bg-white dark:bg-card shadow-xs sm:rounded-2xl">
           <LeaveFormHeader title={title} mobileTitle={mobileTitle} detailHeader={detailHeader} titleId={titleId} onBack={onBack} isSuperAdmin={isSuperAdmin} formMode={formMode} headerRight={headerRight} />
-          <form id={formId} aria-labelledby={titleId} onSubmit={onSubmit} className="w-full space-y-4 px-6 py-4 sm:px-8 sm:py-5">
+          <form id={formId} aria-labelledby={titleId} onSubmit={onSubmit} className="w-full space-y-4 px-3 py-4 sm:px-4 sm:py-4 lg:px-5">
             {children}
           </form>
         </div>
@@ -133,9 +133,9 @@ export function LeaveFormShell({
           ref={scrollRef}
           aria-labelledby={titleId}
           onSubmit={onSubmit}
-          className="leave-form-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain bg-transparent px-6 py-4 pb-20 sm:px-8 sm:py-5 md:pb-5"
+          className="leave-form-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain bg-transparent px-3 py-4 pb-20 sm:px-4 sm:py-4 lg:px-5 md:pb-5"
         >
-          <div className="mx-auto w-full max-w-[1600px] space-y-5">{children}</div>
+          <div className="w-full space-y-5">{children}</div>
         </form>
         <ScrollToTopButton scrollContainerRef={scrollRef} position="absolute" />
       </div>

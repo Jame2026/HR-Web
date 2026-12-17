@@ -1,5 +1,5 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
-import { memo, useState, useEffect, useRef, useCallback } from "react";
+import { memo, useState, useEffect, useRef, useCallback, useContext, useMemo } from "react";
 import { Button } from "@/shared/components/ui/button";
 import type { AttendanceRecord, EmployeeSummaryItem, AttendanceTabKey } from "../types";
 import {
@@ -10,6 +10,10 @@ import {
 } from "../exportUtils";
 
 import type { ManagedShift } from "./shifts-manager/types";
+import type { Holiday } from "@/features/leave-holidays";
+import type { ScheduleTemplate } from "@/features/attendance-scheduling/schedule-templates/types";
+import { MissionDaysContext } from "../services/attendanceMissionDays";
+import type { AttendanceExportContext } from "../exports";
 
 interface AttendanceExportMenuProps {
   activeTab: AttendanceTabKey;
@@ -17,6 +21,9 @@ interface AttendanceExportMenuProps {
   summaries: EmployeeSummaryItem[];
   isFourPunchMode?: boolean;
   shifts?: ManagedShift[];
+  holidays?: Holiday[];
+  scheduleTemplates?: ScheduleTemplate[];
+  todayYMD?: string;
   disabled?: boolean;
 }
 
@@ -28,9 +35,20 @@ export const AttendanceExportMenu = memo(function AttendanceExportMenu({
   summaries,
   isFourPunchMode = false,
   shifts = [],
+  holidays = [],
+  scheduleTemplates = [],
+  todayYMD,
   disabled = false,
 }: AttendanceExportMenuProps) {
   const $ui = useAppUiText();
+  const missionDays = useContext(MissionDaysContext);
+  const exportContext = useMemo<AttendanceExportContext>(() => ({
+    shifts,
+    scheduleTemplates,
+    holidayMap: new Map(holidays.map((holiday) => [holiday.date, holiday])),
+    todayYMD,
+    missionDays,
+  }), [shifts, scheduleTemplates, holidays, todayYMD, missionDays]);
   const [open, setOpen] = useState(false);
   const [exporting, setExporting] = useState<Format | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -54,15 +72,15 @@ export const AttendanceExportMenu = memo(function AttendanceExportMenu({
           if (fmt === "pdf") exportAttendanceSummaryPDF(summaries);
           else if (fmt === "xlsx") await exportAttendanceSummaryXLSX(summaries);
         } else if (fmt === "pdf") {
-          exportAttendanceRecordsPDF(records, "Time & Attendance Records Report", isFourPunchMode, shifts);
+          exportAttendanceRecordsPDF(records, "Time & Attendance Records Report", isFourPunchMode, exportContext);
         } else if (fmt === "xlsx") {
-          await exportAttendanceRecordsXLSX(records, isFourPunchMode, shifts);
+          await exportAttendanceRecordsXLSX(records, isFourPunchMode, exportContext);
         }
       } finally {
         setTimeout(() => setExporting(null), 700);
       }
     },
-    [activeTab, records, summaries, isFourPunchMode, shifts]
+    [activeTab, records, summaries, isFourPunchMode, exportContext]
   );
 
   const getRecordCount = () => {

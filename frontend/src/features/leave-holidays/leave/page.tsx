@@ -83,7 +83,7 @@ export default function Leave() {
 
   if (l.isPartnerBranchBlocked) {
     return (
-      <div className="min-h-screen bg-muted p-4 sm:p-6 lg:p-8 space-y-6">
+      <div className="min-h-screen bg-muted p-3 sm:p-4 lg:p-5 space-y-6">
         <LeaveHeader requestCount={0} onRequestLeave={() => {}} />
         <PartnerBranchPrivacyShield moduleName="Leave Management" userBranchName={l.userBranchName} hasNoBranch={!l.userBranchId} />
       </div>
@@ -142,7 +142,7 @@ export default function Leave() {
   if (viewMode === "create_type") {
     if (!canModifyLeaveSettings) {
       return (
-        <div className="min-h-screen bg-background p-6 font-sans">
+        <div className="min-h-screen bg-background p-3 sm:p-4 lg:p-5 font-sans">
           <div className="p-6 bg-white border border-border rounded-xl max-w-md mx-auto text-center space-y-3 shadow-xs">
             <i className="ri-shield-keyhole-line text-3xl text-rose-500" />
             <h3 className="text-base font-bold text-foreground">{$ui("Permission Denied")}</h3>
@@ -172,7 +172,7 @@ export default function Leave() {
 
   if (viewMode === "settings") {
     return (
-      <div className="min-h-screen bg-background p-4 sm:p-6 lg:p-8 space-y-6 max-w-[1680px] mx-auto font-sans">
+      <div className="min-h-screen bg-background p-3 sm:p-4 lg:p-5 space-y-6 font-sans">
         {settings.toast && (
           <div className={`fixed bottom-5 right-5 z-50 px-4 py-3 rounded-2xl shadow-xl border text-xs font-extrabold flex items-center gap-2 ${settings.toast.type === "success" ? "bg-emerald-50 text-emerald-800 border-emerald-200" : "bg-rose-50 text-rose-800 border-rose-200"}`}>
             <span>{settings.toast.message}</span>
@@ -203,7 +203,7 @@ export default function Leave() {
   }
 
   return (
-    <div className="min-h-screen bg-muted p-4 sm:p-6 lg:p-8 space-y-6">
+    <div className="min-h-screen bg-muted p-3 sm:p-4 lg:p-5 space-y-6">
       {l.toast && <LeaveToast toast={l.toast} />}
 
       <LeaveHubView

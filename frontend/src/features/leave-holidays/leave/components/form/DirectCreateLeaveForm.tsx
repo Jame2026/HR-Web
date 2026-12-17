@@ -147,6 +147,7 @@ export function DirectCreateLeaveForm({
         <div className="create-leave-sections space-y-4">
       <LeaveFormEmployeeSection
         selectedEmployee={selectedEmployee}
+        workStatus={annualBalance?.workStatus}
         isEmployeeSelectorEditable={isEmployeeSelectorEditable}
         isEmpDropdownOpen={isEmpDropdownOpen}
         setIsEmpDropdownOpen={setIsEmpDropdownOpen}

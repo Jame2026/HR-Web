@@ -5,7 +5,7 @@ import { AppearanceSettings } from "./components/AppearanceSettings";
 export default function PreferencesPage() {
   const tx = useUiText();
   return (
-    <div className="min-h-screen bg-background p-4 sm:p-6 lg:p-8">
+    <div className="min-h-screen bg-background p-3 sm:p-4 lg:p-5">
       <div className="mx-auto max-w-3xl space-y-6">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight text-foreground">{tx("Settings")}</h1>

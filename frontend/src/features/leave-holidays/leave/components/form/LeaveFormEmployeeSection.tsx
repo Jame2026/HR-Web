@@ -1,5 +1,6 @@
 import React from "react";
 import type { Employee } from "../../types";
+import type { EmployeeWorkStatus } from "../../utils/employeeWorkStatus";
 import { LeaveEmployeeAutocomplete } from "./LeaveEmployeeAutocomplete";
 import { LeaveEmployeeDetailsCard } from "./LeaveEmployeeDetailsCard";
 import { LeaveFormSection } from "./LeaveFormSection";
@@ -17,6 +18,7 @@ interface LeaveFormEmployeeSectionProps {
   onSelectEmployee: (empId: string) => void;
   supervisorName?: string;
   headOfDepartmentName?: string;
+  workStatus?: EmployeeWorkStatus;
 }
 
 export function LeaveFormEmployeeSection({
@@ -32,6 +34,7 @@ export function LeaveFormEmployeeSection({
   onSelectEmployee,
   supervisorName,
   headOfDepartmentName,
+  workStatus,
 }: LeaveFormEmployeeSectionProps) {
   return (
     <LeaveFormSection title="EMPLOYEE INFO">
@@ -56,6 +59,7 @@ export function LeaveFormEmployeeSection({
             selectedEmployee={selectedEmployee}
             supervisorName={supervisorName}
             headOfDepartmentName={headOfDepartmentName}
+            workStatus={workStatus}
           />
         </div>
       )}

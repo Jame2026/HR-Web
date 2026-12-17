@@ -113,7 +113,7 @@ export const LeaveEntitlementRuleForm: React.FC<LeaveEntitlementRuleFormProps> =
       pageClassName="leave-type-form-page"
       hideMobileDrawerTab
     >
-      <div className="mx-auto w-full max-w-[1400px] pb-4">
+      <div className="w-full pb-4">
         <div className="space-y-8 rounded-xl border border-slate-200 bg-white px-5 py-6 shadow-[0_1px_2px_rgba(15,23,42,0.04)] dark:border-border dark:bg-card sm:px-8 sm:py-8">
           <LeaveTypeSectionCard title="Leave Entitlement Rule Info">
             <div className="space-y-4">
@@ -271,7 +271,7 @@ export const LeaveEntitlementRuleForm: React.FC<LeaveEntitlementRuleFormProps> =
                     </table>
                   </div>
                   <p className="text-[12px] text-slate-500">
-                    {$ui("Saved with the rule. Balances still use the Leave Type settings for now.")}
+                    {$ui("Leave balances use these days for the employees this rule covers. When several rules match, the most specific one is used.")}
                   </p>
                 </div>
               </LeaveTypeSectionCard>

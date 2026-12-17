@@ -354,28 +354,28 @@ export const LeaveTypeTabContent: React.FC<LeaveTypeTabContentProps> = ({
                   const actionItems: SettingsActionItem[] = [
                     {
                       key: "view",
-                      label: $ui("view this leave type"),
+                      label: $ui("View this leave type"),
                       icon: "ri-eye-line",
                       tone: "blue",
                       onSelect: () => setViewRuleType(item),
                     },
                     {
                       key: "edit",
-                      label: $ui("edit this leave type"),
+                      label: $ui("Edit this leave type"),
                       icon: "ri-edit-line",
                       tone: "indigo",
                       onSelect: () => onEdit(item),
                     },
                     {
                       key: "toggle",
-                      label: `${item.is_active ? $ui("inactive") : $ui("active")} ${$ui("this leave type")}`,
+                      label: $ui(item.is_active ? "Inactive this leave type" : "Active this leave type"),
                       icon: item.is_active ? "ri-toggle-line" : "ri-toggle-fill",
                       tone: item.is_active ? "amber" : "emerald",
                       onSelect: () => onToggleActive(item),
                     },
                     {
                       key: "delete",
-                      label: $ui("delete this leave type"),
+                      label: $ui("Delete this leave type"),
                       icon: "ri-delete-bin-line",
                       tone: "rose",
                       destructive: true,

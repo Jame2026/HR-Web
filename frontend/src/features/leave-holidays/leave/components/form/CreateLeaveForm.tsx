@@ -3,7 +3,7 @@ import type { Employee, LeaveFormData, LeaveTypeBalanceStats } from "../../types
 import { useCreateLeaveFormState } from "./useCreateLeaveFormState";
 import { LeaveFormEmployeeSection } from "./LeaveFormEmployeeSection";
 import { LeaveFormDatesSection } from "./LeaveFormDatesSection";
-import { LeaveFormApproversSection } from "./LeaveFormApproversSection";
+import { LeaveFlowApproversSection } from "./LeaveFlowApproversSection";
 import { LeaveFormAttachmentSection } from "./LeaveFormAttachmentSection";
 import { LeaveFormActions } from "./LeaveFormActions";
 import { DirectCreateLeaveForm } from "./DirectCreateLeaveForm";
@@ -53,7 +53,6 @@ export const CreateLeaveForm = memo(function CreateLeaveForm(props: CreateLeaveF
     submitting,
     isSuperAdmin,
     myApproverName,
-    hrApprovers = [],
     getLeaveTypeStats,
     getLeaveBalance,
     onSubmit,
@@ -137,6 +136,7 @@ export const CreateLeaveForm = memo(function CreateLeaveForm(props: CreateLeaveF
         <div className="create-leave-sections space-y-4">
           <LeaveFormEmployeeSection
             selectedEmployee={state.selectedEmployee}
+            workStatus={annualBalance?.workStatus}
             isEmployeeSelectorEditable={isEmployeeSelectorEditable}
             isEmpDropdownOpen={state.isEmpDropdownOpen}
             setIsEmpDropdownOpen={state.setIsEmpDropdownOpen}
@@ -179,14 +179,9 @@ export const CreateLeaveForm = memo(function CreateLeaveForm(props: CreateLeaveF
             handleRemoveAttachment={state.handleRemoveAttachment}
           />
 
-          <LeaveFormApproversSection
-            lineManager={state.lineManager}
-            myApproverName={myApproverName}
-            supervisorName={state.supervisorName}
-            headOfDepartmentName={state.headOfDepartmentName}
-            hrApprovers={hrApprovers}
-            selectedEmployee={state.selectedEmployee}
-            employees={employees}
+          <LeaveFlowApproversSection
+            employeeId={selectedEmpId}
+            leaveDays={state.requestedDays}
           />
 
           <LeaveFormMobileActions submitting={submitting} onBack={onBack} />

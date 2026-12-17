@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 export const moduleSchema = z.enum(['time_request', 'leave', 'mission', 'asset_purchase', 'asset_repair']);
 /** Modules whose submissions start a Global Approval when an active assignment matches. */
-export const requestStartModules: ReadonlySet<string> = new Set(['time_request', 'asset_purchase', 'asset_repair', 'mission']);
+export const requestStartModules: ReadonlySet<string> = new Set(['time_request', 'asset_purchase', 'asset_repair', 'mission', 'leave']);
 export type ApprovalModule = z.infer<typeof moduleSchema>;
 export const moduleLabels: Record<ApprovalModule, string> = {
   time_request: 'Time Request',

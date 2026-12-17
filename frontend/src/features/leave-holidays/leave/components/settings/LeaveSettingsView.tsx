@@ -3,7 +3,7 @@ import { uiText as appUiText } from "@/i18n/ui-text";
 import React, { useState } from "react";
 import { type LeaveTypeSetting } from "../../services/leaveSettingsService";
 import { LeaveEntitlementRulesTabContent } from "./LeaveEntitlementRulesTabContent";
-import { LeaveApprovalFlowTabContent } from "./approval-flow/LeaveApprovalFlowTabContent";
+import { LeaveApprovalFlowMovedNotice } from "./approval-flow/LeaveApprovalFlowMovedNotice";
 import { LeaveHrReviewerSetting } from "./LeaveHrReviewerSetting";
 import { LeaveTypeTabContent } from "./LeaveTypeTabContent";
 import { LeavePlaceholderRuleTab } from "./LeavePlaceholderRuleTab";
@@ -235,16 +235,13 @@ export const LeaveSettingsView: React.FC<LeaveSettingsViewProps> = ({
 
       {/* TAB 6: APPROVAL FLOW */}
       {activeTab === "approval_flow" && (
-        <LeaveApprovalFlowTabContent
-          canModify={canModify}
-          employees={employees}
-        />
+        <LeaveApprovalFlowMovedNotice />
       )}
 
       {/* TAB 7: SETTINGS */}
       {activeTab === "settings" && (
         <div className="space-y-4 font-sans">
-          <div className="bg-white rounded-xl border border-border shadow-xs overflow-hidden">
+          <div className="bg-white rounded-xl border border-border shadow-xs overflow-visible">
             <div className="px-4 py-3 border-b border-border flex items-center gap-2">
               <i className="ri-settings-4-line text-primary text-sm" />
               <h2 className="text-xs font-bold text-foreground uppercase tracking-wider">

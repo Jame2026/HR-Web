@@ -1,6 +1,5 @@
 import type { AttendanceRecord } from "../types";
-import type { ManagedShift } from "@/features/attendance-scheduling/attendance-logs/components/shifts-manager/types";
-import { mapRecordToExportRow } from "./attendanceExportRowData";
+import { mapRecordToExportRow, type AttendanceExportContext } from "./attendanceExportRowData";
 
 const getXLSX = async () => {
   return await import("xlsx");
@@ -9,11 +8,11 @@ const getXLSX = async () => {
 export async function exportAttendanceRecordsXLSX(
   records: AttendanceRecord[],
   isFourPunchMode: boolean = false,
-  shifts: ManagedShift[] = []
+  context: AttendanceExportContext = {}
 ): Promise<boolean> {
   const data = records.length > 0
     ? records.map((r, idx) => {
-        const row = mapRecordToExportRow(r, idx, shifts);
+        const row = mapRecordToExportRow(r, idx, context);
         if (isFourPunchMode) {
           return {
             "No.": row.no,

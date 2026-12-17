@@ -24,7 +24,7 @@ export default function OnboardingChecklist() {
 
   if (c.isPartnerBranchBlocked) {
     return (
-      <div className="min-h-screen bg-[#F8F9FB] p-5 sm:p-7 lg:p-8 font-sans">
+      <div className="min-h-screen bg-[#F8F9FB] p-3 sm:p-4 lg:p-5 font-sans">
         <PartnerBranchPrivacyShield
           moduleName="Onboarding Checklist"
           userBranchName={c.userBranchName}
@@ -35,7 +35,7 @@ export default function OnboardingChecklist() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F8F9FB] p-5 sm:p-7 lg:p-8 font-sans">
+    <div className="min-h-screen bg-[#F8F9FB] p-3 sm:p-4 lg:p-5 font-sans">
       <ChecklistHeader
         selectedHire={c.selectedHire}
         populatingDefaults={c.populatingDefaults}

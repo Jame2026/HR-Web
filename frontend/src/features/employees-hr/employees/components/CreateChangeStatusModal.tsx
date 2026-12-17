@@ -92,7 +92,7 @@ export const CreateChangeStatusModal: React.FC<CreateChangeStatusModalProps> = (
         </button>
       </div>
 
-      <form ref={formScrollRef} onSubmit={form.handleSubmit} className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-white px-6 py-4 sm:px-8 sm:py-5">
+      <form ref={formScrollRef} onSubmit={form.handleSubmit} className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-white px-3 py-4 sm:px-4 sm:py-4 lg:px-5">
         <div className="w-full space-y-4">
           {form.errorMsg && (
             <div className="p-3 text-xs font-medium text-rose-700 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 rounded-md flex items-center gap-2">

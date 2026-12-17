@@ -97,6 +97,8 @@ export const AttendanceLogsTabView = memo(function AttendanceLogsTabView({
         records={filters.filteredRecords}
         isFourPunchMode={isFourPunchMode}
         shifts={shifts}
+        holidays={holidays}
+        scheduleTemplates={scheduleTemplates}
       />
 
       <AttendanceLeaveBanner onLeave={onLeaveToday} employees={employees} />

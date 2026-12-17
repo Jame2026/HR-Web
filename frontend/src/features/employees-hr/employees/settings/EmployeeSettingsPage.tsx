@@ -50,7 +50,7 @@ export default function EmployeeSettingsPage() {
   }
 
   return (
-    <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-4 font-sans">
+    <div className="p-3 sm:p-4 lg:p-5 space-y-4 font-sans">
       {/* Header matching ERP design */}
       <div className="flex items-center justify-between pb-1">
         <h1 className="text-xl font-normal text-foreground tracking-tight">{$ui("Employee Setting")}</h1>

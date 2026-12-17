@@ -61,6 +61,12 @@ export function canUserActOnRequest(opts: CanUserActOptions): CanUserActResult {
     return { canAct: false, actionLabel: "" };
   }
 
+  if (request.managed_by_global_approval) {
+    return request.approval_decision_version === undefined
+      ? { canAct: false, actionLabel: "" }
+      : { canAct: true, actionLabel: "Approve" };
+  }
+
   const roleLower = (actorRole || "").toLowerCase();
   const deptLower = (myDepartment || "").toLowerCase();
 

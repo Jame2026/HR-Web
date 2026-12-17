@@ -39,7 +39,7 @@ export const AttendanceRowActions = memo(function AttendanceRowActions({
   const isDeletableToday = canManage && isPersistedAttendanceRecordId(r.id) && isWithin24Hours(r.date);
 
   return (
-    <td className="py-3 px-1.5 w-[84px] text-center relative whitespace-nowrap sm:px-3 sm:w-16">
+    <td className="py-3 px-1.5 w-[84px] text-center relative whitespace-nowrap sm:w-px sm:pl-0 sm:pr-3 sm:text-left">
       <div
         className="flex flex-col items-center gap-1 sm:hidden"
         aria-label={$ui("Check In") + " / " + $ui("Check Out")}

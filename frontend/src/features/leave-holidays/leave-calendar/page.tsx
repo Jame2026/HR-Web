@@ -20,7 +20,7 @@ export default function LeaveCalendar() {
 
   if (c.isPartnerBranchBlocked) {
     return (
-      <div className="min-h-screen bg-[#F8F9FB] p-5 sm:p-7 lg:p-8 font-sans">
+      <div className="min-h-screen bg-[#F8F9FB] p-3 sm:p-4 lg:p-5 font-sans">
         <CalendarHeader
           viewMode={c.viewMode}
           setViewMode={c.setViewMode}
@@ -39,7 +39,7 @@ export default function LeaveCalendar() {
   }
 
   return (
-    <div className="min-h-screen bg-muted p-4 sm:p-6 lg:p-8 space-y-6">
+    <div className="min-h-screen bg-muted p-3 sm:p-4 lg:p-5 space-y-6">
       {c.toast && (
         <div
           className={`fixed top-4 left-4 right-4 sm:top-6 sm:right-6 sm:left-auto sm:max-w-sm z-50 flex items-center gap-3 px-5 py-3.5 rounded-2xl shadow-2xl border backdrop-blur-md text-[13px] font-medium transition-all transform animate-in slide-in-from-top-4 duration-200 ${

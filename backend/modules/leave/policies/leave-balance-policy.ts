@@ -25,6 +25,9 @@ import {
   type AvailableBalanceResult,
 } from './leave-balance-math.js';
 import { codesForLeaveType } from './leave-type-rules.js';
+import { findEntitlementBand, type MatchedEntitlementBand } from './leave-entitlement-rule-band.js';
+import { assertMonthlyRequestCap } from './leave-monthly-request-cap.js';
+import { isFullTimeEmploymentType } from './leave-probation-scope.js';
 
 type BalanceDb = Prisma.TransactionClient | typeof prisma;
 
@@ -64,8 +67,11 @@ export interface BalanceEmployeeFacts {
   start_date: Date | null;
   al_confirmed_at: Date | null;
   contract_type: string | null;
+  employment_type?: string | null;
   annual_leave_days: number;
   last_working_day: Date | null;
+  nationality: string | null;
+  department: string | null;
 }
 
 export type ConfirmationSource = 'hr' | 'probation_length' | 'joining_date';
@@ -79,10 +85,11 @@ function addMonthsUtc(date: Date, months: number): Date {
 
 export function resolveConfirmation(
   policy: Pick<LeaveTypePolicyConfig, 'require_probation_confirmation' | 'probation_length_months'>,
-  emp: Pick<BalanceEmployeeFacts, 'al_confirmed_at' | 'start_date' | 'join_date'>,
+  emp: Pick<BalanceEmployeeFacts, 'al_confirmed_at' | 'start_date' | 'join_date' | 'employment_type'>,
 ): { date: Date | null; source: ConfirmationSource | null } {
-  if (emp.al_confirmed_at) return { date: emp.al_confirmed_at, source: 'hr' };
   const joined = emp.start_date ?? emp.join_date;
+  if (!isFullTimeEmploymentType(emp.employment_type)) return { date: joined ?? null, source: joined ? 'joining_date' : null };
+  if (emp.al_confirmed_at) return { date: emp.al_confirmed_at, source: 'hr' };
   if (!policy.require_probation_confirmation) return { date: joined ?? null, source: joined ? 'joining_date' : null };
   const months = policy.probation_length_months ?? 0;
   if (months > 0 && joined) return { date: addMonthsUtc(joined, months), source: 'probation_length' };
@@ -91,7 +98,7 @@ export function resolveConfirmation(
 
 export function effectiveConfirmationDate(
   policy: Pick<LeaveTypePolicyConfig, 'require_probation_confirmation' | 'probation_length_months'>,
-  emp: Pick<BalanceEmployeeFacts, 'al_confirmed_at' | 'start_date' | 'join_date'>,
+  emp: Pick<BalanceEmployeeFacts, 'al_confirmed_at' | 'start_date' | 'join_date' | 'employment_type'>,
 ): Date | null {
   return resolveConfirmation(policy, emp).date;
 }
@@ -112,6 +119,7 @@ export interface LeaveBalanceSnapshot {
   carryDetail: CarryForwardDetail | null;
   usedDays: number;
   balance: AvailableBalanceResult;
+  entitlementRule: MatchedEntitlementBand | null;
 }
 
 export interface CarryForwardDetail {
@@ -208,6 +216,10 @@ export function balanceAsOf(policy: LeaveTypePolicyConfig, startIso: string): st
     : `${year}-12-31`;
 }
 
+function bandMonthlyDays(band: MatchedEntitlementBand['band']): number {
+  return band.monthly_days > 0 ? band.monthly_days : band.annual_days / 12;
+}
+
 export async function computeLeaveBalanceSnapshot(
   db: BalanceDb,
   input: LeaveBalanceSnapshotInput,
@@ -227,7 +239,7 @@ export async function computeLeaveBalanceSnapshot(
 
   const [employeeRows, carryRows, policyRows, requestRows] = await Promise.all([
     db.$queryRaw<BalanceEmployeeFacts[]>`
-      SELECT e.join_date, e.start_date, e.al_confirmed_at, e.contract_type, e.annual_leave_days, x.last_working_day
+      SELECT e.join_date, e.start_date, e.al_confirmed_at, e.contract_type, e.employment_type, e.annual_leave_days, e.nationality, e.department, x.last_working_day
       FROM public.employees e
       LEFT JOIN LATERAL (
         SELECT ex.last_working_day FROM public.employee_exits ex
@@ -259,6 +271,8 @@ export async function computeLeaveBalanceSnapshot(
 
   const emp = employeeRows[0];
   if (!emp) return null;
+  const entitlementRule = await findEntitlementBand(db, type.code, emp, startIso);
+  const ruleBand = entitlementRule?.band ?? null;
 
   let entitlement: number;
   let carriedIn = 0;
@@ -270,8 +284,8 @@ export async function computeLeaveBalanceSnapshot(
   let monthlyEntitlement: number | null = null;
 
   if (slug === 'annual') {
-    annualAllowance = resolveAnnualAllowance(policy, emp.annual_leave_days);
-    monthlyEntitlement = resolveMonthlyEntitlement(policy, emp.annual_leave_days);
+    annualAllowance = ruleBand ? ruleBand.annual_days : resolveAnnualAllowance(policy, emp.annual_leave_days);
+    monthlyEntitlement = ruleBand ? bandMonthlyDays(ruleBand) : resolveMonthlyEntitlement(policy, emp.annual_leave_days);
     accrual = calculateAnnualLeaveAccrual({
       year,
       joinDate: emp.join_date,
@@ -302,6 +316,8 @@ export async function computeLeaveBalanceSnapshot(
       : null;
     if (carryDetail?.pending) pendingCarriedIn = carryDetail.carried;
     else carriedIn = carryDetail?.carried ?? 0;
+  } else if (ruleBand) {
+    entitlement = policy.balance_type === 'monthly' ? roundDays(bandMonthlyDays(ruleBand) * month) : ruleBand.annual_days;
   } else {
     const baseDefault = policyRows[0]?.default_days ?? null;
     if (baseDefault === null || baseDefault <= 0) return null;
@@ -354,6 +370,7 @@ export async function computeLeaveBalanceSnapshot(
     carryDetail,
     usedDays: roundDays(usedBeforeExpiry + usedAfterExpiry),
     balance,
+    entitlementRule,
   };
 }
 
@@ -374,8 +391,6 @@ export async function assertLeaveBalanceAllowed(
   if (!resolved) return;
 
   const { type, policy } = resolved;
-  if (type.is_unpaid || policy.allow_negative_balance) return;
-
   const rate = Math.max(0, Number(type.rate ?? 1));
   const requestedDays = roundDays(input.days * rate);
   if (requestedDays <= 0) return;
@@ -387,6 +402,19 @@ export async function assertLeaveBalanceAllowed(
     excludeLeaveId: input.excludeLeaveId,
   });
   if (!snapshot) return;
+
+  await assertMonthlyRequestCap(tx, {
+    employeeId: input.employeeId,
+    type,
+    slug: snapshot.slug,
+    rate,
+    startDate: input.startDate,
+    endDate: input.endDate,
+    days: input.days,
+    cap: snapshot.entitlementRule?.band.max_request_monthly ?? 0,
+    excludeLeaveId: input.excludeLeaveId,
+  });
+  if (type.is_unpaid || policy.allow_negative_balance) return;
 
   if (requestedDays > snapshot.balance.available) {
     throw new ValidationError(

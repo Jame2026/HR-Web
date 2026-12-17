@@ -90,7 +90,7 @@ export default function AttendanceDetailPage() {
   };
 
   return (
-    <div className="min-h-screen w-full bg-muted p-4 sm:p-6">
+    <div className="min-h-screen w-full bg-muted p-3 sm:p-4 lg:p-5">
       <div className="w-full space-y-4 sm:space-y-5">
         {!record && (
           <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3">

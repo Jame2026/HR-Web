@@ -157,7 +157,7 @@ export default function SelfServiceHome() {
     <div className="min-h-screen bg-[#F8F8F7]">
       {/* Hero */}
       <section className="relative bg-gradient-to-b from-primary via-primary to-[#74C8EC] text-white">
-        <div className="px-6 lg:px-10 pt-10 pb-16">
+        <div className="px-3 sm:px-4 lg:px-5 pt-10 pb-16">
           <p className="text-white/70 text-sm">{greeting},</p>
           <h1 className="text-3xl md:text-5xl font-bold leading-tight tracking-tight mt-1">{displayName}</h1>
           {me && (
@@ -185,7 +185,7 @@ export default function SelfServiceHome() {
       </section>
 
       {/* My Status Cards */}
-      <section className="px-6 lg:px-10 py-10 md:py-14">
+      <section className="px-3 sm:px-4 lg:px-5 py-10 md:py-14">
         <h2 className="text-xl md:text-2xl font-bold text-[#1A1A1A] mb-6">{$ui("My Overview")}</h2>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div className="bg-white rounded-2xl p-5 border border-border">
@@ -208,7 +208,7 @@ export default function SelfServiceHome() {
 
       {/* My Leave Requests */}
       {myLeave.length > 0 && (
-        <section className="px-6 lg:px-10 pb-12">
+        <section className="px-3 sm:px-4 lg:px-5 pb-12">
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-lg font-bold text-[#1A1A1A]">{$ui("My Leave Requests")}</h2>
             <Link to="/self-service?tab=leave" className="text-xs text-primary font-bold hover:underline">{$ui("View All")}</Link>
@@ -231,7 +231,7 @@ export default function SelfServiceHome() {
 
       {/* Announcements */}
       {announcements.length > 0 && (
-        <section className="px-6 lg:px-10 pb-14">
+        <section className="px-3 sm:px-4 lg:px-5 pb-14">
           <h2 className="text-lg font-bold text-[#1A1A1A] mb-4">{$ui("Announcements")}</h2>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {announcements.map((a) => (

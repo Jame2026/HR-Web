@@ -11,7 +11,7 @@ export function DashboardLoadingSkeleton() {
       aria-label={$ui("Loading dashboard")}
       role="status"
     >
-      <div className="flex flex-col gap-5 p-4 sm:p-6 lg:p-8">
+      <div className="flex flex-col gap-5 p-3 sm:p-4 lg:p-5">
         <Skeleton className="h-4 w-44" />
         <Skeleton className="h-48 w-full rounded-2xl" />
         <Skeleton className="h-32 w-full rounded-2xl" />

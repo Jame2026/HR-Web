@@ -113,7 +113,7 @@ export default function ViewMissionDetailPage({
 
   if (loading) {
     return (
-      <div className="p-4 sm:p-6 max-w-[1400px] mx-auto min-h-screen animate-pulse space-y-6">
+      <div className="p-3 sm:p-4 lg:p-5 min-h-screen animate-pulse space-y-6">
         <div className="h-8 bg-slate-200 dark:bg-slate-800 rounded w-48" />
         <div className="h-44 bg-muted rounded-lg" />
         <div className="h-64 bg-muted rounded-lg" />
@@ -123,7 +123,7 @@ export default function ViewMissionDetailPage({
 
   if (error || !mission) {
     return (
-      <div className="p-4 sm:p-6 max-w-[1400px] mx-auto min-h-screen text-center py-20 space-y-4">
+      <div className="p-3 sm:p-4 lg:p-5 min-h-screen text-center py-20 space-y-4">
         <i className="ri-error-warning-line text-4xl text-rose-500" />
         <h2 className="text-lg font-semibold text-foreground">
           {error || $ui("Mission not found")}
@@ -160,7 +160,7 @@ export default function ViewMissionDetailPage({
     mission.approval_instance_id ?? members.find((member) => member.approval_instance_id)?.approval_instance_id ?? undefined;
 
   return (
-    <div className="p-4 sm:p-6 max-w-[1400px] mx-auto min-h-screen space-y-6 relative pb-16">
+    <div className="p-3 sm:p-4 lg:p-5 min-h-screen space-y-6 relative pb-16">
       {/* 1. View Header */}
       <ViewMissionHeader
         onBack={handleBack}

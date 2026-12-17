@@ -47,7 +47,7 @@ export const CreateTimeLogForm = memo(function CreateTimeLogForm({
   };
 
   return (
-    <div className="attendance-hub min-h-screen bg-[#F8F9FB] dark:bg-slate-950 p-5 sm:p-7 lg:p-8 font-sans">
+    <div className="attendance-hub min-h-screen bg-[#F8F9FB] dark:bg-slate-950 p-3 sm:p-4 lg:p-5 font-sans">
       <div className="max-w-3xl mx-auto">
         {/* Top Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">

@@ -116,7 +116,7 @@ export default function MovementsPage() {
   }
 
   return (
-    <div className="min-h-screen bg-white p-4 sm:p-6 font-sans">
+    <div className="min-h-screen bg-white p-3 sm:p-4 lg:p-5 font-sans">
       <MovementsHeader
         movements={filteredMovements}
         onOpenRecordModal={() => setShowRecordModal(true)}

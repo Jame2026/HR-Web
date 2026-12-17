@@ -52,7 +52,7 @@ export default function ReportsPage() {
 
   if (isPartnerBranchBlocked) {
     return (
-      <div className="min-h-screen bg-[#F8F8F7] p-6 font-sans">
+      <div className="min-h-screen bg-[#F8F8F7] p-3 sm:p-4 lg:p-5 font-sans">
         <ReportsHeader
           reportDataLength={0}
           exporting={null}
@@ -70,7 +70,7 @@ export default function ReportsPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F8F8F7] p-6 font-sans">
+    <div className="min-h-screen bg-[#F8F8F7] p-3 sm:p-4 lg:p-5 font-sans">
       {/* Top Header with Export Action Menu */}
       <ReportsHeader
         reportDataLength={reportData.length}

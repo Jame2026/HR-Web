@@ -53,7 +53,7 @@ export default function CreateWorkingOutsidePage() {
   } = useCreateWorkingOutsideForm();
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4 space-y-6">
+    <div className="px-3 sm:px-4 lg:px-5 py-4 space-y-6">
       <div className="flex items-center justify-between pb-2 border-b border-border">
         <h1 className="text-xl font-normal text-foreground tracking-tight">
           {isRequest ? $ui("Working Outside Request") : $ui("Create Working Outside")}

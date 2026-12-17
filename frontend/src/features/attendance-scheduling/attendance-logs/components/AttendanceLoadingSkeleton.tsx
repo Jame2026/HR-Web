@@ -6,7 +6,7 @@ export function AttendanceLoadingSkeleton() {
   const $ui = useAppUiText();
   return (
     <div
-      className="min-h-screen bg-background p-5 sm:p-7 lg:p-8 flex flex-col gap-6"
+      className="min-h-screen bg-background p-3 sm:p-4 lg:p-5 flex flex-col gap-6"
       aria-busy="true"
       aria-label={$ui("Loading attendance")}
       role="status"

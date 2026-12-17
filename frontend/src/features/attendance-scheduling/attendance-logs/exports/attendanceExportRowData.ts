@@ -3,8 +3,9 @@ import { formatTime, calcNetHours } from "../constants";
 import { attendancePunchReasons } from "../utils/attendancePunchReasons";
 import { outsideCheckoutDetails } from "../outsideCheckoutDetails";
 import { formatBiometricId } from "@/lib/biometricUtils";
-import { resolveRecordSchedule } from "../utils/scheduleDisplayUtils";
-import type { ManagedShift } from "@/features/attendance-scheduling/attendance-logs/components/shifts-manager/types";
+import { resolveAttendanceRowStatus, type AttendanceRowStatusContext } from "../utils/attendanceRowStatus";
+import { missionDayKey, type MissionDayEntry } from "../services/attendanceMissionDays";
+import { attendanceExportStatus, nonWorkingScheduleTitle } from "./attendanceExportStatus";
 
 export interface AttendanceExportRow {
   no: number;
@@ -30,6 +31,11 @@ export interface AttendanceExportRow {
   punchLocation: string;
 }
 
+export interface AttendanceExportContext extends Omit<AttendanceRowStatusContext, "todayYMD"> {
+  todayYMD?: string;
+  missionDays?: Map<string, MissionDayEntry>;
+}
+
 export function formatDMY(dateStr: string): { dmy: string; day: string } {
   const dateOnly = dateStr.split("T")[0];
   const d = new Date(dateOnly + "T00:00:00");
@@ -40,50 +46,42 @@ export function formatDMY(dateStr: string): { dmy: string; day: string } {
   };
 }
 
-export function getExportStatus(r: AttendanceRecord): string {
-  const todayYMD = new Date().toISOString().slice(0, 10);
-  const hasClockIn = Boolean(r.clock_in);
-  const hasClockOut = Boolean(r.clock_out);
+function punchText(value: string | null | undefined, isNonWorkingDay: boolean): string {
+  if (isNonWorkingDay) return "N/A";
+  return value ? formatTime(value) : "—";
+}
 
-  // Calendar rows for rest days carry status "holiday", so check the rest day first;
-  // a scheduled Sunday still needs punches and falls through to the rules below.
-  if (new Date(`${r.date}T00:00:00`).getDay() === 0 && !hasClockIn && !hasClockOut && !r.shift_name) return "Day Off";
-  if (r.status === "holiday") return "Holiday";
-  if (!hasClockIn && !hasClockOut) return r.date > todayYMD ? "Scheduled" : "No Clock in / No Clock Out";
-  if (!hasClockIn) return "No Clock in";
-  if (!hasClockOut && r.date < todayYMD) return "No Clock Out";
-  if (!hasClockOut && r.date === todayYMD) return "Working Now";
-  
-  const statuses: string[] = [];
-  if (r.status === "late" || (r.late_minutes && r.late_minutes > 0)) {
-    statuses.push(`Late ${r.late_minutes}m`);
-  }
-  if (r.early_leave_minutes && r.early_leave_minutes > 0) {
-    statuses.push(`Early ${r.early_leave_minutes}m`);
-  }
-  if (statuses.length > 0) return statuses.join(", ");
+function punchReasonText(r: AttendanceRecord): string {
+  const parsed = attendancePunchReasons(r.notes);
+  const outReason = parsed.clockOut || outsideCheckoutDetails(r)?.reason || "";
+  const parts = [parsed.clockIn && `In: ${parsed.clockIn}`, outReason && `Out: ${outReason}`].filter(Boolean);
+  return parts.length ? parts.join(" | ") : (r.notes || "—");
+}
 
-  if (r.status === "remote") return "Remote";
-  if (r.status === "absent") return "Absent";
-  return "";
+function punchLocationText(r: AttendanceRecord): string {
+  const inLoc = r.clock_in_latitude != null && r.clock_in_longitude != null ? `${r.clock_in_latitude}, ${r.clock_in_longitude}` : "";
+  const outLoc = outsideCheckoutDetails(r)?.location
+    || (r.clock_out_latitude != null && r.clock_out_longitude != null ? `${r.clock_out_latitude}, ${r.clock_out_longitude}` : "");
+  const parts = [inLoc && `In: ${inLoc}`, outLoc && `Out: ${outLoc}`].filter(Boolean);
+  return parts.length ? parts.join(" | ") : "—";
 }
 
 export function mapRecordToExportRow(
   r: AttendanceRecord,
   index: number,
-  shifts: ManagedShift[] = []
+  context: AttendanceExportContext = {}
 ): AttendanceExportRow {
+  const todayYMD = context.todayYMD ?? new Date().toISOString().slice(0, 10);
   const emp = r.employees;
   const { dmy, day } = formatDMY(r.date);
-  const sched = resolveRecordSchedule(r, emp, shifts);
+  const rowStatus = resolveAttendanceRowStatus(r, { ...context, todayYMD });
+  const { schedule, isDayOff, isHolidayRow, isNonWorkingDay } = rowStatus;
+  const mission = r.employee_id ? context.missionDays?.get(missionDayKey(r.employee_id, r.date)) ?? null : null;
 
   const rawBio = emp?.biometric_user_id || emp?.employee_code;
-  const bName = Array.isArray(emp?.branches)
+  const branchName = Array.isArray(emp?.branches)
     ? emp?.branches[0]?.name
     : (emp?.branches?.name || r.work_location?.name || "");
-  const bioId = formatBiometricId(rawBio, bName) || "—";
-
-  const windowsText = sched.windows.map((w) => `${w.time_in} - ${w.time_out}`).join(", ");
   const netHours = calcNetHours(r.clock_in, r.clock_out, r.break_out, r.break_in, r.hours_worked);
 
   return {
@@ -91,42 +89,31 @@ export function mapRecordToExportRow(
     dateStr: dmy,
     dayOfWeek: day,
     employeeName: emp?.display_name?.trim() || emp?.full_name?.trim() || `${emp?.last_name || ""} ${emp?.first_name || ""}`.trim() || "Employee",
-    biometricId: bioId,
+    biometricId: formatBiometricId(rawBio, branchName) || "—",
     position: emp?.position || emp?.role || "Staff Member",
     division: emp?.division || "—",
     department: emp?.department || "OPERATIONS",
     location: r.work_location?.name || emp?.branches?.name || emp?.site || "Main Office",
-    scheduleTitle: sched.shiftTitle,
-    scheduleWindows: windowsText,
-    scheduledHours: `${Number(sched.totalShiftHours).toFixed(2)} Hours`,
-    clockIn: r.clock_in ? formatTime(r.clock_in) : "N/A",
-    clockOut: r.clock_out ? formatTime(r.clock_out) : "N/A",
-    breakOut: r.break_out ? formatTime(r.break_out) : "N/A",
-    breakIn: r.break_in ? formatTime(r.break_in) : "N/A",
+    scheduleTitle: nonWorkingScheduleTitle(isDayOff, isHolidayRow, rowStatus.holiday?.name) ?? schedule.shiftTitle,
+    scheduleWindows: schedule.windows.map((w) => `${w.time_in} - ${w.time_out}`).join(", "),
+    scheduledHours: `${Number(schedule.totalShiftHours).toFixed(2)} Hours`,
+    clockIn: punchText(r.clock_in, isNonWorkingDay),
+    clockOut: punchText(r.clock_out, isNonWorkingDay),
+    breakOut: punchText(r.break_out, isNonWorkingDay),
+    breakIn: punchText(r.break_in, isNonWorkingDay),
     workedHours: netHours !== "—" ? netHours : "0h",
-    status: getExportStatus(r),
+    status: attendanceExportStatus({
+      date: r.date,
+      todayYMD,
+      leave: rowStatus.leave,
+      clockedInDuringLeave: rowStatus.clockedInDuringLeave,
+      mission,
+      badges: rowStatus.badges,
+      isDayOff,
+      isHolidayRow,
+    }),
     notes: r.notes || "—",
-    reason: (() => {
-      const parsed = attendancePunchReasons(r.notes);
-      const out = outsideCheckoutDetails(r)?.reason || "";
-      const inReason = parsed.clockIn || "";
-      const outReason = parsed.clockOut || out || "";
-      const parts = [inReason && `In: ${inReason}`, outReason && `Out: ${outReason}`].filter(Boolean);
-      return parts.length ? parts.join(" | ") : (r.notes || "—");
-    })(),
-    punchLocation: (() => {
-      const inLoc =
-        r.clock_in_latitude != null && r.clock_in_longitude != null
-          ? `${r.clock_in_latitude}, ${r.clock_in_longitude}`
-          : "";
-      const outDetails = outsideCheckoutDetails(r);
-      const outLoc =
-        outDetails?.location ||
-        (r.clock_out_latitude != null && r.clock_out_longitude != null
-          ? `${r.clock_out_latitude}, ${r.clock_out_longitude}`
-          : "");
-      const parts = [inLoc && `In: ${inLoc}`, outLoc && `Out: ${outLoc}`].filter(Boolean);
-      return parts.length ? parts.join(" | ") : "—";
-    })(),
+    reason: punchReasonText(r),
+    punchLocation: punchLocationText(r),
   };
 }

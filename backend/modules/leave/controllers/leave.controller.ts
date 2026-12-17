@@ -3,7 +3,7 @@ import { Request, Response, NextFunction } from 'express';
 import { BaseController } from '../../../controllers/base.controller.js';
 import { LeaveService, leaveService } from '../services/leave.service.js';
 import { cacheService } from '../../../services/cache.service.js';
-import { AppError, ForbiddenError, NotFoundError, UnauthorizedError, ValidationError } from '../../../utils/http-error.js';
+import { AppError, ConflictError, ForbiddenError, NotFoundError, UnauthorizedError, ValidationError } from '../../../utils/http-error.js';
 import { prisma } from '../../../config/database.js';
 import { z } from 'zod';
 import type { Prisma } from '@prisma/client';
@@ -13,6 +13,11 @@ import { recordLeaveDecisionSideEffects } from '../services/leave-decision-notif
 import { resolveLeavePolicy } from '../policies/leave-policy-resolver.js';
 import { evaluateApprovalStages, type ApprovalPolicyStep } from '../policies/leave-approval-policy.js';
 import { leaveScope } from '../policies/leave-scope.js';
+import { getModuleAccess } from '../../../middleware/guards/module-access.middleware.js';
+import { hasLeaveFlowApproval, leaveIdsReviewedBy } from '../services/leave-flow-approval.js';
+import { isLeaveFlowParticipant, loadLeaveFlowTrail } from '../services/leave-flow-trail.js';
+
+const FLOW_MANAGED_MESSAGE = 'This leave request follows an Administrator approval flow. Open View Approval Flow to approve or reject it.';
 
 async function canViewPendingDecision(leaveId: string, actorId: string, days: number) {
   try {
@@ -42,7 +47,7 @@ export class LeaveController extends BaseController {
       const employeeId = req.user.employeeId;
       if (!employeeId) throw new ForbiddenError('An employee account is required to apply for leave');
 
-      const result = await this.service.applyLeave(employeeId, req.body);
+      const result = await this.service.applyLeave(employeeId, req.body, req.user.id);
       cacheService.invalidatePrefix('leaves:');
       cacheService.invalidatePrefix('attendance:');
       cacheService.invalidatePrefix('http:');
@@ -59,6 +64,7 @@ export class LeaveController extends BaseController {
   decision = async (req: Request, res: Response, next: NextFunction) => {
     try {
       if (!req.user?.employeeId) throw new ForbiddenError('An employee account is required');
+      if (await hasLeaveFlowApproval(prisma, routeParam(req.params.id))) throw new ConflictError(FLOW_MANAGED_MESSAGE);
       const key = req.get('Idempotency-Key');
       if (!key || !z.uuid().safeParse(key).success) throw new ValidationError('A UUID Idempotency-Key header is required');
       const result = await recordLeaveDecision(prisma, {
@@ -111,6 +117,9 @@ export class LeaveController extends BaseController {
       if (leave.status.toLowerCase() !== 'pending') {
         return this.ok(res, { status: leave.status, evaluation: { state: 'complete' } });
       }
+      if (await hasLeaveFlowApproval(prisma, leave.id)) {
+        return this.ok(res, { status: leave.status, evaluation: { state: 'invalid', reason: FLOW_MANAGED_MESSAGE } });
+      }
 
       const [stored, events] = await Promise.all([
         prisma.$queryRaw<Array<{ policy_snapshot: unknown }>>`
@@ -154,12 +163,14 @@ export class LeaveController extends BaseController {
         || leave.employee_id === actorId
         || (actorId && leave.employees.reports_to === actorId)
         || (actorId && leave.employees.line_manager === actorId));
+      if (!visible && req.user?.id) visible = await isLeaveFlowParticipant(prisma, leave.id, req.user.id);
       if (!visible && actorId && leave.status.toLowerCase() === 'pending') {
         visible = await canViewPendingDecision(leave.id, actorId, leave.days);
       }
       if (!visible) throw new ForbiddenError();
 
-      return this.ok(res, await loadLeaveDecisionTrail(prisma, leave, resolveLeavePolicy));
+      const flowTrail = await loadLeaveFlowTrail(prisma, leave.id);
+      return this.ok(res, flowTrail ?? await loadLeaveDecisionTrail(prisma, leave, resolveLeavePolicy));
     } catch (err) { next(err); }
   };
 
@@ -169,16 +180,18 @@ export class LeaveController extends BaseController {
       const query = z.object({
         branchId: z.uuid().optional(), employeeId: z.string().max(18499).optional(),
         includeDeleted: z.enum(['true', 'false']).optional(),
+        includeReviewing: z.enum(['true', 'false']).optional(),
       }).strict().safeParse(req.query);
       if (!query.success) throw new ValidationError('Invalid leave list filters', z.flattenError(query.error));
       const requestedBranch = query.data.branchId;
       const requestedEmployees = query.data.employeeId;
       const includeDeleted = query.data.includeDeleted === 'true';
       if (includeDeleted && !global && !branchAccess) throw new ForbiddenError('Branch leave management access is required to view deleted leave records');
-      if (global) return this.ok(res, await this.service.listLeaves(requestedBranch, requestedEmployees, includeDeleted));
+      const viewer = { userId: req.user!.id, employeeId: req.user?.employeeId ?? null, isSuperAdmin: Boolean((await getModuleAccess(req, 'leave')).isSuperAdmin) };
+      if (global) return this.ok(res, await this.service.listLeaves(requestedBranch, requestedEmployees, includeDeleted, viewer));
       if (branchAccess && branchId) {
         if (requestedBranch && requestedBranch !== branchId) throw new ForbiddenError('You cannot access leave requests for this branch');
-        return this.ok(res, await this.service.listLeaves(branchId, requestedEmployees, includeDeleted));
+        return this.ok(res, await this.service.listLeaves(branchId, requestedEmployees, includeDeleted, viewer));
       }
       const ownId = employee?.id;
       if (!ownId) return this.ok(res, []);
@@ -187,7 +200,8 @@ export class LeaveController extends BaseController {
       const requested = requestedEmployees?.split(',').map((id) => id.trim()).filter(Boolean);
       const ids = requested ? allowed.filter((id) => requested.includes(id)) : allowed;
       if (!ids.length) return this.ok(res, []);
-      return this.ok(res, await this.service.listLeaves(undefined, ids.join(',')));
+      const reviewing = !requested || query.data.includeReviewing === 'true' ? await leaveIdsReviewedBy(prisma, viewer.userId) : [];
+      return this.ok(res, await this.service.listLeaves(undefined, ids.join(','), false, viewer, reviewing));
     }
     catch (err) { next(err); }
   };
@@ -207,7 +221,7 @@ export class LeaveController extends BaseController {
       } else {
         scope = { id: '00000000-0000-0000-0000-000000000000' };
       }
-      const select = { id: true, first_name: true, last_name: true, display_name: true, full_name: true, gender: true, role: true, position: true, department: true, division: true, site: true, bu_full_name: true, code_bu: true, join_date: true, start_date: true, employment_type: true, contract_type: true, employee_level: true, hiring_status: true, status: true, nationality: true, annual_leave_days: true, avatar_url: true, branch_id: true, email: true, reports_to: true, line_manager: true, head_of_department: true, head_of_department_id: true, leave_approval_condition: true, employee_code: true, biometric_user_id: true, branches: { select: { id: true, name: true } } } as const;
+      const select = { id: true, first_name: true, last_name: true, display_name: true, full_name: true, gender: true, role: true, position: true, department: true, division: true, site: true, bu_full_name: true, code_bu: true, join_date: true, start_date: true, employment_type: true, contract_type: true, employee_level: true, hiring_status: true, al_confirmed_at: true, status: true, nationality: true, annual_leave_days: true, avatar_url: true, branch_id: true, email: true, reports_to: true, line_manager: true, head_of_department: true, head_of_department_id: true, leave_approval_condition: true, employee_code: true, biometric_user_id: true, branches: { select: { id: true, name: true } } } as const;
       const [employees, manager] = await Promise.all([
         prisma.employees.findMany({ where: { deleted_at: null, ...scope }, select, orderBy: { first_name: 'asc' } }),
         employee?.reports_to ? prisma.employees.findFirst({ where: { id: employee.reports_to, deleted_at: null }, select: { id: true, first_name: true, last_name: true, display_name: true, full_name: true } }) : null,

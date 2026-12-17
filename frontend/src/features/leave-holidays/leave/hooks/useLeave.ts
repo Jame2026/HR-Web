@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { useLeaveData } from "./useLeaveData";
 import { useLeaveBalances } from "./useLeaveBalances";
+import { useLeaveEntitlementRules } from "./useLeaveEntitlementRules";
 import { usePersistedCarryForward } from "./usePersistedCarryForward";
 import { useLeaveFilters } from "./useLeaveFilters";
 import { useLeaveMutations } from "./useLeaveMutations";
@@ -29,6 +30,7 @@ export function useLeave() {
     new Date().getFullYear(),
     data.employees.map((employee) => employee.id)
   );
+  const entitlementRules = useLeaveEntitlementRules();
   const balances = useLeaveBalances({
     requests: data.requests,
     calendarRequests: data.calendarRequests,
@@ -36,6 +38,7 @@ export function useLeave() {
     myEmployee: data.myEmployee,
     leaveTypePolicies: data.leaveTypePolicies,
     getCarriedForward: carryForward.getCarried,
+    entitlementRules,
   });
 
   const hasRoleApprovalAccess = Boolean(data.role?.leave_approve || data.role?.is_admin || data.isHrReviewer);

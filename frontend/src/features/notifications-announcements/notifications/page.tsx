@@ -55,7 +55,7 @@ export default function Notifications() {
 
   if (isPartnerBranchBlocked) {
     return (
-      <div className="min-h-screen bg-[#F8F9FB] p-5 sm:p-7 lg:p-8 font-sans">
+      <div className="min-h-screen bg-[#F8F9FB] p-3 sm:p-4 lg:p-5 font-sans">
         <NotificationsHeader
           realtimeEnabled={false}
           unreadCount={0}
@@ -88,7 +88,7 @@ export default function Notifications() {
       </div>
 
       {/* ── Desktop View (>= md) ── */}
-      <div className="hidden md:block min-h-screen bg-[#F8F9FB] p-5 sm:p-7 lg:p-8 font-sans">
+      <div className="hidden md:block min-h-screen bg-[#F8F9FB] p-3 sm:p-4 lg:p-5 font-sans">
         {/* Header */}
         <NotificationsHeader
           realtimeEnabled={realtimeEnabled}

@@ -99,7 +99,7 @@ export default function CreateMissionPage() {
       aria-label={$ui(pageTitle)}
       className="fixed inset-0 z-[60] flex flex-col overflow-hidden bg-white font-display text-xs outline-none md:left-[var(--sidebar-width,280px)] sidebar-aware-panel">
       {/* Top Header — same as Create Change Status */}
-      <div className="flex shrink-0 items-center justify-between border-b border-border bg-white px-6 py-2.5 sm:px-8">
+      <div className="flex shrink-0 items-center justify-between border-b border-border bg-white px-3 py-2.5 sm:px-4 lg:px-5">
         <h1 className="text-base font-bold tracking-tight text-foreground sm:text-lg">
           {$ui(pageTitle)}
         </h1>
@@ -115,7 +115,7 @@ export default function CreateMissionPage() {
 
       <form
         onSubmit={handleSubmit}
-        className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain bg-white px-6 py-4 sm:px-8 sm:py-5"
+        className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain bg-white px-3 py-4 sm:px-4 sm:py-4 lg:px-5"
       >
         {/* Section 1: EMPLOYEE INFO */}
         <CreateMissionEmployeeSection

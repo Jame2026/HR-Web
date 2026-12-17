@@ -31,13 +31,13 @@ export default function Profile() {
   ];
 
   return (
-    <div className="p-3.5 sm:p-6 lg:p-8 min-h-screen bg-[#F0F3F8] dark:bg-slate-950 font-sans text-foreground overflow-x-hidden">
+    <div className="p-3 sm:p-4 lg:p-5 min-h-screen bg-[#F0F3F8] dark:bg-slate-950 font-sans text-foreground overflow-x-hidden">
       {/* Top Page Title matching Screenshot 1 */}
       <div className="mb-4 sm:mb-5">
         <h1 className="text-lg sm:text-xl font-bold text-foreground">{$ui("My Profile")}</h1>
       </div>
 
-      <div className="flex flex-col md:flex-row gap-5 lg:gap-6 items-start w-full max-w-7xl min-w-0">
+      <div className="flex flex-col md:flex-row gap-5 lg:gap-6 items-start w-full min-w-0">
         {/* ── LEFT SIDEBAR / TOP BAR ON MOBILE ── */}
         <div className="w-full md:w-64 lg:w-72 bg-white rounded-2xl border border-border shadow-2xs p-4 sm:p-6 flex flex-col items-center shrink-0">
           {/* Avatar with Super Admin Golden Frame & Photo Upload Button */}

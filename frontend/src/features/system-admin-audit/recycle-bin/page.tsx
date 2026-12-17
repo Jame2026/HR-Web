@@ -28,8 +28,8 @@ export default function RecycleBinPage() {
 
   if (isPartnerBranchBlocked) {
     return (
-      <div className="min-h-screen bg-[#F8FAFC] p-3 sm:p-6 lg:p-8 font-sans">
-        <div className="max-w-6xl mx-auto space-y-5">
+      <div className="min-h-screen bg-[#F8FAFC] p-3 sm:p-4 lg:p-5 font-sans">
+        <div className="space-y-5">
           <RecycleBinHeader working={false} onRefresh={() => {}} totalCount={0} />
           <PartnerBranchPrivacyShield
             moduleName="Recycle Bin"
@@ -44,7 +44,7 @@ export default function RecycleBinPage() {
   return (
     <div className="min-h-screen bg-[#F8FAFC] flex font-sans">
       <div className="flex-1 min-w-0">
-        <div className="p-3 sm:p-6 lg:p-8 max-w-6xl mx-auto space-y-4 sm:space-y-5">
+        <div className="p-3 sm:p-4 lg:p-5 space-y-4 sm:space-y-5">
           {/* 1. Header */}
           <RecycleBinHeader
             working={working}

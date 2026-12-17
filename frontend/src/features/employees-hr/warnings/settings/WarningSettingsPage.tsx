@@ -68,7 +68,7 @@ export default function WarningSettingsPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#f8fafc] dark:bg-slate-950 p-4 sm:p-6 lg:p-8 w-full space-y-4 font-sans">
+    <div className="min-h-screen bg-[#f8fafc] dark:bg-slate-950 p-3 sm:p-4 lg:p-5 w-full space-y-4 font-sans">
       <div className="flex items-center justify-between pb-1">
         <h1 className="text-xl font-normal text-foreground tracking-tight">{$ui("Warning Setting")}</h1>
         <Link

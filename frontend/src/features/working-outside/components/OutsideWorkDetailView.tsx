@@ -81,7 +81,7 @@ export function OutsideWorkDetailView({
         WebkitOverflowScrolling: "touch",
       }}
     >
-      <div className="mx-auto max-w-[1600px] space-y-5">
+      <div className="space-y-5">
       <div className="flex items-center justify-between gap-4">
         <h1 className="truncate text-base font-medium text-slate-600 dark:text-slate-200 sm:text-lg">
           {$ui("View Working Outside Detail")}

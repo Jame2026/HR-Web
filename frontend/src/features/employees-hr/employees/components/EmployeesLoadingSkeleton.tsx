@@ -6,7 +6,7 @@ export function EmployeesLoadingSkeleton() {
   const $ui = useAppUiText();
   return (
     <div
-      className="mx-auto min-h-screen max-w-[1680px] flex flex-col gap-6 bg-background p-4 sm:p-6 lg:p-8"
+      className="min-h-screen flex flex-col gap-6 bg-background p-3 sm:p-4 lg:p-5"
       aria-busy="true"
       aria-label={$ui("Loading employees")}
       role="status"

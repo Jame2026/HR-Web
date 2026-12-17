@@ -51,7 +51,7 @@ export default function MissionsPage() {
   const pagedGroups = groups.slice(pageStart === 0 ? 0 : pageStart - 1, pageEnd);
 
   return (
-    <div className="p-4 sm:p-6 space-y-4 max-w-[1600px] mx-auto min-h-screen">
+    <div className="p-3 sm:p-4 lg:p-5 space-y-4 min-h-screen">
       {/* 1. Header with Missions Dropdown */}
       <MissionsHeader
         onCreateNewMission={() => navigate("/missions/create?mode=new")}

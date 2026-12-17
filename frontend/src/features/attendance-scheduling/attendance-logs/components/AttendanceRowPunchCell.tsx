@@ -48,17 +48,13 @@ export const AttendanceRowPunchCell = memo(function AttendanceRowPunchCell({
   const correctedTimeClass = "font-semibold text-emerald-700 dark:text-emerald-300";
 
   return (
-    <td className="hidden py-2.5 px-2 whitespace-nowrap sm:table-cell">
+    <td className="hidden py-2.5 pl-2 pr-0 whitespace-nowrap sm:table-cell">
       <TooltipProvider delayDuration={150}>
       <div className="flex flex-col gap-1 text-[11px] text-foreground font-sans">
       <div className="flex items-center gap-1.5">
         <PunchTime value={hasClockIn ? formatTime(r.clock_in) : missingPunchText} reason={reasons.clockIn} className={hasClockIn ? requestedPunches.clockIn ? correctedTimeClass : "font-semibold text-foreground" : missingPunchClass} />
         <span className="text-muted-foreground text-[10px]">→</span>
         <PunchTime value={hasClockOut ? formatTime(r.clock_out) : missingPunchText} reason={reasons.clockOut} className={hasClockOut ? requestedPunches.clockOut ? correctedTimeClass : "font-semibold text-foreground" : missingPunchClass} />
-        <OutsideCheckoutChip record={r} />
-        <OutsideWorkChip record={r} />
-        <AutoCheckoutChip record={r} />
-
         {canManage && (
           <button
             type="button"
@@ -69,6 +65,11 @@ export const AttendanceRowPunchCell = memo(function AttendanceRowPunchCell({
             <i className="ri-edit-line text-[11px]" />
           </button>
         )}
+      </div>
+      <div className="flex flex-wrap items-center gap-1 empty:hidden">
+        <OutsideCheckoutChip record={r} />
+        <OutsideWorkChip record={r} />
+        <AutoCheckoutChip record={r} />
       </div>
         {hasClockIn && hasClockOut && (
           <span className="text-[10px] font-semibold text-muted-foreground">

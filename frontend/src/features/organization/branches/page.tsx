@@ -109,7 +109,7 @@ export default function Branches() {
   return (
     <div className="min-h-screen bg-[#F8FAFC] flex font-sans">
       <div className="flex-1 min-w-0">
-        <div className="p-3 sm:p-6 lg:p-8 max-w-6xl mx-auto space-y-4 sm:space-y-6">
+        <div className="p-3 sm:p-4 lg:p-5 space-y-4 sm:space-y-6">
           {/* Header */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 pb-3 sm:pb-4 border-b border-border">
             <div>

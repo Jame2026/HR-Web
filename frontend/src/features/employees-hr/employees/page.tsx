@@ -31,7 +31,7 @@ export default function EmployeesPage() {
 
   if (emp.isPartnerBranchBlocked) {
     return (
-      <div className="p-4 sm:p-6 lg:p-8 max-w-[1600px] mx-auto space-y-6">
+      <div className="p-3 sm:p-4 lg:p-5 space-y-6">
         <EmployeesHeader branchCount={emp.branchCount} canManage={false} onOpenAddModal={() => {}} canManageSettings={canManageEmployeeSettings} />
         <PartnerBranchPrivacyShield moduleName="Employee Directory" userBranchName={emp.userBranchName} hasNoBranch={!emp.userBranchId} />
       </div>
@@ -39,7 +39,7 @@ export default function EmployeesPage() {
   }
 
   return (
-    <div className="mx-auto min-h-screen max-w-[1680px] space-y-6 bg-background p-4 font-sans sm:p-6 lg:p-8">
+    <div className="min-h-screen space-y-6 bg-background font-sans p-3 sm:p-4 lg:p-5">
       <EmployeesHeader
         branchCount={emp.branchCount}
         canManage={emp.canManage}

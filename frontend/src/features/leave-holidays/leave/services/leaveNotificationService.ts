@@ -13,9 +13,10 @@ interface NewLeaveParams {
   requester?: Employee | null;
   actorName: string;
   isDirectHr: boolean;
+  approversNotifiedByServer?: boolean;
 }
 
-export async function notifyNewLeaveRequest({ request, requester, actorName, isDirectHr }: NewLeaveParams) {
+export async function notifyNewLeaveRequest({ request, requester, actorName, isDirectHr, approversNotifiedByServer = false }: NewLeaveParams) {
   const empName = requester ? getLeaveEmployeeName(requester) : actorName;
   const leaveLabel = LEAVE_TYPE_CONFIG[request.leave_type]?.label || request.leave_type;
   const startDate = request.start_date?.split("T")[0] || request.start_date;
@@ -27,8 +28,9 @@ export async function notifyNewLeaveRequest({ request, requester, actorName, isD
   const requesterUid = approvers.requesterUserId;
 
   const requesterUids = approvers.requesterUserIds?.length > 0 ? approvers.requesterUserIds : (requesterUid ? [requesterUid] : []);
-  const supervisorUids = approvers.supervisorUserIds?.length > 0 ? approvers.supervisorUserIds : (approvers.supervisorUserId ? [approvers.supervisorUserId] : []);
-  const hodUids = approvers.hodUserIds?.length > 0 ? approvers.hodUserIds : (approvers.hodUserId ? [approvers.hodUserId] : []);
+  const supervisorUids = approversNotifiedByServer ? [] : approvers.supervisorUserIds?.length > 0 ? approvers.supervisorUserIds : (approvers.supervisorUserId ? [approvers.supervisorUserId] : []);
+  const hodUids = approversNotifiedByServer ? [] : approvers.hodUserIds?.length > 0 ? approvers.hodUserIds : (approvers.hodUserId ? [approvers.hodUserId] : []);
+  const hrReviewers = approversNotifiedByServer ? [] : approvers.hrReviewers;
 
   // 1. Notify the Requesting Employee ONLY (Confirmation Alert)
   for (const uid of requesterUids) {
@@ -77,7 +79,7 @@ export async function notifyNewLeaveRequest({ request, requester, actorName, isD
   }
 
   // 4. Notify Configured HR Reviewers (CC)
-  for (const hr of approvers.hrReviewers) {
+  for (const hr of hrReviewers) {
     const hrUids = hr.userIds?.length > 0 ? hr.userIds : (hr.userId ? [hr.userId] : []);
     for (const uid of hrUids) {
       if (uid && !requesterUids.includes(uid) && !supervisorUids.includes(uid) && !hodUids.includes(uid)) {
@@ -96,7 +98,9 @@ export async function notifyNewLeaveRequest({ request, requester, actorName, isD
   }
 
   // 5. Telegram Group Notification
-  const statusStr = tier === "bu_admin"
+  const statusStr = approversNotifiedByServer
+    ? "Awaiting approval"
+    : tier === "bu_admin"
     ? "Awaiting HR Division Final Approval"
     : approvers.hodName !== "—"
     ? "Awaiting Supervisor & Department Head Review"
@@ -108,9 +112,9 @@ export async function notifyNewLeaveRequest({ request, requester, actorName, isD
       `<b>Role / Dept:</b> ${escapeTelegramHtml(requester?.role || "Staff")} • ${escapeTelegramHtml(requester?.department || "General")}\n` +
       `<b>Leave Type:</b> ${escapeTelegramHtml(leaveLabel)}\n` +
       `<b>Duration:</b> ${durationStr}\n` +
-      `<b>Supervisor:</b> ${escapeTelegramHtml(approvers.supervisorName)}\n` +
-      (approvers.hodName !== "—" ? `<b>Head of Department:</b> ${escapeTelegramHtml(approvers.hodName)}\n` : "") +
-      (approvers.hrReviewers.length > 0 ? `<b>HR CC:</b> ${escapeTelegramHtml(approvers.hrReviewers.map((h) => h.name).join(", "))}\n` : "") +
+      (approversNotifiedByServer ? "" : `<b>Supervisor:</b> ${escapeTelegramHtml(approvers.supervisorName)}\n`) +
+      (!approversNotifiedByServer && approvers.hodName !== "—" ? `<b>Head of Department:</b> ${escapeTelegramHtml(approvers.hodName)}\n` : "") +
+      (hrReviewers.length > 0 ? `<b>HR CC:</b> ${escapeTelegramHtml(hrReviewers.map((h) => h.name).join(", "))}\n` : "") +
       `<b>Status:</b> ${escapeTelegramHtml(statusStr)}\n` +
       (request.reason ? `<b>Reason:</b> ${escapeTelegramHtml(request.reason.split("\n")[0].slice(0, 150))}\n` : ""),
     { text: "Review & Endorse", url: hrNexusUrl(`/leave?highlight=${request.id}`) }

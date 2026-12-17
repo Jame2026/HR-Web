@@ -55,7 +55,7 @@ export const CreateComplaintForm = memo(function CreateComplaintForm({
       </div>
 
       {/* Main Form Body Container */}
-      <div className="max-w-6xl mx-auto px-4 sm:px-6">
+      <div className="px-3 sm:px-4 lg:px-5">
         <form
           onSubmit={handleSubmitForm}
           className="bg-white border border-border rounded p-6 sm:p-8 space-y-6 shadow-2xs"

@@ -70,7 +70,7 @@ export default function SelfServicePage() {
   }
 
   return (
-    <div className="w-full min-w-0 bg-background p-4 sm:p-6 lg:p-8 font-sans">
+    <div className="w-full min-w-0 bg-background p-3 sm:p-4 lg:p-5 font-sans">
       {/* Attendance status notification */}
       {checkInData.toast && (
         <AttendanceToast toast={checkInData.toast} onClose={checkInData.clearToast} />

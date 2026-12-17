@@ -18,6 +18,10 @@ export interface LeaveRequest {
   approvers?: Array<{ id: string; name: string; action: string; at: string }> | null;
   /** Who recorded the leave directly (status "recorded"), from the leave list. */
   recorded_by?: string | null;
+  managed_by_global_approval?: boolean;
+  approval_instance_id?: string | null;
+  approval_approver_names?: string[];
+  approval_decision_version?: number;
   created_at: string;
   employees?: {
     first_name: string;
@@ -73,6 +77,7 @@ export interface Employee {
   contract_type?: string | null;
   status?: string | null;
   hiring_status?: string | null;
+  al_confirmed_at?: string | null;
   nationality?: string | null;
   salary?: string | number | null;
   base_salary?: string | number | null;

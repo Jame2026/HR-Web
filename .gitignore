@@ -128,3 +128,5 @@ playwright/
 scripts/record-readme.mjs
 
 .fast 
+/AI-WORKSPACE/
+/AGENTS.md

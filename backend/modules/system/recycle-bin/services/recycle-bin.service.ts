@@ -1,6 +1,7 @@
 import { Prisma } from '@prisma/client';
 import type { Request } from 'express';
 import { prisma } from '../../../../config/database.js';
+import { NotFoundError } from '../../../../utils/http-error.js';
 import { BIN_TABLES, binScopeWhere, canPurge } from './recycle-bin-registry.js';
 import { isBranchAdmin } from '../../../auth/policies/role-grant-policy.js';
 import { actorDisplayName } from '../../../../services/actor-name.js';
@@ -119,6 +120,13 @@ export class RecycleBinService {
 
   purge(req: Request, table: string, id: BinId) {
     return prisma.$transaction(async (tx) => {
+      if (table === 'leave_requests') {
+        await tx.$executeRaw`DELETE FROM public.leave_decision_events WHERE leave_request_id = ${id}::uuid`;
+        await tx.$executeRaw`DELETE FROM public.leave_decision_policies WHERE leave_request_id = ${id}::uuid`;
+      }
+      if (table === 'it_assets') {
+        await tx.it_asset_assignments.deleteMany({ where: { asset_id: id as string } });
+      }
       if (table === 'employees') {
         const emp = await tx.employees.findUnique({ where: { id: id as string }, select: { email: true } });
         if (emp?.email) await tx.user_role_assignments.deleteMany({ where: { email: { equals: emp.email, mode: 'insensitive' }, deleted_at: { not: null } } });
@@ -127,7 +135,8 @@ export class RecycleBinService {
         await tx.onboarding_checklist_tasks.deleteMany({ where: { onboarding_request_id: id as string } });
         await tx.onboarding_documents.deleteMany({ where: { onboarding_request_id: id as string } });
       }
-      await delegate(tx, table).deleteMany({ where: { id, deleted_at: { not: null } } });
+      const result = await delegate(tx, table).deleteMany({ where: { id, deleted_at: { not: null } } });
+      if (result.count !== 1) throw new NotFoundError('Item not found in the recycle bin');
       await this.audit(tx, req, 'deleted', table, id);
     });
   }

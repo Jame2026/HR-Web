@@ -115,14 +115,14 @@ export default function ExitPage() {
 
   if (isPartnerBranchBlocked) {
     return (
-      <div className="min-h-screen bg-white p-4 sm:p-6 font-sans">
+      <div className="min-h-screen bg-white p-3 sm:p-4 lg:p-5 font-sans">
         <PartnerBranchPrivacyShield moduleName="Exit Management" userBranchName={targetBranch || ""} hasNoBranch={false} />
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-white p-4 sm:p-6 font-sans">
+    <div className="min-h-screen bg-white p-3 sm:p-4 lg:p-5 font-sans">
       <ExitHeader
         onRecord={handleOpenRecord}
         exits={displayedExits}

@@ -9,6 +9,14 @@ import { decodeLeaveText } from './leave-text.js';
 import { assertLeaveYearOpen } from './annual-leave-year-lock.js';
 import { assertAdvanceNotice, assertLeaveTypeAllowed, cleanLeaveReason, inclusiveCalendarDays } from '../policies/leave-type-rules.js';
 import { assertLeaveBalanceAllowed } from '../policies/leave-balance-policy.js';
+import { prepareLeaveFlowApproval, startLeaveFlowApproval } from './leave-flow-approval.js';
+import { loadApprovalListFields } from '../../approval-flows/approval-list-fields.js';
+
+export interface LeaveListViewer {
+  userId: string;
+  employeeId: string | null;
+  isSuperAdmin: boolean;
+}
 
 export class LeaveService {
   constructor(
@@ -16,7 +24,7 @@ export class LeaveService {
     private readonly uow: UnitOfWork = unitOfWork
   ) {}
 
-  async applyLeave(employeeId: string, dto: CreateLeaveDTO) {
+  async applyLeave(employeeId: string, dto: CreateLeaveDTO, creatorUserId: string | null) {
     const startDate = new Date(dto.startDate);
     const endDate = new Date(dto.endDate);
 
@@ -26,7 +34,7 @@ export class LeaveService {
 
     const [type, employee] = await Promise.all([
       prisma.leave_types.findFirst({ where: { id: dto.leaveTypeId, is_active: true }, select: { name: true, code: true, is_active: true, eligible_for: true, excluded_contract_types: true, request_in_advance: true, rate: true, policy_config: true } }),
-      prisma.employees.findFirst({ where: { id: employeeId, deleted_at: null }, select: { gender: true, contract_type: true, employment_type: true, employee_level: true, hiring_status: true, status: true } }),
+      prisma.employees.findFirst({ where: { id: employeeId, deleted_at: null }, select: { gender: true, contract_type: true, employment_type: true, employee_level: true, hiring_status: true, status: true, branch_id: true } }),
     ]);
     if (!type) throw new NotFoundError('Leave type not found');
     if (!employee) throw new NotFoundError('Employee not found');
@@ -54,7 +62,8 @@ export class LeaveService {
         endDate: dto.endDate,
         days: effectiveDays,
       });
-      return this.leaveRepo.create({
+      const prepared = await prepareLeaveFlowApproval(tx, { employeeId, branchId: employee.branch_id, creatorUserId, days: effectiveDays });
+      const created = await this.leaveRepo.create({
         employee_id: employeeId,
         leave_type: leaveType.name,
         start_date: startDate,
@@ -64,14 +73,22 @@ export class LeaveService {
         reason: cleanLeaveReason(dto.reason),
         status: 'pending',
       } as any, tx);
+      await startLeaveFlowApproval(tx, prepared, created);
+      return created;
     });
   }
 
-  async listLeaves(branchId?: string, employeeId?: string, includeDeleted = false) {
+  async listLeaves(branchId?: string, employeeId?: string, includeDeleted = false, viewer?: LeaveListViewer, extraLeaveIds: string[] = []) {
     const employeeIds = employeeId?.split(',').map((id) => id.trim()).filter(Boolean) || [];
     const employeeFilter = employeeIds.length > 1 ? { in: employeeIds } : employeeIds[0];
     const rows = await prisma.leave_requests.findMany({
-      where: { ...(includeDeleted ? {} : { deleted_at: null }), ...(employeeIds.length ? { employee_id: employeeFilter } : {}), ...(branchId ? { employees: { branch_id: branchId } } : {}) },
+      where: {
+        ...(includeDeleted ? {} : { deleted_at: null }),
+        ...(branchId ? { employees: { branch_id: branchId } } : {}),
+        ...(employeeIds.length && extraLeaveIds.length
+          ? { OR: [{ employee_id: employeeFilter }, { id: { in: extraLeaveIds } }] }
+          : employeeIds.length ? { employee_id: employeeFilter } : {}),
+      },
       orderBy: { created_at: 'desc' },
       include: { employees: { select: {
         id: true, first_name: true, last_name: true, display_name: true, full_name: true,
@@ -81,7 +98,8 @@ export class LeaveService {
         biometric_user_id: true,
       } } },
     });
-    const decoded = rows.map((row) => ({ ...row, reason: decodeLeaveText(row.reason) }));
+    const approvalFields = viewer ? await loadApprovalListFields(prisma, 'leave', rows.map((row) => row.id), viewer) : new Map();
+    const decoded = rows.map((row) => ({ ...row, reason: decodeLeaveText(row.reason), ...(approvalFields.get(row.id) ?? { managed_by_global_approval: false }) }));
     return attachApprovers(await attachRecorders(decoded));
   }
 }

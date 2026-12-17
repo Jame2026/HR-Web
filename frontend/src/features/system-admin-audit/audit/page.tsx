@@ -33,7 +33,7 @@ export default function AuditLogPage() {
 
   if (isPartnerBranch && !isSuperAdmin && !isHrDivision) {
     return (
-      <div className="min-h-screen bg-muted p-4 sm:p-6 font-sans">
+      <div className="min-h-screen bg-muted p-3 sm:p-4 lg:p-5 font-sans">
         <PartnerBranchPrivacyShield
           moduleName="System Audit & Security Logs"
           userBranchName={userBranchName || undefined}
@@ -76,7 +76,7 @@ export default function AuditLogPage() {
       </div>
 
       {/* ── DESKTOP: Full audit log (sm and above) ── */}
-      <div className="hidden sm:block p-6 lg:p-8 space-y-5">
+      <div className="hidden sm:block sm:p-7 lg:p-8 space-y-5">
         <AuditHeader
           isLive={logsData.isLive}
           newCount={logsData.newCount}

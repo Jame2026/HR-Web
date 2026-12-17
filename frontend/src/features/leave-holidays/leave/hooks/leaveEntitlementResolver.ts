@@ -9,6 +9,8 @@ import {
   isContractAllowedAL,
   calculateAnnualLeaveFromJoinDate,
 } from "../utils/annualLeaveProrateUtils";
+import { pickEntitlementBand } from "../utils/leaveEntitlementRuleBand";
+import type { LeaveEntitlementBand, LeaveEntitlementRule } from "../services/leaveEntitlementRuleService";
 
 interface EntitlementResolverParams {
   employeeId: string;
@@ -17,6 +19,7 @@ interface EntitlementResolverParams {
   myEmployee: Employee | null;
   leaveTypePolicies: LeaveTypePolicy[];
   currentYear: number;
+  entitlementRules?: LeaveEntitlementRule[];
 }
 
 const SLUG_DEFAULT_DAYS: Record<string, number> = {
@@ -53,6 +56,20 @@ function applyMonthlyBalanceLimit(
   return Math.round((annualDays / 12) * month * 10) / 10;
 }
 
+function bandBalance(band: LeaveEntitlementBand, cfg: LeaveTypePolicyConfig, currentYear: number): number {
+  if (band.monthly_days <= 0 || (cfg.balance_type !== "monthly" && cfg.is_yearly_entitlement)) {
+    return applyMonthlyBalanceLimit(band.annual_days, cfg, currentYear);
+  }
+  const now = new Date();
+  const month = currentYear === now.getFullYear() ? now.getMonth() + 1 : 12;
+  return Math.round(band.monthly_days * month * 10) / 10;
+}
+
+function todayIso(): string {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+}
+
 export function resolveEmployeeEntitlement({
   employeeId,
   type,
@@ -60,6 +77,7 @@ export function resolveEmployeeEntitlement({
   myEmployee,
   leaveTypePolicies,
   currentYear,
+  entitlementRules = [],
 }: EntitlementResolverParams): number | null {
   const slug = getLeaveTypeSlug(type);
   const policy = findPolicy(leaveTypePolicies, slug, type);
@@ -69,6 +87,7 @@ export function resolveEmployeeEntitlement({
     (myEmployee?.id === employeeId ? myEmployee : null);
 
   if (isExcludedByEntitlementContracts(emp, cfg)) return 0;
+  const band = emp ? pickEntitlementBand(entitlementRules, type, emp, todayIso()) : null;
 
   if (slug === "annual") {
     if (
@@ -78,7 +97,7 @@ export function resolveEmployeeEntitlement({
       return 0;
     }
 
-    const baseDays = resolveAnnualAllowance(cfg, emp?.annual_leave_days);
+    const baseDays = band ? band.annual_days : resolveAnnualAllowance(cfg, emp?.annual_leave_days);
     const dateStr = emp?.start_date || emp?.join_date;
     let resolved = baseDays;
     if (dateStr) {
@@ -93,6 +112,7 @@ export function resolveEmployeeEntitlement({
   if (slug === "maternity" && emp?.gender?.toLowerCase() === "male") return 0;
   if (slug === "paternity" && emp?.gender?.toLowerCase() === "female") return 0;
   if (slug === "unpaid" || policy?.is_unpaid) return slug === "unpaid" ? 0 : null;
+  if (band) return bandBalance(band, cfg, currentYear);
   if (slug === "compensatory") return policy?.default_days != null ? policy.default_days : 0;
 
   const fallback = SLUG_DEFAULT_DAYS[slug];

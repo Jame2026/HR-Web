@@ -57,7 +57,7 @@ export default function ToolsPage() {
 
   if (isPartnerBranchBlocked) {
     return (
-      <div className="min-h-screen bg-[#F8F8F7] p-6 font-sans">
+      <div className="min-h-screen bg-[#F8F8F7] p-3 sm:p-4 lg:p-5 font-sans">
         <ToolsHeader
           tab={tab}
           setTab={setTab}
@@ -76,7 +76,7 @@ export default function ToolsPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F8F8F7] p-6 font-sans">
+    <div className="min-h-screen bg-[#F8F8F7] p-3 sm:p-4 lg:p-5 font-sans">
       {/* Top Header & Metrics Summary */}
       <ToolsHeader
         tab={tab}

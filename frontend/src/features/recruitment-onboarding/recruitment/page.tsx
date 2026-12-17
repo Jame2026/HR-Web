@@ -61,7 +61,7 @@ export default function HirePage() {
 
   if (h.isPartnerBranchBlocked) {
     return (
-      <div className="min-h-screen bg-[#F8F9FB] dark:bg-slate-900 p-5 sm:p-7 lg:p-8 font-sans">
+      <div className="min-h-screen bg-[#F8F9FB] dark:bg-slate-900 p-3 sm:p-4 lg:p-5 font-sans">
         <HireHeader
           activeJobsCount={0}
           candidatesCount={0}
@@ -82,7 +82,7 @@ export default function HirePage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F8F9FB] dark:bg-slate-900 p-5 sm:p-7 lg:p-8 font-sans">
+    <div className="min-h-screen bg-[#F8F9FB] dark:bg-slate-900 p-3 sm:p-4 lg:p-5 font-sans">
       <HireHeader
         activeJobsCount={h.jobs.filter((j) => j.status === "active").length || h.jobs.length}
         candidatesCount={h.candidates.length}

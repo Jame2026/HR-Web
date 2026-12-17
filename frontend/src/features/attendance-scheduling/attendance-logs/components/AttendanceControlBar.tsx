@@ -4,6 +4,8 @@ import type { DatePreset, WorkLocation, AttendanceRecord, EmployeeSummaryItem } 
 import { FilterDropdown, filterTriggerClassName } from "@/shared/components/ui/filter-dropdown";
 import { AttendanceDateRangePicker } from "./AttendanceDateRangePicker";
 import { AttendanceExportMenu } from "./AttendanceExportMenu";
+import type { Holiday } from "@/features/leave-holidays";
+import type { ScheduleTemplate } from "@/features/attendance-scheduling/schedule-templates/types";
 import { FilterFlyoutMenu } from "./filters/FilterFlyoutMenu";
 import { STATUS_CONFIG } from "../constants";
 
@@ -31,6 +33,8 @@ interface AttendanceControlBarProps {
   summaries?: EmployeeSummaryItem[];
   isFourPunchMode?: boolean;
   shifts?: any[];
+  holidays?: Holiday[];
+  scheduleTemplates?: ScheduleTemplate[];
 }
 
 export const AttendanceControlBar = memo(function AttendanceControlBar({
@@ -48,6 +52,8 @@ export const AttendanceControlBar = memo(function AttendanceControlBar({
   summaries = [],
   isFourPunchMode = false,
   shifts = [],
+  holidays = [],
+  scheduleTemplates = [],
 }: AttendanceControlBarProps) {
   const $ui = useAppUiText();
   const hasAdvancedFilter = [
@@ -153,6 +159,9 @@ export const AttendanceControlBar = memo(function AttendanceControlBar({
               summaries={summaries}
               isFourPunchMode={isFourPunchMode}
               shifts={shifts}
+              holidays={holidays}
+              scheduleTemplates={scheduleTemplates}
+              todayYMD={todayYMD}
             />
             {isFiltered && (
               <button

@@ -77,7 +77,7 @@ export const ViewTimeLogDetailView = memo(function ViewTimeLogDetailView({
   };
 
   return (
-    <div className="attendance-hub min-h-screen bg-[#F8F9FB] dark:bg-slate-950 p-4 sm:p-6 lg:p-8 font-sans space-y-6">
+    <div className="attendance-hub min-h-screen bg-[#F8F9FB] dark:bg-slate-950 p-3 sm:p-4 lg:p-5 font-sans space-y-6">
       {/* Top Header Row */}
       <div className="flex items-center justify-between gap-3 pb-2 border-b border-border">
         <h1 className="min-w-0 truncate text-lg sm:text-2xl font-bold text-foreground tracking-tight">{$ui("View Time Log Detail")}</h1>

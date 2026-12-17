@@ -29,7 +29,7 @@ export default function PerformanceReviews() {
 
   if (isPartnerBranchBlocked) {
     return (
-      <div className="min-h-screen bg-[#FAFAFA] p-6 lg:p-10">
+      <div className="min-h-screen bg-[#FAFAFA] p-3 sm:p-4 lg:p-5">
         <PerformanceHeader canManage={false} onOpenAddGoal={() => {}} onOpenSubmitReview={() => {}} />
         <PartnerBranchPrivacyShield moduleName="Performance & Appraisals" userBranchName={userBranchName} hasNoBranch={!userBranchId} />
       </div>
@@ -42,7 +42,7 @@ export default function PerformanceReviews() {
 
   return (
     <div className="min-h-screen bg-[#FAFAFA]">
-      <div className="p-6 lg:p-10">
+      <div className="p-3 sm:p-4 lg:p-5">
         <PerformanceHeader
           canManage={canManage} onOpenAddGoal={() => setShowGoalModal(true)}
           onOpenSubmitReview={() => setActiveTab("submit")} activeTab={activeTab}

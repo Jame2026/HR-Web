@@ -6,7 +6,7 @@ import { attendanceTiming } from "../../utils/attendanceTiming";
 import { attendanceRowBadges } from "../../utils/attendanceRowBadges";
 import { clockedInDuringLeave } from "../../services/attendanceLeaveIndex";
 import { outsideCheckoutDetails } from "../../outsideCheckoutDetails";
-import { AttendanceStatusCell } from "../AttendanceTableRow";
+import { AttendanceStatusCell } from "../AttendanceStatusCell";
 import type { TimeRequestSchedule } from "./timeRequestViewUtils";
 
 /**

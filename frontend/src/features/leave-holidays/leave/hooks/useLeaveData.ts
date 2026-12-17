@@ -258,7 +258,7 @@ export function useLeaveData() {
       setEmployees(combinedTeam);
 
       const targetIds = combinedTeam.map((e) => e.id);
-      const lr = await api.get<any[]>(`/leaves?employeeId=${encodeURIComponent(targetIds.join(","))}`);
+      const lr = await api.get<any[]>(`/leaves?employeeId=${encodeURIComponent(targetIds.join(","))}&includeReviewing=true`);
 
       const empMap = new Map(combinedTeam.map((e) => [e.id, e]));
       const allReqs = (lr || []).map((x: any) => {

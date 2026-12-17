@@ -18,6 +18,7 @@ import {
   roundOneDecimal,
 } from "../utils/leaveBalanceMath";
 import { createGetLeaveBalance } from "../utils/leaveBalance";
+import type { LeaveEntitlementRule } from "../services/leaveEntitlementRuleService";
 
 /** Annual leave carried from the previous year is capped at this many days by default. */
 export const ANNUAL_CARRY_FORWARD_CAP = 6;
@@ -30,6 +31,7 @@ interface UseLeaveBalancesProps {
   leaveTypePolicies: LeaveTypePolicy[];
   /** Persisted carried_in for the current year; when absent the previous year is recomputed. */
   getCarriedForward?: (employeeId: string) => number;
+  entitlementRules?: LeaveEntitlementRule[];
 }
 
 export function useLeaveBalances({
@@ -39,6 +41,7 @@ export function useLeaveBalances({
   myEmployee,
   leaveTypePolicies,
   getCarriedForward,
+  entitlementRules,
 }: UseLeaveBalancesProps) {
   const currentYear = new Date().getFullYear();
 
@@ -56,9 +59,10 @@ export function useLeaveBalances({
         myEmployee,
         leaveTypePolicies,
         currentYear,
+        entitlementRules,
       });
     },
-    [employees, myEmployee, leaveTypePolicies, currentYear]
+    [employees, myEmployee, leaveTypePolicies, currentYear, entitlementRules]
   );
 
   const matchingYearRequests = useCallback(

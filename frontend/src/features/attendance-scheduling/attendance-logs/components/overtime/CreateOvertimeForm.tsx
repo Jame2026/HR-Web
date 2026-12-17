@@ -56,7 +56,7 @@ export const CreateOvertimeForm = memo(function CreateOvertimeForm({
   const description = { direct: "Log overtime hours, rate multiplier, and approval attachments for staff.", request: "Submit an overtime request for yourself for manager/HR review and approval.", request_for: "Submit an overtime request on behalf of an employee for approval." }[formMode];
 
   return (
-    <div className="attendance-hub min-h-screen bg-[#F8F9FB] dark:bg-slate-950 p-5 sm:p-7 lg:p-8 font-sans">
+    <div className="attendance-hub min-h-screen bg-[#F8F9FB] dark:bg-slate-950 p-3 sm:p-4 lg:p-5 font-sans">
       <div className="w-full space-y-6">
         {/* Top Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">

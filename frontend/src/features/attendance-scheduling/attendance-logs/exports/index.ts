@@ -6,5 +6,5 @@ export { exportAttendanceSummaryXLSX } from "./exportAttendanceSummaryXLSX";
 
 export { exportTimeRequestsXLSX } from "./exportTimeRequestsXLSX";
 
-export { mapRecordToExportRow, getExportStatus, formatDMY } from "./attendanceExportRowData";
-export type { AttendanceExportRow } from "./attendanceExportRowData";
+export { mapRecordToExportRow, formatDMY } from "./attendanceExportRowData";
+export type { AttendanceExportRow, AttendanceExportContext } from "./attendanceExportRowData";

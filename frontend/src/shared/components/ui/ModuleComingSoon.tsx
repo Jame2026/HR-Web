@@ -58,7 +58,7 @@ export function ModuleComingSoon({
   if (embedded) return <div className="py-6">{content}</div>;
 
   return (
-    <div className="flex min-h-[60vh] items-center justify-center bg-background p-4 sm:p-6 lg:p-8">
+    <div className="flex min-h-[60vh] items-center justify-center bg-background p-3 sm:p-4 lg:p-5">
       <div className="w-full rounded-2xl border border-border bg-card p-6 shadow-sm sm:p-10">{content}</div>
     </div>
   );

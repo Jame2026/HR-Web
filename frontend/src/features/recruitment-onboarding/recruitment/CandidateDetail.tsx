@@ -583,7 +583,7 @@ export default function CandidateDetail() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F8F9FB] dark:bg-slate-900 p-5 sm:p-7 lg:p-8 font-sans max-w-7xl mx-auto">
+    <div className="min-h-screen bg-[#F8F9FB] dark:bg-slate-900 p-3 sm:p-4 lg:p-5 font-sans">
       {/* Top Breadcrumb */}
       <div className="flex items-center gap-2 text-xs font-semibold text-muted-foreground mb-5">
         <Link to="/" className="hover:text-[#172B4D] transition-colors">{$ui("Dashboard")}</Link>

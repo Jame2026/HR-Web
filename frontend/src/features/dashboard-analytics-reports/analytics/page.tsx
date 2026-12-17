@@ -74,7 +74,7 @@ export default function Analytics() {
 
   if (isPartnerBranchBlocked) {
     return (
-      <div className="min-h-screen p-6 lg:p-10">
+      <div className="min-h-screen p-3 sm:p-4 lg:p-5">
         <PartnerBranchPrivacyShield
           moduleName="Analytics Dashboard"
           userBranchName={userBranchName}
@@ -85,7 +85,7 @@ export default function Analytics() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-[1600px] space-y-4 p-4 sm:p-6">
+    <div className="w-full space-y-4 p-3 sm:p-4 lg:p-5">
       <PageHeader
         title={$ui("Attendance Analytics")}
         subtitle={$ui(
