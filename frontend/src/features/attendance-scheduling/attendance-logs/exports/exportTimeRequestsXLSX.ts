@@ -40,11 +40,12 @@ const headers = [
   "No.", "Employee Code", "Employee Name", "Division", "Department", "Position", "Branch / Location",
   "Adjustment Date", "Day", "Request Type", "Schedules", "Original Clock In-Out", "New Clock In-Out", "Remark",
   "Supervisor (Approver)", ...reviewHeaders, "Head of Department (Approver)", ...reviewHeaders,
+  "CC", ...reviewHeaders,
 ];
 
 function roleCells(name: string | null | undefined, reviews: ExportReviewer[] = []) {
   if (!reviews.length) {
-    return [name?.trim() || "-", name?.trim() ? "Not requested" : "-", "-", "-", ""];
+    return name?.trim() ? [name.trim(), "Not requested", "-", "-", ""] : ["", "", "", "", ""];
   }
   const cells = approverCells(reviews);
   const reasons = reviews.map(review => ["Approved", "Rejected", "Voided"].includes(review.status) ? review.reason || "" : "");
@@ -52,15 +53,39 @@ function roleCells(name: string | null | undefined, reviews: ExportReviewer[] = 
   return cells;
 }
 
+// Older direct approvals have no flow snapshot. A CC remark alone cannot override an assigned reviewer.
+function legacyCcApproval(request: TimeRequest) {
+  const actor = request.approved_by;
+  return request.status === "approved" && actor && request.approver_id &&
+    actor !== request.approver_id && actor !== request.employees?.reports_to &&
+    actor !== request.employees?.head_of_department_id &&
+    /^CC\s+Approve(?:d)?$/i.test(request.decision_remark?.trim() ?? "");
+}
+
 function reviewerColumns(request: TimeRequest) {
+  const reviews = request.export_approvals;
+  if (request.approval_instance_id || reviews) {
+    const decidedByCc = reviews?.cc?.some(review => review.status === "Approved" || review.status === "Rejected");
+    function approverColumns(steps?: ExportReviewer[]) {
+      if (decidedByCc && !steps?.length) return ["", "Skipped", "", "", ""];
+      return roleCells(null, steps);
+    }
+    return [
+      ...approverColumns(reviews?.supervisor),
+      ...approverColumns(reviews?.department_head),
+      ...roleCells(null, reviews?.cc),
+    ];
+  }
   const supervisor = request.supervisor_name || request.employees?.line_manager;
   const departmentHead = request.department_head_name || request.employees?.head_of_department;
-  if (request.approval_instance_id) {
-    // Missing flow data can mean the viewer lacks access to the review.
-    if (!request.export_approvals) return [...roleCells(null), ...roleCells(null)];
+  if (legacyCcApproval(request)) {
     return [
-      ...roleCells(supervisor, request.export_approvals.supervisor),
-      ...roleCells(departmentHead, request.export_approvals.department_head),
+      supervisor || "", "Skipped", "", "", "",
+      departmentHead || "", "Skipped", "", "", "",
+      ...roleCells(null, [{
+        name: request.approved_by_name || "—", status: "Approved", requestedAt: request.created_at,
+        actionAt: request.approved_at ?? undefined, reason: request.decision_remark ?? undefined,
+      }]),
     ];
   }
   const head = request.direct_approver_role === "department_head" || (!request.direct_approver_role &&
@@ -75,7 +100,8 @@ function reviewerColumns(request: TimeRequest) {
     name: directName, status, requestedAt: request.created_at, actionAt: request.approved_at ?? undefined,
     reason: request.decision_remark || request.rejection_reason || undefined,
   }]);
-  return head ? [...roleCells(supervisor), ...cells] : [...cells, ...roleCells(departmentHead)];
+  const direct = head ? [...roleCells(supervisor), ...cells] : [...cells, ...roleCells(departmentHead)];
+  return [...direct, ...roleCells(null)];
 }
 
 export function timeRequestReportRows(requests: TimeRequest[], schedules: string[]) {
@@ -98,7 +124,7 @@ export function timeRequestReportRows(requests: TimeRequest[], schedules: string
 export async function exportTimeRequestsXLSX(requests: TimeRequest[]): Promise<boolean> {
   const [XLSX, schedules] = await Promise.all([getXLSX(), loadScheduleLabels(requests)]);
   const ws = XLSX.utils.aoa_to_sheet(timeRequestReportRows(requests, schedules));
-  const widths = [8, 19, 26, 22, 36, 28, 36, 20, 9, 19, 34, 26, 24, 38, 28, 18, 19, 17, 32, 36, 18, 19, 17, 32];
+  const widths = [8, 19, 26, 22, 36, 28, 36, 20, 9, 19, 34, 26, 24, 38, 28, 18, 19, 17, 32, 36, 18, 19, 17, 32, 28, 22, 19, 17, 32];
   for (const row of ws.data) {
     row.forEach((value, column) => {
       for (const line of String(value ?? "").split("\n")) {
