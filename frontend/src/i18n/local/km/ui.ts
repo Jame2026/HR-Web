@@ -499,6 +499,7 @@ export default {
   "ui.Search employee, reason...": "ស្វែងរកបុគ្គលិក ហេតុផល...",
   "ui.All Types": "គ្រប់ប្រភេទ",
   "ui.Pending": "រង់ចាំ",
+  "ui.Waiting for {{name}}": "កំពុងរង់ចាំ {{name}}",
   "ui.Export to CSV": "នាំចេញទៅ CSV",
   "ui.Overtime Type": "ប្រភេទម៉ោងបន្ថែម",
   "ui.Manage overtime types, rates and codes": "គ្រប់គ្រងប្រភេទម៉ោងបន្ថែម អត្រាការប្រាក់ និងលេខកូដ",

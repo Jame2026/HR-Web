@@ -497,6 +497,7 @@ export default {
   "ui.Search employee, reason...": "Search employee, reason...",
   "ui.All Types": "All Types",
   "ui.Pending": "Pending",
+  "ui.Waiting for {{name}}": "Waiting for {{name}}",
   "ui.Export to CSV": "Export to CSV",
   "ui.Overtime Type": "Overtime Type",
   "ui.Manage overtime types, rates and codes": "Manage overtime types, rates and codes",

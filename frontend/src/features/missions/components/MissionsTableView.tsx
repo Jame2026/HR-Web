@@ -7,6 +7,7 @@ import { formatDMY, formatRequestedOn, getCalendarDays } from "../utils/missionD
 import { MissionGroupStatus } from "./table/MissionGroupStatus";
 import { MissionActionMenu } from "./table/MissionActionMenu";
 import { MissionDecisionDialog, type MissionDecision } from "./table/MissionDecisionDialog";
+import { MissionStatus } from "../constants";
 import { missionsForAction } from "../utils/missionActions";
 import type { MissionGroup } from "../utils/missionGroups";
 
@@ -99,7 +100,12 @@ export const MissionsTableView: React.FC<MissionsTableViewProps> = ({
                     : formatDMY(mission.from_date || mission.to_date || mission.due_date);
                 const requestedOn = formatRequestedOn(mission.created_at);
                 const remark = mission.remark?.trim() || "";
-                const approverNames = [...new Set(members.flatMap((member) => member.approval_approver_names ?? []))].join(", ");
+                const pending = members.filter(member => member.status === MissionStatus.PendingApproval);
+                const approvers = pending.length ? pending : members;
+                const approverNames = [...new Set(approvers.flatMap(member => member.approval_approver_names ?? []))].join(", ");
+                const approverLabel = pending.length && approverNames
+                  ? $ui("Waiting for {{name}}", { name: approverNames })
+                  : approverNames;
 
                 return (
                   <tr
@@ -151,9 +157,9 @@ export const MissionsTableView: React.FC<MissionsTableViewProps> = ({
                       <p className={`max-w-[220px] truncate text-[13px] ${remark ? "text-[#0F172A]" : "text-[#64748B]"}`} title={remark || undefined}>
                         {remark || "—"}
                       </p>
-                      {approverNames && (
-                        <div className="mt-0.5 max-w-[220px] truncate text-[11px] font-medium text-primary" title={approverNames}>
-                          {approverNames}
+                      {approverLabel && (
+                        <div className="mt-0.5 max-w-[220px] truncate text-[11px] font-medium text-primary" title={approverLabel}>
+                          {approverLabel}
                         </div>
                       )}
                     </td>
