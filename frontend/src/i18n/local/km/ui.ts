@@ -92,6 +92,8 @@ export default {
   "ui.Site": "ទីតាំង",
   "ui.Division": "ផ្នែក",
   "ui.Department": "នាយកដ្ឋាន",
+  "ui.Dept.": "នាយកដ្ឋាន",
+  "ui.Div.": "ផ្នែក",
   "ui.Position": "មុខតំណែង",
   "ui.Employee Type": "ប្រភេទបុគ្គលិក",
   "ui.Employee Level": "កម្រិតបុគ្គលិក",

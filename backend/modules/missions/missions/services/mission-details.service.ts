@@ -6,7 +6,7 @@ import { ValidationError } from '../../../../utils/http-error.js';
 import { EMPLOYEE_SELECT, serializeMission, loadMission } from '../../../../validators/missions.validator.js';
 import { redactOneEmployeePay } from '../policies/mission-pay.js';
 import { findMissionApproval, findMissionTeam } from './mission-global-approval.js';
-import { buildApprovalProgress, canUserViewApproval, loadMissionReviewerProfiles } from '../../../approval-flows/approval-review.service.js';
+import { buildApprovalProgress, canUserViewApproval, loadReviewerProfiles } from '../../../approval-flows/approval-review.service.js';
 import { exportApprovalReviewers } from '../../../approval-flows/approval-export-reviewers.js';
 
 export async function getMission(req: Request, id: string) {
@@ -130,7 +130,7 @@ export async function getMission(req: Request, id: string) {
           : access.employeeId === owner.employeeId
             ? { approval_progress: {
                 ...buildApprovalProgress(approval),
-                reviewerProfiles: await loadMissionReviewerProfiles(prisma, approval),
+                reviewerProfiles: await loadReviewerProfiles(prisma, approval),
               } }
             : {}),
       }),

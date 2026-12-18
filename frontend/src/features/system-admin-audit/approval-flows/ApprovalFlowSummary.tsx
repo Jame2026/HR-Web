@@ -3,6 +3,7 @@ import { useStorageImage } from "@/hooks/useStorageImage";
 import { AvatarImageWithFallback } from "@/shared/components/AvatarImageWithFallback";
 import { useEffect, useState } from "react";
 import { useUiText } from "@/hooks/useUiText";
+import { getUiLocale } from "@/i18n/locale";
 import { ApprovalReviewLink } from "./ApprovalReviewLink";
 import { approvalApi, expandApprovalDisplaySteps, type ApprovalReview } from "./api";
 import type { ApprovalProgress } from "./types";
@@ -45,11 +46,6 @@ function stepRowStatus(review: ApprovalProgress, stageNumber: number, mode: stri
   return { label: "Skipped", tone: tones.idle };
 }
 
-/** Formats a timestamp as dd/mm/yyyy hh:mm in Cambodia time. */
-const formatCambodiaDateTime = (value: string) => new Date(value).toLocaleString("en-GB", {
-  timeZone: "Asia/Phnom_Penh", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit",
-});
-
 /**
  * Inline view of a request's approval flow: each step, its reviewers, and who approved, rejected or voided it.
  * `refreshKey` reloads the flow when the request changes (e.g. after a decision).
@@ -84,6 +80,7 @@ function ReviewerAvatar({ name, url }: { name: string; url?: string | null }) {
 function ReviewerNames({ profiles, step, names }: {
   profiles: ApprovalProgress["reviewerProfiles"]; step: number; names: string[];
 }) {
+  const $ui = useUiText();
   if (!profiles?.length) return <>{names.join(", ")}</>;
   return <div className="space-y-2">
     {names.flatMap(name => {
@@ -95,7 +92,9 @@ function ReviewerNames({ profiles, step, names }: {
             <div>{name}</div>
             <div className="text-[11px] font-normal text-muted-foreground">{profile?.position?.trim() || "—"}</div>
             <div className="text-[11px] font-normal text-muted-foreground">
-              {profile?.division?.trim() || profile?.department?.trim() || "—"}
+              {profile?.division?.trim()
+                ? `${profile.division.trim()} ${$ui("Div.")}`
+                : profile?.department?.trim() ? `${profile.department.trim()} ${$ui("Dept.")}` : "—"}
             </div>
           </div>
         </div>
@@ -107,7 +106,11 @@ function ReviewerNames({ profiles, step, names }: {
 export function ApprovalProgressTable({ review, reviewId }: { review: ApprovalProgress; reviewId?: string }) {
   const $ui = useUiText();
   const rows = expandApprovalDisplaySteps(review.stages);
-  const missionLayout = Boolean(review.reviewerProfiles && reviewId);
+  const profileLayout = Boolean(review.reviewerProfiles && reviewId);
+  const dateFormat = new Intl.DateTimeFormat(review.reviewerProfiles ? getUiLocale("en-GB") : "en-GB", {
+    timeZone: "Asia/Phnom_Penh", day: "2-digit", month: "2-digit", year: "numeric",
+    hour: "2-digit", minute: "2-digit", hour12: Boolean(review.reviewerProfiles),
+  });
 
   return <div className="space-y-3">
     <div className="flex flex-wrap items-center justify-between gap-2">
@@ -115,14 +118,14 @@ export function ApprovalProgressTable({ review, reviewId }: { review: ApprovalPr
       {reviewId && <ApprovalReviewLink id={reviewId} />}
     </div>
     <div className="overflow-x-auto border border-border">
-      <table className={`w-full border-collapse text-left text-xs ${missionLayout ? "min-w-[1380px] table-fixed [overflow-wrap:anywhere]" : ""}`}>
+      <table className={`w-full border-collapse text-left text-xs ${profileLayout ? "min-w-[1380px] table-fixed [overflow-wrap:anywhere]" : ""}`}>
         <thead className="border-b border-border bg-muted font-semibold text-foreground">
           <tr>
             <th scope="col" className="w-12 px-3 py-2.5 text-center">{$ui("No.", { context: "row_number" })}</th>
-            <th scope="col" className={`whitespace-nowrap px-3 py-2.5 ${missionLayout ? "w-[200px]" : "w-44 min-w-44"}`}>{$ui("Approval condition")}</th>
-            <th scope="col" className={`px-3 py-2.5 ${missionLayout ? "w-[400px]" : ""}`}>{$ui("Approver")}</th>
-            <th scope="col" className={`px-3 py-2.5 ${missionLayout ? "w-[200px]" : "w-32"}`}>{$ui("Status")}</th>
-            <th scope="col" className={`px-3 py-2.5 ${missionLayout ? "w-[220px]" : "w-40"}`}>{$ui("Date")}</th>
+            <th scope="col" className={`whitespace-nowrap px-3 py-2.5 ${profileLayout ? "w-[200px]" : "w-44 min-w-44"}`}>{$ui("Approval condition")}</th>
+            <th scope="col" className={`px-3 py-2.5 ${profileLayout ? "w-[400px]" : ""}`}>{$ui("Approver")}</th>
+            <th scope="col" className={`px-3 py-2.5 ${profileLayout ? "w-[200px]" : "w-32"}`}>{$ui("Status")}</th>
+            <th scope="col" className={`px-3 py-2.5 ${profileLayout ? "w-[220px]" : "w-40"}`}>{$ui("Date")}</th>
             {reviewId && <th scope="col" className="px-3 py-2.5">{$ui("Remark")}</th>}
           </tr>
         </thead>
@@ -136,7 +139,7 @@ export function ApprovalProgressTable({ review, reviewId }: { review: ApprovalPr
                 <ReviewerNames profiles={review.reviewerProfiles} step={row.stageNumber} names={row.reviewers} />
               </td>
               <td className="px-3 py-2.5"><span className={`inline-flex px-2 py-0.5 text-[11px] font-medium ${status.tone}`}>{$ui(status.label)}</span></td>
-              <td className="px-3 py-2.5 tabular-nums text-muted-foreground">{status.at ? formatCambodiaDateTime(status.at) : "—"}</td>
+              <td className="px-3 py-2.5 tabular-nums text-muted-foreground">{status.at ? dateFormat.format(new Date(status.at)) : "—"}</td>
               {reviewId && <td className="px-3 py-2.5 whitespace-pre-wrap break-words text-muted-foreground">{status.remark || "—"}</td>}
             </tr>;
           })}

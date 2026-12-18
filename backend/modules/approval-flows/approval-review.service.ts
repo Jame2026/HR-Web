@@ -10,7 +10,7 @@ export function canUserViewApproval(instance: approval_instances, userId: string
 }
 
 /** Resolve current profile details by saved employee ID, keeping the names used in the approval history. */
-export async function loadMissionReviewerProfiles(db: Tx, instance: approval_instances) {
+export async function loadReviewerProfiles(db: Tx, instance: approval_instances) {
   const { snapshot } = readApprovalState(instance);
   const people = snapshot.stages.flatMap(stage => stage.groups.flat());
   const ids = [...new Set(people.map(person => person.employeeId))];

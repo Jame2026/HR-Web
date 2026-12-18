@@ -92,6 +92,8 @@ export default {
   "ui.Site": "Site",
   "ui.Division": "Division",
   "ui.Department": "Department",
+  "ui.Dept.": "Dept.",
+  "ui.Div.": "Div.",
   "ui.Position": "Position",
   "ui.Employee Type": "Employee Type",
   "ui.Employee Level": "Employee Level",

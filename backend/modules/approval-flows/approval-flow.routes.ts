@@ -11,7 +11,7 @@ import { canAccessEmployeeInOrg } from '../it-management/assets/services/asset-o
 import { cacheService } from '../../services/cache.service.js';
 import { prepareRequestApproval } from './approval-flow.service.js';
 import { loadApprovalSettings } from './approval-settings.service.js';
-import { buildApprovalPreview, buildApprovalReview, canUserViewApproval, loadMissionReviewerProfiles } from './approval-review.service.js';
+import { buildApprovalPreview, buildApprovalReview, canUserViewApproval, loadReviewerProfiles } from './approval-review.service.js';
 import { legacyTimeRequestVoids } from '../attendance/services/time-request-voids.js';
 import { applyApprovalDecisionToModule } from './approval-module-actions.js';
 import { assignmentSchema, flowSchema, moduleLabels, moduleSchema, requestStartModules } from './approval-policy.js';
@@ -266,10 +266,12 @@ approvalFlowRoutes.get('/reviews/:id', jsonRouteHandler(async req => {
   const user = req.user!;
   const visible = instance && (canUserViewApproval(instance, user.id) || (await getRequestAccess(req, 'admin')).isSuperAdmin);
   if (!instance || !visible) throw new NotFoundError('Approval request not found');
-  const review = buildApprovalReview(instance, { userId: user.id, employeeId: user.employeeId ?? null });
-  if (instance.module === 'mission') {
-    return { ...review, reviewerProfiles: await loadMissionReviewerProfiles(prisma, instance) };
-  }
+  const review = {
+    ...buildApprovalReview(instance, { userId: user.id, employeeId: user.employeeId ?? null }),
+    ...((instance.module === 'mission' || instance.module === 'time_request') && {
+      reviewerProfiles: await loadReviewerProfiles(prisma, instance),
+    }),
+  };
   if (instance.module === 'time_request' && instance.status === 'cancelled') {
     const request = await prisma.time_requests.findUnique({ where: { id: instance.request_id }, select: { status: true } });
     const voided = request?.status === 'voided' || (request?.status === 'cancelled' &&
